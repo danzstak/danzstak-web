@@ -37,6 +37,13 @@ const checks = [
     status: 200,
     body: (json, text) => /<meta property="og:image" content="https:\/\/danzstak\.com\/assets\/danzstak-share-card\.jpg">/.test(text),
   },
+  // Doors open for 250 accounts: the landing page asks this before it offers Sign Up.
+  {
+    name: "Auth API (sign-up places)",
+    path: "/signup/status",
+    status: 200,
+    body: json => Boolean(json) && typeof json.open === "boolean",
+  },
   // The mailer's unsubscribe page: every card links to it, so it must answer for any token.
   {
     name: "Auth API (mailer unsubscribe page)",
