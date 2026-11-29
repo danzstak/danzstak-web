@@ -1,0 +1,11 @@
+{
+  "campaign": "christmas-2026",
+  "from": "cards@mail.danzstak.com",
+  "fromName": "DanzStak",
+  "replyTo": "support@danzstak.com",
+  "subject": "Merry Christmas from DanzStak",
+  "template": "christmas-2026.html",
+  "signature": "The DanzStak crew",
+  "postalAddress": "",
+  "perSecond": 5
+}

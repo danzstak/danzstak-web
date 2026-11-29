@@ -30,6 +30,13 @@ const checks = [
     expected: "our own 4xx",
     body: json => Boolean(json && json.error),
   })),
+  // The mailer's unsubscribe page: every card links to it, so it must answer for any token.
+  {
+    name: "Auth API (mailer unsubscribe page)",
+    path: "/mail/u/0000000000000000000000000000000a",
+    status: 200,
+    body: (json, text) => /<form method="post" action="\/mail\/u\/0000000000000000000000000000000a">/.test(text),
+  },
   {
     name: "Call-signaling (signed-out directory)",
     path: "/calls/directory",
@@ -47,10 +54,11 @@ async function once(check) {
       headers: { origin: "https://danzstak.com", "user-agent": "DANZSTAK-deploy-smoke/1.0" },
       signal: controller.signal,
     });
+    const text = await response.text().catch(() => "");
     let json = null;
-    try { json = await response.json(); } catch { json = null; }
+    try { json = JSON.parse(text); } catch { json = null; }
     const statusOk = typeof check.status === "function" ? check.status(response.status) : response.status === check.status;
-    const ok = statusOk && check.body(json);
+    const ok = statusOk && check.body(json, text);
     return { ok, status: response.status, ms: Date.now() - started };
   } catch (error) {
     return { ok: false, status: error.name === "AbortError" ? "timeout" : "network error", ms: Date.now() - started };

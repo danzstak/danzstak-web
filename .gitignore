@@ -159,3 +159,10 @@ __pycache__/
 
 # Turbo Repo
 .turbo
+
+# The mailer: contact lists and its settings stay out of the repo (public).
+mailer.config.json
+*-washed*.csv
+for-bouncer*.csv
+bouncer-*.csv
+mailer-export*.csv
