@@ -62,8 +62,8 @@
         { steps: ["Toca la búsqueda de la barra superior, o Amigos → Buscar personas, y escribe un nombre o un @usuario.", "Abre el perfil y toca Añadir amigo.", "La otra persona acepta o rechaza. Las solicitudes que recibes están arriba en tu pantalla de Amigos."] },
         "Para invitar a alguien que no está en DanzStak, usa el icono de persona de tu pantalla de Amigos." ] },
       { id: "follow", q: "¿Cómo sigo a alguien?", a: [
-        "Abre su perfil y toca Seguir. No hay ninguna solicitud que esperar: lo sigues al momento. Toca Siguiendo para dejar de seguirlo.",
-        "Un perfil muestra cuántos miembros lo siguen. En tu pantalla Amigos → Siguiendo aparece a quién sigues y quién te sigue.",
+        "Abre su perfil y toca el icono de la radio. Lo sigues al momento. El icono se convierte en barras de sonido naranjas; tócalas para dejar de seguirlo.",
+        "Un perfil muestra unos auriculares con cuántos lo siguen y una radio con a cuántos sigue. Tócalos para ver las listas.",
         "Seguir va en una sola dirección y la amistad en las dos. Seguir a alguien no te muestra sus publicaciones solo para amigos, y Mix sigue del más reciente al más antiguo." ] },
       { id: "block", q: "¿Cómo bloqueo o denuncio a alguien?", a: [
         "En su perfil o en tu chat con esa persona, elige Bloquear. No puede encontrarte ni contactarte, y no se le avisa. Puedes desbloquear en Ajustes → Miembros bloqueados.",

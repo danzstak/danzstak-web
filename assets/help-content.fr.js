@@ -62,8 +62,8 @@
         { steps: ["Touche la recherche dans la barre du haut, ou Amis → Rechercher des personnes, et tape un nom ou un @nom d'utilisateur.", "Ouvre le profil et touche Ajouter comme ami.", "La personne accepte ou refuse. Les demandes que tu reçois sont en haut de ton écran Amis."] },
         "Pour inviter quelqu'un qui n'est pas sur DanzStak, utilise l'icône de personne sur ton écran Amis." ] },
       { id: "follow", q: "Comment suivre quelqu'un ?", a: [
-        "Ouvrez son profil et touchez Suivre. Il n'y a aucune demande à attendre : vous le suivez tout de suite. Touchez Abonné pour arrêter.",
-        "Un profil indique combien de membres le suivent. Votre écran Amis → Abonnements liste qui vous suivez et qui vous suit.",
+        "Ouvrez son profil et touchez l'icône radio. Vous le suivez tout de suite. L'icône devient des barres de son orange ; touchez-les pour arrêter.",
+        "Un profil affiche un casque avec le nombre d'abonnés et une radio avec le nombre d'abonnements. Touchez-les pour voir les listes.",
         "Suivre va dans un seul sens, l'amitié dans les deux. Suivre quelqu'un ne vous montre pas ses publications réservées aux amis, et Mix reste du plus récent au plus ancien." ] },
       { id: "block", q: "Comment bloquer ou signaler quelqu'un ?", a: [
         "Sur son profil ou dans ta discussion avec cette personne, choisis Bloquer. Elle ne peut plus te trouver ni te contacter, et elle n'est pas prévenue. Tu peux la débloquer dans Réglages → Membres bloqués.",

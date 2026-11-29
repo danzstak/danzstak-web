@@ -127,7 +127,12 @@ const command = kind => class { constructor(input) { this.input = input; this.ki
   assert.match(button, /method: "POST"[^\n]*memberId/); assert.match(button, /method: "DELETE"/);
   assert.match(button, /friends\.html[^\n]*#following/, "the counts open the Following tab");
   assert.doesNotMatch(friends, /once Follow opens/, "the Following tab no longer says Follow isn't open");
-  assert.match(friends, /id="followingList"/); assert.match(friends, /id="followersList"/);
+  assert.match(friends, /id="followingList"/); assert.match(friends, /assets\/follow\.css\?v=\d+/); assert.match(profile, /assets\/follow\.css\?v=\d+/);
+  // Icons instead of words (owner 2026-11-29): a radio to follow, sound bars once you do, headphones for followers.
+  const sprite = read("assets/icons.svg");
+  for (const name of ["radio", "audio-lines", "headphones"]) { assert.ok(require("./tools/ui-kit/icons.json").icons.includes(name)); assert.ok(sprite.includes(`id="${name}"`), `${name} is in the sprite`); }
+  assert.match(button, /on \? "audio-lines" : "radio"/); assert.doesNotMatch(button, /danzstakShowFeedback\?\.\(t\(data\.isFollowing/, "no pop-up words after a tap");
+  assert.match(read("assets/follow.css"), /prefers-reduced-motion:reduce/); assert.match(friends, /id="followersList"/);
   assert.match(screen, /\/follows\?/);
   const i18n = read("assets/i18n-people.js");
   for (const [word, it, fr, es] of [["Follow", "Segui", "Suivre", "Seguir"], ["Following|button", "Segui già", "Abonné", "Siguiendo"], ["Followers", "Follower", "Abonnés", "Seguidores"], ["{count} followers", "{count} follower", "{count} abonnés", "{count} seguidores"]]) {
