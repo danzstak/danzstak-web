@@ -1,0 +1,22 @@
+/* Help page (help.html). Kit tokens only; the topic rows, bar and search are the kit's own pieces. */
+.help-page{margin:0;background:var(--ds-canvas)}
+.ds .help-topic{text-decoration:none;color:inherit}
+.ds .help-topic .ds-row__sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds .help-q{border-top:1px solid var(--ds-hairline)}
+.ds .help-q:first-child{border-top:0}
+.ds .help-q__title{display:grid;grid-template-columns:minmax(0,1fr) 16px;align-items:center;column-gap:var(--ds-space-12);min-height:56px;padding:var(--ds-space-8) var(--ds-space-16);font-weight:700;line-height:22px;cursor:pointer;list-style:none}
+.ds .help-q__title::-webkit-details-marker{display:none}
+.ds .help-q__title .ds-icon{grid-column:2;grid-row:1 / span 2;color:var(--ds-muted);transition:transform .15s ease}
+.ds .help-q[open] .help-q__title .ds-icon{transform:rotate(180deg)}
+.ds .help-q__title:focus-visible{outline:2px solid var(--ds-accent);outline-offset:-2px}
+.ds .help-q__topic{grid-column:1;font:400 11px/16px var(--ds-font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ds-muted)}
+.ds .help-answer{padding:0 var(--ds-space-16) var(--ds-space-16);color:var(--ds-ink-soft,var(--ds-ink));line-height:22px;overflow-wrap:anywhere}
+.ds .help-answer p{margin:0 0 var(--ds-space-12)}
+.ds .help-answer ol,.ds .help-answer ul{margin:0 0 var(--ds-space-12);padding-left:22px}
+.ds .help-answer li{margin-bottom:6px}
+.ds .help-answer > :last-child{margin-bottom:0}
+.ds .help-soon{padding:var(--ds-space-8) var(--ds-space-12);border-left:3px solid var(--ds-accent);background:var(--ds-accent-soft);border-radius:0 8px 8px 0}
+.ds .help-foot{display:grid;justify-items:center;gap:var(--ds-space-8);margin:var(--ds-space-24,24px) var(--ds-space-16) var(--ds-space-16)}
+.ds .help-support{display:inline-flex;align-items:center;min-height:44px;padding:0 22px;border-radius:999px;background:var(--ds-btn-go);color:#fff;font-weight:700;text-decoration:none}
+.ds .help-checked{font:400 11px/16px var(--ds-font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ds-muted);text-align:center}
+@media (prefers-reduced-motion:reduce){.ds .help-q__title .ds-icon{transition:none}}

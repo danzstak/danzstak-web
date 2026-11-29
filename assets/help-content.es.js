@@ -1,0 +1,225 @@
+// DanzStak Help: Spanish translation of help-content.en.js (same section and article ids, same blocks).
+(function () {
+  "use strict";
+  const sections = [
+    { id: "start", title: "Primeros pasos", articles: [
+      { id: "what", q: "¿Qué es DanzStak?", a: [
+        "DanzStak es un club digital para la música: los artistas crean un dosier de prensa (un EPK), lo envían a las salas y consiguen conciertos. Alrededor de eso hay un feed (Mix), mensajes y llamadas (SYNC), Tribes, eventos y tiendas de miembros.",
+        "Tus publicaciones se muestran por orden de tiempo. No se clasifica nada, no hay anuncios en Mix y puedes descargar tus datos cuando quieras." ] },
+      { id: "join", q: "¿Cómo me uno?", a: [
+        { steps: ["Abre danzstak.com y marca la casilla para aceptar las Condiciones del servicio y la Política de privacidad.", "Toca Registrarse y crea tu cuenta con un correo y una contraseña.", "Elige tu nombre y tu @usuario. Todo el mundo los elige antes de usar DanzStak; los dos deben ser únicos.", "Después DanzStak te ofrece configurar SYNC en este dispositivo. Puedes hacerlo ahora o tocar \"Más tarde — solo mensajes\"."] } ] },
+      { id: "install", q: "¿Cómo pongo DanzStak en mi teléfono?", a: [
+        { list: ["Android: abre danzstak.com en Chrome y toca Instalar para Android (o el menú ⋮ de Chrome y luego Instalar aplicación).", "iPhone y iPad: abre danzstak.com en Safari, toca Compartir y luego Añadir a pantalla de inicio."] },
+        "DuckDuckGo y los navegadores que van dentro de Facebook, Instagram o TikTok no pueden instalar la app. DanzStak muestra Abrir en Chrome (Android) o Copiar enlace (iPhone; después pégalo en Safari).",
+        "La app se actualiza sola; no hay nada que descargar de una tienda de aplicaciones." ] },
+      { id: "language", q: "¿Cómo cambio el idioma?", a: [
+        "Menú → Ajustes → Idioma. DanzStak empieza en el idioma de tu teléfono cuando lo tiene." ] },
+      { id: "alerts", q: "¿Cómo recibo notificaciones?", a: [
+        "DanzStak te lo pregunta una vez (\"No te pierdas ninguna llamada de DanzStak\"). Toca Activar alertas y permite las notificaciones cuando tu teléfono te lo pida.",
+        "Si las bloqueaste, permite las notificaciones de danzstak.com en los ajustes de sitios de tu navegador. Sin ellas, las llamadas no pueden sonar con la app cerrada." ] }
+    ] },
+    { id: "mix", title: "Mix, Dailies y The Roll", articles: [
+      { id: "post", q: "¿Cómo publico?", a: [
+        { steps: ["Abre Mix y toca el cuadro que dice \"¿Qué estás pensando?\".", "Escribe hasta 5.000 caracteres. Toca Foto para añadir hasta 20 fotos, o Video para un video (MP4, WebM o MOV, de menos de 100 MB).", "Elige quién lo ve: Público, Amigos o Solo yo. Puedes añadir una ubicación.", "Toca Publicar."] },
+        "Publica solo lo que hayas hecho tú. Un video puede llevar tu propia música; los archivos de audio sueltos no se pueden subir." ] },
+      { id: "dailies", q: "¿Qué son los Dailies?", a: [
+        "Cada foto o video que publicas va también a tus Dailies durante 24 horas. No hay una subida aparte.",
+        "Tu casilla es la primera de la tira de arriba en Mix. Tócala para ver tus Dailies a pantalla completa y desliza a la izquierda o a la derecha. La claqueta muestra TAKE y un número: todos los Dailies que has publicado desde siempre. Nunca baja." ] },
+      { id: "roll", q: "¿Qué es The Roll?", a: [
+        "The Roll es la tira de videos de Mix. Cada video que publicas entra automáticamente y se queda hasta que lo eliminas.",
+        "Toca un video para abrirlo a pantalla completa y luego desliza hacia arriba o hacia abajo. Los videos empiezan sin sonido; cuando activas el sonido, los siguientes videos lo mantienen." ] },
+      { id: "viewer", q: "¿Cómo veo una foto o un video a pantalla completa?", a: [
+        "Tócalo. Desliza hacia arriba o hacia abajo para pasar por las otras fotos de ese miembro (desde una foto) o por sus videos (desde un video). Pellizca para ampliar una foto. Toca ✕, desliza hacia abajo o pulsa Atrás para cerrar." ] },
+      { id: "react", q: "¿Cómo funcionan las reacciones, los comentarios y guardar?", a: [
+        "Debajo de cada publicación puedes reaccionar (Me gusta, No me gusta, Me encanta, Me río, Guau, Triste, Fuego), comentar (hasta 2.000 caracteres) y responder a un comentario. Los comentarios se muestran de más nuevo a más antiguo o al revés, nunca clasificados.",
+        "Guardar deja la publicación en Menú → Guardado." ] },
+      { id: "share", q: "¿Cómo comparto una publicación?", a: [
+        "Toca Compartir en la publicación. Puedes compartirla en tu Mix o en una Tribe a la que te hayas unido, o copiar su enlace y enviarlo a WhatsApp, Facebook y otras apps.",
+        "Solo las publicaciones Públicas se pueden compartir fuera de DanzStak. El autor original siempre aparece acreditado." ] },
+      { id: "editpost", q: "¿Cómo edito, oculto o elimino mi publicación?", a: [
+        "Toca ⋯ en tu publicación: Editar publicación, Eliminar publicación, Editar privacidad, ¿Quién puede comentar?, Fijar publicación, Mover al archivo.",
+        "Si una publicación se compartió, al eliminarla se ofrece Quitar de aquí (solo este lugar) o Eliminar en todas partes (el original y cada vez que se compartió dentro de DanzStak). Las capturas de pantalla y las copias fuera de DanzStak no se pueden recuperar." ] },
+      { id: "tag", q: "¿Cómo etiqueto a mis amigos?", a: [
+        "En tu propia publicación de foto o video toca ⋯ → Etiquetar personas o ubicación. Puedes etiquetar hasta 10 amigos que permitan que los etiqueten. Cualquiera puede quitar su propia etiqueta." ] },
+      { id: "order", q: "¿Por qué veo las publicaciones en este orden?", a: [
+        "Mix va por orden de tiempo, lo más nuevo primero. Se cargan más publicaciones a medida que bajas, y al final dice \"Estás al día\". DanzStak no clasifica las publicaciones ni te sugiere publicaciones para que sigas bajando." ] }
+    ] },
+    { id: "profile", title: "Tu perfil y tus amigos", articles: [
+      { id: "edit", q: "¿Cómo edito mi perfil?", a: [
+        "Abre tu perfil y toca Editar. Puedes cambiar tu nombre, tu @usuario, tu bio (160 caracteres), tu historia, ubicación, trabajo y sitio web, y luego tocar Guardar.",
+        "Toca tu portada o tu foto para cambiarla. Las fotos pueden ser JPG, PNG, WebP o GIF, de hasta 15 MB." ] },
+      { id: "fit", q: "Mi foto sale cortada. ¿Cómo lo arreglo?", a: [
+        "Usa Mover para ajustar: arrastra la foto con el dedo y pellizca o desliza para ampliar, luego Guardar. Funciona con la portada, la foto de perfil y la foto que va debajo de tu nombre." ] },
+      { id: "albums", q: "¿Cómo funcionan los álbumes?", a: [
+        "Las fotos y los videos que publicas van solos a Subidas desde el móvil o a Subidas desde el ordenador. En las pestañas Fotos y Videos puedes crear tus propios álbumes, cambiarles el nombre, mover fotos entre ellos y elegir quién ve cada álbum." ] },
+      { id: "shareprofile", q: "¿Cómo comparto mi perfil?", a: [
+        "Abre tu perfil → Compartir. Copia el enlace y envíalo a donde quieras. Tú decides si tu foto y tu nombre aparecen en la vista previa del enlace." ] },
+      { id: "aiprofile", q: "¿Qué es \"Escríbelo con IA\"?", a: [
+        "Redacta un borrador de tu bio y de los datos de tu perfil a partir de unas pocas preguntas. Tú revisas cada palabra antes de guardar.",
+        { soon: "Cuesta $6.30 una sola vez ($5 + comisión). Los pagos están en pruebas, así que todavía no se cobra dinero real." } ] },
+      { id: "friends", q: "¿Cómo añado amigos?", a: [
+        { steps: ["Toca la búsqueda de la barra superior, o Amigos → Buscar personas, y escribe un nombre o un @usuario.", "Abre el perfil y toca Añadir amigo.", "La otra persona acepta o rechaza. Las solicitudes que recibes están arriba en tu pantalla de Amigos."] },
+        "Para invitar a alguien que no está en DanzStak, usa el icono de persona de tu pantalla de Amigos." ] },
+      { id: "block", q: "¿Cómo bloqueo o denuncio a alguien?", a: [
+        "En su perfil o en tu chat con esa persona, elige Bloquear. No puede encontrarte ni contactarte, y no se le avisa. Puedes desbloquear en Ajustes → Miembros bloqueados.",
+        "Para denunciar una publicación, toca ⋯ en ella → Denunciar publicación. Para cualquier otra cosa, usa Menú → Ayuda." ] }
+    ] },
+    { id: "tribes", title: "Tribes", articles: [
+      { id: "whatis", q: "¿Qué es una Tribe?", a: [
+        "Una Tribe es una comunidad en torno a una escena, una banda, una sala o una causa. Sus miembros se llaman The Crew; quienes la llevan son los Elders." ] },
+      { id: "joinTribe", q: "¿Cómo me uno a una Tribe o salgo de ella?", a: [
+        "Menú → Tribes → Descubrir, abre una Tribe y toca Unirse. Para salir, toca la etiqueta Unido → Salir de la Tribe. Puedes volver a unirte cuando quieras." ] },
+      { id: "create", q: "¿Cómo creo una Tribe?", a: [
+        { steps: ["Menú → Tribes → Crear Tribe.", "Ponle un nombre (de 3 a 75 caracteres) y elige una categoría.", "Añade una descripción corta si quieres y acepta las Normas de la comunidad.", "Toca Crear. Tú eres su primer Elder."] },
+        { soon: "Las Tribes privadas y ocultas todavía no están abiertas: por ahora todas las Tribes son públicas." } ] },
+      { id: "postTribe", q: "¿Cómo publico en una Tribe?", a: [
+        "Únete y luego usa el cuadro \"Escribe algo en…\" de la página de la Tribe. Las fotos y los videos funcionan igual que en Mix." ] }
+    ] },
+    { id: "sync", title: "SYNC: mensajes y llamadas", articles: [
+      { id: "chat", q: "¿A quién puedo escribir?", a: [
+        "A tus amigos y a los miembros que comparten una Tribe contigo. Abre SYNC y toca Iniciar un chat nuevo.",
+        "Puedes enviar texto (2.000 caracteres), fotos y videos, responder a un mensaje, reaccionar, reenviar, editar un mensaje durante 15 minutos y eliminarlo para ti o para todos." ] },
+      { id: "verify", q: "¿Por qué tengo que verificar mi teléfono?", a: [
+        "Escribir mensajes funciona desde el primer momento. Las llamadas de voz y las videollamadas necesitan que este dispositivo se verifique una vez, para que nadie pueda llamar o contestar en tu nombre desde otro dispositivo.",
+        { steps: ["En SYNC toca Verificar.", "Escribe tu número de móvil y toca Enviar código.", "Escribe el código de 6 dígitos del mensaje de texto. En Android puede rellenarse solo."] },
+        "El código vale 10 minutos. Puedes reenviarlo una vez pasados 60 segundos. Tu número sigue siendo privado: nadie en DanzStak puede verlo ni buscarlo." ] },
+      { id: "calls", q: "¿Cómo hago una llamada?", a: [
+        "Abre el chat y toca Llamada de voz o Videollamada. Durante la llamada tienes Altavoz, Video, Silenciar, Más, Compartir y Colgar. Puedes minimizar la llamada para seguir usando DanzStak." ] },
+      { id: "ring", q: "¿Por qué no sonó mi teléfono?", a: [
+        { list: ["Las notificaciones de DanzStak deben estar permitidas. SYNC muestra \"Activa las alertas de llamada\" cuando están desactivadas.", "Este dispositivo debe estar verificado.", "DuckDuckGo y los navegadores que van dentro de otras apps no pueden sonar con SYNC cerrado. Usa Chrome en Android o Safari en iPhone.", "Con SYNC cerrado, tu teléfono reproduce su sonido de notificación, no un tono de llamada."] } ] },
+      { id: "translate", q: "¿Cómo funciona la traducción en directo en las llamadas?", a: [
+        { steps: ["Durante una llamada toca Más → Traducción en directo.", "Elige tu idioma y toca Empezar.", "A la otra persona se le pide que lo permita. Después cada uno lee lo que dice el otro, en su propio idioma."] },
+        "Funciona en 13 idiomas. No se guarda nada de lo que se dice. Tienes 60 minutos gratis al día." ] },
+      { id: "note", q: "¿Qué es la nota escrita en una llamada?", a: [
+        "Más → Nota escrita envía una nota corta (280 caracteres) que aparece en la pantalla de llamada de la otra persona. Desaparece cuando termina la llamada." ] },
+      { id: "syncapp", q: "¿Puede SYNC ser una app aparte?", a: [
+        "Sí. En SYNC elige \"SYNC como app propia\" para añadir un icono de SYNC a tu pantalla de inicio. Usa la misma cuenta." ] },
+      { id: "several", q: "¿Puedo usar un teléfono para varias cuentas?", a: [
+        "Sí. Un número de móvil puede verificar hasta 10 cuentas de DanzStak. Cuando inicias sesión con otra cuenta en un teléfono verificado, SYNC te pregunta si quieres usar este teléfono también para esa cuenta." ] },
+      { id: "inviteCall", q: "¿Puedo llamar a alguien que no está en DanzStak?", a: [
+        "Usa Invitar a un amigo para enviar un enlace de llamada. Sirve una sola vez, durante 24 horas. Tu amigo toca Contestar, se une a DanzStak, verifica su teléfono y queda conectado." ] },
+      { id: "voice", q: "¿Puedo enviar mensajes de voz?", a: [
+        { soon: "Los mensajes de voz todavía no están abiertos." } ] }
+    ] },
+    { id: "epk", title: "Tu EPK (dosier de prensa)", articles: [
+      { id: "whatEpk", q: "¿Qué es un EPK?", a: [
+        "Un dosier de prensa electrónico: una página que una sala o un promotor abre para ver quién eres, escucharte y verte, y saber cómo contratarte. Crear uno en DanzStak es gratis." ] },
+      { id: "build", q: "¿Cómo creo mi EPK?", a: [
+        { steps: ["Menú → Creador de EPK. La guía tiene cinco pasos: nombre, propuesta o bio, un enlace de música, una foto de prensa, un contacto de contratación.", "Añade lo demás que tengas: lanzamientos, conciertos, enlaces de video, archivos de prensa, plano de escenario y riders.", "Elige un estilo (Techno, Punk, Metal, House / EDM o Holiday). Cambiar el estilo nunca cambia tus palabras.", "Toca Guardar borrador privado cuando quieras. Nadie ve un borrador."] },
+        "DanzStak no aloja música: añade enlaces a Bandcamp, SoundCloud, Spotify, YouTube y otros." ] },
+      { id: "verifyAct", q: "¿Por qué todavía no puedo publicar?", a: [
+        "Un proyecto debe estar verificado antes de que su EPK sea público, para que nadie pueda publicar con tu nombre. Elige una forma:",
+        { list: ["Tu propio sitio web: añade la etiqueta corta que te da DanzStak.", "Un código en una página pública: pega el código en tu bio de Bandcamp, SoundCloud, Instagram o YouTube.", "Revisión de un editor: envía un enlace a un anuncio de concierto, una página de sello o una mención en prensa."] },
+        "DanzStak nunca pide un documento de identidad ni un selfie. Un EPK verificado muestra \"Artista verificado en DanzStak\"." ] },
+      { id: "publish", q: "¿Cómo lo publico y lo comparto?", a: [
+        "Toca Publicar EPK. Recibes un enlace público para copiar. En la página pública también tienes PDF de prensa, PDF completo y un código QR.",
+        "Después de publicar, tus cambios vuelven a ser un borrador: las salas siguen viendo la última versión que publicaste hasta que publiques otra vez. Versiones publicadas las muestra en una lista, y puedes recuperar una." ] },
+      { id: "private", q: "¿Puedo enseñárselo a alguien antes de publicar?", a: [
+        "Sí. Crear enlace privado te da un enlace secreto. Cualquiera que lo tenga ve el dosier entero, incluidos los archivos privados. Cópialo cuando se muestre; puedes reemplazarlo o revocarlo en cualquier momento." ] },
+      { id: "several", q: "¿Puedo tener más de un EPK?", a: [
+        "Sí: hasta 5 para un mismo nombre de artista (por ejemplo, un directo y una sesión de DJ). Usa Mis EPK → + Nuevo EPK. Cada uno tiene su propio enlace." ] },
+      { id: "plot", q: "¿Puedo añadir un plano de escenario y un rider técnico?", a: [
+        "Sí. Sube un PDF o una foto, o crea el plano y la lista de entradas en la página. Los DJ tienen un plano de cabina. Los riders son privados a menos que elijas mostrarlos." ] },
+      { id: "aiEpk", q: "¿Qué hace \"Que lo haga la IA\"?", a: [
+        "Das el nombre de tu proyecto y tus enlaces. DanzStak encuentra tus páginas públicas y pregunta \"¿Eres tú?\" para que marques solo las tuyas. Después redacta el dosier entero a partir de ellas. Cada sección hecha por la IA queda marcada para que la revises antes de publicar.",
+        "Incluye 3 reescrituras y un correo de contratación.",
+        { soon: "Cuesta $6.30 ($5 + comisión). Los pagos están en pruebas, así que todavía no se cobra dinero real." } ] }
+    ] },
+    { id: "booking", title: "Booking Agent", articles: [
+      { id: "how", q: "¿Cómo funciona la contratación?", a: [
+        { steps: ["Menú → Booking Agent. Di dónde quieres tocar, en una frase, y toca Planear mi gira.", "Toca Buscar salas y añade las que te gusten a tu lista de contratación.", "Abre Revisar las salas elegidas. Para cada sala, aplica una propuesta, rellénala y toca Vista previa del correo exacto.", "Toca Aprobar y enviar. Cada correo lleva un enlace privado a tu EPK para esa sala."] },
+        "Necesitas un EPK publicado con un nombre, una foto, una bio, un enlace de música, un video o una foto en directo y un contacto de contratación. Nunca se envía nada sin tu aprobación." ] },
+      { id: "credits", q: "¿Cuánto cuesta un correo de contratación?", a: [
+        "Un correo de contratación usa un crédito. Un crédito cuesta $2.59 con todo incluido ($1.50 más la comisión de DanzStak).",
+        "Si la sala no abre tu EPK en 30 días, o la dirección rebota, el crédito vuelve a tu saldo." ] },
+      { id: "limits", q: "¿Hay límites de envío?", a: [
+        { list: ["Como máximo 20 propuestas nuevas en 24 horas.", "El mismo contacto no puede recibir una propuesta nueva durante 30 días.", "Un recordatorio por propuesta, después de 5 días sin respuesta. Solo tú puedes enviarlo."] },
+        "Así el correo de DanzStak no acaba en las carpetas de spam, y eso ayuda a todos los artistas." ] },
+      { id: "replies", q: "¿Dónde llegan las respuestas?", a: [
+        "En SYNC, en Contrataciones. Music HQ también muestra cuántas respuestas están esperando. Las salas pueden responder sin tener una cuenta de DanzStak." ] },
+      { id: "opened", q: "¿Cómo sé que una sala miró mi EPK?", a: [
+        "La tarjeta de cada sala muestra cuántas veces se abrió su enlace privado del EPK. DanzStak solo cuenta las veces que se abre el enlace; no rastrea si se abrió un correo." ] },
+      { id: "unlock", q: "¿Qué es desbloquear un contacto?", a: [
+        "El correo y el teléfono directos de algunas salas están ocultos. Desbloquear contacto de contratación los muestra por $1.80 con todo incluido. No se puede reembolsar una vez mostrado." ] },
+      { id: "stores", q: "¿Puedo llegar a las tiendas de discos?", a: [
+        "Menú → Tiendas de discos encuentra tiendas independientes cerca de casa o en tu ruta y te ayuda a escribirles. Esos correos salen de tu propia app de correo, así que no hay comisión de DanzStak." ] }
+    ] },
+    { id: "tour", title: "Tour Manager y Music HQ", articles: [
+      { id: "tm", q: "¿Qué hace el Tour Manager?", a: [
+        "Mantiene tu gira en un solo lugar: el estado de cada sala, de Sin contactar a Confirmado y Tocado, un calendario de conciertos con fecha que avisa de las noches libres, y un presupuesto (combustible, hoteles, comidas, equipo) frente a los cachés confirmados.",
+        "Cuando llegan las respuestas, Sugerir fechas propone un orden que acorta los trayectos. Nada cambia hasta que tocas Aceptar estas fechas." ] },
+      { id: "hq", q: "¿Qué es Music HQ?", a: [
+        "Tu panel: próximos conciertos, respuestas de contratación que esperan contestación, aperturas del EPK, créditos de email y recordatorios pendientes. Su botón principal es siempre tu siguiente paso: Crear EPK, Publicar EPK o Enviar una propuesta." ] }
+    ] },
+    { id: "events", title: "Eventos y entradas", articles: [
+      { id: "createEvent", q: "¿Cómo publico un evento?", a: [
+        { steps: ["Abre Eventos y toca +.", "Añade el flyer: una imagen, o un video de 15 segundos o menos.", "Escribe el nombre, la fecha y la hora de inicio y la sala. El cartel, la hora de fin y la dirección son opcionales.", "Elige quién puede verlo y toca Crear evento. También se publica en Mix."] } ] },
+      { id: "sell", q: "¿Cómo vendo entradas?", a: [
+        "Activa Vende las entradas en DanzStak y pon un precio y un número de entradas para cada zona. Te quedas con el precio completo de la entrada; el comprador paga la comisión. Los eventos con entradas deben ser Públicos.",
+        "O pega un enlace de venta externa (Eventbrite, Resident Advisor, etc.). Esas ventas siguen las condiciones de ese servicio.",
+        { soon: "La venta de entradas en DanzStak está en pruebas: todavía no se venden entradas reales." } ] },
+      { id: "named", q: "¿Qué son las entradas nominativas?", a: [
+        "Por defecto cada entrada lleva el nombre legal del asistente y no se puede transferir, para frenar la reventa. Lleva un documento de identidad con foto que coincida. El promotor puede desactivar esto para un evento." ] },
+      { id: "door", q: "¿Cómo funciona la puerta?", a: [
+        "Los compradores reciben un correo con un código QR y un código corto que pueden decir en voz alta. El promotor tiene una lista de puerta en la página del evento: busca un nombre o un código, toca Registrar entrada, o imprime la lista." ] }
+    ] },
+    { id: "bazaar", title: "Bazaar y tu tienda", articles: [
+      { id: "open", q: "¿Cómo abro una tienda?", a: [
+        { steps: ["Abre el Bazaar y toca Mi tienda.", "Ponle nombre a tu tienda y guarda. Empieza como borrador privado.", "Añade una foto de escaparate y tus productos.", "Pon \"¿Quién puede verlo?\" en Publicado en mi perfil cuando estés listo."] },
+        "Tu tienda se muestra en tu perfil y sus artículos en el Bazaar." ] },
+      { id: "list", q: "¿Cómo pongo un artículo a la venta?", a: [
+        "Añade un producto: nombre, descripción, una foto, precio ($0.50 o más), envío y cuántos tienes. Mientras escribes ves lo que paga el comprador y lo que recibes tú.",
+        "Solo se pueden poner a la venta productos físicos. El envío no puede ser más alto que el precio. DanzStak nunca aloja archivos de música." ] },
+      { id: "buy", q: "¿Ya puedo comprar y vender?", a: [
+        { soon: "Todavía no. El pago se abre cuando la identidad de los vendedores, los cobros y la entrega hayan pasado las pruebas. Hasta entonces DanzStak no cobra dinero, y el Bazaar muestra ejemplos marcados como tales." } ] },
+      { id: "paid", q: "¿Cómo me van a pagar?", a: [
+        "A través de Stripe. Toca Cobrar con Stripe en Mi tienda; Stripe comprueba tu identidad y tus datos bancarios, y DanzStak nunca los ve. Recibes tu precio completo más tu envío." ] },
+      { id: "movein", q: "¿Puedo traer mi stock de otra tienda?", a: [
+        "Sí. Moving Day importa una exportación de Discogs, eBay o Shopify, o tu propia lista, de 100 artículos en 100, como borradores o ya publicados. Es gratis." ] },
+      { id: "aiShop", q: "¿Qué hace \"Borrador con IA\"?", a: [
+        "Redacta el nombre y la descripción de tu tienda y 10 anuncios a partir de tus fotos. Tú revisas cada palabra y pones cada precio.",
+        { soon: "Cuesta $6.30 ($5 + comisión). Los pagos están en pruebas, así que todavía no se cobra dinero real." } ] }
+    ] },
+    { id: "money", title: "Comisiones, pagos y reembolsos", articles: [
+      { id: "fee", q: "¿Cuál es la comisión de DanzStak?", a: [
+        "El 6% del precio, más $1 cuando el pedido es de menos de $30. La paga el comprador, que siempre ve el total antes de pagar. Nunca se cobra sobre el envío. Los vendedores y los promotores se quedan con su precio completo." ] },
+      { id: "pay", q: "¿Cómo pago?", a: [
+        "Con tarjeta a través de Stripe. Antes de pagar, DanzStak muestra el precio, la comisión, el total y la regla de reembolso, y marcas una casilla para continuar." ] },
+      { id: "refund", q: "¿Puedo pedir un reembolso?", a: [
+        "Lo que no has usado se reembolsa al precio menos la comisión de procesamiento de Stripe. DanzStak muestra primero el importe exacto y lo envía solo después de que aceptes. Una vez que usas lo que compraste (se envía un correo de contratación, se muestra un contacto, se hace un borrador con IA) no hay reembolso.",
+        "Créditos de contratación sin usar: Tour Manager → Pedir reembolso. Para cualquier otra cosa, escribe a Ayuda." ] },
+      { id: "test", q: "¿Se cobra dinero real hoy?", a: [
+        { soon: "DanzStak está en pruebas. Los artículos de las tiendas y las entradas todavía no se pueden comprar, y los productos de IA funcionan en modo de prueba." } ] }
+    ] },
+    { id: "pivot", title: "Pivot: trae tus cosas", articles: [
+      { id: "whatPivot", q: "¿Qué es Pivot?", a: [
+        "Pivot pasa tus publicaciones y fotos de otra plataforma a DanzStak, usando el archivo de exportación que te da esa plataforma. DanzStak nunca te pide tu contraseña de allí y nunca inicia sesión por ti." ] },
+      { id: "facebook", q: "¿Cómo traigo mis publicaciones de Facebook?", a: [
+        { steps: ["En Facebook, descarga tu información en formato JSON.", "En DanzStak toca el icono de Pivot de la barra superior y elige Exportación de Facebook.", "Elige el archivo. DanzStak lo lee en tu teléfono y muestra lo que hay dentro.", "Elige qué traer y toca Importar lo seleccionado."] },
+        "Las publicaciones importadas conservan sus fechas originales y empiezan como Solo yo. Los archivos de audio nunca se importan. Tu cuenta de Facebook no cambia." ] },
+      { id: "others", q: "¿Y qué pasa con Instagram y otras plataformas?", a: [
+        { soon: "Hoy solo funcionan Facebook (publicaciones) y Discogs, eBay y Shopify (stock de tienda). Instagram y las demás todavía no están abiertas." } ] }
+    ] },
+    { id: "data", title: "Tus datos, privacidad y seguridad", articles: [
+      { id: "own", q: "¿De quién es lo que publico?", a: [
+        "Tuyo. DanzStak solo tiene el permiso que necesita para mostrar tu contenido, y ese permiso termina cuando lo eliminas." ] },
+      { id: "download", q: "¿Cómo descargo mis datos?", a: [
+        "Menú → Ajustes → Descargar mis datos te da un archivo con tus publicaciones, comentarios, reacciones y mensajes. Guarda también tus fotos y videos originales en tu propia copia de seguridad." ] },
+      { id: "delete", q: "¿Cómo elimino mi cuenta?", a: [
+        "Escribe a Ayuda desde Menú → Ayuda y elige Cuenta. Un botón para eliminarla en Ajustes todavía no está abierto." ] },
+      { id: "privacy", q: "¿Qué puedo controlar?", a: [
+        { list: ["Quién ve cada publicación, cada álbum y cada evento.", "Quién puede publicar en tu perfil y si tus amigos pueden etiquetarte.", "Si apareces en línea, y las confirmaciones de lectura en SYNC.", "Miembros bloqueados, ahorro de datos y movimiento reducido."] },
+        "Están en Menú → Ajustes y en los ajustes propios de SYNC." ] },
+      { id: "music", q: "¿Por qué no puedo subir una canción?", a: [
+        "DanzStak nunca aloja archivos de música, para proteger los derechos de los artistas. Enlaza al lugar donde vive tu música. Los videos que has hecho tú están bien." ] },
+      { id: "support", q: "¿Cómo consigo ayuda de una persona?", a: [
+        "Menú → Ayuda. Elige una categoría, cuenta qué pasó y envía. Recibes un número de ticket. Nunca incluyas contraseñas, códigos ni datos de tarjeta." ] }
+    ] }
+  ];
+  const ui = {
+    title: "Centro de ayuda", search: "Buscar en la ayuda", back: "Atrás", empty: "No se encontró nada. Prueba con otra palabra, o escribe a Ayuda.", support: "Escribir a Ayuda",
+    soon: "Todavía no está abierto", topics: "Temas", results: "Resultados", checked: "Comprobado con la app el 29 nov 2026"
+  };
+  window.danzstakHelp = window.danzstakHelp || {};
+  window.danzstakHelp.es = { ui, sections };
+})();
