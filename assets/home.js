@@ -17,6 +17,38 @@ async function homeFetch(path, options = {}, timeoutMs = 10000) {
   finally { clearTimeout(timer); }
 }
 
+// Doors open for 250 accounts (owner 2026-11-29). When every place is taken, Sign Up gives way to the waitlist;
+// members still log in.
+const waitlist = document.getElementById("waitlist");
+const waitlistStatus = document.getElementById("waitlistStatus");
+function showWaitlist() {
+  waitlist.hidden = false;
+  signupBtn.hidden = true;
+  legalConsent.hidden = true;
+  loginBtn.hidden = false;
+}
+waitlist.addEventListener("submit", async event => {
+  event.preventDefault();
+  const field = document.getElementById("waitlistEmail"), button = document.getElementById("waitlistJoin");
+  const email = field.value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) { waitlistStatus.textContent = "Enter a valid email address."; field.focus(); return; }
+  button.disabled = true;
+  waitlistStatus.textContent = "Saving…";
+  try {
+    const response = await homeFetch("/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, language: document.documentElement.lang || navigator.language || "en" }) });
+    if (!response.ok) throw new Error("waitlist");
+    waitlistStatus.textContent = "You're on the list. We'll write once when places open.";
+    field.value = ""; field.disabled = true;
+  } catch { waitlistStatus.textContent = "That didn't save. Check your connection and try again."; button.disabled = false; }
+});
+async function checkPlaces(params) {
+  if (params.get("signup") === "full") { showWaitlist(); return; }
+  try {
+    const response = await homeFetch("/signup/status", { method: "GET", cache: "no-store" }, 6000);
+    if (response.ok && (await response.json()).open === false) showWaitlist();
+  } catch { /* Unknown: leave Sign Up as it is; the server checks again. */ }
+}
+
 legalAgreement.addEventListener("change", () => {
   signupBtn.disabled = !legalAgreement.checked;
 });
@@ -110,6 +142,7 @@ async function checkSession() {
 
     if (response.status === 401) {
       showSession(false, issue || ""); // signed out: the landing page opens at the top, no status box (owner 2026-11-18)
+      await checkPlaces(params);
       return;
     }
 
