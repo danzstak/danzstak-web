@@ -62,7 +62,10 @@
       <div id="friendsEveryone" hidden><h2 id="friendsEveryoneTitle" class="ds-section__title"></h2><div id="friendsEveryoneList" class="friends-list"></div></div>
     </section>
     <section id="panelFollowing" class="ds-section" role="tabpanel" aria-labelledby="tab-following" hidden>
-      <p class="ds-empty">Artists, venues and shops you follow will show here once Follow opens.</p>
+      <h2 id="followingStatus" class="ds-section__title" role="status" aria-live="polite"></h2>
+      <div id="followingList" class="friends-list"></div>
+      <h2 id="followersTitle" class="ds-section__title" hidden></h2>
+      <div id="followersList" class="friends-list"></div>
     </section>
     <section id="panelCommon" class="ds-section" role="tabpanel" aria-labelledby="tab-common" hidden><div id="commonList"></div></section>
     <p id="friendsMore" hidden><a class="ds-row__link" href="profile.html">Add more about you to find people who share it</a></p>
@@ -80,6 +83,6 @@
   <script src="assets/incoming-calls.js?v=316" defer></script>
   <script src="assets/ds-icon.js?v=2" defer></script>
   <script src="assets/ds-sheet.js?v=2" defer></script>
-  <script src="assets/friends-screen.js?v=4" defer></script>
+  <script src="assets/friends-screen.js?v=5" defer></script>
 </body>
 </html>

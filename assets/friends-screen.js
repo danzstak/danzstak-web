@@ -154,6 +154,37 @@
     }
   }
 
+  // ---------- Following (owner 2026-11-29: "and have a way to follow") ----------
+  // Who this member follows, then who follows them (newest first). On your own screen each person you follow has a
+  // "Following" pill that stops following with one tap.
+  async function loadFollowing() {
+    const list = byId("followingList"), followers = byId("followersList"), title = byId("followersTitle"), line = byId("followingStatus");
+    list.replaceChildren(...skeleton(3));
+    try {
+      const data = await api(`/follows?lists=1${member ? `&member=${encodeURIComponent(member)}` : ""}`);
+      const named = person => ({ ...person, name: person.isMe ? t("You") : String(person.name || t("DanzStak member")) });
+      const row = (person, own) => personRow(named(person), { href: profileUrl(person.memberId), actions: own ? holder => {
+        const stop = el("button", "ds-btn ds-btn--quiet", t("Following|button") === "Following|button" ? "Following" : t("Following|button")); stop.type = "button";
+        stop.setAttribute("aria-label", t("Stop following {name}", { name: person.name }));
+        stop.addEventListener("click", async () => {
+          stop.disabled = true;
+          try { await api(`/follows/${encodeURIComponent(person.memberId)}`, { method: "DELETE" }); window.danzstakShowFeedback?.(t("You no longer follow {name}.", { name: person.name })); await loadFollowing(); }
+          catch (error) { stop.disabled = false; window.danzstakShowFeedback?.(error.message, { urgent: true }); }
+        });
+        holder.append(stop);
+      } : null });
+      const following = (data.followingList || []).filter(person => MEMBER.test(person.memberId || "")), fans = (data.followersList || []).filter(person => MEMBER.test(person.memberId || ""));
+      line.textContent = following.length ? t("{count} following", { count: data.following }) : t(data.isOwner ? "You don't follow anyone yet. Open a profile and tap Follow." : "Not following anyone yet.");
+      list.replaceChildren(...following.map(person => row(person, data.isOwner)));
+      title.hidden = false;
+      title.textContent = fans.length ? t(data.followers === 1 ? "1 follower" : "{count} followers", { count: data.followers }) : t(data.isOwner ? "Nobody follows you yet. Share your profile to bring your people over." : "No followers yet.");
+      followers.replaceChildren(...fans.map(person => row(person, false)));
+    } catch (error) {
+      list.replaceChildren(); followers.replaceChildren(); title.hidden = true;
+      line.textContent = error.status === 404 ? t("Not following anyone yet.") : t("DanzStak could not load this right now.");
+    }
+  }
+
   // ---------- owner row: requests, find friends, invite ----------
   async function respond(button, person, accept) {
     button.disabled = true;
@@ -243,5 +274,6 @@
   const requested = location.hash === "#common" ? byId("tab-common") : location.hash === "#following" ? byId("tab-following") : null;
   if (requested) selectTab(requested);
   load();
+  loadFollowing();
   window.DanzStakFriendsScreen = { alsoLine }; // read by tests
 })();

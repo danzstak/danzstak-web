@@ -66,6 +66,10 @@
       { id: "friends", q: "How do I add friends?", a: [
         { steps: ["Tap the search in the top bar, or Friends → Find friends, and type a name or @username.", "Open the profile and tap Add Friend.", "They accept or decline. Requests you receive are at the top of your Friends screen."] },
         "To invite someone who isn't on DanzStak, use the person icon on your Friends screen." ] },
+      { id: "follow", q: "How do I follow someone?", a: [
+        "Open their profile and tap Follow. There is no request to wait for: you follow them straight away. Tap Following to stop.",
+        "A profile shows how many members follow it. Your Friends screen → Following lists who you follow and who follows you.",
+        "Following is one-way and friends are two-way. Following someone doesn't show you their Friends-only posts, and Mix stays newest first." ] },
       { id: "block", q: "How do I block or report someone?", a: [
         "On their profile or in your chat with them, choose Block. They can't find or contact you and are not told. You can unblock under Settings → Blocked members.",
         "To report a post, tap ⋯ on it → Report post. For anything else, use Menu → Support." ] }
