@@ -43,6 +43,7 @@ Servers: the Auth API is live at main `ced143d` (run #47). Call-signaling is liv
 Each item keeps the standing rules in section 4. One queue row = one PR, or one train.
 
 **A. This week, to 3 Dec: finish the clean look where testers spend time**
+0. **SHARE-POST (owner 29 Nov: "Shares are bad need to fix these as well the preview"):** a shared post previews on Facebook as an empty grey box, because the link is `feed.html#post-<id>` (crawlers never see what follows `#`, and feed.html has no preview tags). Short link `danzstak.com/p/<id>` → Auth API `/share/post/<id>` with the author, the post's words and its photo for a Public post; every Share button uses it. Then the same for events and shop items, and the Share sheet rebuild (5a8).
 1. UIKIT screen 5 part 2: Mix post action row and reactions (spec 39a), then the composer row, then Dailies and Roll strips.
 2. Night for the whole profile; then Tribes, Bazaar, Events home, Music HQ, SYNC chat list, Menu and Settings on the kit, in that order.
 3. The call screen shows the letter instead of the contact's photo on one phone (owner's screenshot, 26 Nov). Reproduce, fix, add the check.
