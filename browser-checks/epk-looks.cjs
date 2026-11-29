@@ -3,7 +3,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), path = re
 const { chromium } = require("playwright");
 const baseUrl = String(process.env.DANZSTAK_BASE_URL || "http://127.0.0.2:8022").replace(/\/$/, "");
 const captureDir = path.resolve(process.env.DANZSTAK_CAPTURE_DIR || "docs/screenshots/epk-looks");
-const looks = ["techno", "punk", "metal", "house"], widths = [390, 1366];
+const looks = ["techno", "punk", "metal", "house", "holiday"], widths = [390, 1366];
 
 function kit(look) {
   const full = look !== "punk";

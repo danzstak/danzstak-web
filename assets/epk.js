@@ -3,7 +3,7 @@
   const api = "https://api.danzstak.com";
   const byId = id => document.getElementById(id), form = byId("epkForm"), preview = byId("epkPreview"), status = byId("epkStatus");
   const fields = ["artistName","hometown","actType","genres","shortPitch","shortBio","bio","lineup","releases","notableShows","achievements","musicLinks","videoLinks","socialLinks","heroImage","logoImage","pressQuotes","stageRequirements","techRequirements","hospitalityRequirements","bookingName","bookingEmail","bookingPhone","website"];
-  const epkLooks = new Set(["techno", "punk", "metal", "house"]);
+  const epkLooks = new Set(["techno", "punk", "metal", "house", "holiday"]);
   // Spec 47 Train B (assets/epk-library.js): which of the account's EPKs the builder is on. Without it, the first one.
   const library = () => window.danzstakEpkLibrary || { id: "main", path: url => url, body: data => data, show() {}, missing() {} };
   let epkMedia = [], guidedMode = true, currentGuideStep = 1;

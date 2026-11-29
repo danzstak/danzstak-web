@@ -25,7 +25,7 @@ assert.deepEqual(Object.keys(looks.MOTIFS).sort(), ["arches", "brick", "concrete
 
 // Contrast: every city x every genre, text and accent, on the ground and on the motif's darkest/lightest spot.
 const genres = Object.keys(looks.GENRES);
-assert.deepEqual(genres, ["techno", "punk", "metal", "house"]);
+assert.deepEqual(genres, ["techno", "punk", "metal", "house", "holiday"]);
 let checked = 0, worst = Infinity;
 const pass = (label, k) => {
   for (const [name, fg, bg] of [["ink/ground", k.ink, k.ground], ["accent/ground", k.accent, k.ground], ["ink/motif", k.ink, k.worstGround], ["accent/motif", k.accent, k.worstGround]]) {
