@@ -46,7 +46,7 @@ out.append(sec);}
         const low = tiles.map(t => { const bg = getComputedStyle(t).backgroundColor; return { id: `${t.dataset.town}/${t.dataset.genre}`, ink: ratio(getComputedStyle(t.querySelector("span")).color, bg), accent: ratio(getComputedStyle(t.querySelector("b")).color, bg), motif: getComputedStyle(t).backgroundImage.startsWith('url("data:image/svg+xml') }; }).filter(r => r.ink < 4.5 || r.accent < 4.5 || !r.motif);
         return { tiles: tiles.length, low, overflow: document.documentElement.scrollWidth > innerWidth };
       });
-      assert.equal(result.tiles, 29 * 4, "every city and fallback town in every genre");
+      assert.equal(result.tiles, 29 * 5, "every city and fallback town in every genre (Techno, Punk, Metal, House, Holiday)");
       assert.deepEqual(result.low, [], `${width}px tiles under 4.5:1 or without a motif`);
       assert.equal(result.overflow, false, `${width}px overflows`);
       assert.deepEqual(errors, []);
@@ -54,6 +54,6 @@ out.append(sec);}
       for (const id of ["tacoma", "bologna", "berlin", "detroit", "town-springfield"]) await tab.locator(`.city:has([data-town="${id}"])`).screenshot({ path: path.join(output, `${id}-${width}.png`), animations: "disabled" });
       await context.close();
     }
-    console.log(`Hometown swatch checks passed at ${widths.join(", ")}px: 29 towns x 4 genres painted at 4.5:1 or better with their motif.`);
+    console.log(`Hometown swatch checks passed at ${widths.join(", ")}px: 29 towns x 5 genres painted at 4.5:1 or better with their motif.`);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -42,7 +42,8 @@
     techno: { ground: "#0b0b0c", ink: "#ededea", accent: "#ff5a1f" },
     punk: { ground: "#efe8da", ink: "#121110", accent: "#e5452e" },
     metal: { ground: "#0e0d0d", ink: "#e6decb", accent: "#9e1b1b" },
-    house: { ground: "#0f2e26", ink: "#fff4e0", accent: "#ffc93c" }
+    house: { ground: "#0f2e26", ink: "#fff4e0", accent: "#ffc93c" },
+    holiday: { ground: "#101c2c", ink: "#f4efe6", accent: "#e0b354" }
   });
 
   // ---------- motif library: original line patterns, drawn in the accent at low strength ----------
