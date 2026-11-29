@@ -1,0 +1,10 @@
+{
+  "note": "The Fluent Emoji 3D faces DanzStak uses (docs/tasks/39a-icons-and-reactions.md; MIT, microsoft/fluentui-emoji). Like and Love are drawn as badges from the icon sprite. The UI kit build workflow fetches these (fetch-emoji.sh), sizes them to 96px and commits assets/emoji/<file>.png.",
+  "emoji": {
+    "hug": ["Smiling face with hearts"],
+    "haha": ["Grinning squinting face"],
+    "wow": ["Face with open mouth"],
+    "sad": ["Crying face"],
+    "angry": ["Pouting face", "Enraged face"]
+  }
+}

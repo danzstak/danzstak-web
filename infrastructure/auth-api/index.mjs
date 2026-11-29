@@ -2161,20 +2161,31 @@ async function getEngagement(event) {
     const viewerEmail = await accountForSub(userId), emails = [...new Set(commentReactionItems.map(item => item.userEmail?.S).filter(Boolean))];
     if (viewerEmail && emails.length) { try { for (const item of await batchGetFriendships(viewerEmail, emails)) if (item.status?.S === "friends") friends.add(item.friendEmail.S); } catch (error) { console.warn("Comment friendship lookup failed",error.name); } }
   }
-  const reactionCounts = {}, commentReactions = new Map();
+  const reactionCounts = {}, commentReactions = new Map(), postReactors = [];
   let myReaction = "";
   for (const item of reactionItems) {
-    const reaction = item.reaction?.S || "Like";
+    const stored = item.reaction?.S || "Like";
     if (item.commentId?.S) {
+      const reaction = commentReaction(stored);
+      if (!reaction) continue;
       const id = item.commentId.S, summary = commentReactions.get(id) || {reactionCounts:{}, myReaction:"", reactionTotal:0, reactors:[]};
       summary.reactionCounts[reaction] = (summary.reactionCounts[reaction] || 0) + 1; summary.reactionTotal++;
       if (item.actorUserId?.S === userId) summary.myReaction = reaction;
       summary.reactors.push({memberId:item.actorUserId?.S || "",name:authorNames.get(item.userEmail?.S) || "DanzStak member",reaction,isFriend:friends.has(item.userEmail?.S)});
       commentReactions.set(id, summary); continue;
     }
+    // UIKIT screen 5 (spec 39a, owner 2026-11-29): posts have the seven reactions only; an old "Laugh" counts as Haha,
+    // and the retired post Dislike and Fire are no longer shown.
+    const reaction = postReaction(stored);
+    if (!reaction) continue;
     reactionCounts[reaction] = (reactionCounts[reaction] || 0) + 1;
     if (item.userId?.S === userId) myReaction = reaction;
+    postReactors.push(item);
   }
+  // Who reacted (the summary on the post opens them, grouped by reaction): newest first, at most 100.
+  const reactorItems = postReactors.sort((a,b) => String(b.createdAt?.S || "").localeCompare(String(a.createdAt?.S || ""))).slice(0, 100);
+  const reactorNames = reactorItems.length ? await loadFeedAuthorNames(reactorItems) : new Map();
+  const reactors = reactorItems.map(item => ({ memberId: item.userId?.S || "", name: reactorNames.get(item.userEmail?.S) || "DanzStak member", reaction: postReaction(item.reaction?.S || "Like"), isYou: item.userId?.S === userId }));
   const commentRecords = commentItems.map(item => ({
     ...(commentReactions.get(item.commentId.S) || {reactionCounts:{}, myReaction:"", reactionTotal:0}),
     authorName:authorNames.get(item.userEmail?.S) || "DanzStak member",
@@ -2192,7 +2203,7 @@ async function getEngagement(event) {
   // Directive F1a (owner 2026-11-19): comments by time only (the app shows Newest or Oldest), never ranked by reactions.
   commentRecords.filter(comment => !comment.parentCommentId || !commentById.has(comment.parentCommentId))
     .sort((a,b) => a.createdAt.localeCompare(b.createdAt)).forEach(appendThread);
-  return { statusCode: 200, headers, body: JSON.stringify({ reactionCounts, myReaction, comments }) };
+  return { statusCode: 200, headers, body: JSON.stringify({ reactionCounts, myReaction, reactors, comments }) };
 }
 
 async function recordPostView(event) {
@@ -2220,6 +2231,14 @@ async function recordPostView(event) {
   return {statusCode:200,headers,body:JSON.stringify({viewCount:Number(found.Item.viewCount?.N || 0),recorded})};
 }
 
+// The reactions a member can give (spec 39a, owner 2026-11-24/29). A stored "Laugh" from before reads as Haha.
+const POST_REACTIONS = Object.freeze(["Like", "Love", "Hug", "Haha", "Wow", "Sad", "Angry"]);
+function postReaction(value) {
+  const kind = value === "Laugh" ? "Haha" : String(value || "");
+  return POST_REACTIONS.includes(kind) ? kind : "";
+}
+function commentReaction(value) { return value === "Dislike" ? "Dislike" : postReaction(value); }
+
 async function setReaction(event) {
   const headers = corsHeaders(event.headers?.origin);
   if (!allowedOrigins.has(event.headers?.origin) && !/^Bearer\s+[a-f0-9]{64}$/i.test(event.headers?.authorization || event.headers?.Authorization || "")) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
@@ -2227,10 +2246,11 @@ async function setReaction(event) {
   if (!userId) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
   const data = parseJsonBody(event);
   const postId = String(data?.postId || ""), reaction = String(data?.reaction || "");
-  if (reaction && !["Like", "Dislike", "Love", "Laugh", "Wow", "Sad", "Fire"].includes(reaction)) return { statusCode: 400, headers, body: JSON.stringify({ error: "Unsupported reaction." }) };
+  const commentId = String(data?.commentId || "");
+  // Posts: the seven reactions (spec 39a). Comments keep their thumbs-down too (directive F1a: like/dislike).
+  if (reaction && reaction !== (commentId ? commentReaction(reaction) : postReaction(reaction))) return { statusCode: 400, headers, body: JSON.stringify({ error: "Unsupported reaction." }) };
   const access = await postForEngagement(postId, userId);
   if (!access.post) return { statusCode: access.statusCode, headers, body: JSON.stringify({ error: access.error }) };
-  const commentId = String(data?.commentId || "");
   if (commentId) {
     if (!/^\d{13}#[a-f0-9-]{36}$/.test(commentId)) return {statusCode:400,headers,body:JSON.stringify({error:"Invalid comment."})};
     const found = await db.send(new GetItemCommand({TableName:commentsTable,Key:{postId:{S:postId},commentId:{S:commentId}},ConsistentRead:true}));

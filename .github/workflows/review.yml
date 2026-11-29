@@ -146,6 +146,7 @@ jobs:
             '.\browser-checks\share-target.cjs'
             '.\browser-checks\post-menu-fit.cjs'
             '.\browser-checks\mix-post-header.cjs'
+            '.\browser-checks\reactions.cjs'
             '.\browser-checks\post-share-link.cjs'
             '.\browser-checks\photo-frame.cjs'
             '.\browser-checks\profile-post-layout.cjs'

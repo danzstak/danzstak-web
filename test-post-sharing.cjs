@@ -7,7 +7,7 @@ async function scenario({share,clipboard,audience='public'}={}){
  const actions={querySelector:()=>null,appendChild(){},after(n){status=n;}};
  const post={dataset:{audience},querySelector(selector){return selector==='.post-actions'?actions:selector==='.post-content'?{textContent:'Original post'}:status;}};
  const navigator={clipboard:{writeText:async text=>{if(clipboard==='blocked')throw Error('denied');if(clipboard==='pending')return new Promise(()=>{});copied.push(text);}}};if(share)navigator.share=share;
- const context=vm.createContext({setTimeout:clipboard==='pending'?fn=>setImmediate(fn):setTimeout,clearTimeout:clipboard==='pending'?clearImmediate:clearTimeout,document,navigator,showAppFeedback:(message,options)=>feedback.push({message,options}),window:{open:u=>opened.push(u)},postPermalink:()=> 'https://danzstak.com/feed.html#post-one'});
+ const context=vm.createContext({setTimeout:clipboard==='pending'?fn=>setImmediate(fn):setTimeout,clearTimeout:clipboard==='pending'?clearImmediate:clearTimeout,document,navigator,showAppFeedback:(message,options)=>feedback.push({message,options}),window:{open:u=>opened.push(u)},postPermalink:()=> 'https://danzstak.com/feed.html#post-one',paintActionCount:()=>{},paintReactionSummary:()=>{}});
  vm.runInContext(code,context);context.addShareButton(post);await click();return {copied,feedback,opened,status,button:nodes[0]};
 }
 (async()=>{
