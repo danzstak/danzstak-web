@@ -67,39 +67,43 @@ async function centreTap(page, locator, label) {
       try {
         // ---- someone else's profile: follow, then stop.
         await page.goto(`${base}/profile.html?member=${them}`, { waitUntil: "domcontentloaded" });
-        const pill = page.locator(".profile-follow-row .profile-follow-action");
+        const pill = page.locator(".profile-actions .profile-follow-action");
         await pill.waitFor({ timeout: 20000 });
         await page.evaluate(() => document.fonts?.ready);
-        assert.equal((await pill.innerText()).trim(), italian ? "Segui" : "Follow");
+        const icon = () => pill.evaluate(node => node.querySelector("svg use")?.getAttribute("href") || "");
+        assert.equal((await pill.innerText()).trim(), "", "Follow is an icon, no words on it");
+        assert.match(await icon(), /#radio$/, "a radio: tune in");
         assert.equal(await pill.getAttribute("aria-label"), italian ? "Segui Mara Voss" : "Follow Mara Voss");
-        assert.equal(await pill.evaluate(node => getComputedStyle(node).backgroundColor), GO, "Follow is a green go button");
-        const counts = page.locator(".profile-follow-row .profile-follow-counts");
-        assert.equal((await counts.innerText()).trim(), italian ? "0 follower · 2 seguiti" : "0 followers · 2 following");
+        const counts = page.locator(".profile-follow-counts");
+        const numbers = () => counts.evaluate(node => [...node.querySelectorAll(".profile-follow-count")].map(part => `${part.dataset.kind}:${part.querySelector("svg use").getAttribute("href").split("#")[1]}:${part.textContent.trim()}`));
+        assert.deepEqual(await numbers(), ["followers:headphones:0", "following:radio:2"], "the counts are icons with numbers");
+        assert.equal(await counts.getAttribute("aria-label"), italian ? "0 follower · 2 seguiti" : "0 followers · 2 following");
         const layout = async () => page.evaluate(() => {
           const row = document.querySelector(".profile-follow-row").getBoundingClientRect(), actions = document.querySelector(".profile-actions").getBoundingClientRect();
-          const pill = document.querySelector(".profile-follow-action").getBoundingClientRect(), line = document.querySelector(".profile-follow-counts").getBoundingClientRect();
-          const words = [...document.querySelectorAll(".profile-actions > .ds-icon-btn")].filter(node => node.getClientRects().length).map(node => node.textContent.trim()).filter(Boolean);
-          return { below: row.top >= actions.bottom - 0.5, gap: row.top - actions.bottom, pillRight: pill.right, lineLeft: line.left, lineRight: line.right, lineTop: line.top, pillTop: pill.top, vw: innerWidth, overflow: document.documentElement.scrollWidth > innerWidth, words };
+          const pill = document.querySelector(".profile-follow-action").getBoundingClientRect(), pile = document.querySelector(".profile-facepile")?.getBoundingClientRect();
+          const controls = [...document.querySelectorAll(".profile-actions > .ds-icon-btn")].filter(node => node.getClientRects().length);
+          return { below: row.top >= actions.bottom - 0.5, gap: row.top - actions.bottom, w: pill.width, h: pill.height, inRow: pill.top >= actions.top - 1 && pill.bottom <= actions.bottom + 1, rowRight: Math.max(...controls.map(node => node.getBoundingClientRect().right), pile && pile.width ? pile.right : 0), vw: innerWidth, overflow: document.documentElement.scrollWidth > innerWidth, words: controls.map(node => node.textContent.trim()).filter(Boolean), order: controls.map(node => node.dataset.icon) };
         });
         let seen = await layout();
-        assert.ok(seen.below && seen.gap <= 12, `the Follow row sits right under the action row (gap ${seen.gap})`);
-        assert.ok(!seen.overflow && seen.lineRight <= seen.vw + 0.5, "nothing runs off the screen");
-        assert.ok(seen.lineLeft >= seen.pillRight || seen.lineTop >= seen.pillTop + 40, "the pill and the counts don't overlap");
-        assert.deepEqual(seen.words, [], "the action row stays icon buttons only");
+        assert.ok(seen.w === 44 && seen.h === 44 && seen.inRow, `Follow is a 44px icon button in the action row (${seen.w}x${seen.h})`);
+        assert.deepEqual(seen.order.slice(0, 2), ["person-add", "follow"], "Follow sits right after Add friend");
+        assert.ok(seen.below && seen.gap <= 12, `the counts sit right under the action row (gap ${seen.gap})`);
+        assert.ok(!seen.overflow && seen.rowRight <= seen.vw + 0.5, `nothing runs off the screen (${seen.rowRight} of ${seen.vw})`);
+        assert.deepEqual(seen.words, [], "the action row is icon buttons only");
         await page.screenshot({ path: path.join(output, `profile-follow-${lang}-${width}.png`) });
 
         await centreTap(page, pill, "Follow");
         await page.waitForFunction(() => document.querySelector(".profile-follow-action")?.dataset.state === "following", null, { timeout: 5000 });
-        assert.equal((await pill.innerText()).trim(), italian ? "Segui già" : "Following");
+        assert.match(await icon(), /#audio-lines$/, "sound bars once you follow");
         assert.equal(await pill.getAttribute("aria-pressed"), "true");
-        assert.notEqual(await pill.evaluate(node => getComputedStyle(node).backgroundColor), GO, "Following is quiet, not green");
-        assert.equal((await counts.innerText()).trim(), italian ? "1 follower · 2 seguiti" : "1 follower · 2 following");
-        seen = await layout();
-        assert.ok(!seen.overflow && seen.lineRight <= seen.vw + 0.5, "nothing runs off the screen once following");
+        assert.equal(await pill.evaluate(node => getComputedStyle(node).color), "rgb(255, 90, 31)", "the bars are DanzStak orange");
+        assert.equal(await pill.getAttribute("aria-label"), italian ? "Smetti di seguire Mara Voss" : "Stop following Mara Voss");
+        assert.deepEqual(await numbers(), ["followers:headphones:1", "following:radio:2"]);
+        assert.equal(await page.locator(".app-feedback, [role=status].toast").filter({ hasText: /follow|segui/i }).count(), 0, "no words pop up: the icon is the answer");
         await page.screenshot({ path: path.join(output, `profile-following-${lang}-${width}.png`) });
         await centreTap(page, pill, "Following");
         await page.waitForFunction(() => document.querySelector(".profile-follow-action")?.dataset.state === "none", null, { timeout: 5000 });
-        assert.equal((await counts.innerText()).trim(), italian ? "0 follower · 2 seguiti" : "0 followers · 2 following");
+        assert.deepEqual(await numbers(), ["followers:headphones:0", "following:radio:2"]);
         assert.deepEqual(calls.filter(call => !call.startsWith("GET")), ["POST /follows", `DELETE /follows/${them}`]);
 
         // ---- the counts open that member's Following tab.
@@ -108,13 +112,14 @@ async function centreTap(page, locator, label) {
         await page.locator("#followingList .friends-row").first().waitFor({ timeout: 10000 });
         assert.equal(await page.locator("#tab-following").getAttribute("aria-selected"), "true");
         assert.deepEqual(await page.locator("#followingList .ds-row__name").allInnerTexts(), ["Ines Ruiz"]);
-        assert.equal(await page.locator("#followingList .ds-btn").count(), 0, "no Following pills on someone else's list");
+        assert.equal(await page.locator("#followingList .friends-following-stop").count(), 0, "no stop buttons on someone else's list");
 
         // ---- my own profile: counts only.
         await page.goto(`${base}/profile.html`, { waitUntil: "domcontentloaded" });
-        const mine = page.locator(".profile-follow-row .profile-follow-counts");
+        const mine = page.locator(".profile-follow-counts");
         await mine.waitFor({ timeout: 20000 });
-        assert.equal((await mine.innerText()).trim(), italian ? "3 follower · 2 seguiti" : "3 followers · 2 following");
+        assert.equal(await mine.getAttribute("aria-label"), italian ? "3 follower · 2 seguiti" : "3 followers · 2 following");
+        assert.deepEqual((await mine.innerText()).trim().split(/\s+/), ["3", "2"], "numbers only beside the icons");
         assert.equal(await page.locator(".profile-follow-action").count(), 0, "nobody follows themselves");
         await centreTap(page, mine, "my counts line");
         await page.waitForURL("**/friends.html#following");
@@ -122,13 +127,17 @@ async function centreTap(page, locator, label) {
         // ---- my Following tab: who I follow (stop with one tap), then who follows me.
         await page.locator("#followingList .friends-row").first().waitFor({ timeout: 10000 });
         assert.deepEqual(await page.locator("#followingList .ds-row__name").allInnerTexts(), ["Night Shift", "Dachshund Records"]);
-        assert.equal((await page.locator("#followersTitle").innerText()).trim().toLowerCase(), italian ? "3 follower" : "3 followers");
+        assert.equal((await page.locator("#followersTitle").innerText()).trim(), "3", "headphones and a number, no word");
+        assert.equal(await page.locator("#followersTitle").getAttribute("aria-label"), italian ? "3 follower" : "3 followers");
+        assert.match(await page.locator("#followersTitle svg use").getAttribute("href"), /#headphones$/);
+        assert.match(await page.locator("#followingStatus svg use").getAttribute("href"), /#radio$/);
         assert.deepEqual(await page.locator("#followersList .ds-row__name").allInnerTexts(), ["Kemal Arslan", "Danny Cole", "Jo Park"]);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "the Following tab doesn't overflow sideways");
         await page.screenshot({ path: path.join(output, `following-tab-${lang}-${width}.png`), fullPage: true });
-        const stop = page.locator("#followingList .friends-row").first().locator(".ds-btn");
-        assert.equal((await stop.innerText()).trim(), italian ? "Segui già" : "Following");
-        await centreTap(page, stop, "the Following pill on a row");
+        const stop = page.locator("#followingList .friends-row").first().locator(".friends-following-stop");
+        assert.equal((await stop.innerText()).trim(), "", "an icon, no words");
+        assert.equal(await stop.getAttribute("aria-label"), italian ? "Smetti di seguire Night Shift" : "Stop following Night Shift");
+        await centreTap(page, stop, "the sound bars on a row");
         await page.waitForFunction(() => document.querySelectorAll("#followingList .friends-row").length === 1, null, { timeout: 5000 });
         assert.deepEqual(await page.locator("#followingList .ds-row__name").allInnerTexts(), ["Dachshund Records"]);
 

@@ -93,7 +93,8 @@
       const holder = message.parentElement;
       message.className = ""; message.dataset.icon = "chat";
       kit(message, "message-circle", fmt("Message {name}", { name: profile.name || t("this member") }), "quiet");
-      const friend = actions.querySelector(".profile-friend-action");
+      // After Follow when it is there (profile-follow.js), else after Add friend: the row reads Add friend · Follow · Message.
+      const friend = actions.querySelector(".profile-follow-action") || actions.querySelector(".profile-friend-action");
       if (friend) friend.after(message); else actions.prepend(message);
       if (holder && holder.tagName === "P" && !holder.childElementCount && !holder.textContent.trim()) holder.remove();
     }

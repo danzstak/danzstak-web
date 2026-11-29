@@ -164,24 +164,29 @@
       const data = await api(`/follows?lists=1${member ? `&member=${encodeURIComponent(member)}` : ""}`);
       const named = person => ({ ...person, name: person.isMe ? t("You") : String(person.name || t("DanzStak member")) });
       const row = (person, own) => personRow(named(person), { href: profileUrl(person.memberId), actions: own ? holder => {
-        const stop = el("button", "ds-btn ds-btn--quiet", t("Following|button") === "Following|button" ? "Following" : t("Following|button")); stop.type = "button";
-        stop.setAttribute("aria-label", t("Stop following {name}", { name: person.name }));
+        const stop = el("button", "friends-following-stop"); stop.type = "button"; stop.setAttribute("aria-pressed", "true");
+        window.danzstakIconButton?.(stop, "audio-lines", t("Stop following {name}", { name: person.name }), "quiet");
         stop.addEventListener("click", async () => {
           stop.disabled = true;
-          try { await api(`/follows/${encodeURIComponent(person.memberId)}`, { method: "DELETE" }); window.danzstakShowFeedback?.(t("You no longer follow {name}.", { name: person.name })); await loadFollowing(); }
+          try { await api(`/follows/${encodeURIComponent(person.memberId)}`, { method: "DELETE" }); await loadFollowing(); }
           catch (error) { stop.disabled = false; window.danzstakShowFeedback?.(error.message, { urgent: true }); }
         });
         holder.append(stop);
       } : null });
       const following = (data.followingList || []).filter(person => MEMBER.test(person.memberId || "")), fans = (data.followersList || []).filter(person => MEMBER.test(person.memberId || ""));
-      line.textContent = following.length ? t("{count} following", { count: data.following }) : t(data.isOwner ? "You don't follow anyone yet. Open a profile and tap Follow." : "Not following anyone yet.");
+      // Icons where a word isn't needed: a radio with the number you are tuned in to, headphones with who listens.
+      const counted = (node, iconName, count, label) => { node.replaceChildren(icon(iconName, "sm"), document.createTextNode(" " + count)); node.setAttribute("aria-label", label); node.classList.add("friends-follow-count"); };
+      const plain = (node, text) => { node.textContent = text; node.removeAttribute("aria-label"); node.classList.remove("friends-follow-count"); };
+      if (following.length) counted(line, "radio", data.following, t("{count} following", { count: data.following }));
+      else plain(line, t("Not following anyone yet."));
       list.replaceChildren(...following.map(person => row(person, data.isOwner)));
       title.hidden = false;
-      title.textContent = fans.length ? t(data.followers === 1 ? "1 follower" : "{count} followers", { count: data.followers }) : t(data.isOwner ? "Nobody follows you yet. Share your profile to bring your people over." : "No followers yet.");
+      if (fans.length) counted(title, "headphones", data.followers, t(data.followers === 1 ? "1 follower" : "{count} followers", { count: data.followers }));
+      else plain(title, t("No followers yet."));
       followers.replaceChildren(...fans.map(person => row(person, false)));
     } catch (error) {
       list.replaceChildren(); followers.replaceChildren(); title.hidden = true;
-      line.textContent = error.status === 404 ? t("Not following anyone yet.") : t("DanzStak could not load this right now.");
+      line.classList.remove("friends-follow-count"); line.textContent = error.status === 404 ? t("Not following anyone yet.") : t("DanzStak could not load this right now.");
     }
   }
 
