@@ -37,6 +37,13 @@ const checks = [
     status: 200,
     body: (json, text) => /<meta property="og:image" content="https:\/\/danzstak\.com\/assets\/danzstak-share-card\.jpg">/.test(text),
   },
+  // The mailer's unsubscribe page: every card links to it, so it must answer for any token.
+  {
+    name: "Auth API (mailer unsubscribe page)",
+    path: "/mail/u/0000000000000000000000000000000a",
+    status: 200,
+    body: (json, text) => /<form method="post" action="\/mail\/u\/0000000000000000000000000000000a">/.test(text),
+  },
   {
     name: "Call-signaling (signed-out directory)",
     path: "/calls/directory",
