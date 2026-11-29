@@ -29,6 +29,7 @@ import {
 import { S3Client, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
 import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage } from "./post-share-preview.mjs";
+import { MAIL_CONTACT_PARTITION, mailLanguage, mailPage, mailAction } from "./mail-preferences.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { PinpointSMSVoiceV2Client, SendNotifyTextMessageCommand } from "@aws-sdk/client-pinpoint-sms-voice-v2";
 import { SecretsManagerClient, GetSecretValueCommand } from "@aws-sdk/client-secrets-manager";
@@ -4703,7 +4704,7 @@ function cleanEpk(data, ownerPrefix = "") {
     return { id: text(item.id, 36) || key.split("/").at(-1).split(".")[0], key, role, name, public: item.public === true, featured: item.featured === true };
   });
   if (media.length !== rawMedia.length) return null;
-  const look = new Set(["techno", "punk", "metal", "house"]).has(data.look) ? data.look : "techno";
+  const look = new Set(["techno", "punk", "metal", "house", "holiday"]).has(data.look) ? data.look : "techno";
   const actType = new Set(["band", "dj", "electronic", "solo"]).has(data.actType) ? data.actType : "band";
   // Task 15-B: hometown skin. "auto" follows the hometown field (old kits without it behave as auto), "city" is a curated
   // scene-city id from assets/hometown-looks.js, "off" shows the genre look alone. Nothing else is stored.
@@ -5204,6 +5205,28 @@ async function epkSharePreview(event, publicId, wantsCard) {
   let kit = null;
   try { kit = plan ? JSON.parse(plan) : null; } catch { kit = null; }
   return epkSharePage({ id: publicId, kit, cardSig: cardOn ? card.sig?.S || "" : "" });
+}
+
+// The mailer's pages (mail-preferences.mjs): /mail/u/<token> unsubscribes, /mail/yes/<token> records a yes. No Origin
+// and no session: mail apps and people outside DanzStak call these. Only a contact the sending script registered is
+// changed; an unknown token gets the same page.
+async function mailPreference(event, method, kind, token) {
+  const language = mailLanguage(event.headers?.["accept-language"]);
+  const now = new Date().toISOString();
+  const { view, change } = mailAction(kind, method, now);
+  if (change) {
+    try {
+      await db.send(new UpdateItemCommand({
+        TableName: toursTable, Key: { userId: { S: MAIL_CONTACT_PARTITION }, tourId: { S: token } },
+        UpdateExpression: change.status === "yes" ? "SET mailStatus = :status, yesAt = :at, updatedAt = :at" : "SET mailStatus = :status, unsubscribedAt = :at, updatedAt = :at",
+        ConditionExpression: "attribute_exists(tourId)",
+        ExpressionAttributeValues: { ":status": { S: change.status }, ":at": { S: now } }
+      }));
+    } catch (error) {
+      if (error.name !== "ConditionalCheckFailedException") { console.error("Mail preference not saved", error.name || "UnknownError"); return { statusCode: 503, headers: { ...securityHeaders, "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "retry-after": "60" }, body: "Try again in a minute." }; }
+    }
+  }
+  return mailPage({ token, view, language });
 }
 
 // GET /share/post/<id> (the page link crawlers read for danzstak.com/p/<id>) and GET /share/post/<id>/card (a Public
@@ -6399,6 +6422,8 @@ async function routeRequest(event) {
     if (method === "POST" && path === "/epk/qr") return await epkQr(event);
     if (method === "POST" && path === "/epk/share") return await privateEpkShare(event, method);
     if (method === "POST" && path === "/epk/share-card") return await epkShareCard(event);
+    const mailMatch = path.match(/^\/mail\/(u|yes)\/([a-f0-9]{32})\/?$/);
+    if (mailMatch && (method === "GET" || method === "POST")) return await mailPreference(event, method, mailMatch[1], mailMatch[2]);
     const epkPreviewMatch = path.match(/^\/share\/epk\/([a-z0-9-]{3,64})(\/card)?\/?$/);
     if (method === "GET" && epkPreviewMatch) return await epkSharePreview(event, epkPreviewMatch[1], Boolean(epkPreviewMatch[2]));
     const postPreviewMatch = path.match(/^\/share\/post\/([a-f0-9-]{36})(\/card)?\/?$/);
