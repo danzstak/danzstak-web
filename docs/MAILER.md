@@ -28,7 +28,7 @@ Built 2026-11-29 for the Christmas card. Script: `scripts/mailer/mailer.cjs`. Pa
    mkdir -p ~/cards && cd ~/cards && cp ~/danzstak-web/scripts/mailer/mailer.config.example.json mailer.config.json && cp ~/danzstak-web/scripts/mailer/christmas-2026.html .
    ```
    Upload `music-list-washed.csv` to `~/cards` (CloudShell → Actions → Upload file, then `mv ~/music-list-washed.csv ~/cards/`).
-   Edit `mailer.config.json`: fill in `postalAddress` and `signature`. The script refuses to send without them.
+   `mailer.config.json` already carries DanzStak LLC's published mailing address and "The DanzStak crew" as the signature; change them there if you want. The script refuses to send without both.
 4. ```bash
    cd ~/danzstak-web && git pull -q && node scripts/mailer/mailer.cjs setup --list ~/cards/music-list-washed.csv
    ```

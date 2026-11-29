@@ -128,6 +128,6 @@ const mailer = require("./scripts/mailer/mailer.cjs");
   // ---- nothing private in the repo.
   const ignore = read(".gitignore");
   for (const line of ["mailer.config.json", "*-washed*.csv"]) assert.ok(ignore.split(/\r?\n/).includes(line), `${line} is ignored`);
-  assert.equal(JSON.parse(read("scripts/mailer/mailer.config.example.json")).postalAddress, "");
+  assert.match(JSON.parse(read("scripts/mailer/mailer.config.example.json")).postalAddress, /^DanzStak LLC, 2063 Main St\. #237, Oakley, CA 94561, USA$/, "the company's published mailing address (README)");
   console.log("mailer: ok");
 })().catch(error => { console.error(error); process.exit(1); });
