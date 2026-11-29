@@ -930,44 +930,6 @@ async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "
   return redirect(url.toString(), [browserCookie]);
 }
 
-async function acceptLegalTerms(event) {
-  const origin = event.headers?.origin || event.headers?.Origin;
-  if (!allowedOrigins.has(origin)) return errorResponse(403, "DanzStak origin required");
-  let body;
-  try { body = JSON.parse(event.body || "{}"); }
-  catch { return errorResponse(400, "Invalid legal acceptance"); }
-  if (body.version !== legalVersion || body.termsAccepted !== true || body.privacyAcknowledged !== true) {
-    return errorResponse(400, "Terms and Privacy Policy acceptance required");
-  }
-  const token = randomValue();
-  const acceptanceId = sha256("legal:" + token);
-  await db.send(new PutItemCommand({
-    TableName: tableName,
-    Item: {
-      sessionId: { S: acceptanceId },
-      type: { S: "legal_pending" },
-      legalVersion: { S: legalVersion },
-      acceptedAt: { S: new Date().toISOString() },
-      expiresAt: { N: String(now() + 1800) }
-    },
-    ConditionExpression: "attribute_not_exists(sessionId)"
-  }));
-  return { statusCode: 201, headers: corsHeaders(origin), cookies: [secureCookie(legalCookieName, token, 1800)], body: JSON.stringify({ accepted: true, version: legalVersion }) };
-}
-
-async function startSignup(event) {
-  const token = getCookie(event, legalCookieName);
-  if (!token || !/^[a-f0-9]{64}$/.test(token)) return redirect(siteUrl + "/?legal=required");
-  const acceptanceId = sha256("legal:" + token);
-  const result = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: acceptanceId } }, ConsistentRead: true }));
-  const acceptance = result.Item;
-  if (acceptance?.type?.S !== "legal_pending" || acceptance.legalVersion?.S !== legalVersion || Number(acceptance.expiresAt?.N || 0) <= now()) {
-    return redirect(siteUrl + "/?legal=required", [clearCookie(legalCookieName)]);
-  }
-  if (!(await signupCap.status({ fresh: true })).open) return redirect(siteUrl + "/?signup=full");
-  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event));
-}
-
 // Doors open for a limited number of accounts (signup-cap.mjs). Records live in the sessions table, without an expiry.
 const seatValue = value => typeof value === "number" ? { N: String(value) } : { S: String(value) };
 const signupCap = createSignupCap({
@@ -1054,6 +1016,44 @@ async function joinWaitlist(event) {
     if (error.name !== "ConditionalCheckFailedException") throw error; // already on the list: the same answer
   }
   return reply(200, { joined: true });
+}
+
+async function acceptLegalTerms(event) {
+  const origin = event.headers?.origin || event.headers?.Origin;
+  if (!allowedOrigins.has(origin)) return errorResponse(403, "DanzStak origin required");
+  let body;
+  try { body = JSON.parse(event.body || "{}"); }
+  catch { return errorResponse(400, "Invalid legal acceptance"); }
+  if (body.version !== legalVersion || body.termsAccepted !== true || body.privacyAcknowledged !== true) {
+    return errorResponse(400, "Terms and Privacy Policy acceptance required");
+  }
+  const token = randomValue();
+  const acceptanceId = sha256("legal:" + token);
+  await db.send(new PutItemCommand({
+    TableName: tableName,
+    Item: {
+      sessionId: { S: acceptanceId },
+      type: { S: "legal_pending" },
+      legalVersion: { S: legalVersion },
+      acceptedAt: { S: new Date().toISOString() },
+      expiresAt: { N: String(now() + 1800) }
+    },
+    ConditionExpression: "attribute_not_exists(sessionId)"
+  }));
+  return { statusCode: 201, headers: corsHeaders(origin), cookies: [secureCookie(legalCookieName, token, 1800)], body: JSON.stringify({ accepted: true, version: legalVersion }) };
+}
+
+async function startSignup(event) {
+  const token = getCookie(event, legalCookieName);
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return redirect(siteUrl + "/?legal=required");
+  const acceptanceId = sha256("legal:" + token);
+  const result = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: acceptanceId } }, ConsistentRead: true }));
+  const acceptance = result.Item;
+  if (acceptance?.type?.S !== "legal_pending" || acceptance.legalVersion?.S !== legalVersion || Number(acceptance.expiresAt?.N || 0) <= now()) {
+    return redirect(siteUrl + "/?legal=required", [clearCookie(legalCookieName)]);
+  }
+  if (!(await signupCap.status({ fresh: true })).open) return redirect(siteUrl + "/?signup=full");
+  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event));
 }
 
 // COMPLETE SECURE LOGIN
