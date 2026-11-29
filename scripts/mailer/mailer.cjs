@@ -74,7 +74,7 @@ function fillTemplate(template, values) {
 }
 const plainText = (config, links) => [
   config.subject, "", ...(config.text || ["Peace, loud rooms and good people. See you on the dance floor in 2027."]), "",
-  `${config.signature}`, "", `Yes, keep me posted: ${links.yes}`, `Unsubscribe: ${links.unsubscribe}`, `DanzStak · ${config.postalAddress}`
+  `${config.signature}`, "", `Yes, keep me posted: ${links.yes}`, `Unsubscribe: ${links.unsubscribe}`, config.postalAddress
 ].join("\r\n");
 
 // One complete message, ready for SES SendEmail Content.Raw.
