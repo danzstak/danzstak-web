@@ -138,3 +138,10 @@ body.profile-page{background:#fff!important}
 
 /* UIKIT 4b: on a phone the pill row runs to both screen edges (it scrolls sideways), its first pill on the content line. */
 @media(max-width:600px){.profile-page .profile-tabs{margin-inline:-16px;padding-inline:16px}}
+
+/* Follow (owner 2026-11-29): one row under the action row: the Follow pill, then "N followers · N following". */
+.ds.profile-follow-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-width:0;margin:8px 0 0;background:transparent}
+.ds.profile-follow-row[hidden]{display:none}
+.ds.profile-follow-row>.profile-follow-action{flex:none;padding:0 16px;gap:6px;white-space:nowrap}
+.profile-follow-counts{display:inline-flex;align-items:center;min-height:44px;color:var(--ds-ink-soft,#55585e);font-size:13px;font-weight:600;text-decoration:none}
+.profile-follow-counts:active{opacity:.7}

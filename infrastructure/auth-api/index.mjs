@@ -72,6 +72,7 @@ import { unopenedRefunds, unopenedRefundTransaction } from "./unopened-credit.mj
 import { isDirectoryEditor, parseTrustedContact, trustedContactItems, trustedContactUpdate, trustedPromotersNear, contactId as trustedContactId } from "./trusted-contacts.mjs";
 import { publicError, sanitizeErrorResponse } from "./public-errors.mjs";
 import { createAlbums } from "./albums.mjs";
+import { createFollows } from "./follows.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -4731,6 +4732,20 @@ const albumsService = () => albumsInstance ||= createAlbums({
   originAllowed: origin => allowedOrigins.has(origin)
 });
 
+// Follow (owner 2026-11-29): one-way follows between members (own partitions in the tours table). Built on first use.
+let followsInstance = null;
+const followsService = () => followsInstance ||= createFollows({
+  db,
+  commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand },
+  tableName: toursTable,
+  authenticate: getAuthenticatedUser,
+  accountEmail: userId => accountForSub(userId),
+  blocked: (viewerEmail, memberEmail) => isBlockedPair(viewerEmail, memberEmail),
+  profilesFor: emails => loadFeedAuthorProfiles(emails.map(email => ({ userEmail: { S: email } }))),
+  corsHeaders,
+  originAllowed: origin => allowedOrigins.has(origin)
+});
+
 const epkMediaRoles = new Set(["press-photo", "logo", "artwork", "press-clipping", "biography", "technical-rider", "hospitality-rider", "stage-plot", "other"]);
 const epkMediaPattern = ownerPrefix => new RegExp(`^epk/${ownerPrefix}/[a-f0-9-]{36}\\.(jpg|png|webp|pdf)$`);
 
@@ -6537,6 +6552,7 @@ async function routeRequest(event) {
     const reviewMatch = path.match(/^\/reviews\/([a-f0-9]{32})$/i);
     if (method === "PATCH" && reviewMatch) return await updateReview(event, reviewMatch[1].toLowerCase());
     if (method === "DELETE" && reviewMatch) return await deleteReview(event, reviewMatch[1].toLowerCase());
+    if (path === "/follows" || path.startsWith("/follows/")) { const follows = await followsService().handle(event, method, path); if (follows) return follows; }
     if (path === "/albums" || path.startsWith("/albums/")) { const albums = await albumsService().handle(event, method, path); if (albums) return albums; }
     if (method === "GET" && path === "/tours") return await listTourPlans(event);
     if (method === "POST" && path === "/tours") return await saveTourPlan(event);

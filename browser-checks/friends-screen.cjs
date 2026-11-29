@@ -96,7 +96,8 @@ async function tapCentre(page, locator) {
       assert.equal(await page.locator(".friends-common-item").first().locator(".ds-facepile__face").count(), 2, "a facepile of the friends who share it");
       await page.screenshot({ path: path.join(output, `common-${width}.png`) });
       await tapCentre(page, page.getByRole("tab", { name: "Following" }));
-      assert.match(await page.locator("#panelFollowing").innerText(), /once Follow opens/);
+      await page.waitForFunction(() => /follow/i.test(document.querySelector("#followingStatus")?.textContent || ""), null, { timeout: 5000 });
+      assert.match(await page.locator("#panelFollowing").innerText(), /Not following anyone yet/, "an empty Following tab says so (browser-checks/follow.cjs covers the lists)");
       await page.keyboard.press("ArrowLeft");
       assert.equal(await page.getByRole("tab", { name: "Friends", exact: true }).getAttribute("aria-selected"), "true");
       // A tap anywhere on a row (its centre, not the ⋯) opens that friend's profile.
