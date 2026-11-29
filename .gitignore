@@ -166,3 +166,9 @@ mailer.config.json
 for-bouncer*.csv
 bouncer-*.csv
 mailer-export*.csv
+
+# The email verifier: its settings, lists, results and data folder stay out of the repo.
+verifier.config.json
+verified*.csv
+verifier-data/
+sample-*.csv

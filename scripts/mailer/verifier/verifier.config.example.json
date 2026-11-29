@@ -1,0 +1,19 @@
+{
+  "heloHost": "mx1.yourcheckdomain.net",
+  "mailFrom": "verify@yourcheckdomain.net",
+  "postmaster": "postmaster@yourcheckdomain.net",
+  "publicIp": "203.0.113.10",
+  "neverUseDomains": ["danzstak.com"],
+  "concurrency": 3,
+  "rcptPerSession": 5,
+  "rcptPauseMs": 3000,
+  "sessionPauseMs": 30000,
+  "hourlyCaps": { "gmail": 120, "outlook": 40, "yahoo": 20, "other": 30 },
+  "dailyCap": 1500,
+  "breakerThreshold": 3,
+  "maxAttempts": 3,
+  "backoffMs": 900000,
+  "maxWaitInRunMs": 1200000,
+  "starttls": true,
+  "timeouts": { "connect": 15000, "banner": 60000, "command": 30000 }
+}
