@@ -1,0 +1,104 @@
+"use strict";
+// Help (owner 2026-11-29: "need a knowledge base on how danzstak works each product and the way it functions", for
+// members). Opens help.html signed out at 320/360/390/430px with touch, in English and Italian, and checks:
+// - every topic is listed and a centre tap on a topic row opens it (elementFromPoint hits the row);
+// - a centre tap on a question opens its answer inside the screen; "not open yet" notes are marked;
+// - searching finds answers by a word in the answer, and an unknown word says nothing was found;
+// - Back leaves the topic for the list; a link to one answer (help.html#topic-question) opens it;
+// - nothing overflows sideways, no page errors, and the Italian page shows Italian questions.
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+const base = "https://review.danzstak.test";
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const output = path.resolve("docs/screenshots/help");
+const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+
+async function centreTap(page, selector) {
+  const target = page.locator(selector).first();
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  assert.ok(box && box.width > 0 && box.height >= 44, `${selector} is drawn and at least 44px tall`);
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  const hit = await page.evaluate(([px, py, sel]) => Boolean(document.elementFromPoint(px, py)?.closest(sel)), [x, y, selector]);
+  assert.ok(hit, `the centre of ${selector} reaches it`);
+  await page.touchscreen.tap(x, y);
+}
+
+(async () => {
+  fs.mkdirSync(output, { recursive: true });
+  const browser = await launch();
+  const failures = [];
+  try {
+    for (const lang of ["en-US", "it-IT"]) {
+      for (const [width, height] of [[320, 700], [360, 800], [390, 844], [430, 932]]) {
+        const name = `${lang} ${width}px`;
+        const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, locale: lang, serviceWorkers: "block" });
+        await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
+        const page = await context.newPage(), errors = [], outside = [];
+        page.on("pageerror", error => errors.push(error.message));
+        await page.route("**/*", route => {
+          const url = new URL(route.request().url());
+          if (url.origin !== base) { outside.push(url.href); return route.abort(); }
+          const file = path.join(process.cwd(), decodeURIComponent(url.pathname));
+          if (!file.startsWith(process.cwd()) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" });
+          return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
+        });
+        try {
+          const italian = lang === "it-IT";
+          await page.goto(`${base}/help.html`, { waitUntil: "domcontentloaded" });
+          await page.waitForSelector(".help-topic", { timeout: 15000 });
+          await page.evaluate(() => document.fonts?.ready);
+          assert.equal(await page.locator(".help-topic").count(), 13, "every topic is listed");
+          assert.equal(await page.evaluate(() => document.documentElement.lang), italian ? "it" : "en");
+          await page.screenshot({ path: path.join(output, `topics-${italian ? "it" : "en"}-${width}.png`), fullPage: true });
+
+          // A topic, then a question.
+          await centreTap(page, '.help-topic[href="#epk"]');
+          await page.waitForSelector("#helpTopic:not([hidden]) .help-q", { timeout: 5000 });
+          assert.ok(await page.locator("#helpTopics").isHidden(), "the topic takes the screen");
+          await centreTap(page, "#epk-verifyAct > summary");
+          await page.waitForSelector("#epk-verifyAct[open]", { timeout: 3000 });
+          const answer = await page.locator("#epk-verifyAct .help-answer").boundingBox();
+          assert.ok(answer && answer.y < height && answer.height > 40, "the answer opens inside the screen");
+          const firstQuestion = await page.locator("#epk-whatEpk > summary span").first().textContent();
+          if (italian) assert.notEqual(firstQuestion, "What is an EPK?", "the question is in Italian");
+          else assert.equal(firstQuestion, "What is an EPK?");
+          await centreTap(page, "#epk-aiEpk > summary");
+          assert.ok(await page.locator("#epk-aiEpk .help-soon strong").isVisible(), "what is not open yet is marked");
+          await page.screenshot({ path: path.join(output, `topic-${italian ? "it" : "en"}-${width}.png`) });
+
+          // Back to the list.
+          await page.evaluate(() => scrollTo(0, 0));
+          await centreTap(page, "#helpBack");
+          await page.waitForSelector("#helpTopics:not([hidden])", { timeout: 5000 });
+
+          // Search: a word that is only in answers, then nonsense.
+          await page.locator("#helpSearch").fill(italian ? "Stripe" : "refund");
+          await page.waitForSelector("#helpResults:not([hidden]) .help-q", { timeout: 3000 });
+          assert.ok(await page.locator("#helpResultList .help-q").count() >= 2, "search finds answers");
+          assert.ok(await page.locator("#helpResultList .help-q__topic").first().isVisible(), "each result names its topic");
+          await page.locator("#helpSearch").fill("zzqqxx");
+          await page.waitForFunction(() => document.querySelectorAll("#helpResultList .help-q").length === 0, null, { timeout: 3000 });
+          assert.ok((await page.locator("#helpResultsTitle").textContent()).length > 10, "an empty search says so");
+          await page.locator("#helpSearch").fill("");
+          await page.waitForSelector("#helpTopics:not([hidden])", { timeout: 3000 });
+
+          // A link straight to one answer.
+          await page.goto(`${base}/help.html#money-refund`, { waitUntil: "domcontentloaded" });
+          await page.waitForSelector("#money-refund[open]", { timeout: 15000 });
+
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "nothing overflows sideways");
+          assert.deepEqual(errors, [], "no page errors");
+          assert.deepEqual(outside, [], "Help loads nothing from outside the app");
+          console.log(`PASS ${name}`);
+        } catch (error) { failures.push(`${name}: ${error.message}`); console.error(`FAIL ${name}: ${error.message}`); }
+        await context.close();
+      }
+    }
+  } finally { await browser.close(); }
+  if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
+  console.log("help page: ok");
+})();
