@@ -22,7 +22,7 @@ assert.equal(opened, posts[0]);
 posts = []; vm.runInContext('renderSavedPosts(list)', context);
 assert.match(list.children[0].textContent, /No saved posts yet/, 'removed or no-longer-visible posts disappear');
 assert.match(source, /function addSaveButton\(post\)/, 'every post should expose a direct Saved control');
-assert.match(source, /button\.dataset\.icon = "bookmark"/, 'the direct control must use the shared compact bookmark icon');
+assert.match(source, /const svg = kitActionIcon\("bookmark"\);/, 'the direct control is the kit\'s outline bookmark, filled while saved (spec 39a)');
 assert.match(source, /setAttribute\("aria-label", saved \? "Remove post from Saved" : "Save post"\)/, 'the icon-only Saved control must retain an accessible name');
 assert.match(source, /Post saved\. Find it under Saved\./, 'saving should confirm where the post went');
 assert.match(source, /preview\.className = "saved-post-media"/, 'saved photos and videos should remain visible in the Saved collection');

@@ -28,7 +28,7 @@ assert.match(tabsCss, /\.ds-mobile-nav a\{display:grid;place-items:center;width:
 assert.match(tabsCss, /\.ds-mobile-nav\{[\s\S]*background:rgba\(255,255,255,\.96\)/, "the shared mobile nav must use the light premium surface");
 assert.match(tabsCss, /\.ds-mobile-nav a\[aria-current=page\]\{background:var\(--ds-accent-soft,#fff1e8\);color:#b74708;box-shadow:inset 0 3px 0 var\(--ds-accent,#ef6c20\)\}/, "the current destination must carry a DanzStak orange cue");
 assert.match(css, /\.post>\.post-media[\s\S]*margin-left:-10px/, "phone media must extend through the card gutters consistently");
-assert.match(css, /\.post-actions\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/, "post actions must remain one compact row");
+assert.match(fs.readFileSync("tools/ui-kit/components.css", "utf8"), /\.ds\.ds-post-actions\{display:flex;align-items:center/, "post actions stay one compact row (the kit row, spec 39a)");
 // UIKIT 4b part 2: the profile action row is the kit's (tools/ui-kit/components.css .ds.ds-actions); no old rule left.
 assert.doesNotMatch(css, /\.profile-actions/, "the profile action row has no old phone rule");
 assert.match(chatCss, /body\.is-conversation-open \.conversation-header\{[\s\S]*grid-template-columns:44px minmax\(0,1fr\) auto/, "phone Chat must reserve readable space for the contact name");
@@ -43,10 +43,10 @@ assert.match(css, /body\{padding-bottom:calc\(50px \+ env\(safe-area-inset-botto
 assert.match(css, /body\.profile-page\{padding-bottom:calc\(54px \+ env\(safe-area-inset-bottom\) \+ 2px\)\}/, "Profile must clear its fixed mobile navigation");
 assert.match(css, /\.messages-page:not\(\.is-conversation-open\)\{padding-bottom:calc\(54px \+ env\(safe-area-inset-bottom\) \+ 2px\)\}/, "the SYNC inbox must clear its fixed mobile navigation");
 assert.match(require("node:fs").readFileSync("tools/ui-kit/components.css", "utf8"), /\.ds \.ds-btn\{[^}]*min-height:44px;min-width:44px/, "notification actions (kit buttons) keep 44px phone targets");
-assert.match(worker, /danzstak-shell-v1104/);
+assert.match(worker, /danzstak-shell-v1105/);
 assert.match(worker, /\/assets\/mobile-design-system\.css/, "the installed PWA must cache the shared mobile system");
 
-for (const [file, html] of pages) assert.match(html, /assets\/mobile-design-system\.css\?v=25/, `${file} must load the same mobile design system`);
+for (const [file, html] of pages) assert.match(html, /assets\/mobile-design-system\.css\?v=26/, `${file} must load the same mobile design system`);
 for (const file of ["messages.html", "booking.html", "record-stores.html", "epk.html", "profile.html"]) {
   const html = pages.find(([name]) => name === file)[1];
   assert.match(html, /<nav class="ds-mobile-nav" aria-label="DanzStak mobile navigation"><\/nav>/, `${file} keeps only the placeholder; app-tabs.js draws the tabs`);

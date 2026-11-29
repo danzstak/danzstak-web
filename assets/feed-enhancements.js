@@ -77,10 +77,13 @@ const REACTION_NOTIFICATION_TEMPLATES = Object.freeze({
   Like: "{name} liked your post.",
   Dislike: "{name} disliked your post.",
   Love: "{name} loved your post.",
+  Hug: "{name} reacted Hug to your post.",
+  Haha: "{name} reacted Haha to your post.",
   Laugh: "{name} laughed at your post.",
   Wow: "{name} reacted Wow to your post.",
   Sad: "{name} reacted Sad to your post.",
-  Fire: "{name} reacted Fire to your post."
+  Fire: "{name} reacted Fire to your post.",
+  Angry: "{name} reacted Angry to your post."
 });
 
 async function readArrayResponse(response, key) {
@@ -2947,17 +2950,6 @@ function addShareButton(post) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "shareBtn";
-  const shareIcon = document.createElement("span");
-  shareIcon.className = "reaction-icon";
-  shareIcon.setAttribute("aria-hidden", "true");
-  const shareSvg = window.danzstakIcons?.create?.("share");
-  if (shareSvg) shareIcon.appendChild(shareSvg); else shareIcon.textContent = "↗";
-  const shareCount = document.createElement("span");
-  shareCount.className = "reaction-count";
-  shareCount.setAttribute("aria-hidden", "true");
-  shareCount.textContent = String(Number(post.dataset.shareCount || 0));
-  button.appendChild(shareIcon);
-  button.appendChild(shareCount);
   button.setAttribute("aria-label", "Share post");
   button.title = "Share post";
   button.addEventListener("click", async () => {
@@ -2991,18 +2983,22 @@ function addShareButton(post) {
     } finally { button.disabled = false; }
   });
   actions.appendChild(button);
+  paintActionCount(button, "icon:share", Number(post.dataset.shareCount || 0));
+  paintReactionSummary(post); // the summary stays at the end of the row
 }
 
 function paintPostSaveButton(post) {
   const button = post.querySelector(".saveBtn");
   if (!button) return;
   const saved = post.dataset.saved === "true";
-  button.textContent = saved ? "Saved" : "Save";
   button.setAttribute("aria-label", saved ? "Remove post from Saved" : "Save post");
   button.setAttribute("aria-pressed", String(saved));
   button.title = saved ? "Remove from Saved" : "Save post";
-  button.dataset.icon = "bookmark";
-  window.danzstakIcons?.upgrade?.(button);
+  // UIKIT (spec 39a): an outline bookmark, filled while the post is saved; the words stay as its name.
+  const mark = document.createElement("span"); mark.className = "reaction-icon"; mark.setAttribute("aria-hidden", "true");
+  const svg = kitActionIcon("bookmark");
+  if (svg) { if (saved) svg.classList.add("ds-icon--filled"); mark.append(svg); } else mark.textContent = saved ? "Saved" : "Save";
+  button.replaceChildren(mark);
 }
 
 function addSaveButton(post) {
@@ -3034,6 +3030,7 @@ function addSaveButton(post) {
   });
   actions.appendChild(button);
   paintPostSaveButton(post);
+  paintReactionSummary(post); // the summary stays at the end of the row
 }
 
 function postPermalink(post) {
@@ -3563,7 +3560,8 @@ document.addEventListener("click", event => {
 });
 
 const engagementApi = "https://api.danzstak.com";
-const reactionEmoji = { Like:"\uD83D\uDC4D\uFE0E", Dislike:"\uD83D\uDC4E\uFE0E", Love:"\u2764\uFE0F", Laugh:"\uD83D\uDE02", Wow:"\uD83D\uDE2E", Sad:"\uD83D\uDE22", Fire:"\uD83D\uDD25" };
+// Text marks for reaction names in a sentence (the comment reactor list); the buttons use assets/reactions.js badges.
+const reactionEmoji = { Like:"\uD83D\uDC4D\uFE0E", Dislike:"\uD83D\uDC4E\uFE0E", Love:"\u2764\uFE0F", Hug:"\uD83E\uDD70", Haha:"\uD83D\uDE06", Wow:"\uD83D\uDE2E", Sad:"\uD83D\uDE22", Angry:"\uD83D\uDE21" };
 
 function engagementPostId(post) {
   const value = String(post?.dataset.postId || "");
@@ -3591,12 +3589,17 @@ function describePostControls(post) {
   });
 }
 
+// UIKIT screen 5 (spec 39a): buttons in the kit's post action row draw outline icons from the sprite; comment rows keep
+// the older icon set until the comments move onto the kit.
+const KIT_ACTION_ICONS = Object.freeze({ "thumbs-up": "thumbs-up", "thumbs-down": "thumbs-down", chat: "message-circle", share: "forward", bookmark: "bookmark" });
+function kitActionIcon(name) { return window.danzstakPostIcon ? window.danzstakPostIcon(name, "") : window.danzstakIcon?.(name); }
 function paintActionCount(button, iconText, count = 0, { showZero = true } = {}) {
   const icon = document.createElement("span");
   icon.className = "reaction-icon";
   icon.setAttribute("aria-hidden", "true");
   const iconName = String(iconText || "").startsWith("icon:") ? String(iconText).slice(5) : "";
-  const iconSvg = iconName ? window.danzstakIcons?.create?.(iconName) : null;
+  const kit = iconName && button.closest(".ds-post-actions") ? KIT_ACTION_ICONS[iconName] : "";
+  const iconSvg = kit ? kitActionIcon(kit) : iconName ? window.danzstakIcons?.create?.(iconName) : null;
   if (iconSvg) icon.appendChild(iconSvg); else icon.textContent = iconText;
   const children = [icon];
   if (showZero || Number(count) > 0) {
@@ -3609,18 +3612,73 @@ function paintActionCount(button, iconText, count = 0, { showZero = true } = {})
   button.replaceChildren(...children);
 }
 
+// A comment's thumbs: your reaction (or the thumb) with the count of every reaction but Dislike, and the Dislike button.
 function paintReactionControls(up, down, reaction, counts = {}, noun = "post") {
   const positive = Boolean(reaction) && reaction !== "Dislike";
   const total = Object.entries(counts).filter(([kind]) => kind !== "Dislike").reduce((sum, [, count]) => sum + Number(count || 0), 0);
-  paintActionCount(up, positive && reaction !== "Like" ? reactionEmoji[reaction] : "icon:thumbs-up", total);
+  paintActionCount(up, "icon:thumbs-up", total);
+  if (positive && reaction !== "Like" && window.danzstakReactions) up.querySelector(".reaction-icon")?.replaceChildren(window.danzstakReactions.badge(reaction));
   up.dataset.liked = String(positive); up.dataset.reaction = reaction || "";
-  const upLabel = positive ? "Remove " + reaction.toLowerCase() + " reaction" : "Like " + noun;
+  const upLabel = positive ? feedTranslate(reaction) : "Like " + noun;
   up.setAttribute("aria-label", upLabel); up.setAttribute("aria-pressed", String(positive)); up.title = upLabel;
   if (down) { paintActionCount(down, "icon:thumbs-down", counts.Dislike); down.setAttribute("aria-label", reaction === "Dislike" ? "Remove dislike reaction" : "Dislike " + noun); down.setAttribute("aria-pressed", String(reaction === "Dislike")); down.dataset.selected = String(reaction === "Dislike"); }
 }
-function setReactionAppearance(post, reaction, counts = {}) {
-  const like = post.querySelector(".likeBtn"); if (!like) return;
-  paintReactionControls(like, post.querySelector(".dislikeBtn"), reaction, counts);
+
+// The post's Like (spec 39a): the outline thumb until you react, then that reaction's badge and its name in its colour.
+// The counts live in the summary at the right end of the row: the top three reactions overlapping, then the total.
+function setReactionAppearance(post, reaction, counts = null) {
+  const like = post.querySelector(".likeBtn"), api = window.danzstakReactions; if (!like || !api) return;
+  const kind = api.known(reaction);
+  if (counts) post.dataset.reactionCounts = JSON.stringify(counts);
+  like.dataset.reaction = kind; like.dataset.liked = String(Boolean(kind));
+  const mark = document.createElement("span"); mark.className = "reaction-icon"; mark.setAttribute("aria-hidden", "true");
+  mark.append(kind ? api.badge(kind) : kitActionIcon("thumbs-up"));
+  like.replaceChildren(mark);
+  if (kind) { const word = document.createElement("span"); word.className = "ds-post-action__word"; word.textContent = feedTranslate(kind); like.append(word); }
+  const label = kind ? feedTranslate(kind) : feedTranslate("Like post");
+  like.setAttribute("aria-label", label); like.setAttribute("aria-pressed", String(Boolean(kind))); like.title = label;
+  paintReactionSummary(post);
+}
+function paintReactionSummary(post) {
+  const actions = post.querySelector(".post-actions"), api = window.danzstakReactions; if (!actions || !api) return;
+  let counts = {};
+  try { counts = JSON.parse(post.dataset.reactionCounts || "{}") || {}; } catch {}
+  let button = actions.querySelector(".ds-react-summary");
+  if (!button) {
+    button = document.createElement("button"); button.type = "button"; button.className = "ds-react-summary";
+    button.addEventListener("click", () => openReactorsSheet(post));
+  }
+  const { total, nodes } = api.summary(counts);
+  button.replaceChildren(...nodes);
+  button.hidden = total < 1;
+  button.setAttribute("aria-label", feedTranslate("See who reacted") + ": " + total);
+  actions.append(button); // always last, after Share and Save
+}
+// Tap the summary: who reacted, grouped by reaction (names link to profiles).
+function openReactorsSheet(post) {
+  const api = window.danzstakReactions; if (!api || !window.danzstakSheet) return;
+  let reactors = [];
+  try { reactors = JSON.parse(post.dataset.reactors || "[]") || []; } catch {}
+  const body = document.createElement("div"); body.className = "ds-reactors";
+  for (const kind of api.KINDS) {
+    const people = reactors.filter(person => person.reaction === kind);
+    if (!people.length) continue;
+    const group = document.createElement("section"); group.className = "ds-reactors__group";
+    const heading = document.createElement("h3"); heading.className = "ds-reactors__title";
+    const name = document.createElement("span"); name.textContent = feedTranslate(kind);
+    const count = document.createElement("span"); count.className = "ds-reactors__count"; count.textContent = String(people.length);
+    heading.append(api.badge(kind), name, count);
+    group.append(heading);
+    for (const person of people) {
+      const linked = /^[a-f0-9-]{36}$/.test(String(person.memberId || ""));
+      const row = document.createElement(linked ? "a" : "span"); row.className = "ds-reactors__person";
+      if (linked) row.href = person.isYou ? "profile.html" : "profile.html?member=" + encodeURIComponent(person.memberId);
+      row.textContent = person.name || "DanzStak member"; row.setAttribute("data-no-translate", "");
+      group.append(row);
+    }
+    body.append(group);
+  }
+  window.danzstakSheet.open({ title: feedTranslate("Reactions"), content: body, className: "ds--day" });
 }
 function updateCommentPreview(post) {
   const list = post.querySelector(".commentList"); if (!list) return;
@@ -3670,29 +3728,16 @@ function placeReplyComposer(post, list = post.querySelector(".commentList")) {
   section.hidden = false;
   last.after(section);
 }
-function attachReactionPicker(container, up, down, current, choose) {
-  const palette = document.createElement("div"); palette.className = "reaction-palette"; palette.hidden = true; palette.setAttribute("role", "toolbar"); palette.setAttribute("aria-label", "Choose a reaction");
-  let held = false, moved = false, timer, origin, opener = up;
-  const hide = () => { palette.hidden = true; };
-  const show = button => { opener = button; const rect = button.getBoundingClientRect(); const width = Math.min(320, document.documentElement.clientWidth - 24); palette.style.width = width + "px"; palette.style.left = Math.max(12,Math.min(rect.left,document.documentElement.clientWidth-width-12)) + "px"; palette.style.top = Math.max(12,rect.top-64) + "px"; palette.hidden = false; };
-  for (const [label,emoji] of Object.entries(reactionEmoji)) { const choice = document.createElement("button"); choice.type = "button"; choice.textContent = emoji; choice.setAttribute("aria-label",label); choice.title = label; choice.addEventListener("click", event => { event.stopPropagation(); choose(current() === label ? "" : label); hide(); opener.focus(); }); palette.appendChild(choice); }
-  container.appendChild(palette);
-  for (const [button,label] of [[up,"Like"],[down,"Dislike"]]) {
-    const cancel = () => { clearTimeout(timer); timer = null; };
-    button.addEventListener("pointerdown", event => { cancel(); held = false; moved = false; origin = {x:event.clientX,y:event.clientY}; timer = setTimeout(() => { held = true; show(button); },500); });
-    button.addEventListener("pointermove", event => { if (origin && Math.hypot(event.clientX-origin.x,event.clientY-origin.y)>10) { cancel(); moved = true; hide(); } });
-    for (const name of ["pointerup","pointerleave","pointercancel"]) button.addEventListener(name,cancel);
-    button.addEventListener("contextmenu", event => { event.preventDefault(); cancel(); held = true; show(button); });
-    button.addEventListener("keydown", event => { if (event.shiftKey && event.key === "F10") { event.preventDefault(); show(button); palette.querySelector("button")?.focus(); } });
-    button.addEventListener("click", event => { event.preventDefault(); event.stopImmediatePropagation(); if (held || moved) { held = false; moved = false; return; } const value = current(); choose(label === "Like" && value && value !== "Dislike" ? "" : value === label ? "" : label); },true);
-  }
-  palette.addEventListener("keydown",event => { if (event.key === "Escape") { event.preventDefault(); hide(); opener.focus(); } });
+// A comment's thumbs-up opens the same seven reactions (assets/reactions.js); its thumbs-down stays a plain toggle.
+function attachCommentReactions(up, down, current, choose) {
+  window.danzstakReactions?.attach(up, { current: () => { const value = current(); return value === "Dislike" ? "" : value; }, choose });
+  down.addEventListener("click", event => { event.preventDefault(); choose(current() === "Dislike" ? "" : "Dislike"); });
 }
 function createCommentReactions(post, item, comment) {
   const controls = document.createElement("div"); controls.className = "comment-reactions";
   const up = document.createElement("button"), down = document.createElement("button"); up.type = down.type = "button"; up.className = "comment-like"; down.className = "comment-dislike"; controls.append(up,down);
   let current = comment.myReaction || ""; paintReactionControls(up,down,current,comment.reactionCounts || {},"comment");
-  attachReactionPicker(item,up,down,() => current,value => { current = value; paintReactionControls(up,down,current,comment.reactionCounts || {},"comment"); saveReaction(post,value,comment.commentId).catch(() => { post.dataset.engagementLoaded = ""; loadEngagement(post); }); });
+  attachCommentReactions(up,down,() => current,value => { current = value; paintReactionControls(up,down,current,comment.reactionCounts || {},"comment"); saveReaction(post,value,comment.commentId).catch(() => { post.dataset.engagementLoaded = ""; loadEngagement(post); }); });
   const reactors = [...(comment.reactors || [])].sort((a,b) => Number(b.isFriend)-Number(a.isFriend));
   if (reactors.length) {
     const names = document.createElement("details"); names.className = "comment-reactors";
@@ -4112,7 +4157,7 @@ async function loadEngagement(post) {
     if (!response.ok) { if (version === (post.dataset.engagementVersion || "0")) post.dataset.engagementLoaded = ""; return; }
     const data = await response.json();
     if (version !== (post.dataset.engagementVersion || "0")) return;
-    post.dataset.reactionCounts = JSON.stringify(data.reactionCounts || {});
+    post.dataset.reactors = JSON.stringify(Array.isArray(data.reactors) ? data.reactors : []);
     setReactionAppearance(post, data.myReaction || "", data.reactionCounts || {});
     const list = post.querySelector(".commentList");
     if (list) list.replaceChildren();
@@ -4189,16 +4234,23 @@ function addCommentDelete(comment) {
   else comment.appendChild(button);
 }
 
+// Owner 2026-11-29: posts drop the thumbs-down; Like opens the seven reactions (assets/reactions.js).
 function addReactionButton(post) {
   const like = post.querySelector(".likeBtn"); if (!like || like.dataset.reactionsReady === "true") return;
   like.dataset.reactionsReady = "true";
-  const down = document.createElement("button"); down.type = "button"; down.className = "dislikeBtn"; like.after(down);
   setReactionAppearance(post, "");
   ensureCommentComposer(post);
-  attachReactionPicker(post,like,down,() => like.dataset.reaction || "",reaction => { setReactionAppearance(post,reaction); saveReaction(post,reaction).catch(() => { post.dataset.engagementLoaded = ""; loadEngagement(post); }); });
+  window.danzstakReactions?.attach(like, { current: () => like.dataset.reaction || "", choose: reaction => {
+    let counts = {};
+    try { counts = JSON.parse(post.dataset.reactionCounts || "{}") || {}; } catch {}
+    const before = like.dataset.reaction || "";
+    if (before) counts[before] = Math.max(0, Number(counts[before] || 0) - 1);
+    if (reaction) counts[reaction] = Number(counts[reaction] || 0) + 1;
+    setReactionAppearance(post, reaction, counts); // shown at once; the server's counts replace it after the save
+    saveReaction(post, reaction).catch(() => { post.dataset.engagementLoaded = ""; loadEngagement(post); });
+  } });
   updateCommentPreview(post); loadEngagement(post);
 }
-document.addEventListener("pointerdown", event => { if (!event.target.closest(".reaction-palette,.likeBtn,.dislikeBtn,.comment-like,.comment-dislike")) document.querySelectorAll(".reaction-palette").forEach(palette => { palette.hidden = true; }); });
 
 const reelsStorageKey = "danzstak_external_reels";
 let cloudReels = null;

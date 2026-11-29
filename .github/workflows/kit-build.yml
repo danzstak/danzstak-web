@@ -32,6 +32,8 @@ jobs:
       - name: Build ds.css and icons.svg
         working-directory: tools/ui-kit
         run: npm run build
+      - name: Fetch the Fluent Emoji (assets/emoji)
+        run: bash tools/ui-kit/fetch-emoji.sh .
       - name: Check the build
         env:
           UI_KIT_REQUIRED: "1"
@@ -42,7 +44,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/ds.css assets/icons.svg assets/vendor/lucide-LICENSE.txt tools/ui-kit/package-lock.json
+          git add assets/ds.css assets/icons.svg assets/vendor/lucide-LICENSE.txt assets/emoji tools/ui-kit/package-lock.json
           if git diff --cached --quiet; then echo "Built files already up to date"; exit 0; fi
-          git commit -m "UI kit: build ds.css and icons.svg (GitHub Actions)"
+          git commit -m "UI kit: build ds.css, icons.svg and the emoji (GitHub Actions)"
           git push

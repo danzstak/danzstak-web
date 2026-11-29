@@ -23,10 +23,6 @@
 #feed > .post > .danzstak-media-shell,#feed > .post > img.post-media,#feed > .post > .feed-media-gallery{margin-top:0!important;margin-bottom:0!important}
 
 /* Action row: one tight line over a crisp rule. */
-#feed > .post .post-actions{margin:4px 0 0!important;padding:2px 0 0!important;border-top:1px solid var(--mix-rule);gap:0}
-#feed > .post .post-actions > button{min-height:44px;transition:transform .12s ease,color .12s ease}
-#feed > .post .post-actions > button:active{transform:scale(.92)}
-#feed > .post .post-actions > button[aria-pressed="true"],#feed > .post .post-actions > button[data-liked="true"]{color:var(--mix-accent)}
 
 /* Comments: two shown, the rest behind a small "+N" chip. */
 #feed > .post .commentList{margin:2px 0 0!important}
@@ -62,7 +58,6 @@
   #feed > .post{border:1px solid var(--mix-rule)!important;border-radius:10px!important;padding:14px 14px 4px!important;--post-inline-padding:14px}
   #feed{gap:10px}
 }
-@media(prefers-reduced-motion:reduce){#feed > .post .post-actions > button{transition:none}}
 
 /* Comment reactions: icon with its count on the right, one compact row. */
 #feed .comment-action-row{margin:2px 0 0;min-height:0}
@@ -89,7 +84,6 @@ body:has(#feed){background:var(--mix-surface)!important}
 #feed > .post{border-bottom:1px solid var(--mix-rule)!important}
 #feed > .post:last-child{border-bottom:0!important}
 .reels-rail.post{padding:10px var(--mix-pad) 12px!important;border-bottom:1px solid var(--mix-rule)!important}
-#feed > .post .post-actions{border-top:0!important}
 #feed > .post .comments-more[hidden]{display:none!important}
 /* DanzStak palette instead of stock social blue: initials avatars and in-post links. */
 .menu-profile-avatar,.story-create-avatar,.composer-avatar,.post-avatar-fallback{background-color:#0b0b0c!important;background-size:cover;background-position:center;background-repeat:no-repeat;color:#ff5a1f!important}
@@ -107,7 +101,6 @@ body:has(#feed){background:var(--mix-surface)!important}
 #feed > .post{padding-top:10px!important;padding-bottom:0!important}
 #feed > .post .post-content{margin:0 0 6px!important}
 #feed > .post .link-preview-card{margin-top:0!important}
-#feed > .post .post-actions{margin:0!important;padding:0!important}
 #feed > .post .commentList:empty{margin:0!important}
 #feed > .post .comments[hidden]{display:none!important}
 /* Phone Mix top (owner 2026-11-17): Dailies sits right under the header, the post box right under

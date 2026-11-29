@@ -40,7 +40,7 @@ assert.match(enhancementCss, /\.reels-list video\.reel-player\{height:auto;max-h
 assert.match(enhancementCss, /\.roll-fullscreen \.reels-list\{[^}]*flex-direction:column[^}]*scroll-snap-type:y mandatory/, "fullscreen Roll videos should swipe vertically one at a time");
 assert.match(enhancements, /rollOpen\.textContent = "Open fullscreen"/, "The Roll exposes a clear fullscreen action");
 assert.match(enhancements, /event\.key === "Escape"[^}]*setRollFullscreen\(false\)/, "fullscreen Roll can be closed with Escape");
-assert.match(enhancementCss, /\.post-actions \.likeBtn\[data-reaction=""\][^}]*color:#14804a/, "approval thumbs should use green");
-assert.match(enhancementCss, /\.post-actions \.dislikeBtn[^}]*color:#c62828/, "disapproval thumbs should use red");
+assert.match(enhancementCss, /\.comment-like\{color:#14804a/, "a comment's approval thumb stays green (the post's Like is the kit's outline thumb, spec 39a)");
+assert.match(enhancementCss, /\.comment-dislike\{color:#c62828/, "a comment's disapproval thumb stays red (posts dropped Dislike, owner 2026-11-29)");
 
 console.log("feed content ordering and autoplay checks passed");

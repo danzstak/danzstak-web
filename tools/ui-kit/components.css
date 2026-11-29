@@ -341,3 +341,61 @@ body:has(>.ds.ds-page){margin:0;padding:0}
 .ds button.ds-post-head__line{cursor:pointer}
 .ds button.ds-post-head__line:hover>span,.ds button.ds-post-head__line:focus-visible>span{text-decoration:underline}
 .ds .ds-post-head__pin{display:inline-block;justify-self:start;width:max-content;margin:2px 0 0;padding:1px 6px;border-radius:4px;background:var(--ds-accent-soft);color:#9a3412;font-family:var(--ds-font-mono);font-size:var(--ds-text-12);font-weight:600;line-height:16px;letter-spacing:.04em;text-transform:uppercase}
+
+/* UIKIT screen 5 part 2 (spec 39a, owner 2026-11-29 "Drop Dislike, keep Save"): the post action row. Like · Comment ·
+   Share · Save on the left, each icon with its count beside it; the reaction summary at the right end. */
+.ds.ds-post-actions{display:flex;align-items:center;gap:2px;min-width:0;margin:4px 0 0;padding:0;border:0;background:transparent;color:var(--ds-ink-soft);font-family:var(--ds-font)}
+.ds.ds-post-actions>button{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;margin:0;padding:0 6px;border:0;border-radius:var(--ds-radius-pill);background:transparent;box-shadow:none;color:var(--ds-ink-soft);font:inherit;font-size:var(--ds-text-13);font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform var(--ds-motion-press) ease,background-color var(--ds-motion-fade) ease}
+.ds.ds-post-actions>button:active{transform:scale(.97);background:var(--ds-surface-subtle)}
+.ds.ds-post-actions>button:disabled{opacity:.5;cursor:default}
+.ds.ds-post-actions>button[hidden]{display:none}
+.ds.ds-post-actions .reaction-icon{display:inline-grid;place-items:center;width:24px;height:24px}
+.ds.ds-post-actions .reaction-count{font-variant-numeric:tabular-nums;color:var(--ds-ink-soft)}
+.ds.ds-post-actions .saveBtn[aria-pressed="true"]{color:var(--ds-ink)}
+/* Like: long-pressed or held, it can't select text or open the phone's own menu. */
+.ds.ds-post-actions .likeBtn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.ds.ds-post-actions .likeBtn .ds-react{width:22px;height:22px}
+.ds.ds-post-actions .ds-post-action__word{font-size:14px;font-weight:700}
+.ds.ds-post-actions .likeBtn{flex:0 1 auto;min-width:44px;gap:4px}
+.ds.ds-post-actions .ds-post-action__word{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds.ds-post-actions .likeBtn[data-reaction="Like"],.ds.ds-post-actions .likeBtn[data-reaction="Angry"]{color:#C2410C}
+.ds.ds-post-actions .likeBtn[data-reaction="Love"]{color:var(--ds-danger)}
+.ds.ds-post-actions .likeBtn:is([data-reaction="Hug"],[data-reaction="Haha"],[data-reaction="Wow"],[data-reaction="Sad"]){color:#B45309}
+.ds.ds-post-actions>.ds-react-summary{margin-left:auto;padding:0 2px 0 6px;gap:6px;color:var(--ds-muted)}
+.ds .ds-react-summary__badges{display:inline-flex;align-items:center}
+.ds .ds-react-summary__badges .ds-react{width:20px;height:20px;box-shadow:0 0 0 2px var(--ds-surface)}
+.ds .ds-react-summary__badges .ds-react+.ds-react{margin-left:-4px}
+.ds .ds-react-summary__badges .ds-react:nth-child(1){z-index:3}.ds .ds-react-summary__badges .ds-react:nth-child(2){z-index:2}
+.ds .ds-react-summary__count{font-variant-numeric:tabular-nums}
+
+/* A reaction's badge, anywhere (also in the comment rows, which haven't moved yet): Like = white thumb on DanzStak
+   orange, Love = white heart on red, the others the Fluent Emoji 3D face. */
+.ds-react{position:relative;display:inline-grid;flex:none;place-items:center;width:20px;height:20px;border-radius:50%;line-height:1;vertical-align:middle}
+.ds-react>img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.ds-react.is-text{font-size:16px}
+.ds .ds-react-pick__item .ds-react.is-text{font-size:30px}
+.ds.ds-post-actions .likeBtn .ds-react.is-text{font-size:18px}
+.ds-react--like{background:var(--ds-accent,#FF5A1F);color:#fff}
+.ds-react--love{background:var(--ds-danger,#DC2626);color:#fff}
+.ds-react--like>.ds-icon,.ds-react--love>.ds-icon{width:60%;height:60%;fill:currentColor;stroke:currentColor;stroke-width:1.5}
+
+/* The pill above Like: seven reactions pop in left to right; the one under the finger grows. */
+.ds.ds-react-pick{position:fixed;z-index:30001;box-sizing:border-box;width:min(340px,calc(100vw - 24px));margin:0;padding:6px 6px 4px;border-radius:28px;background:var(--ds-surface);box-shadow:var(--ds-shadow-float);color:var(--ds-ink);font-family:var(--ds-font)}
+.ds .ds-react-pick__row{display:flex;align-items:flex-end}
+.ds .ds-react-pick__item{display:grid;flex:1 1 0;place-items:center;min-width:0;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;cursor:pointer;transform-origin:50% 100%;-webkit-tap-highlight-color:transparent;transition:transform var(--ds-motion-press) ease;animation:ds-react-pop 150ms ease-out both;animation-delay:calc(var(--i,0) * 20ms)}
+.ds .ds-react-pick__item .ds-react{width:38px;height:38px}
+.ds .ds-react-pick__item.is-active,.ds .ds-react-pick__item:hover,.ds .ds-react-pick__item:focus-visible{transform:scale(1.3) translateY(-4px)}
+.ds .ds-react-pick__hint{margin:2px 0 0;color:var(--ds-muted);font-size:var(--ds-text-12);line-height:16px;text-align:center}
+.ds.ds-react-pick.has-active .ds-react-pick__hint{visibility:hidden}
+@keyframes ds-react-pop{from{opacity:0;transform:translateY(10px) scale(.5)}}
+@media (prefers-reduced-motion:reduce){.ds .ds-react-pick__item{animation:none;transition:none}.ds.ds-post-actions>button{transition:none}}
+
+/* Who reacted (the summary opens it): one group per reaction, names link to profiles. */
+.ds .ds-reactors{display:grid;gap:var(--ds-space-16);padding:0 var(--ds-space-16) var(--ds-space-16)}
+.ds .ds-reactors__group{display:grid}
+.ds .ds-reactors__title{display:flex;align-items:center;gap:var(--ds-space-8);margin:0 0 var(--ds-space-4);font-size:var(--ds-text-15);font-weight:800;line-height:22px;color:var(--ds-ink)}
+.ds .ds-reactors__title .ds-react{width:24px;height:24px}
+.ds .ds-reactors__count{color:var(--ds-muted);font-family:var(--ds-font-mono);font-size:var(--ds-text-12);font-weight:600}
+.ds .ds-reactors__person{display:flex;align-items:center;min-height:44px;padding:0 0 0 32px;border-top:1px solid var(--ds-hairline);color:var(--ds-ink);font-size:var(--ds-text-15);text-decoration:none}
+.ds a.ds-reactors__person:active{background:var(--ds-surface-subtle)}
+.comment-like .ds-react{width:16px;height:16px}
