@@ -28,6 +28,7 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 import { S3Client, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
+import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage } from "./post-share-preview.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { PinpointSMSVoiceV2Client, SendNotifyTextMessageCommand } from "@aws-sdk/client-pinpoint-sms-voice-v2";
 import { SecretsManagerClient, GetSecretValueCommand } from "@aws-sdk/client-secrets-manager";
@@ -5205,6 +5206,30 @@ async function epkSharePreview(event, publicId, wantsCard) {
   return epkSharePage({ id: publicId, kit, cardSig: cardOn ? card.sig?.S || "" : "" });
 }
 
+// GET /share/post/<id> (the page link crawlers read for danzstak.com/p/<id>) and GET /share/post/<id>/card (a Public
+// post's own photo). No Origin: crawlers send none. post-share-preview.mjs decides what may show.
+async function postSharePreview(postId, wantsCard) {
+  const notFound = { statusCode: 404, headers: { ...securityHeaders, "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }, body: "Not found" };
+  if (!validPostId(postId)) return notFound;
+  const item = (await db.send(new GetItemCommand({ TableName: postsTable, Key: { postId: { S: postId } } }))).Item || null;
+  if (wantsCard) {
+    const post = publicPostPreview(item);
+    if (!post?.photoKey) return notFound;
+    try {
+      const object = await s3.send(new GetObjectCommand({ Bucket: mediaBucket, Key: post.photoKey }));
+      const type = String(object.ContentType || "");
+      if (Number(object.ContentLength || 0) > POST_CARD_MAX_BYTES || !/^image\/(jpeg|png|webp|gif)$/i.test(type)) return notFound;
+      const bytes = Buffer.from(await object.Body.transformToByteArray());
+      return { statusCode: 200, isBase64Encoded: true, headers: { ...securityHeaders, "content-type": type.toLowerCase(), "cache-control": "public, max-age=300" }, body: bytes.toString("base64") };
+    } catch (error) { console.warn("Post card unavailable", error.name || "UnknownError"); return notFound; }
+  }
+  let authorName = "";
+  if (publicPostPreview(item) && item.userEmail?.S) {
+    try { authorName = (await loadFeedAuthorNames([item])).get(String(item.userEmail.S).trim().toLowerCase()) || ""; } catch (error) { console.warn("Post preview author lookup failed", error.name || "UnknownError"); }
+  }
+  return postSharePage({ id: postId, post: publicPostPreview(item, authorName) });
+}
+
 // Task 20: the small "Verified artist on DanzStak" mark, dated, with how the act showed control of its page.
 function verifiedMark(item) {
   return item?.verifiedAt?.S ? { at: item.verifiedAt.S, method: item.verifiedMethod?.S || "" } : null;
@@ -6376,6 +6401,8 @@ async function routeRequest(event) {
     if (method === "POST" && path === "/epk/share-card") return await epkShareCard(event);
     const epkPreviewMatch = path.match(/^\/share\/epk\/([a-z0-9-]{3,64})(\/card)?\/?$/);
     if (method === "GET" && epkPreviewMatch) return await epkSharePreview(event, epkPreviewMatch[1], Boolean(epkPreviewMatch[2]));
+    const postPreviewMatch = path.match(/^\/share\/post\/([a-f0-9-]{36})(\/card)?\/?$/);
+    if (method === "GET" && postPreviewMatch) return await postSharePreview(postPreviewMatch[1], Boolean(postPreviewMatch[2]));
     if ((method === "GET" || method === "POST") && path === "/epk/outreach-share") return await outreachEpkShare(event, method);
     if (path.startsWith("/epk/verify")) { const verification = await artistVerificationService().handle(event, method, path); if (verification) return verification; }
     const epkOutreachMatch = path.match(/^\/epk\/outreach\/([a-f0-9]{32})$/i);

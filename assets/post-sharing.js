@@ -85,7 +85,8 @@
         feedback.textContent = tribe ? `Shared to ${tribe}.` : 'Shared to Your Mix.'; if (typeof window.loadPosts === 'function') await window.loadPosts();
       } catch (error) { feedback.textContent = error.message; publish.disabled = false; comment.disabled = false; audience.disabled = false; destination.disabled = false; }
     });
-    const url = new URL('feed.html', location.href); url.search = ''; url.hash = 'post-' + post.dataset.postId;
+    // danzstak.com/p/<id>: the short link whose page carries the post's preview (a crawler never sees feed.html#post-…).
+    const url = new URL('/p/' + encodeURIComponent(post.dataset.postId), location.origin);
     const link = document.createElement('input'); link.type = 'url'; link.readOnly = true; link.value = url.href; link.setAttribute('aria-label', 'Post link'); link.addEventListener('click', () => link.select());
     const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy link';
     copy.addEventListener('click', async () => { let timer; copy.disabled = true; try { await Promise.race([navigator.clipboard.writeText(url.href),new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Clipboard unavailable')),3000); })]); feedback.textContent = 'Link copied.'; } catch { link.focus(); link.select(); feedback.textContent = 'Select and copy the post link.'; } finally { clearTimeout(timer); copy.disabled = false; } });
