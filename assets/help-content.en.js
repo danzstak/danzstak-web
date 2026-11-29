@@ -13,7 +13,8 @@
         "DanzStak is a digital clubhouse for music: artists build a press kit (an EPK), send it to clubs and get booked. Around that there is a feed (Mix), messages and calls (SYNC), Tribes, events and member shops.",
         "Your posts are shown in time order. Nothing is ranked, there are no ads in Mix, and you can download your data whenever you want." ] },
       { id: "join", q: "How do I join?", a: [
-        { steps: ["Open danzstak.com and tick the box to accept the Terms of Service and the Privacy Policy.", "Tap Sign Up and create your account with an email and a password.", "Choose your name and your @username. Everyone picks these before using DanzStak; both must be unique.", "DanzStak then offers to set up SYNC on this device. You can do it now or tap \"Later — text only\"."] } ] },
+        { steps: ["Open danzstak.com and tick the box to accept the Terms of Service and the Privacy Policy.", "Tap Sign Up and create your account with an email and a password.", "Choose your name and your @username. Everyone picks these before using DanzStak; both must be unique.", "DanzStak then offers to set up SYNC on this device. You can do it now or tap \"Later — text only\"."] },
+        "DanzStak is in testing with a limited number of accounts. When every place is taken, the page says \"Testing is full\": leave your email on the waitlist and we write once when places open." ] },
       { id: "install", q: "How do I put DanzStak on my phone?", a: [
         { list: ["Android: open danzstak.com in Chrome and tap Install for Android (or Chrome's ⋮ menu, then Install app).", "iPhone and iPad: open danzstak.com in Safari, tap Share, then Add to Home Screen."] },
         "DuckDuckGo and the browsers inside Facebook, Instagram or TikTok can't install the app. DanzStak shows Open in Chrome (Android) or Copy link (iPhone, then paste it in Safari).",

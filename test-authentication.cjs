@@ -55,7 +55,7 @@ const verify=async value=>{context.value=value;return vm.runInContext('verifyIdT
  item=valid;assert.equal(await session('a'.repeat(64)),'owner-1');
  let acceptance,writes=0,started=0;
  const legal=vm.createContext({legalVersion:currentLegalVersion,legalCookieName:'legal',siteUrl:'https://danzstak.com',tableName:'sessions',allowedOrigins:new Set(['https://danzstak.com']),now:()=>1000,sha256:digest,
-  randomValue:()=> 'b'.repeat(64),corsHeaders:()=>({}),secureCookie:()=> 'secure-test-cookie',clearCookie:()=> 'clear-test-cookie',
+  signupCap:{status:async()=>({open:legal.placesOpen!==false})},randomValue:()=> 'b'.repeat(64),corsHeaders:()=>({}),secureCookie:()=> 'secure-test-cookie',clearCookie:()=> 'clear-test-cookie',
   errorResponse:(statusCode,error)=>({statusCode,error}),redirect:(url,cookies)=>({statusCode:302,url,cookies}),
   startLogin:async(mode,id)=>{started++;return {statusCode:302,mode,id};},GetItemCommand:class{},PutItemCommand:class{constructor(input){this.input=input;}},
   db:{send:async command=>{if(command.input){writes++;assert.equal(command.input.Item.type.S,'legal_pending');}return {Item:acceptance};}}
@@ -68,6 +68,8 @@ const verify=async value=>{context.value=value;return vm.runInContext('verifyIdT
  legal.event={cookies:['legal='+ 'b'.repeat(64)]};acceptance={type:{S:'legal_pending'},legalVersion:{S:currentLegalVersion},expiresAt:{N:'999'}};
  assert.match((await vm.runInContext('startSignup(event)',legal)).url,/legal=required/);assert.equal(started,0);
  acceptance.expiresAt.N='2000';assert.equal((await vm.runInContext('startSignup(event)',legal)).mode,'signup');assert.equal(started,1);
+ // Doors open for 250 accounts: when every place is taken, Sign Up never reaches account creation.
+ legal.placesOpen=false;assert.match((await vm.runInContext('startSignup(event)',legal)).url,/signup=full/);assert.equal(started,1);legal.placesOpen=true;
  let useCookie=true,failRevocation=false;const revoked=[];
  const signout=vm.createContext({allowedOrigins:new Set(['https://danzstak.com']),corsHeaders:()=>({}),getSessionId:()=>useCookie?'a'.repeat(64):null,
   getAuthenticatedSession:async()=>useCookie?{userId:'owner-1',deviceId:'11111111-1111-4111-8111-111111111111'}:null,accountForSub:async()=> 'owner@example.com',sha256:digest,tableName:'sessions',sessionDevicesTable:'devices',presenceTable:'presence',sessionCookieName:'session',clearCookie:()=> 'cleared',console:{error(){}},

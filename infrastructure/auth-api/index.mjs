@@ -30,6 +30,7 @@ import { S3Client, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } fr
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
 import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage } from "./post-share-preview.mjs";
 import { MAIL_CONTACT_PARTITION, mailLanguage, mailPage, mailAction } from "./mail-preferences.mjs";
+import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage } from "./signup-cap.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { PinpointSMSVoiceV2Client, SendNotifyTextMessageCommand } from "@aws-sdk/client-pinpoint-sms-voice-v2";
 import { SecretsManagerClient, GetSecretValueCommand } from "@aws-sdk/client-secrets-manager";
@@ -930,6 +931,94 @@ async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "
   return redirect(url.toString(), [browserCookie]);
 }
 
+// Doors open for a limited number of accounts (signup-cap.mjs). Records live in the sessions table, without an expiry.
+const seatValue = value => typeof value === "number" ? { N: String(value) } : { S: String(value) };
+const signupCap = createSignupCap({
+  sha256,
+  log: (message, detail) => console.error(message, detail),
+  async getItem(id) {
+    const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: id } }, ConsistentRead: true }));
+    return found.Item ? Object.fromEntries(Object.entries(found.Item).map(([name, value]) => [name, value.N !== undefined ? Number(value.N) : value.S])) : null;
+  },
+  async putItem(id, fields, { onlyIfNew = false } = {}) {
+    await db.send(new PutItemCommand({
+      TableName: tableName,
+      Item: { sessionId: { S: id }, ...Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, seatValue(value)])) },
+      ...(onlyIfNew ? { ConditionExpression: "attribute_not_exists(sessionId)" } : {})
+    }));
+  },
+  async addOne(id, cap) {
+    await db.send(new UpdateItemCommand({
+      TableName: tableName, Key: { sessionId: { S: id } },
+      UpdateExpression: "ADD #count :one", ConditionExpression: "attribute_exists(sessionId) AND #count < :cap",
+      ExpressionAttributeNames: { "#count": "count" }, ExpressionAttributeValues: { ":one": { N: "1" }, ":cap": { N: String(cap) } }
+    }));
+  },
+  async removeOne(id) {
+    await db.send(new UpdateItemCommand({
+      TableName: tableName, Key: { sessionId: { S: id } },
+      UpdateExpression: "ADD #count :minus", ConditionExpression: "#count > :zero",
+      ExpressionAttributeNames: { "#count": "count" }, ExpressionAttributeValues: { ":minus": { N: "-1" }, ":zero": { N: "0" } }
+    }));
+  },
+  // Every account that exists when the limit starts keeps its place. The directory answers 60 at a time.
+  async listAccounts() {
+    let total = 0, token;
+    for (let page = 0; page < 40; page++) {
+      const result = await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Limit: 60, AttributesToGet: [], ...(token ? { PaginationToken: token } : {}) }));
+      total += result.Users?.length || 0;
+      token = result.PaginationToken;
+      if (!token) break;
+    }
+    return total;
+  },
+  async accountCreatedAt(sub) {
+    if (!/^[a-f0-9-]{36}$/.test(String(sub))) return "";
+    const result = await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Filter: `sub = "${sub}"`, Limit: 1, AttributesToGet: [] }));
+    const created = result.Users?.[0]?.UserCreateDate;
+    return created ? new Date(created).toISOString() : "";
+  }
+});
+
+// GET /signup/status: whether a place is free (the landing page asks before it offers Sign Up).
+async function signupStatus(event) {
+  const headers = corsHeaders(event.headers?.origin);
+  const { open } = await signupCap.status();
+  return { statusCode: 200, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify({ open }) };
+}
+
+// POST /waitlist { email }: one record per address, kept only to write once when places open.
+async function joinWaitlist(event) {
+  const headers = corsHeaders(event.headers?.origin);
+  const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
+  if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Forbidden origin" });
+  const data = parseJsonBody(event) || {};
+  const email = String(data.email || "").trim().toLowerCase();
+  if (!validWaitlistEmail(email)) return reply(400, { error: "Enter a valid email address." });
+  const key = { userId: { S: "waitlist" }, tourId: { S: sha256(`waitlist:${email}`) } };
+  const counterKey = { sessionId: { S: `${SEAT_COUNTER_ID}-waitlist` } };
+  try {
+    await db.send(new PutItemCommand({
+      TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)",
+      Item: { ...key, email: { S: email }, language: { S: waitlistLanguage(data.language || requestLanguage(event)) }, createdAt: { S: new Date().toISOString() } }
+    }));
+    try {
+      await db.send(new UpdateItemCommand({
+        TableName: tableName, Key: counterKey, UpdateExpression: "ADD #count :one",
+        ConditionExpression: "attribute_not_exists(#count) OR #count < :max",
+        ExpressionAttributeNames: { "#count": "count" }, ExpressionAttributeValues: { ":one": { N: "1" }, ":max": { N: String(WAITLIST_MAX) } }
+      }));
+    } catch (error) {
+      if (error.name !== "ConditionalCheckFailedException") throw error;
+      await db.send(new DeleteItemCommand({ TableName: toursTable, Key: key }));
+      return reply(503, { error: "The waitlist is full for now. Try again later." });
+    }
+  } catch (error) {
+    if (error.name !== "ConditionalCheckFailedException") throw error; // already on the list: the same answer
+  }
+  return reply(200, { joined: true });
+}
+
 async function acceptLegalTerms(event) {
   const origin = event.headers?.origin || event.headers?.Origin;
   if (!allowedOrigins.has(origin)) return errorResponse(403, "DanzStak origin required");
@@ -964,6 +1053,7 @@ async function startSignup(event) {
   if (acceptance?.type?.S !== "legal_pending" || acceptance.legalVersion?.S !== legalVersion || Number(acceptance.expiresAt?.N || 0) <= now()) {
     return redirect(siteUrl + "/?legal=required", [clearCookie(legalCookieName)]);
   }
+  if (!(await signupCap.status({ fresh: true })).open) return redirect(siteUrl + "/?signup=full");
   return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event));
 }
 
@@ -1118,6 +1208,9 @@ async function completeLogin(event) {
 
     return redirect(siteUrl + "/?signin=failed", [expiredBrowserCookie]);
   }
+
+  // A new account takes one of the places; when none is left the sign-in ends on the waitlist screen.
+  if (!(await signupCap.claim(user.sub)).ok) return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]);
 
   let acceptedLegal = null;
   if (pending.legalAcceptanceId?.S) {
@@ -6298,6 +6391,8 @@ async function routeRequest(event) {
       return await completeLogin(event);
     }
 
+    if (method === "GET" && path === "/signup/status") return await signupStatus(event);
+    if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);
     if (method === "GET" && path === "/auth/session") {
       return await checkSession(event);
     }
