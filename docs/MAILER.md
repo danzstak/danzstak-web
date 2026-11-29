@@ -55,6 +55,12 @@ Built 2026-11-29 for the Christmas card. Script: `scripts/mailer/mailer.cjs`. Pa
    node scripts/mailer/mailer.cjs export --list ~/cards/music-list-washed.csv --out ~/cards/music-list-permissions.csv
    ```
 
+## The send is the last check
+A washer or Bouncer can only guess whether a mailbox exists; a real send proves it. `export` adds a **Send Result**
+column: Bounced or Complained (never mail again; SES refuses them from then on), Sent, or Delivered once three days pass
+with no bounce. Use it only on addresses Bouncer already passed: an unchecked list bounces 7 to 10%, which trips the
+brake and hurts the sending address.
+
 ## What is stored
 One record per contact in `DANZSTAK-Tours` under `mail-contact`, keyed by a token derived from the address with a key
 kept in Secrets Manager (`danzstak/mailer/token-key`). The record holds dates only (sent, yes, unsubscribed). No email

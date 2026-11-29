@@ -148,6 +148,10 @@ function makeAws(run = (args, input) => execFileSync("aws", args, { input, encod
       const list = call(["sesv2", "list-suppressed-destinations", "--region", SES_REGION, "--start-date", iso]).SuppressedDestinationSummaries || [];
       return { bounces: list.filter(entry => entry.Reason === "BOUNCE").length, complaints: list.filter(entry => entry.Reason === "COMPLAINT").length };
     },
+    suppressed() { // every address SES has put on its do-not-send list -> why ("BOUNCE" | "COMPLAINT")
+      const list = call(["sesv2", "list-suppressed-destinations", "--region", SES_REGION]).SuppressedDestinationSummaries || [];
+      return new Map(list.map(entry => [String(entry.EmailAddress).toLowerCase(), entry.Reason]));
+    },
     send(from, to, message) {
       return call(["sesv2", "send-email", "--region", SES_REGION, "--cli-input-json", JSON.stringify({ FromEmailAddress: from, Destination: { ToAddresses: [to] }, Content: { Raw: { Data: Buffer.from(message, "utf8").toString("base64") } } })]);
     },
@@ -254,12 +258,15 @@ async function main(argv) {
     console.log(`"${config.campaign}": ${states.filter(s => s.sent).length} sent · ${states.filter(s => s.status === "yes").length} said yes · ${states.filter(s => s.status === "unsubscribed").length} unsubscribed (of ${people.length} mailable addresses on the list).`);
     return;
   }
+  // A real send is the only proof a mailbox exists: SES lists every address that bounced or complained.
+  const suppressed = aws.suppressed();
+  const sendResult = (email, s) => suppressed.get(email) === "COMPLAINT" ? "Complained (never mail)" : suppressed.get(email) === "BOUNCE" ? "Bounced (never mail)" : s?.sent ? (Date.now() - Date.parse(s.sent) > 72 * 3600e3 ? "Delivered (no bounce in 3 days)" : "Sent (bounces can take 3 days)") : "";
   const out = value("--out") || "mailer-export.csv";
-  const columns = [...new Set([...head, "Permission Status", "Permission Date", "Card Sent"])];
+  const columns = [...new Set([...head, "Permission Status", "Permission Date", "Card Sent", "Send Result"])];
   const lines = rows.map(row => {
     const email = String(row["Washed Email"] || row["Email Address"] || "").trim().toLowerCase();
     const s = people.some(person => person.email === email) ? state(email) : null;
-    const filled = { ...row, "Card Sent": s?.sent || "", "Permission Date": s?.yesAt || s?.unsubscribedAt || "" };
+    const filled = { ...row, "Card Sent": s?.sent || "", "Permission Date": s?.yesAt || s?.unsubscribedAt || "", "Send Result": sendResult(email, s) };
     if (s?.status === "yes") filled["Permission Status"] = "Verified (said yes)"; else if (s?.status === "unsubscribed") filled["Permission Status"] = "Unsubscribed (never mail)";
     return columns.map(column => csvCell(filled[column] ?? "")).join(",");
   });

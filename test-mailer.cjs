@@ -119,6 +119,9 @@ const mailer = require("./scripts/mailer/mailer.cjs");
   const input = JSON.parse(sendCall[sendCall.indexOf("--cli-input-json") + 1]);
   assert.deepEqual(input.Destination, { ToAddresses: ["a@x.com"] }, "one person per message, never a Bcc list");
   assert.equal(Buffer.from(input.Content.Raw.Data, "base64").toString("utf8"), message);
+  const listed = mailer.makeAws(() => JSON.stringify({ SuppressedDestinationSummaries: [{ EmailAddress: "Gone@x.com", Reason: "BOUNCE" }, { EmailAddress: "angry@x.com", Reason: "COMPLAINT" }] })).suppressed();
+  assert.equal(listed.get("gone@x.com"), "BOUNCE"); assert.equal(listed.get("angry@x.com"), "COMPLAINT");
+  assert.match(read("scripts/mailer/mailer.cjs"), /"Send Result"/, "the export says what each send proved");
   cli.register(token, "t");
   assert.match(calls.find(args => args[1] === "update-item").join(" "), /if_not_exists\(createdAt, :now\)/, "registering never overwrites a yes or an unsubscribe");
 
