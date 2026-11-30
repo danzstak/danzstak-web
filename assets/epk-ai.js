@@ -164,11 +164,18 @@
   // 3. Is this you? (free)
   function screenConfirm() {
     const draft = offer.draft, form = el("form", "epk-ai-form"), list = el("ul", "epk-ai-found");
+    // Videos (owner 2026-11-30: "also need to search youtube for videos and such") come after the pages, under their own
+    // heading, each marked as a live set, a video or the act's channel. Ticked ones fill the EPK's Video section.
+    const KIND = { live: "Live set", video: "Video", channel: "Channel" };
+    let videoHeading = false;
     for (const item of draft.candidates) {
+      if (item.video && !videoHeading) { videoHeading = true; const head = el("li", "epk-ai-found-head"); head.append(el("strong", "", t("Videos and live sets")), el("small", "", t("Tick yours. They go in your EPK's Video section."))); list.append(head); }
       const li = el("li"), label = el("label", "epk-ai-pick"), box = Object.assign(el("input"), { type: "checkbox", value: item.url, checked: draft.confirmed.includes(item.url) });
       const copy = el("span", "epk-ai-pick-copy");
-      copy.append(el("strong", "", item.title || item.site), el("small", "", item.own ? `${item.site} · ${t("your link")}` : item.site));
+      const where = item.own ? `${item.site} · ${t("your link")}` : item.video ? `${t(KIND[item.video] || "Video")} · ${item.site}` : item.site;
+      copy.append(el("strong", "", item.title || item.site), el("small", "", where));
       if (item.snippet && !item.own) copy.append(el("span", "epk-ai-snippet", item.snippet));
+      if (item.video) li.classList.add("is-video");
       label.append(box, copy); li.append(label); list.append(li);
     }
     const add = Object.assign(el("input"), { type: "url", placeholder: "https://", inputMode: "url" }); add.setAttribute("aria-label", t("Add another page that is you"));

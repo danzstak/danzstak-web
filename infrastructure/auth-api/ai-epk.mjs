@@ -197,6 +197,22 @@ export function buildStepQueries(input, words, max) {
   const name = `"${text(input.artistName, 120).replace(/"/g, "")}"`, context = musicContext(input);
   return words.slice(0, max).map(word => [name, input.city, context, word].filter(Boolean).join(" "));
 }
+// Videos (owner 2026-11-20: "So you haven't check YouTube", "There is also some live stuff there"; 30 Nov: "also need to
+// search youtube for videos and such"): web search alone missed Eroticon's live sets, so every "Is this you?" also asks
+// YouTube and Vimeo by name for live sets, music videos and the act's own channel.
+export const AI_EPK_MAX_VIDEOS = 8;
+export function videoQueries(input) {
+  const name = `"${text(input.artistName, 120).replace(/"/g, "")}"`, context = musicContext(input);
+  return [`${name} ${context} live site:youtube.com`, `${name} ${context} video site:youtube.com`, `${name} ${context} site:vimeo.com`];
+}
+export const isVideoLink = url => VIDEO_HOSTS.test(hostOf(url));
+const LIVE_WORDS = /\b(live|live set|dj set|boiler room|concert|festival|session|at the|in concert|full set|showcase|rave)\b/i;
+// What a video link is: the act's channel, a live set or a video. Live sets go first in the EPK (spec 43).
+export function videoKind(url, title = "") {
+  let path = ""; try { path = new URL(url).pathname; } catch { return "video"; }
+  if (/youtube\.com$/.test(hostOf(url)) && /^\/(@[^/]+|channel\/[^/]+|c\/[^/]+|user\/[^/]+)\/?(videos|featured|streams)?\/?$/i.test(path)) return "channel";
+  return LIVE_WORDS.test(title) ? "live" : "video";
+}
 export const isMusicSite = url => MUSIC_SITE_HOSTS.test(hostOf(url));
 // The act's own name never counts as an adult or a music word ("Eroticon" is a techno act).
 export function isAdultResult(item, artistName = "") {
@@ -441,7 +457,7 @@ export function validateWriting(raw, facts) {
 }
 
 // Deterministic mapping into the EPK editor's fields. Links come only from confirmed pages and the artist's own input.
-export function buildDraft({ input, confirmed, facts, writing }) {
+export function buildDraft({ input, confirmed, facts, writing, videos = [] }) {
   const kit = {}, sources = {}, aiFields = [];
   const add = (field, value, urls) => {
     if (Array.isArray(value) ? !value.length : !value) return;
@@ -467,10 +483,17 @@ export function buildDraft({ input, confirmed, facts, writing }) {
   add("lineup", members.map(fact => (fact.text || fact.title).slice(0, 160)), factUrls(members));
   if (!input.city) { const home = byKind("hometown")[0]; if (home) add("hometown", (home.text || home.title).slice(0, 160), [home.sourceUrl]); }
   const links = [...new Set([...input.links, ...confirmed].map(normalUrl).filter(Boolean))];
-  for (const [field, kind] of [["musicLinks", "music"], ["videoLinks", "video"], ["socialLinks", "social"]]) {
+  for (const [field, kind] of [["musicLinks", "music"], ["socialLinks", "social"]]) {
     const found = links.filter(url => linkKind(url) === kind).slice(0, 12);
     add(field, found.map(url => ({ label: linkLabel(url), url })), found);
   }
+  // Videos the artist ticked (and any they typed): live sets first, then videos, then the channel; named by their titles.
+  const rank = { live: 0, video: 1, channel: 2 }, seenVideo = new Set();
+  const videoList = [...videos, ...links.filter(url => linkKind(url) === "video").map(url => ({ url, title: "", kind: videoKind(url) }))]
+    .map(item => ({ url: normalUrl(item.url), title: text(item.title, 120), kind: rank[item.kind] === undefined ? "video" : item.kind }))
+    .filter(item => item.url && linkKind(item.url) === "video" && !seenVideo.has(item.url) && seenVideo.add(item.url))
+    .sort((a, b) => rank[a.kind] - rank[b.kind]).slice(0, 12);
+  add("videoLinks", videoList.map(item => ({ label: item.kind === "channel" ? `${linkLabel(item.url)} channel` : item.title || linkLabel(item.url), url: item.url })), videoList.map(item => item.url));
   // Pictures are never put in the kit here: the build offers the ones it found and the artist's browser uploads the chosen ones.
   return { kit, aiFields, sources, bookingPitch: writing.bookingPitch, checklist: [...new Set([...writing.checklist, "Add a press photo", "Add a live photo"])].slice(0, 10), look: writing.look, quotesNeedPermission: press.length > 0 };
 }
@@ -522,8 +545,22 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
         for (const result of found) if (!candidates.some(item => item.url === result.url)) candidates.push({ ...result, own: false });
         searched = true;
       } catch (error) { log("ai-epk identify search failed", { userId, reason: error.message }); }
+      // Videos: their own searches, their own place on the list (they don't use up the pages the AI reads).
+      try {
+        const settled = await Promise.allSettled(videoQueries(input).map(query => search.search(query, 5)));
+        const found = musicResults(settled.flatMap(result => result.status === "fulfilled" ? result.value : []), input.artistName).filter(item => isVideoLink(item.url));
+        let videos = 0;
+        for (const result of found) {
+          if (videos >= AI_EPK_MAX_VIDEOS) break;
+          const url = normalUrl(result.url);
+          if (!url || candidates.some(item => normalUrl(item.url) === url)) continue;
+          candidates.push({ ...result, url, own: false, video: videoKind(url, result.title) }); videos += 1;
+        }
+      } catch (error) { log("ai-epk video search failed", { userId, reason: error.message }); }
     }
-    const draft = { input, candidates: candidates.slice(0, input.links.length + budget.maxCandidates), confirmed: [...input.links], searched, revision: uuid(), at: nowIso() };
+    for (const item of candidates) if (!item.video && isVideoLink(item.url)) item.video = videoKind(item.url, item.title);
+    const pages = candidates.filter(item => !item.video).slice(0, input.links.length + budget.maxCandidates), videos = candidates.filter(item => item.video).slice(0, AI_EPK_MAX_VIDEOS + input.links.length);
+    const draft = { input, candidates: [...pages, ...videos], confirmed: [...input.links], searched, revision: uuid(), at: nowIso() };
     await put(userId, AI_EPK_KEYS.draft, draft);
     return reply(event, 200, { draft, searchAvailable: Boolean(search), note: search ? "" : "Web search isn't connected yet, so the AI will read only the links you gave." });
   }
@@ -535,7 +572,9 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     const known = new Set(draft.candidates.map(item => item.url));
     const added = (Array.isArray(body?.add) ? body.add : []).slice(0, 6).map(normalUrl).filter(Boolean);
     for (const url of added) if (!known.has(url)) { draft.candidates.push({ url, title: linkLabel(url), snippet: "Added by you", site: hostOf(url), own: true }); known.add(url); }
-    const picked = [...new Set([...(Array.isArray(body?.urls) ? body.urls : []).map(normalUrl), ...added])].filter(url => known.has(url)).slice(0, budget.maxConfirmed);
+    const ticked = [...new Set([...(Array.isArray(body?.urls) ? body.urls : []).map(normalUrl), ...added])].filter(url => known.has(url));
+    // Pages the AI reads are capped; ticked videos are only listed in the EPK, so they have their own cap.
+    const picked = [...ticked.filter(url => !isVideoLink(url)).slice(0, budget.maxConfirmed), ...ticked.filter(url => isVideoLink(url)).slice(0, AI_EPK_MAX_VIDEOS + 4)];
     if (!picked.length && !draft.input.city) return reply(event, 400, { error: "Tick at least one page that is really you." });
     draft.confirmed = picked; draft.revision = uuid(); draft.at = nowIso();
     await put(userId, AI_EPK_KEYS.draft, draft);
@@ -553,7 +592,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     const id = uuid(), at = nowIso();
     // A redesign is a new full draft from the artist's current EPK text (only the plain text fields) plus the sources.
     const currentText = kind === "redesign" ? epkText(body.kit) : "";
-    const job = { id, kind, currentText, status: "reading", input: current.draft.input, confirmed: current.draft.confirmed.slice(0, budget.maxPages), pageIndex: 0, pages: [], extracted: 0, facts: [], alsoFound: [], progress: ["Starting your build…"], usage: { input: 0, output: 0, searches: 0, pages: 0, llmCalls: 0, costCents: 0 }, rewritesLeft: AI_EPK_REWRITES_INCLUDED, failures: 0, createdAt: at };
+    const job = { id, kind, currentText, status: "reading", input: current.draft.input, confirmed: current.draft.confirmed.filter(url => !isVideoLink(url)).slice(0, budget.maxPages), videos: current.draft.confirmed.filter(url => isVideoLink(url)).map(url => { const found = current.draft.candidates.find(item => normalUrl(item.url) === url) || {}; return { url, title: text(found.title, 140), kind: found.video || videoKind(url, found.title) }; }), pageIndex: 0, pages: [], extracted: 0, facts: [], alsoFound: [], progress: ["Starting your build…"], usage: { input: 0, output: 0, searches: 0, pages: 0, llmCalls: 0, costCents: 0 }, rewritesLeft: AI_EPK_REWRITES_INCLUDED, failures: 0, createdAt: at };
     try {
       await db.send(new TransactWriteItemsCommand({ TransactItems: [
         { Update: { TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: kind === "redesign" ? "ADD redesigns :minus, usedRedesigns :one SET updatedAt = :at" : "ADD builds :minus, usedBuilds :one SET updatedAt = :at", ConditionExpression: kind === "redesign" ? "redesigns >= :one" : "builds >= :one", ExpressionAttributeValues: { ":minus": { N: "-1" }, ":one": { N: "1" }, ":at": { S: at } } } },
@@ -632,7 +671,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
       const user = `Artist input (written by the artist): name ${job.input.artistName}; act type ${job.input.actType}; city ${job.input.city || "unknown"}; genre ${job.input.genre || "unknown"}.\n\n<facts>\n${factLines || "(none found — write only from the artist input)"}\n</facts>${current}`;
       const raw = await ask(job, { purpose: "write", system: WRITE_SYSTEM, user, schema: WRITE_SCHEMA, maxTokens: 2500 });
       const writing = validateWriting(raw, job.facts);
-      job.draft = buildDraft({ input: job.input, confirmed: job.confirmed, facts: job.facts, writing });
+      job.draft = buildDraft({ input: job.input, confirmed: job.confirmed, facts: job.facts, writing, videos: job.videos || [] });
       job.status = "draft_ready";
       job.progress.push("Your draft is ready. Check every section before you publish.");
       job.pages = []; // page text is only needed during the build
