@@ -8,6 +8,7 @@
     "phone", "phone-off", "mic", "mic-off", "volume-2", "minimize-2", "user-plus",
     "calendar", "map-pin", "ticket", "disc-3", "music", "move", "globe", "wallet", "briefcase",
     "user-check", "clock",
-    "radio", "audio-lines", "headphones"
+    "radio", "audio-lines", "headphones",
+    "link", "mail"
   ]
 }
