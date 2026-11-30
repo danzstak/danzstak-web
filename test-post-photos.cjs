@@ -138,7 +138,7 @@ function sandbox() {
   assert.match(remove, /const postMedia = found\.Item\.mediaKey\?\.S \? \[found\.Item\.mediaKey\.S, \.\.\.postMoreMedia\(found\.Item\)\]/, "deleting a post covers every photo");
   assert.match(remove, /postMedia\.some\(key => !key\.startsWith\(`users\/\$\{ownerPrefix\}\/`\)\)/, "every photo must be the owner's own");
   assert.match(remove, /mediaKey IN \(/, "every photo's Daily goes with the post");
-  assert.match(remove, /runCleanup\(postMedia\.map\(key => \(\) => s3\.send\(new DeleteObjectCommand/, "every photo file is deleted");
+  assert.match(remove, /runCleanup\(\[\.\.\.postMedia, \.\.\.posterMedia\]\.map\(key => \(\) => s3\.send\(new DeleteObjectCommand/, "every photo file is deleted");
 
   // The browser half: both composers take several photos, both pages load the shared piece.
   const photos = read("assets/post-photos.js");
