@@ -107,6 +107,9 @@ const tableName = process.env.SESSIONS_TABLE;
 const sessionDevicesTable = process.env.SESSION_DEVICES_TABLE || "DANZSTAK-SessionDevices";
 const postsTable = "DANZSTAK-Posts";
 // A photo post holds up to 20 photos: its first (mediaKey) and up to 19 more, moreMedia (owner 2026-11-22).
+// A video post's poster frame (owner 2026-11-30, a shared video showing the general card on Facebook: "thats not the
+// post"): a small picture the author's own phone took from the video, kept beside it and removed with it.
+// It is always one of the author's own uploads (users/<their prefix>/<id>.jpg|png|webp); anything else is ignored.
 const postMoreMedia = item => (item?.moreMedia?.L || []).map(entry => entry?.S).filter(key => typeof key === "string" && key);
 const friendsTable = "DANZSTAK-Friends";
 const reactionsTable = "DANZSTAK-Reactions";
@@ -2181,6 +2184,7 @@ async function getSecurePosts(event) {
       mediaUrl: item.mediaKey?.S ? signedMediaUrl(item.mediaKey.S, 3600) : "",
       mediaType: item.mediaType?.S ?? "",
       moreMediaUrls: postMoreMedia(item).map(key => signedMediaUrl(key, 3600)),
+      posterUrl: /^users\/[a-f0-9]{24}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(item.posterKey?.S || "") ? signedMediaUrl(item.posterKey.S, 3600) : "",
       uploadSource: item.uploadSource?.S || "",
       albumId: item.albumId?.S || "",
       mediaRatio: Number(item.mediaRatio?.N || 0),
@@ -2726,6 +2730,10 @@ async function createSecurePost(event) {
   if ((mediaKey && (!/^users\/[a-f0-9]{24}\/[a-f0-9-]{36}\.(jpg|png|webp|gif|mp4|webm|mov)$/.test(mediaKey) || !mediaKey.startsWith(`users/${ownerPrefix}/`))) || Boolean(mediaKey) !== Boolean(mediaType)) {
     return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid media reference." }) };
   }
+  const posterKey = data.posterKey === undefined || data.posterKey === "" ? "" : data.posterKey;
+  if (posterKey && (mediaType !== "video" || sharedSource || facebookImport || typeof posterKey !== "string" || !/^users\/[a-f0-9]{24}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(posterKey) || !posterKey.startsWith(`users/${ownerPrefix}/`))) {
+    return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid media reference." }) };
+  }
   // Owner 2026-11-22: "should be able to upload multiple photos at once", "set a limit of 20 photos". A photo post carries
   // up to 19 more photos after its first (mediaKey), each the member's own upload; members swipe through them on the post.
   const morePhotosAllowed = 19, moreMediaKeys = data.moreMediaKeys === undefined ? [] : data.moreMediaKeys;
@@ -2773,7 +2781,8 @@ async function createSecurePost(event) {
       // The media's own shape (width / height) as the phone read it, so its frame is right before it loads (F22). A
       // value that isn't a sane shape is left out (the frame then takes the shape when the media loads).
       ...(mediaKey && Number.isFinite(Number(data.mediaRatio)) && Number(data.mediaRatio) >= 0.1 && Number(data.mediaRatio) <= 10 ? { mediaRatio: { N: String(Math.round(Number(data.mediaRatio) * 10000) / 10000) } } : {}),
-      ...(moreMediaKeys.length ? { moreMedia: { L: moreMediaKeys.map(key => ({ S: key })) } } : {})
+      ...(moreMediaKeys.length ? { moreMedia: { L: moreMediaKeys.map(key => ({ S: key })) } } : {}),
+      ...(posterKey ? { posterKey: { S: posterKey } } : {})
     },
     ConditionExpression: "attribute_not_exists(postId)"
   };
@@ -2898,7 +2907,8 @@ async function deleteSecurePost(event) {
     }, Number.MAX_SAFE_INTEGER);
   }
   if (postMedia.length) {
-    const mediaCleanupPending = await runCleanup(postMedia.map(key => () => s3.send(new DeleteObjectCommand({ Bucket: process.env.MEDIA_BUCKET, Key: key }))));
+    const posterMedia = /^users\/[a-f0-9]{24}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(found.Item.posterKey?.S || "") && found.Item.posterKey.S.startsWith(`users/${sha256(found.Item.userEmail?.S || "").slice(0, 24)}/`) ? [found.Item.posterKey.S] : [];
+    const mediaCleanupPending = await runCleanup([...postMedia, ...posterMedia].map(key => () => s3.send(new DeleteObjectCommand({ Bucket: process.env.MEDIA_BUCKET, Key: key }))));
     if (mediaCleanupPending) {
       console.error("Post media deletion remains pending", { postId, mediaKey, photos: postMedia.length });
       return { statusCode: 503, headers, body: JSON.stringify({ error: "Post media could not be removed yet. Try again.", deleted: false }) };
@@ -3058,6 +3068,18 @@ async function updateSecurePost(event) {
     if (typeof albumId !== "string" || (albumId && !/^[a-f0-9]{32}$/.test(albumId)) || !["image", "video"].includes(found.Item.mediaType?.S) || found.Item.importSource?.S) return { statusCode: 400, headers, body: JSON.stringify({ error: "Choose one of your albums." }) };
     if (albumId && !(await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: `ALBUMS#${userId}` }, tourId: { S: `ALBUM#${albumId}` } }, ProjectionExpression: "albumId", ConsistentRead: true }))).Item) return { statusCode: 400, headers, body: JSON.stringify({ error: "That album is gone. Choose another one." }) };
     updates.push("albumId = :albumId"); values[":albumId"] = { S: albumId };
+  }
+  // A video posted before poster frames existed gets one the first time its author's phone sees it. Set once: a
+  // post's poster is never swapped for another picture later.
+  if (Object.prototype.hasOwnProperty.call(data, "posterKey")) {
+    const ownerPrefix = sha256(found.Item.userEmail?.S || "").slice(0, 24);
+    if (found.Item.mediaType?.S !== "video" || found.Item.sharedPostId?.S || typeof data.posterKey !== "string" || !/^users\/[a-f0-9]{24}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(data.posterKey) || !data.posterKey.startsWith(`users/${ownerPrefix}/`)) return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid media reference." }) };
+    if (found.Item.posterKey?.S) return { statusCode: 200, headers, body: JSON.stringify({ updated: false }) };
+    try {
+      const object = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: data.posterKey }));
+      if (Number(object.ContentLength || 0) > POST_CARD_MAX_BYTES || !/^image\/(jpeg|png|webp)$/i.test(String(object.ContentType || ""))) return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid media reference." }) };
+    } catch { return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid media reference." }) }; }
+    updates.push("posterKey = :posterKey"); values[":posterKey"] = { S: data.posterKey };
   }
   if (Object.prototype.hasOwnProperty.call(data, "commentPolicy")) {
     const commentPolicy = String(data.commentPolicy || "");

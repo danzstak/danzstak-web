@@ -2588,6 +2588,8 @@ function restoreWorkspaceRoute() {
     // Focused deep links may still remove the rails so a specific post can
     // use the available width, but `?view=feed` is the ordinary Home route.
     document.body.classList.toggle("content-only", location.hash === "#feed" || location.hash.startsWith("#post-"));
+    // A post opened from a link keeps a post-sized column on a computer (it was as wide as the window: owner 2026-11-30).
+    document.body.classList.toggle("post-link-view", location.hash.startsWith("#post-"));
     const home = document.querySelector('[data-route="home"]');
     home?.setAttribute("aria-pressed", "true");
     if (document.body.classList.contains("content-only")) home?.removeAttribute("aria-current");

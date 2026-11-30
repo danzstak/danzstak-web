@@ -42,6 +42,15 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   page = postSharePage({ id, post });
   assert.match(page.body, /<meta property="og:title" content="A post on DanzStak">/);
   assert.match(page.body, /<meta property="og:description" content="A video on DanzStak/);
+  // A video with the poster frame its author's phone took (owner 2026-11-30: "thats not the post"): that frame is the picture.
+  const posterKey = "users/0123456789abcdef01234567/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.jpg";
+  post = publicPostPreview({ ...item, mediaKey: { S: "users/0123456789abcdef01234567/11111111-2222-4333-8444-555555555555.mov" }, mediaType: { S: "video" }, posterKey: { S: posterKey } }, "Eroticon");
+  assert.equal(post.photoKey, posterKey); assert.equal(post.video, true);
+  page = postSharePage({ id, post });
+  assert.match(page.body, new RegExp(`<meta property="og:image" content="https://danzstak\\.com/p/${id}/card\\.jpg\\?v=\\d+">`), "a video post's link shows its own frame");
+  assert.doesNotMatch(page.body, /danzstak-share-card/);
+  assert.equal(publicPostPreview({ ...item, mediaType: { S: "video" }, posterKey: { S: "users/x/../secret.jpg" } }, "").photoKey, "", "a poster key that isn't an upload is ignored");
+  assert.equal(publicPostPreview({ ...item, mediaType: { S: "video" }, posterKey: { S: posterKey }, audience: { S: "friends" } }, ""), null, "a Friends video shows nothing");
   assert.equal(publicPostPreview({ ...item, content: { S: "x".repeat(400) } }, "").text.length, 300, "long posts are cut");
 
   // Anything that isn't Public shows nothing, and looks exactly like a post that doesn't exist.
@@ -64,6 +73,37 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.match(handler, /const post = publicPostPreview\(item\);\s+if \(!post\?\.photoKey\) return notFound;/, "the photo is served only for a post that may show");
   assert.match(handler, /POST_CARD_MAX_BYTES/); assert.match(handler, /image\\\/\(jpeg\|png\|webp\|gif\)/);
   assert.doesNotMatch(handler, /signedMediaUrl|getAuthenticatedUser/, "no signed link is handed out and no session is read");
+  // The poster frame on the server: only the author's own upload, only on a video, set once, checked in storage, sent
+  // with the post, and removed with it.
+  assert.match(api, /if \(posterKey && \(mediaType !== "video" \|\| sharedSource \|\| facebookImport \|\| typeof posterKey !== "string" \|\| ![^\n]*\.test\(posterKey\) \|\| !posterKey\.startsWith\(`users\/\$\{ownerPrefix\}\/`\)\)\)/);
+  assert.match(api, /\.\.\.\(posterKey \? \{ posterKey: \{ S: posterKey \} \} : \{\}\)/);
+  const edit = api.slice(api.indexOf("async function updateSecurePost("), api.indexOf("async function updateSecurePost(") + 9000);
+  const posterEdit = edit.slice(edit.indexOf('hasOwnProperty.call(data, "posterKey")'), edit.indexOf('hasOwnProperty.call(data, "commentPolicy")'));
+  assert.ok(edit.indexOf("Only the owner can edit this post.") < edit.indexOf('hasOwnProperty.call(data, "posterKey")'), "only the author reaches the poster change");
+  assert.match(posterEdit, /mediaType\?\.S !== "video"/); assert.match(posterEdit, /!data\.posterKey\.startsWith\(`users\/\$\{ownerPrefix\}\/`\)/);
+  assert.match(posterEdit, /if \(found\.Item\.posterKey\?\.S\) return \{ statusCode: 200[^\n]*updated: false/, "a post's poster is set once");
+  assert.match(posterEdit, /HeadObjectCommand/); assert.match(posterEdit, /POST_CARD_MAX_BYTES/);
+  assert.match(api, /posterUrl: [^\n]*\.test\(item\.posterKey\?\.S \|\| ""\) \? signedMediaUrl\(item\.posterKey\.S, 3600\) : ""/);
+  assert.match(api, /runCleanup\(\[\.\.\.postMedia, \.\.\.posterMedia\]\.map\(key => \(\) => s3\.send\(new DeleteObjectCommand/, "Delete everywhere removes the poster too");
+  // The phone: loaded in Mix, kept by the service worker, acts only on your own video without a poster.
+  assert.match(read("feed.html"), /assets\/post-poster\.js\?v=\d+" defer/); assert.ok(read("service-worker.js").includes('"/assets/post-poster.js"'));
+  const poster = read("assets/post-poster.js");
+  assert.match(poster, /post\.mediaType === "video" && post\.mediaUrl && !post\.posterUrl && !post\.sharedPostId/); assert.match(poster, /post\.isOwner === true \|\| published\.has/);
+  assert.match(poster, /answer\.updated !== true\) \{ discard\(key\)/, "a poster the server didn't keep is given back");
+  assert.match(poster, /saveData === true/, "not on data saver");
+  // The live check keeps the preview from breaking quietly (owner 2026-11-30: "dont mess the preview up again"): it reads
+  // post links like Facebook's crawler every 30 minutes and after every push, and judges the real page this module makes.
+  const { postVerdict } = require("./scripts/verify-share-preview.cjs");
+  const videoPost = publicPostPreview({ ...item, mediaKey: { S: "users/0123456789abcdef01234567/11111111-2222-4333-8444-555555555555.mov" }, mediaType: { S: "video" }, posterKey: { S: posterKey } }, "Eroticon");
+  assert.equal(postVerdict(id, postSharePage({ id, post: videoPost }).body).state, "own-picture");
+  assert.equal(postVerdict(id, postSharePage({ id, post: publicPostPreview(item, "Eroticon") }).body).state, "own-picture", "a photo post");
+  assert.equal(postVerdict(id, postSharePage({ id, post: publicPostPreview({ ...item, mediaType: { S: "video" } }, "Eroticon") }).body).state, "no-picture", "a video without its frame is caught");
+  assert.equal(postVerdict(id, postSharePage({ id, post: null }).body).state, "general");
+  assert.equal(postVerdict(id, "<html><body>the app page</body></html>").state, "not-served", "a lost Amplify rewrite is caught");
+  const reference = JSON.parse(read("scripts/live-preview-posts.json")).posts;
+  assert.ok(reference.length >= 1 && reference.every(post => validPostId(post.id)));
+  assert.match(read("scripts/verify-share-preview.cjs"), /await checkPostLinks\(robots\);/);
+  assert.match(read(".github/workflows/live-check.yml"), /verify-share-preview\.cjs/);
   const deploy = read("aws-deploy-auth-api.ps1");
   assert.match(deploy, /"GET \/share\/post\/\{postId\}", "GET \/share\/post\/\{postId\}\/card"/);
   assert.match(read("scripts/deploy-smoke.cjs"), /\/share\/post\/00000000-0000-4000-8000-00000000000a/);
@@ -86,5 +126,15 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.equal(forward(`/p/${id}`), `/feed.html#post-${id}`);
   assert.equal(forward(`/p/${id}/`), `/feed.html#post-${id}`);
   assert.equal(forward("/"), ""); assert.equal(forward("/p/nope"), "");
+  // 5a8 (owner 2026-11-30: "this needs to look more pro"): the Share box is one kit sheet with no browser dropdowns.
+  {
+    const fs2 = require("node:fs"), sharing = fs2.readFileSync("assets/post-sharing.js", "utf8"), icons = require("./tools/ui-kit/icons.json").icons, sprite = fs2.readFileSync("assets/icons.svg", "utf8");
+    assert.match(sharing, /window\.danzstakSheet\.open\(\{ title: t\('Share'\)/); assert.doesNotMatch(sharing, /createElement\('select'\)/, "pills, not dropdowns");
+    for (const name of ["link", "mail"]) { assert.ok(icons.includes(name)); assert.ok(sprite.includes(`id="${name}"`), `${name} is in the sprite`); }
+    for (const page of ["feed.html", "profile.html"]) assert.match(fs2.readFileSync(page, "utf8"), /assets\/post-share\.css\?v=\d+/);
+    assert.ok(fs2.readFileSync("service-worker.js", "utf8").includes('"/assets/post-share.css"'));
+    const words = fs2.readFileSync("assets/i18n.js", "utf8");
+    for (const word of ["Condividi in Your Mix", "Partager dans Your Mix", "Compartir en Your Mix", "Link copiato"]) assert.ok(words.includes(`"${word}"`), word);
+  }
   console.log("post share preview: ok");
 })().catch(error => { console.error(error); process.exit(1); });
