@@ -35,7 +35,7 @@
   async function startCreditCheckout(count, venueKey = "", button = null) {
     if (!Number.isInteger(count) || count < 1 || count > 500) { status.textContent = "Choose 1 to 500 credits."; return false; }
     if (venueKey && (typeof venueKey !== "string" || venueKey.length > 240)) { status.textContent = "Choose a valid saved venue before buying this credit."; return false; }
-    if (window.danzstakConfirmPurchase && !(await window.danzstakConfirmPurchase({ kind: "credits", priceCents: count * 150 }))) { status.textContent = "Checkout cancelled. Nothing was charged."; return false; }
+    if (window.danzstakConfirmPurchase && !(await window.danzstakConfirmPurchase({ kind: "credits", priceCents: count * 250 }))) { status.textContent = "Checkout cancelled. Nothing was charged."; return false; }
     if (button) button.disabled = true;
     status.textContent = "Opening secure Stripe Checkout…";
     try {
