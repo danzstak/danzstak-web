@@ -128,6 +128,18 @@ async function fits(page, tag) {
       await centreTap(page, "#epkSwitch", tag);
       await page.waitForFunction(() => document.querySelector("#epkLibraryDialog .epk-lib-count")?.textContent === "5 of 5");
       await centreTap(page, "#epkLibraryNewOpen", tag);
+      // Owner 2026-11-30 ("Color for name is off"): the typed artist name was light ink on a white field. Every field in
+      // the sheet must be readable: its words, and its example words, against its own ground.
+      const inks = await page.evaluate(() => {
+        const lum = value => { const [r, g, b] = value.match(/[\d.]+/g).slice(0, 3).map(Number).map(c => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+        const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + .05) / (lo + .05); };
+        return Array.from(document.querySelectorAll("#epkLibraryDialog input:not([type=radio])")).filter(node => node.getClientRects().length).map(node => {
+          const style = getComputedStyle(node), hint = getComputedStyle(node, "::placeholder");
+          return { name: node.name || node.id || node.placeholder, text: ratio(style.color, style.backgroundColor), hint: ratio(hint.color, style.backgroundColor) };
+        });
+      });
+      assert.ok(inks.length >= 2, `${tag}: the new-EPK fields are shown`);
+      for (const ink of inks) assert.ok(ink.text >= 4.5 && ink.hint >= 4.5, `${tag}: field "${ink.name}" is readable (text ${ink.text.toFixed(1)}:1, example ${ink.hint.toFixed(1)}:1)`);
       await page.check("#epkLibraryDialog input[value=copy]");
       assert.equal(await page.isHidden("#epkLibraryArtistRow"), true, `${tag}: a copy keeps this EPK's artist`);
       await page.fill("#epkLibraryLabel", "Italia");
