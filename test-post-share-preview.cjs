@@ -86,5 +86,15 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.equal(forward(`/p/${id}`), `/feed.html#post-${id}`);
   assert.equal(forward(`/p/${id}/`), `/feed.html#post-${id}`);
   assert.equal(forward("/"), ""); assert.equal(forward("/p/nope"), "");
+  // 5a8 (owner 2026-11-30: "this needs to look more pro"): the Share box is one kit sheet with no browser dropdowns.
+  {
+    const fs2 = require("node:fs"), sharing = fs2.readFileSync("assets/post-sharing.js", "utf8"), icons = require("./tools/ui-kit/icons.json").icons, sprite = fs2.readFileSync("assets/icons.svg", "utf8");
+    assert.match(sharing, /window\.danzstakSheet\.open\(\{ title: t\('Share'\)/); assert.doesNotMatch(sharing, /createElement\('select'\)/, "pills, not dropdowns");
+    for (const name of ["link", "mail"]) { assert.ok(icons.includes(name)); assert.ok(sprite.includes(`id="${name}"`), `${name} is in the sprite`); }
+    for (const page of ["feed.html", "profile.html"]) assert.match(fs2.readFileSync(page, "utf8"), /assets\/post-share\.css\?v=\d+/);
+    assert.ok(fs2.readFileSync("service-worker.js", "utf8").includes('"/assets/post-share.css"'));
+    const words = fs2.readFileSync("assets/i18n.js", "utf8");
+    for (const word of ["Condividi in Your Mix", "Partager dans Your Mix", "Compartir en Your Mix", "Link copiato"]) assert.ok(words.includes(`"${word}"`), word);
+  }
   console.log("post share preview: ok");
 })().catch(error => { console.error(error); process.exit(1); });
