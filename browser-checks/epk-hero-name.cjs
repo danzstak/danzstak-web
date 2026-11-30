@@ -4,9 +4,11 @@
 // - over a white photo the name is written dark (contrast with the photo at least 3:1); over a black photo it is light;
 // - a one-word name is always on one line, also when its column is narrow (the builder's preview column);
 // - a very long word shrinks to the smallest size before it may break.
-const assert = require("node:assert/strict"), zlib = require("node:zlib");
+const assert = require("node:assert/strict"), zlib = require("node:zlib"), fs = require("node:fs"), path = require("node:path");
 const { chromium } = require("playwright");
-const baseUrl = String(process.env.DANZSTAK_BASE_URL || "http://127.0.0.1:8132").replace(/\/$/, "");
+// The page's own files are answered from disk, so the check needs no local server (the CI job it runs in has none).
+const baseUrl = "https://review.danzstak.test";
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const png = (w, h, rgb) => { const chunk = (type, data) => { const length = Buffer.alloc(4); length.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type), data]), crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(body)); return Buffer.concat([length, body, crc]); }; const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2; const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(w * 3).fill(Buffer.from(rgb))]); return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(Buffer.concat(Array(h).fill(row)))), chunk("IEND", Buffer.alloc(0))]); };
 const photos = { white: png(64, 64, [250, 250, 250]), black: png(64, 64, [8, 8, 8]) };
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
@@ -20,6 +22,11 @@ const rgbOf = text => text.match(/[\d.]+/g).slice(0, 3).map(Number);
     const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
     const page = await context.newPage(), errors = [];
     page.on("pageerror", error => errors.push(error.message));
+    await page.route(`${baseUrl}/**`, route => {
+      const file = path.join(process.cwd(), decodeURIComponent(new URL(route.request().url()).pathname));
+      if (!file.startsWith(process.cwd()) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" });
+      return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
+    });
     await page.route("https://media.test/**", route => route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: photos[new URL(route.request().url()).pathname.slice(1).replace(".png", "")] }));
     await page.route("https://api.danzstak.com/epk/public/**", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ kit: { hometown: "San Francisco", genres: ["Techno"], shortBio: "Bio.", media: [], ...kit } }) }));
     await page.goto(`${baseUrl}/epk.html?id=visual-${kit.look}`, { waitUntil: "networkidle" });
