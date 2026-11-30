@@ -60,11 +60,24 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
         const box = await share.boundingBox();
         assert.ok(box && box.width > 0, "the Share button is drawn");
         await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-        await page.waitForSelector("dialog[open] input[aria-label='Post link']", { timeout: 5000 });
+        await page.waitForSelector(".ds-sheet.is-open .post-share input[aria-label='Post link']", { timeout: 5000 });
+        await page.waitForTimeout(350);
         const found = await page.evaluate(() => {
-          const dialog = document.querySelector("dialog[open]");
-          return { link: dialog.querySelector("input[aria-label='Post link']").value, networks: [...dialog.querySelectorAll("a.post-share-social")].map(a => [a.textContent, decodeURIComponent(a.href)]) };
+          const dialog = document.querySelector(".ds-sheet.is-open .post-share");
+          const tiles = [...dialog.querySelectorAll(".post-share__app")].map(node => { const r = node.getBoundingClientRect(), b = node.querySelector(".post-share__badge").getBoundingClientRect(); return { h: r.height, badge: Math.round(b.width), round: getComputedStyle(node.querySelector(".post-share__badge")).borderRadius, name: node.querySelector(".post-share__app-name").textContent }; });
+          const panel = document.querySelector(".ds-sheet.is-open .ds-sheet__panel").getBoundingClientRect(), go = dialog.querySelector(".post-share__go").getBoundingClientRect(), copy = dialog.querySelector(".post-share__copy").getBoundingClientRect();
+          return { link: dialog.querySelector("input[aria-label='Post link']").dataset.href, shown: dialog.querySelector("input[aria-label='Post link']").value, networks: [...dialog.querySelectorAll("a.post-share-social")].filter(a => !a.href.startsWith("mailto:")).map(a => [a.textContent, decodeURIComponent(a.href)]),
+            tiles, selects: dialog.querySelectorAll("select").length, panel: { l: panel.left, r: panel.right, b: panel.bottom }, go: { h: go.height, w: go.width, bg: getComputedStyle(dialog.querySelector(".post-share__go")).backgroundColor }, copy: { w: copy.width, h: copy.height },
+            pills: [...dialog.querySelectorAll(".post-share__pills:not([hidden]) .ds-pill")].map(p => p.textContent.trim()), overflow: document.documentElement.scrollWidth > innerWidth, vw: innerWidth, vh: innerHeight };
         });
+        // 5a8 (owner 2026-11-30: "this needs to look more pro"): one sheet, round network buttons, pills, no selects.
+        assert.equal(found.selects, 0, "no browser dropdowns in the Share sheet");
+        assert.ok(found.tiles.length >= 9 && found.tiles.every(tile => tile.badge === 52 && tile.round === "50%" && tile.h >= 44 && tile.name), `round 52px network buttons with their names (${JSON.stringify(found.tiles[0])})`);
+        assert.ok(found.panel.l >= 0 && found.panel.r <= found.vw + 0.5 && found.panel.b <= found.vh + 0.5 && !found.overflow, "the sheet is inside the screen");
+        assert.ok(found.go.h >= 44 && found.go.w > found.vw * 0.7 && found.go.bg === "rgb(21, 128, 61)", `one full-width green Share button (${JSON.stringify(found.go)})`);
+        assert.ok(found.copy.w >= 44 && found.copy.h >= 44, "the copy button is a 44px target");
+        assert.deepEqual(found.pills.slice(0, 1), ["Your Mix"]); assert.ok(["Friends", "Public", "Just me"].every(word => found.pills.includes(word)), `who-can-see pills (${found.pills})`);
+        assert.ok(!/^https?:/.test(found.shown) && found.shown.endsWith(`/p/${POST}`), `the link is shown without https:// (${found.shown})`);
         const want = `${base}/p/${POST}`;
         assert.equal(found.link, want, "the share box shows the short link");
         assert.ok(found.networks.length >= 8, "the network buttons are there");
