@@ -37,6 +37,13 @@ const checks = [
     status: 200,
     body: (json, text) => /<meta property="og:image" content="https:\/\/danzstak\.com\/assets\/danzstak-share-card\.jpg">/.test(text),
   },
+  // EPK search (owner 2026-11-30): anyone can look up a published EPK; one letter is too short, so it answers 400 itself.
+  {
+    name: "Auth API (EPK search)",
+    path: "/epk/search?q=a",
+    status: 400,
+    body: json => Boolean(json && json.error) && Array.isArray(json.results),
+  },
   // Doors open for 250 accounts: the landing page asks this before it offers Sign Up.
   {
     name: "Auth API (sign-up places)",
