@@ -150,6 +150,7 @@ jobs:
             '.\browser-checks\post-video-poster.cjs'
             '.\browser-checks\booking-buy-credits.cjs'
             '.\browser-checks\epk-hero-name.cjs'
+            '.\browser-checks\epk-public-look.cjs'
             '.\browser-checks\help-page.cjs'
             '.\browser-checks\signup-waitlist.cjs'
             '.\browser-checks\photo-frame.cjs'
