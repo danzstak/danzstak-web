@@ -35,7 +35,7 @@
         "Sotto ogni post puoi reagire (Mi piace, Non mi piace, Adoro, Risata, Wow, Triste, Fuoco), commentare (fino a 2.000 caratteri) e rispondere a un commento. I commenti si vedono dal più recente o dal più vecchio, mai in classifica.",
         "Salva conserva un post in Menu → Salvati." ] },
       { id: "share", q: "Come condivido un post?", a: [
-        "Tocca Condividi sul post. Puoi condividerlo nel tuo Mix o in una Tribe di cui fai parte, oppure copiare il link e mandarlo su WhatsApp, Facebook e altre app.",
+        "Tocca Condividi sul post. Puoi condividerlo nel tuo Mix o in una Tribe di cui fai parte, oppure copiare il link e mandarlo su SFScoop, WhatsApp, Facebook e altre app.",
         "Solo i post con visibilità Pubblico si possono condividere fuori da DanzStak. L'autore originale resta sempre indicato." ] },
       { id: "editpost", q: "Come modifico, nascondo o elimino un mio post?", a: [
         "Tocca ⋯ sul tuo post: Modifica post, Elimina post, Modifica privacy, Chi può commentare?, Fissa post, Sposta nell'archivio.",

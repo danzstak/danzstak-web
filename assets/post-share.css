@@ -6,6 +6,13 @@
 .post-share__app{flex:none;display:grid;justify-items:center;gap:6px;width:68px;min-height:76px;padding:0;border:0;background:none;color:var(--ds-ink,#0b0b0c);font:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .post-share__app:active .post-share__badge{transform:scale(.94)}
 .post-share__badge{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:#fff;font:800 22px/1 var(--ds-font-body,Archivo,sans-serif);transition:transform .15s}
+/* The SFS token button: the token on its own dark ground, a coral ring and glow; the gear turns a notch when pressed. */
+.post-share__badge--sfs{position:relative;background:#1f2329;box-shadow:0 0 0 2px #ff6b6b,0 0 0 3px #ffb088,0 6px 16px rgb(255 107 107/.38)}
+.post-share__sfs-logo{display:block;width:40px;height:40px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.post-share__app--sfs:is(:hover,:focus-visible) .post-share__sfs-logo{transform:rotate(45deg)}
+.post-share__app--sfs:active .post-share__sfs-logo{transform:rotate(90deg) scale(.96)}
+.post-share__app--sfs .post-share__app-name{color:var(--ds-ink,#0b0b0c);font-weight:700}
+@media(prefers-reduced-motion:reduce){.post-share__sfs-logo{transition:none}.post-share__app--sfs:is(:hover,:focus-visible,:active) .post-share__sfs-logo{transform:none}}
 .post-share__badge--plain{background:var(--ds-surface-subtle,#f4f4f2);color:var(--ds-ink,#0b0b0c)}
 .post-share__app-name{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--ds-ink-soft,#3a3b3f)}
 .post-share__link{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 4px 0 14px;border:1px solid var(--ds-hairline,#c9ccd1);border-radius:12px;background:var(--ds-surface-subtle,#f4f4f2)}

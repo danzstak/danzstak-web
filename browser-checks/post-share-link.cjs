@@ -66,7 +66,8 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
           const dialog = document.querySelector(".ds-sheet.is-open .post-share");
           const tiles = [...dialog.querySelectorAll(".post-share__app")].map(node => { const r = node.getBoundingClientRect(), b = node.querySelector(".post-share__badge").getBoundingClientRect(); return { h: r.height, badge: Math.round(b.width), round: getComputedStyle(node.querySelector(".post-share__badge")).borderRadius, name: node.querySelector(".post-share__app-name").textContent }; });
           const panel = document.querySelector(".ds-sheet.is-open .ds-sheet__panel").getBoundingClientRect(), go = dialog.querySelector(".post-share__go").getBoundingClientRect(), copy = dialog.querySelector(".post-share__copy").getBoundingClientRect();
-          return { link: dialog.querySelector("input[aria-label='Post link']").dataset.href, shown: dialog.querySelector("input[aria-label='Post link']").value, networks: [...dialog.querySelectorAll("a.post-share-social")].filter(a => !a.href.startsWith("mailto:")).map(a => [a.textContent, decodeURIComponent(a.href)]),
+          return { link: dialog.querySelector("input[aria-label='Post link']").dataset.href, shown: dialog.querySelector("input[aria-label='Post link']").value, sfs: (() => { const a = dialog.querySelector(".post-share__app"), img = a.querySelector("img"), b = a.querySelector(".post-share__badge"); return { name: a.querySelector(".post-share__app-name").textContent, isSfs: a.classList.contains("post-share__app--sfs"), href: a.href, logo: Boolean(img && img.complete && img.naturalWidth > 0), logoW: img ? Math.round(img.getBoundingClientRect().width) : 0, ground: getComputedStyle(b).backgroundColor }; })(),
+            networks: [...dialog.querySelectorAll("a.post-share-social:not(.post-share__app--sfs)")].filter(a => !a.href.startsWith("mailto:")).map(a => [a.textContent, decodeURIComponent(a.href)]),
             tiles, selects: dialog.querySelectorAll("select").length, panel: { l: panel.left, r: panel.right, b: panel.bottom }, go: { h: go.height, w: go.width, bg: getComputedStyle(dialog.querySelector(".post-share__go")).backgroundColor }, copy: { w: copy.width, h: copy.height },
             pills: [...dialog.querySelectorAll(".post-share__pills:not([hidden]) .ds-pill")].map(p => p.textContent.trim()), overflow: document.documentElement.scrollWidth > innerWidth, vw: innerWidth, vh: innerHeight };
         });
@@ -78,6 +79,10 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
         assert.ok(found.copy.w >= 44 && found.copy.h >= 44, "the copy button is a 44px target");
         assert.deepEqual(found.pills.slice(0, 1), ["Your Mix"]); assert.ok(["Friends", "Public", "Just me"].every(word => found.pills.includes(word)), `who-can-see pills (${found.pills})`);
         assert.ok(!/^https?:/.test(found.shown) && found.shown.endsWith(`/p/${POST}`), `the link is shown without https:// (${found.shown})`);
+        // SFScoop first, with the SFS token logo on its dark ground (owner 2026-11-30: "add SFScoop to the shares … use the sfs token logo").
+        assert.ok(found.sfs.isSfs && found.sfs.name === "SFScoop", `SFScoop is the first network button (${JSON.stringify(found.sfs)})`);
+        assert.ok(found.sfs.logo && found.sfs.logoW >= 36 && found.sfs.logoW <= 52, `the SFS token logo is drawn inside the badge (${JSON.stringify(found.sfs)})`);
+        assert.equal(found.sfs.ground, "rgb(31, 35, 41)"); assert.match(found.sfs.href, /^https:\/\/app\.sfscoop\.com\//);
         const want = `${base}/p/${POST}`;
         assert.equal(found.link, want, "the share box shows the short link");
         assert.ok(found.networks.length >= 8, "the network buttons are there");
