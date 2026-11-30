@@ -1,0 +1,123 @@
+# DanzStak knowledge base
+
+**One answer for every price and owner decision.** Owner 2026-11-30, after the app charged $2.59 for a booking email while the price list said $3.65: "really gonna need a knowledge base."
+
+## Rules for every session
+
+1. **Check here first.** Before you build, price or word anything a member pays for or reads as a rule, look it up here.
+2. **This file wins.** If CLAUDE.md, `docs/OWNER-DIRECTIVES.md`, a task spec or the code says something different, this file is right. Fix the other place in the same PR, or add a queue row.
+3. **Not here, or unclear? Ask the owner.** Don't pick a number from an older doc. When he answers, add a line here with the date and his words.
+4. **One line per fact, with its date and source.** When the owner changes something, replace the line (the old value goes in "Changed" below). Don't leave two values standing.
+5. **"Built"** says whether the app does it today. "No" means the price is decided but the app doesn't sell it that way yet.
+6. Never put secrets, Stripe secret keys, account numbers or member data here. The repo is public.
+
+## Fees (every purchase)
+
+| Fact | Value | Since | Source |
+| --- | --- | --- | --- |
+| Who pays the fee | The buyer | 2026-11-16 | Owner, final (CLAUDE.md "Fees") |
+| Fee | 6% of the item price, plus $1 on orders under $30 (subtotal before fees and shipping) | 2026-11-16 | Owner, final |
+| Shipping | Never carries the 6% | 2026-11-16 | Owner |
+| Sellers and promoters get | Their full item or ticket price, plus the shipping they charged | 2026-11-16 | Owner |
+| Stripe's processing fee | DanzStak pays it out of the 6% + $1 | 2026-11-16 | Owner |
+| Event tickets | Same buyer-paid 6% + $1 under $30 (the older "buyers pay the flat price, promoter pays 6%" is replaced) | 2026-11-16 | Owner, final |
+| Price shown | Always the all-in price, up front | 2026-11-16 | Owner |
+| Purchase pop-up | Leads with the all-in total as the main number (e.g. DS number $4.18); price and fee may show smaller underneath | 2026-11-30 | Owner: "yes" |
+| Subscriptions | None. Every purchase is one-time; nothing renews | 2026-11-18 | Owner |
+
+## DanzStak's own products
+
+All-in = price + 6% + $1 (under $30). Rounded to the cent.
+
+| Product | What you get | Price | All-in | Built | Since |
+| --- | --- | --- | --- | --- | --- |
+| EPK builder | Build, publish, share, send | Free | Free | Yes | 2026-11-07 |
+| AI EPK | One AI-built EPK | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-16 |
+| AI redesign | AI redesign of an existing EPK | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-16 |
+| AI profile | AI-built profile | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-16 |
+| AI shop | Shop setup + up to 10 listings | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-17 |
+| Shop Manager AI | Up to 250 listings per purchase (more only for an approved upgraded shop account) | $20.00 | **$21.20** | No | 2026-11-18 |
+| **Single booking email** | 1 email to any target (club, record shop, radio, press) | $2.50 | **$3.65** | Yes (Test Mode; fixed 30 Nov, was $1.50 / $2.59) | 2026-11-16 |
+| Starter Pack | AI EPK + 11 booking emails (10 + 1 free) | $20.00 | **$22.20** | No | 2026-11-16 |
+| Club Pack | AI EPK + 21 booking emails (20 + 1 free) | $33.00 | **$34.98** | No | 2026-11-16 |
+| Tour Pack | AI EPK + 31 booking emails (30 + 1 free) + Tour Itinerary | $42.50 | **$45.05** | No | 2026-11-16 |
+| Tour Itinerary (alone) | Tour book PDF + Google Maps route + day sheets, per tour; free with 20+ confirmed shows | $5.00 | **$6.30** | No | 2026-11-16 |
+| Venue contact unlock | One venue's booking contact | $0.75 | **$1.80** | Yes (Test Mode) | 2026-11-07 |
+| DS number | In-DanzStak number that registers this device for SYNC calls; not a carrier number | $3.00 | **$4.18** | Partly (checkout in Test Mode; device registration not yet) | 2026-11-19 |
+| SYNC Translation, 30 min | Live call subtitles, minutes never expire | $5.00 | **$6.30** | No (free for testers, 60 min a day) | 2026-11-17 |
+| SYNC Translation, 180 min | Same | $30.00 | **$31.80** | No | 2026-11-17 |
+| StakGuard monitoring | $4 a month, prepay whole months, max 12 | $4.00 / month | $5.24 for one month | No (spec only) | 2026-11-07 |
+| SYNC calls | Free | Free | Free | Yes | 2026-11-17 |
+
+Booking-email rules that go with the prices:
+- Emails in a pack stay on the account and are sent whenever the artist wants. Bigger packs are cheaper per email ($1.50, $1.40, $1.25).
+- If the account already has an AI EPK, a pack's EPK becomes an AI redesign credit. (Claude's default; the owner can change it.)
+- A sent pitch holds one credit; the credit is spent only when the venue opens its private EPK link. Unopened after 30 days, the hold is released (not a Stripe refund). (2026-11-18)
+
+## How each product works
+
+The member-facing Menu page "How DanzStak works" is written from this section (queue row KB). Plain words, one short paragraph each.
+
+- **EPK builder (free).** An artist builds their electronic press kit step by step: bio, photos, video, releases, shows, stage plot and rider. They publish it and get a link and QR code to share. Building, editing and sending it yourself is free forever.
+- **AI EPK.** DanzStak's AI finds the act's own pages (Bandcamp, Discogs, YouTube, streaming and more), shows them on "Is this you?" for one tick, and writes a draft EPK from the whole career, oldest release first. The artist reviews every word before anything is published. Paid once the draft is shown.
+- **AI redesign.** The AI rewrites and restyles an EPK the artist already has. Same review rule.
+- **AI profile.** The AI sets up the member's DanzStak profile (cover, picture, name, about, shop band) from their confirmed pages. The member reviews it first.
+- **AI shop / Shop Manager AI.** The AI sets up a shop and writes listings (10 with AI shop, up to 250 with Shop Manager AI) from the member's photos and pages. The member checks each listing before it goes live.
+- **Booking emails.** From the Booking Agent the artist picks clubs (or record shops, radio, press), and each one gets a one-to-one email with a private link to the artist's EPK. Replies come back to the artist in SYNC. A credit is held when the email goes out and spent only when the venue opens the EPK; if it isn't opened in 30 days the credit comes back. Buy one at a time or in a pack.
+- **Starter, Club and Tour Packs.** An AI EPK plus 11, 21 or 31 booking emails; the Tour Pack also includes the Tour Itinerary. The emails stay on the account until the artist sends them.
+- **Tour Manager (free) and Tour Itinerary.** Once pitches are out, the Tour Manager shows offered, held and confirmed dates on a calendar, routes the gigs in a line and shows the costs. The budget, schedule and shared plan are free. The Tour Itinerary is the printable tour book with the Google Maps route and day sheets for the whole band; free for tours with 20+ confirmed shows.
+- **Venue contact unlock.** Shows one venue's booking contact so the artist can write to them directly.
+- **SYNC (free).** Chat, voice and video calls between members, like a phone's messenger. Texting works on any device. Calls and voice messages need this device verified once with a text code to the member's own phone, or a DS number.
+- **DS number.** For members who don't want to give a phone number: a DanzStak-only number that verifies this device for SYNC calls. It isn't a real phone number: no texts, no outside calls, no emergency calls.
+- **SYNC Translation.** Live subtitles in your language during a SYNC call. Minutes are used across calls and never expire.
+- **Bazaar and shops.** Any member can open a shop on their profile; their items also show in the Bazaar. The buyer pays the price plus DanzStak's fee; the seller gets their full price plus shipping once the item arrives.
+- **Event tickets.** A promoter posts an event with a flyer or a 15-second video and sells tickets through DanzStak (or links an outside ticket site). Tickets carry the attendee's name unless the promoter turns that off. Ticket money is held until after the show.
+- **StakGuard (planned).** Shows which data brokers hold the member's data and helps remove it, free. Paid monitoring is planned at $4 a month with no auto-renewal.
+- **Pivot (free).** Bring your posts, photos and videos over from Facebook and other platforms using your own downloaded data, invite your people, and export or delete everything any time.
+
+## Marketplace (Bazaar shops and event tickets)
+
+| Fact | Value | Since |
+| --- | --- | --- |
+| Where things are sold | The DanzStak Bazaar and each member's profile Shop. No official DanzStak Store | 2026-11-15 |
+| Fee | See Fees above (buyer pays 6% + $1 under $30) | 2026-11-16 |
+| Seller money | Held until the item arrives; released 3 days after tracked delivery, or when the buyer confirms | 2026-11-15 |
+| Tracking | Required on orders over $19. Untracked orders release on buyer confirmation or 21 days after shipping with no problem opened | 2026-11-15 |
+| Ticket money | Held until after the event | 2026-11-15 |
+| Named tickets | On by default (non-transferable, legal name on each ticket); the promoter can turn it off per event | 2026-11-16 |
+| Outside ticket links | Allowed (https). DanzStak takes nothing on them | 2026-11-15 |
+| Ads | Only inside the Bazaar, never in Mix | 2026-11-15 |
+
+## Refunds (Terms of Service 8A)
+
+| Fact | Value | Since |
+| --- | --- | --- |
+| Used | No refund (an email sent, a contact shown, a DS number used, an AI draft shown, an itinerary PDF made) | 2026-11-15 |
+| Unused | Refunded minus Stripe's processing fee; the member accepts the exact amount first | 2026-11-15 |
+| Before every purchase | A pop-up with these rules; the member ticks "I understand" | 2026-11-15 |
+| DanzStak's own error, or a legal right to a full refund | Full refund | 2026-11-15 |
+
+## Launch
+
+| Fact | Value | Since |
+| --- | --- | --- |
+| Doors open | Wednesday 23 December 2026 | 2026-11-19 |
+| Sign-up limit | 250 accounts, anyone with the link, then a waitlist; started 29 Nov (was 25, invite-only) | 2026-11-29 |
+| Grade needed | A in every category; doors never open below A | 2026-11-19 |
+| Payments at launch | Stripe Test Mode only until the owner approves live keys | 2026-11-19 |
+| Gift codes for launch | 10 each of AI EPK, AI Shop Manager, SYNC Translation, AI profile (40) | 2026-11-19 |
+
+## Changed (old values, so nobody brings them back)
+
+| Was | Now | When |
+| --- | --- | --- |
+| Booking email credit $1.50 each, bought 20 at a time ($31.80) | Single email $2.50 ($3.65 all-in), or the Starter/Club/Tour Packs | 2026-11-16 |
+| Club Pack = 20 emails for $30 ($31.80); Tour Pack = itinerary only ($6.30) | The pack table above | 2026-11-16 |
+| Seller or promoter pays 6% out of the payout; buyers pay the flat price | Buyer pays 6% + $1 under $30 | 2026-11-16 |
+| 5% + Stripe fee | 6% flat, DanzStak pays Stripe | 2026-11-16 |
+| DS numbers not sold | DS number $3 for SYNC call registration only | 2026-11-19 |
+| 25 test accounts, invite-only | 250 accounts, anyone with the link | 2026-11-29 |
+
+## Open questions for the owner
+
+None right now.
