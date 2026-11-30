@@ -446,3 +446,5 @@ a.comment-avatar::after{content:"";position:absolute;inset:-6px;border-radius:50
 .commentList .comment-thread-continues::after{content:"";position:absolute;left:-25px;top:0;bottom:-12px;border-left:2px solid #d9dde3;pointer-events:none}
 .dark-mode .commentList .comment-has-replies::after,.dark-mode .commentList .comment-reply::before,.dark-mode .commentList .comment-thread-continues::after{border-color:#3b4658}
 .commentList .comment-action-left .deleteCommentBtn{color:#8a94a3;background:transparent;border-color:transparent}
+/* A post opened from a link: a post-sized column on a computer, not the whole window (owner 2026-11-30). */
+@media(min-width:701px){.post-link-view.content-only .layout{max-width:680px}}
