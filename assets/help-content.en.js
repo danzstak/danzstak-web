@@ -141,7 +141,7 @@
         { steps: ["Menu → Booking Agent. Say where you want to play, in one sentence, and tap Plan my run.", "Tap Find clubs and add the ones you like to your booking list.", "Open Review selected clubs. For each club, apply a pitch, fill it in and tap Preview exact email.", "Tap Approve and send. Each email carries a private link to your EPK for that club."] },
         "You need a published EPK with a name, a photo, a bio, a music link, a live video or photo and a booking contact. Nothing is ever sent without your approval." ] },
       { id: "credits", q: "What does a booking email cost?", a: [
-        "One booking email uses one credit. A credit is $2.59 all-in ($1.50 plus the DanzStak fee).",
+        "One booking email uses one credit. A credit is $3.65 all-in ($2.50 plus the DanzStak fee).",
         "If the club doesn't open your EPK within 30 days, or the address bounces, the credit comes back to your balance." ] },
       { id: "limits", q: "Are there limits on sending?", a: [
         { list: ["At most 20 new pitches in 24 hours.", "The same contact can't get a new pitch for 30 days.", "One follow-up per pitch, after 5 days with no reply. Only you can send it."] },

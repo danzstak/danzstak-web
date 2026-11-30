@@ -31,7 +31,7 @@ const vm = require("node:vm");
   assert.match(read("assets/events-page.js"), /money\(price \+ buyerFees\(price\)\)/, "event posters show the all-in 'From' price");
   const selections = read("assets/booking-selections.js");
   assert.match(selections, /allInShort\(75\)/, "contact unlock button shows the all-in price");
-  assert.match(selections, /allInShort\(150\)/, "single credit button shows the all-in price");
+  assert.match(selections, /allInShort\(250\)/, "single credit button shows the all-in price");
   assert.doesNotMatch(selections, /"Unlock booking contact · \$0\.75"|"Buy 1 credit · \$1\.50"/, "no fee-less button prices remain");
   assert.match(read("sync/index.html"), /Get a DS number · \$4\.18 incl\. fees · Test Mode/);
   assert.match(read("messages.html"), /Get a DS number · \$4\.18 incl\. fees · Test Mode/, "$3 + 18c + $1 = $4.18");

@@ -49,8 +49,8 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
     const same = [];
     help[code].sections.forEach((section, s) => section.articles.forEach((item, a) => { if (item.q === en.sections[s].articles[a].q) same.push(item.q); }));
     assert.deepEqual(same, [], `${code}: every question is translated`);
-    // The amounts stay the same; French writes them its own way ("2,59 $").
-    for (const price of ["2.59", "1.80", "6.30"]) assert.ok(JSON.stringify(help[code]).includes(price) || JSON.stringify(help[code]).includes(price.replace(".", ",")), `${code} keeps ${price}`);
+    // The amounts stay the same; French writes them its own way ("3,65 $").
+    for (const price of ["3.65", "1.80", "6.30"]) assert.ok(JSON.stringify(help[code]).includes(price) || JSON.stringify(help[code]).includes(price.replace(".", ",")), `${code} keeps ${price}`);
   }
 
   // ---- the facts the Help states are the ones the code charges and enforces.
