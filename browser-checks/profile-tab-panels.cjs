@@ -54,6 +54,22 @@ const postsFor = owner => [{ postId: "photo-1", userId: owner ? me : them, autho
         assert.deepEqual(view.stillDrawn, [], `${label}: elements marked hidden are still drawn`);
         assert.equal(view.overflow, false, `${label}: no sideways scroll`);
       }
+      if (owner) {
+        // Owner 2026-11-30 (his own profile right after setting a photo): the About block came back above the composer
+        // on Posts when the profile was re-applied, and the composer kept the black initial instead of the new photo.
+        await page.locator('[data-profile-tab="Posts"]').click();
+        await page.locator(".profile-create-avatar").first().waitFor({ timeout: 10000 });
+        const pixel = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+        const after = await page.evaluate(picture => {
+          window.dispatchEvent(new CustomEvent("danzstak:profile-loaded", { detail: { memberId: "11111111-1111-4111-8111-111111111111", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true, picture } }));
+          window.dispatchEvent(new CustomEvent("danzstak:profile-picture-changed", { detail: { picture } }));
+          const details = document.querySelector(".details"), avatar = document.querySelector(".profile-create-avatar");
+          return { detailsDrawn: details.getClientRects().length > 0, tag: avatar?.tagName, src: avatar?.getAttribute("src") || "", picture };
+        }, pixel);
+        assert.equal(after.detailsDrawn, false, `owner ${width}px: the About details stay off Posts after the profile is re-applied`);
+        assert.equal(after.tag, "IMG", `owner ${width}px: the composer shows the new profile photo, not the initial`);
+        assert.equal(after.src, after.picture, `owner ${width}px: the composer photo is the new one`);
+      }
       assert.deepEqual(errors, [], `${who} ${width}px: page errors: ${errors.join(" | ")}`);
       await page.locator('[data-profile-tab="Friends"]').click();
       await page.waitForURL(/\/friends\.html/, { timeout: 10000 });

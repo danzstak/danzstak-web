@@ -938,10 +938,12 @@ function profileWallComposer(profile) {
   compactAvatar.className = "profile-create-avatar";
   compactAvatar.textContent = String(profile.isOwner ? profile.name || "" : "").trim().charAt(0).toUpperCase() || "·"; // never the DanzStak "D"
   compactAvatar.setAttribute("aria-hidden", "true");
+  let compactPhoto = null;
   const installCompactAvatar = viewer => {
     const name = String(viewer?.name || "DanzStak member");
     const picture = String(viewer?.picture || "");
     if (!picture) { compactAvatar.textContent = name.charAt(0).toUpperCase() || "D"; return; }
+    if (compactPhoto) { compactPhoto.src = picture; return; }
     const image = document.createElement("img");
     image.className = compactAvatar.className;
     image.src = picture;
@@ -949,7 +951,14 @@ function profileWallComposer(profile) {
     image.referrerPolicy = "no-referrer";
     window.danzstakIdentityMedia?.install(image, viewer);
     compactAvatar.replaceWith(image);
+    compactPhoto = image;
   };
+  // Owner 2026-11-30: he set a profile photo and the composer under it still showed the black "S". The composer's
+  // picture was chosen once, when the wall was drawn; it now follows a changed picture too.
+  if (profile.isOwner) window.addEventListener("danzstak:profile-picture-changed", event => {
+    const picture = String(event.detail?.picture || "");
+    if (picture && section.isConnected) installCompactAvatar({ ...profile, picture });
+  });
   // Owner 2026-11-18: the composer shows the member's own profile photo. The wall can render before the profile
   // photo arrives, so the owner's photo is fetched too when it isn't in hand yet.
   // (Installed below, once the placeholder is in the row: replaceWith() on a detached element silently did nothing, so
@@ -1662,7 +1671,11 @@ function applyProfile(profile) {
   setProfileDetail("profileWork", profile.work);
   renderProfileWebsite(profile.website);
   document.getElementById("profileWebsite").closest(".detail").hidden = viewingOtherProfile && !String(profile.website || "").trim();
-  details.hidden = viewingOtherProfile && storyBlock.hidden && ![...details.querySelectorAll(".detail")].some(box => !box.hidden);
+  // Owner 2026-11-30 (screenshot of his own profile right after changing his photo: Location / Work / Website
+  // "Not added" sitting above the composer on Posts): this line runs again whenever the profile is re-applied (a
+  // save, a new picture) and used to show the About block on whichever tab was open. It belongs to About only.
+  const onAboutTab = tabs.querySelector("button.active")?.dataset.profileTab === "About";
+  details.hidden = !onAboutTab || (viewingOtherProfile && storyBlock.hidden && ![...details.querySelectorAll(".detail")].some(box => !box.hidden));
   const name = document.getElementById("profileName").textContent.trim();
   const avatar = document.getElementById("profileInitial");
   if (profile.picture) { avatar.style.backgroundImage = `url("${profile.picture}")`; avatar.classList.add("has-photo"); avatar.textContent = ""; }
