@@ -1,0 +1,72 @@
+// EPK search (owner 2026-11-30, the EPK page's top bar: "should say search EPK not people"). Anyone can look up a
+// published EPK by the act's name, a genre or its town, the way a booker would. Only published EPKs are searched: they
+// live in their own partition (the public copy is written on publish and deleted on unpublish), so no draft, private
+// review link or account detail can ever come back. One Query of that partition, kept in memory for a minute.
+export const EPK_SEARCH_LIMIT = 20;
+export const EPK_SEARCH_TTL_MS = 60_000;
+export const EPK_SEARCH_MAX_RECORDS = 5000;
+
+export const searchText = value => String(value ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const clean = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+// What one published EPK contributes to the index: words to match, and what a result row shows.
+export function indexEntry(publicId, kit, updatedAt = "", verified = false) {
+  if (!kit || typeof kit !== "object" || !clean(kit.artistName, 120)) return null;
+  const genres = [...new Set((Array.isArray(kit.genres) ? kit.genres : String(kit.genres || "").split(",")).map(value => clean(value, 40)).filter(Boolean).map(value => value))]
+    .filter((value, index, all) => all.findIndex(other => other.toLowerCase() === value.toLowerCase()) === index).slice(0, 4);
+  const media = (Array.isArray(kit.media) ? kit.media : []).filter(item => item && item.public && String(item.contentType || "").startsWith("image/") && item.key);
+  const picture = media.find(item => item.role === "logo") || media.find(item => item.featured) || media.find(item => item.role === "press-photo") || null;
+  const name = clean(kit.artistName, 120), hometown = clean(kit.hometown, 80);
+  return { publicId, name, genres, hometown, pitch: clean(kit.shortPitch, 140), pictureKey: picture?.key || "", updatedAt: String(updatedAt || ""), verified: Boolean(verified),
+    words: { name: searchText(name), rest: searchText([...genres, hometown].join(" ")) } };
+}
+
+// Every word must be found; the act's own name counts most, then its start, then genre and town.
+export function rank(entries, query, limit = EPK_SEARCH_LIMIT) {
+  const terms = searchText(query).split(" ").filter(Boolean).slice(0, 6);
+  if (!terms.length || terms.join("").length < 2) return [];
+  const scored = [];
+  for (const entry of entries) {
+    let score = 0, ok = true;
+    for (const term of terms) {
+      const inName = entry.words.name.split(" ").some(word => word.startsWith(term)) ? 3 : entry.words.name.includes(term) ? 2 : 0;
+      const inRest = entry.words.rest.split(" ").some(word => word.startsWith(term)) ? 1 : 0;
+      if (!inName && !inRest) { ok = false; break; }
+      score += inName || inRest;
+    }
+    if (!ok) continue;
+    if (entry.words.name === terms.join(" ")) score += 5;
+    else if (entry.words.name.startsWith(terms.join(" "))) score += 2;
+    scored.push({ entry, score });
+  }
+  return scored.sort((a, b) => b.score - a.score || b.entry.updatedAt.localeCompare(a.entry.updatedAt) || a.entry.name.localeCompare(b.entry.name)).slice(0, limit).map(item => item.entry);
+}
+
+export function createEpkSearch({ db, QueryCommand, tableName, partition, sign = () => "", shareLink = id => `https://danzstak.com/e/${id}`, clock = Date.now, log = () => {} }) {
+  let cache = null;
+  async function entries() {
+    if (cache && clock() - cache.at < EPK_SEARCH_TTL_MS) return cache.entries;
+    const list = [];
+    let startKey;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: partition } }, ProjectionExpression: "tourId, #plan, updatedAt, verifiedAt", ExpressionAttributeNames: { "#plan": "plan" }, ...(startKey ? { ExclusiveStartKey: startKey } : {}) }));
+      for (const item of page.Items || []) {
+        let kit = null; try { kit = JSON.parse(item.plan?.S || "null"); } catch { kit = null; }
+        const entry = indexEntry(item.tourId?.S || "", kit, item.updatedAt?.S, Boolean(item.verifiedAt?.S));
+        if (entry && /^[a-z0-9-]{3,64}$/i.test(entry.publicId)) list.push(entry);
+      }
+      startKey = page.LastEvaluatedKey;
+    } while (startKey && list.length < EPK_SEARCH_MAX_RECORDS);
+    cache = { at: clock(), entries: list };
+    return list;
+  }
+  // GET /epk/search?q=…
+  return async function search(query) {
+    const q = clean(query, 80);
+    if (searchText(q).replace(/\s/g, "").length < 2) return { status: 400, body: { error: "Type at least 2 letters.", results: [] } };
+    let all;
+    try { all = await entries(); } catch (error) { log("epk search unavailable", { reason: error?.name || "Error" }); return { status: 503, body: { error: "EPK search is unavailable right now. Try again in a minute.", results: [] } }; }
+    const results = rank(all, q).map(entry => ({ publicId: entry.publicId, name: entry.name, genres: entry.genres, hometown: entry.hometown, pitch: entry.pitch, verified: entry.verified, url: shareLink(entry.publicId), picture: entry.pictureKey ? sign(entry.pictureKey) : "" }));
+    return { status: 200, body: { results } };
+  };
+}
