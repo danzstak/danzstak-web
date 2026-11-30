@@ -262,6 +262,7 @@ jobs:
             '.\browser-checks\booking-credit-resume.cjs'
             '.\browser-checks\booking-pipeline-board.cjs'
             '.\browser-checks\booking-route-dates.cjs'
+            '.\browser-checks\booking-map-draw.cjs'
             '.\browser-checks\booking-sync.cjs http://127.0.0.1:8132'
             '.\browser-checks\artist-hq.cjs http://127.0.0.1:8132'
             '.\browser-checks\comment-icon-tap.cjs'
