@@ -73,6 +73,7 @@ import { isDirectoryEditor, parseTrustedContact, trustedContactItems, trustedCon
 import { publicError, sanitizeErrorResponse } from "./public-errors.mjs";
 import { createAlbums } from "./albums.mjs";
 import { createFollows } from "./follows.mjs";
+import { createEpkSearch } from "./epk-search.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -4755,6 +4756,20 @@ const albumsService = () => albumsInstance ||= createAlbums({
   originAllowed: origin => allowedOrigins.has(origin)
 });
 
+// EPK search (owner 2026-11-30: "should say search EPK not people"): published EPKs by act, genre or town. Built on first use.
+let epkSearchInstance = null;
+const epkSearchService = () => epkSearchInstance ||= createEpkSearch({
+  db, QueryCommand, tableName: toursTable, partition: epkPublicPartition,
+  sign: key => signedMediaUrl(key, 3600), shareLink: id => epkShareLink(id),
+  log: (message, details) => console.warn(message, details)
+});
+async function searchEpks(event) {
+  const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "public, max-age=60" };
+  if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
+  const { status, body } = await epkSearchService()(event.queryStringParameters?.q || "");
+  return { statusCode: status, headers, body: JSON.stringify(body) };
+}
+
 // Follow (owner 2026-11-29): one-way follows between members (own partitions in the tours table). Built on first use.
 let followsInstance = null;
 const followsService = () => followsInstance ||= createFollows({
@@ -6565,6 +6580,7 @@ async function routeRequest(event) {
     if (path.startsWith("/epk/verify")) { const verification = await artistVerificationService().handle(event, method, path); if (verification) return verification; }
     const epkOutreachMatch = path.match(/^\/epk\/outreach\/([a-f0-9]{32})$/i);
     if (method === "POST" && epkOutreachMatch) return await outreachEpkShare(event, method, epkOutreachMatch[1].toLowerCase());
+    if (method === "GET" && path === "/epk/search") return await searchEpks(event);
     const epkPublicMatch = path.match(/^\/epk\/public\/([a-z0-9-]{3,64})$/i);
     if (method === "GET" && epkPublicMatch) return await publicEpk(event, epkPublicMatch[1]);
     const epkPrivateMatch = path.match(/^\/epk\/shared\/([a-z0-9-]{3,64})$/i);

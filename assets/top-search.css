@@ -30,3 +30,12 @@
 .sync-people-results{margin:4px 0 10px;border-radius:12px;background:#fff}
 .sync-people-results h2{margin:0;padding:10px 16px 2px;color:#4b5565;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .sync-people-results .person-row{padding:8px 12px}
+/* EPK search rows (owner 2026-11-30): picture or initial, the act, then genres and town; the whole row opens the EPK. */
+.ds-epk-result{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px;min-height:64px;padding:8px 16px;border-bottom:1px solid #e4e8ee;color:inherit;text-decoration:none}
+.ds-epk-result:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
+.ds-epk-result__pic{display:grid;place-items:center;width:48px;height:48px;overflow:hidden;border-radius:10px;background:#1c1d21;color:#ff8a5c;font-weight:900;font-size:1.2rem}
+.ds-epk-result__pic img{width:100%;height:100%;object-fit:cover}
+.ds-epk-result__copy{display:grid;gap:2px;min-width:0}
+.ds-epk-result__copy strong,.ds-epk-result__copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-epk-result__copy small{opacity:.72}
+.ds-epk-result__tick{color:#22c55e}
