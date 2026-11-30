@@ -205,8 +205,8 @@ const engagement = {
         await awaitWrite(page, commentWrites, commentCount + 2, `${width}px reply`);
         assert.deepEqual(commentWrites.at(-1), { postId, content: "A nested reply", parentCommentId: commentId });
         await card.locator(".profile-post-share").click();
-        await page.locator(".post-share-dialog[open]").waitFor();
-        await page.locator(".post-share-dialog").evaluate(dialog => dialog.close());
+        await page.locator(".ds-sheet.is-open .post-share").waitFor();
+        await page.locator(".ds-sheet.is-open .ds-sheet__close, .ds-sheet.is-open [data-sheet-close]").first().click();
         await page.locator(".profile-create-opener").click();
         await page.locator(".profile-create-form textarea").fill("A working profile post");
         await page.locator(".profile-wall-certify input").check();

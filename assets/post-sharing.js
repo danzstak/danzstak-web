@@ -54,69 +54,108 @@
     retry.addEventListener('click', () => { source.mediaUrl = ''; void install(); });
     void install();
   }
+  // 5a8 (owner 2026-11-30, a screenshot of the old box: "this needs to look more pro"): one kit sheet. A row of round
+  // network buttons, the short link with a copy button, then sharing inside DanzStak with pills instead of selects.
+  // Icons where a word isn't needed; every word goes through the translation layer.
+  const t = (text, values = {}) => String(window.danzstakTranslate?.(text) || text).replace(/\{(\w+)\}/g, (all, key) => key in values ? String(values[key]) : all);
+  const el = (tag, className = '', text = '') => { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; };
+  const icon = (name, size) => window.danzstakIcon ? window.danzstakIcon(name, size ? { size } : undefined) : document.createElement('span');
+  // No brand artwork: a letter on each network's own colour (the name sits under it).
+  const NETWORKS = [
+    ['Facebook', 'f', '#1877f2', (u, t, ut) => 'https://www.facebook.com/sharer/sharer.php?u=' + u],
+    ['WhatsApp', 'W', '#128c7e', (u, t, ut) => 'https://wa.me/?text=' + ut],
+    ['X', 'X', '#0b0b0c', (u, t, ut) => 'https://x.com/intent/post?text=' + t + '&url=' + u],
+    ['Threads', '@', '#0b0b0c', (u, t, ut) => 'https://www.threads.net/intent/post?text=' + ut],
+    ['Bluesky', 'B', '#0a66d8', (u, t, ut) => 'https://bsky.app/intent/compose?text=' + ut],
+    ['Telegram', 'T', '#1c7fb8', (u, t, ut) => 'https://t.me/share/url?url=' + u + '&text=' + t],
+    ['Reddit', 'R', '#d93a00', (u, t, ut) => 'https://www.reddit.com/submit?url=' + u + '&title=' + t],
+    ['Mastodon', 'M', '#563acc', (u, t, ut) => 'https://mastodonshare.com/?url=' + u + '&text=' + t]
+  ];
   async function openShareDialog(post) {
     if (post.dataset.audience !== 'public') return;
-    if (!dialog) { dialog = document.createElement('dialog'); dialog.className = 'post-share-dialog'; document.body.appendChild(dialog); }
-    dialog.replaceChildren();
-    const title = document.createElement('h2'); title.id = 'postShareTitle'; title.textContent = 'Share post'; dialog.setAttribute('aria-labelledby', title.id);
-    const note = document.createElement('p'); note.textContent = 'The original author stays credited. The shared content disappears if the original is removed or becomes unavailable to the viewer.';
-    const comment = document.createElement('textarea'); comment.maxLength = 5000; comment.placeholder = 'Add your own comment (optional)'; comment.setAttribute('aria-label', 'Your comment on the shared post');
-    const destinationLabel = document.createElement('label'); destinationLabel.textContent = 'Share to';
-    const destination = document.createElement('select'); destination.setAttribute('aria-label', 'Share destination');
-    const ownFeed = document.createElement('option'); ownFeed.value = ''; ownFeed.textContent = 'Your Mix'; destination.appendChild(ownFeed);
-    destinationLabel.appendChild(destination);
-    const audienceLabel = document.createElement('label'); audienceLabel.textContent = 'Who can see this in Your Mix';
-    const audience = document.createElement('select'); audience.setAttribute('aria-label', 'Shared post audience');
-    for (const [value,label] of [['friends','Friends'],['public','Public'],['private','Just me']]) { const option = document.createElement('option'); option.value = value; option.textContent = label; audience.appendChild(option); }
-    audienceLabel.appendChild(audience);
-    const feedback = document.createElement('p'); feedback.setAttribute('role', 'status');
-    const publish = document.createElement('button'); publish.type = 'button'; publish.className = 'primary'; publish.textContent = 'Share to Your Mix';
-    destination.addEventListener('change', () => {
-      const tribe = destination.selectedOptions[0]?.dataset.tribeName || '';
-      audienceLabel.hidden = Boolean(destination.value);
-      publish.textContent = tribe ? `Share to ${tribe}` : 'Share to Your Mix';
-    });
-    publish.addEventListener('click', async () => {
-      publish.disabled = true; comment.disabled = true; audience.disabled = true; destination.disabled = true; feedback.textContent = 'Sharing…';
-      try {
-        const tribe = destination.selectedOptions[0]?.dataset.tribeName || '';
-        const response = await shareFetch('/secure-posts', {method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:comment.value.trim(),sharedPostId:post.dataset.postId,...(destination.value ? {groupId:destination.value} : {audience:audience.value})})});
-        const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'The post could not be shared.');
-        feedback.textContent = tribe ? `Shared to ${tribe}.` : 'Shared to Your Mix.'; if (typeof window.loadPosts === 'function') await window.loadPosts();
-      } catch (error) { feedback.textContent = error.message; publish.disabled = false; comment.disabled = false; audience.disabled = false; destination.disabled = false; }
-    });
+    const opener = post.querySelector('.shareBtn,.profile-post-share');
     // danzstak.com/p/<id>: the short link whose page carries the post's preview (a crawler never sees feed.html#post-…).
     const url = new URL('/p/' + encodeURIComponent(post.dataset.postId), location.origin);
-    const link = document.createElement('input'); link.type = 'url'; link.readOnly = true; link.value = url.href; link.setAttribute('aria-label', 'Post link'); link.addEventListener('click', () => link.select());
-    const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Copy link';
-    copy.addEventListener('click', async () => { let timer; copy.disabled = true; try { await Promise.race([navigator.clipboard.writeText(url.href),new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Clipboard unavailable')),3000); })]); feedback.textContent = 'Link copied.'; } catch { link.focus(); link.select(); feedback.textContent = 'Select and copy the post link.'; } finally { clearTimeout(timer); copy.disabled = false; } });
-    const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Close'; close.addEventListener('click', () => dialog.close());
-    // Share outside DanzStak (owner 2026-11-16): plain share links to other networks, no SDKs or platform APIs.
-    const outside = document.createElement('div'); outside.className = 'post-share-socials'; outside.setAttribute('role', 'group'); outside.setAttribute('aria-label', 'Share to other networks');
     const text = (post.querySelector('.post-content, .profile-post-content')?.textContent.trim() || 'On DanzStak').slice(0, 200);
-    const u = encodeURIComponent(url.href), t = encodeURIComponent(text), ut = encodeURIComponent(text + ' ' + url.href);
-    const targets = [
-      ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + u],
-      ['X', 'https://x.com/intent/post?text=' + t + '&url=' + u],
-      ['Bluesky', 'https://bsky.app/intent/compose?text=' + ut],
-      ['Threads', 'https://www.threads.net/intent/post?text=' + ut],
-      ['Reddit', 'https://www.reddit.com/submit?url=' + u + '&title=' + t],
-      ['WhatsApp', 'https://wa.me/?text=' + ut],
-      ['Telegram', 'https://t.me/share/url?url=' + u + '&text=' + t],
-      ['Mastodon', 'https://mastodonshare.com/?url=' + u + '&text=' + t],
-      ['Email', 'mailto:?subject=' + encodeURIComponent('On DanzStak') + '&body=' + ut]
-    ];
-    for (const [name, href] of targets) { const a = document.createElement('a'); a.className = 'post-share-social'; a.href = href; a.textContent = name; a.setAttribute('aria-label', 'Share to ' + name); if (!href.startsWith('mailto:')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } outside.appendChild(a); }
-    if (navigator.share) { const more = document.createElement('button'); more.type = 'button'; more.className = 'post-share-social'; more.textContent = 'More…'; more.setAttribute('aria-label', 'More apps (Instagram, TikTok, messages…)'); more.addEventListener('click', () => navigator.share({ title: 'DanzStak', text, url: url.href }).catch(() => {})); outside.appendChild(more); }
-    const outsideLabel = document.createElement('p'); outsideLabel.className = 'post-share-socials-label'; outsideLabel.textContent = 'Share outside DanzStak';
-    const actions = document.createElement('div'); actions.className = 'post-share-actions'; actions.append(copy,close);
-    dialog.append(title,note,comment,destinationLabel,audienceLabel,publish,feedback,outsideLabel,outside,link,actions); dialog.onclose = () => post.querySelector('.shareBtn,.profile-post-share')?.focus(); dialog.showModal();
-    feedback.textContent = 'Loading your Tribes…';
-    try {
-      const tribes = await joinedTribes();
-      for (const tribe of tribes) { const option = document.createElement('option'); option.value = tribe.id; option.textContent = tribe.name; option.dataset.tribeName = tribe.name; destination.appendChild(option); }
-      feedback.textContent = tribes.length ? 'Choose Your Mix or one of your Tribes.' : 'Your joined Tribes will appear here.';
-    } catch { feedback.textContent = 'Your Mix is ready. Tribes could not be loaded right now.'; }
+    const u = encodeURIComponent(url.href), tx = encodeURIComponent(text), ut = encodeURIComponent(text + ' ' + url.href);
+    const box = el('div', 'post-share');
+
+    // ---- outside DanzStak: plain share links, no SDKs or platform APIs.
+    const outside = el('div', 'post-share__apps'); outside.setAttribute('role', 'group'); outside.setAttribute('aria-label', t('Share to other networks'));
+    const tile = (tag, name, badge) => { const node = el(tag, 'post-share__app'); node.setAttribute('aria-label', t('Share to {name}', { name })); node.append(badge, el('span', 'post-share__app-name', name)); return node; };
+    for (const [name, letter, colour, link] of NETWORKS) {
+      const badge = el('span', 'post-share__badge', letter); badge.style.background = colour; badge.setAttribute('aria-hidden', 'true');
+      const a = tile('a', name, badge); a.classList.add('post-share-social'); a.href = link(u, tx, ut); a.target = '_blank'; a.rel = 'noopener noreferrer';
+      outside.append(a);
+    }
+    const mailBadge = el('span', 'post-share__badge post-share__badge--plain'); mailBadge.append(icon('mail')); mailBadge.setAttribute('aria-hidden', 'true');
+    const mail = tile('a', t('Email'), mailBadge); mail.classList.add('post-share-social'); mail.href = 'mailto:?subject=' + encodeURIComponent('On DanzStak') + '&body=' + ut;
+    outside.append(mail);
+    if (navigator.share) {
+      const moreBadge = el('span', 'post-share__badge post-share__badge--plain'); moreBadge.append(icon('ellipsis')); moreBadge.setAttribute('aria-hidden', 'true');
+      const more = tile('button', t('More'), moreBadge); more.type = 'button'; more.setAttribute('aria-label', t('More apps'));
+      more.addEventListener('click', () => { navigator.share({ title: 'DanzStak', text, url: url.href }).catch(() => {}); });
+      outside.append(more);
+    }
+
+    // ---- the link.
+    const linkRow = el('div', 'post-share__link');
+    const link = el('input', 'post-share__url'); link.type = 'text'; link.readOnly = true; link.value = url.href.replace(/^https?:\/\//, ''); link.dataset.href = url.href; link.setAttribute('aria-label', t('Post link')); link.addEventListener('click', () => link.select());
+    const copy = el('button', 'ds-icon-btn post-share__copy'); copy.type = 'button'; copy.setAttribute('aria-label', t('Copy link')); copy.append(icon('link'));
+    copy.addEventListener('click', async () => {
+      let timer; copy.disabled = true;
+      try {
+        await Promise.race([navigator.clipboard.writeText(url.href), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Clipboard unavailable')), 3000); })]);
+        copy.replaceChildren(icon('check')); copy.classList.add('is-done'); copy.setAttribute('aria-label', t('Link copied'));
+        setTimeout(() => { if (copy.isConnected) { copy.replaceChildren(icon('link')); copy.classList.remove('is-done'); copy.setAttribute('aria-label', t('Copy link')); } }, 2500);
+      } catch { link.focus(); link.select(); }
+      finally { clearTimeout(timer); copy.disabled = false; }
+    });
+    linkRow.append(link, copy);
+
+    // ---- inside DanzStak.
+    const inside = el('div', 'post-share__inside');
+    const comment = el('textarea', 'post-share__comment'); comment.maxLength = 5000; comment.rows = 2; comment.placeholder = t('Say something (optional)'); comment.setAttribute('aria-label', t('Your comment on the shared post'));
+    const pills = (label, options, onPick) => {
+      const row = el('div', 'ds-pills post-share__pills'); row.setAttribute('role', 'radiogroup'); row.setAttribute('aria-label', label);
+      const add = ({ value, text, iconName, picked = false }) => {
+        const pill = el('button', 'ds-pill'); pill.type = 'button'; pill.setAttribute('role', 'radio'); pill.setAttribute('aria-checked', String(picked)); pill.setAttribute('aria-selected', String(picked)); pill.dataset.value = value;
+        if (iconName) pill.append(icon(iconName, 'sm')); pill.append(document.createTextNode(text));
+        pill.addEventListener('click', () => { for (const other of row.children) { const on = other === pill; other.setAttribute('aria-checked', String(on)); other.setAttribute('aria-selected', String(on)); } onPick(value, text); });
+        row.append(pill); return pill;
+      };
+      options.forEach(add); return { row, add };
+    };
+    let destinationId = '', destinationName = '', audienceValue = 'friends';
+    const publish = el('button', 'ds-btn ds-btn--go ds-btn--block post-share__go'); publish.type = 'button';
+    const audience = pills(t('Who can see this in Your Mix'), [
+      { value: 'friends', text: t('Friends'), iconName: 'users', picked: true }, { value: 'public', text: t('Public'), iconName: 'globe' }, { value: 'private', text: t('Just me'), iconName: 'lock' }
+    ], value => { audienceValue = value; });
+    const label = () => { publish.replaceChildren(icon('repeat-2', 'sm'), document.createTextNode(destinationId ? t('Share to {name}', { name: destinationName }) : t('Share to Your Mix'))); audience.row.hidden = Boolean(destinationId); };
+    const destination = pills(t('Share destination'), [{ value: '', text: t('Your Mix'), iconName: 'house', picked: true }], (value, name) => { destinationId = value; destinationName = value ? name : ''; label(); });
+    label();
+    const feedback = el('p', 'ds-note post-share__status'); feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
+    publish.addEventListener('click', async () => {
+      publish.disabled = true; comment.disabled = true; feedback.textContent = t('Sharing…');
+      try {
+        const response = await shareFetch('/secure-posts', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: comment.value.trim(), sharedPostId: post.dataset.postId, ...(destinationId ? { groupId: destinationId } : { audience: audienceValue }) }) });
+        const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'The post could not be shared.');
+        feedback.textContent = destinationId ? t('Shared to {name}.', { name: destinationName }) : t('Shared to Your Mix.');
+        publish.replaceChildren(icon('check', 'sm'), document.createTextNode(t('Shared')));
+        if (typeof window.loadPosts === 'function') await window.loadPosts();
+      } catch (error) { feedback.textContent = window.danzstakFriendlyError?.(error, t('That didn\'t go through. Try again in a moment.')) || t(error.message); publish.disabled = false; comment.disabled = false; }
+    });
+    inside.append(comment, destination.row, audience.row, publish, feedback, el('p', 'ds-note post-share__credit', t('The author stays credited. It disappears if the original is removed.')));
+    box.append(outside, linkRow, inside);
+
+    if (window.danzstakSheet) window.danzstakSheet.open({ title: t('Share'), content: box, opener, className: 'post-share-sheet' });
+    else { // a page without the kit sheet: the same content in a plain dialog
+      if (!dialog) { dialog = document.createElement('dialog'); dialog.className = 'post-share-dialog ds ds--day'; document.body.appendChild(dialog); }
+      const close = el('button', 'ds-icon-btn post-share__close'); close.type = 'button'; close.setAttribute('aria-label', t('Close')); close.append(icon('x')); close.addEventListener('click', () => dialog.close());
+      dialog.replaceChildren(close, box); dialog.onclose = () => opener?.focus(); dialog.showModal();
+    }
+    // Your Tribes join the destination pills when they arrive; Your Mix works at once.
+    try { for (const tribe of await joinedTribes()) destination.add({ value: tribe.id, text: tribe.name, iconName: 'users' }); } catch { /* Your Mix is enough */ }
   }
   window.danzstakSharePost = post => { void openShareDialog(post); };
   window.danzstakRenderSharedPost = (article, post) => {

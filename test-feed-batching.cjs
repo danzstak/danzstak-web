@@ -13,7 +13,7 @@ assert.match(source, /new IntersectionObserver\(entries => \{ if \(entries\.some
 assert.match(source, /moreObserver\.observe\(moreMarker\);/, 'the marker is observed anew after each batch');
 assert.match(source, /\} else feed\.appendChild\(caughtUp\);/, 'the true end shows the caught-up line');
 assert.match(source, /caughtUp\.textContent = feedTranslate\("You're caught up"\);/, 'the end line is translated');
-assert.match(source, /renderNextPostBatch\(Math\.max\(feedBatchSize, linkedPostIndex \+ 1\)\)/, 'shared post links must render their target even beyond the first batch');
+assert.match(source, /if \(linkedPostIndex > 0\) visiblePosts\.unshift\(\.\.\.visiblePosts\.splice\(linkedPostIndex, 1\)\);[\s\S]{0,200}renderNextPostBatch\(feedBatchSize\)/, 'a linked post is moved to the front, so it renders in the first batch wherever it sat');
 assert.match(source, /No posts yet\. Create your first post!/, 'the main Mix empty state must not describe itself as the Saved screen');
 assert.doesNotMatch(source, /No saved posts yet\. Create your first post!/, 'the main Mix must not reuse Saved-screen wording');
 assert.doesNotMatch(source, /data\.posts\.forEach\(post => \{/, 'the initial feed must not eagerly build every historical post');

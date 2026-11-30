@@ -365,6 +365,7 @@ jobs:
             '.\browser-checks\profile-kit.cjs'
             '.\browser-checks\profile-actions-kit.cjs'
             '.\browser-checks\follow.cjs'
+            '.\browser-checks\post-link-landing.cjs'
             '.\browser-checks\profile-header-type.cjs'
             '.\browser-checks\image-position.cjs'
             '.\browser-checks\tribe-page.cjs'

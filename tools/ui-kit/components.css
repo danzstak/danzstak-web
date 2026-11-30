@@ -325,7 +325,9 @@ body:has(>.ds.ds-page){margin:0;padding:0}
 .ds.ds-post-head{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;column-gap:var(--ds-space-12);row-gap:var(--ds-space-4);min-height:40px;margin:0 0 var(--ds-space-8);padding:0 48px 0 0;border:0;background:transparent;color:var(--ds-ink);font-family:var(--ds-font);font-weight:400}
 .ds.ds-post-head>:not(.ds-post-head__avatar):not(.ds-post-head__text){grid-column:1/-1}
 .ds .ds-post-head__avatar{display:grid;place-items:center;width:40px;height:40px;overflow:hidden;border:0;border-radius:50%;background:var(--ds-ink);color:var(--ds-accent);font-size:var(--ds-text-17);font-weight:800;text-decoration:none;box-shadow:none}
-.ds .ds-post-head__avatar>img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+/* Fixed 40px, not 100%: the link is a grid with an auto row, so a tall photo kept its own height and hung over the
+   post's words (owner 2026-11-30, a portrait profile photo on a shared post). */
+.ds .ds-post-head__avatar>img{display:block;width:40px;height:40px;min-height:0;border-radius:50%;object-fit:cover}
 .ds a.ds-post-head__avatar{position:relative;overflow:visible}
 .ds a.ds-post-head__avatar::after{content:"";position:absolute;inset:-2px;border-radius:50%} /* a 44px tap target */
 .ds .ds-post-head__text{display:block;min-width:0}
