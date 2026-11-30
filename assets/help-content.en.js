@@ -217,7 +217,7 @@
       { id: "download", q: "How do I download my data?", a: [
         "Menu → Settings → Download my data gives you one file with your posts, comments, reactions and messages. Keep your original photos and videos in your own backup too." ] },
       { id: "delete", q: "How do I delete my account?", a: [
-        "Write to Support from Menu → Support and choose Account. A delete button in Settings is not open yet." ] },
+        "Menu → Settings → Delete my account. You are signed out everywhere and the account is locked at once; everything is erased 7 days later. Log in within those 7 days to keep it. Ticket and sale records stay, without your name." ] },
       { id: "privacy", q: "What can I control?", a: [
         { list: ["Who sees each post, each album and each event.", "Who can post on your profile and whether friends can tag you.", "Whether you show as online, and read receipts in SYNC.", "Blocked members, data saver and reduced motion."] },
         "These are under Menu → Settings and in SYNC's own settings." ] },

@@ -73,6 +73,7 @@ import { isDirectoryEditor, parseTrustedContact, trustedContactItems, trustedCon
 import { publicError, sanitizeErrorResponse } from "./public-errors.mjs";
 import { createAlbums } from "./albums.mjs";
 import { createFollows } from "./follows.mjs";
+import { createAccountDeletion, CONFIRM_WORD as deleteConfirmWord } from "./account-deletion.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -1019,6 +1020,61 @@ async function joinWaitlist(event) {
   return reply(200, { joined: true });
 }
 
+// ACCT part 1 (owner 2026-11-30): Delete my account. A request signs the member out everywhere and locks the account;
+// everything is erased 7 days later unless they sign in and keep it (account-deletion.mjs).
+const accountDeletion = createAccountDeletion({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, toursTable, sessionsTable: tableName });
+
+async function revokeEverySession(userId) {
+  let start, revoked = 0;
+  do {
+    const page = await db.send(new QueryCommand({ TableName: sessionDevicesTable, KeyConditionExpression: "userId = :userId", ExpressionAttributeValues: { ":userId": { S: userId } }, ConsistentRead: true, ...(start ? { ExclusiveStartKey: start } : {}) }));
+    for (const item of page.Items || []) {
+      const deviceId = item.deviceId?.S || "", sessionHash = item.sessionHash?.S || "";
+      if (/^[a-f0-9]{64}$/.test(sessionHash)) {
+        try {
+          await db.send(new DeleteItemCommand({ TableName: tableName, Key: { sessionId: { S: sessionHash } }, ConditionExpression: "#type = :sessionType AND userId = :userId", ExpressionAttributeNames: { "#type": "type" }, ExpressionAttributeValues: { ":sessionType": { S: "user_session" }, ":userId": { S: userId } } }));
+        } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; }
+      }
+      if (deviceId) await db.send(new DeleteItemCommand({ TableName: sessionDevicesTable, Key: { userId: { S: userId }, deviceId: { S: deviceId } } }));
+      revoked += 1;
+    }
+    start = page.LastEvaluatedKey;
+  } while (start);
+  return revoked;
+}
+
+async function accountDeletionStatus(event) {
+  const headers = { ...corsHeaders(event.headers?.origin || event.headers?.Origin), "cache-control": "no-store, private" };
+  const userId = await getAuthenticatedUser(event);
+  if (!userId) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
+  return { statusCode: 200, headers, body: JSON.stringify(await accountDeletion.status(userId) || { pending: false }) };
+}
+
+async function requestAccountDeletion(event) {
+  const headers = { ...corsHeaders(event.headers?.origin || event.headers?.Origin), "cache-control": "no-store, private" };
+  if (!accountSecurityOriginAllowed(event)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
+  const authenticated = await getAuthenticatedSession(event, { touch: false });
+  if (!authenticated) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
+  // A stolen, long-open phone must not be able to delete the account: the member signs in again first.
+  if (!(authenticated.authenticatedAt > now() - recentAuthenticationSeconds)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Sign in again before deleting your account.", reauthenticationRequired: true, reauthenticationUrl: "https://api.danzstak.com/auth/reauth" }) };
+  if (String(parseJsonBody(event)?.confirm || "") !== deleteConfirmWord) return { statusCode: 400, headers, body: JSON.stringify({ error: "Type DELETE to confirm." }) };
+  const record = await accountDeletion.request(authenticated.userId);
+  await revokeEverySession(authenticated.userId);
+  console.info("Account deletion requested", { member: sha256(authenticated.userId).slice(0, 12) });
+  return { statusCode: 200, headers, cookies: [clearCookie(sessionCookieName)], body: JSON.stringify(record) };
+}
+
+// The leaving member signed in and chose to stay: the one-time pass from that sign-in cancels the request.
+async function keepAccount(event) {
+  const origin = event.headers?.origin || event.headers?.Origin, headers = { ...corsHeaders(origin), "cache-control": "no-store, private" };
+  if (!allowedOrigins.has(origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
+  const userId = await accountDeletion.redeemKeepPass(parseJsonBody(event)?.pass);
+  if (!userId) return { statusCode: 410, headers, body: JSON.stringify({ error: "That link has expired. Log in again to keep your account." }) };
+  await accountDeletion.cancel(userId);
+  console.info("Account deletion cancelled", { member: sha256(userId).slice(0, 12) });
+  return { statusCode: 200, headers, body: JSON.stringify({ kept: true }) };
+}
+
 async function acceptLegalTerms(event) {
   const origin = event.headers?.origin || event.headers?.Origin;
   if (!allowedOrigins.has(origin)) return errorResponse(403, "DanzStak origin required");
@@ -1211,6 +1267,9 @@ async function completeLogin(event) {
 
   // A new account takes one of the places; when none is left the sign-in ends on the waitlist screen.
   if (!(await signupCap.claim(user.sub)).ok) return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]);
+  // A member who asked to delete the account gets no session: only a 15-minute pass that can keep the account.
+  const leavingAccount = await accountDeletion.status(user.sub);
+  if (leavingAccount) return redirect(`${siteUrl}/?account=leaving&on=${leavingAccount.eraseAfter.slice(0, 10)}#keep=${await accountDeletion.issueKeepPass(user.sub)}`, [expiredBrowserCookie]);
 
   let acceptedLegal = null;
   if (pending.legalAcceptanceId?.S) {
@@ -2090,7 +2149,9 @@ async function getSecurePosts(event) {
     ? activeGroupIds.has(item.groupId.S) && (item.userId?.S === userId || !blockedEmails.has(item.userEmail?.S) && viewerGroupIds.has(item.groupId.S))
     : item.userId?.S === userId || !blockedEmails.has(item.userEmail?.S) && (item.audience?.S === "public" || item.audience?.S === "friends" && friendEmails.has(item.userEmail?.S));
   const accessibleSources = new Map(rawPosts.filter(canView).map(item => [item.postId.S, item]));
-  const visiblePosts = rawPosts.filter(item => item.placementRemoved?.BOOL !== true && canView(item) && (!item.sharedPostId?.S || accessibleSources.has(item.sharedPostId.S)));
+  // A member who asked to delete the account is hidden at once (their posts come back if they keep it).
+  const leaving = typeof accountDeletion === "undefined" ? new Set() : await accountDeletion.pendingIds();
+  const visiblePosts = rawPosts.filter(item => item.placementRemoved?.BOOL !== true && canView(item) && !(leaving.has(item.userId?.S) && item.userId?.S !== userId) && (!item.sharedPostId?.S || accessibleSources.has(item.sharedPostId.S)));
   const tagNames = visiblePosts.flatMap(item => (item.taggedUsers?.L || []).map(tag => ({userEmail:tag.M?.userEmail})));
   const authorProfiles = typeof loadFeedAuthorProfiles === "function" ? await loadFeedAuthorProfiles([...visiblePosts,...tagNames]) : new Map();
   const authorNames = await loadFeedAuthorNames([...visiblePosts,...tagNames], authorProfiles);
@@ -6393,6 +6454,9 @@ async function routeRequest(event) {
 
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);
+    if (method === "GET" && path === "/account/deletion") return await accountDeletionStatus(event);
+    if (method === "POST" && path === "/account/deletion") return await requestAccountDeletion(event);
+    if (method === "POST" && path === "/account/deletion/keep") return await keepAccount(event);
     if (method === "GET" && path === "/auth/session") {
       return await checkSession(event);
     }
