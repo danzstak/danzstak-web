@@ -1,0 +1,6 @@
+{
+  "note": "Public posts whose link previews the live check reads like Facebook's crawler (owner 2026-11-30: \"dont mess the preview up again\"). A post that is gone or no longer Public is reported, not failed.",
+  "posts": [
+    { "id": "d8c2ccd4-c069-4619-ab10-1e149fe051a4", "kind": "video" }
+  ]
+}
