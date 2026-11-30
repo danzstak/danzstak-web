@@ -135,7 +135,7 @@
         { steps: ["Menu → Booking Agent. Dis où tu veux jouer, en une phrase, et touche Planifier ma tournée.", "Touche Trouver des clubs et ajoute ceux qui te plaisent à ta liste de booking.", "Ouvre Vérifier les clubs choisis. Pour chaque club, applique une proposition, complète-la et touche Aperçu exact de l'e-mail.", "Touche Approuver et envoyer. Chaque e-mail contient un lien privé vers ton EPK pour ce club."] },
         "Il te faut un EPK publié avec un nom, une photo, une bio, un lien musique, une vidéo ou une photo live et un contact booking. Rien n'est jamais envoyé sans ton accord." ] },
       { id: "credits", q: "Combien coûte un e-mail de booking ?", a: [
-        "Un e-mail de booking utilise un crédit. Un crédit coûte 2,59 $ tout compris (1,50 $ plus les frais DanzStak).",
+        "Un e-mail de booking utilise un crédit. Un crédit coûte 3,65 $ tout compris (2,50 $ plus les frais DanzStak).",
         "Si le club n'ouvre pas ton EPK dans les 30 jours, ou si l'adresse renvoie une erreur, le crédit revient sur ton solde." ] },
       { id: "limits", q: "Y a-t-il des limites d'envoi ?", a: [
         { list: ["Au maximum 20 nouvelles propositions en 24 heures.", "Le même contact ne peut pas recevoir de nouvelle proposition pendant 30 jours.", "Une seule relance par proposition, après 5 jours sans réponse. Toi seul peux l'envoyer."] },
