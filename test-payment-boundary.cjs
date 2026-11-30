@@ -54,7 +54,10 @@ const architecture = read("docs/DUAL-PAYMENT-ARCHITECTURE.md");
 assert.match(architecture, /Stripe and SFS Token via Phantom are the only approved payment methods/i);
 assert.match(architecture, /SFS is payment only/i);
 assert.match(architecture, /does not require or integrate another platform account/i);
-assert.doesNotMatch(`${readme}\n${directives}\n${architecture}`, /sfscoop/i, "active product boundaries must not reference or depend on another platform");
+// Owner 2026-11-30: "it can mention sfscoop and share to sfscoop but does not use the sfscoop stripe account danzstak has
+// it own account". Naming it and sharing to it are fine; the money rule is what must hold, and the plan must say so.
+assert.match(read("CLAUDE.md"), /may mention SFScoop and share to SFScoop[^\n]*never uses SFScoop's Stripe account/i, "the plan states the SFScoop rule in the owner's terms");
+assert.doesNotMatch(`${readme}\n${architecture}`, /sfscoop[^\n]*(?:stripe|billing|checkout)[^\n]*(?:shared|same account|uses)/i, "no document describes shared billing with another platform");
 assert.match(architecture, /No Phantom dependency, wallet button, token quote endpoint, receiving address or SFS transaction verifier is present/i);
 
 console.log("DanzStak payment boundary checks passed.");
