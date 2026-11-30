@@ -126,3 +126,86 @@ body.public-mode[data-epk-look] .epk-report__status{color:var(--epk-page-ink)}
   .epk-photos figure:first-child:nth-last-child(odd) img{aspect-ratio:4/5}
 }
 @media print{.epk-photo-download{display:none}.epk-bio-photo{max-height:2.4in;width:auto}}
+
+/* The hero without a photo (owner 2026-11-30, his own EPK, a name on an empty dark block: "you can do better"). It is a
+   poster now: a kicker, the name as large as it fits, and a record turning behind it, drawn in the look's own tones so
+   the name always reads over it. */
+.epk-kicker{margin:0 0 10px;font-family:var(--epk-detail);font-size:.72rem;letter-spacing:.26em;text-transform:uppercase;color:var(--epk-accent)}
+.epk-preview[data-look="punk"] .epk-kicker{color:var(--epk-ink)}
+.epk-preview[data-look] .epk-hero.has-image .epk-kicker{color:inherit;opacity:.9}
+.epk-preview[data-look] .epk-hero.no-image{display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(300px,48vw,540px);overflow:hidden;isolation:isolate}
+.epk-preview[data-look] .epk-hero.no-image h1{margin-top:auto;font-size:clamp(3rem,13.5vw,9.5rem)}
+.epk-preview[data-look] .epk-hero.no-image .epk-kicker{order:-1}
+.epk-preview[data-look] .epk-hero .epk-hero-disc{position:absolute;z-index:-1;top:36%;right:-18%;width:min(86%,680px);aspect-ratio:1;border-radius:50%;translate:0 -50%;background:radial-gradient(circle,var(--epk-ground) 0 1.6%,var(--epk-accent) 2% 16%,color-mix(in srgb,var(--epk-ink) 22%,var(--epk-ground)) 16.4% 17.2%,transparent 17.6%),repeating-radial-gradient(circle,transparent 0 3px,color-mix(in srgb,var(--epk-ink) 9%,transparent) 3px 4px),conic-gradient(from 30deg,color-mix(in srgb,var(--epk-ink) 13%,var(--epk-ground)),color-mix(in srgb,var(--epk-ink) 4%,var(--epk-ground)) 25%,color-mix(in srgb,var(--epk-ink) 15%,var(--epk-ground)) 50%,color-mix(in srgb,var(--epk-ink) 4%,var(--epk-ground)) 75%,color-mix(in srgb,var(--epk-ink) 13%,var(--epk-ground)));animation:epk-disc-turn 28s linear infinite}
+@media(max-width:700px){.epk-preview[data-look] .epk-hero .epk-hero-disc{top:-4%;right:-48%;width:112%}}
+@keyframes epk-disc-turn{to{rotate:360deg}}
+@media(prefers-reduced-motion:reduce){.epk-preview[data-look] .epk-hero .epk-hero-disc{animation:none}}
+
+/* What the act has to show, in numbers taken from the kit itself. */
+.epk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:0;margin:0 0 22px;padding:0;border-block:1px solid color-mix(in srgb,var(--epk-ink) 18%,transparent)}
+.epk-stats>div{display:grid;gap:2px;padding:14px 8px;text-align:center;border-left:1px solid color-mix(in srgb,var(--epk-ink) 12%,transparent)}
+.epk-stats>div:first-child{border-left:0}
+.epk-stats dd{margin:0;font-family:var(--epk-display);font-size:clamp(1.6rem,5vw,2.4rem);font-weight:800;line-height:1}
+.epk-stats dt{font-family:var(--epk-detail);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+
+/* The full biography waits behind one tap, under the short one. */
+.epk-more{margin-top:14px}
+.epk-more summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-family:var(--epk-detail);font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;list-style:none}
+.epk-more summary::-webkit-details-marker{display:none}
+.epk-more summary::after{content:"+";color:var(--epk-accent);font-size:1.1rem}
+.epk-more[open] summary::after{content:"\2212"}
+.epk-more p{margin:6px 0 0;max-width:68ch;font-size:1.02rem;line-height:1.6;white-space:pre-line}
+
+/* When the kit itself is wide (a computer), booking stays in view on the right while the kit is read. The rule follows
+   the kit's own width, not the window's, so the builder's narrow preview column never gets a squeezed second column. */
+body.public-mode .epk-preview[data-look]{container-type:inline-size}
+/* The kit may use a wide window (it was held to 850px), and its edge clips without becoming a scroll box, so the booking card can stay in view. */
+@media(min-width:1240px){body.public-mode main{max-width:1180px}}
+body.public-mode .epk-preview[data-look]{overflow:clip}
+@container (min-width:1000px){
+  body.public-mode .epk-preview[data-look] .epk-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:56px;align-items:start}
+  body.public-mode .epk-preview[data-look] .epk-body>*{grid-column:1}
+  body.public-mode .epk-preview[data-look] .epk-body>section[data-epk-section="booking"]{grid-column:2;grid-row:1/span 40;position:sticky;top:96px;padding-top:0;border-bottom:0}
+  body.public-mode .epk-preview[data-look] .epk-body>section[data-epk-section="booking"] .epk-cta{flex:1 1 100%}
+}
+@media print{
+  .epk-hero-disc{display:none}
+  .epk-more summary{display:none}
+  .epk-more>p{display:block}
+  body.public-mode .epk-preview[data-look] .epk-body{display:block}
+}
+
+/* Louder (owner 2026-11-30: "you are not designing corporate, you are designing for 15 year old wanna be rockstars").
+   A gig poster, not a brochure: the name leans and carries a print shadow in the look's accent, the kicker is a sticker,
+   a ticker runs under the hero, and the section headings are big enough to shout. Still only the look's own tokens. */
+.epk-preview[data-look] .epk-hero.no-image h1{rotate:-2.5deg;transform-origin:left bottom;margin-bottom:.18em;text-shadow:.04em .045em 0 var(--epk-accent);letter-spacing:-.02em}
+.epk-preview[data-look="punk"] .epk-hero.no-image h1{text-shadow:.04em .045em 0 var(--epk-accent);rotate:-3.5deg}
+.epk-preview[data-look="metal"] .epk-hero.no-image h1,.epk-preview[data-look="holiday"] .epk-hero.no-image h1{rotate:none;text-shadow:0 0 .35em color-mix(in srgb,var(--epk-accent) 70%,transparent)}
+.epk-preview[data-look] .epk-hero .epk-kicker{align-self:flex-start;display:inline-block;margin:0 0 12px;padding:6px 12px;border-radius:var(--epk-radius);background:var(--epk-accent);color:var(--epk-ground);font-weight:700;letter-spacing:.2em;rotate:-3deg;box-shadow:3px 3px 0 color-mix(in srgb,var(--epk-ink) 85%,transparent)}
+.epk-preview[data-look="punk"] .epk-hero .epk-kicker{background:var(--epk-ink);color:var(--epk-ground);box-shadow:3px 3px 0 var(--epk-accent)}
+.epk-preview[data-look="metal"] .epk-hero .epk-kicker{background:var(--epk-ink);color:var(--epk-ground);box-shadow:3px 3px 0 var(--epk-accent)}
+.epk-preview[data-look="metal"] .epk-hero .epk-kicker,.epk-preview[data-look="holiday"] .epk-hero .epk-kicker{align-self:center}
+.epk-preview[data-look] .epk-hero.has-image .epk-kicker{color:var(--epk-ground);opacity:1}
+.epk-preview[data-look] .epk-hero .epk-hero-disc{animation-duration:9s}
+
+.epk-ticker{overflow:hidden;background:var(--epk-accent);color:var(--epk-ground);border-block:2px solid var(--epk-ink)}
+.epk-preview[data-look="punk"] .epk-ticker,.epk-preview[data-look="metal"] .epk-ticker{background:var(--epk-ink);color:var(--epk-ground);border-color:var(--epk-accent)}
+.epk-ticker>div{display:flex;align-items:center;gap:18px;width:max-content;padding:9px 0;font-family:var(--epk-display);font-size:1rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;animation:epk-ticker-run 26s linear infinite}
+.epk-ticker i{font-style:normal;font-size:.8em}
+@keyframes epk-ticker-run{to{translate:-50% 0}}
+@media(prefers-reduced-motion:reduce){.epk-ticker>div{animation:none}}
+
+.epk-preview[data-look] .epk-body h2{font-family:var(--epk-display);font-size:clamp(1.5rem,5.2vw,2.3rem);font-weight:900;letter-spacing:-.01em;line-height:1;text-transform:uppercase;color:var(--epk-ink);margin-bottom:20px}
+.epk-preview[data-look] .epk-body h2::before{content:"/";margin-right:-.15em;color:var(--epk-accent);font-weight:900}
+.epk-preview[data-look="metal"] .epk-body h2{letter-spacing:.06em}
+.epk-preview[data-look="metal"] .epk-body h2::before{content:"";flex:1;height:2px;margin:0;background:var(--epk-accent)}
+.epk-preview[data-look="holiday"] .epk-body h2::before{content:"\2726";margin-right:0;color:var(--epk-ribbon)}
+.epk-preview[data-look] .epk-body h2::after{height:2px;background:var(--epk-accent)}
+.epk-preview[data-look="punk"] .epk-body h2::before{color:var(--epk-accent)}
+.epk-stats dd{color:var(--epk-accent);font-size:clamp(2rem,7vw,3.2rem);font-weight:900}
+.epk-preview[data-look="punk"] .epk-stats dd{color:var(--epk-ink)}
+.epk-stats{border-block-width:2px;border-color:var(--epk-ink)}
+.epk-preview[data-look] .epk-body>.lead{font-size:clamp(1.5rem,4.6vw,2.6rem);font-weight:900;line-height:1.08;text-transform:uppercase;letter-spacing:-.01em}
+@media print{.epk-ticker{display:none}.epk-preview[data-look] .epk-hero.no-image h1{rotate:none;text-shadow:none}}
+/* House: the hero is an arch, so the sticker sits in its middle, clear of the curve. */
+.epk-preview[data-look="house"] .epk-hero .epk-kicker{align-self:center;margin-top:34px}
