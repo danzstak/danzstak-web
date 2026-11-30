@@ -12,6 +12,9 @@ const baseUrl = String(process.env.DANZSTAK_BASE_URL || "http://127.0.0.1:8141")
 const prefix = process.env.SHOTS || "after";
 const output = path.resolve("docs/screenshots/dailies-set-call-fit");
 const widths = [320, 360, 375, 390, 414, 430];
+// Owner 2026-11-30 (desktop screenshot, "this looks wrong"): on a computer the set-call words ran together, the third
+// tile was cut off and a raw scrollbar showed. The same rules now hold at computer widths.
+const desktopWidths = [1280, 1366, 1920];
 const ownerId = "11111111-1111-4111-8111-111111111111";
 const json = body => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
 const tile = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 160"><rect width="90" height="160" fill="#1d2633"/><circle cx="45" cy="70" r="26" fill="#ff5a1f"/></svg>';
@@ -33,6 +36,8 @@ function measure() {
     const box = { left: c.left + parseFloat(cs.paddingLeft) - 0.5, right: c.right - parseFloat(cs.paddingRight) + 0.5 };
     if (c.left < t.left - 0.5 || c.right > t.right + 0.5 || c.top < t.top - 0.5 || c.bottom > t.bottom + 0.5) problems.push(`tile ${n + 1}: the set-call frame spills out of the tile`);
     if (cue.scrollWidth > cue.clientWidth || cue.scrollHeight > cue.clientHeight) problems.push(`tile ${n + 1}: the set call overflows its frame (${cue.scrollWidth}x${cue.scrollHeight} in ${cue.clientWidth}x${cue.clientHeight})`);
+    const tops = [...cue.querySelectorAll("b")].map(line => Math.round(line.getBoundingClientRect().top));
+    if (tops.some((top, index) => index && top <= tops[index - 1])) problems.push(`tile ${n + 1}: the set-call words are not one per line (${tops.join(", ")})`);
     for (const line of cue.querySelectorAll("b")) {
       const text = line.firstChild, size = parseFloat(getComputedStyle(line).fontSize);
       if (line.scrollWidth > line.clientWidth) problems.push(`"${line.textContent}" is wider than its line (${line.scrollWidth} > ${line.clientWidth})`);
@@ -49,7 +54,10 @@ function measure() {
     }
   }
   const visible = [...document.querySelectorAll("#storiesRail > .story-create, #storiesRail > .story[data-story-id], #storiesRail > .story-placeholder")].filter(node => node.getBoundingClientRect().width > 0 && node.getBoundingClientRect().left < innerWidth);
-  return { problems, placeholders: tiles.length, visible: visible.map(node => ({ own: node.classList.contains("story-create"), width: node.getBoundingClientRect().width })), cues: tiles.map(node => node.textContent) };
+  const rail = document.getElementById("storiesRail"), railBox = rail.getBoundingClientRect();
+  const all = [...rail.querySelectorAll(":scope > .story-create, :scope > .story[data-story-id], :scope > .story-placeholder")].filter(node => node.getBoundingClientRect().width > 0);
+  return { railScrolls: rail.scrollWidth > rail.clientWidth + 1, cutOff: all.filter(node => { const r = node.getBoundingClientRect(); return r.left < railBox.left - 1 || r.right > railBox.right + 1; }).length, railWidth: railBox.width, tileWidths: all.map(node => Math.round(node.getBoundingClientRect().width)),
+    problems, placeholders: tiles.length, visible: visible.map(node => ({ own: node.classList.contains("story-create"), width: node.getBoundingClientRect().width })), cues: tiles.map(node => node.textContent) };
 }
 
 (async () => {
@@ -57,9 +65,10 @@ function measure() {
   const browser = await chromium.launch({ channel: "msedge", headless: true });
   const failures = [];
   try {
-    for (const friends of [0, 1]) for (const width of widths) {
+    for (const friends of [0, 1]) for (const width of [...widths, ...desktopWidths]) {
+      const desktop = width > 700;
       const label = `${friends ? "one friend" : "own only"} ${width}px`;
-      const context = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: "block", hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+      const context = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: "block", hasTouch: !desktop, isMobile: !desktop, deviceScaleFactor: desktop ? 1 : 2 });
       // Pin the call sheet with the longest word so the screenshot shows the hardest case.
       await context.addInitScript(sheet => {
         new MutationObserver((_, observer) => {
@@ -86,9 +95,14 @@ function measure() {
       if (first.placeholders !== 2 - friends) failures.push(`${label}: expected ${2 - friends} empty tile(s), found ${first.placeholders}`);
       if (!/ACTION!$/.test(first.cues.at(-1) || "")) failures.push(`${label}: the last empty tile does not say ACTION! (${JSON.stringify(first.cues)})`);
       // The strip itself is unchanged: three tiles across, the member's own clapper tile first, each a third of the screen.
-      if (first.visible.length !== 3 || !first.visible[0].own || first.visible.some(t => Math.abs(t.width - (width - 4) / 3) > 3)) failures.push(`${label}: the strip is no longer three equal tiles with the own tile first (${JSON.stringify(first.visible)})`);
+      if (desktop) {
+        if (first.railScrolls) failures.push(`${label}: three tiles fit, yet the strip scrolls sideways (a scrollbar shows)`);
+        if (first.cutOff) failures.push(`${label}: ${first.cutOff} tile(s) are cut off by the column`);
+        if (first.tileWidths.length !== 3 || Math.max(...first.tileWidths) - Math.min(...first.tileWidths) > 2 || Math.abs(first.tileWidths.reduce((a, b) => a + b, 0) + 24 - first.railWidth) > 8) failures.push(`${label}: the strip is not three equal tiles filling the column (${JSON.stringify(first.tileWidths)} in ${Math.round(first.railWidth)})`);
+      } else if (first.visible.length !== 3 || !first.visible[0].own || first.visible.some(t => Math.abs(t.width - (width - 4) / 3) > 3)) failures.push(`${label}: the strip is no longer three equal tiles with the own tile first (${JSON.stringify(first.visible)})`);
       first.problems.forEach(problem => failures.push(`${label}: ${problem}`));
       if ([320, 390].includes(width)) await page.screenshot({ path: path.join(output, `${prefix}-${friends ? "one-friend" : "own"}-${width}.png`), clip: { x: 0, y: 0, width, height: 300 } });
+      if (width === 1366) await page.screenshot({ path: path.join(output, `${prefix}-${friends ? "one-friend" : "own"}-1366.png`), clip: { x: 0, y: 0, width, height: 520 } });
       // Every other call sheet in the lead-up tile, using the page's own cue markup.
       if (!friends) for (const [index, sheet] of callSheets.entries()) {
         if (index === widestSheet) continue;
