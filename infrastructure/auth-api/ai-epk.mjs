@@ -410,7 +410,8 @@ export const WRITING_CRAFT = [
   "The short bio and the full bio must not share a sentence: the full bio tells what the short one left out (years, records, rooms played, people), it does not say the short bio again in more words.",
   "Never start two sentences in a row with the act's name; vary how sentences begin.",
   "A one-line pitch made of paired phrases joins the pairs with a spaced hyphen, for example 'Peace & Happiness - Love & Friendliness'.",
-  "No filler: cut 'known for', 'unique blend', 'sonic journey', 'pushing boundaries', 'takes listeners', 'one of the most'."
+  "No filler: cut 'known for', 'unique blend', 'sonic journey', 'pushing boundaries', 'takes listeners', 'one of the most'.",
+  "Write only about the act and its music. Never write about the press kit itself, how it was made, what it leaves out, or what is still to be confirmed or added."
 ].join(" ");
 const REWRITE_SYSTEM = [
   "You rewrite one section of a music act's press kit on DanzStak, following the artist's style request (for example shorter, more punk, in Italian).",
@@ -503,9 +504,17 @@ export function writingIssues({ shortPitch = "", shortBio = "", bio = "" }, actN
   return issues;
 }
 
+// Sentences about the press kit instead of the act (owner 2026-11-30, his printed EPK: "This press kit is built from what
+// the artist has supplied… left out until they can be confirmed"). A venue reads the act, not the AI's notes.
+const META_SENTENCE = /\b(this|the) (press kit|epk|electronic press kit|kit)\b|\b(left out|to be confirmed|until (they|it) can be|can be confirmed|once (they are|it is) confirmed|not yet confirmed|further details|more details will|will be added|is built from|was built from)\b/i;
+export function dropMetaSentences(value) {
+  const kept = (String(value || "").match(/[^.!?…]+(?:[.!?…]+["'”’)]*|$)/g) || []).map(part => part.trim()).filter(Boolean).filter(sentence => !META_SENTENCE.test(sentence));
+  return kept.join(" ");
+}
 export function polishWriting(writing) {
   const out = { ...writing };
   for (const field of ["shortPitch", "shortBio", "bio", "bookingPitch"]) if (typeof out[field] === "string") out[field] = tidyText(out[field]);
+  for (const field of ["shortBio", "bio", "bookingPitch"]) if (out[field]) { const cleaned = dropMetaSentences(out[field]); if (cleaned) out[field] = cleaned; }
   if (out.shortPitch) out.shortPitch = hyphenPairs(out.shortPitch);
   if (out.bio && out.shortBio) out.bio = dropRepeatedSentences(out.bio, out.shortBio);
   return out;

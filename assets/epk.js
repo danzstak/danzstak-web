@@ -192,11 +192,15 @@
       if (host === "tiktok.com" || host.endsWith(".tiktok.com")) return "TikTok";
       if (host === "instagram.com" || host.endsWith(".instagram.com")) return "Instagram";
       if (host === "facebook.com" || host.endsWith(".facebook.com") || host === "fb.watch") return "Facebook";
+      // Owner 2026-11-30, his printed EPK: Discogs showed as "External media".
+      const named = [["discogs.com","Discogs"],["mixcloud.com","Mixcloud"],["beatport.com","Beatport"],["ra.co","Resident Advisor"],["residentadvisor.net","Resident Advisor"],["music.apple.com","Apple Music"],["deezer.com","Deezer"],["tidal.com","Tidal"],["audiomack.com","Audiomack"],["traxsource.com","Traxsource"],["juno.co.uk","Juno"],["x.com","X"],["twitter.com","X"],["threads.net","Threads"],["bsky.app","Bluesky"]];
+      for (const [domain, label] of named) if (host === domain || host.endsWith(`.${domain}`)) return label;
+      return host;
     } catch {}
     return "External media";
   }
   function providerMark(provider) {
-    return ({YouTube:"YT",Vimeo:"VM",Spotify:"SP",SoundCloud:"SC",Bandcamp:"BC",TikTok:"TT",Instagram:"IG",Facebook:"FB"})[provider] || "↗";
+    return ({YouTube:"YT",Vimeo:"VM",Spotify:"SP",SoundCloud:"SC",Bandcamp:"BC",TikTok:"TT",Instagram:"IG",Facebook:"FB",Discogs:"DG",Mixcloud:"MC",Beatport:"BP","Resident Advisor":"RA","Apple Music":"AM",Deezer:"DZ",Tidal:"TI"})[provider] || "↗";
   }
   function stopProviderEmbeds(except = null) {
     document.querySelectorAll(".epk-media-card[data-player-active='true']").forEach(card => {
@@ -272,10 +276,26 @@
     });
     return face;
   }
+  // The address a reader can type from paper: no https://, no www., no trailing slash.
+  const shortAddress = value => { try { const url = new URL(value); return `${url.hostname.replace(/^www\./, "")}${url.pathname.replace(/\/$/, "")}`; } catch { return ""; } };
+  // A link the artist named only after its site ("Bandcamp", twice) gets the name its own address carries:
+  // eroticon.bandcamp.com/album/latch-on -> "Latch On"; the site's front page -> the act's page there.
+  function linkTitle(item, provider) {
+    const label = String(item.label || "").trim();
+    if (label && label.toLowerCase() !== provider.toLowerCase()) return label;
+    try {
+      const url = new URL(item.url), parts = url.pathname.split("/").filter(Boolean);
+      const last = parts.filter(part => !/^(album|track|release|master|artist|label|music|watch|channel|c|user|sets|playlist|tracks)$/i.test(part)).pop();
+      if (last && parts.length > 1) return decodeURIComponent(last).replace(/^\d+-/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, c => c.toUpperCase()).slice(0, 80) || provider;
+    } catch {}
+    return label || provider;
+  }
   function mediaLinks(items) {
     if (!items?.length) return null;
     const wrap = document.createElement("div");
     wrap.className = "epk-embeds";
+    const seenAddress = new Set();
+    items = items.filter(item => { const key = shortAddress(item.url || "").toLowerCase(); if (!key || seenAddress.has(key)) return false; seenAddress.add(key); return true; });
     items.forEach(item => {
       if (!/^https:\/\//i.test(item.url || "")) return;
       const card = document.createElement("article"), mark = text("span", "", "epk-provider-mark"), copy = document.createElement("div"), actions = document.createElement("div"), source = providerSource(item), provider = providerName(item.url), link = text("a", `Open on ${provider}`);
@@ -285,7 +305,7 @@
       mark.textContent = providerMark(provider);
       mark.setAttribute("aria-hidden", "true");
       copy.className = "epk-media-copy";
-      copy.append(text("p", provider, "epk-provider"), text("h3", item.label));
+      copy.append(text("p", provider, "epk-provider"), text("h3", linkTitle(item, provider)), text("p", shortAddress(item.url), "epk-media-address"));
       actions.className = "epk-media-actions";
       link.href = item.url;
       link.target = "_blank";
@@ -307,6 +327,7 @@
         actions.append(load);
       }
       actions.append(link);
+      card.classList.add("is-link"); link.setAttribute("aria-label", `${say(`Open on ${provider}`)}: ${linkTitle(item, provider)}`);
       card.append(mark, copy, actions);
       wrap.append(card);
     });
@@ -334,7 +355,7 @@
     hero.append(text("div", "Electronic press kit", "epk-kicker"));
     if (!heroSource) { hero.classList.add("no-image"); const disc = document.createElement("span"); disc.className = "epk-hero-disc"; disc.setAttribute("aria-hidden", "true"); hero.append(disc); }
     if (logoSource) { const logo = document.createElement("img"); logo.className = "epk-logo"; logo.src = logoSource; logo.alt = `${kit.artistName || "Artist"} logo`; hero.append(logo); }
-    hero.append(text("h1", kit.artistName || "Your act"), heroMeta([kit.hometown, ...(kit.genres || [])].filter(Boolean)));
+    hero.append(text("h1", kit.artistName || "Your act"), heroMeta([kit.hometown, ...(kit.genres || [])].filter(Boolean).filter((bit, index, all) => all.findIndex(other => String(other).trim().toLowerCase() === String(bit).trim().toLowerCase()) === index)));
     if (home) { const line = text("p", "", "epk-hometown-line"); line.append(text("span", "Out of"), " ", text("strong", home.name)); const coords = coordText(home); if (coords) { const c = text("span", coords, "epk-hometown-coords"); c.dataset.noTranslate = ""; line.append(c); } hero.append(line); }
     // The EPK's own pictures (owner 2026-11-30: "need record jackets and press foto and bio pict", "logo"): each is filed in
     // the builder's Press files as Press photo, Record jacket, Bio picture or Logo.
@@ -514,7 +535,9 @@
   if (publicId || privateId || outreachId || versionId) { document.body.classList.add("public-mode"); status.textContent = "Loading EPK..."; let endpoint = `${api}/epk/public/${encodeURIComponent(publicId || "")}`, options = { credentials:"omit", cache:"no-store" }; if (versionId) { /* spec 46: a version the owner published before, only they can open it */ endpoint = `${api}${library().path(`/epk?version=${encodeURIComponent(versionId)}`)}`; options = { credentials:"include", cache:"no-store" }; } else if (privateId) { endpoint = `${api}/epk/shared/${encodeURIComponent(privateId)}`; options = { method:"POST", credentials:"omit", cache:"no-store", headers:{"content-type":"application/json"}, body:JSON.stringify({token:privateToken || ""}) }; } else if (outreachId) { let openId = sessionStorage.getItem(`danzstakEpkOpen:${outreachId}`); if (!openId) { openId = crypto.randomUUID(); sessionStorage.setItem(`danzstakEpkOpen:${outreachId}`, openId); } endpoint = `${api}/epk/outreach/${encodeURIComponent(outreachId)}`; options = { method:"POST", credentials:"omit", cache:"no-store", headers:{"content-type":"application/json"}, body:JSON.stringify({token:privateToken || "",openId}) }; }
     request(endpoint, options).then(async response => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || "EPK not found."); useShortLinks(data); render(data.kit); window.danzstakEpkLoaded = data; /* kept for scripts that start listening after it loads */ window.dispatchEvent(new CustomEvent("danzstak:epk-loaded", { detail: data })); document.title = `${data.kit.artistName} EPK | DanzStak`; const actions = byId("publicEpkActions"), privateView = Boolean(privateId || outreachId || versionId || data.private); byId("copyEpkLink").hidden = privateView; byId("showEpkQr").hidden = privateView; const notice = byId("publicEpkNotice"); notice.hidden = false; if (data.bookingShare) { notice.textContent = data.disclosure || "Private booking EPK."; document.querySelectorAll(".epk-pdf-action").forEach(button => { button.hidden = data.permissions?.allowPdf !== true; }); } else if (versionId) { const date = window.danzstakEpkVersions?.when(data.publishedAt) || ""; notice.replaceChildren(document.createTextNode(date ? `The version you published on ${date}. Only you can see this page.` : "A version you published before. Only you can see this page."), " ", Object.assign(document.createElement("a"), { href: library().id === "main" ? "epk.html?epk=main" : library().path("epk.html"), textContent: "Back to my EPK" }), " · ", Object.assign(document.createElement("a"), { href: library().path(`epk.html?restore=${encodeURIComponent(versionId)}`), textContent: "Bring back" })); document.querySelectorAll(".epk-pdf-action").forEach(button => { button.hidden = true; }); } else if (data.private) notice.textContent = "Private EPK link."; else notice.hidden = true; /* a venue reading a public EPK needs no "Published EPK." banner */ actions.hidden = [...actions.children].every(control => control.hidden); if (publicId) window.danzstakEpkReviews?.load?.(publicId, data.kit); }).catch(error => { const notice = byId("publicEpkNotice"); notice.hidden = false; notice.textContent = error.message; preview.replaceChildren(text("p", error.message, "empty-note")); });
     const printEpk = mode => { document.body.dataset.epkPrint = mode; requestAnimationFrame(() => window.print()); };
-    window.addEventListener("afterprint", () => { delete document.body.dataset.epkPrint; });
+    // Paper has no "Read more": the folded full biography prints open, then folds back.
+    window.addEventListener("beforeprint", () => { document.querySelectorAll("details.epk-more:not([open])").forEach(more => { more.open = true; more.dataset.printOpened = "1"; }); });
+    window.addEventListener("afterprint", () => { delete document.body.dataset.epkPrint; document.querySelectorAll("details.epk-more[data-print-opened]").forEach(more => { more.open = false; delete more.dataset.printOpened; }); });
     byId("printEpkOnePage").addEventListener("click", () => printEpk("one-page"));
     byId("printEpk").addEventListener("click", () => printEpk("full"));
     byId("copyEpkLink").addEventListener("click", async () => { try { await navigator.clipboard.writeText(canonicalEpkUrl()); window.danzstakShowFeedback?.("EPK link copied."); } catch { window.danzstakShowFeedback?.("Copy was blocked. Select the address from your browser.", { urgent:true }); } });

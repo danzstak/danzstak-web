@@ -49,6 +49,11 @@ const { pathToFileURL } = require("node:url");
   assert.equal((source.match(/^\s*WRITING_CRAFT$/gm) || []).length, 2, "both the write and the rewrite prompt carry the craft rules");
   assert.match(source, /<editor-notes>/);
 
+  // Owner 2026-11-30, his printed EPK: the bio talked about the press kit instead of the act. Those sentences go.
+  const meta = "Eroticon is an electronic act based in San Francisco. This press kit is built from what the artist has supplied and what is on record. Further details such as live history, collaborators and press quotes are left out until they can be confirmed and added. The first album came out in 2019.";
+  assert.equal(ai.dropMetaSentences(meta), "Eroticon is an electronic act based in San Francisco. The first album came out in 2019.");
+  assert.equal(ai.validateWriting({ shortPitch: "x", shortBio: "Techno from Seattle.", bio: meta, bookingPitch: "p", checklist: [], look: "techno", factIds: [] }, []).bio, "Eroticon is an electronic act based in San Francisco. The first album came out in 2019.");
+  assert.match(ai.WRITING_CRAFT, /Never write about the press kit itself/);
   // The profile bio is tidied too.
   const profile = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/ai-profile.mjs")).href);
   assert.equal(profile.validateProfileDraft({ bio: "Punk drummer drummer from Turin", location: "", work: "", website: "", handles: [] }, []).bio, "Punk drummer from Turin");

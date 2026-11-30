@@ -151,6 +151,7 @@ jobs:
             '.\browser-checks\booking-buy-credits.cjs'
             '.\browser-checks\epk-hero-name.cjs'
             '.\browser-checks\epk-public-look.cjs'
+            '.\browser-checks\epk-print.cjs'
             '.\browser-checks\epk-ai-pictures.cjs'
             '.\browser-checks\help-page.cjs'
             '.\browser-checks\signup-waitlist.cjs'

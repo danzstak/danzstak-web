@@ -65,7 +65,9 @@ const videoPicture = (() => { const zlib = require("node:zlib"), w = 480, h = 36
       await page.goto(`${baseUrl}/epk.html?id=production-${actType}`,{waitUntil:"networkidle"});
       const title=actType === "dj" ? "Booth plot and input list" : "Stage plot and input list";
       await page.getByRole("heading",{name:title}).waitFor();
-      for (const sectionTitle of ["About","Full biography","Releases","Listen","Watch","Notable shows","Press","Booking"]) await page.getByRole("heading",{name:sectionTitle,exact:true}).waitFor();
+      for (const sectionTitle of ["About","Releases","Listen","Watch","Notable shows","Press","Booking"]) await page.getByRole("heading",{name:sectionTitle,exact:true}).waitFor();
+      // The full biography folds under About (owner 2026-11-30, the poster EPK) and opens with one tap.
+      await page.locator("details.epk-more summary").waitFor();
       assert.equal(await page.locator(".epk-hero.has-image").count(),1,"the public EPK must render its authorized press image");
       assert.equal(await page.locator(".epk-media-card").count(),3,"music and video links must render as complete provider cards");
       assert.equal(await page.locator(".epk-provider-mark").count(),3,"every provider card needs a compact visual mark");
