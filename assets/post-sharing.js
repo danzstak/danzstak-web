@@ -71,6 +71,11 @@
     ['Reddit', 'R', '#d93a00', (u, t, ut) => 'https://www.reddit.com/submit?url=' + u + '&title=' + t],
     ['Mastodon', 'M', '#563acc', (u, t, ut) => 'https://mastodonshare.com/?url=' + u + '&text=' + t]
   ];
+  // SFScoop (owner 2026-11-30: "add SFScoop to the shares with the rest of them. use the sfs token logo", "make it dope").
+  // First in the row, with the SFS token logo. SFScoop has no "share this link" address we know of, so the button copies
+  // the post's link and opens SFScoop, where the member pastes it. A plain outbound link: no SFScoop login, API or token
+  // is used (DanzStak stays independent of SFScoop).
+  const SFSCOOP_URL = 'https://app.sfscoop.com/';
   async function openShareDialog(post) {
     if (post.dataset.audience !== 'public') return;
     const opener = post.querySelector('.shareBtn,.profile-post-share');
@@ -83,6 +88,17 @@
     // ---- outside DanzStak: plain share links, no SDKs or platform APIs.
     const outside = el('div', 'post-share__apps'); outside.setAttribute('role', 'group'); outside.setAttribute('aria-label', t('Share to other networks'));
     const tile = (tag, name, badge) => { const node = el(tag, 'post-share__app'); node.setAttribute('aria-label', t('Share to {name}', { name })); node.append(badge, el('span', 'post-share__app-name', name)); return node; };
+    {
+      const badge = el('span', 'post-share__badge post-share__badge--sfs'); badge.setAttribute('aria-hidden', 'true');
+      const logo = el('img', 'post-share__sfs-logo'); logo.src = 'assets/sfs-token.png'; logo.alt = ''; logo.width = 52; logo.height = 52; logo.decoding = 'async';
+      badge.append(logo);
+      const sfs = tile('a', 'SFScoop', badge); sfs.classList.add('post-share-social', 'post-share__app--sfs'); sfs.href = SFSCOOP_URL; sfs.target = '_blank'; sfs.rel = 'noopener noreferrer';
+      sfs.addEventListener('click', () => {
+        // The link is on the clipboard before SFScoop opens; the tab opens either way.
+        navigator.clipboard?.writeText(url.href).then(() => window.danzstakShowFeedback?.(t('Link copied. Paste it on SFScoop.'))).catch(() => {});
+      });
+      outside.append(sfs);
+    }
     for (const [name, letter, colour, link] of NETWORKS) {
       const badge = el('span', 'post-share__badge', letter); badge.style.background = colour; badge.setAttribute('aria-hidden', 'true');
       const a = tile('a', name, badge); a.classList.add('post-share-social'); a.href = link(u, tx, ut); a.target = '_blank'; a.rel = 'noopener noreferrer';
