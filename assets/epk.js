@@ -277,7 +277,7 @@
     return face;
   }
   // The address a reader can type from paper: no https://, no www., no trailing slash.
-  const shortAddress = value => { try { const url = new URL(value); return `${url.hostname.replace(/^www\./, "")}${url.pathname.replace(/\/$/, "")}`; } catch { return ""; } };
+  const shortAddress = value => { try { const url = new URL(value); return `${url.hostname.replace(/^www\./, "")}${url.pathname.replace(/\/$/, "")}${url.search}`; } catch { return ""; } };
   // A link the artist named only after its site ("Bandcamp", twice) gets the name its own address carries:
   // eroticon.bandcamp.com/album/latch-on -> "Latch On"; the site's front page -> the act's page there.
   function linkTitle(item, provider) {

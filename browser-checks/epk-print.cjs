@@ -21,6 +21,7 @@ const kit = { artistName: "Eroticon", hometown: "San Francisco", genres: ["Elect
   shortPitch: "House, techno and breaks from San Francisco.", shortBio: "Two albums on Sleeping Dragon Records.", bio: "SpermBot came out in 2019 and Latch-On in 2021.",
   releases: ["Latch-On — 2021, Sleeping Dragon Records"],
   musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/" }, { label: "Bandcamp", url: "https://eroticon.bandcamp.com/album/latch-on" }, { label: "Discogs", url: "https://www.discogs.com/artist/123-Eroticon" }, { label: "SoundCloud", url: "https://soundcloud.com/eroticon" }, { label: "Bandcamp", url: "https://eroticon.bandcamp.com" }],
+  videoLinks: [{ label: "Live at Tresor", url: "https://www.youtube.com/watch?v=AAAAAAAAAAA" }, { label: "Boiler set", url: "https://www.youtube.com/watch?v=BBBBBBBBBBB" }],
   bookingName: "Booking", bookingEmail: "booking@example.com",
   media: [{ name: "Press", role: "press-photo", contentType: "image/png", url: "https://media.test/photo.png" }, { name: "Logo", role: "logo", contentType: "image/png", url: "https://media.test/logo.png" }] };
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
@@ -36,7 +37,7 @@ async function open(browser, width) {
   await page.locator(".epk-embeds .epk-media-card").first().waitFor();
   return { context, page, errors };
 }
-const links = page => page.$$eval(".epk-embeds .epk-media-card", cards => cards.map(card => { const r = card.getBoundingClientRect(); return { provider: card.querySelector(".epk-provider").textContent, title: card.querySelector("h3").textContent, address: card.querySelector(".epk-media-address")?.textContent || "", top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) }; }));
+const links = page => page.$$eval("[data-epk-section='listen'] .epk-media-card", cards => cards.map(card => { const r = card.getBoundingClientRect(); return { provider: card.querySelector(".epk-provider").textContent, title: card.querySelector("h3").textContent, address: card.querySelector(".epk-media-address")?.textContent || "", top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) }; }));
 
 (async () => {
   const browser = await launch();
@@ -45,6 +46,7 @@ const links = page => page.$$eval(".epk-embeds .epk-media-card", cards => cards.
     const { context, page, errors } = await open(browser, 1280);
     const list = await links(page);
     assert.deepEqual(list.map(item => [item.provider, item.title]), [["Bandcamp", "Bandcamp"], ["Bandcamp", "Latch On"], ["Discogs", "Eroticon"], ["SoundCloud", "SoundCloud"]], "own titles, real site names, the repeated address once");
+    assert.equal(await page.locator(".epk-video-card").count(), 2, "two videos whose addresses differ only after ?v= are both kept");
     const genres = (await page.textContent(".epk-hero-meta")).toLowerCase().match(/electronic/g) || [];
     assert.equal(genres.length, 1, "a genre listed twice");
 
@@ -71,7 +73,7 @@ const links = page => page.$$eval(".epk-embeds .epk-media-card", cards => cards.
       assert.equal(tiles[0].top, tiles[1].top, `${width}px: links are not side by side (${JSON.stringify(tiles)})`);
       assert.ok(tiles.every(item => item.height >= 56 && item.height <= 110), `${width}px: tiles are not small (${tiles.map(item => item.height)})`);
       assert.equal(await phone.page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}px: the page scrolls sideways`);
-      const hit = await phone.page.evaluate(() => { const card = document.querySelectorAll(".epk-embeds .epk-media-card")[1]; card.scrollIntoView({ block: "center" }); const r = card.getBoundingClientRect(), node = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return node?.closest("a")?.href || ""; });
+      const hit = await phone.page.evaluate(() => { const card = document.querySelectorAll("[data-epk-section='listen'] .epk-media-card")[1]; card.scrollIntoView({ block: "center" }); const r = card.getBoundingClientRect(), node = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return node?.closest("a")?.href || ""; });
       assert.equal(hit, "https://eroticon.bandcamp.com/album/latch-on", `${width}px: a tap on the tile's centre misses its link`);
       if (process.env.DANZSTAK_CAPTURE_DIR) await phone.page.locator(".epk-embeds").first().screenshot({ path: path.join(process.env.DANZSTAK_CAPTURE_DIR, `epk-links-${width}.png`) });
       assert.deepEqual(phone.errors, []);
