@@ -7,6 +7,8 @@
 // Checks at 320/360/390/430px with zero credits: no purchase form, no "Buy" button, no price and no "Paid" label anywhere
 // on the page; no checkout request is made by opening it; the Tour Manager dashboard shows no credit count; the small
 // count and the refund details are there; no sideways scroll.
+// Owner 2026-11-30 ("should be a buy credits the top of booking agent and the dashboard"): one small Buy credits button
+// now sits at the top. It is a button, not a paywall: no price, no quantity box and no checkout until it is tapped.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -50,7 +52,8 @@ function installApi(page, seen) {
         const dashboard = document.querySelector(".tour-manager-dashboard")?.innerText || "";
         return {
           form: Boolean(document.querySelector("#buyBookingCredits, #bookingCreditQuantity")),
-          buy: [...document.querySelectorAll("button, a")].filter(shown).map(node => node.textContent.trim()).filter(value => /\b(buy|unlock|purchase)\b/i.test(value)),
+          buy: [...document.querySelectorAll("button, a")].filter(shown).filter(node => !node.closest(".buy-credits")).map(node => node.textContent.trim()).filter(value => /\b(buy|unlock|purchase)\b/i.test(value)),
+          bar: [...document.querySelectorAll(".buy-credits__button")].filter(shown).length,
           prices: (text.match(/\$\s?\d+(?:\.\d{2})?/g) || []).filter(price => price !== "$0" && price !== "$0.00"),
           paid: /\bpaid tour manager\b/i.test(text),
           dashboardCredits: /\bcredits?\b/i.test(dashboard),
@@ -60,7 +63,8 @@ function installApi(page, seen) {
         };
       });
       assert.equal(state.form, false, `${label}: no credit purchase form`);
-      assert.deepEqual(state.buy, [], `${label}: no Buy / Unlock / Purchase button on the page`);
+      assert.deepEqual(state.buy, [], `${label}: no Buy / Unlock / Purchase button on the page besides the one Buy credits bar`);
+      assert.equal(state.bar, 1, `${label}: one Buy credits button at the top (owner 2026-11-30); it shows no price and no form until it is tapped`);
       assert.deepEqual(state.prices, [], `${label}: no prices on the page`);
       assert.equal(state.paid, false, `${label}: no "Paid Tour Manager" label`);
       assert.equal(state.dashboardCredits, false, `${label}: the Tour Manager dashboard shows no credit count`);

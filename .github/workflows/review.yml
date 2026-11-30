@@ -148,6 +148,7 @@ jobs:
             '.\browser-checks\mix-post-header.cjs'
             '.\browser-checks\post-share-link.cjs'
             '.\browser-checks\post-video-poster.cjs'
+            '.\browser-checks\booking-buy-credits.cjs'
             '.\browser-checks\epk-hero-name.cjs'
             '.\browser-checks\help-page.cjs'
             '.\browser-checks\signup-waitlist.cjs'

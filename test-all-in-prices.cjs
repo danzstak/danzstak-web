@@ -37,6 +37,13 @@ const vm = require("node:vm");
   const serverCents = Number(read("infrastructure/auth-api/tour-manager-billing.mjs").match(/export const TOUR_MANAGER_EMAIL_UNIT_CENTS = (\d+);/)[1]);
   assert.equal(Number(selections.match(/Buy 1 credit · \$\{[^}]*allInShort\((\d+)\)/)[1]), serverCents, "the button's price is the server's");
   assert.equal(Number(read("assets/booking-billing.js").match(/kind: "credits", priceCents: count \* (\d+) \}/)[1]), serverCents, "the purchase pop-up's price is the server's");
+  // Buy credits at the top of the Booking Agent and the dashboard (owner 2026-11-30) sells the same credit at the same price.
+  const buyBar = read("assets/booking-buy-credits.js");
+  assert.equal(Number(buyBar.match(/const UNIT_CENTS = (\d+);/)[1]), serverCents, "the Buy credits bar's price is the server's");
+  assert.match(buyBar, /danzstakConfirmPurchase\(\{ kind: "credits", priceCents: chosen \* UNIT_CENTS \}\)/, "the purchase pop-up comes before Stripe");
+  assert.match(buyBar, /fees\.withFees\(count \* UNIT_CENTS\)\.totalCents/, "the Pay button shows the all-in total from fees.js");
+  for (const page of ["booking.html", "booking-selections.html"]) { const html = read(page); for (const file of ["assets/booking-buy-credits.js", "assets/booking-buy-credits.css", "assets/ds-sheet.js", "assets/ds-icon.js", "assets/fees.js", "assets/purchase-terms.js"]) assert.ok(html.includes(file), `${page} loads ${file}`); }
+  assert.ok(read(".github/workflows/review.yml").includes("booking-buy-credits.cjs"), "the browser check runs in CI");
   assert.doesNotMatch(selections, /"Unlock booking contact · \$0\.75"|"Buy 1 credit · \$1\.50"/, "no fee-less button prices remain");
   assert.match(read("sync/index.html"), /Get a DS number · \$4\.18 incl\. fees · Test Mode/);
   assert.match(read("messages.html"), /Get a DS number · \$4\.18 incl\. fees · Test Mode/, "$3 + 18c + $1 = $4.18");
