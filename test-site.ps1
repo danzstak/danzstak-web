@@ -625,7 +625,8 @@ if (-not $feedEnhancementsJs.Contains('const people = new Map();') -or
 }
 if (-not $feedEnhancementsJs.Contains('function postPermalink(post)') -or
     -not $feedEnhancementsJs.Contains('navigator.clipboard.writeText(postPermalink(post))') -or
-    -not $feed.Contains('document.getElementById(decodeURIComponent(location.hash.slice(1)))')) {
+    -not $feed.Contains('document.getElementById("post-" + linkedPostId)') -or
+    -not $feed.Contains('linkedPost.focus({ preventScroll: true })')) {
   Add-Failure 'Post sharing: stable post-specific links or delayed anchor focus are missing'
 }
 if (-not $feed.Contains('article.dataset.audience = ["public", "friends", "private"].includes(audience) ? audience : "public";') -or
