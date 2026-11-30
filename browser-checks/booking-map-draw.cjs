@@ -13,7 +13,7 @@ const root = path.resolve(__dirname, "..");
 const origin = "https://review.danzstak.test";
 const localLeaflet = process.env.DANZSTAK_LEAFLET;
 const types = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".svg":"image/svg+xml", ".png":"image/png", ".json":"application/json", ".woff2":"font/woff2", ".webmanifest":"application/manifest+json" };
-const channel = process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? undefined : process.env.DANZSTAK_BROWSER_CHANNEL || undefined;
+const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 
 async function serve(page) {
   await page.route("**/*", async route => {
@@ -115,7 +115,7 @@ async function run(browser, width, touch) {
 }
 
 (async () => {
-  const browser = await chromium.launch(channel ? { channel } : {});
+  const browser = await launch();
   try {
     for (const width of [320, 360, 390, 430]) await run(browser, width, true);
     await run(browser, 1280, false);
