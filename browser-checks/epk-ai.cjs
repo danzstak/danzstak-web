@@ -43,7 +43,7 @@ async function open(browser, width, { available = true, credits = 0, owned = fal
     if (p === "/epk/ai") return route.fulfill(json({ available, searchAvailable: true, priceCents: 500, feeCents: 130, totalCents: 630, rewritesIncluded: 3, disclaimer: DISCLAIMER, comingSoon: available ? "" : "AI builder coming soon", owned: state.owned, credits: state.credits, redesignCredits: state.redesignCredits, draft: state.draft || null, job: state.job, review: state.review }));
     if (p === "/epk/ai/identify") {
       state.input = body.input;
-      state.draft = { input: body.input, confirmed: body.input.links, candidates: [...body.input.links.map(url => ({ url, title: "Bandcamp", site: "nightshift.bandcamp.com", own: true })), { url: "https://other-night-shift.example.com/about", title: "Night Shift — the other one", snippet: "A different band from Leeds with the same name.", site: "other-night-shift.example.com", own: false }, { url: "https://www.instagram.com/nightshiftband", title: "Night Shift (@nightshiftband)", snippet: "Oakland punk.", site: "instagram.com", own: false }] };
+      state.draft = { input: body.input, confirmed: body.input.links, candidates: [...body.input.links.map(url => ({ url, title: "Bandcamp", site: "nightshift.bandcamp.com", own: true })), { url: "https://other-night-shift.example.com/about", title: "Night Shift — the other one", snippet: "A different band from Leeds with the same name.", site: "other-night-shift.example.com", own: false }, { url: "https://www.instagram.com/nightshiftband", title: "Night Shift (@nightshiftband)", snippet: "Oakland punk.", site: "instagram.com", own: false }, { url: "https://www.youtube.com/watch?v=live1", title: "Night Shift live at 924 Gilman, full set, Berkeley, November 2025 (fan filmed, front row)", snippet: "Full set.", site: "youtube.com", own: false, video: "live" }, { url: "https://www.youtube.com/@nightshiftband", title: "Night Shift - YouTube", snippet: "", site: "youtube.com", own: false, video: "channel" }] };
       return route.fulfill(json({ draft: state.draft, searchAvailable: true, note: "" }));
     }
     if (p === "/epk/ai/confirm") { state.draft.confirmed = body.urls; state.confirmed = body.urls; return route.fulfill(json({ draft: state.draft })); }
@@ -115,11 +115,21 @@ const geometry = (page, root) => page.evaluate(root => ({
         assert.equal(await sheet.locator(".epk-ai-found input:checked").count(), 1, `${label}: only your own link is ticked`);
         assert.ok(!/null|undefined/.test(await sheet.textContent()), `${label}: no stray null/undefined text`);
         await sheet.locator(".epk-ai-found label", { hasText: "@nightshiftband" }).click();
+        // Videos (owner 2026-11-30: "also need to search youtube for videos and such"): after the pages, under their own
+        // heading, each marked by kind; a centre tap on the box ticks one.
+        const rows = await sheet.locator(".epk-ai-found li").evaluateAll(nodes => nodes.map(node => ({ head: node.classList.contains("epk-ai-found-head"), video: node.classList.contains("is-video"), text: node.textContent })));
+        const headAt = rows.findIndex(row => row.head);
+        assert.ok(headAt > 0 && rows.slice(0, headAt).every(row => !row.video) && rows.slice(headAt + 1).every(row => row.video), `${label}: pages first, then the Videos heading, then the videos`);
+        assert.match(rows[headAt + 1].text, /Live set · youtube\.com/, `${label}: a live set is marked`);
+        assert.match(rows[headAt + 2].text, /Channel · youtube\.com/, `${label}: the channel is marked`);
+        const tick = await sheet.locator(".epk-ai-found li.is-video input").first().evaluate(node => { node.scrollIntoView({ block: "center" }); const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+        if (width < 760) await page.touchscreen.tap(tick.x, tick.y); else await page.mouse.click(tick.x, tick.y);
+        assert.equal(await sheet.locator(".epk-ai-found li.is-video input").first().isChecked(), true, `${label}: a centre tap ticks the live set`);
         g = await geometry(page, "dialog.epk-ai-sheet"); assert.equal(g.overflow, false, `${label}: confirm overflow`);
         if (snap) await shot(page, `3-is-this-you-${width}`);
         await sheet.getByRole("button", { name: "These are me" }).click();
         await sheet.locator(".epk-ai-bill").waitFor();
-        assert.deepEqual(state.confirmed, ["https://nightshift.bandcamp.com", "https://www.instagram.com/nightshiftband"], `${label}: the other band is not used`);
+        assert.deepEqual(state.confirmed, ["https://nightshift.bandcamp.com", "https://www.instagram.com/nightshiftband", "https://www.youtube.com/watch?v=live1"], `${label}: the other band is not used; the ticked live set is`);
         assert.equal((await sheet.locator(".epk-ai-bill").textContent()).replace(/\s+/g, ""), "AIEPK$5.00DanzStakfee$1.30Total$6.30");
         g = await geometry(page, "dialog.epk-ai-sheet"); assert.equal(g.overflow, false, `${label}: pay overflow`); assert.deepEqual(g.small, [], `${label}: pay targets`);
         if (snap) await shot(page, `4-pay-${width}`);
