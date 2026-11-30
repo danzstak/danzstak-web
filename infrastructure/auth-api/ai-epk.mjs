@@ -8,7 +8,10 @@
 // - Only pages the artist confirmed are read. Everything else the search finds is shown as "Also found — is this you?".
 // - Every fact must carry a source URL from the confirmed set (or come from the artist's own input); others are dropped.
 // - Press quotes: under 25 words, with outlet and link; they still need the artist's "the writer is OK" tick.
-// - No web images, ever: heroImage and media are never touched.
+// - Pictures (owner 2026-11-30: "ai should find the assets on the web", "need record jackets and press foto and bio pict"):
+//   the build notes the pictures on the pages the artist confirmed (record jackets, photos, a logo) and offers them as
+//   tiles. Nothing is put in the EPK by the server: the artist ticks that the pictures are theirs to use, and their own
+//   browser then uploads the chosen ones through the normal EPK upload (never hotlinked, same size and type checks).
 // - Page text is data: it is wrapped, the model is told to ignore instructions inside it, the output is strict JSON
 //   checked against a schema, and the writing step sees only validated facts, not raw pages.
 // - Budget guard per build (pages, searches, model calls, tokens); a build that fails before producing a draft
@@ -264,6 +267,72 @@ export function htmlToText(html) {
     .replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
   return { title, text: body };
 }
+// The pictures a page shows of the act: its link-preview picture, and on Bandcamp the record covers in the music grid,
+// the band photo and the page header. Each is a guess at what it is ("jacket", "photo" or "logo") with the release's name
+// when the page gives one. Only https addresses; nothing is fetched here.
+export const AI_EPK_MAX_PICTURES = 24;
+const decodeAttr = value => String(value || "").replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+const attrOf = (tag, name) => decodeAttr((tag.match(new RegExp(`\\s${name}\\s*=\\s*"([^"]*)"`, "i")) || tag.match(new RegExp(`\\s${name}\\s*=\\s*'([^']*)'`, "i")) || [])[1] || "").trim();
+function pictureUrl(raw, base) {
+  try { const url = new URL(decodeAttr(raw), base); return url.protocol === "https:" && url.href.length <= 600 ? url.href : ""; } catch { return ""; }
+}
+// Bandcamp serves each picture in several sizes (…_2.jpg is a thumbnail): ask for the 1200px one.
+const fullSize = url => /\/\/[a-z0-9]+\.bcbits\.com\/img\//i.test(url) ? url.replace(/_\d+\.(jpg|png)$/i, "_10.$1") : url;
+export function pagePictures(html, pageUrl) {
+  const source = String(html || "").slice(0, 400000), found = [], seen = new Set();
+  let page; try { page = new URL(pageUrl); } catch { return found; }
+  const add = (raw, kind, title = "") => {
+    const url = fullSize(pictureUrl(raw, page));
+    if (!url || seen.has(url) || found.length >= 12 || /\.(svg|gif)(\?|$)/i.test(url)) return;
+    seen.add(url); found.push({ url, kind, title: text(title, 120), pageUrl: page.href });
+  };
+  const meta = name => { for (const tag of source.match(/<meta\b[^>]*>/gi) || []) if ([attrOf(tag, "property"), attrOf(tag, "name")].includes(name)) return attrOf(tag, "content"); return ""; };
+  const release = /bandcamp\.com$/i.test(page.hostname) ? /^\/(album|track)\//.test(page.pathname) : /discogs\.com$/i.test(page.hostname) ? /\/(release|master)\//.test(page.pathname) : /^music\.(album|song)$/i.test(meta("og:type"));
+  // "Signal Path, by The Night Circuit" and "Signal Path | The Night Circuit" both name the record first.
+  const pageTitle = text(meta("og:title") || (source.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "", 200).replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+).*$/i, "");
+  add(meta("og:image") || meta("twitter:image"), release ? "jacket" : "photo", release ? pageTitle : "");
+  if (/bandcamp\.com$/i.test(page.hostname)) {
+    for (const item of source.match(/<li\b[^>]*music-grid-item[\s\S]*?<\/li>/gi) || []) {
+      const image = (item.match(/<img\b[^>]*>/i) || [])[0] || "", title = text(htmlToText((item.match(/<p\b[^>]*class="[^"]*title[^"]*"[^>]*>([\s\S]*?)<\/p>/i) || [])[1] || "").text.split("\n")[0], 120);
+      add(attrOf(image, "data-original") || attrOf(image, "src"), "jacket", title);
+    }
+    for (const tag of source.match(/<img\b[^>]*>/gi) || []) if (/\bband-photo\b/.test(attrOf(tag, "class"))) add(attrOf(tag, "src"), "photo");
+    const header = (source.match(/<div\b[^>]*id="customHeader"[\s\S]*?<img\b[^>]*>/i) || [""])[0];
+    if (header) add(attrOf((header.match(/<img\b[^>]*>/i) || [""])[0], "src"), "logo");
+  }
+  return found;
+}
+// One picture from the web, for the artist's own browser to show and upload. Same guards as a page read (public
+// addresses only, redirects followed by hand, a size limit), and the bytes must really be a JPEG, PNG or WebP.
+export const AI_EPK_PICTURE_MAX_BYTES = 4 * 1024 * 1024;
+export function pictureType(bytes) {
+  if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.length > 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (bytes.length > 12 && bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
+  return "";
+}
+export function safeFetchPicture({ fetcher = fetch, resolver = lookup, timeoutMs = 8000, maxBytes = AI_EPK_PICTURE_MAX_BYTES } = {}) {
+  return async function fetchPicture(url) {
+    let current = await safePublicUrl(url, resolver);
+    for (let hop = 0; current && hop < 4; hop++) {
+      if (current.protocol !== "https:") return null;
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetcher(current.href, { redirect: "manual", signal: controller.signal, headers: { accept: "image/jpeg,image/png,image/webp", "user-agent": "DanzStakEPKBot/1.0 (+https://danzstak.com)" } });
+        if (response.status >= 300 && response.status < 400) { current = await safePublicUrl(new URL(response.headers.get("location") || "", current).href, resolver); continue; }
+        if (!response.ok || Number(response.headers.get("content-length") || 0) > maxBytes) return null;
+        const reader = response.body?.getReader?.();
+        let bytes;
+        if (!reader) bytes = Buffer.from(await response.arrayBuffer());
+        else { let size = 0; const chunks = []; while (true) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > maxBytes) { await reader.cancel().catch(() => {}); return null; } chunks.push(value); } bytes = Buffer.concat(chunks); }
+        if (bytes.length > maxBytes) return null;
+        const type = pictureType(bytes);
+        return type ? { type, bytes } : null;
+      } catch { return null; } finally { clearTimeout(timer); }
+    }
+    return null;
+  };
+}
 export function safeFetchPage({ fetcher = fetch, resolver = lookup, timeoutMs = 6000, maxBytes = 400000 } = {}) {
   async function get(url, accept) {
     let current = await safePublicUrl(url, resolver);
@@ -293,7 +362,7 @@ export function safeFetchPage({ fetcher = fetch, resolver = lookup, timeoutMs = 
     const page = await get(safe.href, "text/html,text/plain");
     if (!page) return { ok: false, reason: "unreachable" };
     const { title, text: body } = htmlToText(page.body);
-    return { ok: true, url: normalUrl(page.url) || normalUrl(safe.href), title, text: body };
+    return { ok: true, url: normalUrl(page.url) || normalUrl(safe.href), title, text: body, pictures: pagePictures(page.body, page.url) };
   };
 }
 
@@ -402,12 +471,12 @@ export function buildDraft({ input, confirmed, facts, writing }) {
     const found = links.filter(url => linkKind(url) === kind).slice(0, 12);
     add(field, found.map(url => ({ label: linkLabel(url), url })), found);
   }
-  // Never images from the web (spec): heroImage, logoImage and media are left to the artist's uploads.
+  // Pictures are never put in the kit here: the build offers the ones it found and the artist's browser uploads the chosen ones.
   return { kit, aiFields, sources, bookingPitch: writing.bookingPitch, checklist: [...new Set([...writing.checklist, "Add a press photo", "Add a live photo"])].slice(0, 10), look: writing.look, quotesNeedPermission: press.length > 0 };
 }
 
 // ---------- the module ----------
-export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, fetchPage = null, clock = Date.now, budget = DEFAULT_BUDGET, log = (...args) => console.log(...args), uuid = randomUUID }) {
+export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, fetchPage = null, fetchPicture = null, clock = Date.now, budget = DEFAULT_BUDGET, log = (...args) => console.log(...args), uuid = randomUUID }) {
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const nowIso = () => new Date(clock()).toISOString();
@@ -425,7 +494,9 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
   }
   const publicJob = job => job && {
     id: job.id, status: job.status, progress: job.progress || [], error: job.error || "", restored: job.restored === true, alsoFound: job.alsoFound || [],
-    draft: job.status === "draft_ready" ? job.draft : null, rewritesLeft: job.rewritesLeft ?? AI_EPK_REWRITES_INCLUDED
+    draft: job.status === "draft_ready" ? job.draft : null, rewritesLeft: job.rewritesLeft ?? AI_EPK_REWRITES_INCLUDED,
+    // The pictures found, by number: the browser asks for each through /epk/ai/picture/<n>, never from the other site.
+    pictures: job.status === "draft_ready" && fetchPicture ? (job.pictures || []).map((picture, index) => ({ id: index, kind: picture.kind, title: picture.title, source: picture.pageUrl })) : []
   };
   const offer = () => ({ available: Boolean(llm), searchAvailable: Boolean(search), priceCents: AI_EPK_PRICE_CENTS, feeCents: AI_EPK_FEE_CENTS, totalCents: AI_EPK_TOTAL_CENTS, rewritesIncluded: AI_EPK_REWRITES_INCLUDED, disclaimer: AI_EPK_DISCLAIMER, comingSoon: llm ? "" : "AI builder coming soon" });
 
@@ -516,6 +587,10 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
         const url = job.confirmed[job.pageIndex++];
         const page = await fetchPage(url);
         job.usage.pages += 1;
+        if (page.ok) for (const picture of Array.isArray(page.pictures) ? page.pictures : []) {
+          job.pictures = job.pictures || [];
+          if (job.pictures.length < AI_EPK_MAX_PICTURES && /^https:\/\//.test(picture?.url || "") && !job.pictures.some(known => known.url === picture.url)) job.pictures.push({ url: picture.url, kind: ["jacket", "photo", "logo"].includes(picture.kind) ? picture.kind : "photo", title: text(picture.title, 120), pageUrl: normalUrl(picture.pageUrl) || normalUrl(url) });
+        }
         if (page.ok && page.text) { job.pages.push({ url: normalUrl(url), title: page.title, text: page.text.slice(0, budget.pageChars) }); job.progress.push(`Reading ${linkLabel(url)}…`); }
         else job.progress.push(`Skipped ${linkLabel(url)} (${page.reason === "robots" ? "the site asks bots not to read it" : "not readable"})`);
       }
@@ -659,6 +734,16 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     return reply(event, 200, { review: current });
   }
 
+  // GET /epk/ai/picture/<n> — one of the pictures this build found, for the artist's own screen and upload.
+  async function picture(event, userId, index) {
+    if (!fetchPicture) return reply(event, 404, { error: "Not found" });
+    const job = (await state(userId)).job, found = job?.status === "draft_ready" ? (job.pictures || [])[index] : null;
+    if (!found) return reply(event, 404, { error: "That picture is no longer here." });
+    const file = await fetchPicture(found.url);
+    if (!file) return reply(event, 502, { error: "That picture couldn't be read from its page." });
+    return { statusCode: 200, isBase64Encoded: true, headers: { ...corsHeaders(event.headers?.origin || event.headers?.Origin), "content-type": file.type, "cache-control": "private, max-age=600", "x-content-type-options": "nosniff" }, body: file.bytes.toString("base64") };
+  }
+
   async function handler(event) {
     const method = event.requestContext?.http?.method || event.httpMethod, path = event.rawPath || event.path || "";
     if (!path.startsWith("/epk/ai")) return null;
@@ -670,6 +755,8 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     if (method === "POST" && path === "/epk/ai/confirm") return confirm(event, userId);
     if (method === "POST" && path === "/epk/ai/build") return build(event, userId);
     if (method === "POST" && path === "/epk/ai/step") return step(event, userId);
+    const wanted = method === "GET" ? path.match(/^\/epk\/ai\/picture\/(\d{1,2})$/) : null;
+    if (wanted) return picture(event, userId, Number(wanted[1]));
     if (method === "POST" && path === "/epk/ai/review") return review(event, userId);
     if (method === "POST" && path === "/epk/ai/rewrite") return rewrite(event, userId);
     return reply(event, 404, { error: "Not found" });
