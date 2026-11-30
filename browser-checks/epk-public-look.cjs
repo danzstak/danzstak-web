@@ -7,6 +7,9 @@
 //   the press photos or the logo are not on the page, or a picture already shown is listed again under Press materials;
 // - the booking button is under 48px, hard to read (under 4.5:1) or not what a tap on its centre hits;
 // - a visitor still sees the "Published EPK." banner, or the page scrolls sideways.
+// Same day, his own EPK with no photo, a name on an empty dark block: "you can do better". Without a photo the hero is a
+// poster (a kicker, the name, a drawn record whose label never sits on the name); a strip counts what the kit holds; the
+// full biography waits behind one tap under the short one; on a wide window booking sits beside the kit and stays in view.
 const assert = require("node:assert/strict"), zlib = require("node:zlib"), fs = require("node:fs"), path = require("node:path");
 const { chromium } = require("playwright");
 const baseUrl = "https://review.danzstak.test", root = process.cwd();
@@ -19,6 +22,7 @@ const kit = look => ({
   artistName: "The Night Circuit", hometown: "Berlin, Germany", genres: ["Techno", "Live electronics"], look, actType: "electronic", heroImage: media("hero"),
   shortPitch: "A focused live set built for independent rooms.",
   shortBio: "The Night Circuit combines live electronics, drums and sharp visual production without losing the human performance.",
+  bio: "The Night Circuit started in a Berlin basement in 2019. Since then the duo has played independent rooms across Europe.",
   lineup: ["Mara Voss — machines, voice", "Jon Akers — drums"],
   releases: ["Signal Path — 12-inch — Sleeping Dragon — 2026", "After Voltage — EP — 2025", "Low Ceiling — single — 2024"],
   musicLinks: [{ label: "Signal Path", url: "https://example.bandcamp.com/album/signal-path" }],
@@ -100,11 +104,46 @@ const rgbOf = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
       fail(state.links.length >= 3 && state.links.every(height => height >= 44), `link buttons under 44px: ${state.links}`);
       fail(state.toolbar.length === 4 && state.toolbar.every(height => height >= 44), `top buttons: ${state.toolbar}`);
       fail(state.noticeHidden, 'a visitor still sees the "Published EPK." banner');
+      const extra = await page.evaluate(async () => {
+        const box = node => node.getBoundingClientRect(), about = document.querySelector('.epk-body section[data-epk-section="about"]'), booking = document.querySelector('.epk-body section[data-epk-section="booking"]'), more = document.querySelector(".epk-more");
+        const stats = [...document.querySelectorAll(".epk-stats > div")].map(cell => cell.textContent.replace(/\s+/g, " ").trim());
+        const beside = box(booking).left >= box(about).right - 1;
+        scrollTo(0, document.documentElement.scrollHeight * 0.45); await new Promise(done => setTimeout(done, 120));
+        const inView = box(booking).top >= 0 && box(booking).top < innerHeight; scrollTo(0, 0);
+        return { stats, kicker: document.querySelector(".epk-hero .epk-kicker")?.textContent || "", moreClosed: Boolean(more) && !more.open, moreWords: more?.querySelector("p")?.textContent || "", fullSection: Boolean(document.querySelector('[data-epk-section="full-biography"]')), beside, inView, summary: more ? Math.round(box(more.querySelector("summary")).height) : 0 };
+      });
+      fail(/^3\s*\S/.test(extra.stats[0] || "") && extra.stats.length === 4, `the counts strip does not count the kit (${JSON.stringify(extra.stats)})`);
+      fail(extra.kicker.length > 0, "the hero has no kicker");
+      fail(extra.moreClosed && extra.moreWords.includes("basement") && !extra.fullSection && extra.summary >= 44, `the full biography is not folded under the short one (${JSON.stringify(extra)})`);
+      fail(width >= 1280 ? extra.beside && extra.inView : !extra.beside, width >= 1280 ? "on a wide window booking is not beside the kit and in view while reading" : "on a phone booking must not be squeezed beside the kit");
       if (process.env.DANZSTAK_SCREENSHOTS && [390, 1280].includes(width)) {
         const out = path.join(root, "docs/screenshots/epk-public-look"); fs.mkdirSync(out, { recursive: true });
         await page.evaluate(() => scrollTo(0, 0));
         await page.screenshot({ path: path.join(out, `${look}-${width}.png`), fullPage: true });
       }
+      await context.close();
+    }
+    // No photo: the poster hero.
+    for (const [look, width] of [["techno", 320], ["techno", 390], ["punk", 390], ["techno", 1280]]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
+      const page = await context.newPage();
+      await page.route(`${baseUrl}/**`, route => { const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname)); if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" }); return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) }); });
+      await page.route("https://i.ytimg.com/vi/**", route => route.fulfill({ status: 200, contentType: "image/png", body: png(480, 360, tints.yt) }));
+      await page.route("https://api.danzstak.com/**", route => route.request().url().includes("/epk/public/") ? route.fulfill({ json: { kit: { ...kit(look), artistName: "Eroticon", heroImage: "", media: [] } } }) : route.fulfill({ status: 401, json: {} }));
+      await page.goto(`${baseUrl}/epk.html?id=visual-${look}`, { waitUntil: "networkidle" });
+      await page.locator(".epk-hero.no-image h1").waitFor({ state: "visible" });
+      await page.waitForTimeout(700);
+      const poster = await page.evaluate(() => {
+        const hero = document.querySelector(".epk-hero"), name = hero.querySelector("h1"), disc = hero.querySelector(".epk-hero-disc"), h = hero.getBoundingClientRect(), d = disc.getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(name);
+        const n = range.getBoundingClientRect(), cx = d.left + d.width / 2, cy = d.top + d.height / 2, r = d.width * 0.17;
+        // The label is the loud part of the record: its circle must not touch the name's own letters.
+        const nearestX = Math.max(n.left, Math.min(cx, n.right)), nearestY = Math.max(n.top, Math.min(cy, n.bottom)), clear = Math.hypot(cx - nearestX, cy - nearestY) >= r;
+        return { clear, tall: Math.round(h.height), nameSize: parseFloat(getComputedStyle(name).fontSize), nameInside: n.left >= h.left - 1 && n.right <= h.right + 1, over: document.documentElement.scrollWidth - innerWidth, hidden: disc.getAttribute("aria-hidden") };
+      });
+      const label = `${look} ${width}px, no photo`;
+      if (!(poster.clear && poster.nameInside)) failures.push(`${label}: the record's label sits on the name, or the name leaves the hero (${JSON.stringify(poster)})`);
+      if (!(poster.tall >= 280 && poster.nameSize >= 40 && poster.over <= 0 && poster.hidden === "true")) failures.push(`${label}: the hero is not a poster (${JSON.stringify(poster)})`);
+      if (process.env.DANZSTAK_SCREENSHOTS && look === "techno" && [390, 1280].includes(width)) { const out = path.join(root, "docs/screenshots/epk-public-look"); fs.mkdirSync(out, { recursive: true }); await page.screenshot({ path: path.join(out, `poster-${width}.png`) }); }
       await context.close();
     }
   } finally { await browser.close(); }

@@ -104,13 +104,19 @@ async function centreTap(page, selector, touch) {
         await image.decode(); const context = canvas.getContext("2d"); context.drawImage(image, 0, 0);
         const at = (x, y) => Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
         let white = 0; for (let x = 319; x < 881; x += 2) for (let y = 400; y < 505; y += 2) { const [r, g, b] = at(x, y); if (r > 215 && g > 215 && b > 215) white += 1; }
-        return { middle: at(600, 250), leftEdge: at(40, 120), rightEdge: at(1160, 120), logo: at(380, 110), sticker: at(790, 68), name: white };
+        // The white words nearest each side edge (left: ELECTRONIC / PRESS KIT; right: DanzStak), rows 505-565.
+        const data = context.getImageData(0, 505, 1200, 60).data, light = x => { for (let y = 0; y < 60; y += 1) { const i = (y * 1200 + x) * 4; if (data[i] > 215 && data[i + 1] > 215 && data[i + 2] > 215) return true; } return false; };
+        let leftGap = 0; while (leftGap < 280 && !light(leftGap)) leftGap += 1;
+        let rightGap = 0; while (rightGap < 280 && !light(1199 - rightGap)) rightGap += 1;
+        return { middle: at(600, 250), leftEdge: at(40, 120), rightEdge: at(1160, 120), logo: at(380, 110), sticker: at(790, 68), name: white, leftGap, rightGap };
       });
       const pink = ([r, g, b]) => r - g > 50 && r - b > 10;
       assert.ok(pink(look.middle) && pink(look.leftEdge) && pink(look.rightEdge), `${tag}: the EPK's photo fills the card edge to edge (${JSON.stringify(look)})`);
       assert.ok(look.logo[1] - look.logo[0] > 80, `${tag}: the logo sits top left of the middle square (${look.logo})`);
       assert.ok(look.sticker[0] > 200 && look.sticker[1] < 140, `${tag}: the EPK sticker is top right of the middle square (${look.sticker})`);
       assert.ok(look.name > 300, `${tag}: the name is written inside the middle square (${look.name})`);
+      // Owner 2026-11-30: "danzstak is the same distance as the epk edge".
+      assert.ok(look.leftGap < 280 && look.rightGap < 280 && Math.abs(look.leftGap - look.rightGap) <= 6, `${tag}: DanzStak sits as far from the right edge as the words on the left sit from the left edge (left ${look.leftGap}px, right ${look.rightGap}px)`);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
       assert.equal(overflow, false, `${tag}: the page scrolls sideways`);
       if (captureDir) { fs.mkdirSync(captureDir, { recursive: true }); fs.writeFileSync(path.join(captureDir, `epk-card-${width}.jpg`), bytes); await page.locator("#epkCardRow").screenshot({ path: path.join(captureDir, `epk-card-row-${width}.png`) }); }
