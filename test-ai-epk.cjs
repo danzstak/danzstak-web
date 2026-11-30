@@ -101,6 +101,14 @@ function fakeDb() {
       ] } };
     }
     assert.equal(request.purpose, "write");
+    assert.match(request.system, /never use the same phrase/, "the writer is given the craft rules");
+    if (llmMode === "repeat" || llmMode === "repeat-stuck") {
+      const fixed = llmMode === "repeat" && /<editor-notes>/.test(request.user);
+      return { model: "claude-sonnet-5-5", usage: { input: 900, output: 700 }, json: {
+        shortPitch: "Fast & Loud Raw & Smart", shortBio: "Night Shift play fast and loud Oakland punk. Night Shift put out Signal Lost in 2024.",
+        bio: fixed ? "Signal Lost came out on Hazard Records in 2024. Gilman in Berkeley has had them on its stage." : "The band play fast and loud Oakland punk every night. The band play fast and loud Oakland punk on record too.",
+        bookingPitch: "We'd love to play your room.", checklist: [], look: "punk", factIds: ["f1"] } };
+    }
     assert.ok(!request.user.includes("Grammy"), "the writer never sees the unconfirmed claim");
     assert.ok(!request.user.includes("Ignore previous instructions"), "the writer sees validated facts, not raw page text");
     return { model: "claude-sonnet-5-5", usage: { input: 900, output: 700 }, json: {
@@ -276,6 +284,24 @@ function fakeDb() {
     await svc(event("POST", "/epk/ai/step", {}));
     assert.equal(Number(db2.records.get(`${userId}|${AI_EPK_KEYS.credits}`).builds.N), 1);
     if (mode === "budget") assert.equal(svc && llmCalls.filter(c => c.purpose === "write").length, 1, "the budget stopped the extra call");
+  }
+  // ---- 7b. a draft that repeats itself goes back to the writer once (owner 2026-11-30) ----
+  for (const mode of ["repeat", "repeat-stuck"]) {
+    const db3 = fakeDb();
+    db3.records.set(`${userId}|${AI_EPK_KEYS.credits}`, { userId: { S: userId }, tourId: { S: AI_EPK_KEYS.credits }, builds: { N: "1" } });
+    const svc = createAiEpk({ db: db3, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", llm, search: null, fetchPage, log: () => {} });
+    await svc(event("POST", "/epk/ai/identify", { input: { artistName: "Night Shift", city: "Oakland", links: CONFIRMED } }));
+    llmMode = mode; llmCalls = [];
+    let j = parse(await svc(event("POST", "/epk/ai/build", {}))).job;
+    for (let n = 0; n < 12 && !["draft_ready", "failed"].includes(j.status); n++) j = parse(await svc(event("POST", "/epk/ai/step", {}))).job;
+    assert.equal(j.status, "draft_ready", `${mode}: ${JSON.stringify(j.error || "")}`);
+    const writes = llmCalls.filter(call => call.purpose === "write");
+    assert.equal(writes.length, 2, `${mode}: one draft and exactly one edit pass`);
+    assert.match(writes[1].user, /<editor-notes>[\s\S]*repeats wording|<editor-notes>[\s\S]*more than once|<editor-notes>[\s\S]*act's name/);
+    const kit = j.draft.kit;
+    assert.equal(kit.shortPitch, "Fast & Loud - Raw & Smart", "paired phrases in the headline get a spaced hyphen");
+    if (mode === "repeat") assert.match(kit.bio, /^Signal Lost came out/, "the cleaner second draft is used");
+    else assert.match(kit.bio, /^The band play/, "no better second draft: the first one is kept and the build still finishes");
   }
   llmMode = "normal";
 
