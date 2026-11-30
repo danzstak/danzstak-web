@@ -36,7 +36,7 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | AI profile | AI-built profile | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-16 |
 | AI shop | Shop setup + up to 10 listings | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-17 |
 | Shop Manager AI | Up to 250 listings per purchase (more only for an approved upgraded shop account) | $20.00 | **$21.20** | No | 2026-11-18 |
-| **Single booking email** | 1 email to any target (club, record shop, radio, press) | $2.50 | **$3.65** | **No: the app sells one email at $1.50 ($2.59 all-in)** | 2026-11-16 |
+| **Single booking email** | 1 email to any target (club, record shop, radio, press) | $2.50 | **$3.65** | Yes (Test Mode; fixed 30 Nov, was $1.50 / $2.59) | 2026-11-16 |
 | Starter Pack | AI EPK + 11 booking emails (10 + 1 free) | $20.00 | **$22.20** | No | 2026-11-16 |
 | Club Pack | AI EPK + 21 booking emails (20 + 1 free) | $33.00 | **$34.98** | No | 2026-11-16 |
 | Tour Pack | AI EPK + 31 booking emails (30 + 1 free) + Tour Itinerary | $42.50 | **$45.05** | No | 2026-11-16 |

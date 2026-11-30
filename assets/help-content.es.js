@@ -35,7 +35,7 @@
         "Debajo de cada publicación puedes reaccionar (Me gusta, No me gusta, Me encanta, Me río, Guau, Triste, Fuego), comentar (hasta 2.000 caracteres) y responder a un comentario. Los comentarios se muestran de más nuevo a más antiguo o al revés, nunca clasificados.",
         "Guardar deja la publicación en Menú → Guardado." ] },
       { id: "share", q: "¿Cómo comparto una publicación?", a: [
-        "Toca Compartir en la publicación. Puedes compartirla en tu Mix o en una Tribe a la que te hayas unido, o copiar su enlace y enviarlo a WhatsApp, Facebook y otras apps.",
+        "Toca Compartir en la publicación. Puedes compartirla en tu Mix o en una Tribe a la que te hayas unido, o copiar su enlace y enviarlo a SFScoop, WhatsApp, Facebook y otras apps.",
         "Solo las publicaciones Públicas se pueden compartir fuera de DanzStak. El autor original siempre aparece acreditado." ] },
       { id: "editpost", q: "¿Cómo edito, oculto o elimino mi publicación?", a: [
         "Toca ⋯ en tu publicación: Editar publicación, Eliminar publicación, Editar privacidad, ¿Quién puede comentar?, Fijar publicación, Mover al archivo.",
@@ -128,6 +128,7 @@
       { id: "aiEpk", q: "¿Qué hace \"Que lo haga la IA\"?", a: [
         "Das el nombre de tu proyecto y tus enlaces. DanzStak encuentra tus páginas públicas y pregunta \"¿Eres tú?\" para que marques solo las tuyas. Después redacta el dosier entero a partir de ellas. Cada sección hecha por la IA queda marcada para que la revises antes de publicar.",
         "Incluye 3 reescrituras y un correo de contratación.",
+        "También muestra las imágenes que encontró en tus páginas: portadas de discos, fotos y tu logo. Toca las que no quieras, confirma que puedes usarlas, y entran en tu dosier. Puedes cambiarlas más tarde en Archivos de prensa.",
         { soon: "Cuesta $6.30 ($5 + comisión). Los pagos están en pruebas, así que todavía no se cobra dinero real." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [
@@ -135,7 +136,7 @@
         { steps: ["Menú → Booking Agent. Di dónde quieres tocar, en una frase, y toca Planear mi gira.", "Toca Buscar salas y añade las que te gusten a tu lista de contratación.", "Abre Revisar las salas elegidas. Para cada sala, aplica una propuesta, rellénala y toca Vista previa del correo exacto.", "Toca Aprobar y enviar. Cada correo lleva un enlace privado a tu EPK para esa sala."] },
         "Necesitas un EPK publicado con un nombre, una foto, una bio, un enlace de música, un video o una foto en directo y un contacto de contratación. Nunca se envía nada sin tu aprobación." ] },
       { id: "credits", q: "¿Cuánto cuesta un correo de contratación?", a: [
-        "Un correo de contratación usa un crédito. Un crédito cuesta $2.59 con todo incluido ($1.50 más la comisión de DanzStak).",
+        "Un correo de contratación usa un crédito. Un crédito cuesta $3.65 con todo incluido ($2.50 más la comisión de DanzStak). Toca Comprar créditos arriba en el Booking Agent o en tu panel de contratación para comprar 1, 5, 10 o 20.",
         "Si la sala no abre tu EPK en 30 días, o la dirección rebota, el crédito vuelve a tu saldo." ] },
       { id: "limits", q: "¿Hay límites de envío?", a: [
         { list: ["Como máximo 20 propuestas nuevas en 24 horas.", "El mismo contacto no puede recibir una propuesta nueva durante 30 días.", "Un recordatorio por propuesta, después de 5 días sin respuesta. Solo tú puedes enviarlo."] },

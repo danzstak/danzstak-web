@@ -77,7 +77,7 @@ jobs:
 
   browser-call-media:
     runs-on: windows-latest
-    timeout-minutes: 20 # about 13 minutes of checks now (the language sweep adds about 4)
+    timeout-minutes: 30 # about 19 minutes of checks now; at 20 the job was cancelled mid-run on 30 Nov (#815, #819)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -148,6 +148,10 @@ jobs:
             '.\browser-checks\mix-post-header.cjs'
             '.\browser-checks\post-share-link.cjs'
             '.\browser-checks\post-video-poster.cjs'
+            '.\browser-checks\booking-buy-credits.cjs'
+            '.\browser-checks\epk-hero-name.cjs'
+            '.\browser-checks\epk-public-look.cjs'
+            '.\browser-checks\epk-ai-pictures.cjs'
             '.\browser-checks\help-page.cjs'
             '.\browser-checks\signup-waitlist.cjs'
             '.\browser-checks\photo-frame.cjs'
@@ -261,6 +265,7 @@ jobs:
             '.\browser-checks\booking-credit-resume.cjs'
             '.\browser-checks\booking-pipeline-board.cjs'
             '.\browser-checks\booking-route-dates.cjs'
+            '.\browser-checks\booking-map-draw.cjs'
             '.\browser-checks\booking-sync.cjs http://127.0.0.1:8132'
             '.\browser-checks\artist-hq.cjs http://127.0.0.1:8132'
             '.\browser-checks\comment-icon-tap.cjs'

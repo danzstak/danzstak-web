@@ -35,7 +35,7 @@
         "Sous chaque post, tu peux réagir (J'aime, Je n'aime pas, J'adore, Haha, Wow, Triste, Feu), commenter (jusqu'à 2 000 caractères) et répondre à un commentaire. Les commentaires s'affichent du plus récent au plus ancien ou l'inverse, jamais classés.",
         "Enregistrer garde un post dans Menu → Enregistré." ] },
       { id: "share", q: "Comment partager un post ?", a: [
-        "Touche Partager sur le post. Tu peux le partager dans ton Mix ou dans une Tribe que tu as rejointe, ou copier son lien et l'envoyer sur WhatsApp, Facebook et d'autres apps.",
+        "Touche Partager sur le post. Tu peux le partager dans ton Mix ou dans une Tribe que tu as rejointe, ou copier son lien et l'envoyer sur SFScoop, WhatsApp, Facebook et d'autres apps.",
         "Seuls les posts Public peuvent être partagés en dehors de DanzStak. L'auteur d'origine reste toujours crédité." ] },
       { id: "editpost", q: "Comment modifier, masquer ou supprimer mon post ?", a: [
         "Touche ⋯ sur ton post : Modifier le post, Supprimer le post, Modifier la confidentialité, Qui peut commenter ?, Épingler le post, Archiver.",
@@ -128,6 +128,7 @@
       { id: "aiEpk", q: "Que fait « Laisser l'IA le faire » ?", a: [
         "Tu donnes le nom de ton projet et tes liens. DanzStak trouve tes pages publiques et demande « C'est toi ? » pour que tu ne coches que les tiennes. Il rédige ensuite tout le dossier à partir d'elles. Chaque section écrite par l'IA est signalée pour que tu la vérifies avant de publier.",
         "Ça comprend 3 réécritures et un e-mail de booking.",
+        "Il montre aussi les images trouvées sur tes pages : pochettes de disques, photos et ton logo. Touche celles que tu ne veux pas, confirme que tu as le droit de les utiliser, et elles entrent dans ton dossier. Tu peux les changer plus tard dans Fichiers presse.",
         { soon: "Ça coûte 6,30 $ (5 $ + frais). Les paiements sont en test, donc aucun argent réel n'est prélevé pour l'instant." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [
@@ -135,7 +136,7 @@
         { steps: ["Menu → Booking Agent. Dis où tu veux jouer, en une phrase, et touche Planifier ma tournée.", "Touche Trouver des clubs et ajoute ceux qui te plaisent à ta liste de booking.", "Ouvre Vérifier les clubs choisis. Pour chaque club, applique une proposition, complète-la et touche Aperçu exact de l'e-mail.", "Touche Approuver et envoyer. Chaque e-mail contient un lien privé vers ton EPK pour ce club."] },
         "Il te faut un EPK publié avec un nom, une photo, une bio, un lien musique, une vidéo ou une photo live et un contact booking. Rien n'est jamais envoyé sans ton accord." ] },
       { id: "credits", q: "Combien coûte un e-mail de booking ?", a: [
-        "Un e-mail de booking utilise un crédit. Un crédit coûte 2,59 $ tout compris (1,50 $ plus les frais DanzStak).",
+        "Un e-mail de booking utilise un crédit. Un crédit coûte 3,65 $ tout compris (2,50 $ plus les frais DanzStak). Touche Acheter des crédits en haut du Booking Agent ou de ton tableau de bord booking pour en acheter 1, 5, 10 ou 20.",
         "Si le club n'ouvre pas ton EPK dans les 30 jours, ou si l'adresse renvoie une erreur, le crédit revient sur ton solde." ] },
       { id: "limits", q: "Y a-t-il des limites d'envoi ?", a: [
         { list: ["Au maximum 20 nouvelles propositions en 24 heures.", "Le même contact ne peut pas recevoir de nouvelle proposition pendant 30 jours.", "Une seule relance par proposition, après 5 jours sans réponse. Toi seul peux l'envoyer."] },

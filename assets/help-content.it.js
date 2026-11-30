@@ -35,7 +35,7 @@
         "Sotto ogni post puoi reagire (Mi piace, Non mi piace, Adoro, Risata, Wow, Triste, Fuoco), commentare (fino a 2.000 caratteri) e rispondere a un commento. I commenti si vedono dal più recente o dal più vecchio, mai in classifica.",
         "Salva conserva un post in Menu → Salvati." ] },
       { id: "share", q: "Come condivido un post?", a: [
-        "Tocca Condividi sul post. Puoi condividerlo nel tuo Mix o in una Tribe di cui fai parte, oppure copiare il link e mandarlo su WhatsApp, Facebook e altre app.",
+        "Tocca Condividi sul post. Puoi condividerlo nel tuo Mix o in una Tribe di cui fai parte, oppure copiare il link e mandarlo su SFScoop, WhatsApp, Facebook e altre app.",
         "Solo i post con visibilità Pubblico si possono condividere fuori da DanzStak. L'autore originale resta sempre indicato." ] },
       { id: "editpost", q: "Come modifico, nascondo o elimino un mio post?", a: [
         "Tocca ⋯ sul tuo post: Modifica post, Elimina post, Modifica privacy, Chi può commentare?, Fissa post, Sposta nell'archivio.",
@@ -128,6 +128,7 @@
       { id: "aiEpk", q: "Cosa fa \"Fallo con l'AI\"?", a: [
         "Dai il nome del tuo progetto e i tuoi link. DanzStak trova le tue pagine pubbliche e ti chiede \"Sei tu?\" così spunti solo le tue. Poi da quelle prepara una bozza di tutto il kit. Ogni sezione fatta dall'AI è segnata, così la controlli prima di pubblicare.",
         "Include 3 riscritture e un'email di booking.",
+        "Ti mostra anche le immagini trovate sulle tue pagine: copertine dei dischi, foto e il tuo logo. Tocca quelle che non vuoi, conferma che puoi usarle, ed entrano nel tuo kit. Puoi cambiarle più tardi in File stampa.",
         { soon: "Costa $6.30 ($5 + commissione). I pagamenti sono in fase di test, quindi per ora non viene preso denaro vero." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [
@@ -135,7 +136,7 @@
         { steps: ["Menu → Booking Agent. Scrivi dove vuoi suonare, in una frase, e tocca Pianifica il giro.", "Tocca Trova locali e aggiungi alla tua lista di booking quelli che ti piacciono.", "Apri Controlla i locali scelti. Per ogni locale applica una proposta, completala e tocca Anteprima dell'email esatta.", "Tocca Approva e invia. Ogni email contiene un link privato al tuo EPK per quel locale."] },
         "Ti serve un EPK pubblicato con un nome, una foto, una bio, un link alla musica, un video o una foto dal vivo e un contatto booking. Niente viene mai inviato senza la tua approvazione." ] },
       { id: "credits", q: "Quanto costa un'email di booking?", a: [
-        "Un'email di booking usa un credito. Un credito costa $2.59 tutto incluso ($1.50 più la commissione DanzStak).",
+        "Un'email di booking usa un credito. Un credito costa $3.65 tutto incluso ($2.50 più la commissione DanzStak). Tocca Compra crediti in alto nel Booking Agent o nella tua dashboard di booking per comprarne 1, 5, 10 o 20.",
         "Se il locale non apre il tuo EPK entro 30 giorni, o l'indirizzo non è raggiungibile, il credito torna nel tuo saldo." ] },
       { id: "limits", q: "Ci sono limiti agli invii?", a: [
         { list: ["Al massimo 20 nuove proposte in 24 ore.", "Lo stesso contatto non può ricevere una nuova proposta per 30 giorni.", "Un solo sollecito per proposta, dopo 5 giorni senza risposta. Solo tu puoi inviarlo."] },

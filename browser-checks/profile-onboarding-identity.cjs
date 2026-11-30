@@ -110,8 +110,9 @@ function fixture(pathname, identityState) {
         assert.equal(result.dailyBorderRadius, "18px", `${width}px Dailies profile image did not retain its approved rounded-square tile (computed ${result.dailyBorderRadius})`);
         assert.equal(result.dailyShadow.trim().endsWith("inset"), true, `${width}px Dailies profile image retained an outer grey shadow/backing (${result.dailyShadow})`);
         if (width === 1366) {
-          assert.ok(Math.abs(result.dailySize.width - 168) <= 1 && Math.abs(result.dailySize.height - 168) <= 1,
-            `desktop Dailies profile image must use the full 168px tile (got ${result.dailySize.width}x${result.dailySize.height})`);
+          // Owner 2026-11-30: on a computer the strip is three equal tiles across the column, so the tile is a third of it, not a fixed 168px.
+          assert.ok(Math.abs(result.dailySize.width - result.dailySize.height) <= 1 && result.dailySize.width >= 140,
+            `desktop Dailies profile image must be a full square tile of at least 140px (got ${result.dailySize.width}x${result.dailySize.height})`);
         }
         assert.equal(result.tileBackingIsTransparent, true, `${width}px Dailies tile added an unwanted backing behind the round image`);
         assert.equal(result.clapperOverlaysLowerLeft, true, `${width}px Dailies clapper was not over the image at lower left`);

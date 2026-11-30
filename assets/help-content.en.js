@@ -41,7 +41,7 @@
         "Under each post you can react (Like, Dislike, Love, Laugh, Wow, Sad, Fire), comment (up to 2,000 characters) and reply to a comment. Comments are shown newest or oldest first, never ranked.",
         "Save keeps a post under Menu → Saved." ] },
       { id: "share", q: "How do I share a post?", a: [
-        "Tap Share on the post. You can share it to Your Mix or to a Tribe you joined, or copy its link and send it to WhatsApp, Facebook and other apps.",
+        "Tap Share on the post. You can share it to Your Mix or to a Tribe you joined, or copy its link and send it to SFScoop, WhatsApp, Facebook and other apps.",
         "Only Public posts can be shared outside DanzStak. The original author always stays credited." ] },
       { id: "editpost", q: "How do I edit, hide or delete my post?", a: [
         "Tap ⋯ on your post: Edit post, Delete post, Edit privacy, Who can comment?, Pin post, Move to archive.",
@@ -134,6 +134,7 @@
       { id: "aiEpk", q: "What does \"Let AI build it\" do?", a: [
         "You give your act name and links. DanzStak finds your public pages and asks \"Is this you?\" so you tick only your own. It then drafts the whole kit from them. Every AI section is marked for you to check before you publish.",
         "It includes 3 rewrites and one booking email.",
+        "It also shows the pictures it found on your pages: record jackets, photos and your logo. Tap any you don't want, tick that they are yours to use, and they go into your kit. You can change them later in Press files.",
         { soon: "It costs $6.30 ($5 + fee). Payments are in testing, so no real money is taken yet." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [
@@ -141,7 +142,7 @@
         { steps: ["Menu → Booking Agent. Say where you want to play, in one sentence, and tap Plan my run.", "Tap Find clubs and add the ones you like to your booking list.", "Open Review selected clubs. For each club, apply a pitch, fill it in and tap Preview exact email.", "Tap Approve and send. Each email carries a private link to your EPK for that club."] },
         "You need a published EPK with a name, a photo, a bio, a music link, a live video or photo and a booking contact. Nothing is ever sent without your approval." ] },
       { id: "credits", q: "What does a booking email cost?", a: [
-        "One booking email uses one credit. A credit is $2.59 all-in ($1.50 plus the DanzStak fee).",
+        "One booking email uses one credit. A credit is $3.65 all-in ($2.50 plus the DanzStak fee). Tap Buy credits at the top of the Booking Agent or your booking dashboard to buy 1, 5, 10 or 20.",
         "If the club doesn't open your EPK within 30 days, or the address bounces, the credit comes back to your balance." ] },
       { id: "limits", q: "Are there limits on sending?", a: [
         { list: ["At most 20 new pitches in 24 hours.", "The same contact can't get a new pitch for 30 days.", "One follow-up per pitch, after 5 days with no reply. Only you can send it."] },

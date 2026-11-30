@@ -48,7 +48,7 @@ import {
 } from "@aws-sdk/client-geo-routes";
 import { createTourManagerBilling } from "./tour-manager-billing.mjs";
 import { createArtistVerification, kitArtistName } from "./artist-verification.mjs";
-import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, routedLlm, safeFetchPage } from "./ai-epk.mjs";
+import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
@@ -357,7 +357,8 @@ function aiEpkHandler() {
       tableName: toursTable,
       llm,
       search: braveSearch({ apiKey: braveKey }),
-      fetchPage: safeFetchPage()
+      fetchPage: safeFetchPage(),
+      fetchPicture: safeFetchPicture()
     });
   })();
   return aiEpkPromise;
@@ -5753,7 +5754,7 @@ function tourBudgetEstimate(tour, bookingEmailCount = 0, venues = []) {
   const transportation = fuel + tour.tolls + tour.parking + tour.vehicleRental;
   const base = transportation + accommodation + meals + tour.equipment + tour.crew + tour.miscellaneous;
   const contingency = base * tour.contingencyPercent / 100;
-  const bookingEmailsUsd = Math.max(0, Math.trunc(bookingEmailCount)) * 1.5;
+  const bookingEmailsUsd = Math.max(0, Math.trunc(bookingEmailCount)) * 3.65; // one booking email, all-in (owner 2026-11-30)
   const bookingEmails = tour.currency === "USD" ? bookingEmailsUsd : 0;
   const fees = venues.filter(venue => venue.booking?.feeCurrency === tour.currency).map(venue => ({ status: legacyBookingStatuses.get(venue.booking?.stage) || venue.booking?.status || venue.booking?.stage || "Not contacted", amount: Math.max(0, Number(venue.booking?.performanceFee) || 0) }));
   const confirmedRevenue = Math.max(tour.confirmedRevenue, fees.filter(item => item.status === "Confirmed").reduce((sum, item) => sum + item.amount, 0));

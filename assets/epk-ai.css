@@ -76,3 +76,22 @@
 .shop-ai-row{margin:0 0 12px}
 .shop-ai-preview{display:block;width:100%;max-height:40dvh;object-fit:contain;border-radius:10px;background:#f6f7f9}
 .shop-ai-sheet .epk-ai-form>.ds-btn-tonal{min-height:48px}
+/* Pictures the build found (owner 2026-11-30: "ai should find the assets on the web"): tiles to keep or leave out. */
+.epk-ai-picture-group h3{margin:14px 0 8px;font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#4b5565}
+.epk-ai-picture-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.epk-ai-picture-group[data-kind="logo"] .epk-ai-picture-grid{grid-template-columns:minmax(0,1fr)}
+.epk-ai-picture{position:relative;display:grid;gap:4px;align-content:start;min-width:0;min-height:44px;padding:0;border:0;border-radius:12px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.epk-ai-picture img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#e9edf3;outline:3px solid transparent;outline-offset:-3px;transition:opacity .15s,outline-color .15s}
+.epk-ai-picture-group[data-kind="logo"] .epk-ai-picture img{aspect-ratio:3/1;object-fit:contain;background:#16191f}
+.epk-ai-picture[data-loading] img{animation:epk-ai-shimmer 1.1s ease-in-out infinite alternate}
+.epk-ai-picture[aria-pressed="true"] img{outline-color:#15803d}
+.epk-ai-picture[aria-pressed="false"] img{opacity:.35}
+.epk-ai-picture::after{content:"";position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:#15803d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:0 1px 4px #0006}
+.epk-ai-picture[aria-pressed="false"]::after,.epk-ai-picture[data-loading]::after{display:none}
+.epk-ai-picture:focus-visible img{outline-color:#ff5a1f}
+.epk-ai-picture-name{overflow:hidden;font-size:.8rem;font-weight:700;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
+.epk-ai-mine{display:flex;align-items:center;gap:10px;min-height:44px;margin:14px 0 4px;font-weight:700}
+.epk-ai-mine[hidden]{display:none}
+.epk-ai-mine input{flex:none;width:22px;height:22px;margin:0;accent-color:#15803d}
+@keyframes epk-ai-shimmer{to{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.epk-ai-picture[data-loading] img{animation:none}.epk-ai-picture img{transition:none}}

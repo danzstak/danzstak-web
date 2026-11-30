@@ -12,6 +12,31 @@
   const ROLES = [["band", "I play in a band"], ["dj", "DJ"], ["solo", "Solo artist"], ["producer", "Producer"], ["fan", "Music fan"], ["promoter", "Promoter"], ["record-shop", "Record shop"], ["venue", "Venue"], ["crew", "Stage or production crew"]];
   const SPARKLE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8zM18 13l1 2.8 2.8 1.2-2.8 1-1 3-1-3-2.8-1 2.8-1.2z"/></svg>';
   let state = null, sheet = null, pushed = false, lastDraft = null;
+  // Owner 2026-11-30: "I paid 2 times and still it comes back to an empty profile" / "Should only need to pay 1 time".
+  // After Stripe the app said nothing while the unlock was on its way, and offered to charge again. Now it says the
+  // payment arrived, keeps looking, and for 30 minutes after a payment never opens the pay screen a second time.
+  const PAID_KEY = "danzstak_ai_profile_paid_at", PAID_HOLD_MS = 30 * 60 * 1000;
+  const paidRecently = () => { try { const at = Number(localStorage.getItem(PAID_KEY)); return at > 0 && Date.now() - at < PAID_HOLD_MS; } catch { return false; } };
+  const rememberPaid = on => { try { if (on) localStorage.setItem(PAID_KEY, String(Date.now())); else localStorage.removeItem(PAID_KEY); } catch { /* private window */ } };
+  const say = text => { const status = document.getElementById("profileAiStatus"); if (status) { status.hidden = !text; status.textContent = text ? t(text) : ""; } };
+  const UNLOCKING = "Payment received. Unlocking Write it with AI…";
+  const STILL_UNLOCKING = "Your payment arrived and is still unlocking. You won't be asked to pay again. Try Write it with AI in a minute.";
+  let watching = false;
+  async function waitForUnlock(tries = 40) {
+    if (watching) return state?.owned === true;
+    watching = true;
+    try {
+      for (let i = 0; i < tries; i++) { if (await loadState() && state.owned) { rememberPaid(false); return true; } await new Promise(done => setTimeout(done, 1500)); }
+      return false;
+    } finally { watching = false; }
+  }
+  async function rowTapped() {
+    if (state?.owned) { rememberPaid(false); return openSheet("ask"); }
+    if (!paidRecently()) return openSheet("start");
+    say(UNLOCKING);
+    if (await waitForUnlock(8)) { say(""); return openSheet("ask"); }
+    say(STILL_UNLOCKING);
+  }
 
   async function call(path, options = {}) {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
@@ -28,7 +53,7 @@
     const form = panel(); if (!form || form.querySelector("#profileAiRow")) return;
     const row = button("", "tonal"); row.id = "profileAiRow"; row.className = "ds-btn-tonal profile-ai-row";
     row.innerHTML = `${SPARKLE}<span class="profile-ai-label"></span><span class="profile-ai-price"></span>`;
-    row.addEventListener("click", () => openSheet(state?.owned ? "ask" : "start"));
+    row.addEventListener("click", () => { void rowTapped(); });
     const status = el("p", "profile-ai-status"); status.id = "profileAiStatus"; status.setAttribute("role", "status"); status.hidden = true;
     // Right under the title: below the Edit profile screen's top bar when it has one (#547), else below the heading.
     (form.querySelector(".edit-screen-bar") || form.querySelector("h2"))?.after(row, status);
@@ -39,7 +64,7 @@
     const label = row.querySelector(".profile-ai-label"), price = row.querySelector(".profile-ai-price");
     row.disabled = !state.available;
     label.textContent = t(state.available ? "Write it with AI" : "AI coming soon");
-    price.textContent = state.available && !state.owned ? money(state.totalCents) : "";
+    price.textContent = state.available && !state.owned && !paidRecently() ? money(state.totalCents) : "";
     row.setAttribute("aria-label", [label.textContent, price.textContent].filter(Boolean).join(", "));
   }
   async function loadState() {
@@ -186,9 +211,12 @@
     if (params.get("ai-profile") === "paid") {
       // Back from Stripe: open Edit profile and the questions once the webhook has granted it.
       try { history.replaceState(history.state, "", location.pathname); } catch {}
-      for (let tries = 0; tries < 12; tries++) { if (await loadState() && state.owned) break; await new Promise(r => setTimeout(r, 1500)); }
+      rememberPaid(true);
+      // Say so at once: open Edit profile with the line under the row, then open the questions the moment it unlocks.
       document.querySelector('button[data-icon="edit"]')?.click();
-      setTimeout(() => { mountRow(); if (state?.owned) openSheet("ask"); }, 300);
+      await new Promise(done => setTimeout(done, 300));
+      mountRow(); renderRow(); say(UNLOCKING);
+      if (await waitForUnlock()) { say(""); renderRow(); openSheet("ask"); } else { renderRow(); say(STILL_UNLOCKING); }
     }
   }
   window.danzstakProfileAi = { fill };
