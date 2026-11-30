@@ -91,6 +91,19 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.match(poster, /post\.mediaType === "video" && post\.mediaUrl && !post\.posterUrl && !post\.sharedPostId/); assert.match(poster, /post\.isOwner === true \|\| published\.has/);
   assert.match(poster, /answer\.updated !== true\) \{ discard\(key\)/, "a poster the server didn't keep is given back");
   assert.match(poster, /saveData === true/, "not on data saver");
+  // The live check keeps the preview from breaking quietly (owner 2026-11-30: "dont mess the preview up again"): it reads
+  // post links like Facebook's crawler every 30 minutes and after every push, and judges the real page this module makes.
+  const { postVerdict } = require("./scripts/verify-share-preview.cjs");
+  const videoPost = publicPostPreview({ ...item, mediaKey: { S: "users/0123456789abcdef01234567/11111111-2222-4333-8444-555555555555.mov" }, mediaType: { S: "video" }, posterKey: { S: posterKey } }, "Eroticon");
+  assert.equal(postVerdict(id, postSharePage({ id, post: videoPost }).body).state, "own-picture");
+  assert.equal(postVerdict(id, postSharePage({ id, post: publicPostPreview(item, "Eroticon") }).body).state, "own-picture", "a photo post");
+  assert.equal(postVerdict(id, postSharePage({ id, post: publicPostPreview({ ...item, mediaType: { S: "video" } }, "Eroticon") }).body).state, "no-picture", "a video without its frame is caught");
+  assert.equal(postVerdict(id, postSharePage({ id, post: null }).body).state, "general");
+  assert.equal(postVerdict(id, "<html><body>the app page</body></html>").state, "not-served", "a lost Amplify rewrite is caught");
+  const reference = JSON.parse(read("scripts/live-preview-posts.json")).posts;
+  assert.ok(reference.length >= 1 && reference.every(post => validPostId(post.id)));
+  assert.match(read("scripts/verify-share-preview.cjs"), /await checkPostLinks\(robots\);/);
+  assert.match(read(".github/workflows/live-check.yml"), /verify-share-preview\.cjs/);
   const deploy = read("aws-deploy-auth-api.ps1");
   assert.match(deploy, /"GET \/share\/post\/\{postId\}", "GET \/share\/post\/\{postId\}\/card"/);
   assert.match(read("scripts/deploy-smoke.cjs"), /\/share\/post\/00000000-0000-4000-8000-00000000000a/);
