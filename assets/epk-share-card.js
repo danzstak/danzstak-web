@@ -10,9 +10,12 @@
 // shadow and a record behind it. It is uploaded like a profile picture and turned on with POST /epk/share-card; the server
 // serves it at danzstak.com/e/<id>/card.jpg (infrastructure/auth-api/epk-share-preview.mjs).
 (() => {
-  const API = "https://api.danzstak.com", W = 1200, H = 630, LIMIT = 290 * 1024, VERSION = "epk-card-2";
+  const API = "https://api.danzstak.com", W = 1200, H = 630, LIMIT = 290 * 1024, VERSION = "epk-card-3";
   const MONO = '"JetBrains Mono", ui-monospace, monospace';
   const SAFE = { left: 285, right: 915 }, PAD = 34;
+  // The words on the left and the DanzStak mark on the right sit the same distance from the card's edges (owner
+  // 2026-11-30: "danzstak is the same distance as the epk edge").
+  const EDGE = 44;
   const tools = () => window.danzstakCardTools;
 
   const firstGenre = kit => String((Array.isArray(kit.genres) ? kit.genres[0] : String(kit.genres || "").split(",")[0]) || "").trim();
@@ -111,10 +114,12 @@
     // Outside the middle square (the full-width card shows them): what it is, and whose it is.
     context.fillStyle = "#f5f5f2"; context.font = `700 20px ${MONO}`; context.textBaseline = "alphabetic";
     if ("letterSpacing" in context) context.letterSpacing = "3px";
-    context.fillText("ELECTRONIC", 44, 530); context.fillText("PRESS KIT", 44, 558);
+    context.fillText("ELECTRONIC", EDGE, 530); context.fillText("PRESS KIT", EDGE, 558);
     if ("letterSpacing" in context) context.letterSpacing = "0px";
-    if (mark) context.drawImage(mark, 962, 506, 52, 52);
-    context.font = `800 30px ${FONT}`; context.textBaseline = "middle"; context.fillText("DanzStak", 1024, 533);
+    context.font = `800 30px ${FONT}`; context.textBaseline = "middle";
+    const word = context.measureText("DanzStak").width, wordX = W - EDGE - word;
+    if (mark) context.drawImage(mark, wordX - 62, 506, 52, 52);
+    context.fillText("DanzStak", wordX, 533);
     return jpeg(canvas, LIMIT);
   }
 
