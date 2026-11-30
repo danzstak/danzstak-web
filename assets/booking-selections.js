@@ -267,7 +267,7 @@
     const meals = Math.max(1, values.people) * durationDays * values.mealPerPersonDay;
     const transportation = fuel + values.tolls + values.parking + values.vehicleRental;
     const base = transportation + accommodation + meals + values.equipment + values.crew + values.miscellaneous;
-    const bookingEmailsUsd = Number(window.danzstakTourManagerBilling?.credits?.sentEmails || 0) * 1.5, bookingEmails = String(values.currency || "USD").toUpperCase() === "USD" ? bookingEmailsUsd : 0;
+    const bookingEmailsUsd = Number(window.danzstakTourManagerBilling?.credits?.sentEmails || 0) * 3.65, bookingEmails = String(values.currency || "USD").toUpperCase() === "USD" ? bookingEmailsUsd : 0;
     const fees = venues.filter(venue => String(venue.booking?.feeCurrency || "USD").toUpperCase() === String(values.currency || "USD").toUpperCase()).map(venue => ({ status: bookingStatus(venue), amount: Math.max(0, Number(venue.booking?.performanceFee) || 0) }));
     const confirmedRevenue = Math.max(values.confirmedRevenue, fees.filter(item => item.status === "Confirmed").reduce((sum, item) => sum + item.amount, 0));
     const potentialRevenue = Math.max(values.potentialRevenue, fees.filter(item => !["Declined", "No response"].includes(item.status)).reduce((sum, item) => sum + item.amount, 0));
@@ -779,7 +779,7 @@
     creditMessage.textContent = "No booking-email credit is ready. You can still preview the exact message before buying.";
     buyCredit.type = "button";
     buyCredit.className = "secondary";
-    buyCredit.textContent = `Buy 1 credit · ${window.DanzStakFees ? window.DanzStakFees.allInShort(150) : "$1.50 + fees"}`;
+    buyCredit.textContent = `Buy 1 credit · ${window.DanzStakFees ? window.DanzStakFees.allInShort(250) : "$3.65"}`;
     buyCredit.addEventListener("click", async () => {
       buyCredit.disabled = true;
       try {

@@ -51,9 +51,9 @@ const { createHmac } = require("node:crypto");
   let createdForm, sessionOverrides = {};
   const session = () => ({
     id: "cs_test_credit123", mode: "payment", payment_status: "paid", status: "complete", livemode: false,
-    client_reference_id: "user_12345678", currency: "usd", amount_total: 450 + buyerFees(450),
+    client_reference_id: "user_12345678", currency: "usd", amount_total: 750 + buyerFees(750),
     metadata: { product: "tour_manager_booking_email", userId: "user_12345678", priceId: TOUR_MANAGER_EMAIL_PRICE_ID, quantity: "3" },
-    line_items: { data: [{ quantity: 3, price: { id: TOUR_MANAGER_EMAIL_PRICE_ID, product: TOUR_MANAGER_PRODUCT_ID, currency: "usd", unit_amount: TOUR_MANAGER_EMAIL_UNIT_CENTS } }, { description: "DanzStak fee", quantity: 1, amount_total: buyerFees(450), price: { id: "price_inline_fee", currency: "usd", unit_amount: buyerFees(450) } }] },
+    line_items: { data: [{ quantity: 3, price: { id: TOUR_MANAGER_EMAIL_PRICE_ID, product: TOUR_MANAGER_PRODUCT_ID, currency: "usd", unit_amount: TOUR_MANAGER_EMAIL_UNIT_CENTS } }, { description: "DanzStak fee", quantity: 1, amount_total: buyerFees(750), price: { id: "price_inline_fee", currency: "usd", unit_amount: buyerFees(750) } }] },
     ...sessionOverrides
   });
   const fetcher = async (url, options = {}) => {
@@ -70,14 +70,19 @@ const { createHmac } = require("node:crypto");
 
   const checkout = await service(event("POST", "/tour-manager/checkout", JSON.stringify({ quantity: 3 })));
   assert.equal(checkout.statusCode, 200);
-  assert.equal(createdForm.get("line_items[0][price]"), TOUR_MANAGER_EMAIL_PRICE_ID);
+  // One booking email is $2.50 (owner 2026-11-30: "3.65 for 1"): checkout names the amount on the catalog product.
+  assert.equal(createdForm.get("line_items[0][price]"), null);
+  assert.equal(createdForm.get("line_items[0][price_data][unit_amount]"), "250");
+  assert.equal(createdForm.get("line_items[0][price_data][product]"), TOUR_MANAGER_PRODUCT_ID);
+  assert.equal(createdForm.get("line_items[0][price_data][currency]"), "usd");
+  assert.equal(TOUR_MANAGER_EMAIL_UNIT_CENTS + buyerFees(TOUR_MANAGER_EMAIL_UNIT_CENTS), 365, "one email is $3.65 all-in");
   assert.equal(createdForm.get("line_items[0][quantity]"), "3");
-  // Task 12: the buyer fee is its own receipt line: 3 x $1.50 = $4.50 -> 27c + $1 = $1.27.
+  // Task 12: the buyer fee is its own receipt line: 3 x $2.50 = $7.50 -> 45c + $1 = $1.45.
   assert.equal(createdForm.get("line_items[1][price_data][product_data][name]"), "DanzStak fee");
-  assert.equal(createdForm.get("line_items[1][price_data][unit_amount]"), "127");
+  assert.equal(createdForm.get("line_items[1][price_data][unit_amount]"), "145");
   assert.equal(createdForm.get("line_items[1][price_data][currency]"), "usd");
   assert.equal(createdForm.get("line_items[1][quantity]"), "1");
-  assert.deepEqual([JSON.parse(checkout.body).feeCents, JSON.parse(checkout.body).totalCents], [127, 577], "checkout reports the all-in total");
+  assert.deepEqual([JSON.parse(checkout.body).feeCents, JSON.parse(checkout.body).totalCents], [145, 895], "checkout reports the all-in total");
   assert.equal(createdForm.get("metadata[userId]"), "user_12345678");
   assert.equal((await service(event("POST", "/tour-manager/checkout", JSON.stringify({ quantity: 0 })))).statusCode, 400);
   assert.equal((await service(event("POST", "/tour-manager/checkout", JSON.stringify({ quantity: 3 }), { origin: "https://evil.example" }))).statusCode, 403);
@@ -96,7 +101,7 @@ const { createHmac } = require("node:crypto");
   assert.equal(records.get("user_12345678|TOUR_MANAGER#BOOKING_EMAIL_CREDITS"), undefined);
 
   // Task 12: a session whose amount_total is not price + fee never grants anything.
-  for (const [index, bad] of [{ amount_total: 450 }, { amount_total: 450 + buyerFees(450) + 1 }, { line_items: { data: [{ quantity: 3, price: { id: TOUR_MANAGER_EMAIL_PRICE_ID, product: TOUR_MANAGER_PRODUCT_ID, currency: "usd", unit_amount: TOUR_MANAGER_EMAIL_UNIT_CENTS } }] } }].entries()) {
+  for (const [index, bad] of [{ amount_total: 450 + buyerFees(450), line_items: { data: [{ quantity: 3, price: { id: TOUR_MANAGER_EMAIL_PRICE_ID, product: TOUR_MANAGER_PRODUCT_ID, currency: "usd", unit_amount: 150 } }, { description: "DanzStak fee", quantity: 1, amount_total: buyerFees(450), price: { id: "price_inline_fee", currency: "usd", unit_amount: buyerFees(450) } }] } }, { amount_total: 750 }, { amount_total: 750 + buyerFees(750) + 1 }, { line_items: { data: [{ quantity: 3, price: { id: TOUR_MANAGER_EMAIL_PRICE_ID, product: TOUR_MANAGER_PRODUCT_ID, currency: "usd", unit_amount: TOUR_MANAGER_EMAIL_UNIT_CENTS } }] } }].entries()) {
     sessionOverrides = bad;
     const badPayload = JSON.stringify({ ...stripeEvent, id: `evt_badtotal${index}` });
     const rejected = await service(event("POST", "/tour-manager/stripe/webhook", badPayload, { "stripe-signature": signed(badPayload) }));

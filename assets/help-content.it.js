@@ -135,7 +135,7 @@
         { steps: ["Menu → Booking Agent. Scrivi dove vuoi suonare, in una frase, e tocca Pianifica il giro.", "Tocca Trova locali e aggiungi alla tua lista di booking quelli che ti piacciono.", "Apri Controlla i locali scelti. Per ogni locale applica una proposta, completala e tocca Anteprima dell'email esatta.", "Tocca Approva e invia. Ogni email contiene un link privato al tuo EPK per quel locale."] },
         "Ti serve un EPK pubblicato con un nome, una foto, una bio, un link alla musica, un video o una foto dal vivo e un contatto booking. Niente viene mai inviato senza la tua approvazione." ] },
       { id: "credits", q: "Quanto costa un'email di booking?", a: [
-        "Un'email di booking usa un credito. Un credito costa $2.59 tutto incluso ($1.50 più la commissione DanzStak).",
+        "Un'email di booking usa un credito. Un credito costa $3.65 tutto incluso ($2.50 più la commissione DanzStak).",
         "Se il locale non apre il tuo EPK entro 30 giorni, o l'indirizzo non è raggiungibile, il credito torna nel tuo saldo." ] },
       { id: "limits", q: "Ci sono limiti agli invii?", a: [
         { list: ["Al massimo 20 nuove proposte in 24 ore.", "Lo stesso contatto non può ricevere una nuova proposta per 30 giorni.", "Un solo sollecito per proposta, dopo 5 giorni senza risposta. Solo tu puoi inviarlo."] },
