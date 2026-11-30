@@ -46,7 +46,6 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | DS number | In-DanzStak number that registers this device for SYNC calls; not a carrier number | $3.00 | **$4.18** | Partly (checkout in Test Mode; device registration not yet) | 2026-11-19 |
 | SYNC Translation, 30 min | Live call subtitles, minutes never expire | $5.00 | **$6.30** | No (free for testers, 60 min a day) | 2026-11-17 |
 | SYNC Translation, 180 min | Same | $30.00 | **$31.80** | No | 2026-11-17 |
-| StakGuard monitoring | $4 a month, prepay whole months, max 12 | $4.00 / month | $5.24 for one month | No (spec only) | 2026-11-07 |
 | SYNC calls | Free | Free | Free | Yes | 2026-11-17 |
 
 Booking-email rules that go with the prices:
@@ -72,7 +71,6 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 - **SYNC Translation.** Live subtitles in your language during a SYNC call. Minutes are used across calls and never expire.
 - **Bazaar and shops.** Any member can open a shop on their profile; their items also show in the Bazaar. The buyer pays the price plus DanzStak's fee; the seller gets their full price plus shipping once the item arrives.
 - **Event tickets.** A promoter posts an event with a flyer or a 15-second video and sells tickets through DanzStak (or links an outside ticket site). Tickets carry the attendee's name unless the promoter turns that off. Ticket money is held until after the show.
-- **StakGuard (planned).** Shows which data brokers hold the member's data and helps remove it, free. Paid monitoring is planned at $4 a month with no auto-renewal.
 - **Pivot (free).** Bring your posts, photos and videos over from Facebook and other platforms using your own downloaded data, invite your people, and export or delete everything any time.
 
 ## Marketplace (Bazaar shops and event tickets)
@@ -117,6 +115,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | 5% + Stripe fee | 6% flat, DanzStak pays Stripe | 2026-11-16 |
 | DS numbers not sold | DS number $3 for SYNC call registration only | 2026-11-19 |
 | 25 test accounts, invite-only | 250 accounts, anyone with the link | 2026-11-29 |
+| StakGuard (data-broker removal, $4 a month monitoring), planned | Not a DanzStak product. Don't build, price or mention it | 2026-11-30 |
 
 ## Open questions for the owner
 
