@@ -48,3 +48,7 @@ body.epk-skin:not(.public-mode) a.epk-lib-badge.is-todo{background:#15803d;color
 body.epk-skin:not(.public-mode) #epkLibraryDialog .epk-lib-icon{background:transparent;border:0;box-shadow:none;color:var(--sk-ink)}
 body.epk-skin:not(.public-mode) #epkLibraryDialog .epk-lib-icon.is-danger{color:#ff8a80}
 body.epk-skin:not(.public-mode) .epk-lib-group__head h3{font-family:var(--sk-display);font-weight:900;text-transform:uppercase}
+/* The builder is dark: its fields were white with the dark skin's light ink (owner 2026-11-30, a typed artist name nobody could read: "Color for name is off"). */
+body.epk-skin:not(.public-mode) #epkLibraryDialog input:not([type=radio]){background:var(--sk-field);color:var(--sk-ink);border:1px solid var(--sk-rule);border-radius:10px;padding:0 12px;caret-color:var(--sk-accent)}
+body.epk-skin:not(.public-mode) #epkLibraryDialog input:not([type=radio])::placeholder{color:var(--sk-muted);opacity:1}
+body.epk-skin:not(.public-mode) #epkLibraryDialog input:not([type=radio]):focus-visible{outline:2px solid var(--sk-accent);outline-offset:2px}
