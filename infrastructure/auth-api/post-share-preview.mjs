@@ -24,7 +24,8 @@ export function publicPostPreview(item, authorName = "") {
   const key = String(item.mediaKey?.S || "");
   return {
     authorName: clean(authorName, 80), text: clean(item.content?.S, 300),
-    photoKey: key && type === "image" ? key : "",
+    // A photo post shows its photo; a video post shows the poster frame its author's phone took, when it has one.
+    photoKey: key && type === "image" ? key : key && type === "video" && /^users\/[a-f0-9]{24}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(String(item.posterKey?.S || "")) ? item.posterKey.S : "",
     video: Boolean(key) && type === "video",
     version: String(item.updatedAt?.S || item.createdAt?.S || "").replace(/\D/g, "").slice(0, 14)
   };
