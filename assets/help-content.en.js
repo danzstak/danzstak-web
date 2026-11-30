@@ -41,7 +41,7 @@
         "Under each post you can react (Like, Dislike, Love, Laugh, Wow, Sad, Fire), comment (up to 2,000 characters) and reply to a comment. Comments are shown newest or oldest first, never ranked.",
         "Save keeps a post under Menu → Saved." ] },
       { id: "share", q: "How do I share a post?", a: [
-        "Tap Share on the post. You can share it to Your Mix or to a Tribe you joined, or copy its link and send it to WhatsApp, Facebook and other apps.",
+        "Tap Share on the post. You can share it to Your Mix or to a Tribe you joined, or copy its link and send it to SFScoop, WhatsApp, Facebook and other apps.",
         "Only Public posts can be shared outside DanzStak. The original author always stays credited." ] },
       { id: "editpost", q: "How do I edit, hide or delete my post?", a: [
         "Tap ⋯ on your post: Edit post, Delete post, Edit privacy, Who can comment?, Pin post, Move to archive.",
