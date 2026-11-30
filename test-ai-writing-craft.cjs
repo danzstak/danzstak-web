@@ -3,8 +3,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 (async () => {
-  const ai = await import(path.join(__dirname, "infrastructure/auth-api/ai-epk.mjs"));
+  const ai = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/ai-epk.mjs")).href);
   const source = fs.readFileSync(path.join(__dirname, "infrastructure/auth-api/ai-epk.mjs"), "utf8");
 
   // The headline: paired phrases get a spaced hyphen; lines that already have one, or are not pairs, stay.
@@ -49,7 +50,7 @@ const path = require("node:path");
   assert.match(source, /<editor-notes>/);
 
   // The profile bio is tidied too.
-  const profile = await import(path.join(__dirname, "infrastructure/auth-api/ai-profile.mjs"));
+  const profile = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/ai-profile.mjs")).href);
   assert.equal(profile.validateProfileDraft({ bio: "Punk drummer drummer from Turin", location: "", work: "", website: "", handles: [] }, []).bio, "Punk drummer from Turin");
   console.log("ai writing craft: ok");
 })().catch(error => { console.error(error); process.exit(1); });
