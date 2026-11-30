@@ -5753,7 +5753,7 @@ function tourBudgetEstimate(tour, bookingEmailCount = 0, venues = []) {
   const transportation = fuel + tour.tolls + tour.parking + tour.vehicleRental;
   const base = transportation + accommodation + meals + tour.equipment + tour.crew + tour.miscellaneous;
   const contingency = base * tour.contingencyPercent / 100;
-  const bookingEmailsUsd = Math.max(0, Math.trunc(bookingEmailCount)) * 1.5;
+  const bookingEmailsUsd = Math.max(0, Math.trunc(bookingEmailCount)) * 3.65; // one booking email, all-in (owner 2026-11-30)
   const bookingEmails = tour.currency === "USD" ? bookingEmailsUsd : 0;
   const fees = venues.filter(venue => venue.booking?.feeCurrency === tour.currency).map(venue => ({ status: legacyBookingStatuses.get(venue.booking?.stage) || venue.booking?.status || venue.booking?.stage || "Not contacted", amount: Math.max(0, Number(venue.booking?.performanceFee) || 0) }));
   const confirmedRevenue = Math.max(tour.confirmedRevenue, fees.filter(item => item.status === "Confirmed").reduce((sum, item) => sum + item.amount, 0));

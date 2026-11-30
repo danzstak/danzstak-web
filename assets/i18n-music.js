@@ -7245,7 +7245,7 @@
 "it": {
 "No purchases yet.": "Ancora nessun acquisto.",
 "Private account workspace loaded.": "Il tuo spazio privato è caricato.",
-"Fuel, lodging, meals and profit are estimates in your selected currency. Booking-email spend uses actual successfully sent DanzStak emails at $1.50 each. It is included in the total only when the selected currency is USD; DanzStak does not invent an exchange rate.": "Carburante, alloggio, pasti e guadagno sono stime nella valuta che hai scelto. La spesa per le email di booking conta le email DanzStak davvero inviate, a $1.50 l'una. Entra nel totale solo se la valuta scelta è USD; DanzStak non inventa un tasso di cambio.",
+"Fuel, lodging, meals and profit are estimates in your selected currency. Booking-email spend uses actual successfully sent DanzStak emails at $3.65 each. It is included in the total only when the selected currency is USD; DanzStak does not invent an exchange rate.": "Carburante, alloggio, pasti e guadagno sono stime nella valuta che hai scelto. La spesa per le email di booking conta le email DanzStak davvero inviate, a $3.65 l'una. Entra nel totale solo se la valuta scelta è USD; DanzStak non inventa un tasso di cambio.",
 "Pitching with your EPK": "Proponiti con il tuo EPK",
 "Pitches are built from your published EPK.": "Le proposte partono dal tuo EPK pubblicato.",
 "Pitching as": "Ti proponi come",
@@ -7258,7 +7258,7 @@
 "fr": {
 "No purchases yet.": "Aucun achat pour l'instant.",
 "Private account workspace loaded.": "Ton espace privé est chargé.",
-"Fuel, lodging, meals and profit are estimates in your selected currency. Booking-email spend uses actual successfully sent DanzStak emails at $1.50 each. It is included in the total only when the selected currency is USD; DanzStak does not invent an exchange rate.": "Carburant, hébergement, repas et bénéfice sont des estimations dans la devise choisie. Les dépenses en e-mails de booking comptent les e-mails DanzStak vraiment envoyés, à 1,50 $ chacun. Elles entrent dans le total seulement si la devise choisie est l'USD ; DanzStak n'invente pas de taux de change.",
+"Fuel, lodging, meals and profit are estimates in your selected currency. Booking-email spend uses actual successfully sent DanzStak emails at $3.65 each. It is included in the total only when the selected currency is USD; DanzStak does not invent an exchange rate.": "Carburant, hébergement, repas et bénéfice sont des estimations dans la devise choisie. Les dépenses en e-mails de booking comptent les e-mails DanzStak vraiment envoyés, à 3,65 $ chacun. Elles entrent dans le total seulement si la devise choisie est l'USD ; DanzStak n'invente pas de taux de change.",
 "Pitching with your EPK": "Démarcher avec ton EPK",
 "Pitches are built from your published EPK.": "Les propositions partent de ton EPK publié.",
 "Pitching as": "Tu démarches en tant que",
@@ -7271,7 +7271,7 @@
 "es": {
 "No purchases yet.": "Todavía no hay compras.",
 "Private account workspace loaded.": "Tu espacio privado está cargado.",
-"Fuel, lodging, meals and profit are estimates in your selected currency. Booking-email spend uses actual successfully sent DanzStak emails at $1.50 each. It is included in the total only when the selected currency is USD; DanzStak does not invent an exchange rate.": "Combustible, alojamiento, comidas y beneficio son estimaciones en la moneda elegida. El gasto en correos de contratación cuenta los correos de DanzStak enviados de verdad, a 1,50 $ cada uno. Solo entra en el total si la moneda elegida es USD; DanzStak no se inventa un tipo de cambio.",
+"Fuel, lodging, meals and profit are estimates in your selected currency. Booking-email spend uses actual successfully sent DanzStak emails at $3.65 each. It is included in the total only when the selected currency is USD; DanzStak does not invent an exchange rate.": "Combustible, alojamiento, comidas y beneficio son estimaciones en la moneda elegida. El gasto en correos de contratación cuenta los correos de DanzStak enviados de verdad, a 3,65 $ cada uno. Solo entra en el total si la moneda elegida es USD; DanzStak no se inventa un tipo de cambio.",
 "Pitching with your EPK": "Propuestas con tu EPK",
 "Pitches are built from your published EPK.": "Las propuestas salen de tu EPK publicado.",
 "Pitching as": "Te propones como",
