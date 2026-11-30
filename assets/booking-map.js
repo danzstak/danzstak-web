@@ -126,7 +126,7 @@
     document.querySelector(".booking-map-panel")?.classList.add("is-drawing");
     map.dragging.disable();
     map.touchZoom.disable();
-    status.textContent = "Drag across the map to draw your route. The blue line follows your path; press the checkmark when finished.";
+    status.textContent = "Drag across the map to draw your route. The line follows your finger; press the checkmark when finished.";
   }
 
   function finishRouteDrawing() {

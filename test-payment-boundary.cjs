@@ -24,7 +24,21 @@ const runtime = [
   readTree("infrastructure")
 ].join("\n");
 
-assert.doesNotMatch(runtime, /sfscoop/i, "runtime code and product pages must not integrate or advertise SFScoop");
+// One exception, by the owner's own request (2026-11-30: "add SFScoop to the shares with the rest of them. use the sfs
+// token logo", "link to app.sfscoop.com"): the Share sheet has an SFScoop button beside Facebook, WhatsApp and the rest.
+// It is a plain outbound link. Everything else stays as it was: no SFScoop login, API, token or billing anywhere, nothing
+// on the server, nothing in any page's own markup.
+const sfscoopAllowed = new Set(["assets/post-sharing.js", "assets/i18n.js", "assets/help-content.en.js", "assets/help-content.it.js", "assets/help-content.fr.js", "assets/help-content.es.js"]);
+const mentions = [];
+const walk = relative => { for (const entry of fs.readdirSync(path.join(root, relative), { withFileTypes: true })) { if (entry.name === "node_modules") continue; const child = `${relative}/${entry.name}`; if (entry.isDirectory()) walk(child); else if (/sfscoop/i.test(fs.readFileSync(path.join(root, child), "latin1"))) mentions.push(child); } };
+walk("assets"); walk("infrastructure");
+for (const name of fs.readdirSync(root).filter(file => /\.html$/i.test(file))) if (/sfscoop/i.test(read(name))) mentions.push(name);
+assert.deepEqual(mentions.filter(file => !sfscoopAllowed.has(file)), [], "SFScoop appears only as the Share sheet's outbound button (and its words and Help line)");
+const sharing = read("assets/post-sharing.js");
+assert.deepEqual([...sharing.matchAll(/https?:\/\/[^'"\s]*sfscoop[^'"\s]*/gi)].map(match => match[0]), ["https://app.sfscoop.com/"], "one SFScoop address: the page the button opens");
+assert.doesNotMatch(sharing, /(?:fetch|sendBeacon|XMLHttpRequest|WebSocket|EventSource)\([^)]*SFSCOOP_URL|(?:fetch|sendBeacon)\([^)]*sfscoop/i, "the button is a link: nothing is sent to SFScoop by the page");
+assert.match(sharing, /sfs\.href = SFSCOOP_URL; sfs\.target = '_blank'; sfs\.rel = 'noopener noreferrer'/, "it opens SFScoop in a new tab, with no link back to the page that opened it");
+assert.doesNotMatch(readTree("infrastructure"), /sfscoop/i, "the server never talks to SFScoop");
 
 const readme = read("README.md");
 assert.match(readme, /only permitted token feature is an optional checkout method/i);
@@ -40,7 +54,10 @@ const architecture = read("docs/DUAL-PAYMENT-ARCHITECTURE.md");
 assert.match(architecture, /Stripe and SFS Token via Phantom are the only approved payment methods/i);
 assert.match(architecture, /SFS is payment only/i);
 assert.match(architecture, /does not require or integrate another platform account/i);
-assert.doesNotMatch(`${readme}\n${directives}\n${architecture}`, /sfscoop/i, "active product boundaries must not reference or depend on another platform");
+// Owner 2026-11-30: "it can mention sfscoop and share to sfscoop but does not use the sfscoop stripe account danzstak has
+// it own account". Naming it and sharing to it are fine; the money rule is what must hold, and the plan must say so.
+assert.match(read("CLAUDE.md"), /may mention SFScoop and share to SFScoop[^\n]*never uses SFScoop's Stripe account/i, "the plan states the SFScoop rule in the owner's terms");
+assert.doesNotMatch(`${readme}\n${architecture}`, /sfscoop[^\n]*(?:stripe|billing|checkout)[^\n]*(?:shared|same account|uses)/i, "no document describes shared billing with another platform");
 assert.match(architecture, /No Phantom dependency, wallet button, token quote endpoint, receiving address or SFS transaction verifier is present/i);
 
 console.log("DanzStak payment boundary checks passed.");

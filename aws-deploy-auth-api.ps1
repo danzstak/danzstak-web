@@ -222,7 +222,8 @@ try {
         Effect = "Allow"
         # UpdateItem: venue freshness signals. Scan: club database counts (owner 2026-11-16). ConditionCheckItem: the
         # booking-email send checks the suppression list and opt-out token inside its transaction (L1, 2026-11-19).
-        Action = @("dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:Query", "dynamodb:DeleteItem", "dynamodb:TransactWriteItems", "dynamodb:ConditionCheckItem", "dynamodb:UpdateItem", "dynamodb:Scan")
+        # BatchGetItem: venue freshness signals are read 100 at a time for every club search (denied until 2026-11-30).
+        Action = @("dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:DeleteItem", "dynamodb:TransactWriteItems", "dynamodb:ConditionCheckItem", "dynamodb:UpdateItem", "dynamodb:Scan")
         Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Tours"
       },
       @{

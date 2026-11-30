@@ -4,6 +4,15 @@
 .epk-preview[data-look]{--epk-ground:#0b0b0c;--epk-ink:#ededea;--epk-accent:#ff5a1f;--epk-detail:"JetBrains Mono",monospace;--epk-body:Archivo,Arial,sans-serif;--epk-display:Archivo,Arial,sans-serif;--epk-radius:0;background:var(--epk-ground);color:var(--epk-ink);border-color:color-mix(in srgb,var(--epk-ink) 24%,transparent);border-radius:var(--epk-radius);font-family:var(--epk-body)}
 .epk-preview[data-look] .epk-hero{min-height:250px;background-color:var(--epk-ground);color:var(--epk-ink);border-bottom:1px solid var(--epk-accent)}
 .epk-preview[data-look] .epk-hero.has-image:before{background:linear-gradient(transparent 22%,color-mix(in srgb,var(--epk-ground) 91%,transparent))}
+/* The name over a photo (owner 2026-11-30: white on a light photo, "you cant see it"): epk-hero-tone.js measures the photo
+   behind it and, when the look's ink doesn't read there, writes the name and its lines in near-black or white. The halo
+   in the opposite tone keeps the edges clear on a busy photo. */
+.epk-preview[data-look] .epk-hero.has-image h1{text-shadow:0 0 14px color-mix(in srgb,var(--epk-ground) 70%,transparent)}
+.epk-preview[data-look] .epk-hero.has-image[data-name-tone] h1{color:var(--epk-name-ink)}
+.epk-preview[data-look] .epk-hero.has-image[data-lines-tone] :is(p,p *){color:var(--epk-lines-ink)}
+.epk-preview[data-look] .epk-hero.has-image[data-lines-tone] p{background:none}
+.epk-preview[data-look] .epk-hero.has-image[data-name-tone="dark"] h1{text-shadow:0 0 14px rgb(255 255 255/.55)}
+.epk-preview[data-look] .epk-hero.has-image[data-name-tone="light"] h1{text-shadow:0 0 14px rgb(0 0 0/.55)}
 .epk-preview[data-look] .epk-hero h1{font-family:var(--epk-display);font-size:clamp(2.5rem,9vw,5.8rem);font-weight:900;line-height:.92;overflow-wrap:anywhere}
 .epk-preview[data-look] .epk-hero p,.epk-preview[data-look] .epk-body h2,.epk-preview[data-look] .epk-provider{font-family:var(--epk-detail);letter-spacing:.08em;text-transform:uppercase}
 .epk-preview[data-look] .epk-body{background:var(--epk-ground);color:var(--epk-ink)}

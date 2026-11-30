@@ -35,7 +35,7 @@
         "Debajo de cada publicación puedes reaccionar (Me gusta, No me gusta, Me encanta, Me río, Guau, Triste, Fuego), comentar (hasta 2.000 caracteres) y responder a un comentario. Los comentarios se muestran de más nuevo a más antiguo o al revés, nunca clasificados.",
         "Guardar deja la publicación en Menú → Guardado." ] },
       { id: "share", q: "¿Cómo comparto una publicación?", a: [
-        "Toca Compartir en la publicación. Puedes compartirla en tu Mix o en una Tribe a la que te hayas unido, o copiar su enlace y enviarlo a WhatsApp, Facebook y otras apps.",
+        "Toca Compartir en la publicación. Puedes compartirla en tu Mix o en una Tribe a la que te hayas unido, o copiar su enlace y enviarlo a SFScoop, WhatsApp, Facebook y otras apps.",
         "Solo las publicaciones Públicas se pueden compartir fuera de DanzStak. El autor original siempre aparece acreditado." ] },
       { id: "editpost", q: "¿Cómo edito, oculto o elimino mi publicación?", a: [
         "Toca ⋯ en tu publicación: Editar publicación, Eliminar publicación, Editar privacidad, ¿Quién puede comentar?, Fijar publicación, Mover al archivo.",

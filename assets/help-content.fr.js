@@ -35,7 +35,7 @@
         "Sous chaque post, tu peux réagir (J'aime, Je n'aime pas, J'adore, Haha, Wow, Triste, Feu), commenter (jusqu'à 2 000 caractères) et répondre à un commentaire. Les commentaires s'affichent du plus récent au plus ancien ou l'inverse, jamais classés.",
         "Enregistrer garde un post dans Menu → Enregistré." ] },
       { id: "share", q: "Comment partager un post ?", a: [
-        "Touche Partager sur le post. Tu peux le partager dans ton Mix ou dans une Tribe que tu as rejointe, ou copier son lien et l'envoyer sur WhatsApp, Facebook et d'autres apps.",
+        "Touche Partager sur le post. Tu peux le partager dans ton Mix ou dans une Tribe que tu as rejointe, ou copier son lien et l'envoyer sur SFScoop, WhatsApp, Facebook et d'autres apps.",
         "Seuls les posts Public peuvent être partagés en dehors de DanzStak. L'auteur d'origine reste toujours crédité." ] },
       { id: "editpost", q: "Comment modifier, masquer ou supprimer mon post ?", a: [
         "Touche ⋯ sur ton post : Modifier le post, Supprimer le post, Modifier la confidentialité, Qui peut commenter ?, Épingler le post, Archiver.",
