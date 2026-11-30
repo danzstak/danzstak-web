@@ -135,7 +135,7 @@
         { steps: ["Menú → Booking Agent. Di dónde quieres tocar, en una frase, y toca Planear mi gira.", "Toca Buscar salas y añade las que te gusten a tu lista de contratación.", "Abre Revisar las salas elegidas. Para cada sala, aplica una propuesta, rellénala y toca Vista previa del correo exacto.", "Toca Aprobar y enviar. Cada correo lleva un enlace privado a tu EPK para esa sala."] },
         "Necesitas un EPK publicado con un nombre, una foto, una bio, un enlace de música, un video o una foto en directo y un contacto de contratación. Nunca se envía nada sin tu aprobación." ] },
       { id: "credits", q: "¿Cuánto cuesta un correo de contratación?", a: [
-        "Un correo de contratación usa un crédito. Un crédito cuesta $3.65 con todo incluido ($2.50 más la comisión de DanzStak).",
+        "Un correo de contratación usa un crédito. Un crédito cuesta $3.65 con todo incluido ($2.50 más la comisión de DanzStak). Toca Comprar créditos arriba en el Booking Agent o en tu panel de contratación para comprar 1, 5, 10 o 20.",
         "Si la sala no abre tu EPK en 30 días, o la dirección rebota, el crédito vuelve a tu saldo." ] },
       { id: "limits", q: "¿Hay límites de envío?", a: [
         { list: ["Como máximo 20 propuestas nuevas en 24 horas.", "El mismo contacto no puede recibir una propuesta nueva durante 30 días.", "Un recordatorio por propuesta, después de 5 días sin respuesta. Solo tú puedes enviarlo."] },
