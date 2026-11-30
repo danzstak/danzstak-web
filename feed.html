@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#121418">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; script-src 'self' 'sha256-iln9k2xZ57XR3JxDeRvKLnFVj/V4QVTX43xQqT5mbnw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://www.tiktok.com https://www.facebook.com https://www.instagram.com https://www.dailymotion.com https://streamable.com https://player.twitch.tv https://clips.twitch.tv; object-src 'none'; base-uri 'none'; form-action 'self' https://api.danzstak.com; frame-ancestors 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; script-src 'self' 'sha256-fNERGRthxhBGzCFi/AWxqE6P9IIJFp3eK7a3ew/vETM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://www.tiktok.com https://www.facebook.com https://www.instagram.com https://www.dailymotion.com https://streamable.com https://player.twitch.tv https://clips.twitch.tv; object-src 'none'; base-uri 'none'; form-action 'self' https://api.danzstak.com; frame-ancestors 'none'; upgrade-insecure-requests">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
 <link rel="icon" href="assets/favicon-192.png?v=3" sizes="192x192" type="image/png">
@@ -1568,16 +1568,23 @@ async function loadPosts() {
     const linkedPostIndex = linkedPostId
       ? visiblePosts.findIndex(post => String(post.postId || "") === linkedPostId)
       : -1;
-    renderNextPostBatch(Math.max(feedBatchSize, linkedPostIndex + 1));
+    // A post opened from a link is shown first (owner 2026-11-30: "link take me here to a big image"): it used to be
+    // scrolled to in its place, and the photos above it then loaded and pushed it off the screen.
+    if (linkedPostIndex > 0) visiblePosts.unshift(...visiblePosts.splice(linkedPostIndex, 1));
+    document.body.classList.toggle("post-link-view", linkedPostIndex >= 0);
+    renderNextPostBatch(feedBatchSize);
 
-    const linkedPost = location.hash.startsWith("#post-")
-      ? document.getElementById(decodeURIComponent(location.hash.slice(1)))
-      : null;
-    if (linkedPost) requestAnimationFrame(() => {
+    const linkedPost = linkedPostIndex >= 0 ? document.getElementById("post-" + linkedPostId) : null;
+    if (linkedPost) {
       linkedPost.tabIndex = -1;
-      linkedPost.focus({ preventScroll: true });
-      linkedPost.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
+      const settle = () => { const top = linkedPost.getBoundingClientRect().top + scrollY - (document.querySelector(".ds-app-bar, header")?.getBoundingClientRect().height || 0) - 8; scrollTo({ top: Math.max(0, top), behavior: "auto" }); };
+      requestAnimationFrame(() => { linkedPost.focus({ preventScroll: true }); settle(); });
+      // What sits above it (Dailies, the post box) can still grow while it loads: keep the post in place for 3 seconds,
+      // and stop the moment the member scrolls themselves.
+      const watcher = typeof ResizeObserver === "function" ? new ResizeObserver(settle) : null;
+      const stop = () => { watcher?.disconnect(); for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) removeEventListener(type, stop, true); };
+      if (watcher) { watcher.observe(document.body); for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, stop, { capture: true, passive: true }); setTimeout(stop, 3000); }
+    }
 
     feedStatus.textContent = "";
 
