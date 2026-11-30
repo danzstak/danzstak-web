@@ -28,8 +28,8 @@ for (const required of [
 for (const required of [
   "joinedTribes()",
   "Your Mix",
-  "destination.value ? {groupId:destination.value}",
-  "Share to ${tribe}"
+  "destinationId ? { groupId: destinationId }",
+  "t('Share to {name}', { name: destinationName })"
 ]) assert.ok(sharing.includes(required), `Share-to-Tribe flow missing: ${required}`);
 
 assert.ok(feed.includes('article.dataset.groupId = groupId'));
