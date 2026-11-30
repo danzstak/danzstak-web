@@ -32,7 +32,7 @@ async function open(browser, width, { available = true, owned = false } = {}) {
     if (p === "/auth/session") return route.fulfill(json({ authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111", email: "me@danzstak.test" } }));
     if (p === "/profiles" && method === "POST") { state.saves += 1; return route.fulfill(json({ profile: {} })); }
     if (p === "/profiles") return route.fulfill(json({ profile: { memberId: "11111111-1111-4111-8111-111111111111", isOwner: true, cloudProfile: true, name: "Night Shift", handle: "nightshift_temp", bio: "", location: "", work: "", website: "" } }));
-    if (p === "/profile/ai") return route.fulfill(json({ available, comingSoon: available ? "" : "AI coming soon", owned, priceCents: 500, feeCents: 130, totalCents: 630, disclaimer: DISCLAIMER, draftsLeftToday: 5 }));
+    if (p === "/profile/ai") return route.fulfill(json({ available, comingSoon: available ? "" : "AI coming soon", owned: state.owned ?? owned, priceCents: 500, feeCents: 130, totalCents: 630, disclaimer: DISCLAIMER, draftsLeftToday: 5 }));
     if (p === "/profile/ai/draft") return route.fulfill(json({ draft: DRAFT, draftsLeftToday: 4 }));
     if (p === "/tour-manager/ai-epk/checkout") return route.fulfill(json({ checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_profile", totalCents: 630, testMode: true }));
     return route.fulfill(json({}));
@@ -140,6 +140,28 @@ const geometry = (page, root) => page.evaluate(root => ({
         await page.locator("dialog.profile-ai-sheet").waitFor({ state: "hidden" });
         assert.ok(new URL(page.url()).pathname.endsWith("/profile.html"), `Back stays on the profile (${page.url()})`);
         assert.ok(await page.locator(".edit-profile-panel").isVisible(), "the editor stays open");
+        assert.deepEqual(state.errors, []);
+        await ctx.close();
+      }
+      // E. Owner 2026-11-30 ("I paid 2 times and still it comes back to an empty profile", "Should only need to pay 1
+      // time"): back from Stripe before the unlock has arrived, the app says the payment arrived, shows no price, never
+      // opens the pay screen again, and opens the questions by itself the moment the unlock lands.
+      if ([360, 390].includes(width)) {
+        const { ctx, page, state } = await open(browser, width);
+        state.owned = false;
+        await page.goto(`${baseUrl}/profile.html?ai-profile=paid`, { waitUntil: "domcontentloaded" });
+        const status = page.locator("#profileAiStatus"), row = page.locator("#profileAiRow");
+        await page.waitForFunction(() => /Payment received/.test(document.getElementById("profileAiStatus")?.textContent || ""), null, { timeout: 15000 });
+        assert.ok(await status.isVisible(), `${width}px: the "payment received" line shows right after Stripe`);
+        assert.equal((await row.locator(".profile-ai-price").textContent()).trim(), "", `${width}px: no price is shown again after paying`);
+        const box = await row.boundingBox();
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        await page.waitForTimeout(700);
+        assert.equal(await page.locator("dialog.profile-ai-sheet").isVisible().catch(() => false), false, `${width}px: a tap while it unlocks opens no pay screen`);
+        assert.equal(state.bodies["/tour-manager/ai-epk/checkout"], undefined, `${width}px: no second checkout is started`);
+        state.owned = true;
+        await page.locator("dialog.profile-ai-sheet").waitFor({ state: "visible", timeout: 20000 });
+        assert.equal(await page.locator("dialog.profile-ai-sheet").getByRole("button", { name: /^Pay/ }).count(), 0, `${width}px: the questions open, not the pay screen`);
         assert.deepEqual(state.errors, []);
         await ctx.close();
       }

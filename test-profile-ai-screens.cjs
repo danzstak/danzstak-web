@@ -9,7 +9,7 @@ assert.match(html, /assets\/epk-ai\.css\?v=\d+/, "shares the AI sheet styles");
 assert.ok(sw.includes('"/assets/profile-ai.js"'));
 // One row right under the title; the price only until bought; "AI coming soon" without the key.
 assert.match(js, /\(form\.querySelector\("\.edit-screen-bar"\) \|\| form\.querySelector\("h2"\)\)\?\.after\(row, status\)/);
-assert.match(js, /price\.textContent = state\.available && !state\.owned \? money\(state\.totalCents\) : ""/);
+assert.match(js, /price\.textContent = state\.available && !state\.owned && !paidRecently\(\) \? money\(state\.totalCents\) : ""/);
 assert.ok(js.includes('"AI coming soon"'));
 // Purchase: refund rule + disclaimer, Stripe Checkout only, kind=profile.
 assert.match(js, /post\("\/tour-manager\/ai-epk\/checkout", \{ kind: "profile" \}\)/);
@@ -25,3 +25,8 @@ assert.match(js, /history\.pushState\(\{ profileAiSheet: true \}, ""\)/);
 assert.match(css, /\.profile-ai-row\{[^}]*min-height:48px/);
 for (const word of ["Scrivilo con l'AI", "L'écrire avec l'IA", "Escríbelo con IA", "Qualche domanda veloce", "Quelques questions rapides", "Unas preguntas rápidas"]) assert.ok(people.includes(word), word);
 console.log("Write it with AI screen checks passed: row under the title, price until bought, coming soon, Stripe-only kind=profile checkout, refund rule + disclaimer, the spec's questions, fill without saving, Back, 44px rows, it/fr/es.");
+// Owner 2026-11-30 ("Should only need to pay 1 time"): after Stripe the app says the payment arrived, keeps looking
+// for the unlock, and never opens the pay screen again while it waits.
+assert.match(js, /if \(!paidRecently\(\)\) return openSheet\("start"\)/, "a recent payment never opens the pay screen again");
+assert.match(js, /rememberPaid\(true\);[\s\S]{0,400}say\(UNLOCKING\)/, "back from Stripe the app says the payment arrived");
+
