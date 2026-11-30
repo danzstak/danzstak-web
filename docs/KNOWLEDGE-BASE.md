@@ -22,6 +22,7 @@
 | Stripe's processing fee | DanzStak pays it out of the 6% + $1 | 2026-11-16 | Owner |
 | Event tickets | Same buyer-paid 6% + $1 under $30 (the older "buyers pay the flat price, promoter pays 6%" is replaced) | 2026-11-16 | Owner, final |
 | Price shown | Always the all-in price, up front | 2026-11-16 | Owner |
+| Purchase pop-up | Leads with the all-in total as the main number (e.g. DS number $4.18); price and fee may show smaller underneath | 2026-11-30 | Owner: "yes" |
 | Subscriptions | None. Every purchase is one-time; nothing renews | 2026-11-18 | Owner |
 
 ## DanzStak's own products
@@ -119,4 +120,4 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 
 ## Open questions for the owner
 
-- The purchase pop-up shows a base price plus a fee line instead of one all-in number on some products (e.g. DS number). The rule above says all-in up front. Confirm the pop-up should lead with the all-in number.
+None right now.
