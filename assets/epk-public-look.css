@@ -16,7 +16,7 @@
 .epk-hero .epk-hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0}
 .epk-preview[data-look="metal"] .epk-hero-meta,.epk-preview[data-look="holiday"] .epk-hero-meta{justify-content:center}
 .epk-hero-meta__gap{font-size:0}
-.epk-hero-meta__gap::before{content:"/";margin:0 .7em;font-size:.82rem;color:var(--epk-accent)}
+.epk-hero-meta__gap::before{content:"/" / "";margin:0 .7em;font-size:.82rem;color:var(--epk-accent)}
 
 /* One line each: the name, small detail under it, the year set apart. */
 .epk-rows{display:grid;margin:0;padding:0;list-style:none}
@@ -196,7 +196,7 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
 @media(prefers-reduced-motion:reduce){.epk-ticker>div{animation:none}}
 
 .epk-preview[data-look] .epk-body h2{font-family:var(--epk-display);font-size:clamp(1.5rem,5.2vw,2.3rem);font-weight:900;letter-spacing:-.01em;line-height:1;text-transform:uppercase;color:var(--epk-ink);margin-bottom:20px}
-.epk-preview[data-look] .epk-body h2::before{content:"/";margin-right:-.15em;color:var(--epk-accent);font-weight:900}
+.epk-preview[data-look] .epk-body h2::before{content:"/" / "";margin-right:-.15em;color:var(--epk-accent);font-weight:900}
 .epk-preview[data-look="metal"] .epk-body h2{letter-spacing:.06em}
 .epk-preview[data-look="metal"] .epk-body h2::before{content:"";flex:1;height:2px;margin:0;background:var(--epk-accent)}
 .epk-preview[data-look="holiday"] .epk-body h2::before{content:"\2726";margin-right:0;color:var(--epk-ribbon)}
@@ -209,3 +209,46 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
 @media print{.epk-ticker{display:none}.epk-preview[data-look] .epk-hero.no-image h1{rotate:none;text-shadow:none}}
 /* House: the hero is an arch, so the sticker sits in its middle, clear of the curve. */
 .epk-preview[data-look="house"] .epk-hero .epk-kicker{align-self:center;margin-top:34px}
+
+/* Links side by side (owner 2026-11-30, his EPK's Listen section, five full-width boxes: "You can put the links side by
+   side"). A plain link is a small tile, two across on a phone: the site's mark, its name and the address; the whole tile
+   opens it. A video or a playable player keeps the full width. */
+.epk-preview[data-look] .epk-embeds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,124px),1fr));gap:8px}
+.epk-preview[data-look] .epk-embeds>.epk-video-card,.epk-preview[data-look] .epk-embeds>.epk-media-card[data-player-active="true"]{grid-column:1/-1}
+.epk-preview[data-look] .epk-media-card.is-link{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:8px 10px;min-height:64px;margin:0;padding:10px 12px}
+.epk-preview[data-look] .epk-media-card.is-link>.epk-provider-mark{grid-column:1;grid-row:1}
+.epk-preview[data-look] .epk-media-card.is-link>.epk-media-actions{grid-column:3;grid-row:1;justify-self:end}
+.epk-preview[data-look] .epk-media-card.is-link>.epk-media-copy{grid-column:1/-1;grid-row:2}
+/* A link that can play here keeps its tile and gets a round play button; playing widens the tile into the player. */
+.epk-preview[data-look] .epk-media-card.is-link .epk-player-load{position:relative;z-index:2;display:grid;place-items:center;width:36px;height:36px;min-height:0;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--epk-ink) 30%,transparent);border-radius:50%;background:var(--epk-ground);color:var(--epk-accent);font-size:0;cursor:pointer}
+.epk-preview[data-look] .epk-media-card.is-link .epk-player-load::before{content:"";width:0;height:0;margin-left:3px;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent currentColor}
+.epk-preview[data-look] .epk-media-card.is-link .epk-player-load[hidden]{display:none}
+.epk-preview[data-look] .epk-media-card.is-link>iframe{grid-column:1/-1;width:100%;border:0}
+.epk-preview[data-look] .epk-media-card.is-link[data-player-active="true"] .epk-media-actions a{position:static;font-size:.75rem;color:inherit;text-decoration:underline}
+.epk-preview[data-look] .epk-media-card.is-link .epk-provider-mark{width:32px;height:32px;font-size:.62rem}
+.epk-preview[data-look] .epk-media-card.is-link .epk-media-copy{display:grid;gap:1px;min-width:0}
+.epk-preview[data-look] .epk-media-card.is-link .epk-media-copy h3{margin:0;font-size:.95rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.epk-preview[data-look] .epk-media-card.is-link .epk-provider{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.epk-preview[data-look] .epk-media-card.is-link .epk-media-address{display:block;margin:0;font-family:var(--epk-detail);font-size:.68rem;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.epk-preview[data-look] .epk-media-card.is-link .epk-media-actions{position:static;display:flex;align-items:center;gap:6px;margin:0;padding:0;border:0}
+.epk-preview[data-look] .epk-media-card.is-link .epk-media-actions a{position:absolute;inset:0;z-index:1;min-height:0;padding:0;border:0;background:transparent;color:transparent;font-size:0;overflow:hidden}
+.epk-preview[data-look] .epk-media-card.is-link .epk-media-actions a:focus-visible{outline:2px solid var(--epk-accent);outline-offset:2px}
+.epk-preview[data-look] .epk-media-card.is-link:hover{border-color:var(--epk-accent)}
+
+/* The printed EPK (owner 2026-11-30, his PDF: "This also needs to be better"). Paper gets the kit, not the website: no
+   site bar; the hero keeps its photo (the home-town texture is what print drops); links are a tight two-column list with
+   the address a reader can type; tiles never split across two pages. On screen the address line stays hidden. */
+.epk-media-address{display:none}
+@media print{
+  html body>header,html body.ds-has-app-bar>header.ds-app-bar,.ds-app-tabs,.ds-mobile-nav,.ds-bottom-nav{display:none!important}
+  .epk-preview[data-look] .epk-hero.has-image{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .epk-preview[data-look] .epk-embeds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+  .epk-preview[data-look] .epk-embeds>.epk-media-card{grid-column:auto!important;display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;min-height:0;padding:6px 8px;break-inside:avoid}
+  .epk-preview[data-look] .epk-media-card .epk-provider-mark{width:26px;height:26px;font-size:.6rem}
+  .epk-preview[data-look] .epk-media-card .epk-media-actions,.epk-preview[data-look] .epk-media-card .epk-video-face{display:none!important}
+  .epk-preview[data-look] .epk-media-copy{display:grid;gap:0;min-width:0}
+  .epk-preview[data-look] .epk-media-copy h3{margin:0;font-size:10pt;line-height:1.2}
+  .epk-preview[data-look] .epk-media-copy .epk-provider{margin:0;font-size:7pt}
+  .epk-media-address{display:block;margin:1px 0 0;font-family:var(--epk-detail);font-size:7.5pt;letter-spacing:.02em;overflow-wrap:anywhere;opacity:.85}
+  .epk-downloads>*,.epk-photos figure,.epk-about,.epk-contact,.epk-stats{break-inside:avoid}
+}

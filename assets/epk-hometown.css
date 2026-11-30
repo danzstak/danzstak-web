@@ -45,6 +45,6 @@ body.epk-skin:not(.public-mode) .epk-guide :is(ul,ol,li):not(.epk-guide-checklis
 
 @media (prefers-reduced-motion:reduce){body.epk-skin:not(.public-mode) .epk-laminate{transform:none}}
 @media print{
-  .epk-preview[data-hometown],.epk-preview[data-hometown] .epk-hero,body.public-mode[data-epk-hometown],.epk-laminate__band{background-image:none!important}
+  .epk-preview[data-hometown],.epk-preview[data-hometown] .epk-hero:not(.has-image),body.public-mode[data-epk-hometown],.epk-laminate__band{background-image:none!important}
   .epk-hometown-line{color:#000}
 }
