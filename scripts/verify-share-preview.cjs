@@ -40,6 +40,35 @@ async function checkImage(label, url) {
   } catch (error) { failures.push(`${label}: og:image ${url} failed: ${error.message}`); }
 }
 
+// Post links (owner 2026-11-30, after his shared video showed the general card and then worked: "dont mess the preview up
+// again. everytime thing changes this changes aswell"). Every 30 minutes and after every push:
+// - /p/<an id nobody has> is answered by the share route with the general card (so the Amplify rewrite and the route live);
+// - each reference post in live-preview-posts.json that is still Public shows its own picture (a photo, or a video's
+//   frame), and that picture loads. A reference post that is gone or private is a notice: a member may delete a post.
+const postVerdict = (id, html) => {
+  const type = tag(html, "property", "og:type"), image = tag(html, "property", "og:image") || "";
+  if (!/<meta name="robots" content="noindex">/.test(html) || !/location\.replace\(/.test(html)) return { state: "not-served" };
+  if (type !== "article") return { state: "general", image };
+  return { state: image.startsWith(`https://danzstak.com/p/${id}/card.jpg`) ? "own-picture" : "no-picture", image };
+};
+async function checkPostLinks(robots) {
+  if (!robotsAllows(robots, CRAWLER, "/p/00000000-0000-4000-8000-00000000000a")) failures.push("robots.txt keeps Facebook's crawler out of /p/ links");
+  const unknown = "00000000-0000-4000-8000-00000000000a";
+  const none = postVerdict(unknown, await (await get(`${base}/p/${unknown}`)).text());
+  if (none.state !== "general") failures.push(`/p/<unknown id> is not answered by the share route with the general card (${none.state})`);
+  else await checkImage("/p/ unknown post", none.image);
+  const { posts } = require("./live-preview-posts.json");
+  for (const post of posts) {
+    const response = await get(`${base}/p/${post.id}`), verdict = postVerdict(post.id, await response.text());
+    if (verdict.state === "general") { console.log(`::notice::Reference post ${post.id} is gone or no longer Public; its preview is the general card.`); continue; }
+    if (verdict.state !== "own-picture") { failures.push(`/p/${post.id} (${post.kind}): the preview does not show the post's own picture (${verdict.state}, og:image "${verdict.image || ""}")`); continue; }
+    const picture = await get(verdict.image.replace("https://danzstak.com", base), "image/*");
+    const kind = picture.headers.get("content-type") || "", bytes = Buffer.from(await picture.arrayBuffer()).length;
+    if (!picture.ok || !/^image\/(jpeg|png|webp|gif)/.test(kind)) failures.push(`/p/${post.id} (${post.kind}): its picture answered ${picture.status} ${kind}`);
+    else console.log(`/p/${post.id} (${post.kind}): og:title "${tag(await (await get(`${base}/p/${post.id}`)).text(), "property", "og:title")}", its own picture ${picture.status} ${kind} ${bytes} bytes${bytes >= 300 * 1024 ? " (over 300 KB: WhatsApp may skip it)" : ""}`);
+  }
+}
+
 async function run() {
   const robots = await (await get(`${base}/robots.txt`, "text/plain")).text();
   if (!robotsAllows(robots, CRAWLER, "/profile.html")) failures.push("robots.txt keeps Facebook's crawler out of /profile.html");
@@ -67,8 +96,10 @@ async function run() {
     console.log("::notice::/u/ links are not served by the share route yet (waiting for the call-signaling and Amplify deploys).");
   }
 
+  await checkPostLinks(robots);
+
   if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
   console.log("Share previews read like a crawler: robots.txt allows profiles, /profile.html has its card, and its picture loads under 300 KB.");
 }
 if (require.main === module) run().catch(error => { console.error(error); process.exit(1); });
-module.exports = { robotsAllows };
+module.exports = { robotsAllows, postVerdict };
