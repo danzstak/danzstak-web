@@ -594,7 +594,24 @@
     return box;
   }
 
+  // A redraw replaces every venue card. Without this, a late answer from the server (credits, unlocked contacts)
+  // redraws the list a moment after a payment return put the member on "Preview exact email", and focus falls to nothing.
+  const CARD_CONTROLS = "button, a[href], input, select, textarea, summary";
+  function heldCardFocus() {
+    const active = document.activeElement, card = active?.closest?.(".venue-card[data-venue-key]");
+    if (!card || !cards.contains(card)) return null;
+    return { venueKey:card.dataset.venueKey, index:[...card.querySelectorAll(CARD_CONTROLS)].indexOf(active) };
+  }
   function render() {
+    const held = heldCardFocus();
+    drawCards();
+    if (pendingCreditFocus) { applyCreditFocus(); return; }
+    if (!held || held.index < 0) return;
+    const card = [...cards.querySelectorAll(".venue-card[data-venue-key]")].find(node => node.dataset.venueKey === held.venueKey);
+    const target = card?.querySelectorAll(CARD_CONTROLS)[held.index];
+    if (target && !target.disabled && document.activeElement !== target) target.focus({ preventScroll:true });
+  }
+  function drawCards() {
     renderEpkGate();
     renderStageFilters();
     renderRouteDatesPanel();
@@ -883,19 +900,28 @@
     return section;
   }
 
-  function focusCreditVenue(detail, attempt = 0) {
-    const venueKey = String(detail?.venueKey || "");
+  // After a payment return the member is put back on that venue's button. The card may not be drawn yet, its button may
+  // still be switched off while the saved account loads, and a later load switches every control off for a moment (which
+  // drops focus). So the wish is kept and applied again after each redraw and each load, until the member does something.
+  let pendingCreditFocus = null, creditFocusSaid = false;
+  function applyCreditFocus() {
+    const detail = pendingCreditFocus, venueKey = String(detail?.venueKey || "");
     if (!venueKey) return;
     const card = [...document.querySelectorAll(".venue-card[data-venue-key]")].find(node => node.dataset.venueKey === venueKey);
     const target = card?.querySelector(".booking-follow-up button, .outreach > button:not(.secondary)");
-    if (!card || !target) {
-      if (attempt < 50) setTimeout(() => focusCreditVenue(detail, attempt + 1), 100);
-      return;
-    }
+    if (!card || !target || document.activeElement === target) return;
     target.scrollIntoView({ block:"center", behavior:"auto" });
     target.focus({ preventScroll:true });
+    if (document.activeElement !== target || creditFocusSaid) return;
+    creditFocusSaid = true;
     if (detail.status === "verified") window.danzstakShowFeedback?.("Credit ready. Review this venue's exact email again; nothing was sent automatically.");
   }
+  function focusCreditVenue(detail) {
+    if (!String(detail?.venueKey || "")) return;
+    pendingCreditFocus = detail; creditFocusSaid = false;
+    applyCreditFocus();
+  }
+  for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, event => { if (event.isTrusted) pendingCreditFocus = null; }, true);
 
   function focusFollowUpVenue(venueKey, attempt = 0) {
     if (!venueKey) return;
@@ -969,6 +995,7 @@
       enabled.forEach(c => { c.disabled = false; });
       saveAccount.disabled = !accountLoaded;
       loadAccount.disabled = false;
+      applyCreditFocus();
     }
   }
 
