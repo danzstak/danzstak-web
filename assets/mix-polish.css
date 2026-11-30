@@ -174,3 +174,23 @@ img.feed-online-avatar,img.friend-avatar,img.comment-avatar,img.comment-composer
    (each tile's own stacking layer is set with the pinned tile's rules above). */
 #storiesRail .story video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #storiesRail .story-time{position:absolute;top:7px;left:7px;z-index:1;padding:2px 6px;border-radius:4px;background:rgba(11,11,12,.72);color:#fff;font:600 11px/1.3 var(--ds-mono,"JetBrains Mono",ui-monospace,monospace);letter-spacing:.04em;text-transform:uppercase;pointer-events:none}
+
+/* Owner 2026-11-30 (a desktop screenshot of Mix, "this looks wrong"): everything above for the Dailies strip is
+   phone-only, so on a computer the empty tiles ran their set-call words together ("ROLLINGSPEEDSL…"), the third tile
+   was cut off by the column and a raw scrollbar sat under the strip. Same strip on a computer: three equal tiles that
+   fill the column, the film-strip frame with one word per line, and a scrollbar only when friends' Dailies overflow. */
+@media(min-width:701px){
+  body.danzstak-original #storiesRail.stories{display:flex!important;gap:12px!important;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#c9ccd1 transparent}
+  body.danzstak-original #storiesRail .story,
+  body.danzstak-original #storiesRail:not(:has(.story[data-story-id])) .story-create{
+    flex:0 0 calc((100% - 24px) / 3)!important;width:calc((100% - 24px) / 3)!important;max-width:calc((100% - 24px) / 3)!important;min-width:calc((100% - 24px) / 3)!important;margin:0!important;scroll-snap-align:start;overflow:hidden
+  }
+  body.danzstak-original #storiesRail .story:not(.story-create){isolation:isolate}
+  html body.danzstak-original #storiesRail.stories .story.story-placeholder{position:relative;box-sizing:border-box;border:0!important;
+    background:repeating-linear-gradient(90deg,#d9d6cf 0 10px,transparent 10px 20px) left 6px top 7px/calc(100% - 6px) 9px no-repeat,
+      repeating-linear-gradient(90deg,#d9d6cf 0 10px,transparent 10px 20px) left 6px bottom 7px/calc(100% - 6px) 9px no-repeat,#0b0b0c!important}
+  html body.danzstak-original #storiesRail.stories .story.story-placeholder::before,html body.danzstak-original #storiesRail.stories .story.story-placeholder::after{display:none!important}
+  body.danzstak-original #storiesRail .story-placeholder-cue{position:absolute;inset:24px 8px;padding:0 8px;border-radius:4px;background:#1b1f26;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;container-type:inline-size}
+  body.danzstak-original #storiesRail .story-placeholder-cue b{display:block;max-width:100%;font:900 18px/1.1 Archivo,system-ui,sans-serif;font-size:clamp(11px,10.5cqi,20px);letter-spacing:.04em;color:#c7ccd4;overflow-wrap:normal;word-break:keep-all;-webkit-hyphens:none;hyphens:none;text-wrap:balance}
+  body.danzstak-original #storiesRail .story-placeholder-cue b.is-action{font-size:26px;font-size:clamp(16px,17cqi,30px);color:#ff5a1f}
+}
