@@ -48,7 +48,7 @@ import {
 } from "@aws-sdk/client-geo-routes";
 import { createTourManagerBilling } from "./tour-manager-billing.mjs";
 import { createArtistVerification, kitArtistName } from "./artist-verification.mjs";
-import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, routedLlm, safeFetchPage } from "./ai-epk.mjs";
+import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
@@ -357,7 +357,8 @@ function aiEpkHandler() {
       tableName: toursTable,
       llm,
       search: braveSearch({ apiKey: braveKey }),
-      fetchPage: safeFetchPage()
+      fetchPage: safeFetchPage(),
+      fetchPicture: safeFetchPicture()
     });
   })();
   return aiEpkPromise;

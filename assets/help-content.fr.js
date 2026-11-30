@@ -128,6 +128,7 @@
       { id: "aiEpk", q: "Que fait « Laisser l'IA le faire » ?", a: [
         "Tu donnes le nom de ton projet et tes liens. DanzStak trouve tes pages publiques et demande « C'est toi ? » pour que tu ne coches que les tiennes. Il rédige ensuite tout le dossier à partir d'elles. Chaque section écrite par l'IA est signalée pour que tu la vérifies avant de publier.",
         "Ça comprend 3 réécritures et un e-mail de booking.",
+        "Il montre aussi les images trouvées sur tes pages : pochettes de disques, photos et ton logo. Touche celles que tu ne veux pas, confirme que tu as le droit de les utiliser, et elles entrent dans ton dossier. Tu peux les changer plus tard dans Fichiers presse.",
         { soon: "Ça coûte 6,30 $ (5 $ + frais). Les paiements sont en test, donc aucun argent réel n'est prélevé pour l'instant." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [

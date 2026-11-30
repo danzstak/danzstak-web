@@ -134,6 +134,7 @@
       { id: "aiEpk", q: "What does \"Let AI build it\" do?", a: [
         "You give your act name and links. DanzStak finds your public pages and asks \"Is this you?\" so you tick only your own. It then drafts the whole kit from them. Every AI section is marked for you to check before you publish.",
         "It includes 3 rewrites and one booking email.",
+        "It also shows the pictures it found on your pages: record jackets, photos and your logo. Tap any you don't want, tick that they are yours to use, and they go into your kit. You can change them later in Press files.",
         { soon: "It costs $6.30 ($5 + fee). Payments are in testing, so no real money is taken yet." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [

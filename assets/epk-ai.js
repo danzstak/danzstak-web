@@ -110,6 +110,7 @@
     if (screen === "confirm") return screenConfirm();
     if (screen === "pay") return screenPay();
     if (screen === "redesign") return screenRedesign();
+    if (screen === "pictures") return screenPictures();
     if (String(screen).startsWith("rewrite:")) return screenRewrite(screen.slice(8));
     return screenBuild();
   }
@@ -284,7 +285,7 @@
     const status = statusLine(), done = button(offer.job?.kind === "redesign" ? "Open my redesign" : "Open my draft"); done.hidden = true;
     const retry = button("Try again"); retry.hidden = true;
     const found = el("div", "epk-ai-alsofound");
-    done.addEventListener("click", () => { applyDraft(offer.job); closeSheet(false); });
+    done.addEventListener("click", () => { applyDraft(offer.job); if (offer.job?.pictures?.length) show("pictures"); else closeSheet(false); });
     retry.addEventListener("click", () => { retry.hidden = true; startBuild(status, null, offer.job?.kind === "redesign" ? "redesign" : "build"); });
     body("Building your EPK", note("This takes a minute or two. You can close this; the build continues when you come back."), note(offer.disclaimer, "epk-ai-disclaimer"), list, status, found, actions(done, retry));
     const paint = job => {
@@ -307,6 +308,60 @@
       pollTimer = setTimeout(tick, 1200);
     };
     clearTimeout(pollTimer); pollTimer = setTimeout(tick, 300);
+  }
+
+  // ---------- the pictures the build found (owner 2026-11-30: "ai should find the assets on the web") ----------
+  // Record jackets, photos and a logo from the pages the artist confirmed, as tiles. Nothing is added until the artist
+  // ticks that the pictures are theirs to use; then this browser uploads the chosen ones like any picture dropped in.
+  const PICTURE_GROUPS = [["jacket", "Record jackets"], ["photo", "Photos"], ["logo", "Logo"]];
+  async function pictureBlob(id) {
+    try { const response = await fetch(`${api}/epk/ai/picture/${id}`, { credentials: "include" }); if (!response.ok) return null; const blob = await response.blob(); return /^image\/(jpeg|png|webp)$/.test(blob.type) ? blob : null; } catch { return null; }
+  }
+  function screenPictures() {
+    const job = offer.job, wrap = el("div", "epk-ai-pictures"), status = statusLine(), tiles = [];
+    const mine = el("label", "epk-ai-mine"), tick = Object.assign(el("input"), { type: "checkbox", id: "epkAiPicturesMine" });
+    mine.append(tick, el("span", "", "These pictures are mine to use."));
+    const add = button("Add pictures"), skip = button("Not now", "tonal");
+    const chosen = () => tiles.filter(tile => tile.blob && tile.node.getAttribute("aria-pressed") === "true");
+    const refresh = () => { const count = chosen().length; add.disabled = !count || !tick.checked; add.textContent = count ? `${t("Add pictures")} (${count})` : t("Add pictures"); };
+    for (const [kind, title] of PICTURE_GROUPS) {
+      const found = (job.pictures || []).filter(picture => picture.kind === kind); if (!found.length) continue;
+      const group = el("section", "epk-ai-picture-group"), grid = el("div", "epk-ai-picture-grid"); group.dataset.kind = kind;
+      group.append(el("h3", "", title), grid);
+      for (const picture of found) {
+        const node = el("button", "epk-ai-picture"), image = el("img"), name = el("span", "epk-ai-picture-name"), tile = { picture, node, blob: null };
+        node.type = "button"; node.setAttribute("aria-pressed", "true"); node.disabled = true; node.dataset.loading = "true";
+        image.alt = ""; name.textContent = picture.title || t(kind === "jacket" ? "Record jacket" : kind === "logo" ? "Logo" : "Photo"); if (picture.title) name.dataset.noTranslate = "";
+        node.setAttribute("aria-label", name.textContent);
+        node.append(image, name); grid.append(node); tiles.push(tile);
+        node.addEventListener("click", () => { node.setAttribute("aria-pressed", String(node.getAttribute("aria-pressed") !== "true")); refresh(); });
+        pictureBlob(picture.id).then(blob => {
+          delete node.dataset.loading;
+          if (!blob) { node.remove(); if (!grid.children.length) group.remove(); if (!wrap.querySelector(".epk-ai-picture")) { status.textContent = t("These pictures couldn't be read from their pages. Add your own in Press files."); mine.hidden = true; add.hidden = true; } return; }
+          tile.blob = blob; image.src = URL.createObjectURL(blob); node.disabled = false; refresh();
+        });
+      }
+      wrap.append(group);
+    }
+    tick.addEventListener("change", refresh);
+    skip.addEventListener("click", () => closeSheet(false));
+    add.addEventListener("click", async () => {
+      const picked = chosen(), builder = window.danzstakEpkBuilder; if (!picked.length || !tick.checked || !builder?.addPicture) return;
+      add.disabled = skip.disabled = true; let done = 0, photos = 0;
+      for (const tile of picked) {
+        status.textContent = `${t("Adding your pictures…")} ${done + 1} / ${picked.length}`;
+        // The first photo is the press photo (it becomes the picture at the top), the second sits beside the bio.
+        const role = tile.picture.kind === "jacket" ? "artwork" : tile.picture.kind === "logo" ? "logo" : photos++ === 1 ? "biography" : "press-photo";
+        const ending = tile.blob.type === "image/png" ? "png" : tile.blob.type === "image/webp" ? "webp" : "jpg", label = tile.picture.title || tile.node.textContent;
+        if (await builder.addPicture(new File([tile.blob], `${label.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "picture"}.${ending}`, { type: tile.blob.type }), role, label)) done += 1;
+      }
+      tiles.forEach(tile => { if (tile.node.querySelector("img")?.src.startsWith("blob:")) URL.revokeObjectURL(tile.node.querySelector("img").src); });
+      closeSheet(false);
+      const line = byId("epkStatus"); if (line) line.textContent = done ? t("Your draft is ready with its pictures. Check it, then save.") : t("The pictures couldn't be added. Add your own in Press files.");
+      document.querySelector(".epk-preview-toggle")?.scrollIntoView({ block: "center" });
+    });
+    body("Pictures found on your pages", note("Tap a picture to leave it out. You can change or remove any of them later in Press files."), wrap, mine, status, actions(skip, add));
+    refresh();
   }
 
   // ---------- the draft in the editor ----------
