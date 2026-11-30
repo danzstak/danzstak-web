@@ -18,7 +18,7 @@ assert.match(html, /id="bookingBriefExample">Example<\/button>/);
 assert.match(html, /<details class="booking-tools">[\s\S]*?<summary aria-label="Use the map or fill in the details yourself">Map or manual<\/summary>/);
 assert.match(html, /<details class="planner-drawer">[\s\S]*?<summary aria-label="More tour options: genre, crew, van and budget">More options<\/summary>/);
 assert.match(html, /assets\/booking-workspace\.css\?v=14/);
-assert.match(html, /assets\/booking-map\.js\?v=451/);
+assert.match(html, /assets\/booking-map\.js\?v=452/);
 assert.match(html, /assets\/booking-discovery\.css\?v=5/);
 assert.match(html, /assets\/booking-discovery\.js\?v=5/);
 assert.match(html, /assets\/booking-agent\.js\?v=506/);
@@ -81,7 +81,7 @@ assert.doesNotMatch(agent, /Choose the first date and the date the act must be h
 assert.match(map, /danzstak:booking-selection/);
 assert.match(map, /window\.danzstakToggleBookingVenue/);
 
-assert.match(worker, /danzstak-shell-v1118/);
+assert.match(worker, /danzstak-shell-v1120/);
 assert.match(worker, /"\/assets\/booking-workspace\.css"/);
 
 console.log("Booking workspace design checks passed: one compact planning card, truthful status timing, shared tool header, optional advanced controls, and PWA coverage.");
