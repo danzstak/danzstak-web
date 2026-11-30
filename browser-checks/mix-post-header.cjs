@@ -21,7 +21,7 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const output = path.resolve("docs/screenshots/mix-post-header");
 const me = "11111111-1111-4111-8111-111111111111", other = "22222222-2222-4222-8222-222222222222";
 const MINE = "33333333-3333-4333-8333-333333333333", THEIRS = "44444444-4444-4444-8444-444444444444", TRIBE = "55555555-5555-4555-8555-555555555555";
-const face = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#c63"/></svg>';
+const face = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="480" viewBox="0 0 300 480"><rect width="300" height="480" fill="#7a7f88"/><circle cx="150" cy="180" r="90" fill="#d9dce1"/></svg>`; // a tall portrait photo, like a real phone picture
 const posts = [
   { postId: MINE, userId: me, authorMemberId: me, authorName: "Night Shift", authorPicture: `${base}/__face.svg`, content: "Load-in at six", createdAt: new Date(Date.now() - 36e5).toISOString(), audience: "public", isOwner: true, location: "Bimbo's 365, San Francisco" },
   { postId: THEIRS, userId: other, authorMemberId: other, authorName: "Bartholomew Longname-Featherstonehaugh and the Midnight Rehearsal Orchestra", content: "Doors at 8", createdAt: new Date(Date.now() - 72e5).toISOString(), audience: "friends", isOwner: false },
@@ -78,6 +78,7 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
             const metaKids = [...meta.children].map(child => r(child));
             return {
               id, kit: header.classList.contains("ds-post-head"), avatar: r(avatar), avatarRadius: getComputedStyle(avatar).borderTopLeftRadius,
+              photo: avatar.querySelector("img") ? r(avatar.querySelector("img")) : null,
               avatarText: avatar.querySelector("img") ? "" : avatar.textContent.trim(), author: r(author), meta: r(meta), metaKids, menu: r(menu), post: r(post),
               headerText: header.textContent, audienceIcon: Boolean(audience?.querySelector("svg.ds-icon use")), audienceWord: audience?.querySelector(".ds-sr-only")?.textContent.trim(),
               audienceWordVisible: audience ? audience.querySelector(".ds-sr-only").getBoundingClientRect().width > 2 : true,
@@ -94,6 +95,7 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
               assert.ok(d.kit, `${where}: the header is the kit block`);
               assert.ok(Math.abs(d.avatar.width - 40) < 1 && Math.abs(d.avatar.height - 40) < 1, `${where}: the photo is 40px (${d.avatar.width}x${d.avatar.height})`);
               assert.equal(d.avatarRadius, "50%", `${where}: the photo is round`);
+              if (d.photo) assert.ok(Math.abs(d.photo.width - 40) < 1 && Math.abs(d.photo.height - 40) < 1 && d.photo.bottom <= d.avatar.bottom + 0.5, `${where}: a tall photo is cropped to the 40px circle, never hanging over the post (${d.photo.width}x${d.photo.height})`);
               assert.ok(d.author.left >= d.avatar.right + 8, `${where}: the name sits right of the photo`);
               assert.ok(d.meta.left >= d.avatar.right + 8 && d.meta.top >= d.author.bottom - 1, `${where}: the meta line sits under the name`);
               assert.ok(d.author.right <= d.menu.left + 0.5 && d.meta.right <= d.menu.left + 0.5, `${where}: name and meta never under the ⋯ button (name right ${d.author.right}, ⋯ left ${d.menu.left})`);
