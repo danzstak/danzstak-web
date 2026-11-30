@@ -211,7 +211,7 @@
       { id: "download", q: "Come scarico i miei dati?", a: [
         "Menu → Impostazioni → Scarica i miei dati ti dà un unico file con i tuoi post, commenti, reazioni e messaggi. Tieni anche le foto e i video originali in un tuo backup." ] },
       { id: "delete", q: "Come elimino il mio account?", a: [
-        "Scrivi all'Assistenza da Menu → Assistenza e scegli Account. Un pulsante per eliminare l'account nelle Impostazioni non è ancora aperto." ] },
+        "Menu → Impostazioni → Elimina il mio account. Vieni disconnesso ovunque e l'account viene bloccato subito; tutto viene cancellato 7 giorni dopo. Accedi entro quei 7 giorni per tenerlo. I registri di biglietti e vendite restano, senza il tuo nome." ] },
       { id: "privacy", q: "Cosa posso controllare?", a: [
         { list: ["Chi vede ogni post, ogni album e ogni evento.", "Chi può pubblicare sul tuo profilo e se gli amici possono taggarti.", "Se risulti online, e le conferme di lettura in SYNC.", "Membri bloccati, risparmio dati e movimento ridotto."] },
         "Si trovano in Menu → Impostazioni e nelle impostazioni di SYNC." ] },

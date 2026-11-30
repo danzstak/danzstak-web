@@ -211,7 +211,7 @@
       { id: "download", q: "¿Cómo descargo mis datos?", a: [
         "Menú → Ajustes → Descargar mis datos te da un archivo con tus publicaciones, comentarios, reacciones y mensajes. Guarda también tus fotos y videos originales en tu propia copia de seguridad." ] },
       { id: "delete", q: "¿Cómo elimino mi cuenta?", a: [
-        "Escribe a Ayuda desde Menú → Ayuda y elige Cuenta. Un botón para eliminarla en Ajustes todavía no está abierto." ] },
+        "Menú → Ajustes → Eliminar mi cuenta. Se cierra tu sesión en todas partes y la cuenta se bloquea al momento; todo se borra 7 días después. Inicia sesión dentro de esos 7 días para conservarla. Los registros de entradas y ventas se quedan, sin tu nombre." ] },
       { id: "privacy", q: "¿Qué puedo controlar?", a: [
         { list: ["Quién ve cada publicación, cada álbum y cada evento.", "Quién puede publicar en tu perfil y si tus amigos pueden etiquetarte.", "Si apareces en línea, y las confirmaciones de lectura en SYNC.", "Miembros bloqueados, ahorro de datos y movimiento reducido."] },
         "Están en Menú → Ajustes y en los ajustes propios de SYNC." ] },

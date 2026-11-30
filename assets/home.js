@@ -74,6 +74,33 @@ waitlist?.addEventListener("submit", async event => {
     field.value = ""; field.disabled = true;
   } catch { waitlistStatus.textContent = "That didn't save. Check your connection and try again."; button.disabled = false; }
 });
+// ACCT (owner 2026-11-30): a member who asked to delete the account lands here. Right after asking they see the day
+// it is erased; when they log in during the 7 days they get a one-time pass (in the address after #) to keep it.
+const accountLeaving = document.getElementById("accountLeaving");
+function showAccountLeaving(params) {
+  const mode = params.get("account");
+  if (!accountLeaving || !["leaving", "requested"].includes(mode)) return false;
+  const translate = text => window.danzstakTranslate?.(text) || text;
+  const on = params.get("on") || "", date = /^\d{4}-\d{2}-\d{2}$/.test(on) ? new Date(on + "T12:00:00Z").toLocaleDateString(document.documentElement.lang || undefined, { day: "numeric", month: "long", year: "numeric" }) : "";
+  const pass = (location.hash.match(/^#keep=([a-f0-9]{64})$/) || [])[1] || "";
+  const note = document.getElementById("accountLeavingNote"), keep = document.getElementById("accountKeep"), state = document.getElementById("accountLeavingStatus");
+  note.textContent = translate(mode === "requested" ? "You are signed out everywhere. Log in before {date} to keep your account." : "It will be erased on {date}. Keep it, or leave it and it goes.").replace("{date}", date || translate("the 7th day"));
+  accountLeaving.hidden = false;
+  requestAnimationFrame(() => accountLeaving.scrollIntoView({ block: "center" })); // it is the reason they are here: no hunting down the page
+  if (pass) { history.replaceState(null, "", location.pathname + location.search); keep.hidden = false; }
+  keep.addEventListener("click", async () => {
+    keep.disabled = true; state.textContent = "";
+    try {
+      const response = await homeFetch("/account/deletion/keep", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pass }) });
+      if (response.status === 410) { state.textContent = translate("That took too long. Log in again to keep your account."); keep.hidden = true; return; }
+      if (!response.ok) throw new Error("keep");
+      document.getElementById("accountLeavingTitle").textContent = translate("Your account is kept");
+      note.textContent = translate("Nothing was erased. Log in to carry on."); keep.hidden = true;
+    } catch { state.textContent = translate("That didn't save. Check your connection and try again."); keep.disabled = false; }
+  });
+  return true;
+}
+
 async function checkPlaces(params) {
   if (params.get("signup") === "full") { showWaitlist(); return; }
   try {
@@ -143,6 +170,7 @@ async function checkSession() {
 
     if (response.status === 401) {
       showSession(false, issue || ""); // signed out: the landing page opens at the top, no status box (owner 2026-11-18)
+      showAccountLeaving(params);
       await checkPlaces(params);
       return;
     }

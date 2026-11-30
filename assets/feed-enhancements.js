@@ -2024,6 +2024,13 @@ function renderWorkspace(name) {
       } catch { /* The exporter reports an actionable status message. */ }
       finally { exportButton.disabled = false; exportButton.textContent = original; }
     });
+    // ACCT (owner 2026-11-30): Delete my account opens its own sheet (assets/account-delete.js).
+    const deleteAccountButton = document.createElement("button");
+    deleteAccountButton.type = "button";
+    deleteAccountButton.className = "secondary settings-delete-account";
+    deleteAccountButton.textContent = "Delete";
+    deleteAccountButton.setAttribute("aria-label", "Delete my account");
+    deleteAccountButton.addEventListener("click", () => window.danzstakDeleteAccount?.(deleteAccountButton));
     const alertSettings = document.createElement("div");
     alertSettings.className = "alert-preferences";
     const blockedMembers = document.createElement("div");
@@ -2262,6 +2269,7 @@ function renderWorkspace(name) {
       settingRow("smartphone", "App and device settings", appSettings),
       settingRow("activity", "Your DanzStak activity", activityButton),
       settingRow("download", "Download my data", exportButton),
+      settingRow("trash", "Delete my account", deleteAccountButton),
       accountSecurityRow,
       securityPanel,
       settingRow("clock", "Session", sessionInfo),
