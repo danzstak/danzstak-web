@@ -160,7 +160,9 @@ const call = async (fn, user, query = {}, body) => JSON.parse(JSON.stringify(awa
   const notices = JSON.parse(JSON.stringify(await bell.notifications({ email: "sam@example.com" }))).body.notifications;
   assert.deepEqual(notices.map(notice => [notice.type, notice.email]).sort(), [["friend_accepted", "theo@example.com"], ["friend_request", "lee@example.com"]]);
   const feedScript = fs.readFileSync("assets/feed-enhancements.js", "utf8");
-  assert.match(feedScript, /notices\.filter\(notice => notice\.type !== "friend_accepted"\)\.length/, "the accepted notice never keeps the badge lit");
+  assert.match(feedScript, /function socialBadgeCount\(notices\) \{[\s\S]{0,120}notice\.type !== "friend_accepted"\)\.length/, "the accepted notice never keeps the badge lit");
+  assert.equal((feedScript.match(/socialBadgeCount\(/g) || []).length, 3, "the background count and the Notifications page use the same rule (owner 2026-12-01: a bell stuck on 1)");
+  assert.match(fs.readFileSync("assets/profile-nav.js", "utf8"), /notice\.type !== "friend_accepted"/, "the profile page's bell uses it too");
   assert.match(feedScript, /kind === "friend_accepted" \? say\("\{name\} accepted your friend request\."\)/);
 
   // Service worker: Accept / Delete on the friend-request notification answer without opening the app.

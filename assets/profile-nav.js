@@ -74,7 +74,9 @@
           fetch(`https://api.danzstak.com/${path}`, { credentials: "include", cache: "no-store", signal: controller.signal })
             .then(response => response.ok ? response.json() : null).catch(() => null)));
         if (!social && !engagement) return;
-        paint((social?.notifications || []).length + (engagement?.notifications || []).filter(notice => notice.unread !== false).length);
+        // The same rule as Mix's bell (feed-enhancements.js socialBadgeCount): an accepted friend request stays in the list for a
+        // week but never lights the bell (owner 2026-12-01, a bell stuck on 1 with nothing new).
+        paint((social?.notifications || []).filter(notice => notice && notice.type !== "friend_accepted").length + (engagement?.notifications || []).filter(notice => notice.unread !== false).length);
       } finally { clearTimeout(timer); loading = false; }
     };
     void refresh();
