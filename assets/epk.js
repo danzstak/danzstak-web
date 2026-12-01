@@ -3,7 +3,10 @@
   const api = "https://api.danzstak.com";
   const byId = id => document.getElementById(id), form = byId("epkForm"), preview = byId("epkPreview"), status = byId("epkStatus");
   const fields = ["artistName","hometown","actType","genres","shortPitch","shortBio","bio","lineup","releases","notableShows","achievements","musicLinks","videoLinks","socialLinks","heroImage","logoImage","pressQuotes","stageRequirements","techRequirements","hospitalityRequirements","bookingName","bookingEmail","bookingPhone","website"];
-  const epkLooks = new Set(["techno", "punk", "metal", "house", "holiday"]);
+  // "holiday" is the Seasonal look (follows the calendar); each season can also be picked on its own (assets/epk-seasons.js).
+  const SEASON_LOOKS = ["christmas", "newyear", "carnival", "valentine", "winter", "spring", "summer", "halloween", "autumn"];
+  const epkLooks = new Set(["techno", "punk", "metal", "house", "holiday", ...SEASON_LOOKS]);
+  const seasons = () => window.danzstakEpkSeasons;
   // Spec 47 Train B (assets/epk-library.js): which of the account's EPKs the builder is on. Without it, the first one.
   const library = () => window.danzstakEpkLibrary || { id: "main", path: url => url, body: data => data, show() {}, missing() {} };
   let epkMedia = [], guidedMode = true, currentGuideStep = 1;
@@ -39,34 +42,73 @@
   const lines = value => String(value || "").split(/\r?\n/).map(item => item.trim()).filter(Boolean);
   const linkLines = value => lines(value).map(item => { const [label, ...rest] = item.split("|"); const url = rest.join("|").trim(); return { label: label.trim(), url }; }).filter(item => item.label && /^https:\/\//i.test(item.url));
   const quoteLines = value => lines(value).map(item => { const [quote, source, ...rest] = item.split("|"); return { quote: quote?.trim(), source: source?.trim(), url: rest.join("|").trim() }; }).filter(item => item.quote && item.source);
-  // Hometown skin (task 15-B): auto (from the hometown field), a chosen scene city, or off. Matching is local.
+  // Hometown skin (task 15-B): from the hometown field, another town, or off. Owner 2026-12-01: "the hometown theme should
+  // come from the users home town not pre canned themes": the look is made from the town itself (POST /hometown-look) and kept
+  // with the kit; the local match is only the fallback when that can't be reached (and for EPKs saved before).
   const homeLooks = () => window.danzstakHometownLooks;
   const HOMETOWN_MODES = new Set(["auto", "city", "off"]);
+  const lang = () => (document.documentElement.lang || "en").slice(0, 2);
+  // Same as the Auth API's townKey() in hometown-look.mjs.
+  const townKey = text => String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9,]+/g, " ").replace(/\s*,\s*/g, ",").replace(/\s+/g, " ").replace(/^[ ,]+|[ ,]+$/g, "").slice(0, 80);
+  const townLooks = new Map(), townAsks = new Map(); // key -> look made for it; key -> "pending" | "failed"
+  const skinMode = () => document.querySelector('input[name="hometownMode"]:checked')?.value || "auto";
+  const skinTown = mode => (mode === "city" ? byId("hometownCity")?.value : byId("hometown")?.value || "").trim();
   function hometownSkinFromForm() {
-    const mode = document.querySelector('input[name="hometownMode"]:checked')?.value || "auto";
-    if (mode !== "city") return { mode: HOMETOWN_MODES.has(mode) ? mode : "auto" };
-    const look = homeLooks()?.hometownLook(byId("hometownCity")?.value || "");
-    return look?.curated ? { mode: "city", city: look.id } : { mode: "auto" };
+    const mode = HOMETOWN_MODES.has(skinMode()) ? skinMode() : "auto";
+    if (mode === "off") return { mode };
+    const town = skinTown(mode), look = townLooks.get(townKey(town));
+    if (mode === "city") return town ? { mode, town, ...(look ? { look } : {}) } : { mode: "auto" };
+    return look ? { mode, look } : { mode };
   }
   function resolveHometown(kit = {}) {
     const L = homeLooks(); if (!L) return null;
     const skin = kit.hometownSkin && typeof kit.hometownSkin === "object" ? kit.hometownSkin : { mode: "auto" }; // old kits act as "auto"
     if (skin.mode === "off") return null;
-    if (skin.mode === "city") { const city = L.cityById(skin.city); if (city) return L.hometownLook(city.name); }
-    return L.hometownLook(kit.hometown || "");
+    const town = skin.mode === "city" ? skin.town || "" : kit.hometown || "", key = townKey(town);
+    const made = townLooks.get(key) || (skin.look && (!skin.look.key || skin.look.key === key || !town) ? skin.look : null);
+    if (made) return L.fromTownLook(made, lang());
+    if (!document.body.classList.contains("public-mode") && key && townAsks.get(key) === "pending") return null; // the genre look while the town's own is made
+    if (skin.mode === "city" && skin.city && !skin.town) { const city = L.cityById(skin.city); if (city) return L.hometownLook(city.name); }
+    return town ? L.hometownLook(town) : null;
+  }
+  // Ask once per town; the answer is the same for every artist from that town.
+  let townTimer = 0;
+  function askTownLook() {
+    clearTimeout(townTimer);
+    townTimer = setTimeout(async () => {
+      const mode = skinMode(); if (mode === "off" || document.body.classList.contains("public-mode")) return;
+      const town = skinTown(mode), key = townKey(town);
+      if (key.replace(/[ ,]/g, "").length < 2 || townLooks.has(key) || townAsks.has(key)) return;
+      townAsks.set(key, "pending"); updateHometownControls(); render(kitFromForm(true));
+      try {
+        const response = await request(`${api}/hometown-look`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ town }) }, 20000);
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data.look) { townLooks.set(key, data.look); townAsks.delete(key); } else townAsks.set(key, "failed");
+      } catch { townAsks.set(key, "failed"); }
+      updateHometownControls(); render(kitFromForm(true));
+    }, 700);
   }
   const coordText = home => {
     const lat = home?.tokens?.lat, lon = home?.tokens?.lon;
     return Number.isFinite(lat) && Number.isFinite(lon) ? `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"} · ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? "E" : "W"}` : "";
   };
   const SKIN_VARS = ["--epk-ground", "--epk-ink", "--epk-accent", "--home-motif"];
-  function applyHometown(look, home) {
+  // A holiday or season look: the holiday frame in its season's colours and heading mark.
+  const SEASON_VARS = ["--epk-ribbon", "--season-mark"];
+  function seasonPalette(season) { return season && { ground: season.ground, ink: season.ink, accent: season.accent }; }
+  function applyHometown(look, home, season = null) {
     const L = homeLooks(), isPublic = document.body.classList.contains("public-mode");
-    for (const name of SKIN_VARS) preview.style.removeProperty(name);
+    for (const name of [...SKIN_VARS, ...SEASON_VARS]) preview.style.removeProperty(name);
+    delete preview.dataset.season; delete document.body.dataset.epkSeason;
     delete preview.dataset.hometown; delete preview.dataset.hometownName; delete preview.dataset.hometownCoords; delete preview.dataset.hometownAccent;
     delete document.body.dataset.epkHometown; document.body.style.removeProperty("--epk-page-ground"); document.body.style.removeProperty("--home-motif");
+    if (season) {
+      preview.dataset.season = season.id;
+      for (const [name, value] of [["--epk-ground", season.ground], ["--epk-ink", season.ink], ["--epk-accent", season.accent], ["--epk-ribbon", season.ribbon], ["--season-mark", `"${season.mark}"`]]) preview.style.setProperty(name, value);
+      if (isPublic) { document.body.dataset.epkSeason = season.id; document.body.style.setProperty("--epk-page-ground", season.page); }
+    }
     if (!L || !home) return;
-    const vars = L.cssVars(look, home), composed = L.compose(look, home);
+    const base = seasonPalette(season) || look, vars = L.cssVars(base, home), composed = L.compose(base, home);
     for (const [name, value] of Object.entries(vars)) preview.style.setProperty(name, value);
     preview.dataset.hometown = home.id; preview.dataset.hometownName = home.name; preview.dataset.hometownAccent = composed.accent;
     const coords = coordText(home); if (coords) preview.dataset.hometownCoords = coords;
@@ -76,18 +118,21 @@
     else document.body.style.setProperty("--home-motif", L.compose("techno", home).motif);
   }
   function updateHometownControls() {
-    const L = homeLooks(), auto = byId("hometownAutoCity"), vibe = byId("hometownVibe"), pick = byId("hometownCityPick");
+    const auto = byId("hometownAutoCity"), vibe = byId("hometownVibe"), pick = byId("hometownCityPick");
     if (!auto || !vibe) return;
-    const mode = document.querySelector('input[name="hometownMode"]:checked')?.value || "auto";
+    const mode = skinMode();
     if (pick) pick.hidden = mode !== "city";
-    const fromField = L?.hometownLook(byId("hometown").value);
-    auto.textContent = fromField ? `(${fromField.name})` : "";
+    const typed = byId("hometown").value.trim();
+    auto.textContent = typed ? `(${typed.split(",")[0]})` : "";
+    const town = skinTown(mode), key = townKey(town);
     const active = resolveHometown({ hometown: byId("hometown").value, hometownSkin: hometownSkinFromForm() });
     vibe.replaceChildren();
-    if (mode === "off") vibe.append(document.createTextNode("The genre look on its own."));
+    if (mode === "off") vibe.append(document.createTextNode(say("The genre look on its own.")));
+    else if (key && townAsks.get(key) === "pending") vibe.append(document.createTextNode(say("Making the look of your town…")));
     else if (active) { vibe.append(Object.assign(document.createElement("strong"), { textContent: active.name })); if (active.tokens.vibe) vibe.append(" · ", Object.assign(document.createElement("span"), { textContent: active.tokens.vibe })); }
-    else vibe.append(document.createTextNode(mode === "city" ? "Pick a city from the list." : "Add your home town to see its skin."));
+    else vibe.append(document.createTextNode(say(mode === "city" ? "Type the town or city." : "Add your home town to see its skin.")));
   }
+
   const kitFromForm = (includeLocalPreviews = false) => ({
     artistName: byId("artistName").value.trim(), hometown: byId("hometown").value.trim(), hometownSkin: hometownSkinFromForm(), actType: byId("actType").value, genres: byId("genres").value.split(",").map(item => item.trim()).filter(Boolean), look: epkLooks.has(byId("epkLook").value) ? byId("epkLook").value : "techno", shortPitch: byId("shortPitch").value.trim(), shortBio: byId("shortBio").value.trim(), bio: byId("bio").value.trim(),
     lineup: lines(byId("lineup").value), releases: lines(byId("releases").value), notableShows: lines(byId("notableShows").value), achievements: lines(byId("achievements").value), musicLinks: linkLines(byId("musicLinks").value), videoLinks: linkLines(byId("videoLinks").value).map(item => window.danzstakEpkVideoCheck ? window.danzstakEpkVideoCheck.mark(item) : item).filter(Boolean), socialLinks: linkLines(byId("socialLinks").value), heroImage: byId("heroImage").value.trim(), logoImage: byId("logoImage").value.trim(), media: epkMedia.map(({url,previewUrl,...item}) => includeLocalPreviews ? {...item,url,previewUrl} : item), pressQuotes: quoteLines(byId("pressQuotes").value), stageRequirements: byId("stageRequirements").value.trim(), production:window.danzstakEpkProduction?.getData?.() || {plotItems:[],inputs:[]}, techRequirements: byId("techRequirements").value.trim(), hospitalityRequirements: byId("hospitalityRequirements").value.trim(), bookingName: byId("bookingName").value.trim(), bookingEmail: byId("bookingEmail").value.trim(), bookingPhone: byId("bookingPhone").value.trim(), website: byId("website").value.trim(), publicDetails: { bookingEmail:byId("publicBookingEmail").checked, bookingPhone:byId("publicBookingPhone").checked, technical:byId("publicTechnical").checked, hospitality:byId("publicHospitality").checked }
@@ -138,6 +183,33 @@
     byId("guideBack").hidden = !guidedMode;
     byId("guideNext").hidden = !guidedMode;
     setGuideStep(currentGuideStep, focus && guidedMode);
+  }
+  // See every look (owner 2026-12-01: "i want to be able to select the looks and see them"): one swatch per look under
+  // the picker, in that look's own colours; a tap picks it and shows the preview (opening it on phones).
+  const LOOK_NAMES = { techno: "Techno", punk: "Punk", metal: "Metal", house: "House / EDM", holiday: "Seasonal", christmas: "Christmas", newyear: "New Year's Eve", valentine: "Valentine's", carnival: "Carnival", winter: "Winter", spring: "Spring", summer: "Summer", halloween: "Halloween", autumn: "Autumn" };
+  function lookColours(id) {
+    const season = id === "holiday" || SEASON_LOOKS.includes(id) ? seasons()?.resolve(id) : null;
+    return season || homeLooks()?.GENRES?.[id] || { ground: "#0b0b0c", ink: "#ededea", accent: "#ff5a1f" };
+  }
+  function buildLookSwatches() {
+    const strip = byId("epkLookSwatches"), select = byId("epkLook");
+    if (!strip || strip.childElementCount) return;
+    for (const option of select.options) {
+      const id = option.value, colours = lookColours(id), chip = document.createElement("button");
+      chip.type = "button"; chip.className = "epk-look-swatch"; chip.dataset.look = id;
+      const dot = document.createElement("span"); dot.className = "epk-look-swatch__dot"; dot.setAttribute("aria-hidden", "true");
+      dot.style.background = `linear-gradient(135deg, ${colours.ground} 0 55%, ${colours.accent} 55% 78%, ${colours.ribbon || colours.ink} 78%)`;
+      chip.append(dot, text("span", say(LOOK_NAMES[id] || id), "epk-look-swatch__name"));
+      chip.addEventListener("click", () => {
+        select.value = id; select.dispatchEvent(new Event("change", { bubbles: true }));
+        if (!preview.getClientRects().length) setMobilePreview(true);
+      });
+      strip.append(chip);
+    }
+  }
+  function syncLookSwatches(chosen) {
+    buildLookSwatches();
+    for (const chip of byId("epkLookSwatches")?.children || []) chip.setAttribute("aria-pressed", String(chip.dataset.look === chosen));
   }
   function setMobilePreview(open) {
     document.body.classList.toggle("epk-preview-open", open);
@@ -395,11 +467,15 @@
   function heroMeta(bits) { const line = document.createElement("p"); line.className = "epk-hero-meta"; bits.forEach((bit, index) => { if (index) line.append(text("span", " | ", "epk-hero-meta__gap")); line.append(text("span", bit)); }); return line; }
   function render(kit = {}) {
     preview.replaceChildren(); const hero = document.createElement("div"), body = document.createElement("div"); hero.className = "epk-hero"; body.className = "epk-body";
-    const look = epkLooks.has(kit.look) ? kit.look : "techno";
+    const chosen = epkLooks.has(kit.look) ? kit.look : "techno";
+    const season = chosen === "holiday" || SEASON_LOOKS.includes(chosen) ? seasons()?.resolve(chosen) || null : null;
+    // Every holiday and season look wears the holiday frame; its colours come from the season.
+    const look = season || chosen === "holiday" ? "holiday" : chosen;
     preview.dataset.look = look;
     if (document.body.classList.contains("public-mode")) document.body.dataset.epkLook = look;
     const home = resolveHometown(kit);
-    applyHometown(look, home);
+    applyHometown(look, home, season);
+    syncLookSwatches(chosen);
     const publicDetails = kit.publicDetails && typeof kit.publicDetails === "object" ? kit.publicDetails : { bookingEmail:true, bookingPhone:true, technical:true, hospitality:true };
     const imageSource = value => /^(?:https:\/\/|blob:)/i.test(value || "") ? value : "";
     const featuredMedia = (kit.media || []).find(item => item.featured && item.contentType?.startsWith("image/") && imageSource(item.url || item.previewUrl));
@@ -437,10 +513,13 @@
     const skin = kit.hometownSkin && typeof kit.hometownSkin === "object" ? kit.hometownSkin : { mode: "auto" };
     const mode = HOMETOWN_MODES.has(skin.mode) ? skin.mode : "auto", input = document.querySelector(`input[name="hometownMode"][value="${mode}"]`);
     if (input) input.checked = true;
-    const city = homeLooks()?.cityById(skin.city), cityInput = byId("hometownCity");
-    if (cityInput) cityInput.value = mode === "city" && city ? city.name : "";
-    queueMicrotask(updateHometownControls); // after fill() has written the hometown field
+    const cityInput = byId("hometownCity"), oldCity = skin.city ? homeLooks()?.cityById(skin.city)?.name : "";
+    if (cityInput) cityInput.value = mode === "city" ? skin.town || oldCity || "" : "";
+    const town = mode === "city" ? cityInput?.value || "" : kit.hometown || "";
+    if (skin.look && townKey(town)) townLooks.set(townKey(town), skin.look); // the look saved with the kit is the one for its town
+    queueMicrotask(() => { updateHometownControls(); askTownLook(); }); // after fill() has written the hometown field
   }
+
   function fill(kit = {}) { fillHometownSkin(kit); epkMedia.forEach(releasePreview); fields.forEach(id => { if (["genres","lineup","releases","notableShows","achievements","musicLinks","videoLinks","socialLinks","pressQuotes"].includes(id)) return; byId(id).value = kit[id] || (id === "actType" ? "band" : ""); }); byId("epkLook").value = epkLooks.has(kit.look) ? kit.look : "techno"; byId("actType").value = ["band","dj","electronic","solo"].includes(kit.actType) ? kit.actType : "band"; byId("genres").value = (kit.genres || []).join(", "); for (const id of ["lineup","releases","notableShows","achievements"]) byId(id).value = (kit[id] || []).join("\n"); window.danzstakEpkVideoCheck?.seed(kit.videoLinks); for (const id of ["musicLinks","videoLinks","socialLinks"]) byId(id).value = (kit[id] || []).map(item => `${item.label} | ${item.url}`).join("\n"); byId("pressQuotes").value = (kit.pressQuotes || []).map(item => `${item.quote} | ${item.source}${item.url ? ` | ${item.url}` : ""}`).join("\n"); window.danzstakEpkProduction?.setData?.(kit.production || {}); const details = kit.publicDetails && typeof kit.publicDetails === "object" ? kit.publicDetails : { bookingEmail:true, bookingPhone:true, technical:true, hospitality:true }; byId("publicBookingEmail").checked = details.bookingEmail === true; byId("publicBookingPhone").checked = details.bookingPhone === true; byId("publicTechnical").checked = details.technical === true; byId("publicHospitality").checked = details.hospitality === true; epkMedia = Array.isArray(kit.media) ? kit.media : []; renderMediaManager(); render(kit); updateGuide(); }
   function showLink(publicId, published) { const row = byId("publicLinkRow"), link = byId("publicLink"), handoff = byId("epkBookingHandoff"); row.hidden = !publicId || !published; if (handoff) handoff.hidden = row.hidden; byId("unpublishEpk").hidden = row.hidden; /* audit 36 D6: nothing to unpublish yet */ if (!row.hidden) { link.href = epkLink(publicId) || new URL(`epk.html?id=${encodeURIComponent(publicId)}`, location.href).href; link.textContent = link.href; } }
   // The EPK's link preview card (assets/epk-share-card.js): shown once there's a link to share (published, or a private
@@ -628,10 +707,9 @@
   for (const [role, publicField] of riderSlots) document.querySelector(`[data-rider-slot="${role}"] input[type=file]`)?.addEventListener("change", event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) uploadRider(role, publicField, file); });
   const mediaInput = byId("epkMediaInput"), dropZone = byId("epkDropZone"); mediaInput.addEventListener("change", () => uploadFiles([...mediaInput.files])); for (const eventName of ["dragenter","dragover"]) dropZone.addEventListener(eventName, event => { event.preventDefault(); dropZone.classList.add("is-dragging"); }); for (const eventName of ["dragleave","drop"]) dropZone.addEventListener(eventName, event => { event.preventDefault(); dropZone.classList.remove("is-dragging"); }); dropZone.addEventListener("drop", event => uploadFiles([...event.dataTransfer.files]));
   window.danzstakEpkVideoCheck?.onChange(() => render(kitFromForm(true)));
-  const cityList = byId("hometownCities");
-  if (cityList && homeLooks()) cityList.replaceChildren(...homeLooks().CITIES.map(city => Object.assign(document.createElement("option"), { value: city.name })));
-  form.addEventListener("change", event => { if (event.target.name === "hometownMode") { updateHometownControls(); render(kitFromForm(true)); if (event.target.value === "city") byId("hometownCity")?.focus(); } });
-  form.addEventListener("input", event => { if (["hometown", "hometownCity"].includes(event.target.id)) updateHometownControls(); });
+  form.addEventListener("change", event => { if (["hometown", "hometownCity"].includes(event.target.id)) askTownLook();
+    if (event.target.name === "hometownMode") { updateHometownControls(); askTownLook(); render(kitFromForm(true)); if (event.target.value === "city") byId("hometownCity")?.focus(); } });
+  form.addEventListener("input", event => { if (["hometown", "hometownCity"].includes(event.target.id)) { updateHometownControls(); askTownLook(); } });
   updateHometownControls();
   form.addEventListener("input", event => { if (!event.target.closest(".epk-media-item")) render(kitFromForm(true)); updateGuide(); });
   form.addEventListener("epkproductionchange", () => render(kitFromForm(true)));
