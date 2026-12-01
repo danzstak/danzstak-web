@@ -46,6 +46,14 @@ Servers: the Auth API is live at main `c3d154f` (run #50, 30 Nov). Call-signalin
 
 **Merged 30 Nov:** the route drawn on the Booking map was invisible (#818; owner: "draw on the map does not work"; no deploy needed, needs his try on a real phone); the club search's missing permission (#819; **needs the Auth API deploy**).
 
+**Live since deploy run #59 (1 Dec, 11:47 PM PST 30 Nov):** live translation is 10 free minutes per account, once, then it stops; the disclaimer shows before Start (#850).
+
+**The next Auth API deploy must carry all of these (owner 1 Dec: "when i deploy the next one that should be included"):**
+- **2 free AI redesigns with every AI EPK** (#856, merged): the webhook adds them with the build; earlier buyers get theirs the first time the builder opens.
+- **Holiday and season EPK looks** (#860): Seasonal follows the calendar (Christmas, New Year's Eve, Valentine's, Carnival, Winter, Spring, Summer, Halloween / Day of the Dead, Autumn); each can be picked on its own; swatches under the picker to see them. The server must know the new look names, or a picked season saves as Techno.
+- **Hometown looks made from the member's own town** (#862, owner: "the hometown theme should come from the users home town not pre canned themes"): new route `POST /hometown-look` (deploy list and smoke check included); the look is saved with the EPK; the 26 pre-made cities are only a fallback.
+- Before starting the run, check that #860 and #862 are both merged; if one isn't, wait for it rather than deploying twice. After the run, read its smoke checks ("Hometown look route reaches the function" must pass).
+
 **Open PRs (30 Nov):** #817 a Buy credits bar at the top of the Booking Agent and the booking dashboard (owner 30 Nov); #807 Delete my account part 1 (**draft, do not merge** until the eraser exists).
 
 **Christmas card (private, not in the repo):** 200 sent on 29 Nov (0 bounces, 0 complaints, 2 unsubscribes). Daily at 10:12 AM Pacific: 300 on 30 Nov, 400 on 1 Dec, 612 a day 2–13 Dec, with the brake (5% bounces or 1 complaint per 1,000 stops it). The owner gets a daily counts table and a day-by-day comparison. After 13 Dec: a follow-up card (a partridge in a pear tree on a record's centre label; the owner writes the words). Needs the AWS connector signed in each morning.
