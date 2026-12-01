@@ -76,6 +76,7 @@ import { createFollows } from "./follows.mjs";
 import { createEpkSearch } from "./epk-search.mjs";
 import { createEpkCovers } from "./epk-covers.mjs";
 import { budgetRooms } from "./budget-rooms.mjs";
+import { createEpkPlayer } from "./epk-player.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -4768,6 +4769,8 @@ const epkSearchService = () => epkSearchInstance ||= createEpkSearch({
 // Record covers from the artist's own release links (owner 2026-12-01: "Need to pull those album covers"). Built on first use.
 let epkCoversInstance = null;
 const epkCoversService = () => epkCoversInstance ||= createEpkCovers({ fetchPage: safeFetchPage(), fetchPicture: safeFetchPicture(), authenticate: getAuthenticatedUser, corsHeaders, log: (message, details) => console.warn(message, details) });
+let epkPlayerInstance;
+const epkPlayerService = () => epkPlayerInstance ||= createEpkPlayer({ fetchPage: safeFetchPage(), corsHeaders, log: (message, details) => console.warn(message, details) });
 async function searchEpks(event) {
   const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "public, max-age=60" };
   if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
@@ -6586,6 +6589,7 @@ async function routeRequest(event) {
     const epkOutreachMatch = path.match(/^\/epk\/outreach\/([a-f0-9]{32})$/i);
     if (method === "POST" && epkOutreachMatch) return await outreachEpkShare(event, method, epkOutreachMatch[1].toLowerCase());
     if (method === "GET" && path === "/epk/search") return await searchEpks(event);
+    if (path === "/epk/player") { const player = await epkPlayerService()(event); if (player) return player; }
     if (path === "/epk/covers" || path === "/epk/covers/picture") { const covers = await epkCoversService()(event); if (covers) return covers; }
     const epkPublicMatch = path.match(/^\/epk\/public\/([a-z0-9-]{3,64})$/i);
     if (method === "GET" && epkPublicMatch) return await publicEpk(event, epkPublicMatch[1]);
