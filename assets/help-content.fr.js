@@ -89,6 +89,9 @@
       { id: "roll", q: "C'est quoi, The Roll ?", a: [
         "The Roll est la bande de vidéos dans Mix. Chaque vidéo que tu publies y entre automatiquement et y reste jusqu'à ce que tu la supprimes.",
         "Touche une vidéo pour l'ouvrir en plein écran, puis balaie vers le haut ou le bas. Les vidéos démarrent sans le son ; une fois le son activé, les vidéos suivantes le gardent." ] },
+      { id: "cards", q: "Que sont les cartes entre les posts ?", a: [
+        "Après chaque série de quatre posts, une carte à tour de rôle : un article en vente au Bazaar, un nouvel EPK ou un artiste tout juste vérifié, avec la page qui l'a vérifié.",
+        "Elles changent à chaque retour. Seulement les articles et pages des membres : jamais payant, jamais de pub." ] },
       { id: "viewer", q: "Comment voir une photo ou une vidéo en plein écran ?", a: [
         "Touche-la. Balaie vers le haut ou le bas pour parcourir les autres photos (depuis une photo) ou vidéos (depuis une vidéo) de ce membre. Pince pour zoomer sur une photo. Touche ✕, balaie vers le bas ou appuie sur Retour pour fermer." ] },
       { id: "react", q: "Comment marchent les réactions, les commentaires et l'enregistrement ?", a: [

@@ -89,6 +89,9 @@
       { id: "roll", q: "¿Qué es The Roll?", a: [
         "The Roll es la tira de videos de Mix. Cada video que publicas entra automáticamente y se queda hasta que lo eliminas.",
         "Toca un video para abrirlo a pantalla completa y luego desliza hacia arriba o hacia abajo. Los videos empiezan sin sonido; cuando activas el sonido, los siguientes videos lo mantienen." ] },
+      { id: "cards", q: "¿Qué son las tarjetas entre publicaciones?", a: [
+        "Después de cada cuatro publicaciones, una tarjeta por turno: un artículo en venta en el Bazaar, un EPK nuevo o un artista recién verificado, con la página con la que se verificó.",
+        "Cambian cada vez que vuelves. Solo artículos y páginas de los miembros: nunca pagado, nunca publicidad." ] },
       { id: "viewer", q: "¿Cómo veo una foto o un video a pantalla completa?", a: [
         "Tócalo. Desliza hacia arriba o hacia abajo para pasar por las otras fotos de ese miembro (desde una foto) o por sus videos (desde un video). Pellizca para ampliar una foto. Toca ✕, desliza hacia abajo o pulsa Atrás para cerrar." ] },
       { id: "react", q: "¿Cómo funcionan las reacciones, los comentarios y guardar?", a: [

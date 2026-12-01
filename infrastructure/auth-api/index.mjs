@@ -4767,6 +4767,13 @@ const epkSearchService = () => epkSearchInstance ||= createEpkSearch({
 // Record covers from the artist's own release links (owner 2026-12-01: "Need to pull those album covers"). Built on first use.
 let epkCoversInstance = null;
 const epkCoversService = () => epkCoversInstance ||= createEpkCovers({ fetchPage: safeFetchPage(), fetchPicture: safeFetchPicture(), authenticate: getAuthenticatedUser, corsHeaders, log: (message, details) => console.warn(message, details) });
+// Mix (owner 2026-12-01): newly published EPKs and newly verified artists for the one-in-five slots. Public data only.
+async function mixSlots(event) {
+  const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "public, max-age=60" };
+  if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
+  const { status, body } = await epkSearchService().recent();
+  return { statusCode: status, headers, body: JSON.stringify(body) };
+}
 async function searchEpks(event) {
   const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "public, max-age=60" };
   if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
@@ -5287,7 +5294,7 @@ async function epkWorkspace(event, method) {
   const versionItem = newVersion ? { userId: { S: epkVersionPartition(userId) }, tourId: newVersion.tourId, plan: { S: plan }, artistName: { S: kit.artistName }, publishedAt: { S: nowIso }, ...(newVersion.mediaKeys.SS.length ? { mediaKeys: newVersion.mediaKeys } : {}) } : null;
   await db.send(new TransactWriteItemsCommand({ TransactItems: [
     { Update: { TableName: toursTable, Key: ownerKey, UpdateExpression: ownerUpdate, ExpressionAttributeNames: { "#name": "name", "#plan": "plan" }, ExpressionAttributeValues: ownerValues } },
-    ...(publish ? [{ Put: { TableName: toursTable, Item: { ...publicKey, name: { S: `${kit.artistName} EPK` }, plan: { S: plan }, ownerId: { S: userId }, epkTourId: ownerKey.tourId, updatedAt: { S: nowIso }, ...(verified?.verifiedAt ? { verifiedAt: { S: verified.verifiedAt }, verifiedMethod: { S: verified.method || "" } } : {}) } } }] : []),
+    ...(publish ? [{ Put: { TableName: toursTable, Item: { ...publicKey, name: { S: `${kit.artistName} EPK` }, plan: { S: plan }, ownerId: { S: userId }, epkTourId: ownerKey.tourId, updatedAt: { S: nowIso }, ...(verified?.verifiedAt ? { verifiedAt: { S: verified.verifiedAt }, verifiedMethod: { S: verified.method || "" }, ...(/^https:\/\//.test(verified.checkedUrl || "") ? { verifiedUrl: { S: String(verified.checkedUrl).slice(0, 600) } } : {}) } : {}) } } }] : []),
     ...(action === "unpublish" ? [{ Delete: { TableName: toursTable, Key: publicKey } }] : []),
     ...(versionItem ? [{ Put: { TableName: toursTable, Item: versionItem } }] : []),
     ...prunedVersions.map(version => ({ Delete: { TableName: toursTable, Key: { userId: { S: epkVersionPartition(userId) }, tourId: version.tourId } } })),
@@ -6585,6 +6592,7 @@ async function routeRequest(event) {
     const epkOutreachMatch = path.match(/^\/epk\/outreach\/([a-f0-9]{32})$/i);
     if (method === "POST" && epkOutreachMatch) return await outreachEpkShare(event, method, epkOutreachMatch[1].toLowerCase());
     if (method === "GET" && path === "/epk/search") return await searchEpks(event);
+    if (method === "GET" && path === "/mix/slots") return await mixSlots(event);
     if (path === "/epk/covers" || path === "/epk/covers/picture") { const covers = await epkCoversService()(event); if (covers) return covers; }
     const epkPublicMatch = path.match(/^\/epk\/public\/([a-z0-9-]{3,64})$/i);
     if (method === "GET" && epkPublicMatch) return await publicEpk(event, epkPublicMatch[1]);

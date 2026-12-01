@@ -234,7 +234,7 @@ export function createArtistVerification({ db, commands, tableName, authenticate
     const name = actNameFrom(artistName), key = actKey(name);
     if (!key) return { ok: false, status: "not_verified", message: "Add your act name first." };
     const view = verificationView(await get(recordKey(userId, key)), nowSeconds(), name);
-    if (view.status === "verified") return { ok: true, status: "verified", verifiedAt: view.verifiedAt, method: view.method };
+    if (view.status === "verified") return { ok: true, status: "verified", verifiedAt: view.verifiedAt, method: view.method, checkedUrl: view.checkedUrl }; // the page the act proved it is them on (shown in Mix)
     return { ok: false, status: view.status, message: view.status === "needs_review" ? REVIEW_MESSAGE : VERIFY_MESSAGE };
   }
 
