@@ -40,7 +40,8 @@ const kit = look => ({
     { name: "Logo", role: "logo", contentType: "image/png", url: media("logo") },
     { name: "After Voltage cover", role: "artwork", contentType: "image/png", url: media("j2") },
     { name: "sleeve front", role: "artwork", contentType: "image/png", url: media("j1") },
-    { name: "One sheet", role: "other", contentType: "application/pdf", url: "https://media.test/one.pdf" }
+    { name: "One sheet", role: "other", contentType: "application/pdf", url: "https://media.test/one.pdf" },
+    { name: "T1 whitout background.png", role: "other", contentType: "image/png", url: media("logo") }
   ]
 });
 const luminance = rgb => { const [r, g, b] = rgb.map(v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -96,7 +97,8 @@ const rgbOf = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
       fail(state.bio.src.endsWith("/bio.png") && state.bio.loaded, `the bio picture is not beside About: ${JSON.stringify(state.bio)}`);
       fail(state.photos.length === 3 && state.photos.every(photo => photo.loaded && photo.download >= 44), `press photos: ${JSON.stringify(state.photos)}`);
       fail(state.logo, "the logo is not on the hero");
-      fail(state.materials.length === 2 && state.materials.some(name => name.startsWith("Logo")) && state.materials.some(name => name.startsWith("One sheet")), `Press materials lists pictures already shown: ${JSON.stringify(state.materials)}`);
+      fail(state.materials.length === 3 && state.materials.some(name => name.startsWith("Picture")) && state.materials.some(name => name.startsWith("Logo")) && state.materials.some(name => name.startsWith("One sheet")), `Press materials lists pictures already shown: ${JSON.stringify(state.materials)}`);
+      fail(!state.materials.some(name => /\.(png|jpe?g|pdf)\b|— download/i.test(name)), `Press materials shows file names instead of what each file is: ${JSON.stringify(state.materials)}`);
       fail(state.stubYearFirst, "a show's year is not on the ticket stub's left");
       fail(state.quote.words >= state.quote.cite * 1.4, `the quote is not the headline (${JSON.stringify(state.quote)})`);
       fail(state.cta.height >= 48 && state.cta.hit && state.cta.href === "mailto:booking@example.com", `booking button: ${JSON.stringify(state.cta)}`);

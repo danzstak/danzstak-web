@@ -175,7 +175,7 @@
       { id: "build", q: "Come creo il mio EPK?", a: [
         { steps: ["Menu → Crea EPK. La guida ha cinque passi: nome, presentazione o bio, un link alla musica, una foto stampa, un contatto booking.", "Aggiungi il resto che hai: uscite, concerti, link video, file stampa, stage plot e rider.", "Scegli uno stile (Techno, Punk, Metal, House / EDM o Feste). Cambiare stile non cambia mai le tue parole.", "Tocca Salva bozza privata quando vuoi. Una bozza non la vede nessuno."] },
         "DanzStak non ospita musica: aggiungi link a Bandcamp, SoundCloud, Spotify, YouTube e altri.",
-        "Sotto Uscite, Trova le copertine dai miei link prende la copertina di ogni disco dai tuoi link di Bandcamp, Spotify, Apple Music, Tidal, Deezer e altri. Conferma che sono tue e finiscono sulle loro uscite." ] },
+        "Sotto Uscite, Trova le copertine dai miei link prende la copertina di ogni disco dai tuoi link di Bandcamp, Spotify, Apple Music, Tidal, Deezer e altri. Conferma che sono tue e finiscono sulle loro uscite.", "Un'uscita con lo stesso nome di uno dei tuoi link in Ascolta ha un tasto play sulla copertina: apre il lettore del sito (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak non conserva mai la tua musica." ] },
       { id: "verifyAct", q: "Perché non posso ancora pubblicare?", a: [
         "Un artista o una band vanno verificati prima che l'EPK diventi pubblico, così nessuno può pubblicare a tuo nome. Scegli un modo:",
         { list: ["Il tuo sito web: aggiungi il breve tag che ti dà DanzStak.", "Un codice su una pagina pubblica: incolla il codice nella bio di Bandcamp, SoundCloud, Instagram o YouTube.", "Controllo di un editor: manda un link a un concerto in programma, alla pagina di un'etichetta o a un articolo che parla di te."] },
@@ -193,6 +193,7 @@
         "Dai il nome del tuo progetto e i tuoi link. DanzStak trova le tue pagine pubbliche e ti chiede \"Sei tu?\" così spunti solo le tue. Poi da quelle prepara una bozza di tutto il kit. Ogni sezione fatta dall'AI è segnata, così la controlli prima di pubblicare.",
         "Include 3 riscritture e un'email di booking.",
         "Ti mostra anche le immagini trovate sulle tue pagine: copertine dei dischi, foto e il tuo logo. Tocca quelle che non vuoi, conferma che puoi usarle, ed entrano nel tuo kit. Puoi cambiarle più tardi in File stampa.",
+        "Va oltre la prima pagina: ogni disco, brano e mix a cui rimandano le tue pagine (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) dà la sua copertina, e ogni video che spunti dà un fotogramma.",
         "Cerca anche su YouTube e Vimeo i tuoi live set, video e canale. Spunta quelli che sono tuoi e riempiono la sezione Video del tuo EPK, prima i live set.",
         "Ci sono più pagine di quante ne stiano all'inizio: tocca Trova altro e cerca ancora, anche i mix su Mixcloud e altri negozi e siti di streaming.",
         { soon: "Costa $6.30 ($5 + commissione). I pagamenti sono in fase di test, quindi per ora non viene preso denaro vero." } ] }

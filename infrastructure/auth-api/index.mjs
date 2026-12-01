@@ -75,6 +75,8 @@ import { createAlbums } from "./albums.mjs";
 import { createFollows } from "./follows.mjs";
 import { createEpkSearch } from "./epk-search.mjs";
 import { createEpkCovers } from "./epk-covers.mjs";
+import { budgetRooms } from "./budget-rooms.mjs";
+import { createEpkPlayer } from "./epk-player.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -4450,7 +4452,7 @@ async function tourCandidates(point, genre = "", excludedVenueKeys = new Set(), 
   const webPromoters = ((await promoterSearch).promoters || []).filter(lead => !trusted.some(known => known.name.toLowerCase() === String(lead.name || "").toLowerCase()));
   const promoters = [...trusted.map(lead => ({ ...lead, club: { venueKey: lead.venueKey, tier: "found", trusted: true, label: "Known to DanzStak" } })), ...withClubRecords(webPromoters, await clubRecords())];
   await Promise.all([saveFoundClubs([...venues, ...webPromoters]), statsRefresh]);
-  const hotels = hotelResults.filter(place => nearby(place, 35)).sort((left, right) => (left.distanceMiles ?? 999) - (right.distanceMiles ?? 999)).slice(0, 2);
+  const hotels = budgetRooms(hotelResults.filter(place => nearby(place, 35))).slice(0, 2); // hostels, motels and budget inns only, cheapest kind first
   const vanStops = vanRestResults.filter(place => nearby(place, 25)).sort((left, right) => (left.distanceMiles ?? 999) - (right.distanceMiles ?? 999)).slice(0, 2);
   return { stop: point.label, position: point.position, venues, promoters, hotels, vanStops, recordStores: recordDiscovery.stores || [], researchLeads: osmVenueDiscovery.researchLeads || [], providerStatus: [...(osmVenueDiscovery.providers || []), ...(recordDiscovery.providers || [])] };
 }
@@ -4598,7 +4600,7 @@ async function planTourRoute(event) {
           .filter(place => distanceToSearchPathMiles(place.position, searchPath) <= 25)
           .sort((left, right) => venueSuitability(right, genre) - venueSuitability(left, genre))
           .slice(0, 30);
-        const hotels = deduplicateVenues(batches.flatMap(batch => batch.hotels || [])).slice(0, 2);
+        const hotels = budgetRooms(deduplicateVenues(batches.flatMap(batch => batch.hotels || []))).slice(0, 2);
         const vanStops = deduplicateVenues(batches.flatMap(batch => batch.vanStops || [])).slice(0, 2);
         if (requestedDepartOn) batches.forEach(batch => { batch.proposedDate = requestedDepartOn; });
         return { statusCode: 200, headers, body: JSON.stringify({ route: { start: homePoint, end: homePoint, stops: samplePoints.map((position, index) => ({ label: `Drawn route area ${index + 1}`, position })), distanceMiles: 0, durationHours: 0, minimumDrivingDays: 0, requestedDays, departOn: requestedDepartOn, returnBy, provider: "Amazon Location Service", planningOnly: true, local: true, drawn: true }, candidates: [{ stop: "Clubs along your drawn route", position: samplePoints[0], venues, hotels, vanStops, ...(requestedDepartOn ? { proposedDate: requestedDepartOn } : {}) }] }) };
@@ -4774,6 +4776,8 @@ async function mixSlots(event) {
   const { status, body } = await epkSearchService().recent();
   return { statusCode: status, headers, body: JSON.stringify(body) };
 }
+let epkPlayerInstance;
+const epkPlayerService = () => epkPlayerInstance ||= createEpkPlayer({ fetchPage: safeFetchPage(), corsHeaders, log: (message, details) => console.warn(message, details) });
 async function searchEpks(event) {
   const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "public, max-age=60" };
   if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
@@ -6593,6 +6597,7 @@ async function routeRequest(event) {
     if (method === "POST" && epkOutreachMatch) return await outreachEpkShare(event, method, epkOutreachMatch[1].toLowerCase());
     if (method === "GET" && path === "/epk/search") return await searchEpks(event);
     if (method === "GET" && path === "/mix/slots") return await mixSlots(event);
+    if (path === "/epk/player") { const player = await epkPlayerService()(event); if (player) return player; }
     if (path === "/epk/covers" || path === "/epk/covers/picture") { const covers = await epkCoversService()(event); if (covers) return covers; }
     const epkPublicMatch = path.match(/^\/epk\/public\/([a-z0-9-]{3,64})$/i);
     if (method === "GET" && epkPublicMatch) return await publicEpk(event, epkPublicMatch[1]);

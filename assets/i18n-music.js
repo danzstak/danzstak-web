@@ -1248,6 +1248,9 @@
 "Found more:": "Trovate altre:",
 "Nothing more found. Add any page of yours below.": "Non abbiamo trovato altro. Aggiungi qui sotto le tue pagine.",
 "Find covers on my links": "Trova le copertine dai miei link",
+"Play preview": "Ascolta un estratto",
+"Stop preview": "Ferma l'estratto",
+"player": "lettore",
 "Looking for your covers…": "Cerco le tue copertine…",
 "These covers are mine to use.": "Queste copertine sono mie e posso usarle.",
 "Add covers": "Aggiungi copertine",
@@ -1284,7 +1287,8 @@
 "Try again": "Riprova",
 "Also found — is this you?": "Trovate anche queste: sei tu?",
 "Pictures found on your pages": "Immagini trovate sulle tue pagine",
-"Tap a picture to leave it out. You can change or remove any of them later in Press files.": "Tocca un'immagine per escluderla. Puoi cambiarle o toglierle più tardi in File stampa.",
+"Track and mix artwork": "Copertine di brani e mix",
+"Tap a picture to choose it or leave it out. You can change or remove any of them later in Press files.": "Tocca un'immagine per sceglierla o escluderla. Puoi cambiarle o toglierle più tardi in File stampa.",
 "These pictures are mine to use.": "Posso usare queste immagini.",
 "Add pictures": "Aggiungi immagini",
 "Record jackets": "Copertine dei dischi",
@@ -1377,6 +1381,8 @@
 "Space, changeover, backline, accessibility": "Spazio, cambio palco, backline, accessibilità",
 "Stage": "Palco",
 "Stage plot": "Stage plot",
+"Biography": "Biografia",
+"Picture": "Immagine",
 "Stage plot and input list": "Pianta del palco e lista ingressi",
 "Stage requirements": "Esigenze del palco",
 "Stand": "Asta",
@@ -2884,6 +2890,9 @@
 "Found more:": "Trouvées en plus :",
 "Nothing more found. Add any page of yours below.": "Rien de plus. Ajoute tes pages ci-dessous.",
 "Find covers on my links": "Trouver les pochettes sur mes liens",
+"Play preview": "Écouter un extrait",
+"Stop preview": "Arrêter l'extrait",
+"player": "lecteur",
 "Looking for your covers…": "Recherche de tes pochettes…",
 "These covers are mine to use.": "Ces pochettes sont à moi et je peux les utiliser.",
 "Add covers": "Ajouter les pochettes",
@@ -2919,7 +2928,8 @@
 "Try again": "Réessayer",
 "Also found — is this you?": "Aussi trouvé : c'est toi ?",
 "Pictures found on your pages": "Images trouvées sur tes pages",
-"Tap a picture to leave it out. You can change or remove any of them later in Press files.": "Touche une image pour l'écarter. Tu peux les changer ou les retirer plus tard dans Fichiers presse.",
+"Track and mix artwork": "Visuels des morceaux et des mixes",
+"Tap a picture to choose it or leave it out. You can change or remove any of them later in Press files.": "Touche une image pour la choisir ou l'écarter. Tu peux les changer ou les retirer plus tard dans Fichiers presse.",
 "These pictures are mine to use.": "J'ai le droit d'utiliser ces images.",
 "Add pictures": "Ajouter les images",
 "Record jackets": "Pochettes de disques",
@@ -3011,6 +3021,8 @@
 "Space, changeover, backline, accessibility": "Espace, changement de plateau, backline, accessibilité",
 "Stage": "Scène",
 "Stage plot": "Plan de scène",
+"Biography": "Biographie",
+"Picture": "Image",
 "Stage plot and input list": "Plan de scène et liste des entrées",
 "Stage requirements": "Besoins de scène",
 "Stand": "Pied",
@@ -4530,6 +4542,9 @@
 "Found more:": "Encontradas más:",
 "Nothing more found. Add any page of yours below.": "No encontramos nada más. Añade tus páginas abajo.",
 "Find covers on my links": "Buscar portadas en mis enlaces",
+"Play preview": "Escuchar un adelanto",
+"Stop preview": "Detener el adelanto",
+"player": "reproductor",
 "Looking for your covers…": "Buscando tus portadas…",
 "These covers are mine to use.": "Estas portadas son mías y puedo usarlas.",
 "Add covers": "Añadir portadas",
@@ -4565,7 +4580,8 @@
 "Try again": "Reintentar",
 "Also found — is this you?": "También encontrado: ¿eres tú?",
 "Pictures found on your pages": "Imágenes encontradas en tus páginas",
-"Tap a picture to leave it out. You can change or remove any of them later in Press files.": "Toca una imagen para dejarla fuera. Puedes cambiarlas o quitarlas más tarde en Archivos de prensa.",
+"Track and mix artwork": "Portadas de temas y mixes",
+"Tap a picture to choose it or leave it out. You can change or remove any of them later in Press files.": "Toca una imagen para elegirla o dejarla fuera. Puedes cambiarlas o quitarlas más tarde en Archivos de prensa.",
 "These pictures are mine to use.": "Puedo usar estas imágenes.",
 "Add pictures": "Añadir imágenes",
 "Record jackets": "Portadas de discos",
@@ -4658,6 +4674,8 @@
 "Space, changeover, backline, accessibility": "Espacio, cambio de escenario, backline, accesibilidad",
 "Stage": "Escenario",
 "Stage plot": "Plano de escenario",
+"Biography": "Biografía",
+"Picture": "Imagen",
 "Stage plot and input list": "Plano de escenario y lista de entradas",
 "Stage requirements": "Necesidades de escenario",
 "Stand": "Pie",
@@ -5206,6 +5224,10 @@
 [
 "Gig plan with {} proposed markets. Rebuild the route to refresh current venue and hotel contacts.",
 "Piano del concerto con {0} città proposte. Rifai il percorso per aggiornare i contatti di locali e hotel."
+],
+[
+"about {}/night",
+"circa {0}/notte"
 ],
 [
 "Host first · backup {}",
@@ -5794,6 +5816,10 @@
 "Plan de concert avec {0} villes proposées. Refais l'itinéraire pour actualiser les contacts de salles et d'hôtels."
 ],
 [
+"about {}/night",
+"environ {0}/nuit"
+],
+[
 "Host first · backup {}",
 "D'abord un hébergeur · secours {0}"
 ],
@@ -6378,6 +6404,10 @@
 [
 "Gig plan with {} proposed markets. Rebuild the route to refresh current venue and hotel contacts.",
 "Plan de concierto con {0} ciudades propuestas. Rehaz la ruta para actualizar los contactos de salas y hoteles."
+],
+[
+"about {}/night",
+"unos {0}/noche"
 ],
 [
 "Host first · backup {}",

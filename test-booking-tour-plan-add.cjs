@@ -22,12 +22,12 @@ const { bookingListToggle, addAllToBookingList } = new Function("window", "docum
 
 const harlows = { venueKey: "harlows", name: "Harlow's" }, cypress = { venueKey: "cypress", name: "Cypress" }, colonial = { venueKey: "colonial", name: "Cafe Colonial" };
 const add = bookingListToggle(harlows);
-assert.equal(add.textContent, "+ Add to booking list");
+assert.equal(add.textContent, "+"); assert.equal(add.title, "Add to booking list"); // a round icon button since 2026-12-01; its name says what it does
 assert.equal(add.attrs["aria-pressed"], "false");
 assert.equal(add.attrs["aria-label"], "Add Harlow's to booking list");
 add.click();
 assert.ok(selected.has("harlows"));
-assert.equal(add.textContent, "✓ On booking list");
+assert.equal(add.textContent, "✓"); assert.equal(add.title, "On booking list");
 assert.equal(add.attrs["aria-label"], "Remove Harlow's from booking list");
 add.click();
 assert.ok(!selected.has("harlows"), "tapping again removes it");
@@ -44,7 +44,7 @@ all.click();
 assert.ok(selected.has("harlows") && selected.has("cypress"));
 assert.equal(all.textContent, "✓ All clubs on booking list");
 assert.equal(all.disabled, true);
-assert.equal(add.textContent, "✓ On booking list", "row toggles follow the add-all");
+assert.equal(add.textContent, "✓", "row toggles follow the add-all");
 window.danzstakToggleBookingVenue(cypress);
 assert.equal(all.textContent, "+ Add all 2 clubs to booking list", "removing one club re-enables add-all");
 

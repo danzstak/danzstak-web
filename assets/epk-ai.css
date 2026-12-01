@@ -101,3 +101,8 @@
 
 /* A hidden button stays hidden: the kit's button class sets display. */
 .epk-ai-sheet button[hidden]{display:none}
+
+/* Each tile says what the picture is and where it came from (owner 2026-12-01: "make sure users can see the title name of
+   the picture"): the name on up to two lines, the site under it. */
+.epk-ai-picture-name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.epk-ai-picture-site{display:block;font-size:.72rem;font-weight:600;line-height:1.2;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

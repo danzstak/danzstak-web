@@ -175,7 +175,7 @@
       { id: "build", q: "Comment créer mon EPK ?", a: [
         { steps: ["Menu → Créateur d'EPK. Le guide se fait en cinq étapes : nom, accroche ou bio, un lien musique, une photo de presse, un contact booking.", "Ajoute ce que tu as d'autre : sorties, concerts, liens vidéo, fichiers de presse, plan de scène et riders.", "Choisis un look (Techno, Punk, Metal, House / EDM ou Fêtes). Changer de look ne change jamais tes textes.", "Touche Enregistrer le brouillon privé quand tu veux. Personne ne voit un brouillon."] },
         "DanzStak n'héberge pas de musique : ajoute des liens vers Bandcamp, SoundCloud, Spotify, YouTube et d'autres.",
-        "Sous Sorties, Trouver les pochettes sur mes liens récupère la pochette de chaque disque depuis tes liens Bandcamp, Spotify, Apple Music, Tidal, Deezer et autres. Confirme qu'elles sont à toi et elles vont sur leurs sorties." ] },
+        "Sous Sorties, Trouver les pochettes sur mes liens récupère la pochette de chaque disque depuis tes liens Bandcamp, Spotify, Apple Music, Tidal, Deezer et autres. Confirme qu'elles sont à toi et elles vont sur leurs sorties.", "Une sortie qui porte le même nom qu'un de tes liens Écouter a un bouton lecture sur sa pochette : il ouvre le lecteur du site (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak ne garde jamais ta musique." ] },
       { id: "verifyAct", q: "Pourquoi je ne peux pas encore publier ?", a: [
         "Un projet doit être vérifié avant que son EPK devienne public, pour que personne ne puisse publier sous ton nom. Choisis une méthode :",
         { list: ["Ton propre site web : ajoute la petite balise que DanzStak te donne.", "Un code sur une page publique : colle le code dans ta bio Bandcamp, SoundCloud, Instagram ou YouTube.", "Vérification par un éditeur : envoie un lien vers une annonce de concert, une page de label ou une mention dans la presse."] },
@@ -193,6 +193,7 @@
         "Tu donnes le nom de ton projet et tes liens. DanzStak trouve tes pages publiques et demande « C'est toi ? » pour que tu ne coches que les tiennes. Il rédige ensuite tout le dossier à partir d'elles. Chaque section écrite par l'IA est signalée pour que tu la vérifies avant de publier.",
         "Ça comprend 3 réécritures et un e-mail de booking.",
         "Il montre aussi les images trouvées sur tes pages : pochettes de disques, photos et ton logo. Touche celles que tu ne veux pas, confirme que tu as le droit de les utiliser, et elles entrent dans ton dossier. Tu peux les changer plus tard dans Fichiers presse.",
+        "Il creuse au-delà de la première page : chaque disque, morceau et mix vers lequel tes pages pointent (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) donne sa pochette, et chaque vidéo cochée donne une image.",
         "Il cherche aussi sur YouTube et Vimeo tes live sets, tes vidéos et ta chaîne. Coche celles qui sont à toi et elles remplissent la section Vidéo de ton EPK, les live sets d'abord.",
         "Il y a plus de pages que ce qui tient au début : touche Trouver plus et il cherche encore, mixes Mixcloud et autres boutiques et sites de streaming compris.",
         { soon: "Ça coûte 6,30 $ (5 $ + frais). Les paiements sont en test, donc aucun argent réel n'est prélevé pour l'instant." } ] }

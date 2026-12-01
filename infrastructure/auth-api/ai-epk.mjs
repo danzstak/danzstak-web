@@ -307,7 +307,50 @@ export function htmlToText(html) {
 // The pictures a page shows of the act: its link-preview picture, and on Bandcamp the record covers in the music grid,
 // the band photo and the page header. Each is a guess at what it is ("jacket", "photo" or "logo") with the release's name
 // when the page gives one. Only https addresses; nothing is fetched here.
-export const AI_EPK_MAX_PICTURES = 24;
+export const AI_EPK_MAX_PICTURES = 60;
+// Digging deeper (owner 2026-12-01: "the image selector should have many more choices you not digging deep enough"): after
+// the confirmed pages, the build opens each record page they link to (every album and track on a Bandcamp page) for its
+// cover, and offers a still from each video the artist ticked as a live photo.
+export const AI_EPK_MAX_RECORD_PAGES = 40, AI_EPK_PER_PAGE_PICTURES = 24;
+// The record, track and mix pages a confirmed page links to (owner 2026-12-01: "All the streaming platform choices all the
+// mix & SoundCloud choices dig deeper"): Bandcamp albums and tracks, SoundCloud tracks and sets of the same account,
+// Mixcloud shows of the same account, Spotify / Deezer / Tidal albums and tracks, Apple Music albums, Beatport releases.
+// Same site only, in the order the page lists them. Releases give record jackets; SoundCloud and Mixcloud give artwork.
+const SOUNDCLOUD_NOT_TRACKS = /^(tracks|albums|sets|reposts|likes|followers|following|popular-tracks|comments|spotlight|playlists|stations|you|discover|search|upload|pages|mobile|charts|terms-of-use|imprint)$/i;
+const MIXCLOUD_NOT_SHOWS = /^(uploads|favorites|listens|playlists|followers|following|stream|reposts|hosts|stats|select|categories|discover|upload|live)$/i;
+export function recordKind(url) {
+  try {
+    const u = new URL(url), host = u.hostname.replace(/^www\.|^m\./, "").toLowerCase(), parts = u.pathname.split("/").filter(Boolean);
+    if (/(^|\.)bandcamp\.com$/.test(host)) return /^(album|track)$/.test(parts[0]) && parts.length === 2 ? "jacket" : "";
+    if (host === "soundcloud.com") return parts.length === 2 && !SOUNDCLOUD_NOT_TRACKS.test(parts[1]) ? "artwork" : parts.length === 3 && parts[1] === "sets" ? "artwork" : "";
+    if (host === "mixcloud.com") return parts.length === 2 && !MIXCLOUD_NOT_SHOWS.test(parts[1]) ? "artwork" : "";
+    if (host === "open.spotify.com") return /^(album|track)$/.test(parts[0]) && /^[A-Za-z0-9]{10,40}$/.test(parts[1] || "") ? "jacket" : "";
+    if (host === "music.apple.com") return parts[1] === "album" && parts.length >= 3 ? "jacket" : "";
+    if (host === "deezer.com") return parts.some((part, i) => /^(album|track)$/.test(part) && /^\d+$/.test(parts[i + 1] || "")) ? "jacket" : "";
+    if (host === "tidal.com" || host === "listen.tidal.com") return parts.some((part, i) => /^(album|track)$/.test(part) && /^\d+$/.test(parts[i + 1] || "")) ? "jacket" : "";
+    if (host === "beatport.com") return parts[0] === "release" && parts.length === 3 ? "jacket" : "";
+  } catch {}
+  return "";
+}
+export function recordLinks(html, pageUrl) {
+  let page; try { page = new URL(pageUrl); } catch { return []; }
+  const owner = page.pathname.split("/").filter(Boolean)[0] || "", here = `https://${page.hostname}${page.pathname.replace(/\/$/, "")}`, found = [];
+  const sameAccount = url => !/^(soundcloud|mixcloud)\.com$/.test(url.hostname.replace(/^www\.|^m\./, "")) || (url.pathname.split("/").filter(Boolean)[0] || "").toLowerCase() === owner.toLowerCase();
+  for (const match of String(html || "").slice(0, 400000).matchAll(/href\s*=\s*["']([^"'#?]+)["']/gi)) {
+    try {
+      const url = new URL(decodeAttr(match[1]), page);
+      if (url.protocol !== "https:" || url.hostname !== page.hostname || !sameAccount(url) || !recordKind(url.href)) continue;
+      const href = `https://${url.hostname}${url.pathname.replace(/\/$/, "")}`;
+      if (href !== here && !found.includes(href)) found.push(href);
+    } catch {}
+    if (found.length >= 60) break;
+  }
+  return found;
+}
+// A still from a YouTube video: the video's own picture on YouTube's picture server.
+export function videoStill(url) {
+  try { const u = new URL(url), host = u.hostname.replace(/^www\.|^m\./, ""); const id = host === "youtu.be" ? u.pathname.split("/")[1] : host === "youtube.com" ? (u.searchParams.get("v") || (u.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]+)/) || [])[1]) : ""; return /^[\w-]{6,20}$/.test(id || "") ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : ""; } catch { return ""; }
+}
 const decodeAttr = value => String(value || "").replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 const attrOf = (tag, name) => decodeAttr((tag.match(new RegExp(`\\s${name}\\s*=\\s*"([^"]*)"`, "i")) || tag.match(new RegExp(`\\s${name}\\s*=\\s*'([^']*)'`, "i")) || [])[1] || "").trim();
 function pictureUrl(raw, base) {
@@ -315,19 +358,32 @@ function pictureUrl(raw, base) {
 }
 // Bandcamp serves each picture in several sizes (…_2.jpg is a thumbnail): ask for the 1200px one.
 const fullSize = url => /\/\/[a-z0-9]+\.bcbits\.com\/img\//i.test(url) ? url.replace(/_\d+\.(jpg|png)$/i, "_10.$1") : url;
+// A Bandcamp album or track page carries its own record number (the "bc-page-properties" meta), which Bandcamp's player
+// needs; the EPK shows that player on the release (owner 2026-12-01: "also pull the song preview as well"). Never audio.
+export function bandcampPlayer(html) {
+  const source = String(html || "").slice(0, 400000);
+  const meta = source.match(/<meta[^>]+name=["']bc-page-properties["'][^>]*>/i)?.[0] || "";
+  const content = meta.match(/content=(["'])([\s\S]*?)\1/i)?.[2] || "";
+  try {
+    const data = JSON.parse(content.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"));
+    const type = { a: "album", t: "track" }[data?.item_type], id = Number(data?.item_id);
+    if (type && Number.isSafeInteger(id) && id > 0) return { type, id };
+  } catch {}
+  return null;
+}
 export function pagePictures(html, pageUrl) {
   const source = String(html || "").slice(0, 400000), found = [], seen = new Set();
   let page; try { page = new URL(pageUrl); } catch { return found; }
   const add = (raw, kind, title = "") => {
     const url = fullSize(pictureUrl(raw, page));
-    if (!url || seen.has(url) || found.length >= 12 || /\.(svg|gif)(\?|$)/i.test(url)) return;
+    if (!url || seen.has(url) || found.length >= AI_EPK_PER_PAGE_PICTURES || /\.(svg|gif)(\?|$)/i.test(url)) return;
     seen.add(url); found.push({ url, kind, title: text(title, 120), pageUrl: page.href });
   };
   const meta = name => { for (const tag of source.match(/<meta\b[^>]*>/gi) || []) if ([attrOf(tag, "property"), attrOf(tag, "name")].includes(name)) return attrOf(tag, "content"); return ""; };
   const release = /bandcamp\.com$/i.test(page.hostname) ? /^\/(album|track)\//.test(page.pathname) : /discogs\.com$/i.test(page.hostname) ? /\/(release|master)\//.test(page.pathname) : /^music\.(album|song)$/i.test(meta("og:type"));
   // "Signal Path, by The Night Circuit" and "Signal Path | The Night Circuit" both name the record first.
   const pageTitle = text(meta("og:title") || (source.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "", 200).replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+).*$/i, "");
-  add(meta("og:image") || meta("twitter:image"), release ? "jacket" : "photo", release ? pageTitle : "");
+  add(meta("og:image") || meta("twitter:image"), release ? "jacket" : "photo", pageTitle); // every picture carries a name the artist can read (owner 2026-12-01)
   if (/bandcamp\.com$/i.test(page.hostname)) {
     for (const item of source.match(/<li\b[^>]*music-grid-item[\s\S]*?<\/li>/gi) || []) {
       const image = (item.match(/<img\b[^>]*>/i) || [])[0] || "", title = text(htmlToText((item.match(/<p\b[^>]*class="[^"]*title[^"]*"[^>]*>([\s\S]*?)<\/p>/i) || [])[1] || "").text.split("\n")[0], 120);
@@ -399,7 +455,7 @@ export function safeFetchPage({ fetcher = fetch, resolver = lookup, timeoutMs = 
     const page = await get(safe.href, "text/html,text/plain");
     if (!page) return { ok: false, reason: "unreachable" };
     const { title, text: body } = htmlToText(page.body);
-    return { ok: true, url: normalUrl(page.url) || normalUrl(safe.href), title, text: body, pictures: pagePictures(page.body, page.url) };
+    return { ok: true, url: normalUrl(page.url) || normalUrl(safe.href), title, text: body, pictures: pagePictures(page.body, page.url), player: bandcampPlayer(page.body), records: recordLinks(page.body, page.url) };
   };
 }
 
@@ -432,7 +488,8 @@ export const WRITING_CRAFT = [
   "Never start two sentences in a row with the act's name; vary how sentences begin.",
   "A one-line pitch made of paired phrases joins the pairs with a spaced hyphen, for example 'Peace & Happiness - Love & Friendliness'.",
   "No filler: cut 'known for', 'unique blend', 'sonic journey', 'pushing boundaries', 'takes listeners', 'one of the most'.",
-  "Write only about the act and its music. Never write about the press kit itself, how it was made, what it leaves out, or what is still to be confirmed or added."
+  "Write only about the act and its music. Never write about the press kit itself, how it was made, what it leaves out, or what is still to be confirmed or added.",
+  "The page already shows the act's home town at the top: name it at most once in all your writing, and never open the pitch or the short bio with it."
 ].join(" ");
 const REWRITE_SYSTEM = [
   "You rewrite one section of a music act's press kit on DanzStak, following the artist's style request (for example shorter, more punk, in Italian).",
@@ -772,10 +829,29 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
           job.pictures = job.pictures || [];
           if (job.pictures.length < AI_EPK_MAX_PICTURES && /^https:\/\//.test(picture?.url || "") && !job.pictures.some(known => known.url === picture.url)) job.pictures.push({ url: picture.url, kind: ["jacket", "photo", "logo"].includes(picture.kind) ? picture.kind : "photo", title: text(picture.title, 120), pageUrl: normalUrl(picture.pageUrl) || normalUrl(url) });
         }
+        if (page.ok) { job.records = job.records || []; for (const link of Array.isArray(page.records) ? page.records : []) if (job.records.length < AI_EPK_MAX_RECORD_PAGES && !job.records.includes(link) && !job.confirmed.map(normalUrl).includes(normalUrl(link))) job.records.push(link); }
         if (page.ok && page.text) { job.pages.push({ url: normalUrl(url), title: page.title, text: page.text.slice(0, budget.pageChars) }); job.progress.push(`Reading ${linkLabel(url)}…`); }
         else job.progress.push(`Skipped ${linkLabel(url)} (${page.reason === "robots" ? "the site asks bots not to read it" : "not readable"})`);
       }
-      if (job.pageIndex >= job.confirmed.length) job.status = search ? "searching" : "extracting";
+      if (job.pageIndex >= job.confirmed.length) job.status = "digging";
+      return job;
+    }
+    if (job.status === "digging") {
+      // Each record page the confirmed pages link to, four at a time, for its cover; then a still from each ticked video.
+      const addPicture = (picture, pageUrl) => {
+        job.pictures = job.pictures || [];
+        if (job.pictures.length < AI_EPK_MAX_PICTURES && /^https:\/\//.test(picture?.url || "") && !job.pictures.some(known => known.url === picture.url)) job.pictures.push({ url: picture.url, kind: ["jacket", "artwork", "photo", "logo"].includes(picture.kind) ? picture.kind : "photo", title: text(picture.title, 120), pageUrl: normalUrl(picture.pageUrl) || normalUrl(pageUrl) });
+      };
+      const batch = (job.records || []).slice(job.recordIndex || 0, (job.recordIndex || 0) + 5);
+      job.recordIndex = (job.recordIndex || 0) + batch.length;
+      if (batch.length) {
+        const pages = await Promise.allSettled(batch.map(url => fetchPage(url)));
+        pages.forEach((result, index) => { const page = result.status === "fulfilled" ? result.value : null; job.usage.pages += 1; const kind = recordKind(batch[index]); if (page?.ok) { const picture = (page.pictures || [])[0]; /* a record page's own preview picture is its cover */ if (picture) addPicture({ ...picture, kind, title: picture.title || text(String(page.title || "").replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+|\s+by\s+).*$/i, ""), 120) }, batch[index]); } });
+        job.progress.push(`Looking at your records, tracks and mixes (${Math.min(job.recordIndex, job.records.length)} of ${job.records.length})…`);
+        if (job.recordIndex < job.records.length) return job;
+      }
+      for (const video of job.videos || []) { const still = videoStill(video.url); if (still) addPicture({ url: still, kind: "photo", title: video.title || (video.kind === "live" ? "Live set" : "Video") }, video.url); }
+      job.status = search ? "searching" : "extracting";
       return job;
     }
     if (job.status === "searching") {

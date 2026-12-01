@@ -149,7 +149,7 @@
   // Releases, shows, line-up and achievements are typed one per line ("Signal Path — 12-inch — 2026"). Each line is drawn as
   // a row: its name, the rest as small detail, and a year (when the line has one) set apart. Owner 2026-11-30: "need to make
   // these look way better" (they were bullet points).
-  function rows(items, kind, jackets = []) {
+  function rows(items, kind, jackets = [], listen = []) {
     if (!items?.length) return null;
     const ul = document.createElement("ul"); ul.className = "epk-rows"; ul.dataset.kind = kind;
     // A record jacket (a picture filed as "Record jacket") goes on the release whose name it carries; the ones left over
@@ -164,6 +164,7 @@
       if (parts.length > 1) main.append(" ", text("span", parts.slice(1).join(" · "), "epk-row__meta"));
       if (kind === "release") { const sleeve = document.createElement("span"); sleeve.className = "epk-row__sleeve"; if (jacket) { const cover = document.createElement("img"); cover.src = jacket.src; cover.alt = `${parts[0] || "Release"} record jacket`; cover.loading = "lazy"; cover.decoding = "async"; sleeve.classList.add("has-jacket"); sleeve.append(cover); } else sleeve.setAttribute("aria-hidden", "true"); li.append(sleeve); }
       li.append(main);
+      if (kind === "release") window.danzstakEpkReleasePlayer?.attach(li, parts[0] || String(item), listen); // the site's own player, on a tap
       if (year) { const when = text("span", year, "epk-row__year"); when.dataset.noTranslate = ""; li.append(" ", when); }
       ul.append(li);
     });
@@ -179,6 +180,9 @@
       else if (host === "vimeo.com") { const id = url.pathname.split("/").filter(Boolean).find(part => /^\d+$/.test(part)); if (id) source = `https://player.vimeo.com/video/${id}`; }
       else if (host === "open.spotify.com" && /^\/(track|album|playlist|episode|show)\/[A-Za-z0-9]+/.test(url.pathname)) source = `https://open.spotify.com/embed${url.pathname}`;
     } catch {}
+    // Listen links that play in their own site's player too (owner 2026-12-01: "The songs should have their preview"):
+    // Apple Music, SoundCloud, Deezer and Tidal from the link; Bandcamp once its record number is looked up.
+    if (!source) { const player = window.danzstakEpkReleasePlayer?.source(item.url); if (player?.src) source = player.src; else if (player?.bandcamp) source = `bandcamp:${player.bandcamp}`; }
     return source;
   }
   function providerName(value) {
@@ -232,6 +236,11 @@
     if (!card.querySelector(".epk-player-note")) card.querySelector(".epk-media-actions")?.append(text("p", "This video only plays on its own site.", "epk-player-note"));
   }
   function activateProvider(card, item, source, button) {
+    if (source.startsWith("bandcamp:")) { // Bandcamp's player needs the record's number: looked up once, else the record opens on Bandcamp
+      button.disabled = true;
+      window.danzstakEpkReleasePlayer.resolve(source.slice(9)).then(found => { button.disabled = false; if (found) activateProvider(card, item, found.src, button); else window.open(item.url, "_blank", "noopener,noreferrer"); });
+      return;
+    }
     stopProviderEmbeds(card);
     card.querySelector("iframe")?.remove();
     const frame = document.createElement("iframe");
@@ -245,6 +254,7 @@
     frame.allowFullscreen = true;
     card.dataset.playerActive = "true";
     button.hidden = true;
+    if (!video) { const height = window.danzstakEpkReleasePlayer?.height?.(frame.src); if (height) { frame.style.aspectRatio = "auto"; frame.style.height = `${height}px`; } } // an audio player at its own height
     if (video) button.before(frame); else card.append(frame); // a video's player takes its picture's place
     // YouTube's "Video unavailable" never shows to a venue: a removed or private video leaves the EPK, one that won't
     // play inside other sites opens on its own site.
@@ -335,7 +345,7 @@
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopProviderEmbeds(); });
   window.addEventListener("pagehide", () => stopProviderEmbeds());
-  // Under the name: the town and the genres, one after another with the look's accent between them.
+  // Under the name: the town (unless the "Out of" line below already names it: once, owner 2026-12-01) and the genres, one after another with the look's accent between them.
   function heroMeta(bits) { const line = document.createElement("p"); line.className = "epk-hero-meta"; bits.forEach((bit, index) => { if (index) line.append(text("span", " | ", "epk-hero-meta__gap")); line.append(text("span", bit)); }); return line; }
   function render(kit = {}) {
     preview.replaceChildren(); const hero = document.createElement("div"), body = document.createElement("div"); hero.className = "epk-hero"; body.className = "epk-body";
@@ -353,23 +363,26 @@
     const logoMedia = (kit.media || []).find(item => item.role === "logo" && item.contentType?.startsWith("image/") && imageSource(item.url || item.previewUrl));
     const logoSource = imageSource(kit.logoImage) || imageSource(logoMedia?.url || logoMedia?.previewUrl);
     hero.append(text("div", "Electronic press kit", "epk-kicker"));
+    // The top picture shows whole, at its own shape (owner 2026-12-01, his logo blown up behind the name: "Need to size up the
+    // images"): this space holds the picture's height once it is known (epk-hero-tone.js), and the name sits under it.
+    if (heroSource) { const space = document.createElement("span"); space.className = "epk-hero-space"; space.setAttribute("aria-hidden", "true"); hero.append(space); }
     if (!heroSource) { hero.classList.add("no-image"); const disc = document.createElement("span"); disc.className = "epk-hero-disc"; disc.setAttribute("aria-hidden", "true"); hero.append(disc); }
     if (logoSource) { const logo = document.createElement("img"); logo.className = "epk-logo"; logo.src = logoSource; logo.alt = `${kit.artistName || "Artist"} logo`; hero.append(logo); }
-    hero.append(text("h1", kit.artistName || "Your act"), heroMeta([kit.hometown, ...(kit.genres || [])].filter(Boolean).filter((bit, index, all) => all.findIndex(other => String(other).trim().toLowerCase() === String(bit).trim().toLowerCase()) === index)));
+    hero.append(text("h1", kit.artistName || "Your act"), heroMeta([home ? "" : kit.hometown, ...(kit.genres || [])].filter(Boolean).filter((bit, index, all) => all.findIndex(other => String(other).trim().toLowerCase() === String(bit).trim().toLowerCase()) === index)));
     if (home) { const line = text("p", "", "epk-hometown-line"); line.append(text("span", "Out of"), " ", text("strong", home.name)); const coords = coordText(home); if (coords) { const c = text("span", coords, "epk-hometown-coords"); c.dataset.noTranslate = ""; line.append(c); } hero.append(line); }
     // The EPK's own pictures (owner 2026-11-30: "need record jackets and press foto and bio pict", "logo"): each is filed in
     // the builder's Press files as Press photo, Record jacket, Bio picture or Logo.
     const pictures = (kit.media || []).filter(item => item.contentType?.startsWith("image/") && imageSource(item.url || item.previewUrl)).map(item => ({ ...item, src: imageSource(item.url || item.previewUrl) }));
     const pressPhotos = pictures.filter(item => item.role === "press-photo"), jackets = pictures.filter(item => item.role === "artwork");
     const bioPhoto = pictures.find(item => item.role === "biography") || pressPhotos.find(item => item.src !== heroSource) || null;
-    const tickerBits = [kit.artistName, ...(kit.genres || []), kit.hometown].filter(Boolean), ticker = document.createElement("div"); ticker.className = "epk-ticker"; ticker.setAttribute("aria-hidden", "true"); ticker.dataset.noTranslate = "";
+    const tickerBits = [kit.artistName, ...(kit.genres || [])].filter(Boolean), ticker = document.createElement("div"); ticker.className = "epk-ticker"; ticker.setAttribute("aria-hidden", "true"); ticker.dataset.noTranslate = "";
     if (tickerBits.length >= 2) { const run = document.createElement("div"); for (let lap = 0; lap < 2; lap++) for (let n = 0; n < 4; n++) tickerBits.forEach(bit => run.append(text("span", bit), text("i", "\u2605"))); ticker.append(run); }
     preview.append(hero, ...(ticker.firstChild ? [ticker] : []), body); requestAnimationFrame(() => window.danzstakEpkHeroTone?.watch(hero, heroSource)); { /* What the act has to show, counted from the kit itself (never typed in, never rounded up). */ const counts = [["Releases", kit.releases], ["Shows", kit.notableShows], ["Press", kit.pressQuotes], ["Videos", kit.videoLinks]].filter(([, list]) => list?.length); if (counts.length >= 2) { const strip = document.createElement("dl"); strip.className = "epk-stats"; counts.forEach(([label, list]) => { const cell = document.createElement("div"), number = text("dd", String(list.length)); number.dataset.noTranslate = ""; cell.append(number, text("dt", label)); strip.append(cell); }); body.append(strip); } }
     if (kit.shortPitch) body.append(text("p", kit.shortPitch, "lead"));
-    { const words = kit.shortBio || kit.bio ? text("p", kit.shortBio || kit.bio) : null; if (words && bioPhoto) { const wrap = document.createElement("div"), photo = document.createElement("img"); wrap.className = "epk-about"; photo.className = "epk-bio-photo"; photo.src = bioPhoto.src; photo.alt = `${kit.artistName || "Artist"} portrait`; photo.loading = "lazy"; wrap.append(photo, words); section("About", wrap); } else section("About", words); } if (kit.shortBio && kit.bio) { const more = document.createElement("details"); more.className = "epk-more"; more.append(text("summary", "Read the full biography"), text("p", kit.bio)); body.querySelector('section[data-epk-section="about"]')?.append(more); } section("Lineup", rows(kit.lineup, "lineup")); section("Releases", rows(kit.releases, "release", jackets)); section("Listen", mediaLinks(kit.musicLinks)); section("Watch", mediaLinks(kit.videoLinks)); section("Follow", links(kit.socialLinks)); section("Notable shows", rows(kit.notableShows, "show")); section("Achievements", rows(kit.achievements, "achievement"));
+    { const words = kit.shortBio || kit.bio ? text("p", kit.shortBio || kit.bio) : null; if (words && bioPhoto) { const wrap = document.createElement("div"), photo = document.createElement("img"); wrap.className = "epk-about"; photo.className = "epk-bio-photo"; photo.src = bioPhoto.src; photo.alt = `${kit.artistName || "Artist"} portrait`; photo.loading = "lazy"; wrap.append(photo, words); section("About", wrap); } else section("About", words); } if (kit.shortBio && kit.bio) { const more = document.createElement("details"); more.className = "epk-more"; more.append(text("summary", "Read the full biography"), text("p", kit.bio)); body.querySelector('section[data-epk-section="about"]')?.append(more); } section("Lineup", rows(kit.lineup, "lineup")); section("Releases", rows(kit.releases, "release", jackets, kit.musicLinks)); section("Listen", mediaLinks(kit.musicLinks)); section("Watch", mediaLinks(kit.videoLinks)); section("Follow", links(kit.socialLinks)); section("Notable shows", rows(kit.notableShows, "show")); section("Achievements", rows(kit.achievements, "achievement"));
     if (kit.pressQuotes?.length) { const wrap = document.createElement("div"); kit.pressQuotes.forEach(item => { const q = document.createElement("blockquote"), cite = text("cite", `— ${item.source}`); q.className = "quote"; q.append(text("p", `“${item.quote}”`), " ", cite); if (/^https:\/\//i.test(item.url || "")) { const a = text("a", "Source", "epk-quote-source"); a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer"; q.append(" ", a); } wrap.append(q); }); section("Press", wrap); }
     if (pressPhotos.length) { const wrap = document.createElement("div"); wrap.className = "epk-photos"; pressPhotos.forEach(item => { const figure = document.createElement("figure"), image = document.createElement("img"); image.src = item.src; image.alt = item.name || `${kit.artistName || "Artist"} press photo`; image.loading = "lazy"; image.decoding = "async"; figure.append(image); if (item.url) { const link = text("a", "Download", "epk-photo-download"); link.href = item.downloadUrl || item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("download", ""); link.setAttribute("aria-label", `${item.name || "Press photo"} — download`); figure.append(link); } wrap.append(figure); }); section("Press photos", wrap); }
-    const publicMedia = (kit.media || []).filter(item => item.url && !(item.contentType?.startsWith("image/") && (["press-photo","artwork"].includes(item.role) || item.url === bioPhoto?.url))); /* pictures already on the page above are not listed twice */ if (publicMedia.length) { const wrap = document.createElement("div"); wrap.className = "epk-downloads"; publicMedia.forEach(item => { const link = text("a", `${item.name} — download`); link.href = item.downloadUrl || item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("download", ""); if (item.contentType?.startsWith("image/")) { const image = document.createElement("img"); image.src = item.url; image.alt = ""; image.loading = "lazy"; link.prepend(image); } wrap.append(link); }); section("Press materials", wrap); }
+    const publicMedia = (kit.media || []).filter(item => item.url && !(item.contentType?.startsWith("image/") && (["press-photo","artwork"].includes(item.role) || item.url === bioPhoto?.url))); /* pictures already on the page above are not listed twice */ if (publicMedia.length) { const wrap = document.createElement("div"); wrap.className = "epk-downloads"; publicMedia.forEach(item => { const named = { logo: "Logo", "technical-rider": "Technical rider", "hospitality-rider": "Hospitality rider", "stage-plot": "Stage plot", "press-clipping": "Press clipping", biography: "Biography" }[item.role]; /* what it is, not its file name (owner 2026-12-01: "T1 whitout background.png — download") */ const link = text("a", named || (item.contentType?.startsWith("image/") ? "Picture" : String(item.name || "").replace(/\.[a-z0-9]{2,5}$/i, ""))); /* a picture never shows its file name; a document keeps its own name (a "One sheet") */ link.append(text("span", "Download", "epk-download-word")); link.href = item.downloadUrl || item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("download", ""); if (item.contentType?.startsWith("image/")) { const image = document.createElement("img"); image.src = item.url; image.alt = ""; image.loading = "lazy"; link.prepend(image); } wrap.append(link); }); section("Press materials", wrap); }
     section("Stage", kit.stageRequirements ? text("p", kit.stageRequirements) : null); if (publicDetails.technical) section(["dj","electronic"].includes(kit.actType) ? "Booth plot and input list" : "Stage plot and input list", window.danzstakEpkProduction?.renderPublic?.(kit.production, kit.actType)); section("Technical", publicDetails.technical && kit.techRequirements ? text("p", kit.techRequirements, "epk-production-note") : null); section("Hospitality", publicDetails.hospitality && kit.hospitalityRequirements ? text("p", kit.hospitalityRequirements) : null);
     const publicEmail = publicDetails.bookingEmail ? kit.bookingEmail : "", publicPhone = publicDetails.bookingPhone ? kit.bookingPhone : "", contactBits = [kit.bookingName, publicEmail, publicPhone].filter(Boolean); if (contactBits.length || kit.website) { const wrap = document.createElement("div"); wrap.className = "epk-contact"; if (kit.bookingName) wrap.append(text("p", kit.bookingName)); if (publicEmail) { const a = text("a", `Email ${kit.bookingName || "booking contact"}`, "epk-cta"); a.href = `mailto:${publicEmail}`; wrap.append(a); } if (publicPhone) { const phone = text("a", publicPhone, "epk-cta epk-cta--ghost"); if (/^\+?[0-9 ()-]{7,24}$/.test(publicPhone)) phone.href = `tel:${publicPhone.replace(/[^+\d]/g, "")}`; wrap.append(phone); } if (/^https:\/\//i.test(kit.website || "")) { const a = text("a", "Official website", "epk-cta epk-cta--ghost"); a.href = kit.website; a.target = "_blank"; a.rel = "noopener noreferrer"; wrap.append(a); } section("Booking", wrap); }
   }
