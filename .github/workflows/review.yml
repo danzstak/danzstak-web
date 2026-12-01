@@ -300,6 +300,7 @@ jobs:
             '.\browser-checks\events-page.cjs'
             '.\browser-checks\bazaar-mix.cjs'
             '.\browser-checks\mix-flows.cjs'
+            '.\browser-checks\mix-slots.cjs'
           )
       - name: Report the runner's network
         if: always()
