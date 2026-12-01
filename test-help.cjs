@@ -31,8 +31,8 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
       for (const block of item.a) {
         if (typeof block === "string") { assert.ok(block.trim()); continue; }
         const [kind, value] = Object.entries(block)[0];
-        assert.ok(["steps", "list", "soon"].includes(kind) && Object.keys(block).length === 1, `${section.id}-${item.id}: a block is steps, list or soon`);
-        if (kind === "soon") assert.ok(String(value).trim());
+        assert.ok(["steps", "list", "soon", "price"].includes(kind) && Object.keys(block).length === 1, `${section.id}-${item.id}: a block is steps, list, soon or price`);
+        if (kind === "soon" || kind === "price") assert.ok(String(value).trim());
         else assert.ok(Array.isArray(value) && value.length >= 2 && value.every(line => String(line).trim()));
       }
     }
@@ -70,6 +70,37 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
     assert.match(answer(sectionId, id), /"soon"/, `${sectionId}-${id} says what is not open yet`);
   }
 
+  // ---- "How DanzStak works" (first topic): every product in docs/KNOWLEDGE-BASE.md with its all-in price, in every
+  // language; a product the app doesn't sell yet says so. The knowledge base wins: a price that differs fails here.
+  const kb = read("docs/KNOWLEDGE-BASE.md");
+  const table = kb.slice(kb.indexOf("## DanzStak's own products"), kb.indexOf("Booking-email rules"));
+  const rows = [...table.matchAll(/^\| (?!Product |---)([^|]+?) \| [^|]* \| [^|]* \| ([^|]+?) \| ([^|]+?) \| [^|]* \|$/gm)]
+    .map(match => ({ product: match[1].replace(/\*/g, "").trim(), allIn: match[2].replace(/\*/g, "").trim(), built: match[3].trim() }));
+  assert.ok(rows.length >= 15, `the knowledge base product table was read (${rows.length} rows)`);
+  const PRODUCT_ARTICLE = {
+    "EPK builder": "epk", "AI EPK": "aiEpk", "AI redesign": "aiRedesign", "AI profile": "aiProfile", "AI shop": "aiShop",
+    "Shop Manager AI": "shopManager", "Single booking email": "email", "Starter Pack": "packs", "Club Pack": "packs", "Tour Pack": "packs",
+    "Tour Itinerary (alone)": "tour", "Venue contact unlock": "unlock", "DS number": "ds", "SYNC Translation, 30 min": "translate",
+    "SYNC Translation, 180 min": "translate", "SYNC calls": "sync"
+  };
+  const FREE = { en: "Free", it: "Gratis", fr: "Gratuit", es: "Gratis" };
+  const local = (code, dollars) => code === "fr" ? `${dollars.replace("$", "").replace(".", ",")} $` : dollars;
+  for (const code of ["en", "it", "fr", "es"]) {
+    const products = help[code].sections[0];
+    assert.equal(products.id, "products", `${code}: How DanzStak works is the first topic`);
+    for (const item of products.articles) assert.equal(item.a[0].price !== undefined, true, `${code} products-${item.id} leads with its price`);
+    for (const row of rows) {
+      const id = PRODUCT_ARTICLE[row.product];
+      assert.ok(id, `the knowledge base product "${row.product}" has an answer in How DanzStak works (add it to PRODUCT_ARTICLE)`);
+      const item = products.articles.find(candidate => candidate.id === id);
+      assert.ok(item, `${code}: products-${id} exists`);
+      const text = JSON.stringify(item.a);
+      if (row.allIn === "Free") assert.ok(text.includes(`"price":"${FREE[code]}"`), `${code}: ${row.product} is shown as free`);
+      else assert.ok(text.includes(local(code, row.allIn)), `${code}: ${row.product} shows ${row.allIn} (knowledge base)`);
+      if (/^(No|Partly)\b/.test(row.built)) assert.match(text, /"soon"/, `${code}: ${row.product} says it isn't open yet (knowledge base: ${row.built})`);
+    }
+  }
+
   // ---- the page.
   const page = read("help.html");
   assert.match(page, /connect-src 'self';/, "Help calls no API");
@@ -80,12 +111,16 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   const used = Object.fromEntries([...script.match(/const ICONS = \{([^}]+)\}/)[1].matchAll(/(\w+): "([\w-]+)"/g)].map(match => [match[1], match[2]]));
   for (const section of en.sections) assert.ok(icons.includes(used[section.id]), `${section.id} has an icon from the sprite`);
   for (const name of ["chevron-down", "chevron-right", "arrow-left", "search"]) assert.ok(icons.includes(name));
-  assert.match(read("feed.html"), /<a href="help\.html"><span class="menu-icon" data-menu-icon="help"[^>]*><\/span><span class="menu-label">Help<\/span><\/a>/, "Help is in the Menu");
+  // Owner 2026-12-01: the knowledge base "needs a link in the main menu": the first row of the Menu, above Mix, once.
+  const feed = read("feed.html");
+  const menu = feed.slice(feed.indexOf('id="mobileNavMenu"'), feed.indexOf("</aside>", feed.indexOf('id="mobileNavMenu"')));
+  assert.match(menu, /<\/header>\s*(?:<!--[\s\S]*?-->\s*)?<a href="help\.html"><span class="menu-icon" data-menu-icon="help"[^>]*><\/span><span class="menu-label">How DanzStak works<\/span><\/a>\s*<p class="menu-section-heading">Mix<\/p>/, "How DanzStak works is the Menu's first row");
+  assert.equal((menu.match(/href="help\.html"/g) || []).length, 1, "one Help row in the Menu, no duplicate");
   const worker = read("service-worker.js");
   for (const file of ["/help.html", "/assets/help.js", "/assets/help.css", "/assets/help-content.en.js", "/assets/help-content.it.js", "/assets/help-content.fr.js", "/assets/help-content.es.js"]) {
     assert.ok(worker.includes(`"${file}"`), `${file} works offline`);
     assert.ok(fs.existsSync(path.join(__dirname, file.slice(1))), `${file} exists`);
   }
-  for (const [code, word] of [["it", "Aiuto"], ["fr", "Aide"], ["es", "Centro de ayuda"]]) assert.ok(read("assets/i18n.js").includes(`"Help":"${word}"`), `${code}: the Menu says ${word}`);
+  for (const [code, word] of [["it", "Come funziona DanzStak"], ["fr", "Comment marche DanzStak"], ["es", "Cómo funciona DanzStak"]]) assert.ok(read("assets/i18n.js").includes(`"How DanzStak works":"${word}"`), `${code}: the Menu says ${word}`);
   console.log(`help: ok (${en.sections.length} topics, ${articles} answers, 4 languages)`);
 })().catch(error => { console.error(error); process.exit(1); });

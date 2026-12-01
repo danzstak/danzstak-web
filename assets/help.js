@@ -3,7 +3,7 @@
 (() => {
   "use strict";
   const byId = id => document.getElementById(id);
-  const ICONS = { start: "house", mix: "square-play", profile: "user-check", tribes: "users", sync: "message-circle", epk: "disc-3", booking: "map-pin", tour: "calendar", events: "ticket", bazaar: "store", money: "wallet", pivot: "refresh-cw", data: "lock" };
+  const ICONS = { products: "music", start: "house", mix: "square-play", profile: "user-check", tribes: "users", sync: "message-circle", epk: "disc-3", booking: "map-pin", tour: "calendar", events: "ticket", bazaar: "store", money: "wallet", pivot: "refresh-cw", data: "lock" };
   const TRANSLATED = ["it", "fr", "es"];
 
   function language() {
@@ -18,7 +18,7 @@
     if (code === "en" || all()[code]) return Promise.resolve(all()[code] || all().en);
     return new Promise(resolve => {
       const script = document.createElement("script");
-      script.src = `assets/help-content.${code}.js?v=1`;
+      script.src = `assets/help-content.${code}.js?v=2`;
       script.onload = () => resolve(all()[code] || all().en);
       script.onerror = () => resolve(all().en);
       document.head.append(script);
@@ -32,12 +32,15 @@
     const use = document.createElementNS("http://www.w3.org/2000/svg", "use"); use.setAttribute("href", `assets/icons.svg#${name}`);
     svg.append(use); return svg;
   }
-  const plain = block => typeof block === "string" ? block : block.soon || (block.steps || block.list || []).join(" ");
+  const plain = block => typeof block === "string" ? block : block.price || block.soon || (block.steps || block.list || []).join(" ");
+  // "How DanzStak works": a product's all-in price ({price}) shows on its row, so it can be read without opening it.
+  const priceOf = item => (item.a.find(block => block && block.price) || {}).price || "";
   const fold = text => String(text).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
   function answer(blocks, ui) {
     const box = el("div", "help-answer");
     for (const block of blocks) {
+      if (block && block.price) continue;
       if (typeof block === "string") box.append(el("p", "", block));
       else if (block.soon) { const note = el("p", "help-soon"); note.append(el("strong", "", ui.soon), document.createTextNode(` ${block.soon}`)); box.append(note); }
       else { const list = el(block.steps ? "ol" : "ul"); for (const item of block.steps || block.list) list.append(el("li", "", item)); box.append(list); }
@@ -49,7 +52,10 @@
     details.id = `${section.id}-${item.id}`;
     details.open = Boolean(open);
     const summary = el("summary", "help-q__title");
-    summary.append(el("span", "", item.q), icon("chevron-down", true));
+    summary.append(el("span", "help-q__text", item.q));
+    const price = priceOf(item);
+    if (price) summary.append(el("span", "help-price", price));
+    summary.append(icon("chevron-down", true));
     details.append(summary, answer(item.a, ui));
     return details;
   }
@@ -106,7 +112,7 @@
       byId("helpResultsTitle").textContent = found.length ? `${ui.results} · ${found.length}` : ui.empty;
       byId("helpResultList").replaceChildren(...found.slice(0, 30).map(({ section, item }) => {
         const node = article(section, item, ui, found.length === 1);
-        node.querySelector("summary span").before(el("span", "help-q__topic", section.title));
+        node.querySelector(".help-q__text").before(el("span", "help-q__topic", section.title));
         return node;
       }));
     });
