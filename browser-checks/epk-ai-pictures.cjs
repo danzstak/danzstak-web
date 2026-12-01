@@ -137,6 +137,31 @@ const centre = async (page, locator, touch) => { await locator.scrollIntoViewIfN
     assert.equal(state.uploads.length, 0, "Not now uploads nothing");
     assert.equal(await page.locator("#epkMediaList .epk-media-item").count(), 0);
     await context.close();
+    // A record's cover left out asks whether the release goes too (owner 2026-12-01: "I deselect these and they are still
+    // showing up"): "Take them off" removes that release, "Keep them" keeps it; the other covers are added either way.
+    for (const [answer, width] of [["off", 360], ["keep", 390]]) {
+      const { page, context, state } = await open(browser, width, "en"), label = `leave out ${answer} ${width}px`;
+      const sheet = page.locator(".epk-ai-sheet");
+      await sheet.waitFor({ state: "visible", timeout: 20000 });
+      await centre(page, sheet.locator(".epk-ai-actions button:not([hidden])").first(), true);
+      await sheet.locator('.epk-ai-picture[aria-pressed="true"]:not([disabled])').first().waitFor();
+      await page.waitForFunction(() => document.querySelectorAll(".epk-ai-picture[disabled]").length === 0);
+      await centre(page, sheet.locator('.epk-ai-picture-group[data-kind="jacket"] .epk-ai-picture').first(), true); // "Low"
+      await centre(page, sheet.locator("#epkAiPicturesMine"), true);
+      await centre(page, sheet.locator(".epk-ai-actions button").last(), true);
+      const ask = sheet.locator(".epk-ai-leftout");
+      await ask.waitFor({ state: "visible", timeout: 5000 });
+      assert.deepEqual(await ask.locator("li").allTextContents(), ["Low"], `${label}: asks about the release whose cover was left out`);
+      await centre(page, ask.locator("button").nth(answer === "off" ? 0 : 1), true);
+      await sheet.waitFor({ state: "hidden", timeout: 20000 });
+      assert.equal(state.uploads.length, 4, `${label}: the other pictures are added`);
+      const lines = (await page.locator("#releases").inputValue()).split("\n").filter(Boolean);
+      assert.deepEqual(lines, answer === "off" ? ["Signal Lost — 2024, Hazard Records"] : draft.kit.releases, `${label}: releases ${JSON.stringify(lines)}`);
+      const shown = await page.locator('#epkPreview .epk-rows[data-kind="release"] li strong').allTextContents();
+      assert.deepEqual(shown, answer === "off" ? ["Signal Lost"] : ["Signal Lost", "Low"], `${label}: the preview follows`);
+      assert.deepEqual(state.errors, [], `${label}: no page errors`);
+      await context.close();
+    }
   } finally { await browser.close(); }
   console.log("AI EPK pictures: ok (320/360/390/430/1280px, en + it: tiles from DanzStak's own route, nothing added before the tick, centre taps, each picture filed as what it is and shown, jackets on their own releases, Not now adds nothing)");
 })().catch(error => { console.error(error); process.exit(1); });
