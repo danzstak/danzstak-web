@@ -5208,6 +5208,10 @@
 "Piano del concerto con {0} città proposte. Rifai il percorso per aggiornare i contatti di locali e hotel."
 ],
 [
+"about {}/night",
+"circa {0}/notte"
+],
+[
 "Host first · backup {}",
 "Prima un ospite · riserva {0}"
 ],
@@ -5794,6 +5798,10 @@
 "Plan de concert avec {0} villes proposées. Refais l'itinéraire pour actualiser les contacts de salles et d'hôtels."
 ],
 [
+"about {}/night",
+"environ {0}/nuit"
+],
+[
 "Host first · backup {}",
 "D'abord un hébergeur · secours {0}"
 ],
@@ -6378,6 +6386,10 @@
 [
 "Gig plan with {} proposed markets. Rebuild the route to refresh current venue and hotel contacts.",
 "Plan de concierto con {0} ciudades propuestas. Rehaz la ruta para actualizar los contactos de salas y hoteles."
+],
+[
+"about {}/night",
+"unos {0}/noche"
 ],
 [
 "Host first · backup {}",
