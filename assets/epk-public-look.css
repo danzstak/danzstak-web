@@ -219,8 +219,10 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
 .epk-preview[data-look] .epk-media-card.is-link>.epk-provider-mark{grid-column:1;grid-row:1}
 .epk-preview[data-look] .epk-media-card.is-link>.epk-media-actions{grid-column:3;grid-row:1;justify-self:end}
 .epk-preview[data-look] .epk-media-card.is-link>.epk-media-copy{grid-column:1/-1;grid-row:2}
-/* A link that can play here keeps its tile and gets a round play button; playing widens the tile into the player. */
-.epk-preview[data-look] .epk-media-card.is-link .epk-player-load{position:relative;z-index:2;display:grid;place-items:center;width:44px;height:44px;min-height:0;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--epk-ink) 30%,transparent);border-radius:50%;background:var(--epk-ground);color:var(--epk-accent);font-size:0;cursor:pointer}
+/* A link that can play here keeps its tile and gets a round play button; playing widens the tile into the player.
+   Flex, not grid: the button's hidden words ("Load Bandcamp player") are a second item, and in a grid they took a second
+   row and pushed the triangle up and off centre (owner 2026-12-01: "get the play button in the center of the circle"). */
+.epk-preview[data-look] .epk-media-card.is-link .epk-player-load{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:0;line-height:0;width:44px;height:44px;min-height:0;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--epk-ink) 30%,transparent);border-radius:50%;background:var(--epk-ground);color:var(--epk-accent);font-size:0;cursor:pointer}
 .epk-preview[data-look] .epk-media-card.is-link .epk-player-load::before{content:"";width:0;height:0;margin-left:3px;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent currentColor}
 .epk-preview[data-look] .epk-media-card.is-link .epk-player-load[hidden]{display:none}
 .epk-preview[data-look] .epk-media-card.is-link>iframe{grid-column:1/-1;width:100%;border:0}

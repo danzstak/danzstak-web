@@ -73,6 +73,21 @@ const links = page => page.$$eval("[data-epk-section='listen'] .epk-media-card",
       assert.equal(await phone.page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}px: the page scrolls sideways`);
       const hit = await phone.page.evaluate(() => { const card = document.querySelectorAll("[data-epk-section='listen'] .epk-media-card")[1]; card.scrollIntoView({ block: "center" }); const r = card.getBoundingClientRect(), node = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return node?.closest("a")?.href || ""; });
       assert.equal(hit, "https://eroticon.bandcamp.com/album/latch-on", `${width}px: a tap on the tile's centre misses its link`);
+      // Owner 2026-12-01: "get the play button in the center of the circle". The triangle is drawn, so read its pixels:
+      // the middle of the accent-coloured pixels must sit within 2px of the circle's centre (optical nudge right allowed).
+      const button = phone.page.locator("[data-epk-section='listen'] .epk-media-card.is-link .epk-player-load").first();
+      await button.scrollIntoViewIfNeeded();
+      const shot = await button.screenshot();
+      const centre = await phone.page.evaluate(async data => {
+        const img = new Image(); img.src = `data:image/png;base64,${data}`; await img.decode();
+        const canvas = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }), ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0); const { data: px } = ctx.getImageData(0, 0, img.width, img.height);
+        let sx = 0, sy = 0, n = 0;
+        for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) { const i = (y * img.width + x) * 4; if (px[i] > 150 && px[i] - px[i + 1] > 60 && px[i] - px[i + 2] > 60) { sx += x; sy += y; n++; } }
+        return { dx: sx / n - img.width / 2, dy: sy / n - img.height / 2, n, size: img.width };
+      }, shot.toString("base64"));
+      assert.ok(centre.n > 20, `${width}px: the play triangle is drawn (${centre.n} pixels)`);
+      assert.ok(Math.abs(centre.dy) <= 2 && centre.dx >= -2 && centre.dx <= 4, `${width}px: the play triangle is off centre (${centre.dx.toFixed(1)}, ${centre.dy.toFixed(1)})`);
       if (process.env.DANZSTAK_CAPTURE_DIR) await phone.page.locator(".epk-embeds").first().screenshot({ path: path.join(process.env.DANZSTAK_CAPTURE_DIR, `epk-links-${width}.png`) });
       assert.deepEqual(phone.errors, []);
       await phone.context.close();
