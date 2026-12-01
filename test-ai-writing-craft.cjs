@@ -54,6 +54,7 @@ const { pathToFileURL } = require("node:url");
   assert.equal(ai.dropMetaSentences(meta), "Eroticon is an electronic act based in San Francisco. The first album came out in 2019.");
   assert.equal(ai.validateWriting({ shortPitch: "x", shortBio: "Techno from Seattle.", bio: meta, bookingPitch: "p", checklist: [], look: "techno", factIds: [] }, []).bio, "Eroticon is an electronic act based in San Francisco. The first album came out in 2019.");
   assert.match(ai.WRITING_CRAFT, /Never write about the press kit itself/);
+  assert.match(ai.WRITING_CRAFT, /home town at the top: name it at most once/, "the town is shown once at the top of the page (owner 2026-12-01)");
   // The profile bio is tidied too.
   const profile = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/ai-profile.mjs")).href);
   assert.equal(profile.validateProfileDraft({ bio: "Punk drummer drummer from Turin", location: "", work: "", website: "", handles: [] }, []).bio, "Punk drummer from Turin");
