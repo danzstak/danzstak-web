@@ -33,7 +33,7 @@ const read = file => fs.readFileSync(file, "utf8");
   const js = read("assets/epk.js");
   assert.match(js, /hometownSkin: hometownSkinFromForm\(\)/, "the setting is saved with the kit");
   assert.match(js, /: \{ mode: "auto" \}; \/\/ old kits act as "auto"/);
-  assert.match(js, /applyHometown\(look, home\)/, "the preview wears the skin");
+  assert.match(js, /applyHometown\(look, home, season\)/, "the preview wears the skin (on a holiday or season look, in that season's colours)");
   assert.match(js, /document\.body\.dataset\.epkHometown = home\.id/, "the skin wraps the whole page");
   assert.match(js, /text\("span", "Out of"\), " ", text\("strong", home\.name\)/, "public EPK: Out of <town>");
   assert.match(js, /toFixed\(2\)\}° \$\{lat >= 0 \? "N" : "S"\}/, "coordinates rounded to 2 decimals");

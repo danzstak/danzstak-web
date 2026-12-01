@@ -39,7 +39,7 @@
 .epk-preview[data-look="holiday"] .epk-hero{margin:16px;border:1px solid var(--epk-accent);border-top:10px solid var(--epk-ribbon);border-radius:var(--epk-radius);overflow:hidden;text-align:center;background-image:radial-gradient(circle,color-mix(in srgb,var(--epk-ink) 70%,transparent) 0 1.5px,transparent 2px),radial-gradient(circle,color-mix(in srgb,var(--epk-ink) 45%,transparent) 0 1px,transparent 1.5px);background-size:64px 64px,38px 38px;background-position:10px 14px,27px 5px}
 .epk-preview[data-look="holiday"] .epk-hero h1{font-weight:700;line-height:1;letter-spacing:-.01em}
 .epk-preview[data-look="holiday"] .epk-hero p{color:var(--epk-accent)}
-.epk-preview[data-look="holiday"] .epk-body h2:before{content:"\2726";margin-right:8px;color:var(--epk-ribbon)}
+.epk-preview[data-look="holiday"] .epk-body h2:before{content:var(--season-mark,"\2726");margin-right:8px;color:var(--epk-ribbon)}
 body.public-mode[data-epk-look]{background:var(--epk-page-ground,#eef2f7)}
 body.public-mode[data-epk-look="techno"],body.public-mode[data-epk-look="metal"]{--epk-page-ground:#070708}
 body.public-mode[data-epk-look="punk"]{--epk-page-ground:#d8cdbb}
@@ -76,3 +76,11 @@ body.public-mode[data-epk-look="holiday"]{--epk-page-ground:#0a1320}
 [data-hometown="barcelona"]{--home-ground:#2e2722;--home-ink:#f5efe8;--home-accent:#f2c14e;--home-tint:0.38;--home-motif-name:haze}
 @media print{[data-hometown]{--home-motif:none!important;background-image:none!important}}
 /* hometown-tokens:end */
+
+/* Look swatches under the EPK look picker (owner 2026-12-01: "select the looks and see them"). */
+.epk-look-swatches{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 2px 10px;margin:0 0 4px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.epk-look-swatch{flex:0 0 auto;scroll-snap-align:start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 6px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:14px;line-height:1.2;cursor:pointer;white-space:nowrap}
+.epk-look-swatch__dot{width:30px;height:30px;border-radius:50%;flex:0 0 30px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.epk-look-swatch[aria-pressed="true"]{border-color:#ff5a1f;box-shadow:0 0 0 2px #ff5a1f inset;font-weight:700}
+.epk-look-swatch:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.epk-look-swatch{transition:transform .15s}.epk-look-swatch:active{transform:scale(.97)}}

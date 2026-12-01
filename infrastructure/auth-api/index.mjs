@@ -4893,7 +4893,7 @@ function cleanEpk(data, ownerPrefix = "") {
     return { id: text(item.id, 36) || key.split("/").at(-1).split(".")[0], key, role, name, public: item.public === true, featured: item.featured === true };
   });
   if (media.length !== rawMedia.length) return null;
-  const look = new Set(["techno", "punk", "metal", "house", "holiday"]).has(data.look) ? data.look : "techno";
+  const look = new Set(["techno", "punk", "metal", "house", "holiday", "christmas", "newyear", "carnival", "valentine", "winter", "spring", "summer", "halloween", "autumn"]).has(data.look) ? data.look : "techno";
   const actType = new Set(["band", "dj", "electronic", "solo"]).has(data.actType) ? data.actType : "band";
   // Task 15-B: hometown skin. "auto" follows the hometown field (old kits without it behave as auto), "city" is a curated
   // scene-city id from assets/hometown-looks.js, "off" shows the genre look alone. Nothing else is stored.
