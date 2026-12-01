@@ -44,6 +44,13 @@ const checks = [
     status: 400,
     body: json => Boolean(json && json.error) && Array.isArray(json.results),
   },
+  // Mix slots (owner 2026-12-01): newly published EPKs and newly verified artists, public data only.
+  {
+    name: "Auth API (Mix slots)",
+    path: "/mix/slots",
+    status: 200,
+    body: json => Boolean(json) && Array.isArray(json.epks) && Array.isArray(json.verified),
+  },
   // Doors open for 250 accounts: the landing page asks this before it offers Sign Up.
   {
     name: "Auth API (sign-up places)",
