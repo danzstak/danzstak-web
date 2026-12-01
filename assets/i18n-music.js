@@ -210,6 +210,7 @@
 // My shop on the UI kit (F21, docs/tasks/39 screen 3)
 "Keep it": "Tienilo",
 "My shop": "Il mio negozio",
+"Put My shop on your home screen: touch and hold the DanzStak icon, then drag My shop out.": "Metti Il mio negozio sulla schermata Home: tieni premuta l'icona di DanzStak, poi trascina fuori Il mio negozio.",
 "View on profile": "Vedi sul profilo",
 "Shop front": "Vetrina",
 "Add your shop front": "Aggiungi la vetrina",
@@ -1855,6 +1856,7 @@
 // My shop on the UI kit (F21, docs/tasks/39 screen 3)
 "Keep it": "Le garder",
 "My shop": "Ma boutique",
+"Put My shop on your home screen: touch and hold the DanzStak icon, then drag My shop out.": "Mets Ma boutique sur ton écran d'accueil : appuie longuement sur l'icône DanzStak, puis fais glisser Ma boutique.",
 "View on profile": "Voir sur le profil",
 "Shop front": "Vitrine",
 "Add your shop front": "Ajoute ta vitrine",
@@ -3494,6 +3496,7 @@
 // My shop on the UI kit (F21, docs/tasks/39 screen 3)
 "Keep it": "Conservarlo",
 "My shop": "Mi tienda",
+"Put My shop on your home screen: touch and hold the DanzStak icon, then drag My shop out.": "Pon Mi tienda en tu pantalla de inicio: mantén pulsado el icono de DanzStak y arrastra Mi tienda afuera.",
 "View on profile": "Ver en el perfil",
 "Shop front": "Escaparate",
 "Add your shop front": "Añade tu escaparate",

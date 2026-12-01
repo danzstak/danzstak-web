@@ -45,3 +45,8 @@ a{color:var(--ds-brand,#121418)}
 #productScreen .fee-preview small{display:block;margin-top:2px}
 @media(min-width:600px){#productScreen .product-numbers{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ds-sheet .payouts-kit-title{padding:var(--ds-space-16) 0 var(--ds-space-4)}
+
+/* Owner 2026-12-01: the My shop home-screen tip (Android only), one quiet line under the status. */
+.ds .shop-dash__tip{display:flex;align-items:center;gap:10px;margin:0;padding:10px 16px;color:var(--ds-ink-soft,var(--ds-ink));font-size:14px;line-height:20px}
+.ds .shop-dash__tip[hidden]{display:none}
+.ds .shop-dash__tip .ds-icon{flex:none;color:var(--ds-accent)}

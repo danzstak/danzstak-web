@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
   <link rel="stylesheet" href="assets/image-position.css?v=1">
-  <link rel="stylesheet" href="assets/store.css?v=10">
+  <link rel="stylesheet" href="assets/store.css?v=11">
   <link rel="stylesheet" href="assets/buttons.css?v=11">
   <link rel="stylesheet" href="assets/epk-ai.css?v=8">
 <link rel="stylesheet" href="assets/top-search.css?v=3">
@@ -24,9 +24,9 @@
 <script src="assets/session-guard.js?v=3"></script>
 <script src="assets/languages.js?v=231" defer></script>
 <script src="assets/brand-language-aliases.js?v=7" defer></script>
-<script src="assets/i18n-music.js?v=42" defer></script>
+<script src="assets/i18n-music.js?v=43" defer></script>
 <script src="assets/i18n-people.js?v=40" defer></script>
-<script src="assets/i18n-sync.js?v=44" defer></script>
+<script src="assets/i18n-sync.js?v=45" defer></script>
 <script src="assets/i18n.js?v=438" defer></script>
 <link rel="stylesheet" href="assets/app-tabs.css?v=1">
 <script src="assets/app-tabs.js?v=3" defer></script>
@@ -63,6 +63,9 @@
         <a id="viewShopLink" class="ds-btn ds-btn--quiet" href="profile.html">View on profile</a>
       </div>
       <div id="shopStatusSlot"></div>
+      <!-- Owner 2026-12-01 ("You hold down the app and drag it out to the desktop", "Put that in … the shop manager page"):
+           on Android the installed DanzStak icon carries a My shop shortcut that can be dragged out as its own icon. -->
+      <p id="shopHomeTip" class="shop-dash__tip" hidden><svg class="ds-icon ds-icon--sm" aria-hidden="true"><use href="assets/icons.svg#store"></use></svg><span>Put My shop on your home screen: touch and hold the DanzStak icon, then drag My shop out.</span></p>
       <section class="shop-dash__front" aria-labelledby="shopFrontTitle">
         <h2 id="shopFrontTitle" class="ds-section__title">Shop front</h2>
         <div class="ds-media-pick ds-media-pick--wide shop-front">
@@ -154,7 +157,7 @@
   <script src="assets/image-position.js?v=1" defer></script>
   <script src="assets/photo-trim.js?v=1" defer></script>
   <script src="assets/media-scale.js?v=3" defer></script>
-  <script src="assets/store.js?v=11" defer></script>
+  <script src="assets/store.js?v=12" defer></script>
   <script src="assets/shop-ai.js?v=1" defer></script>
   <script src="assets/payouts.js?v=2" defer></script>
 <script src="assets/people-search.js?v=424" defer></script>

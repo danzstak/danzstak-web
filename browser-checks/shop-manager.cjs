@@ -31,7 +31,7 @@ const runs = [
   try {
     for (const run of runs) {
       const { width, scheme, lang } = run, label = `${width}px ${scheme} ${lang}`;
-      const context = await browser.newContext({ viewport: { width, height: width >= 760 ? 900 : 844 }, colorScheme: scheme, locale: lang === "it" ? "it-IT" : "en-US", serviceWorkers: "block", ...(width < 760 ? { isMobile: true, hasTouch: true } : {}) });
+      const context = await browser.newContext({ viewport: { width, height: width >= 760 ? 900 : 844 }, colorScheme: scheme, locale: lang === "it" ? "it-IT" : "en-US", serviceWorkers: "block", ...(width < 760 ? { isMobile: true, hasTouch: true, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" } : {}) });
       await context.addInitScript(language => { try { localStorage.setItem("danzstak_language", language); localStorage.setItem("danzstak_fee_change_2026_11_16", "seen"); } catch {} }, lang);
       const page = await context.newPage(), errors = [], calls = [];
       page.on("pageerror", error => errors.push(error.message));
@@ -101,6 +101,14 @@ const runs = [
       await page.locator("#productList .ds-row").first().waitFor();
       await page.waitForFunction(() => document.querySelector(".payouts-row-kit"));
       const day = await layout("dashboard");
+      // Owner 2026-12-01: "Put that in … the shop manager page": on an Android phone one line says how to drag My shop
+      // out of the DanzStak icon; on a computer it isn't shown.
+      const tip = await page.evaluate(() => { const node = document.getElementById("shopHomeTip"); const box = node.getBoundingClientRect(); return { hidden: node.hidden, text: node.textContent.trim(), inside: box.left >= 0 && box.right <= innerWidth + 0.5 }; });
+      if (width < 760) {
+        assert.equal(tip.hidden, false, `${label}: the home-screen tip shows on Android`);
+        assert.ok(tip.inside, `${label}: the tip fits the screen`);
+        assert.match(tip.text, lang === "it" ? /Il mio negozio/ : /drag My shop out/, `${label}: the tip is in the member's language ("${tip.text}")`);
+      } else assert.equal(tip.hidden, true, `${label}: no home-screen tip on a computer`);
       if (scheme === "dark") assert.notEqual(day.canvas, "rgb(255, 255, 255)", `${label}: Night follows the phone`);
       assert.equal(await page.locator(".store-hero").isVisible(), false, `${label}: the public hero stays out of My shop`);
       assert.equal(await page.locator(".payouts-card").count(), 0, `${label}: no paragraph Get paid box`);

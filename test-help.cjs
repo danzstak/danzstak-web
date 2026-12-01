@@ -63,7 +63,22 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.ok(answer("booking", "unlock").includes(allIn(constant(billing, "BOOKING_CONTACT_UNIT_CENTS"))), "contact unlock price");
   assert.ok(answer("epk", "aiEpk").includes(allIn(constant("infrastructure/auth-api/ai-epk.mjs", "AI_EPK_PRICE_CENTS"))), "AI EPK price");
   assert.ok(answer("booking", "limits").includes(`${constant(billing, "MAX_NEW_PITCHES_PER_24_HOURS")} new pitches`), "pitch limit");
-  assert.ok(answer("sync", "translate").includes(`${constant("infrastructure/auth-api/call-translate.mjs", "FREE_MINUTES_PER_DAY")} free minutes`), "free translation minutes");
+  assert.ok(answer("sync", "translate").includes(`${constant("infrastructure/auth-api/call-translate.mjs", "FREE_TRIAL_MINUTES")} free minutes, once`), "free translation minutes (once per account)");
+  assert.doesNotMatch(JSON.stringify(en), /minutes a day/, "no daily free minutes any more (owner 2026-12-01)");
+  // Owner 2026-12-01: "You hold down the app and drag it out to the desktop", "Put that in … the shop manager page". The
+  // steps name the shortcuts the installed app really has (manifest), and My shop shows the same tip on Android.
+  const manifest = JSON.parse(read("manifest.webmanifest"));
+  const shortcuts = manifest.shortcuts.map(item => item.name);
+  assert.ok(shortcuts.includes("SYNC") && shortcuts.includes("My shop"), "the installed app offers SYNC and My shop as shortcuts");
+  assert.ok(answer("sync", "syncapp").includes("drag it out") && answer("sync", "syncapp").includes("SYNC shows in the list"), "SYNC: hold the icon and drag SYNC out");
+  assert.ok(answer("bazaar", "shopicon").includes("My shop shows in the list"), "My shop: hold the icon and drag My shop out");
+  assert.match(read("store.html"), /id="shopHomeTip"[^>]*hidden>[\s\S]*?drag My shop out/, "My shop page carries the tip");
+  assert.match(read("assets/store.js"), /shopHomeTip"\)\.hidden=!\/Android\/i/, "the tip shows on Android only");
+  // Owner 2026-12-01: "There needs to be a disclaimer for translations". Both translation answers, every language.
+  for (const code of ["en", "it", "fr", "es"]) for (const [sectionId] of [["products"], ["sync"]]) {
+    const item = help[code].sections.find(section => section.id === sectionId).articles.find(article => article.id === "translate");
+    assert.ok(item.a.some(block => typeof block === "string" && /DanzStak/.test(block) && /\b(machine|automatica|automatique|automática)\b/i.test(block)), `${code}: ${sectionId} translation answer carries the disclaimer`);
+  }
   assert.ok(answer("money", "fee").includes(`${fees.FEE_PERCENT}%`) && answer("money", "fee").includes(`$${fees.SMALL_ORDER_LIMIT_CENTS / 100}`), "the fee rule");
   // What is not open is said to be not open.
   for (const [sectionId, id] of [["bazaar", "buy"], ["events", "sell"], ["money", "test"], ["sync", "voice"], ["epk", "aiEpk"], ["tribes", "create"], ["pivot", "others"]]) {
@@ -81,7 +96,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
     "EPK builder": "epk", "AI EPK": "aiEpk", "AI redesign": "aiRedesign", "AI profile": "aiProfile", "AI shop": "aiShop",
     "Shop Manager AI": "shopManager", "Single booking email": "email", "Starter Pack": "packs", "Club Pack": "packs", "Tour Pack": "packs",
     "Tour Itinerary (alone)": "tour", "Venue contact unlock": "unlock", "DS number": "ds", "SYNC Translation, 30 min": "translate",
-    "SYNC Translation, 180 min": "translate", "SYNC calls": "sync"
+    "SYNC Translation, 90 min": "translate", "SYNC Translation, 240 min": "translate", "SYNC calls": "sync"
   };
   const FREE = { en: "Free", it: "Gratis", fr: "Gratuit", es: "Gratis" };
   const local = (code, dollars) => code === "fr" ? `${dollars.replace("$", "").replace(".", ",")} $` : dollars;

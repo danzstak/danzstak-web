@@ -48,8 +48,9 @@
         { soon: "La verificación de un dispositivo con un número DS todavía no está abierta." } ] },
       { id: "translate", q: "¿Cuánto cuesta la traducción de SYNC?", a: [
         { price: "$6.30+" },
-        "Subtítulos en directo en tu idioma durante una llamada de SYNC: 30 minutos por $6.30 o 180 minutos por $31.80. Los minutos sirven para todas tus llamadas y no caducan.",
-        { soon: "Los minutos de traducción todavía no están a la venta. Mientras DanzStak está en pruebas, todos tienen 60 minutos gratis al día." } ] },
+        "Subtítulos en directo en tu idioma durante una llamada de SYNC. Cada cuenta tiene 10 minutos de prueba gratis, una sola vez. Después: 30 minutos por $6.30, 90 minutos por $11.60 o 240 minutos por $22.20. Los minutos sirven para todas tus llamadas y no caducan.",
+        "Los subtítulos son traducción automática y pueden equivocarse: confirma por escrito precios, fechas y acuerdos. DanzStak no revisa lo que dice una traducción.",
+        { soon: "Los minutos de traducción todavía no están a la venta, así que después de los 10 minutos gratis la traducción en directo se detiene." } ] },
       { id: "bazaar", q: "¿Cómo funcionan el Bazaar y las tiendas?", a: [
         { price: "6 %" },
         "Cualquier miembro puede abrir una tienda en su perfil, y sus artículos también salen en el Bazaar. Quien compra paga el precio más la comisión de DanzStak (6 %, más $1 en pedidos de menos de $30). Quien vende recibe su precio completo más el envío cuando el artículo llega.",
@@ -157,11 +158,13 @@
         { list: ["Las notificaciones de DanzStak deben estar permitidas. SYNC muestra \"Activa las alertas de llamada\" cuando están desactivadas.", "Este dispositivo debe estar verificado.", "DuckDuckGo y los navegadores que van dentro de otras apps no pueden sonar con SYNC cerrado. Usa Chrome en Android o Safari en iPhone.", "Con SYNC cerrado, tu teléfono reproduce su sonido de notificación, no un tono de llamada."] } ] },
       { id: "translate", q: "¿Cómo funciona la traducción en directo en las llamadas?", a: [
         { steps: ["Durante una llamada toca Más → Traducción en directo.", "Elige tu idioma y toca Empezar.", "A la otra persona se le pide que lo permita. Después cada uno lee lo que dice el otro, en su propio idioma."] },
-        "Funciona en 13 idiomas. No se guarda nada de lo que se dice. Tienes 60 minutos gratis al día." ] },
+        "Funciona en 13 idiomas. No se guarda nada de lo que se dice. Cada cuenta tiene 10 minutos gratis, una sola vez; después se detiene hasta que los minutos estén a la venta.",
+        "Los subtítulos son traducción automática y pueden equivocarse: confirma por escrito precios, fechas y acuerdos. DanzStak no revisa lo que dice una traducción." ] },
       { id: "note", q: "¿Qué es la nota escrita en una llamada?", a: [
         "Más → Nota escrita envía una nota corta (280 caracteres) que aparece en la pantalla de llamada de la otra persona. Desaparece cuando termina la llamada." ] },
       { id: "syncapp", q: "¿Puede SYNC ser una app aparte?", a: [
-        "Sí. En SYNC elige \"SYNC como app propia\" para añadir un icono de SYNC a tu pantalla de inicio. Usa la misma cuenta." ] },
+        { steps: ["En Android: mantén pulsado el icono de DanzStak en tu pantalla de inicio.", "SYNC aparece en la lista. Mantenlo pulsado y arrástralo a tu pantalla de inicio.", "El icono de SYNC abre directamente tus chats, con la misma cuenta."] },
+        "O, en SYNC, elige \"SYNC como app propia\"." ] },
       { id: "several", q: "¿Puedo usar un teléfono para varias cuentas?", a: [
         "Sí. Un número de móvil puede verificar hasta 10 cuentas de DanzStak. Cuando inicias sesión con otra cuenta en un teléfono verificado, SYNC te pregunta si quieres usar este teléfono también para esa cuenta." ] },
       { id: "inviteCall", q: "¿Puedo llamar a alguien que no está en DanzStak?", a: [
@@ -249,6 +252,8 @@
         "A través de Stripe. Toca Cobrar con Stripe en Mi tienda; Stripe comprueba tu identidad y tus datos bancarios, y DanzStak nunca los ve. Recibes tu precio completo más tu envío." ] },
       { id: "movein", q: "¿Puedo traer mi stock de otra tienda?", a: [
         "Sí. Moving Day importa una exportación de Discogs, eBay o Shopify, o tu propia lista, de 100 artículos en 100, como borradores o ya publicados. Es gratis." ] },
+      { id: "shopicon", q: "¿Puede Mi tienda tener su propio icono?", a: [
+        { steps: ["En Android: mantén pulsado el icono de DanzStak en tu pantalla de inicio.", "Mi tienda aparece en la lista. Mantenla pulsada y arrástrala a tu pantalla de inicio.", "El icono de Mi tienda abre directamente la gestión de tu tienda."] } ] },
       { id: "aiShop", q: "¿Qué hace \"Borrador con IA\"?", a: [
         "Redacta el nombre y la descripción de tu tienda y 10 anuncios a partir de tus fotos. Tú revisas cada palabra y pones cada precio.",
         { soon: "Cuesta $6.30 ($5 + comisión). Los pagos están en pruebas, así que todavía no se cobra dinero real." } ] }

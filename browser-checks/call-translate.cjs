@@ -41,10 +41,10 @@ async function open(browser, width, { locale = "en-US", available = true, minute
     if (p.startsWith("/call-translate")) calls.push({ p, body });
     if (p === "/auth/session") return reply({ authenticated: true, user: { sub: "me", email: "me@danzstak.invalid" } });
     if (!available && p.startsWith("/call-translate")) return reply({ error: "Live translation isn't available right now.", code: "unavailable" }, 503);
-    if (p === "/call-translate") return reply({ available: true, languages: LANGS, minutesLeft: 60 });
-    if (p === "/call-translate/stream") return minutesOut ? reply({ error: "Today's free translation minutes are used up. They come back tomorrow.", code: "minutes" }, 429) : reply({ url: "wss://transcribestreaming.us-west-2.amazonaws.com:8443/stream-transcription-websocket?language-code=en-US&X-Amz-Signature=x", language: body.language });
+    if (p === "/call-translate") return reply({ available: true, languages: LANGS, minutesLeft: 10 });
+    if (p === "/call-translate/stream") return minutesOut ? reply({ error: "Your free translation minutes are used up.", code: "minutes" }, 429) : reply({ url: "wss://transcribestreaming.us-west-2.amazonaws.com:8443/stream-transcription-websocket?language-code=en-US&X-Amz-Signature=x", language: body.language });
     if (p === "/call-translate/text") return reply({ texts: body.texts.map(text => text === "On se voit vendredi au club" ? "See you Friday at the club" : `[${body.to}] ${text}`) });
-    if (p === "/call-translate/minute") return reply({ minutesLeft: 59 });
+    if (p === "/call-translate/minute") return reply({ minutesLeft: 9 });
     return reply({});
   });
   await page.goto(`${base}/messages.html`, { waitUntil: "domcontentloaded" });
@@ -88,6 +88,10 @@ async function openFromMore(page, tag, label = "Live translation") {
       await page.waitForSelector(".call-translate-sheet #callTranslateLanguage");
       assert.equal(await page.inputValue("#callTranslateLanguage"), "en");
       // Owner 2026-11-26: the sheet said "The other person's words"; it names who is on the call.
+      // Owner 2026-12-01: "There needs to be a disclaimer for translations": the starter reads it before Start.
+      { const warn = await page.evaluate(() => { const node = document.querySelector(".call-translate-sheet .call-translate-disclaimer"); const box = node?.getBoundingClientRect(); return node ? { text: node.textContent, inside: box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth } : null; });
+        assert.ok(warn && warn.inside, `${tag}: the disclaimer shows inside the screen before Start`);
+        assert.ok(/machine translation|traduzione automatica|traduction automatique|traducción automática/i.test(warn.text), `${tag}: the disclaimer says it is machine translation ("${warn && warn.text}")`); }
       { const note = await page.textContent(".call-translate-sheet p"); assert.ok(!/The other person/.test(note) && /'s words/.test(note), `${tag}: the sheet names the person on the call ("${note}")`); }
       await centreTap(page, ".call-translate-go", tag);
       await page.waitForFunction(() => (window.__sent || []).some(m => m.type === "call-translate-ask"));
@@ -185,7 +189,7 @@ async function openFromMore(page, tag, label = "Live translation") {
       await page.evaluate(() => window.danzstakCallTranslate.receive(JSON.stringify({ type: "call-translate-ask", lang: "fr" }), "Marcel"));
       await page.waitForSelector(".call-translate-sheet.is-prompt .call-translate-go");
       await centreTap(page, ".call-translate-sheet.is-prompt .call-translate-go", "minutes");
-      await page.waitForFunction(() => /free translation minutes are used up/.test(document.querySelector(".call-captions-label")?.textContent || ""));
+      await page.waitForFunction(() => /Your 10 free minutes of live translation are used up/.test(document.querySelector(".call-captions-label")?.textContent || ""));
       assert.equal(await page.evaluate(() => window.__ws.length), 0);
       assert.equal((await sent(page)).at(-1).type, "call-translate-stop");
       assert.deepEqual(errors, []);

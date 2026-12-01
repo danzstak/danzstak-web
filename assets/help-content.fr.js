@@ -48,8 +48,9 @@
         { soon: "La vérification d'un appareil avec un numéro DS n'est pas encore ouverte." } ] },
       { id: "translate", q: "Combien coûte la traduction SYNC ?", a: [
         { price: "6,30 $+" },
-        "Des sous-titres en direct dans ta langue pendant un appel SYNC : 30 minutes pour 6,30 $ ou 180 minutes pour 31,80 $. Les minutes servent pour tous tes appels et n'expirent jamais.",
-        { soon: "Les minutes de traduction ne sont pas encore en vente. Pendant la phase de test, tout le monde a 60 minutes gratuites par jour." } ] },
+        "Des sous-titres en direct dans ta langue pendant un appel SYNC. Chaque compte a 10 minutes d'essai gratuites, une seule fois. Ensuite : 30 minutes pour 6,30 $, 90 minutes pour 11,60 $ ou 240 minutes pour 22,20 $. Les minutes servent pour tous tes appels et n'expirent jamais.",
+        "Les sous-titres sont une traduction automatique et peuvent se tromper : confirme par écrit les prix, les dates et les accords. DanzStak ne vérifie pas ce que dit une traduction.",
+        { soon: "Les minutes de traduction ne sont pas encore en vente : après les 10 minutes gratuites, la traduction en direct s'arrête." } ] },
       { id: "bazaar", q: "Comment marchent le Bazaar et les boutiques ?", a: [
         { price: "6 %" },
         "Chaque membre peut ouvrir une boutique sur son profil, et ses articles apparaissent aussi dans le Bazaar. L'acheteur paie le prix plus les frais DanzStak (6 %, plus 1 $ pour les commandes de moins de 30 $). Le vendeur reçoit son prix complet plus les frais de port une fois l'article arrivé.",
@@ -157,11 +158,13 @@
         { list: ["Les notifications doivent être autorisées pour DanzStak. SYNC affiche « Activer les alertes d'appel » quand elles sont désactivées.", "Cet appareil doit être vérifié.", "DuckDuckGo et les navigateurs intégrés à d'autres apps ne peuvent pas sonner quand SYNC est fermé. Utilise Chrome sur Android ou Safari sur iPhone.", "Quand SYNC est fermé, ton téléphone joue son son de notification, pas une sonnerie."] } ] },
       { id: "translate", q: "Comment marche la traduction en direct pendant les appels ?", a: [
         { steps: ["Pendant un appel, touche Plus → Traduction en direct.", "Choisis ta langue et touche Commencer.", "L'autre personne doit l'autoriser. Ensuite, chacun lit ce que dit l'autre, dans sa propre langue."] },
-        "Ça marche dans 13 langues. Rien de ce qui est dit n'est conservé. Tu as 60 minutes gratuites par jour." ] },
+        "Ça marche dans 13 langues. Rien de ce qui est dit n'est conservé. Chaque compte a 10 minutes gratuites, une seule fois ; ensuite elle s'arrête jusqu'à ce que les minutes soient en vente.",
+        "Les sous-titres sont une traduction automatique et peuvent se tromper : confirme par écrit les prix, les dates et les accords. DanzStak ne vérifie pas ce que dit une traduction." ] },
       { id: "note", q: "C'est quoi, le mot écrit pendant un appel ?", a: [
         "Plus → Mot écrit envoie un petit mot (280 caractères) qui s'affiche sur l'écran d'appel de l'autre personne. Il disparaît quand l'appel se termine." ] },
       { id: "syncapp", q: "SYNC peut-il être une app à part ?", a: [
-        "Oui. Dans SYNC, choisis « SYNC en app séparée » pour ajouter une icône SYNC à ton écran d'accueil. Elle utilise le même compte." ] },
+        { steps: ["Sur Android : appuie longuement sur l'icône DanzStak de ton écran d'accueil.", "SYNC apparaît dans la liste. Garde le doigt dessus et fais-le glisser sur ton écran d'accueil.", "L'icône SYNC ouvre directement tes discussions, avec le même compte."] },
+        "Ou, dans SYNC, choisis « SYNC en app séparée »." ] },
       { id: "several", q: "Puis-je utiliser un seul téléphone pour plusieurs comptes ?", a: [
         "Oui. Un numéro de mobile peut vérifier jusqu'à 10 comptes DanzStak. Quand tu te connectes avec un autre compte sur un téléphone vérifié, SYNC te demande s'il faut utiliser ce téléphone pour ce compte aussi." ] },
       { id: "inviteCall", q: "Puis-je appeler quelqu'un qui n'est pas sur DanzStak ?", a: [
@@ -249,6 +252,8 @@
         "Par Stripe. Touche Être payé avec Stripe dans Ma boutique ; Stripe vérifie ton identité et tes coordonnées bancaires, et DanzStak ne les voit jamais. Tu reçois ton prix complet plus ta livraison." ] },
       { id: "movein", q: "Puis-je apporter mon stock d'une autre boutique ?", a: [
         "Oui. Moving Day importe un export Discogs, eBay ou Shopify, ou ta propre liste, 100 articles à la fois, en brouillons ou publiés. C'est gratuit." ] },
+      { id: "shopicon", q: "Ma boutique peut-elle avoir sa propre icône ?", a: [
+        { steps: ["Sur Android : appuie longuement sur l'icône DanzStak de ton écran d'accueil.", "Ma boutique apparaît dans la liste. Garde le doigt dessus et fais-la glisser sur ton écran d'accueil.", "L'icône Ma boutique ouvre directement la gestion de ta boutique."] } ] },
       { id: "aiShop", q: "Que fait « Brouillon avec l'IA » ?", a: [
         "Ça rédige le nom et la description de ta boutique et 10 annonces à partir de tes photos. Tu vérifies chaque mot et tu fixes chaque prix.",
         { soon: "Ça coûte 6,30 $ (5 $ + frais). Les paiements sont en test, donc aucun argent réel n'est prélevé pour l'instant." } ] }
