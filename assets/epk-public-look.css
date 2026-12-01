@@ -199,7 +199,7 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
 .epk-preview[data-look] .epk-body h2::before{content:"/" / "";margin-right:-.15em;color:var(--epk-accent);font-weight:900}
 .epk-preview[data-look="metal"] .epk-body h2{letter-spacing:.06em}
 .epk-preview[data-look="metal"] .epk-body h2::before{content:"";flex:1;height:2px;margin:0;background:var(--epk-accent)}
-.epk-preview[data-look="holiday"] .epk-body h2::before{content:"\2726";margin-right:0;color:var(--epk-ribbon)}
+.epk-preview[data-look="holiday"] .epk-body h2::before{content:var(--season-mark,"\2726");margin-right:0;color:var(--epk-ribbon)}
 .epk-preview[data-look] .epk-body h2::after{height:2px;background:var(--epk-accent)}
 .epk-preview[data-look="punk"] .epk-body h2::before{color:var(--epk-accent)}
 .epk-stats dd{color:var(--epk-accent);font-size:clamp(2rem,7vw,3.2rem);font-weight:900}

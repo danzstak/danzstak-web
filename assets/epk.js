@@ -3,7 +3,10 @@
   const api = "https://api.danzstak.com";
   const byId = id => document.getElementById(id), form = byId("epkForm"), preview = byId("epkPreview"), status = byId("epkStatus");
   const fields = ["artistName","hometown","actType","genres","shortPitch","shortBio","bio","lineup","releases","notableShows","achievements","musicLinks","videoLinks","socialLinks","heroImage","logoImage","pressQuotes","stageRequirements","techRequirements","hospitalityRequirements","bookingName","bookingEmail","bookingPhone","website"];
-  const epkLooks = new Set(["techno", "punk", "metal", "house", "holiday"]);
+  // "holiday" is the Seasonal look (follows the calendar); each season can also be picked on its own (assets/epk-seasons.js).
+  const SEASON_LOOKS = ["christmas", "newyear", "carnival", "valentine", "winter", "spring", "summer", "halloween", "autumn"];
+  const epkLooks = new Set(["techno", "punk", "metal", "house", "holiday", ...SEASON_LOOKS]);
+  const seasons = () => window.danzstakEpkSeasons;
   // Spec 47 Train B (assets/epk-library.js): which of the account's EPKs the builder is on. Without it, the first one.
   const library = () => window.danzstakEpkLibrary || { id: "main", path: url => url, body: data => data, show() {}, missing() {} };
   let epkMedia = [], guidedMode = true, currentGuideStep = 1;
@@ -60,13 +63,22 @@
     return Number.isFinite(lat) && Number.isFinite(lon) ? `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"} · ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? "E" : "W"}` : "";
   };
   const SKIN_VARS = ["--epk-ground", "--epk-ink", "--epk-accent", "--home-motif"];
-  function applyHometown(look, home) {
+  // A holiday or season look: the holiday frame in its season's colours and heading mark.
+  const SEASON_VARS = ["--epk-ribbon", "--season-mark"];
+  function seasonPalette(season) { return season && { ground: season.ground, ink: season.ink, accent: season.accent }; }
+  function applyHometown(look, home, season = null) {
     const L = homeLooks(), isPublic = document.body.classList.contains("public-mode");
-    for (const name of SKIN_VARS) preview.style.removeProperty(name);
+    for (const name of [...SKIN_VARS, ...SEASON_VARS]) preview.style.removeProperty(name);
+    delete preview.dataset.season; delete document.body.dataset.epkSeason;
     delete preview.dataset.hometown; delete preview.dataset.hometownName; delete preview.dataset.hometownCoords; delete preview.dataset.hometownAccent;
     delete document.body.dataset.epkHometown; document.body.style.removeProperty("--epk-page-ground"); document.body.style.removeProperty("--home-motif");
+    if (season) {
+      preview.dataset.season = season.id;
+      for (const [name, value] of [["--epk-ground", season.ground], ["--epk-ink", season.ink], ["--epk-accent", season.accent], ["--epk-ribbon", season.ribbon], ["--season-mark", `"${season.mark}"`]]) preview.style.setProperty(name, value);
+      if (isPublic) { document.body.dataset.epkSeason = season.id; document.body.style.setProperty("--epk-page-ground", season.page); }
+    }
     if (!L || !home) return;
-    const vars = L.cssVars(look, home), composed = L.compose(look, home);
+    const base = seasonPalette(season) || look, vars = L.cssVars(base, home), composed = L.compose(base, home);
     for (const [name, value] of Object.entries(vars)) preview.style.setProperty(name, value);
     preview.dataset.hometown = home.id; preview.dataset.hometownName = home.name; preview.dataset.hometownAccent = composed.accent;
     const coords = coordText(home); if (coords) preview.dataset.hometownCoords = coords;
@@ -138,6 +150,33 @@
     byId("guideBack").hidden = !guidedMode;
     byId("guideNext").hidden = !guidedMode;
     setGuideStep(currentGuideStep, focus && guidedMode);
+  }
+  // See every look (owner 2026-12-01: "i want to be able to select the looks and see them"): one swatch per look under
+  // the picker, in that look's own colours; a tap picks it and shows the preview (opening it on phones).
+  const LOOK_NAMES = { techno: "Techno", punk: "Punk", metal: "Metal", house: "House / EDM", holiday: "Seasonal", christmas: "Christmas", newyear: "New Year's Eve", valentine: "Valentine's", carnival: "Carnival", winter: "Winter", spring: "Spring", summer: "Summer", halloween: "Halloween", autumn: "Autumn" };
+  function lookColours(id) {
+    const season = id === "holiday" || SEASON_LOOKS.includes(id) ? seasons()?.resolve(id) : null;
+    return season || homeLooks()?.GENRES?.[id] || { ground: "#0b0b0c", ink: "#ededea", accent: "#ff5a1f" };
+  }
+  function buildLookSwatches() {
+    const strip = byId("epkLookSwatches"), select = byId("epkLook");
+    if (!strip || strip.childElementCount) return;
+    for (const option of select.options) {
+      const id = option.value, colours = lookColours(id), chip = document.createElement("button");
+      chip.type = "button"; chip.className = "epk-look-swatch"; chip.dataset.look = id;
+      const dot = document.createElement("span"); dot.className = "epk-look-swatch__dot"; dot.setAttribute("aria-hidden", "true");
+      dot.style.background = `linear-gradient(135deg, ${colours.ground} 0 55%, ${colours.accent} 55% 78%, ${colours.ribbon || colours.ink} 78%)`;
+      chip.append(dot, text("span", say(LOOK_NAMES[id] || id), "epk-look-swatch__name"));
+      chip.addEventListener("click", () => {
+        select.value = id; select.dispatchEvent(new Event("change", { bubbles: true }));
+        if (!preview.getClientRects().length) setMobilePreview(true);
+      });
+      strip.append(chip);
+    }
+  }
+  function syncLookSwatches(chosen) {
+    buildLookSwatches();
+    for (const chip of byId("epkLookSwatches")?.children || []) chip.setAttribute("aria-pressed", String(chip.dataset.look === chosen));
   }
   function setMobilePreview(open) {
     document.body.classList.toggle("epk-preview-open", open);
@@ -371,11 +410,15 @@
   function heroMeta(bits) { const line = document.createElement("p"); line.className = "epk-hero-meta"; bits.forEach((bit, index) => { if (index) line.append(text("span", " | ", "epk-hero-meta__gap")); line.append(text("span", bit)); }); return line; }
   function render(kit = {}) {
     preview.replaceChildren(); const hero = document.createElement("div"), body = document.createElement("div"); hero.className = "epk-hero"; body.className = "epk-body";
-    const look = epkLooks.has(kit.look) ? kit.look : "techno";
+    const chosen = epkLooks.has(kit.look) ? kit.look : "techno";
+    const season = chosen === "holiday" || SEASON_LOOKS.includes(chosen) ? seasons()?.resolve(chosen) || null : null;
+    // Every holiday and season look wears the holiday frame; its colours come from the season.
+    const look = season || chosen === "holiday" ? "holiday" : chosen;
     preview.dataset.look = look;
     if (document.body.classList.contains("public-mode")) document.body.dataset.epkLook = look;
     const home = resolveHometown(kit);
-    applyHometown(look, home);
+    applyHometown(look, home, season);
+    syncLookSwatches(chosen);
     const publicDetails = kit.publicDetails && typeof kit.publicDetails === "object" ? kit.publicDetails : { bookingEmail:true, bookingPhone:true, technical:true, hospitality:true };
     const imageSource = value => /^(?:https:\/\/|blob:)/i.test(value || "") ? value : "";
     const featuredMedia = (kit.media || []).find(item => item.featured && item.contentType?.startsWith("image/") && imageSource(item.url || item.previewUrl));

@@ -146,7 +146,8 @@
   // Layer a hometown over a genre look: keep the genre's light/dark, tint toward the city hue, one accent,
   // and keep every text/background pair at 4.5:1 or better, even over the motif.
   function compose(genreId, look) {
-    const genre = GENRES[genreId] || GENRES.techno;
+    // A season look (assets/epk-seasons.js) passes its own palette instead of a genre id.
+    const genre = genreId && typeof genreId === "object" ? genreId : GENRES[genreId] || GENRES.techno;
     if (!look) return { ground: genre.ground, ink: genre.ink, accent: genre.accent, motif: "none", motifName: "", worstGround: genre.ground };
     const t = look.tokens || look;
     const [gh, gs, gl] = rgbToHsl(hexToRgb(genre.ground)), [ch, cs] = rgbToHsl(hexToRgb(t.ground));
