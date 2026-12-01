@@ -46,7 +46,7 @@ Servers: the Auth API is live at main `c3d154f` (run #50, 30 Nov). Call-signalin
 
 **Merged 30 Nov:** the route drawn on the Booking map was invisible (#818; owner: "draw on the map does not work"; no deploy needed, needs his try on a real phone); the club search's missing permission (#819; **needs the Auth API deploy**).
 
-**Live since deploy run #59 (1 Dec, 11:47 PM PST 30 Nov):** live translation is 10 free minutes per account, once, then it stops; the disclaimer shows before Start (#850).
+**Live since deploy run #59 (30 Nov, 11:47 PM PST):** live translation is 10 free minutes per account, once, then it stops; the disclaimer shows before Start (#850).
 
 **The next Auth API deploy must carry all of these (owner 1 Dec: "when i deploy the next one that should be included"):**
 - **2 free AI redesigns with every AI EPK** (#856, merged): the webhook adds them with the build; earlier buyers get theirs the first time the builder opens.
