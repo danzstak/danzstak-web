@@ -178,7 +178,7 @@
       { id: "build", q: "How do I build my EPK?", a: [
         { steps: ["Menu → EPK Builder. The guide takes five steps: name, pitch or bio, a music link, a press photo, a booking contact.", "Add what else you have: releases, shows, video links, press files, stage plot and riders.", "Pick a look (Techno, Punk, Metal, House / EDM or Holiday). Changing the look never changes your words.", "Tap Save private draft whenever you like. Nobody sees a draft."] },
         "DanzStak doesn't host music: add links to Bandcamp, SoundCloud, Spotify, YouTube and others.",
-        "Under Releases, Find covers on my links pulls each record's cover from your Bandcamp, Spotify, Apple Music, Tidal, Deezer and other release links. Tick that they're yours and they go on their releases." ] },
+        "Under Releases, Find covers on my links pulls each record's cover from your Bandcamp, Spotify, Apple Music, Tidal, Deezer and other release links. Tick that they're yours and they go on their releases.", "A release whose name matches one of your Listen links gets a play button on its sleeve: it opens that site's own player (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak never stores your music." ] },
       { id: "verifyAct", q: "Why can't I publish yet?", a: [
         "An act must be verified before its EPK goes public, so nobody can publish under your name. Pick one way:",
         { list: ["Your own website: add the short tag DanzStak gives you.", "A code on a public page: paste the code into your Bandcamp, SoundCloud, Instagram or YouTube bio.", "Editor review: send a link to a gig listing, a label page or a press mention."] },
@@ -196,6 +196,7 @@
         "You give your act name and links. DanzStak finds your public pages and asks \"Is this you?\" so you tick only your own. It then drafts the whole kit from them. Every AI section is marked for you to check before you publish.",
         "It includes 3 rewrites and one booking email.",
         "It also shows the pictures it found on your pages: record jackets, photos and your logo. Tap any you don't want, tick that they are yours to use, and they go into your kit. You can change them later in Press files.",
+        "It digs past the first page: every record, track and mix your pages link to (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) gives its cover or artwork, and every video you tick gives a still.",
         "It also looks on YouTube and Vimeo for your live sets, videos and channel. Tick the ones that are yours and they fill your EPK's Video section, live sets first.",
         "There are more pages than fit at first: tap Find more and it looks again, Mixcloud mixes and more stores and streaming sites included.",
         { soon: "It costs $6.30 ($5 + fee). Payments are in testing, so no real money is taken yet." } ] }

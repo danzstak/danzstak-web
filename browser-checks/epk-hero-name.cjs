@@ -36,7 +36,12 @@ const rgbOf = text => text.match(/[\d.]+/g).slice(0, 3).map(Number);
   };
   const nameState = page => page.evaluate(() => {
     const hero = document.querySelector(".epk-hero"), name = hero.querySelector("h1"), range = document.createRange(); range.selectNodeContents(name);
-    return { color: getComputedStyle(name).color, tone: hero.dataset.nameTone || "", lines: new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size, size: parseFloat(getComputedStyle(name).fontSize), overflow: name.scrollWidth > name.clientWidth + 1, pageOverflow: document.documentElement.scrollWidth > innerWidth };
+    // What is really behind the name: the photo, or (once the picture shows whole above the name, 2026-12-01) the look's ground.
+    const box = hero.getBoundingClientRect(), nameBox = range.getBoundingClientRect(), ratio = parseFloat(hero.style.getPropertyValue("--epk-hero-ratio")) || 0;
+    const pictureBottom = hero.classList.contains("is-sized") && ratio ? Math.min(box.width, innerHeight * 0.8 * ratio) / ratio : box.height;
+    const grounds = [hero, document.getElementById("epkPreview"), document.body].map(node => getComputedStyle(node).backgroundColor).filter(color => !/rgba\(0, 0, 0, 0\)|transparent/.test(color));
+    const onPicture = nameBox.top + nameBox.height / 2 - box.top < pictureBottom;
+    return { onPicture, ground: grounds[0] || "rgb(11, 11, 12)", color: getComputedStyle(name).color, tone: hero.dataset.nameTone || "", lines: new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size, size: parseFloat(getComputedStyle(name).fontSize), overflow: name.scrollWidth > name.clientWidth + 1, pageOverflow: document.documentElement.scrollWidth > innerWidth };
   });
   try {
     for (const look of ["techno", "punk", "metal", "house", "holiday"]) for (const width of [320, 390, 1280]) {
@@ -46,7 +51,8 @@ const rgbOf = text => text.match(/[\d.]+/g).slice(0, 3).map(Number);
         try {
           const state = await nameState(page);
           // The name sits high in the hero, where the fade has barely begun: it must read against the photo itself.
-          if (photo === "white") assert.ok(contrast(rgbOf(state.color), backdrop) >= 3, `${label}: the name (${state.color}) does not read on the photo`);
+          if (!state.onPicture) assert.ok(contrast(rgbOf(state.color), rgbOf(state.ground)) >= 3, `${label}: the name (${state.color}) under the picture does not read on the ground (${state.ground})`);
+          else if (photo === "white") assert.ok(contrast(rgbOf(state.color), backdrop) >= 3, `${label}: the name (${state.color}) does not read on the photo`);
           else assert.ok(luminance(rgbOf(state.color)) > 0.3, `${label}: the name (${state.color}) should be light on a dark photo`);
           assert.equal(state.lines, 1, `${label}: a one-word name is on one line`);
           assert.equal(state.overflow, false, `${label}: the name fits its box`); assert.equal(state.pageOverflow, false, `${label}: no sideways scroll`);
