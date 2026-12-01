@@ -46,6 +46,8 @@ async function run(fail, genre = "DIY Punk") {
     approvedMemberVenueLeads: async () => [],
     curatedVenueLeads: () => [],
     isBookableClub: () => true,
+    isPromoterName: () => false,
+    mapPromoterLead: place => place,
     isSupportedBookingLead: () => true,
     isVenueTypeMatch: () => true,
     venueDiscoveryAssessment: () => ({ suitability: "needs-research", reasons: [], genreMatch: true, typeMatch: true }),
@@ -70,7 +72,8 @@ async function run(fail, genre = "DIY Punk") {
   assert.match(source, /canExpand: radiusMiles < 150/, "venue discovery should expose an explicit wider-area continuation");
   assert.match(quickSearchClient, /seen\.has\(identity\)/, "wider venue searches should not repeat clubs already displayed");
   assert.match(quickSearchClient, /hasMore \? search\(page \+ 1, radiusMiles, true\) : canExpand/, "pagination and radius expansion must be separate actions");
-  assert.match(quickSearchClient, /providerStatusText[\s\S]*if \(!response\.ok\)[\s\S]*providerStatus/, "venue errors should name unavailable providers to the artist");
+  assert.match(quickSearchClient, /providerStatus = \(data\.providers \|\| \[\]\)\.some\(provider => provider\.ok\) \? "" : "The club sources didn't answer just now\. Try again in a minute\."[\s\S]*if \(!response\.ok\)[\s\S]*providerStatus/, "a full outage gets one plain line; members never see the internal source list (owner 2026-12-01)");
+assert.doesNotMatch(quickSearchClient, /not configured/, "no 'not configured' source list for members");
   const routeListeners = {}, routeElements = new Map();
   const routeElement = (id, extra = {}) => {
     const element = { id, value: "", hidden: false, textContent: "", addEventListener(type, handler) { routeListeners[`${id}:${type}`] = handler; }, replaceChildren() {}, scrollIntoView() {}, ...extra };

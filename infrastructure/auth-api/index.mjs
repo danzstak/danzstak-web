@@ -3136,11 +3136,31 @@ function publicPlace(place) {
   };
 }
 
+// A promoter's own name says so: "Another Planet Entertainment", "Goldenvoice Productions", "Noise Pop Presents". Owner
+// 2026-12-01: "another planet is a large promoter in the bayarea", keep them, tagged Promoter.
+function isPromoterName(name) {
+  const value = String(name || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  return /\b(entertainment|productions?|presents|promotions?|booking( agency)?|concerts)(\s+(inc|llc|ltd|group|co))?$/.test(value) && !/\b(entrance|box office|parking)\b/.test(value);
+}
+// A promoter found by the map search, shaped like the web search's promoter leads.
+function mapPromoterLead(place) {
+  return { ...place, kind: "promoter", categories: ["Promoter", ...(place.categories || []).filter(item => !/venue|hall|night_club|club/i.test(item))], activityEvidence: place.activityEvidence || "A promoter listed on the public map. Check which rooms they book before pitching.", contactVerificationRequired: true };
+}
+
 function isBookableClub(place, genre = "") {
   // Provider category IDs, OSM tags and local descriptions establish existence;
   // neither the act's genre nor the presence of a contact establishes it.
   const evidence = `${(place.categories || []).join(" ")} ${place.programmingEvidence || ""}`.toLowerCase();
   if (place.businessStatus === "CLOSED_PERMANENTLY") return false;
+  // A map service files parts of a building, performing groups and companies under the hall they belong to (owner
+  // 2026-12-01: "why does musicians entrance show up when that is the entrance for the san francisco symphony"; the same
+  // page listed Paul Dresher Ensemble and Another Planet Entertainment). Their names say what they are, whatever the
+  // category says, so the name is checked first.
+  const placeName = String(place.name || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "").replace(/\s+/g, " ").trim();
+  if (/\b(entrance|entry|stage door|artists? door|box office|ticket office|ticket window|will call|loading dock|parking|garage|backstage|green room|coat check|restrooms?)\b/.test(placeName)) return false;
+  if (!/orchestra|classical/i.test(String(genre)) && /\b(ensemble|orchestra|quartet|quintet|trio|choir|chorus|chorale|philharmonic|symphony|opera company|ballet|dance company)(\s+(inc|llc|ltd))?$/.test(placeName)) return false;
+  if (isPromoterName(place.name)) return false; // a promoter books rooms; it is listed under Promoters, not as a club
+  if (/\b(talent( agency)?|management|records|recordings|publishing)(\s+(inc|llc|ltd|group|co))?$/.test(placeName)) return false;
   if (/night_club|live_music_venue|performing_arts_theater|concert_hall|poppodium|muziekpodium|concertzaal|discoteca|sala concerti|salle de concert|sala de conciertos|casa de shows|ライブハウス|コンサート会場|공연장|现场音乐|演出场地|قاعة حفلات|संगीत/.test(evidence)) return true;
   if (/\b(live music|live_music|concert venue|music venue)\b/.test(evidence) && /\b(event space|community cent(?:er|re)|museum|gallery|church|theat(?:er|re)|auditorium|cocktail)\b/.test(evidence)) return true;
   const description = `${place.name} ${(place.categories || []).join(" ")} ${place.programmingEvidence || ""}`.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
@@ -3319,16 +3339,17 @@ async function overpassPlaces(point, kind, radiusMiles = 30) {
       ]
     : [
         `["amenity"="music_venue"]`, `["amenity"="nightclub"]`, `["club"="music"]`,
-        `["live_music"="yes"]`, `["music"~"live|rock|punk|metal|electronic|techno|house|jazz",i]`,
-        `["name"~"music club|live music|rock club|punk club|jazz club|concert hall",i]`
+        `["live_music"="yes"]`
       ];
-  const query = `[out:json][timeout:18];(${selectors.map(selector => `nwr(around:${radius},${lat},${lon})${selector};`).join("")});out center tags 300;`;
+  // Owner 2026-12-01, "OpenStreetMap: unavailable" on a San Francisco search: all three mirrors were cut off at 7 s by
+  // the name and music regular expressions over a 48 km circle. Tags only, at most 25 km for clubs, 10 s.
+  const query = `[out:json][timeout:10];(${selectors.map(selector => `nwr(around:${kind === "record-store" ? radius : Math.min(radius, 25000)},${lat},${lon})${selector};`).join("")});out center tags 200;`;
   // Overpass is a community service and individual public instances can be
   // busy or unavailable. Race a small, operator-configurable mirror set under
   // one latency budget; abort the losers as soon as a valid response arrives.
   // This keeps a slow mirror from delaying an otherwise healthy AWS result.
   const controllers = osmOverpassEndpoints.map(() => new AbortController());
-  const timeout = setTimeout(() => controllers.forEach(controller => controller.abort()), 7000);
+  const timeout = setTimeout(() => controllers.forEach(controller => controller.abort()), 10000);
   try {
     const data = await Promise.any(osmOverpassEndpoints.map(async (endpoint, index) => {
       try {
@@ -4453,7 +4474,8 @@ async function tourCandidates(point, genre = "", excludedVenueKeys = new Set(), 
   const venues = withClubRecords(await withVenueFreshness([...venuePool.slice(offset), ...venuePool.slice(0, offset)].slice(0, 60)), await clubRecords());
   // Trusted contacts first (people the DanzStak team knows), then promoters found on the web.
   const trusted = trustedPromotersNear(await reviewedVenueDirectoryRecords().catch(() => []), point, genre, searchBounds ? 75 : 60);
-  const webPromoters = ((await promoterSearch).promoters || []).filter(lead => !trusted.some(known => known.name.toLowerCase() === String(lead.name || "").toLowerCase()));
+  const mapPromoters = deduplicateVenues(venueBatches.flat().filter(place => nearby(place, 60) && isPromoterName(place.name) && place.businessStatus !== "CLOSED_PERMANENTLY")).map(mapPromoterLead).slice(0, 6);
+  const webPromoters = [...mapPromoters, ...((await promoterSearch).promoters || [])].filter((lead, index, all) => !trusted.some(known => known.name.toLowerCase() === String(lead.name || "").toLowerCase()) && all.findIndex(other => String(other.name || "").toLowerCase() === String(lead.name || "").toLowerCase()) === index);
   const promoters = [...trusted.map(lead => ({ ...lead, club: { venueKey: lead.venueKey, tier: "found", trusted: true, label: "Known to DanzStak" } })), ...withClubRecords(webPromoters, await clubRecords())];
   await Promise.all([saveFoundClubs([...venues, ...webPromoters]), statsRefresh]);
   const hotels = budgetRooms(hotelResults.filter(place => nearby(place, 35))).slice(0, 2); // hostels, motels and budget inns only, cheapest kind first
