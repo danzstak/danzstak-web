@@ -174,7 +174,27 @@
     accent = ensureContrast(accent, mix(groundHex, accent, MOTIF_ALPHA), 4.6);
     return { accent, motif: motifImage(t.motif, accent), worstGround: mix(groundHex, accent, MOTIF_ALPHA) };
   }
-  const api = Object.freeze({ CITIES, GENRES, MOTIFS, MOTIF_ALPHA, hometownLook, cityById, compose, cssVars, accentOn, motifImage, contrast, ensureContrast, normalize, townKey });
+  // A look made from the member's own town (owner 2026-12-01: "the hometown theme should come from the users home town not
+  // pre canned themes"): the Auth API (POST /hometown-look) gives the town's own colours, a motif and a short line; the EPK
+  // keeps it with the kit. Only colours, a motif name from the list above and plain text are accepted.
+  const HEX = /^#[0-9a-f]{6}$/;
+  function fromTownLook(look, lang = "en") {
+    if (!look || typeof look !== "object" || !HEX.test(look.ground) || !HEX.test(look.accent) || !MOTIFS[look.motif] || !look.name) return null;
+    const vibe = look.vibe && typeof look.vibe === "object" ? String(look.vibe[lang] || look.vibe.en || "") : "";
+    const ink = luminance(look.ground) < 0.2 ? "#f2f1ee" : "#121212";
+    return { id: `town-${townKey(look.key || look.name).replace(/[ ,]+/g, "-").slice(0, 40)}`, curated: false, made: true, name: String(look.name).slice(0, 60),
+      tokens: { ground: look.ground, ink, accent: look.accent, tint: 0.42, motif: look.motif, vibe: vibe.slice(0, 70), lat: Number.isFinite(look.lat) ? look.lat : undefined, lon: Number.isFinite(look.lon) ? look.lon : undefined } };
+  }
+  // The skin a saved kit wears: off, the look made from its town, or (older kits) the local match.
+  function lookForKit(kit, lang = "en") {
+    if (!kit) return undefined;
+    const skin = kit.hometownSkin && typeof kit.hometownSkin === "object" ? kit.hometownSkin : { mode: "auto" };
+    if (skin.mode === "off") return null;
+    const made = fromTownLook(skin.look, lang); if (made) return made;
+    if (skin.mode === "city") { const city = cityById(skin.city); if (city) return hometownLook(city.name); if (skin.town) return hometownLook(skin.town); }
+    return kit.hometown ? hometownLook(kit.hometown) : undefined;
+  }
+  const api = Object.freeze({ CITIES, GENRES, MOTIFS, MOTIF_ALPHA, hometownLook, cityById, compose, cssVars, accentOn, motifImage, contrast, ensureContrast, normalize, townKey, fromTownLook, lookForKit });
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.danzstakHometownLooks = api;
 })(typeof window !== "undefined" ? window : globalThis);

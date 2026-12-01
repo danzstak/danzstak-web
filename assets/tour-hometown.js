@@ -13,10 +13,8 @@
   const looks = () => window.danzstakHometownLooks;
   function fromKit(kit) {
     const L = looks(); if (!L || !kit) return undefined;
-    const skin = kit.hometownSkin && typeof kit.hometownSkin === "object" ? kit.hometownSkin : { mode: "auto" };
-    if (skin.mode === "off") return null;
-    if (skin.mode === "city") { const city = L.cityById(skin.city); if (city) return L.hometownLook(city.name); }
-    return kit.hometown ? L.hometownLook(kit.hometown) : undefined; // auto without a hometown: fall back
+    // The EPK decides: the look made from its town, "off", or (older kits) the local match; auto without a hometown falls back.
+    return L.lookForKit(kit, (globalThis.document?.documentElement?.lang || "en").slice(0, 2));
   }
   async function getJson(path) {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 8000);
