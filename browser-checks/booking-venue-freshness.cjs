@@ -14,12 +14,12 @@ const fresh = (level, label, hidden = false) => ({ level, label, lastActivityAt:
 const base = { categories: ["live music", "punk"], websites: ["https://example.com/room"], position: [-121.49, 38.58], discoveredAt: "2026-11-09T00:00:00.000Z", bookingSuitability: "contact-found" };
 const results = [
   { ...base, venueKey: "osm-node-1001", name: "Active Room", address: "1 Active St, Sacramento, CA", distanceMiles: 1.2, freshness: fresh("active", "Active: replied to a pitch Oct 2026") },
-  { ...base, venueKey: "osm-node-1002", name: "Quiet Hall", address: "2 Quiet St, Sacramento, CA", distanceMiles: 2.4, freshness: fresh("unverified", "Unverified — no recent activity on DanzStak") },
+  { ...base, venueKey: "osm-node-1002", name: "Quiet Hall", address: "2 Quiet St, Sacramento, CA", distanceMiles: 2.4, freshness: fresh("unverified", "Not on DanzStak yet") },
   { ...base, venueKey: "osm-node-1003", name: "Bounce Bar", address: "3 Bounce St, Sacramento, CA", distanceMiles: 3.1, freshness: fresh("bounced", "Booking address bounced — find a newer contact") },
   { ...base, venueKey: "osm-node-1004", name: "Gone Club", address: "4 Gone St, Sacramento, CA", distanceMiles: 4.0, freshness: fresh("closed", "Reported closed by 2 members", true) }
 ];
 const workspace = {
-  venues: [{ ...base, venueKey: "osm-node-1002", name: "Quiet Hall", address: "2 Quiet St, Sacramento, CA", booking: { status: "Not contacted", feeCurrency: "USD" }, freshness: fresh("unverified", "Unverified — no recent activity on DanzStak") }],
+  venues: [{ ...base, venueKey: "osm-node-1002", name: "Quiet Hall", address: "2 Quiet St, Sacramento, CA", booking: { status: "Not contacted", feeCurrency: "USD" }, freshness: fresh("unverified", "Not on DanzStak yet") }],
   artist: { name: "Freshness Test", genre: "Punk", hometown: "Sacramento, CA", epk: "https://danzstak.com/epk.html?id=fresh", pitch: "Loud." },
   tour: { currency: "USD", people: 3, contingencyPercent: 10 }, revision: "rev-1",
   estimate: { total: 0, confirmedRevenue: 0, potentialProfit: 0, breakEvenRevenue: 0, bookingEmailsUsd: 0 },
@@ -82,7 +82,7 @@ async function noHorizontalOverflow(page, label) {
       await page.goto(`${origin}/booking-selections.html`, { waitUntil: "domcontentloaded" });
       const card = page.locator('.venue-card[data-venue-key="osm-node-1002"]');
       await card.waitFor({ state: "visible" });
-      assert.match(await card.locator(".venue-freshness-unverified").textContent(), /^Unverified/);
+      assert.match(await card.locator(".venue-freshness-unverified").textContent(), /^Not on DanzStak yet$/);
       const report = card.locator(".venue-report");
       await report.locator("summary").click();
       await report.locator("button", { hasText: "This club closed" }).click();

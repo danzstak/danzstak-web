@@ -6,7 +6,8 @@
   let activeSearch = { location:"", page:0, radiusMiles:30, hasMore:false, canExpand:false };
   let seenStores = new Set();
   function setLoadMoreVisible(visible) { loadMore.hidden = !visible; if (loadMoreWrap) loadMoreWrap.hidden = !visible; }
-  const providerStatusText = providers => (providers || []).map(provider => `${provider.name}: ${provider.ok ? provider.count + " found" : "unavailable"}`).join(" · ");
+  // Members never see the internal per-source list (owner 2026-12-01: "why is it trying to pull not configured responses"): one plain line when every source failed.
+  const providerStatusText = providers => (providers || []).some(provider => provider.ok) ? "" : "The record shop sources didn't answer just now. Try again in a minute.";
   async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) { const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs); try { return await fetch(url, { ...options, signal:controller.signal }); } catch (error) { if (error.name === "AbortError") throw error; throw new Error("DanzStak cannot connect right now. Check your connection and try again."); } finally { clearTimeout(timer); } }
   const safeLink = (label, href) => { const link = document.createElement("a"); link.textContent = label; link.href = href; link.target = "_blank"; link.rel = "noopener noreferrer"; return link; };
   const text = (tag, value, className = "") => { const node = document.createElement(tag); node.textContent = value; if (className) node.className = className; return node; };
