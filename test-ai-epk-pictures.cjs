@@ -75,7 +75,7 @@ function fakeDb() {
     </ol><img src="https://tracker.example.com/pixel.gif"></body></html>`;
   const found = pagePictures(bandcamp, "https://nightshift.bandcamp.com/music");
   assert.deepEqual(found.map(p => [p.kind, p.title, p.url]), [
-    ["photo", "", "https://f4.bcbits.com/img/0001_10.jpg"],
+    ["photo", "Night Shift", "https://f4.bcbits.com/img/0001_10.jpg"],
     ["jacket", "Signal Lost & Found", "https://f4.bcbits.com/img/a111_10.jpg"],
     ["jacket", "Low", "https://f4.bcbits.com/img/a222_10.jpg"],
     ["photo", "", "https://f4.bcbits.com/img/0002_10.jpg"],

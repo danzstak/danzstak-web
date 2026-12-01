@@ -383,7 +383,7 @@ export function pagePictures(html, pageUrl) {
   const release = /bandcamp\.com$/i.test(page.hostname) ? /^\/(album|track)\//.test(page.pathname) : /discogs\.com$/i.test(page.hostname) ? /\/(release|master)\//.test(page.pathname) : /^music\.(album|song)$/i.test(meta("og:type"));
   // "Signal Path, by The Night Circuit" and "Signal Path | The Night Circuit" both name the record first.
   const pageTitle = text(meta("og:title") || (source.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "", 200).replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+).*$/i, "");
-  add(meta("og:image") || meta("twitter:image"), release ? "jacket" : "photo", release ? pageTitle : "");
+  add(meta("og:image") || meta("twitter:image"), release ? "jacket" : "photo", pageTitle); // every picture carries a name the artist can read (owner 2026-12-01)
   if (/bandcamp\.com$/i.test(page.hostname)) {
     for (const item of source.match(/<li\b[^>]*music-grid-item[\s\S]*?<\/li>/gi) || []) {
       const image = (item.match(/<img\b[^>]*>/i) || [])[0] || "", title = text(htmlToText((item.match(/<p\b[^>]*class="[^"]*title[^"]*"[^>]*>([\s\S]*?)<\/p>/i) || [])[1] || "").text.split("\n")[0], 120);
