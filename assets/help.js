@@ -18,7 +18,7 @@
     if (code === "en" || all()[code]) return Promise.resolve(all()[code] || all().en);
     return new Promise(resolve => {
       const script = document.createElement("script");
-      script.src = `assets/help-content.${code}.js?v=2`;
+      script.src = `assets/help-content.${code}.js?v=3`;
       script.onload = () => resolve(all()[code] || all().en);
       script.onerror = () => resolve(all().en);
       document.head.append(script);
@@ -71,6 +71,23 @@
     byId("helpSearchLabel").textContent = ui.search; byId("helpSearch").placeholder = ui.search;
     byId("helpTopicsTitle").textContent = ui.topics;
     byId("helpSupport").textContent = ui.support; byId("helpChecked").textContent = ui.checked;
+
+    // Share "How DanzStak works" (owner 2026-12-01). Always the live address and its #products topic, so a share from a
+    // preview or www host still lands on danzstak.com; help.html's own link-preview tags draw the card.
+    const shareButton = byId("helpShare"), shareStatus = byId("helpShareStatus");
+    shareButton.setAttribute("aria-label", ui.share); shareButton.title = ui.share;
+    let statusTimer = 0;
+    shareButton.addEventListener("click", async () => {
+      const url = "https://danzstak.com/help.html#products", title = sections[0] ? sections[0].title : ui.title;
+      if (navigator.share) {
+        try { await navigator.share({ title, text: ui.shareText, url }); return; }
+        catch (error) { if (error && error.name === "AbortError") return; }
+      }
+      let copied = false;
+      try { await navigator.clipboard.writeText(url); copied = true; } catch { /* then the line shows the address to copy */ }
+      shareStatus.textContent = copied ? ui.copied : url.replace(/^https:\/\//, ""); shareStatus.hidden = false;
+      clearTimeout(statusTimer); statusTimer = setTimeout(() => { shareStatus.hidden = true; }, 4000);
+    });
 
     const topics = byId("helpTopics"), topic = byId("helpTopic"), results = byId("helpResults");
     const list = byId("helpTopicList");

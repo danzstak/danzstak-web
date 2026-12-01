@@ -106,7 +106,33 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.match(page, /connect-src 'self';/, "Help calls no API");
   assert.doesNotMatch(page, /https:\/\/api\.danzstak\.com|session-guard/, "open to signed-out visitors");
   assert.match(page, /assets\/help-content\.en\.js\?v=\d+" defer><\/script>\s*<script src="assets\/help\.js/);
+  // Owner 2026-12-01: "make a dope share for how to use danzstak with a link to that page". Static tags (crawlers read
+  // help.html as it is), the drawn 1200x630 card, no og:url (a shared #products link keeps its topic), a Share button.
+  const tag = property => (page.match(new RegExp(`<meta property="${property}" content="([^"]*)">`)) || [])[1];
+  assert.equal(tag("og:title"), "How DanzStak works");
+  assert.equal(tag("og:image"), "https://danzstak.com/assets/danzstak-how-it-works-card.jpg");
+  assert.equal(tag("og:image:width"), "1200"); assert.equal(tag("og:image:height"), "630");
+  assert.doesNotMatch(page, /property="og:url"/, "no og:url: the shared #products link stays the link");
+  assert.match(page, /<meta name="twitter:card" content="summary_large_image">/);
+  const card = fs.readFileSync(path.join(__dirname, "assets/danzstak-how-it-works-card.jpg"));
+  assert.ok(card[0] === 0xff && card[1] === 0xd8, "the card is a JPEG");
+  let at = 2, size = null;
+  while (at < card.length && !size) { const marker = card[at + 1], length = card.readUInt16BE(at + 2); if (marker >= 0xc0 && marker <= 0xc2) size = [card.readUInt16BE(at + 7), card.readUInt16BE(at + 5)]; at += 2 + length; }
+  assert.deepEqual(size, [1200, 630], "the card is 1200x630");
+  assert.ok(card.length < 300000, "the card stays small enough for crawlers");
+  const robots = read("robots.txt");
+  assert.doesNotMatch(robots, /Disallow: \/help\.html/, "crawlers may read help.html");
+  assert.match(page, /id="helpShare" class="ds-icon-btn"/);
+  // The alt text names the card's prices: they must be the knowledge base's (the card is drawn from Help's prices).
+  const alt = tag("og:image:alt");
+  for (const [id, price] of [["epk", "free"], ["aiEpk", "$6.30"], ["email", "$3.65"], ["sync", "free"], ["bazaar", "6%"]]) {
+    const item = en.sections[0].articles.find(article => article.id === id);
+    assert.equal(String(item.a[0].price).toLowerCase(), price, `${id} costs ${price} in Help`);
+    assert.ok(alt.toLowerCase().includes(price), `the card's alt text says ${price}`);
+  }
+  for (const code of ["en", "it", "fr", "es"]) for (const key of ["share", "shareText", "copied"]) assert.ok(help[code].ui[key], `${code}: ui.${key}`);
   const script = read("assets/help.js");
+  assert.match(script, /"https:\/\/danzstak\.com\/help\.html#products"/, "Share always gives the live #products link");
   const icons = require("./tools/ui-kit/icons.json").icons;
   const used = Object.fromEntries([...script.match(/const ICONS = \{([^}]+)\}/)[1].matchAll(/(\w+): "([\w-]+)"/g)].map(match => [match[1], match[2]]));
   for (const section of en.sections) assert.ok(icons.includes(used[section.id]), `${section.id} has an icon from the sprite`);

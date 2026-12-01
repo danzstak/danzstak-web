@@ -5,6 +5,7 @@
 // - a centre tap on a question opens its answer inside the screen; "not open yet" notes are marked;
 // - searching finds answers by a word in the answer, and an unknown word says nothing was found;
 // - Back leaves the topic for the list; a link to one answer (help.html#topic-question) opens it;
+// - the Share icon shares the live #products link, or copies it and says so in the member's language;
 // - nothing overflows sideways, no page errors, and the Italian page shows Italian questions.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -79,6 +80,26 @@ async function centreTap(page, selector) {
           await page.evaluate(() => scrollTo(0, 0));
           await centreTap(page, "#helpBack");
           await page.waitForSelector("#helpTopics:not([hidden])", { timeout: 5000 });
+
+          // Share (owner 2026-12-01: "make a dope share for how to use danzstak with a link to that page"): a centre tap on
+          // the bar's Share icon hands the phone's share sheet the live #products link; with no share sheet the link is
+          // copied and a translated line says so, inside the screen.
+          await page.evaluate(() => { window.__shared = null; navigator.share = data => { window.__shared = data; return Promise.resolve(); }; });
+          await centreTap(page, "#helpShare");
+          const shared = await page.waitForFunction(() => window.__shared, null, { timeout: 3000 }).then(handle => handle.jsonValue());
+          assert.equal(shared.url, "https://danzstak.com/help.html#products", "the share links to How DanzStak works");
+          assert.equal(shared.title, italian ? "Come funziona DanzStak" : "How DanzStak works");
+          if (italian) assert.doesNotMatch(await page.locator("#helpShare").getAttribute("aria-label"), /^Share/, "the Share button is named in Italian");
+          await page.evaluate(() => { delete navigator.share; Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); Object.defineProperty(navigator, "clipboard", { value: { writeText: text => { window.__copied = text; return Promise.resolve(); } }, configurable: true }); });
+          await centreTap(page, "#helpShare");
+          await page.waitForSelector("#helpShareStatus:not([hidden])", { timeout: 3000 });
+          const status = await page.locator("#helpShareStatus").evaluate(node => { const box = node.getBoundingClientRect(); return { text: node.textContent, copied: window.__copied, inside: box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight, oneLine: box.height < 50 }; });
+          assert.ok(status.inside && status.oneLine, "the line sits inside the screen on one line");
+          if (status.copied) {
+            assert.equal(status.copied, "https://danzstak.com/help.html#products", "the copied link is How DanzStak works");
+            assert.match(status.text, italian ? /copiato/ : /copied/, "the line says the link was copied, in the member's language");
+          } else assert.equal(status.text, "danzstak.com/help.html#products", "without a clipboard the line shows the link to copy");
+          await page.screenshot({ path: path.join(output, `share-${italian ? "it" : "en"}-${width}.png`) });
 
           // A topic, then a question.
           await centreTap(page, '.help-topic[href="#epk"]');

@@ -288,7 +288,8 @@
   ];
   const ui = {
     title: "Aiuto", search: "Cerca nell'Aiuto", back: "Indietro", empty: "Nessun risultato. Prova un'altra parola, oppure scrivi all'Assistenza.", support: "Scrivi all'Assistenza",
-    soon: "Non ancora aperto", topics: "Argomenti", results: "Risultati", checked: "Verificato sull'app il 29 nov 2026"
+    soon: "Non ancora aperto", topics: "Argomenti", results: "Risultati", checked: "Verificato sull'app il 29 nov 2026",
+    share: "Condividi Come funziona DanzStak", shareText: "Ogni prodotto DanzStak con il suo prezzo tutto compreso.", copied: "Link copiato. Incollalo dove vuoi."
   };
   window.danzstakHelp = window.danzstakHelp || {};
   window.danzstakHelp.it = { ui, sections };
