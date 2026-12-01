@@ -104,13 +104,8 @@ These are in the deploy (`aws-deploy-auth-api.ps1` / templates), and the page's 
 - `test-admin-actions.cjs`: each action writes one log line, needs a reason, and asks for re-auth when stale. A paused member can't post, message or sell, but can read and export their data.
 - `browser-checks/ops-page.cjs`: 320/360/390/430/1280, Day and Night, centre taps on every tab; a non-owner opening `ops.html` sees the not-found screen.
 
-## Owner, once
+## Admin account (done 1 Dec 2026)
 
-In AWS CloudShell, add yourself to the group (Code's first PR prints the exact two commands with the user pool id):
+The group `danzstak-owner` exists in the live user pool (us-east-1) and the owner's own DanzStak account is its only member (added by the planning session at the owner's request, 1 Dec). Nothing for the owner to run. To add or remove someone later, the owner asks; it is never a button on the page.
 
-```
-aws cognito-idp create-group --group-name danzstak-owner --user-pool-id <pool>
-aws cognito-idp admin-add-user-to-group --user-pool-id <pool> --group-name danzstak-owner --username <your sign-in>
-```
-
-Then sign out and in again.
+The page will live at `https://danzstak.com/ops.html` once part 1 ships. The group shows up in a session only after a fresh sign-in, so the owner signs out and in once after part 1 is live.
