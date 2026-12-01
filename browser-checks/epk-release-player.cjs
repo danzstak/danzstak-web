@@ -1,0 +1,57 @@
+"use strict";
+// Owner 2026-12-01: "also pull the song preview as well". A release whose name matches a Listen link gets a round play
+// button on its sleeve; a tap opens that site's own player under it (DanzStak never hosts the audio). This check opens a
+// public EPK at 320/390/430/1280px and fails when:
+// - a release with a matching Bandcamp or Spotify link has no 44px round play button on its sleeve, or one without a link has one;
+// - a centre tap doesn't open the site's own player (Bandcamp's from the record number the Auth API reads) under the release;
+// - two players play at once, a second tap doesn't stop it, or the page scrolls sideways;
+// - anything loads from those sites before a tap.
+const assert = require("node:assert/strict"), zlib = require("node:zlib"), fs = require("node:fs"), path = require("node:path");
+const { chromium } = require("playwright");
+const baseUrl = "https://review.danzstak.test", root = process.cwd();
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const png = (w, h, rgb) => { const chunk = (type, data) => { const length = Buffer.alloc(4); length.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type), data]), crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(body)); return Buffer.concat([length, body, crc]); }, head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2; const row = Buffer.alloc(1 + w * 3); for (let x = 0; x < w; x++) { const t = x / w; row[1 + x * 3] = rgb[0] * (0.45 + 0.55 * t); row[2 + x * 3] = rgb[1] * (1 - 0.4 * t); row[3 + x * 3] = rgb[2]; } return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(Buffer.concat(Array.from({ length: h }, () => row)))), chunk("IEND", Buffer.alloc(0))]); };
+const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+const kit = { artistName: "Eroticon", hometown: "San Francisco", genres: ["Techno"], look: "techno", actType: "electronic",
+  shortBio: "Eroticon plays house, techno and breaks.", bookingName: "Booking", bookingEmail: "booking@example.com", media: [],
+  releases: ["Latch-On — 12-inch — 2024", "Eroticon 6 — LP — 1999", "Never Online — vinyl only — 1996"],
+  musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/album/latch-on" }, { label: "Eroticon 6", url: "https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy" }] };
+
+(async () => {
+  void png; const browser = await launch(), failures = [];
+  try {
+    for (const width of [320, 390, 430, 1280]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", hasTouch: width < 760, isMobile: width < 760 });
+      const page = await context.newPage(), label = `${width}px`, errors = [], outside = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.route(`${baseUrl}/**`, route => { const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname)); if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" }); return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) }); });
+      await page.route(/https:\/\/(bandcamp\.com|open\.spotify\.com)\/.*/, route => { outside.push(route.request().url()); return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title><body style='background:#111'></body>" }); });
+      await page.route("https://api.danzstak.com/**", route => { const url = route.request().url(); if (url.includes("/epk/public/")) return route.fulfill({ json: { kit } }); if (url.includes("/epk/player?u=")) return route.fulfill({ json: { player: decodeURIComponent(url).includes("latch-on") ? { type: "album", id: 4242 } : null }, headers: { "access-control-allow-origin": "*" } }); return route.fulfill({ status: 401, json: {} }); });
+      await page.goto(`${baseUrl}/epk.html?id=previews`, { waitUntil: "networkidle" });
+      await page.locator('.epk-rows[data-kind="release"] li').first().waitFor();
+      const fail = (ok, message) => { if (!ok) failures.push(`${label}: ${message}`); };
+      fail(outside.length === 0, `players loaded before a tap: ${outside.join(", ")}`);
+      const buttons = await page.evaluate(() => [...document.querySelectorAll('.epk-rows[data-kind="release"] li')].map(li => { const b = li.querySelector(".epk-release-play"), r = b?.getBoundingClientRect(), s = li.querySelector(".epk-row__sleeve")?.getBoundingClientRect(); return { title: li.querySelector("strong").textContent, has: Boolean(b), size: r ? [Math.round(r.width), Math.round(r.height)] : null, onSleeve: Boolean(r && s && r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1), round: b ? getComputedStyle(b).borderRadius : "" }; }));
+      fail(buttons[0]?.has && buttons[1]?.has && !buttons[2]?.has, `play buttons: ${JSON.stringify(buttons)}`);
+      fail(buttons.slice(0, 2).every(b => b.size && b.size[0] >= 44 && b.size[1] >= 44 && b.onSleeve && b.round === "50%"), `buttons not 44px round on their sleeves: ${JSON.stringify(buttons)}`);
+      const tapCentre = async index => { const spot = await page.locator(".epk-release-play").nth(index).evaluate(node => { node.scrollIntoView({ block: "center" }); const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); if (width < 760) await page.touchscreen.tap(spot.x, spot.y); else await page.mouse.click(spot.x, spot.y); };
+      await tapCentre(0);
+      await page.locator("li.is-playing iframe.epk-release-player").waitFor({ timeout: 5000 });
+      let state = await page.evaluate(() => { const frames = [...document.querySelectorAll("iframe.epk-release-player")], li = document.querySelector("li.is-playing"), r = frames[0]?.getBoundingClientRect(); return { frames: frames.map(f => f.src), title: li?.querySelector("strong").textContent, width: r ? Math.round(r.width) : 0, height: r ? Math.round(r.height) : 0, pressed: li?.querySelector(".epk-release-play").getAttribute("aria-pressed"), overflow: document.documentElement.scrollWidth - innerWidth }; });
+      fail(state.frames.length === 1 && state.frames[0].startsWith("https://bandcamp.com/EmbeddedPlayer/album=4242/") && state.title === "Latch-On" && state.pressed === "true", `Bandcamp player: ${JSON.stringify(state)}`);
+      fail(state.height >= 110 && state.width >= 240, `the player is too small to use (${state.width}x${state.height})`);
+      fail(state.overflow <= 0, `the page scrolls sideways by ${state.overflow}px`);
+      await tapCentre(1);
+      await page.waitForFunction(() => document.querySelector("li.is-playing strong")?.textContent === "Eroticon 6");
+      state = await page.evaluate(() => ({ frames: [...document.querySelectorAll("iframe.epk-release-player")].map(f => f.src) }));
+      fail(state.frames.length === 1 && state.frames[0].startsWith("https://open.spotify.com/embed/album/4aawyAB9vmqN3uQ7FjRGTy"), `one player at a time, Spotify's own: ${JSON.stringify(state.frames)}`);
+      await tapCentre(1);
+      fail(await page.locator("iframe.epk-release-player").count() === 0, "a second tap does not stop the preview");
+      fail(!errors.length, `page errors ${errors.join(" | ")}`);
+      if (process.env.DANZSTAK_SCREENSHOTS && width === 390) { await tapCentre(0); await page.locator("li.is-playing iframe").waitFor(); const out = path.join(root, "docs/screenshots/epk-release-player"); fs.mkdirSync(out, { recursive: true }); await page.locator('.epk-rows[data-kind="release"]').screenshot({ path: path.join(out, "playing-390.png") }); }
+      await context.close();
+    }
+  } finally { await browser.close(); }
+  assert.deepEqual(failures, [], failures.join("\n"));
+  console.log("EPK song previews: ok (320/390/430/1280px: round play buttons on matching sleeves only, centre tap opens Bandcamp's and Spotify's own players, one at a time, a second tap stops, nothing loads before a tap).");
+})().catch(error => { console.error(error); process.exitCode = 1; });

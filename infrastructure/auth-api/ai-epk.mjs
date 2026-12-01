@@ -294,6 +294,19 @@ function pictureUrl(raw, base) {
 }
 // Bandcamp serves each picture in several sizes (…_2.jpg is a thumbnail): ask for the 1200px one.
 const fullSize = url => /\/\/[a-z0-9]+\.bcbits\.com\/img\//i.test(url) ? url.replace(/_\d+\.(jpg|png)$/i, "_10.$1") : url;
+// A Bandcamp album or track page carries its own record number (the "bc-page-properties" meta), which Bandcamp's player
+// needs; the EPK shows that player on the release (owner 2026-12-01: "also pull the song preview as well"). Never audio.
+export function bandcampPlayer(html) {
+  const source = String(html || "").slice(0, 400000);
+  const meta = source.match(/<meta[^>]+name=["']bc-page-properties["'][^>]*>/i)?.[0] || "";
+  const content = meta.match(/content=(["'])([\s\S]*?)\1/i)?.[2] || "";
+  try {
+    const data = JSON.parse(content.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"));
+    const type = { a: "album", t: "track" }[data?.item_type], id = Number(data?.item_id);
+    if (type && Number.isSafeInteger(id) && id > 0) return { type, id };
+  } catch {}
+  return null;
+}
 export function pagePictures(html, pageUrl) {
   const source = String(html || "").slice(0, 400000), found = [], seen = new Set();
   let page; try { page = new URL(pageUrl); } catch { return found; }
@@ -378,7 +391,7 @@ export function safeFetchPage({ fetcher = fetch, resolver = lookup, timeoutMs = 
     const page = await get(safe.href, "text/html,text/plain");
     if (!page) return { ok: false, reason: "unreachable" };
     const { title, text: body } = htmlToText(page.body);
-    return { ok: true, url: normalUrl(page.url) || normalUrl(safe.href), title, text: body, pictures: pagePictures(page.body, page.url) };
+    return { ok: true, url: normalUrl(page.url) || normalUrl(safe.href), title, text: body, pictures: pagePictures(page.body, page.url), player: bandcampPlayer(page.body) };
   };
 }
 

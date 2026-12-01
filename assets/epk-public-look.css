@@ -252,3 +252,13 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
   .epk-media-address{display:block;margin:1px 0 0;font-family:var(--epk-detail);font-size:7.5pt;letter-spacing:.02em;overflow-wrap:anywhere;opacity:.85}
   .epk-downloads>*,.epk-photos figure,.epk-about,.epk-contact,.epk-stats{break-inside:avoid}
 }
+
+/* A song preview on a release (owner 2026-12-01): a round play button on the sleeve; the site's own player opens under it,
+   the release then takes the whole row (a small sleeve beside its name, the player across the row). */
+.epk-preview[data-look] .epk-release-play{position:absolute;right:8px;bottom:8px;z-index:1;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:var(--epk-accent);color:var(--epk-ground);box-shadow:0 4px 14px #0007;cursor:pointer}
+.epk-preview[data-look] .epk-release-play::before{content:"";width:0;height:0;margin-left:4px;border-style:solid;border-width:9px 0 9px 15px;border-color:transparent transparent transparent currentColor}
+.epk-preview[data-look] .epk-release-play[aria-pressed="true"]::before{width:14px;height:14px;margin:0;border:0;border-radius:2px;background:currentColor}
+.epk-preview[data-look] .epk-release-play:focus-visible{outline:3px solid var(--epk-ink);outline-offset:2px}
+.epk-rows[data-kind="release"] li.is-playing{grid-column:1/-1;grid-template-columns:minmax(0,132px) minmax(0,1fr);align-items:end}
+.epk-release-player{display:block;grid-column:1/-1;width:100%;border:0;border-radius:var(--epk-radius);background:#111}
+@media print{.epk-release-play,.epk-release-player{display:none}}
