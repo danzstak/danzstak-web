@@ -87,9 +87,9 @@ function installApi(page, mode) {
       await page.goto(`${origin}/booking-selections.html`, { waitUntil:"domcontentloaded" });
       const card = page.locator(`.venue-card[data-venue-key="${venueKey}"]`);
       await card.waitFor({ state:"visible" });
-      const date = card.locator('input[aria-label="Proposed show date"]');
-      await date.fill("2027-02-02");
-      await date.dispatchEvent("change");
+      // Owner 2026-12-01: a club with a booking contact is a closed tile until it is unlocked; its tools aren't reachable.
+      assert.equal(await card.locator(".venue-card-body").isVisible(), false, `${width}px a locked club must not open`);
+      assert.equal(await card.locator(".venue-tile-links a").count(), 0, `${width}px a locked club's icons open nothing`);
       const unlock = card.locator(".unlock-contact");
       const price = (await unlock.textContent()).match(/\$\d+\.\d{2}/)?.[0];
       assert.ok(price, `${width}px unlock button must show its price`);
@@ -106,13 +106,12 @@ function installApi(page, mode) {
       await unlock.click();
       await acceptPurchaseTerms(page, { label:`${width}px contact unlock`, price, beforeAccept:() => assert.equal(state.order.includes("checkout"), false, `${width}px contact checkout started before the purchase terms were accepted`) });
       await card.locator('a[href="mailto:booking@example.com"]').waitFor({ state:"visible" });
-      assert.equal(state.order[0], "save", `${width}px contact Checkout did not save first: ${state.order.join(",")}`);
+      await card.locator(".venue-card-body").waitFor({ state:"visible" });
       assert.equal(state.order.filter(step => step === "checkout").length, 1, `${width}px contact Checkout must run exactly once: ${state.order.join(",")}`);
       assert.equal(state.order.at(-1), "checkout", `${width}px nothing may run after the contact Checkout: ${state.order.join(",")}`);
-      assert.equal(state.saves[0]?.venues?.[0]?.booking?.showDate, "2027-02-02", `${width}px saved workspace missed the edited date`);
       const geometry = await page.evaluate(() => ({
         overflow:document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        targets:[...document.querySelectorAll('.venue-links a,.venue-links button')].map(node => node.getBoundingClientRect().height)
+        targets:[...document.querySelectorAll('.venue-links a,.venue-links button,.venue-tile-links a')].map(node => node.getBoundingClientRect().height)
       }));
       assert.ok(geometry.overflow <= 1, `${width}px contact workspace overflows by ${geometry.overflow}px`);
       if (width <= 430) assert.ok(Math.min(...geometry.targets) >= 43.5, `${width}px contact target is below the 44px mobile minimum`);

@@ -7,6 +7,16 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+// Owner 2026-12-01: each club is a tile and a tap opens it. Opens the given clubs, waiting for any still locked to unlock;
+// with no list, opens every club that can open (a locked club stays shut).
+const openClubTiles = (page, keys = null) => page.waitForFunction(wanted => {
+  const cards = [...document.querySelectorAll(".venue-card[data-venue-key]")].filter(card => !wanted || wanted.includes(card.dataset.venueKey));
+  if (!cards.length) return false;
+  const closed = cards.find(card => !card.classList.contains("is-open") && (wanted || !card.classList.contains("is-locked")));
+  if (!closed) return true;
+  if (!closed.classList.contains("is-locked")) closed.querySelector(".venue-tile-open").click();
+  return false;
+}, keys, { polling:100, timeout:15000 });
 
 const origin = String(process.env.DANZSTAK_BASE_URL || "http://127.0.0.1:8132").replace(/\/$/, "");
 const output = path.resolve("docs/screenshots/tour-hometown");
@@ -70,6 +80,7 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
       await api(page, { epk: { artistName: "Ghost Rider", hometown: "Tacoma, WA", hometownSkin: { mode: "auto" } } });
       await page.goto(`${origin}/booking-selections.html`, { waitUntil: "domcontentloaded" });
       await page.locator('.venue-card[data-venue-key="dddddddddddddddddddd"]').waitFor();
+      await openClubTiles(page);
       await page.waitForFunction(() => document.body.dataset.tourHometown === "tacoma");
       await page.waitForLoadState("load");
       const look = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundImage, eyebrow: getComputedStyle(document.querySelector(".eyebrow")).color, page: getComputedStyle(document.body).backgroundColor }));
@@ -164,6 +175,7 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
       await api(page, { epk, hometown: "Sacramento, CA" });
       await page.goto(`${origin}/booking-selections.html`, { waitUntil: "domcontentloaded" });
       await page.locator(".venue-card").first().waitFor();
+      await openClubTiles(page);
       await page.waitForTimeout(800);
       assert.equal(await page.evaluate(() => document.body.dataset.tourHometown), expected, label);
       await context.close();

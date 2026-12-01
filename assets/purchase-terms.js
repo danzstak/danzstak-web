@@ -12,9 +12,9 @@
       ]
     },
     contact: {
-      title: "Before you unlock",
+      title: "Buy to unlock",
       points: [
-        "The booking contact is shown right after you pay.",
+        "This club's booking email, phone, capacity and social pages open right after you pay.",
         "Once it's shown, the unlock can't be refunded."
       ]
     },

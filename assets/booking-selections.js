@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const unlockLabel = () => `Unlock booking contact · ${window.DanzStakFees ? window.DanzStakFees.allInShort(75) : "$0.75 + fees"}`;
+  const unlockLabel = () => `Unlock · ${window.DanzStakFees ? window.DanzStakFees.allInShort(75) : "$0.75 + fees"}`;
   const cards = document.getElementById("selectedVenueCards");
   const status = document.getElementById("selectionStatus");
   const printButton = document.getElementById("printVenueSheet");
@@ -116,6 +116,57 @@
       throw new Error("DanzStak cannot connect right now. Check your connection and try again.");
     } finally {
       clearTimeout(timer);
+    }
+  }
+  // Club tiles (owner 2026-12-01: the booking agent should look as good as a modern club search; "When users unlock
+  // the club they should get all the info socials and such"; "it doesn't open until unlocked"; "When user clicks on it a pop
+  // up that says buy to unlock"). Each club is a photo tile: name, capacity, type, address and a row of icons. A club with a
+  // public booking contact opens only after it is unlocked; then its social pages and capacity come from its own site.
+  const OPEN_TILES_KEY = "danzstakOpenVenueTiles";
+  const openTiles = new Set((() => { try { const list = JSON.parse(sessionStorage.getItem(OPEN_TILES_KEY) || "[]"); return Array.isArray(list) ? list.filter(key => typeof key === "string" && key.length <= 240) : []; } catch { return []; } })());
+  // A follow-up link from Music HQ (?focusVenue=) opens that club.
+  if (followUpFocusVenue) openTiles.add(followUpFocusVenue);
+  const saveOpenTiles = () => { try { sessionStorage.setItem(OPEN_TILES_KEY, JSON.stringify([...openTiles].slice(-100))); } catch {} };
+  const clubDetails = new Map(), detailQueue = [];
+  let detailsRunning = 0;
+  const SOCIAL_ICONS = [["instagram", "Instagram"], ["facebook", "Facebook"], ["x", "X"], ["tiktok", "TikTok"], ["youtube", "YouTube"], ["soundcloud", "SoundCloud"], ["bandcamp", "Bandcamp"], ["residentAdvisor", "Resident Advisor"]];
+  // Small stroke drawings for the social pages (the Lucide sprite has no brand marks); the rest come from the sprite.
+  const DRAWN_ICONS = {
+    instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/>',
+    facebook: '<circle cx="12" cy="12" r="9"/><path d="M13.5 21v-7h2.2l.4-2.6h-2.6V9.8c0-.8.3-1.3 1.4-1.3h1.3V6.2a14 14 0 0 0-2-.1c-2 0-3.3 1.2-3.3 3.4v1.9H8.7V14h2.2v7"/>',
+    x: '<path d="M4 4l16 16M20 4L4 20"/>',
+    tiktok: '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.1 4.3 5 4.6"/>',
+    youtube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z"/>',
+    soundcloud: '<path d="M3 15v-2M6 16v-5M9 16V9M12 16V8h3.5a4 4 0 0 1 4 4 4 4 0 0 1-4 4H12"/>',
+    bandcamp: '<path d="M8 6h13l-5 12H3z"/>',
+    residentAdvisor: '<path d="M4 18V6h7a4 4 0 0 1 0 8H4M11 14l5 4M14 6h6v12"/>',
+    building: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M11 21v-3h2v3"/>'
+  };
+  function tileIcon(name) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "venue-tile-icon");
+    if (DRAWN_ICONS[name]) svg.innerHTML = DRAWN_ICONS[name];
+    else { const use = document.createElementNS("http://www.w3.org/2000/svg", "use"); use.setAttribute("href", `assets/icons.svg#${name}`); svg.append(use); }
+    return svg;
+  }
+  const cleanSocial = value => Object.fromEntries(SOCIAL_ICONS.map(([key]) => [key, value?.[key]]).filter(([, url]) => typeof url === "string" && /^https:\/\/[^\s"'<>]{8,300}$/.test(url)));
+  function queueClubDetails(venueKey) {
+    if (!venueKey || clubDetails.has(venueKey)) return;
+    clubDetails.set(venueKey, "loading"); detailQueue.push(venueKey); pumpClubDetails();
+  }
+  function pumpClubDetails() {
+    while (detailsRunning < 3 && detailQueue.length) {
+      const venueKey = detailQueue.shift(); detailsRunning += 1;
+      fetchWithTimeout(`https://api.danzstak.com/booking-pipeline?details=${encodeURIComponent(venueKey)}`, { credentials:"include", cache:"no-store" }, 20000)
+        .then(async response => {
+          const data = response.ok ? await response.json().catch(() => null) : null;
+          if (!data || data.venueKey !== venueKey) { clubDetails.set(venueKey, "failed"); return; }
+          const capacity = Number(data.capacity);
+          clubDetails.set(venueKey, { social: cleanSocial(data.social), capacity: Number.isInteger(capacity) && capacity > 0 ? capacity : null });
+          render();
+        })
+        .catch(() => clubDetails.set(venueKey, "failed"))
+        .finally(() => { detailsRunning -= 1; pumpClubDetails(); });
     }
   }
   const listingCheckedText = value => {
@@ -626,7 +677,6 @@
     const card = document.createElement("article");
     const body = document.createElement("div");
     const title = document.createElement("h2");
-    const address = document.createElement("p");
     const links = document.createElement("div");
     const evidence = document.createElement("p");
     const note = document.createElement("small");
@@ -640,8 +690,6 @@
     stageLabel.textContent = pipeline.STAGE_LABELS[stage];
     stageChip.append(stageLabel);
     if (/^[a-zA-Z0-9_-]{16,100}$/.test(threadId)) { const thread = link("Open thread", `messages.html?section=bookings&outreach=${encodeURIComponent(threadId)}`); thread.className = "pipeline-thread"; stageChip.append(thread); }
-    address.className = "venue-address";
-    address.textContent = String(venue.address || "Address unavailable");
     evidence.className = "venue-evidence";
     evidence.textContent = [
       Array.isArray(venue.categories) ? venue.categories.slice(0, 4).join(" · ") : "",
@@ -653,23 +701,63 @@
     card.dataset.venueKey = venueKey;
     const hasDirectContact = (venue.emails || []).some(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || (venue.phones || []).length > 0;
     const contactUnlocked = window.danzstakBookingContactUnlocked?.(venueKey) === true;
+    // A club already being worked (pitched, replied, booked…) always opens, so a thread is never shut behind a paywall.
+    const canOpen = contactUnlocked || !hasDirectContact || stage !== "found", isOpen = canOpen && openTiles.has(venueKey);
+    if (canOpen) queueClubDetails(venueKey);
+    const details = clubDetails.get(venueKey), known = details && typeof details === "object" ? details : null;
+    const face = document.createElement("div"), photo = document.createElement("div"), info = document.createElement("div"), facts = document.createElement("ul"), icons = document.createElement("div");
+    face.className = "venue-tile";
+    photo.className = "venue-tile-photo";
     if (typeof venue.imageUrl === "string" && /^https:\/\//.test(venue.imageUrl)) {
       const image = document.createElement("img");
       image.src = venue.imageUrl;
-      image.alt = `${title.textContent} venue photo`;
+      image.alt = "";
       image.loading = "lazy";
-      card.append(image);
+      photo.append(image);
     }
-    for (const website of venue.websites || []) if (/^https:\/\//.test(website)) links.append(link("Website", website));
-    if (contactUnlocked) {
-      for (const email of venue.emails || []) if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) links.append(link("Email", `mailto:${email}`));
-      for (const phone of venue.phones || []) links.append(link("Call", `tel:${String(phone).replace(/[^+0-9]/g, "")}`));
-    } else if (hasDirectContact) {
+    const fact = (icon, text, className = "") => { const row = document.createElement("li"), label = document.createElement("span"); label.textContent = text; row.className = className; row.append(tileIcon(icon), label); facts.append(row); };
+    if (known?.capacity) fact("users", `Holds ${known.capacity.toLocaleString()}`, "venue-tile-capacity");
+    const kinds = (Array.isArray(venue.categories) ? venue.categories : []).map(String).filter(Boolean).slice(0, 3);
+    if (kinds.length) fact("building", kinds.join(" • "));
+    fact("map-pin", String(venue.address || "Address unavailable"), "venue-address");
+    icons.className = "venue-tile-links";
+    const iconLink = (icon, label, href) => {
+      const node = document.createElement(canOpen ? "a" : "span");
+      node.className = "venue-tile-link";
+      node.append(tileIcon(icon));
+      if (canOpen) { node.href = href; node.setAttribute("aria-label", `${label}: ${title.textContent}`); if (/^https:/.test(href)) { node.target = "_blank"; node.rel = "noopener noreferrer"; } }
+      else node.setAttribute("aria-hidden", "true");
+      icons.append(node);
+    };
+    for (const [key, label] of SOCIAL_ICONS) if (known?.social?.[key]) iconLink(key, label, known.social[key]);
+    const website = (venue.websites || []).find(value => /^https:\/\//.test(value));
+    if (website) iconLink("globe", "Website", website);
+    const emails = (venue.emails || []).filter(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)), phones = venue.phones || [];
+    // Locked: the icons say what unlocking gives, and none of them opens anything.
+    if (contactUnlocked || !canOpen) {
+      if (emails.length) iconLink("mail", "Email", `mailto:${emails[0]}`);
+      if (phones.length) iconLink("phone", "Call", `tel:${String(phones[0]).replace(/[^+0-9]/g, "")}`);
+    }
+    info.className = "venue-tile-info";
+    info.append(title, facts, icons);
+    const opener = document.createElement("button");
+    opener.type = "button";
+    opener.className = "venue-tile-open";
+    face.append(photo, opener, info);
+    if (canOpen) {
+      opener.setAttribute("aria-expanded", String(isOpen));
+      opener.setAttribute("aria-label", `${isOpen ? "Close" : "Open"} ${title.textContent}`);
+      opener.addEventListener("click", () => { if (openTiles.has(venueKey)) openTiles.delete(venueKey); else openTiles.add(venueKey); saveOpenTiles(); render(); });
+    }
+    if (contactUnlocked) { const done = document.createElement("span"); done.className = "venue-tile-badge venue-tile-unlocked"; done.setAttribute("aria-hidden", "true"); done.append(tileIcon("check")); face.append(done); }
+    else if (hasDirectContact) {
+      // A tap anywhere on a locked tile asks to buy the unlock; the purchase pop-up shows the all-in price first.
       const unlock = document.createElement("button");
       unlock.type = "button";
-      unlock.className = "unlock-contact";
+      unlock.className = "unlock-contact venue-tile-badge";
       unlock.textContent = unlockLabel();
-      unlock.addEventListener("click", async () => {
+      const buyUnlock = async () => {
+        if (unlock.disabled) return;
         unlock.disabled = true;
         try {
           if (dirty) {
@@ -679,10 +767,13 @@
           unlock.textContent = "Opening secure checkout…";
           const unlockResult = await window.danzstakUnlockBookingContact(venueKey);
           if (unlockResult?.cancelled) { unlock.disabled = false; unlock.textContent = unlockLabel(); }
+          else if (unlockResult?.unlocked) { openTiles.add(venueKey); saveOpenTiles(); render(); }
         }
         catch (error) { window.danzstakShowFeedback?.(error.message, { urgent: true }); unlock.disabled = false; unlock.textContent = unlockLabel(); }
-      });
-      links.append(unlock);
+      };
+      unlock.addEventListener("click", buyUnlock);
+      if (!canOpen) { opener.tabIndex = -1; opener.setAttribute("aria-hidden", "true"); opener.addEventListener("click", buyUnlock); }
+      face.append(unlock);
     }
     if (Array.isArray(venue.position) && venue.position.length === 2) links.append(link("Map", `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue.position[1]},${venue.position[0]}`)}`));
     for (const evidence of venueSources(venue)) {
@@ -709,10 +800,12 @@
     const freshnessChip = window.danzstakVenueFreshness?.chip(venue);
     let clubChip = null;
     if (venue.club?.label) { clubChip = document.createElement("p"); clubChip.className = `venue-club venue-club-${String(venue.club.tier || "found").replace(/[^a-z]/g, "")}`; clubChip.textContent = venue.club.label; }
-    body.append(stageChip, title, ...(freshnessChip ? [freshnessChip] : []), ...(clubChip ? [clubChip] : []), address, links, note, venueReport(venue));
-    if (evidence.textContent) address.after(evidence);
+    body.append(stageChip, ...(freshnessChip ? [freshnessChip] : []), ...(clubChip ? [clubChip] : []), ...(evidence.textContent ? [evidence] : []), links, note, venueReport(venue));
     body.append(bookingFields(venue), outreach(venue), remove);
-    card.append(body);
+    body.hidden = !isOpen;
+    card.classList.toggle("is-open", isOpen);
+    card.classList.toggle("is-locked", !canOpen);
+    card.append(face, body);
     cards.append(card);
     });
   }
@@ -919,6 +1012,8 @@
   function focusCreditVenue(detail) {
     if (!String(detail?.venueKey || "")) return;
     pendingCreditFocus = detail; creditFocusSaid = false;
+    const venueKey = String(detail.venueKey);
+    if (!openTiles.has(venueKey)) { openTiles.add(venueKey); saveOpenTiles(); render(); return; }
     applyCreditFocus();
   }
   for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, event => { if (event.isTrusted) pendingCreditFocus = null; }, true);
@@ -1223,6 +1318,8 @@
     render();
   });
   document.addEventListener("danzstak-contact-unlocks", render);
+  // A paid unlock coming back from Checkout opens that club's tile.
+  document.addEventListener("danzstak-open-venue", event => { const venueKey = String(event.detail?.venueKey || ""); if (!venueKey || openTiles.has(venueKey)) return; openTiles.add(venueKey); saveOpenTiles(); render(); });
   document.addEventListener("danzstak-tour-manager-billing", renderDashboard);
   document.addEventListener("danzstak-tour-manager-credits", render);
   document.addEventListener("danzstak-booking-credit-return", event => { render(); focusCreditVenue(event.detail); });

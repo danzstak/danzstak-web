@@ -7650,3 +7650,14 @@
  const pats={"it": [["{} purchased · {} sent · {} sending · {} remaining", "{0} acquistati · {1} inviati · {2} in invio · {3} rimasti"], ["{} selected clubs · {} confirmed · {} follow-ups due", "{0} locali scelti · {1} confermati · {2} promemoria"], ["{} selected club · {} confirmed · {} follow-ups due", "{0} locale scelto · {1} confermati · {2} promemoria"]], "fr": [["{} purchased · {} sent · {} sending · {} remaining", "{0} achetés · {1} envoyés · {2} en cours d'envoi · {3} restants"], ["{} selected clubs · {} confirmed · {} follow-ups due", "{0} clubs choisis · {1} confirmés · {2} relances à faire"], ["{} selected club · {} confirmed · {} follow-ups due", "{0} club choisi · {1} confirmés · {2} relances à faire"]], "es": [["{} purchased · {} sent · {} sending · {} remaining", "{0} comprados · {1} enviados · {2} enviándose · {3} restantes"], ["{} selected clubs · {} confirmed · {} follow-ups due", "{0} salas elegidas · {1} confirmadas · {2} seguimientos pendientes"], ["{} selected club · {} confirmed · {} follow-ups due", "{0} sala elegida · {1} confirmadas · {2} seguimientos pendientes"]]};
  for(const [lang,list] of Object.entries(pats))(p[lang]||(p[lang]=[])).push(...list);
 })();
+
+// Club tiles (owner 2026-12-01): the club list looks like a club search, and a club opens after it is unlocked.
+(() => {
+ const p=window.danzstakPatterns||(window.danzstakPatterns={});
+ const pats={
+"it": [["Unlock · {}", "Sblocca · {0}"], ["Holds {}", "Capienza {0}"], ["Open {}", "Apri {0}"], ["Close {}", "Chiudi {0}"], ["Website: {}", "Sito web: {0}"], ["Email: {}", "Email: {0}"], ["Call: {}", "Chiama: {0}"]],
+"fr": [["Unlock · {}", "Débloquer · {0}"], ["Holds {}", "Jauge {0}"], ["Open {}", "Ouvrir {0}"], ["Close {}", "Fermer {0}"], ["Website: {}", "Site web : {0}"], ["Email: {}", "E-mail : {0}"], ["Call: {}", "Appeler : {0}"]],
+"es": [["Unlock · {}", "Desbloquear · {0}"], ["Holds {}", "Aforo {0}"], ["Open {}", "Abrir {0}"], ["Close {}", "Cerrar {0}"], ["Website: {}", "Sitio web: {0}"], ["Email: {}", "Correo: {0}"], ["Call: {}", "Llamar: {0}"]]
+ };
+ for(const [lang,list] of Object.entries(pats))(p[lang]||(p[lang]=[])).push(...list);
+})();

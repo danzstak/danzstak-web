@@ -4,6 +4,16 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+// Owner 2026-12-01: each club is a tile and a tap opens it. Opens the given clubs, waiting for any still locked to unlock;
+// with no list, opens every club that can open (a locked club stays shut).
+const openClubTiles = (page, keys = null) => page.waitForFunction(wanted => {
+  const cards = [...document.querySelectorAll(".venue-card[data-venue-key]")].filter(card => !wanted || wanted.includes(card.dataset.venueKey));
+  if (!cards.length) return false;
+  const closed = cards.find(card => !card.classList.contains("is-open") && (wanted || !card.classList.contains("is-locked")));
+  if (!closed) return true;
+  if (!closed.classList.contains("is-locked")) closed.querySelector(".venue-tile-open").click();
+  return false;
+}, keys, { polling:100, timeout:15000 });
 
 const origin = String(process.env.DANZSTAK_BASE_URL || "http://127.0.0.1:8132").replace(/\/$/, "");
 const widths = [320, 360, 375, 390, 414, 430, 768, 1024, 1366];
@@ -112,6 +122,7 @@ const startingWorkspace = () => ({
       await page.goto(`${origin}/booking-selections.html`, { waitUntil:"domcontentloaded" });
       const card = page.locator('.venue-card[data-venue-key]', { hasText:"Credit Room" });
       await card.waitFor({ state:"visible" });
+      await openClubTiles(page, [venueKey]);
       const prompt = card.locator(".booking-credit-needed");
       // Task 25: no standing paywall; the prompt appears only when Send needs a credit.
       assert.equal(await prompt.isHidden(), true, `${width}px must not show a credit prompt before Send`);

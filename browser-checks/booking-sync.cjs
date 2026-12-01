@@ -4,6 +4,16 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+// Owner 2026-12-01: each club is a tile and a tap opens it. Opens the given clubs, waiting for any still locked to unlock;
+// with no list, opens every club that can open (a locked club stays shut).
+const openClubTiles = (page, keys = null) => page.waitForFunction(wanted => {
+  const cards = [...document.querySelectorAll(".venue-card[data-venue-key]")].filter(card => !wanted || wanted.includes(card.dataset.venueKey));
+  if (!cards.length) return false;
+  const closed = cards.find(card => !card.classList.contains("is-open") && (wanted || !card.classList.contains("is-locked")));
+  if (!closed) return true;
+  if (!closed.classList.contains("is-locked")) closed.querySelector(".venue-tile-open").click();
+  return false;
+}, keys, { polling:100, timeout:15000 });
 const origin = process.argv[2] || "http://127.0.0.1:8037", output = path.resolve("docs/screenshots/booking-sync");
 fs.mkdirSync(output, { recursive: true });
 
@@ -26,6 +36,7 @@ fs.mkdirSync(output, { recursive: true });
         return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
       });
       await page.goto(`${origin}/booking-selections.html`, { waitUntil: "domcontentloaded" });
+      await openClubTiles(page, ["venue_reply_test_123"]);
       await page.locator("#bookingAccountStatus").filter({ hasText: "loaded" }).waitFor();
       const openReply = page.getByRole("link", { name: "Open this reply in SYNC" });
       await openReply.waitFor();
