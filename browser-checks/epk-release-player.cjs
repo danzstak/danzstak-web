@@ -17,6 +17,17 @@ const kit = { artistName: "Eroticon", hometown: "San Francisco", genres: ["Techn
   releases: ["Latch-On — 12-inch — 2024", "Eroticon 6 — LP — 1999", "Never Online — vinyl only — 1996"],
   musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/album/latch-on" }, { label: "Eroticon 6", url: "https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy" }] };
 
+// The centre of the accent-coloured pixels in a PNG screenshot (the play triangle), to catch a triangle pushed aside.
+function accentCentre(buffer) {
+  const zlib = require("node:zlib"); let at = 8, width = 0, height = 0, bpp = 4; const parts = [];
+  while (at < buffer.length) { const length = buffer.readUInt32BE(at), type = buffer.toString("ascii", at + 4, at + 8), data = buffer.subarray(at + 8, at + 8 + length); if (type === "IHDR") { width = data.readUInt32BE(0); height = data.readUInt32BE(4); bpp = data[9] === 2 ? 3 : 4; } if (type === "IDAT") parts.push(data); at += 12 + length; }
+  const raw = zlib.inflateSync(Buffer.concat(parts)), stride = width * bpp, pixels = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y++) { const filter = raw[y * (stride + 1)]; for (let x = 0; x < stride; x++) { const value = raw[y * (stride + 1) + 1 + x], left = x >= bpp ? pixels[y * stride + x - bpp] : 0, up = y ? pixels[(y - 1) * stride + x] : 0, upLeft = y && x >= bpp ? pixels[(y - 1) * stride + x - bpp] : 0; const p = left + up - upLeft, pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - upLeft); pixels[y * stride + x] = (value + [0, left, up, (left + up) >> 1, pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft][filter]) & 255; } }
+  let sx = 0, sy = 0, n = 0;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const i = y * stride + x * bpp; if (pixels[i] > 180 && pixels[i + 1] < 140 && pixels[i + 2] < 110) { sx += x; sy += y; n++; } }
+  return n ? { x: sx / n / width, y: sy / n / height, n } : null;
+}
+
 (async () => {
   void png; const browser = await launch(), failures = [];
   try {
@@ -35,6 +46,9 @@ const kit = { artistName: "Eroticon", hometown: "San Francisco", genres: ["Techn
       fail(buttons[0]?.has && buttons[1]?.has && !buttons[2]?.has, `play buttons: ${JSON.stringify(buttons)}`);
       fail(buttons.slice(0, 2).every(b => b.size && b.size[0] >= 44 && b.size[1] >= 44 && b.onSleeve && b.round === "50%"), `buttons not 44px round on their sleeves: ${JSON.stringify(buttons)}`);
       const tapCentre = async index => { const spot = await page.locator(".epk-release-play").nth(index).evaluate(async node => { node.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); /* measured after the scroll has really settled (a smooth scroll on Edge moved the button away) */ if (width < 760) await page.touchscreen.tap(spot.x, spot.y); else await page.mouse.click(spot.x, spot.y); };
+      // The triangle sits in the middle of its circle (owner 2026-12-01: "at least get the play button in the center of the circle").
+      const shot = await page.locator('.epk-media-card.is-link .epk-player-load').first().evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" })).then(() => page.waitForTimeout(150)).then(() => page.locator('.epk-media-card.is-link .epk-player-load').first().screenshot({ animations: "disabled" })); const centre = accentCentre(shot);
+      fail(centre && Math.abs(centre.x - 0.5) < 0.12 && Math.abs(centre.y - 0.5) < 0.12, `the play triangle is off-centre in its circle: ${JSON.stringify(centre)}`);
       await tapCentre(0);
       await page.locator("li.is-playing iframe.epk-release-player").waitFor({ timeout: 5000 });
       let state = await page.evaluate(() => { const frames = [...document.querySelectorAll("iframe.epk-release-player")], li = document.querySelector("li.is-playing"), r = frames[0]?.getBoundingClientRect(); return { frames: frames.map(f => f.src), title: li?.querySelector("strong").textContent, width: r ? Math.round(r.width) : 0, height: r ? Math.round(r.height) : 0, pressed: li?.querySelector(".epk-release-play").getAttribute("aria-pressed"), overflow: document.documentElement.scrollWidth - innerWidth }; });
