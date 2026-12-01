@@ -54,7 +54,13 @@
     const summary = el("summary", "help-q__title");
     summary.append(el("span", "help-q__text", item.q));
     const price = priceOf(item);
-    if (price) summary.append(el("span", "help-price", price));
+    if (price) {
+      // it/fr/es: the dollar price, and under it about how much that is in euros (a guide; DanzStak charges dollars).
+      const chip = el("span", "help-price"), euros = ui.euroNote && window.danzstakEuro ? window.danzstakEuro.guide(price) : "";
+      chip.append(el("span", "help-price__usd", price));
+      if (euros) chip.append(el("span", "help-price__eur", euros));
+      summary.append(chip);
+    }
     summary.append(icon("chevron-down", true));
     details.append(summary, answer(item.a, ui));
     return details;
@@ -78,7 +84,8 @@
     shareButton.setAttribute("aria-label", ui.share); shareButton.title = ui.share;
     let statusTimer = 0;
     shareButton.addEventListener("click", async () => {
-      const url = "https://danzstak.com/help.html#products", title = sections[0] ? sections[0].title : ui.title;
+      // The page in the member's Help language, so the card the link draws is in that language too.
+      const lang = document.documentElement.lang, url = `https://danzstak.com/${lang === "en" ? "help" : `help-${lang}`}.html#products`, title = sections[0] ? sections[0].title : ui.title;
       if (navigator.share) {
         try { await navigator.share({ title, text: ui.shareText, url }); return; }
         catch (error) { if (error && error.name === "AbortError") return; }
@@ -111,6 +118,10 @@
       if (!section) return;
       byId("helpTopicName").textContent = section.title;
       const holder = byId("helpArticles"); holder.replaceChildren(...section.articles.map(item => article(section, item, ui, item.id === articleId)));
+      if (section.id === "products" && ui.euroNote && window.danzstakEuro) {
+        const day = new Date(`${window.danzstakEuro.DATE}T12:00:00Z`).toLocaleDateString(document.documentElement.lang, { day: "numeric", month: "long", year: "numeric" });
+        holder.prepend(el("p", "help-euro-note", ui.euroNote.replace("{date}", day)));
+      }
       const opened = articleId && byId(`${section.id}-${articleId}`);
       if (opened) opened.scrollIntoView({ block: "start" }); else { scrollTo(0, 0); byId("helpTopicName").focus({ preventScroll: true }); }
     }

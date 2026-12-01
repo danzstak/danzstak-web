@@ -45,7 +45,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   const shape = content => JSON.stringify(content.sections.map(section => [section.id, section.articles.map(item => [item.id, item.a.map(kindOf)])]));
   for (const code of ["it", "fr", "es"]) {
     assert.equal(shape(help[code]), shape(en), `${code}: same structure as English`);
-    assert.deepEqual(Object.keys(help[code].ui), Object.keys(en.ui), `${code}: same page labels`);
+    assert.deepEqual(Object.keys(help[code].ui).filter(key => key !== "euroNote"), Object.keys(en.ui), `${code}: same page labels (plus the euro note)`);
     const same = [];
     help[code].sections.forEach((section, s) => section.articles.forEach((item, a) => { if (item.q === en.sections[s].articles[a].q) same.push(item.q); }));
     assert.deepEqual(same, [], `${code}: every question is translated`);
@@ -105,34 +105,58 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   const page = read("help.html");
   assert.match(page, /connect-src 'self';/, "Help calls no API");
   assert.doesNotMatch(page, /https:\/\/api\.danzstak\.com|session-guard/, "open to signed-out visitors");
-  assert.match(page, /assets\/help-content\.en\.js\?v=\d+" defer><\/script>\s*<script src="assets\/help\.js/);
-  // Owner 2026-12-01: "make a dope share for how to use danzstak with a link to that page". Static tags (crawlers read
-  // help.html as it is), the drawn 1200x630 card, no og:url (a shared #products link keeps its topic), a Share button.
-  const tag = property => (page.match(new RegExp(`<meta property="${property}" content="([^"]*)">`)) || [])[1];
-  assert.equal(tag("og:title"), "How DanzStak works");
-  assert.equal(tag("og:image"), "https://danzstak.com/assets/danzstak-how-it-works-card.jpg");
-  assert.equal(tag("og:image:width"), "1200"); assert.equal(tag("og:image:height"), "630");
-  assert.doesNotMatch(page, /property="og:url"/, "no og:url: the shared #products link stays the link");
-  assert.match(page, /<meta name="twitter:card" content="summary_large_image">/);
-  const card = fs.readFileSync(path.join(__dirname, "assets/danzstak-how-it-works-card.jpg"));
-  assert.ok(card[0] === 0xff && card[1] === 0xd8, "the card is a JPEG");
-  let at = 2, size = null;
-  while (at < card.length && !size) { const marker = card[at + 1], length = card.readUInt16BE(at + 2); if (marker >= 0xc0 && marker <= 0xc2) size = [card.readUInt16BE(at + 7), card.readUInt16BE(at + 5)]; at += 2 + length; }
-  assert.deepEqual(size, [1200, 630], "the card is 1200x630");
-  assert.ok(card.length < 300000, "the card stays small enough for crawlers");
+  assert.match(page, /assets\/help-content\.en\.js\?v=\d+" defer><\/script>\s*<script src="assets\/help-euro\.js/);
+  // Owner 2026-12-01: "make a dope share for how to use danzstak with a link to that page", "will it translate" → "yes",
+  // "and prices in euros" → "show euros as a guide only". One page and one drawn 1200x630 card per language, made by
+  // scripts/make-help-share-card.cjs; static tags (crawlers read the page as it is); no og:url (a shared #products link
+  // keeps its topic); a Share button that gives the member's own language's page.
+  const cards = require("./scripts/make-help-share-card.cjs");
+  const euro = require("./assets/help-euro.js");
+  assert.ok(euro.RATE > 0.5 && euro.RATE < 1.5 && /^\d{4}-\d{2}-\d{2}$/.test(euro.DATE), "one euro rate with its date");
+  assert.equal(euro.guide("$6.30"), `≈ ${(6.30 * euro.RATE).toFixed(2).replace(".", ",")} €`);
+  assert.equal(euro.guide("6,30 $"), euro.guide("$6.30"), "French dollar prices convert the same");
+  assert.equal(euro.guide("$22.20+"), `≈ ${(22.20 * euro.RATE).toFixed(2).replace(".", ",")} €+`);
+  for (const free of ["Free", "Gratis", "Gratuit", "6%", "6 %"]) assert.equal(euro.guide(free), "", `${free} has no euro guide`);
   const robots = read("robots.txt");
-  assert.doesNotMatch(robots, /Disallow: \/help\.html/, "crawlers may read help.html");
-  assert.match(page, /id="helpShare" class="ds-icon-btn"/);
-  // The alt text names the card's prices: they must be the knowledge base's (the card is drawn from Help's prices).
-  const alt = tag("og:image:alt");
-  for (const [id, price] of [["epk", "free"], ["aiEpk", "$6.30"], ["email", "$3.65"], ["sync", "free"], ["bazaar", "6%"]]) {
-    const item = en.sections[0].articles.find(article => article.id === id);
-    assert.equal(String(item.a[0].price).toLowerCase(), price, `${id} costs ${price} in Help`);
-    assert.ok(alt.toLowerCase().includes(price), `the card's alt text says ${price}`);
+  for (const code of cards.LANGS) {
+    const file = cards.pageFile(code), html = read(file);
+    const tag = property => (html.match(new RegExp(`<meta property="${property}" content="([^"]*)">`)) || [])[1];
+    const { title, rows } = cards.content(code);
+    assert.equal(title, help[code].sections[0].title, `${file}: the card's title is the topic's`);
+    assert.equal(tag("og:title"), title, `${file}: og:title in ${code}`);
+    assert.equal(tag("og:image"), `https://danzstak.com/assets/${cards.cardFile(code)}`);
+    assert.equal(tag("og:image:width"), "1200"); assert.equal(tag("og:image:height"), "630");
+    assert.doesNotMatch(html, /property="og:url"/, `${file}: no og:url, the shared #products link stays the link`);
+    assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
+    assert.match(html, new RegExp(`<html lang="${code}">`));
+    assert.ok(html.includes(cards.block(code)), `${file}: its preview block is what the script makes (rerun scripts/make-help-share-card.cjs)`);
+    // The other pages are help.html with only the preview, lang and one comment changed: nothing else can drift.
+    const strip = text => text.replace(/<!-- link-preview:[\s\S]*?<!-- \/link-preview -->/, "").replace(/<html lang="[a-z]+">/, "").replace(/<!-- help-[a-z]+\.html:[^\n]*-->\n/, "");
+    assert.equal(strip(html), strip(page), `${file} is help.html with its own preview only (rerun scripts/make-help-share-card.cjs)`);
+    assert.doesNotMatch(robots, new RegExp(`Disallow: /${file.replace(".", "\\.")}`), `crawlers may read ${file}`);
+    const card = fs.readFileSync(path.join(__dirname, "assets", cards.cardFile(code)));
+    assert.ok(card[0] === 0xff && card[1] === 0xd8, `${cards.cardFile(code)} is a JPEG`);
+    let at = 2, size = null;
+    while (at < card.length && !size) { const marker = card[at + 1], length = card.readUInt16BE(at + 2); if (marker >= 0xc0 && marker <= 0xc2) size = [card.readUInt16BE(at + 7), card.readUInt16BE(at + 5)]; at += 2 + length; }
+    assert.deepEqual(size, [1200, 630], `${cards.cardFile(code)} is 1200x630`);
+    assert.ok(card.length < 300000, `${cards.cardFile(code)} stays small enough for crawlers`);
+    // The card is drawn from Help's prices (which match the knowledge base above); the alt text names each one, and
+    // in it/fr/es its euro guide.
+    const alt = tag("og:image:alt");
+    for (const row of rows) {
+      assert.ok(alt.includes(`${row.label} ${row.price}`), `${file}: the card says ${row.label} ${row.price}`);
+      if (code !== "en" && euro.guide(row.price)) assert.ok(alt.includes(euro.guide(row.price)), `${file}: ${row.label} shows about ${euro.guide(row.price)}`);
+    }
+    if (code === "en") assert.doesNotMatch(alt, /€/, "English shows dollars only");
+    for (const key of ["share", "shareText", "copied"]) assert.ok(help[code].ui[key], `${code}: ui.${key}`);
+    if (code !== "en") assert.ok(help[code].ui.euroNote && help[code].ui.euroNote.includes("{date}"), `${code}: the euro note says euros are a guide, with the rate's date`);
+    else assert.equal(help.en.ui.euroNote, undefined, "English has no euro note");
+    for (const asset of ["/" + file, `/assets/${"help-euro.js"}`]) assert.ok(read("service-worker.js").includes(`"${asset}"`), `${asset} works offline`);
   }
-  for (const code of ["en", "it", "fr", "es"]) for (const key of ["share", "shareText", "copied"]) assert.ok(help[code].ui[key], `${code}: ui.${key}`);
+  assert.match(page, /id="helpShare" class="ds-icon-btn"/);
+  assert.match(page, /<script src="assets\/help-euro\.js\?v=\d+" defer><\/script>\s*<script src="assets\/help\.js/);
   const script = read("assets/help.js");
-  assert.match(script, /"https:\/\/danzstak\.com\/help\.html#products"/, "Share always gives the live #products link");
+  assert.match(script, /`https:\/\/danzstak\.com\/\$\{lang === "en" \? "help" : `help-\$\{lang\}`\}\.html#products`/, "Share gives the live #products page in the member's language");
   const icons = require("./tools/ui-kit/icons.json").icons;
   const used = Object.fromEntries([...script.match(/const ICONS = \{([^}]+)\}/)[1].matchAll(/(\w+): "([\w-]+)"/g)].map(match => [match[1], match[2]]));
   for (const section of en.sections) assert.ok(icons.includes(used[section.id]), `${section.id} has an icon from the sprite`);

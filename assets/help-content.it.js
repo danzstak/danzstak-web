@@ -289,6 +289,7 @@
   const ui = {
     title: "Aiuto", search: "Cerca nell'Aiuto", back: "Indietro", empty: "Nessun risultato. Prova un'altra parola, oppure scrivi all'Assistenza.", support: "Scrivi all'Assistenza",
     soon: "Non ancora aperto", topics: "Argomenti", results: "Risultati", checked: "Verificato sull'app il 29 nov 2026",
+    euroNote: "Prezzi in dollari USA: è la valuta con cui DanzStak addebita, e la tua banca converte. Gli importi in euro sono indicativi, al cambio del {date}.",
     share: "Condividi Come funziona DanzStak", shareText: "Ogni prodotto DanzStak con il suo prezzo tutto compreso.", copied: "Link copiato. Incollalo dove vuoi."
   };
   window.danzstakHelp = window.danzstakHelp || {};
