@@ -386,6 +386,30 @@ try {
     Remove-Item -LiteralPath $cdnPolicy -Force -ErrorAction SilentlyContinue
   }
 
+  # Google Places for the club finder (owner 2026-12-01: "i will pay for google places"): the key lives only in Secrets
+  # Manager danzstak/places/google-key (JSON {"apiKey": ...}); this managed policy lets the Auth API read that one secret.
+  $placesPolicyName = "DanzStakGooglePlacesKeyRead"
+  $placesPolicyArn = "arn:aws:iam::$($identity.Account):policy/$placesPolicyName"
+  $placesPolicy = Join-Path $TempRoot "danzstak-google-places-policy.json"
+  @{
+    Version = "2012-10-17"
+    Statement = @(@{ Sid = "GooglePlacesKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/places/google-key-*" })
+  } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $placesPolicy -Encoding ascii
+  aws iam get-policy --policy-arn $placesPolicyArn --output json 2>$null | Out-Null
+  $placesPolicyExists = $LASTEXITCODE -eq 0
+  $global:LASTEXITCODE = 0
+  if (-not $placesPolicyExists) { Invoke-Change "Create managed policy $placesPolicyName (read danzstak/places/google-key)" {
+    aws iam create-policy --policy-name $placesPolicyName --policy-document "file://$placesPolicy" --output json | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Google Places key policy could not be created." }
+  } }
+  $placesAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
+  if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
+  if ($placesAttached -notcontains $placesPolicyArn) { Invoke-Change "Attach $placesPolicyName to the Auth API role" {
+    aws iam attach-role-policy --role-name $RoleName --policy-arn $placesPolicyArn
+    if ($LASTEXITCODE -ne 0) { throw "Google Places key policy could not be attached to the Auth API role." }
+  } }
+  Remove-Item -LiteralPath $placesPolicy -Force -ErrorAction SilentlyContinue
+
   # D0-4 (owner 2026-11-21/22): the AI EPK, AI profile and AI shop read pages with Claude Haiku 4.5 on Amazon Bedrock,
   # billed on the DanzStak AWS account. Its own managed policy (DanzStakBedrockInvoke): only bedrock:InvokeModel (the
   # permission the Converse API uses) on the Haiku 4.5 cross-region inference profile and the foundation model it routes
