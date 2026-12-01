@@ -20,7 +20,7 @@ function png(w, h, [r, g, b]) {
 const kit = { artistName: "Eroticon", hometown: "San Francisco", genres: ["Electronic", "electronic", "House", "Techno"], look: "techno", actType: "electronic",
   shortPitch: "House, techno and breaks from San Francisco.", shortBio: "Two albums on Sleeping Dragon Records.", bio: "SpermBot came out in 2019 and Latch-On in 2021.",
   releases: ["Latch-On — 2021, Sleeping Dragon Records"],
-  musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/" }, { label: "Bandcamp", url: "https://eroticon.bandcamp.com/album/latch-on" }, { label: "Discogs", url: "https://www.discogs.com/artist/123-Eroticon" }, { label: "SoundCloud", url: "https://soundcloud.com/eroticon" }, { label: "Bandcamp", url: "https://eroticon.bandcamp.com" }, { label: "Latch-On", url: "https://music.apple.com/us/album/latch-on/1?i=111" }, { label: "SpermBot", url: "https://music.apple.com/us/album/latch-on/1?i=222" }],
+  musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/" }, { label: "Bandcamp", url: "https://eroticon.bandcamp.com/album/latch-on" }, { label: "Discogs", url: "https://www.discogs.com/artist/123-Eroticon" }, { label: "SoundCloud", url: "https://soundcloud.com/eroticon" }, { label: "Bandcamp", url: "https://eroticon.bandcamp.com" }, { label: "Latch-On", url: "https://music.apple.com/us/album/latch-on/1?i=111" }, { label: "SpermBot", url: "https://music.apple.com/us/album/latch-on/1?i=222" }, { label: "Beatport", url: "https://www.beatport.com/artist/eroticon/708932" }, { label: "Spotify", url: "https://open.spotify.com/artist/2F85YtOlkOJcB0pW7e4M3c" }, { label: "Deezer", url: "https://www.deezer.com/us/artist/49795762" }],
   bookingName: "Booking", bookingEmail: "booking@example.com",
   media: [{ name: "Press", role: "press-photo", contentType: "image/png", url: "https://media.test/photo.png" }, { name: "Logo", role: "logo", contentType: "image/png", url: "https://media.test/logo.png" }] };
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
@@ -44,7 +44,7 @@ const links = page => page.$$eval("[data-epk-section='listen'] .epk-media-card",
     // What every reader sees: own titles, real site names, no repeats.
     const { context, page, errors } = await open(browser, 1280);
     const list = await links(page);
-    assert.deepEqual(list.map(item => [item.provider, item.title]), [["Bandcamp", "Bandcamp"], ["Bandcamp", "Latch On"], ["Discogs", "Eroticon"], ["SoundCloud", "SoundCloud"], ["Apple Music", "Latch-On"], ["Apple Music", "SpermBot"]], "own titles, real site names, the repeated address once; two tracks whose addresses differ only after ? are both kept");
+    assert.deepEqual(list.map(item => [item.provider, item.title]), [["Bandcamp", "Bandcamp"], ["Bandcamp", "Latch On"], ["Discogs", "Eroticon"], ["SoundCloud", "SoundCloud"], ["Apple Music", "Latch-On"], ["Apple Music", "SpermBot"], ["Beatport", "Eroticon"], ["Spotify", "Eroticon"], ["Deezer", "Eroticon"]], "own titles (never a site's page number: owner 2026-12-01 \"these numbers are not the names\"), real site names, the repeated address once; two tracks whose addresses differ only after ? are both kept");
     const genres = (await page.textContent(".epk-hero-meta")).toLowerCase().match(/electronic/g) || [];
     assert.equal(genres.length, 1, "a genre listed twice");
 

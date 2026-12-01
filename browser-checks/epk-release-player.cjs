@@ -73,6 +73,37 @@ function accentCentre(buffer) {
       if (process.env.DANZSTAK_SCREENSHOTS && width === 390) { await tapCentre(0); await page.locator("li.is-playing iframe").waitFor(); const out = path.join(root, "docs/screenshots/epk-release-player"); fs.mkdirSync(out, { recursive: true }); await page.locator('.epk-rows[data-kind="release"]').screenshot({ path: path.join(out, "playing-390.png") }); }
       await context.close();
     }
+    // The owner's own EPK (2026-12-01: "Need to pull the previews for these"): the AI EPK writes each release as one line
+    // with commas ("Latch-On, 12-inch EP, 14 January 2021, Sleeping Dragon Records SDR010; remixes by …") and Listen has
+    // only the act's own Bandcamp. The row's name must be the record's name with the year apart, and a record that is on
+    // that Bandcamp (as an album or a track) gets a play button; one that isn't gets none.
+    const commaKit = { ...kit, releases: ["Latch-On, 12-inch EP, 14 January 2021, Sleeping Dragon Records SDR010; remixes by DJ Noradrenalin, AXKAN, Oliver Kucera; mastered by Mark Pistel at Room 5, San Francisco", "Camino Diablo, EP, 20 January 2022, Sleeping Dragon Records CAT012; Satans Angel plus remixes by Maksim, Blixaboy and ReBert", "Never Online, 12-inch, 1996, vinyl only; never released digitally"], musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/" }] };
+    for (const width of [320, 390]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", hasTouch: true, isMobile: true });
+      const page = await context.newPage(), label = `${width}px commas`, asked = [];
+      const fail = (ok, message) => { if (!ok) failures.push(`${label}: ${message}`); };
+      await page.route(`${baseUrl}/**`, route => { const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname)); if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" }); return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) }); });
+      await page.route(/https:\/\/(bandcamp\.com|[a-z0-9-]+\.bandcamp\.com)\/.*/, route => route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title>" }));
+      await page.route("https://api.danzstak.com/**", route => { const url = decodeURIComponent(route.request().url()); if (url.includes("/epk/public/")) return route.fulfill({ json: { kit: commaKit } }); if (url.includes("/epk/player?u=")) { const page = url.split("u=")[1]; asked.push(page); return route.fulfill({ json: { player: page.endsWith("/album/latch-on") ? { type: "album", id: 4242 } : page.endsWith("/track/camino-diablo") ? { type: "track", id: 99 } : null }, headers: { "access-control-allow-origin": "*" } }); } return route.fulfill({ status: 401, json: {} }); });
+      await page.goto(`${baseUrl}/epk.html?id=commas`, { waitUntil: "networkidle" });
+      await page.locator('.epk-rows[data-kind="release"] li').first().waitFor();
+      await page.locator('.epk-rows[data-kind="release"] li').nth(2).scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => document.querySelectorAll(".epk-release-play").length >= 2, null, { timeout: 5000 }).catch(() => {});
+      const rows = await page.evaluate(() => [...document.querySelectorAll('.epk-rows[data-kind="release"] li')].map(li => ({ name: li.querySelector("strong").textContent, meta: li.querySelector(".epk-row__meta")?.textContent || "", year: li.querySelector(".epk-row__year")?.textContent || "", play: Boolean(li.querySelector(".epk-release-play")) })));
+      fail(JSON.stringify(rows.map(r => r.name)) === JSON.stringify(["Latch-On", "Camino Diablo", "Never Online"]), `the row's name is not the record's name: ${JSON.stringify(rows.map(r => r.name))}`);
+      fail(rows[0]?.year === "2021" && rows[1]?.year === "2022" && rows[2]?.year === "1996", `years not set apart: ${JSON.stringify(rows.map(r => r.year))}`);
+      fail(/^12-inch EP, Sleeping Dragon Records SDR010; remixes/.test(rows[0]?.meta || ""), `details lost: ${rows[0]?.meta}`);
+      fail(rows[0]?.play && rows[1]?.play && !rows[2]?.play, `play buttons: ${JSON.stringify(rows.map(r => r.play))}`);
+      fail(asked.every(u => /^https:\/\/eroticon\.bandcamp\.com\/(album|track)\/(latch-on|camino-diablo|never-online)$/.test(u)), `asked for other pages: ${asked.join(", ")}`);
+      if (rows[1]?.play) {
+        const spot = await page.locator(".epk-release-play").nth(1).evaluate(async node => { node.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+        await page.touchscreen.tap(spot.x, spot.y);
+        const src = await page.locator("li.is-playing iframe.epk-release-player").first().evaluate(node => node.src, null, { timeout: 5000 }).catch(() => "");
+        fail(src.startsWith("https://bandcamp.com/EmbeddedPlayer/track=99/"), `Camino Diablo does not play Bandcamp's own track player: ${src}`);
+      }
+      if (process.env.DANZSTAK_SCREENSHOTS && width === 390) { const out = path.join(root, "docs/screenshots/epk-release-player"); fs.mkdirSync(out, { recursive: true }); await page.locator('.epk-rows[data-kind="release"]').screenshot({ path: path.join(out, "commas-390.png") }); }
+      await context.close();
+    }
     // In the builder too (owner 2026-12-01, his own EPK in the builder: the label "Load Bandcamp player" showed over the
     // tile and the circle sat on the site's mark; "The lettering is not correct"): the builder's pill style for its own
     // buttons must never reach the EPK preview.
