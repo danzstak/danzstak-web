@@ -19,8 +19,8 @@ assert.match(html, /<details class="booking-tools">[\s\S]*?<summary aria-label="
 assert.match(html, /<details class="planner-drawer">[\s\S]*?<summary aria-label="More tour options: genre, crew, van and budget">More options<\/summary>/);
 assert.match(html, /assets\/booking-workspace\.css\?v=14/);
 assert.match(html, /assets\/booking-map\.js\?v=452/);
-assert.match(html, /assets\/booking-discovery\.css\?v=5/);
-assert.match(html, /assets\/booking-discovery\.js\?v=5/);
+assert.match(html, /assets\/booking-discovery\.css\?v=6/);
+assert.match(html, /assets\/booking-discovery\.js\?v=6/);
 assert.match(html, /assets\/booking-agent\.js\?v=508/);
 assert.match(html, /assets\/booking-conversation\.js\?v=486/);
 

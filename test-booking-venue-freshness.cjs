@@ -10,7 +10,7 @@ const vm = require("node:vm");
 
   // Rules
   assert.equal(freshness({}, now).level, "unverified", "No signal is shown honestly as Unverified");
-  assert.match(freshness({}, now).label, /^Unverified/);
+  assert.equal(freshness({}, now).label, "Not on DanzStak yet"); // owner 2026-12-01: friendlier, still honest
   assert.equal(freshness({ lastReplyAt: ago(20) }, now).level, "active");
   assert.match(freshness({ lastBookedAt: ago(20) }, now).label, /^Active: booked or played/);
   assert.equal(freshness({ lastDeliveredAt: ago(250) }, now).level, "recent");

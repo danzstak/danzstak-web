@@ -40,8 +40,9 @@ const providerFailure = {
   }));
   booking.nodes.get("venueQuickForm").listeners.submit({ preventDefault() {} });
   await tick(); await tick();
-  assert.match(booking.nodes.get("venueQuickStatus").textContent, /AWS Places: unavailable/);
-  assert.match(booking.nodes.get("venueQuickStatus").textContent, /OpenStreetMap: unavailable/);
+  // Owner 2026-12-01: "why is it trying to pull not configured responses": members get one plain line, never the sources.
+  assert.match(booking.nodes.get("venueQuickStatus").textContent, /didn't answer just now\. Try again in a minute\./);
+  assert.doesNotMatch(booking.nodes.get("venueQuickStatus").textContent, /AWS Places|OpenStreetMap|Google|not configured|unavailable:/);
 
   const storeIds = ["recordStoreForm","recordStoreLocation","recordStoreStatus","recordStoreResults","placementStores","placementStatus","loadMoreStores","savePlacement","releaseArtist","releaseTitleInput","releaseFormat","releaseGenre","releaseDate","releaseWholesale","releaseRetail","releaseEpk","releaseListen","releaseContactName","releaseContactEmail","releaseTerms"];
   const stores = documentFor(storeIds);
@@ -55,7 +56,7 @@ const providerFailure = {
   await tick(); await tick();
   stores.nodes.get("recordStoreForm").listeners.submit({ preventDefault() {} });
   await tick(); await tick();
-  assert.match(stores.nodes.get("recordStoreStatus").textContent, /AWS Places: unavailable/);
-  assert.match(stores.nodes.get("recordStoreStatus").textContent, /OpenStreetMap: unavailable/);
-  console.log("Discovery error checks passed: venue and record-store outages preserve per-provider diagnostics.");
+  assert.match(stores.nodes.get("recordStoreStatus").textContent, /didn't answer just now\. Try again in a minute\./);
+  assert.doesNotMatch(stores.nodes.get("recordStoreStatus").textContent, /AWS Places|OpenStreetMap|Google|not configured/);
+  console.log("Discovery error checks passed: venue and record-store outages give members one plain line, never the internal source list.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
