@@ -1,5 +1,5 @@
 "use strict";
-// Owner 2026-12-01: "it still not pulling up any mixcloud mixes". Under Music links in the builder at 320/360/390/430/1280px,
+// Owner 2026-12-01: "it still not pulling up any mixcloud mixes", "and spotify as well", "should find all these to select". Under Music links in the builder at 320/360/390/430/1280px,
 // English and Italian, this fails unless: the builder asks DanzStak (never Mixcloud itself) once by itself, with the
 // act's name and links; each mix shows by its own name, all chosen; a centre tap leaves one out; Add puts the chosen
 // one in Music links as "Name | Mixcloud page"; the preview's Listen tile for it plays in Mixcloud's own player on a tap.
@@ -10,6 +10,10 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const png = (w, h, rgb) => { const chunk = (type, data) => { const length = Buffer.alloc(4); length.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type), data]), crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(body)); return Buffer.concat([length, body, crc]); }, head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2; const row = Buffer.alloc(1 + w * 3); for (let x = 0; x < w; x++) { row[1 + x * 3] = rgb[0]; row[2 + x * 3] = rgb[1] * (1 - 0.4 * x / w); row[3 + x * 3] = rgb[2]; } return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(Buffer.concat(Array.from({ length: h }, () => row)))), chunk("IEND", Buffer.alloc(0))]); };
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const kit = { artistName: "Eroticon", hometown: "San Francisco", look: "techno", releases: ["Latch-On — 2021"], musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/" }] };
+const releases = [
+  { site: "Spotify", kind: "release", title: "Latch-On", url: "https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy", picture: "https://thumbnailer.mixcloud.com/s/2.jpg", year: "2021", format: "" },
+  { site: "Deezer", kind: "release", title: "Latch-On", url: "https://www.deezer.com/album/111", picture: "", year: "2021", format: "ep" }
+];
 const mixes = [
   { title: "Live at Panorama Bar", url: "https://www.mixcloud.com/eroticon/live-at-panorama-bar/", picture: "https://thumbnailer.mixcloud.com/s/1.jpg", created: "2019-05-01T00:00:00Z", seconds: 3600 },
   { title: "Warehouse 1996", url: "https://www.mixcloud.com/eroticon/warehouse-1996/", picture: "", created: "", seconds: 0 }
@@ -36,7 +40,7 @@ async function open(browser, width, language) {
     if (p === "/auth/session" || p === "/auth/refresh") return json({ authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111", name: "Eroticon", username: "eroticon" } });
     if (p === "/profiles") return json({ profile: { isOwner: true, name: "Eroticon", handle: "eroticon" } });
     if (p === "/epk" && method === "GET") return json({ kit, publicId: "", published: false });
-    if (p === "/epk/mixes" && method === "POST") { state.finds.push(body); return json({ accounts: [{ url: "https://www.mixcloud.com/eroticon/", username: "eroticon", name: "Eroticon" }], mixes, note: "" }); }
+    if (p === "/epk/mixes" && method === "POST") { state.finds.push(body); return json({ accounts: [{ url: "https://www.mixcloud.com/eroticon/", username: "eroticon", name: "Eroticon" }], mixes, releases, note: "" }); }
     if (p === "/epk/covers" && method === "POST") return json({ covers: [] });
     if (p === "/epk/covers/picture") { const u = url.searchParams.get("u"); state.pictures.push(u); return route.fulfill({ status: 200, contentType: "image/png", headers, body: png(240, 240, tint[new URL(u).hostname]) }); }
     if (p === "/stories" && method === "POST") {
@@ -62,7 +66,7 @@ async function centreTap(page, selector, index = 0) {
 (async () => {
   const browser = await launch();
   try {
-    for (const [language, words] of [["en-US", { find: "Find my Mixcloud mixes", add: "Add to Music links", done: "Mixes added to Music links. Save to keep them. (1)" }], ["it-IT", { find: "Trova i miei mix su Mixcloud", add: "Aggiungi ai link musicali", done: "Mix aggiunti ai link musicali. Salva per tenerli. (1)" }]]) {
+    for (const [language, words] of [["en-US", { find: "Find my music", add: "Add to Music links", done: "Added to Music links. Save to keep them. (2)" }], ["it-IT", { find: "Trova la mia musica", add: "Aggiungi ai link musicali", done: "Aggiunti ai link musicali. Salva per tenerli. (2)" }]]) {
       for (const width of language === "en-US" ? [320, 360, 390, 430, 1280] : [390]) {
         const tag = `${language} ${width}px`, { page, context, state } = await open(browser, width, language.slice(0, 2));
         await page.locator(".epk-mixes-row").first().waitFor({ state: "attached", timeout: 15000 });
@@ -72,14 +76,17 @@ async function centreTap(page, selector, index = 0) {
         assert.equal((await page.textContent(".epk-mixes-find")).trim(), words.find, `${tag}: button in the member's language`);
         await page.locator(".epk-mixes-row").first().scrollIntoViewIfNeeded();
         const rows = await page.$$eval(".epk-mixes-row", nodes => nodes.map(node => [node.querySelector("strong").textContent, node.getAttribute("aria-pressed"), Math.round(node.getBoundingClientRect().height)]));
-        assert.deepEqual(rows.map(row => row.slice(0, 2)), [["Live at Panorama Bar", "true"], ["Warehouse 1996", "true"]], `${tag}: each mix by its own name, all chosen`);
+        assert.deepEqual(rows.map(row => row.slice(0, 2)), [["Live at Panorama Bar", "true"], ["Warehouse 1996", "true"], ["Latch-On", "true"], ["Latch-On", "false"]], `${tag}: each by its own name; a record on two sites chosen once`);
+        assert.deepEqual(await page.$$eval(".epk-mixes-group h4", nodes => nodes.map(node => node.textContent)), ["Mixcloud", "Spotify", "Deezer"], `${tag}: grouped by site`);
+        assert.ok(await page.$$eval(".epk-mixes-row", nodes => nodes.every(node => getComputedStyle(node).textTransform !== "uppercase")), `${tag}: the builder skin turns the rows into capital labels`);
         assert.ok(rows.every(row => row[2] >= 44), `${tag}: rows 44px or taller`);
+        if (process.env.DANZSTAK_CAPTURE_DIR && width === 390) await page.locator(".epk-mixes").screenshot({ path: path.join(process.env.DANZSTAK_CAPTURE_DIR, `epk-mixes-list-${language}.png`) });
         await centreTap(page, ".epk-mixes-row", 1);
-        assert.match(await page.textContent(".epk-mixes-add"), new RegExp(`${words.add} \\(1\\)`));
+        assert.match(await page.textContent(".epk-mixes-add"), new RegExp(`${words.add} \\(2\\)`));
         await centreTap(page, ".epk-mixes-add");
         await page.waitForFunction(text => document.querySelector(".epk-mixes-status")?.textContent === text, words.done, { timeout: 8000 });
         const lines = (await page.inputValue("#musicLinks")).split("\n");
-        assert.deepEqual(lines, ["Bandcamp | https://eroticon.bandcamp.com/", "Live at Panorama Bar | https://www.mixcloud.com/eroticon/live-at-panorama-bar/"], `${tag}: Music links ${JSON.stringify(lines)}`);
+        assert.deepEqual(lines, ["Bandcamp | https://eroticon.bandcamp.com/", "Live at Panorama Bar | https://www.mixcloud.com/eroticon/live-at-panorama-bar/", "Latch-On | https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy"], `${tag}: Music links ${JSON.stringify(lines)}`);
         assert.deepEqual(state.outside, [], `${tag}: the browser never calls Mixcloud's API ${JSON.stringify(state.outside)}`);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${tag}: sideways scroll`);
         if (width >= 760) {

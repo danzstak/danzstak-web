@@ -100,7 +100,7 @@ function fakeDb() {
   const svc = m.createEpkMixes({ fetchJson, authenticate: async () => signedIn ? "u" : "", corsHeaders });
   const ok = await svc(event("POST", "/epk/mixes", { links: [], name: "Eroticon" }));
   assert.equal(ok.statusCode, 200); assert.equal(parse(ok).mixes.length, 3);
-  assert.match(parse(await svc(event("POST", "/epk/mixes", { name: "Nobody" }))).note, /Mixcloud link under Listen/);
+  assert.match(parse(await svc(event("POST", "/epk/mixes", { name: "Nobody" }))).note, /Add your links under Listen/);
   assert.equal((await svc(event("POST", "/epk/mixes", {}, "https://evil.example"))).statusCode, 403);
   assert.equal((await svc(event("GET", "/epk/mixes"))).statusCode, 405);
   signedIn = false; assert.equal((await svc(event("POST", "/epk/mixes", {}))).statusCode, 401); signedIn = true;
@@ -116,13 +116,13 @@ function fakeDb() {
   assert.deepEqual(seen, ["https://api.mixcloud.com/search/?q=x&type=user"]);
 
   // The AI build: "Is this you?" offers the act's Mixcloud account; a ticked account's mixes join Listen by name, with artwork.
-  const userId = "user_12345678", db = fakeDb();
+  const userId = "user_12345678", db = fakeDb(), streamingAsked = [];
   db.records.set(`${userId}|${ai.AI_EPK_KEYS.credits}`, { userId: { S: userId }, tourId: { S: ai.AI_EPK_KEYS.credits }, builds: { N: "1" } });
   const llm = { name: "fake", async complete(request) {
     if (request.purpose === "extract") return { model: "claude-haiku-4-5", usage: { input: 1, output: 1 }, json: { facts: [] } };
     return { model: "claude-sonnet-5-5", usage: { input: 1, output: 1 }, json: { shortPitch: "Techno since 1988", shortBio: "Techno out of Seattle since 1988.", bio: "Vinyl first came in 1996.", bookingPitch: "p", checklist: [], look: "techno", factIds: [] } };
   } };
-  const aiSvc = ai.createAiEpk({ db, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", llm, search: null, fetchPage: async url => ({ ok: true, url, title: "x", text: "Eroticon techno.", pictures: [] }), fetchPicture: async () => null, fetchMixcloud: fetchJson, log: () => {} });
+  const aiSvc = ai.createAiEpk({ db, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", llm, search: null, fetchPage: async url => ({ ok: true, url, title: "x", text: "Eroticon techno.", pictures: [] }), fetchPicture: async () => null, fetchMixcloud: fetchJson, findStreaming: async options => { streamingAsked.push(options); return { releases: [{ site: "Deezer", kind: "release", title: "Latch-On", url: "https://www.deezer.com/album/1", picture: "https://e-cdns-images.dzcdn.net/images/cover/a/1000x1000.jpg" }] }; }, log: () => {} });
   const draft = parse(await aiSvc(event("POST", "/epk/ai/identify", { input: { artistName: "Eroticon", city: "San Francisco", links: ["https://eroticon.bandcamp.com/"] } }))).draft;
   const offered = draft.candidates.filter(item => /mixcloud\.com/.test(item.url));
   assert.deepEqual(offered.map(item => item.url).sort(), ["https://www.mixcloud.com/djeroticon", "https://www.mixcloud.com/eroticon"], `Mixcloud accounts offered: ${JSON.stringify(offered)}`);
@@ -135,6 +135,9 @@ function fakeDb() {
   assert.ok(music.some(item => item.label === "Live at Panorama Bar" && /mixcloud\.com\/eroticon\/live-at-panorama-bar/.test(item.url)), `mix in Listen by name: ${JSON.stringify(music)}`);
   assert.ok(!music.some(item => /djeroticon/.test(item.url)), "an account not ticked adds nothing");
   assert.ok(job.pictures.some(p => p.kind === "artwork" && p.title === "Live at Panorama Bar"), "the mix's artwork joins the pictures");
+  assert.ok(music.some(item => item.label === "Latch-On" && item.url === "https://www.deezer.com/album/1"), "a release on a ticked streaming page joins Listen by name");
+  assert.ok(job.pictures.some(p => p.kind === "jacket" && p.title === "Latch-On"), "its cover joins the record jackets");
+  assert.ok(streamingAsked.length === 1 && !streamingAsked[0].byName && streamingAsked[0].links.includes("https://www.mixcloud.com/eroticon"), "the AI build follows ticked pages only, never a search by name");
 
   // Wired.
   const index = fs.readFileSync(path.join(__dirname, "infrastructure/auth-api/index.mjs"), "utf8");

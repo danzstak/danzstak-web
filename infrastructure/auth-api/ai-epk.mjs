@@ -660,7 +660,7 @@ export function buildDraft({ input, confirmed, facts, writing, videos = [], link
   // Each ticked page keeps its own title ("Live at Panorama Bar | Mixcloud" → "Live at Panorama Bar"), else its site's name.
   const titleOf = url => { const found = linked.find(item => normalUrl(item.url) === url); return linkTitle(found?.title, url); };
   for (const [field, kind] of [["musicLinks", "music"], ["socialLinks", "social"]]) {
-    const found = links.filter(url => linkKind(url) === kind).slice(0, kind === "music" ? 36 : 16); // room for an act's mixes
+    const found = links.filter(url => linkKind(url) === kind).slice(0, kind === "music" ? 60 : 16); // room for an act's mixes and releases
     add(field, found.map(url => ({ label: kind === "music" ? titleOf(url) : linkLabel(url), url })), found);
   }
   // Videos the artist ticked (and any they typed): live sets first, then videos, then the channel; named by their titles.
@@ -675,7 +675,7 @@ export function buildDraft({ input, confirmed, facts, writing, videos = [], link
 }
 
 // ---------- the module ----------
-export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, fetchPage = null, fetchPicture = null, fetchMixcloud = null, clock = Date.now, budget = DEFAULT_BUDGET, log = (...args) => console.log(...args), uuid = randomUUID }) {
+export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, fetchPage = null, fetchPicture = null, fetchMixcloud = null, findStreaming = null, clock = Date.now, budget = DEFAULT_BUDGET, log = (...args) => console.log(...args), uuid = randomUUID }) {
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const nowIso = () => new Date(clock()).toISOString();
@@ -875,6 +875,22 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
           }
           if (mixes.length) job.progress.push(`Found ${mixes.length} mixes on Mixcloud.`);
         } catch (error) { log("ai-epk mixcloud mixes failed", { jobId: job.id, reason: error.message }); }
+      }
+      // Every release on the Spotify, Apple Music, Deezer, SoundCloud and Bandcamp pages the artist ticked (owner
+      // 2026-12-01: "and spotify as well and other streaming services"): each joins Listen by its name, its cover joins
+      // the pictures. Only the ticked pages are followed; no search by name here.
+      if (findStreaming && !job.streamingRead) {
+        job.streamingRead = true;
+        try {
+          const { releases } = await findStreaming({ links: [...job.confirmed, ...job.input.links] });
+          job.linked = job.linked || [];
+          let added = 0;
+          for (const release of releases.slice(0, 40)) {
+            if (!job.linked.some(item => normalUrl(item.url) === normalUrl(release.url))) { job.linked.push({ url: release.url, title: text(release.title, 140) }); added += 1; }
+            if (release.picture) addPicture({ url: release.picture, kind: release.kind === "track" ? "artwork" : "jacket", title: release.title }, release.url);
+          }
+          if (added) job.progress.push(`Found ${added} releases on your streaming pages.`);
+        } catch (error) { log("ai-epk streaming releases failed", { jobId: job.id, reason: error.message }); }
       }
       job.status = search ? "searching" : "extracting";
       return job;

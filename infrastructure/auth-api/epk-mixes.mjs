@@ -74,7 +74,8 @@ export async function findMixes(fetchJson, { links = [], name = "" } = {}) {
   return { accounts, mixes };
 }
 
-export function createEpkMixes({ fetchJson, authenticate, corsHeaders, log = () => {} }) {
+// findReleases (optional): the act's releases on Spotify, Apple Music, Deezer, SoundCloud and Bandcamp (epk-streaming.mjs).
+export function createEpkMixes({ fetchJson, findReleases = null, authenticate, corsHeaders, log = () => {} }) {
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
   const parse = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } };
   return async function handler(event) {
@@ -85,8 +86,13 @@ export function createEpkMixes({ fetchJson, authenticate, corsHeaders, log = () 
     if (method !== "POST") return reply(event, 405, { error: "Not allowed." });
     const body = parse(event) || {};
     const links = (Array.isArray(body.links) ? body.links : []).slice(0, 60).map(value => clip(value, 500));
-    const found = await findMixes(fetchJson, { links, name: clip(body.name, 80) }).catch(error => { log("epk mixes failed", { reason: error.message }); return null; });
-    if (!found) return reply(event, 502, { error: "Mixcloud couldn't be reached right now. Try again in a minute." });
-    return reply(event, 200, { ...found, note: found.mixes.length ? "" : found.accounts.length ? "No mixes on that Mixcloud yet." : "No Mixcloud account with your act's name was found. Add your Mixcloud link under Listen, then try again." });
+    const name = clip(body.name, 80);
+    const [found, more] = await Promise.all([
+      findMixes(fetchJson, { links, name }).catch(error => { log("epk mixes failed", { reason: error.message }); return null; }),
+      findReleases ? findReleases({ links, name, byName: true }).catch(error => { log("epk releases failed", { reason: error.message }); return null; }) : null
+    ]);
+    if (!found && !more) return reply(event, 502, { error: "Mixcloud couldn't be reached right now. Try again in a minute." });
+    const mixes = found?.mixes || [], releases = more?.releases || [];
+    return reply(event, 200, { accounts: found?.accounts || [], mixes, releases, note: mixes.length || releases.length ? "" : "Nothing with your act's name was found on Mixcloud, Spotify, Apple Music, Deezer, SoundCloud or Bandcamp. Add your links under Listen, then try again." });
   };
 }

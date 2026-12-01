@@ -17,3 +17,11 @@
 .epk-mixes-row[aria-pressed="false"]{opacity:.55}
 .epk-mixes-add{justify-self:start}
 @media (prefers-reduced-motion:no-preference){.epk-mixes-row{transition:opacity .15s,border-color .15s}}
+/* Grouped by site (owner 2026-12-01: "and spotify as well and other streaming services"). */
+.epk-mixes-groups{display:grid;gap:14px}
+.epk-mixes-group{display:grid;gap:8px}
+.epk-mixes-group h4{margin:0;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+/* The builder skin dresses every button as a square mono label; these rows are list rows, not buttons to read as labels. */
+body.epk-skin:not(.public-mode) main .epk-mixes-row{border:2px solid transparent;border-radius:10px;background:color-mix(in srgb,var(--sk-ink,#ededea) 7%,transparent);color:var(--sk-ink,inherit);font-family:inherit;font-size:1rem;letter-spacing:normal;text-transform:none}
+body.epk-skin:not(.public-mode) main .epk-mixes-row[aria-pressed="true"]{border-color:var(--sk-accent,#ff5a1f)}
+body.epk-skin:not(.public-mode) main .epk-mixes-row strong{font-weight:700}
