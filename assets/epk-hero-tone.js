@@ -29,15 +29,24 @@
     image.onload = () => {
       try {
         if (!hero.isConnected) return;
+        if (!image.naturalWidth || !image.naturalHeight) return;
+        // The picture shows whole at its own shape: the hero learns its shape, then is measured once laid out again.
+        const ratio = (image.naturalWidth / image.naturalHeight).toFixed(4);
+        if (hero.querySelector(".epk-hero-space") && hero.style.getPropertyValue("--epk-hero-ratio") !== ratio) {
+          hero.style.setProperty("--epk-hero-ratio", ratio); hero.classList.add("is-sized");
+          return requestAnimationFrame(() => { fit(hero); apply(hero, source); });
+        }
         const box = hero.getBoundingClientRect(), nameBox = name.getBoundingClientRect();
-        if (!box.width || !box.height || !image.naturalWidth) return;
-        // The photo covers the hero, centred (background-size: cover; background-position: center).
-        const scale = Math.max(box.width / image.naturalWidth, box.height / image.naturalHeight);
-        const left = (box.width - image.naturalWidth * scale) / 2, top = (box.height - image.naturalHeight * scale) / 2;
+        if (!box.width || !box.height) return;
+        // Sized: full width from the top, never taller than 80% of the window (epk-public-look.css). Otherwise it covers the hero.
+        const sized = hero.classList.contains("is-sized"), cap = (root.innerHeight || 800) * 0.8;
+        const scale = sized ? Math.min(box.width, cap * image.naturalWidth / image.naturalHeight) / image.naturalWidth : Math.max(box.width / image.naturalWidth, box.height / image.naturalHeight);
+        const left = (box.width - image.naturalWidth * scale) / 2, top = sized ? 0 : (box.height - image.naturalHeight * scale) / 2;
         const canvas = document.createElement("canvas"), W = 24, H = 12; canvas.width = W; canvas.height = H;
         const context = canvas.getContext("2d", { willReadFrequently: true });
         // Behind the name and the lines under it: from the name's top to the hero's bottom padding.
         const area = { x: nameBox.left - box.left, y: nameBox.top - box.top, w: Math.max(1, nameBox.width), h: Math.max(1, box.bottom - nameBox.top - 12) };
+        context.fillStyle = getComputedStyle(hero).backgroundColor || "#0b0b0c"; context.fillRect(0, 0, W, H); // below the picture: the ground
         context.drawImage(image, (area.x - left) / scale, (area.y - top) / scale, area.w / scale, area.h / scale, 0, 0, W, H);
         const pixels = context.getImageData(0, 0, W, H).data, style = getComputedStyle(hero);
         const ground = parse(style.backgroundColor) || DARK, ink = parse(style.color) || LIGHT, backdrops = []; // the look's own ink (the hero's), never a tone set earlier

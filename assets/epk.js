@@ -335,7 +335,7 @@
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopProviderEmbeds(); });
   window.addEventListener("pagehide", () => stopProviderEmbeds());
-  // Under the name: the town and the genres, one after another with the look's accent between them.
+  // Under the name: the town (unless the "Out of" line below already names it: once, owner 2026-12-01) and the genres, one after another with the look's accent between them.
   function heroMeta(bits) { const line = document.createElement("p"); line.className = "epk-hero-meta"; bits.forEach((bit, index) => { if (index) line.append(text("span", " | ", "epk-hero-meta__gap")); line.append(text("span", bit)); }); return line; }
   function render(kit = {}) {
     preview.replaceChildren(); const hero = document.createElement("div"), body = document.createElement("div"); hero.className = "epk-hero"; body.className = "epk-body";
@@ -353,16 +353,19 @@
     const logoMedia = (kit.media || []).find(item => item.role === "logo" && item.contentType?.startsWith("image/") && imageSource(item.url || item.previewUrl));
     const logoSource = imageSource(kit.logoImage) || imageSource(logoMedia?.url || logoMedia?.previewUrl);
     hero.append(text("div", "Electronic press kit", "epk-kicker"));
+    // The top picture shows whole, at its own shape (owner 2026-12-01, his logo blown up behind the name: "Need to size up the
+    // images"): this space holds the picture's height once it is known (epk-hero-tone.js), and the name sits under it.
+    if (heroSource) { const space = document.createElement("span"); space.className = "epk-hero-space"; space.setAttribute("aria-hidden", "true"); hero.append(space); }
     if (!heroSource) { hero.classList.add("no-image"); const disc = document.createElement("span"); disc.className = "epk-hero-disc"; disc.setAttribute("aria-hidden", "true"); hero.append(disc); }
     if (logoSource) { const logo = document.createElement("img"); logo.className = "epk-logo"; logo.src = logoSource; logo.alt = `${kit.artistName || "Artist"} logo`; hero.append(logo); }
-    hero.append(text("h1", kit.artistName || "Your act"), heroMeta([kit.hometown, ...(kit.genres || [])].filter(Boolean).filter((bit, index, all) => all.findIndex(other => String(other).trim().toLowerCase() === String(bit).trim().toLowerCase()) === index)));
+    hero.append(text("h1", kit.artistName || "Your act"), heroMeta([home ? "" : kit.hometown, ...(kit.genres || [])].filter(Boolean).filter((bit, index, all) => all.findIndex(other => String(other).trim().toLowerCase() === String(bit).trim().toLowerCase()) === index)));
     if (home) { const line = text("p", "", "epk-hometown-line"); line.append(text("span", "Out of"), " ", text("strong", home.name)); const coords = coordText(home); if (coords) { const c = text("span", coords, "epk-hometown-coords"); c.dataset.noTranslate = ""; line.append(c); } hero.append(line); }
     // The EPK's own pictures (owner 2026-11-30: "need record jackets and press foto and bio pict", "logo"): each is filed in
     // the builder's Press files as Press photo, Record jacket, Bio picture or Logo.
     const pictures = (kit.media || []).filter(item => item.contentType?.startsWith("image/") && imageSource(item.url || item.previewUrl)).map(item => ({ ...item, src: imageSource(item.url || item.previewUrl) }));
     const pressPhotos = pictures.filter(item => item.role === "press-photo"), jackets = pictures.filter(item => item.role === "artwork");
     const bioPhoto = pictures.find(item => item.role === "biography") || pressPhotos.find(item => item.src !== heroSource) || null;
-    const tickerBits = [kit.artistName, ...(kit.genres || []), kit.hometown].filter(Boolean), ticker = document.createElement("div"); ticker.className = "epk-ticker"; ticker.setAttribute("aria-hidden", "true"); ticker.dataset.noTranslate = "";
+    const tickerBits = [kit.artistName, ...(kit.genres || [])].filter(Boolean), ticker = document.createElement("div"); ticker.className = "epk-ticker"; ticker.setAttribute("aria-hidden", "true"); ticker.dataset.noTranslate = "";
     if (tickerBits.length >= 2) { const run = document.createElement("div"); for (let lap = 0; lap < 2; lap++) for (let n = 0; n < 4; n++) tickerBits.forEach(bit => run.append(text("span", bit), text("i", "\u2605"))); ticker.append(run); }
     preview.append(hero, ...(ticker.firstChild ? [ticker] : []), body); requestAnimationFrame(() => window.danzstakEpkHeroTone?.watch(hero, heroSource)); { /* What the act has to show, counted from the kit itself (never typed in, never rounded up). */ const counts = [["Releases", kit.releases], ["Shows", kit.notableShows], ["Press", kit.pressQuotes], ["Videos", kit.videoLinks]].filter(([, list]) => list?.length); if (counts.length >= 2) { const strip = document.createElement("dl"); strip.className = "epk-stats"; counts.forEach(([label, list]) => { const cell = document.createElement("div"), number = text("dd", String(list.length)); number.dataset.noTranslate = ""; cell.append(number, text("dt", label)); strip.append(cell); }); body.append(strip); } }
     if (kit.shortPitch) body.append(text("p", kit.shortPitch, "lead"));

@@ -252,3 +252,10 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
   .epk-media-address{display:block;margin:1px 0 0;font-family:var(--epk-detail);font-size:7.5pt;letter-spacing:.02em;overflow-wrap:anywhere;opacity:.85}
   .epk-downloads>*,.epk-photos figure,.epk-about,.epk-contact,.epk-stats{break-inside:avoid}
 }
+
+/* The top picture whole, at its own shape (owner 2026-12-01: "Need to size up the images"): full width from the top, at most
+   80% of the window tall; the name and lines sit under it, over the fade. Until its shape is known it covers the hero. */
+.epk-hero-space{display:none}
+.epk-preview[data-look] .epk-hero.has-image.is-sized{background-size:min(100%,calc(80vh * var(--epk-hero-ratio))) auto;background-position:center top;background-repeat:no-repeat}
+.epk-preview[data-look] .epk-hero.is-sized .epk-hero-space{display:block;width:100%;aspect-ratio:var(--epk-hero-ratio);max-height:calc(80vh - 3rem);margin-bottom:-2.4em}
+.epk-preview[data-look] .epk-hero.is-sized h1{margin-top:0}

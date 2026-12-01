@@ -411,7 +411,8 @@ export const WRITING_CRAFT = [
   "Never start two sentences in a row with the act's name; vary how sentences begin.",
   "A one-line pitch made of paired phrases joins the pairs with a spaced hyphen, for example 'Peace & Happiness - Love & Friendliness'.",
   "No filler: cut 'known for', 'unique blend', 'sonic journey', 'pushing boundaries', 'takes listeners', 'one of the most'.",
-  "Write only about the act and its music. Never write about the press kit itself, how it was made, what it leaves out, or what is still to be confirmed or added."
+  "Write only about the act and its music. Never write about the press kit itself, how it was made, what it leaves out, or what is still to be confirmed or added.",
+  "The page already shows the act's home town at the top: name it at most once in all your writing, and never open the pitch or the short bio with it."
 ].join(" ");
 const REWRITE_SYSTEM = [
   "You rewrite one section of a music act's press kit on DanzStak, following the artist's style request (for example shorter, more punk, in Italian).",
