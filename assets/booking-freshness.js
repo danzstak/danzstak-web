@@ -24,7 +24,7 @@
     if (signal.lastBounceAt && within(signal.lastBounceAt, RECENT_DAYS, nowMs) && after(signal.lastBounceAt)) return { level: "bounced", label: "Booking address bounced — find a newer contact", lastActivityAt, hidden: false };
     if (positive && within(lastActivityAt, ACTIVE_DAYS, nowMs)) return { level: "active", label: `Active: ${positive[1]} ${monthYear(lastActivityAt)}`, lastActivityAt, hidden: false };
     if (positive && within(lastActivityAt, RECENT_DAYS, nowMs)) return { level: "recent", label: `Last activity: ${positive[1]} ${monthYear(lastActivityAt)}`, lastActivityAt, hidden: false };
-    return { level: "unverified", label: "Unverified — no recent activity on DanzStak", lastActivityAt, hidden: false };
+    return { level: "unverified", label: "Not on DanzStak yet", lastActivityAt, hidden: false };
   }
   const LEVELS = new Set(["active", "recent", "unverified", "bounced", "reported_closed", "closed"]);
   // A small text chip; never trusts server text as HTML.
