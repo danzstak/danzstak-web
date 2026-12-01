@@ -13,9 +13,11 @@ const combos = [
   { town: "Tacoma, WA", look: "techno", id: "tacoma", name: "Tacoma", coords: "47.25° N · 122.44° W" },
   { town: "Bologna, Italia", look: "punk", id: "bologna", name: "Bologna", coords: "44.49° N · 11.34° E" },
   { town: "Berlin", look: "metal", id: "berlin", name: "Berlin", coords: "52.52° N · 13.40° E" },
-  { town: "Aberdeen, WA", look: "house", id: "town-aberdeen", name: "Aberdeen", coords: "" }
+  { town: "Aberdeen, WA", look: "house", id: "town-aberdeen", name: "Aberdeen", coords: "" },
+  // Owner 2026-12-01: a look made from the town itself, saved with the kit; the public EPK wears it without asking again.
+  { town: "Naples, Italy", look: "techno", id: "town-naples", name: "Naples", coords: "40.85° N · 14.27° E", skin: { mode: "auto", look: { name: "Naples", ground: "#2b2430", accent: "#ffb14a", motif: "waterline", vibe: { en: "Tufa stone, bay blue and lemon light" }, lat: 40.85, lon: 14.27, key: "naples,italy" } } }
 ];
-const kit = (c, extra = {}) => ({ artistName: "Ghost Rider", hometown: c.town, genres: [c.look], look: c.look, shortPitch: "Loud, fast and from home.", shortBio: "A four-piece that plays every room like it's the last show.", releases: ["Rain City — LP — 2026"], musicLinks: [{ label: "Bandcamp", url: "https://example.bandcamp.com/album/x" }], notableShows: ["The Valley — 2026"], bookingName: "Tour Contact", bookingEmail: "booking@example.com", website: "https://example.com", media: [], ...extra });
+const kit = (c, extra = {}) => ({ artistName: "Ghost Rider", hometown: c.town, genres: [c.look], look: c.look, shortPitch: "Loud, fast and from home.", shortBio: "A four-piece that plays every room like it's the last show.", releases: ["Rain City — LP — 2026"], musicLinks: [{ label: "Bandcamp", url: "https://example.bandcamp.com/album/x" }], notableShows: ["The Valley — 2026"], bookingName: "Tour Contact", bookingEmail: "booking@example.com", website: "https://example.com", media: [], ...(c.skin ? { hometownSkin: c.skin } : {}), ...extra });
 
 // Labels that must stay on one line at 320px (15-D): the hometown skin's own choices, the checklist and the public
 // EPK's action buttons. Other titles may wrap to a second line but are never cut off with "…" (nothing clips).
@@ -77,11 +79,18 @@ async function painted(page, root) {
     // Builder: choice, live preview, laminate, save payload, one-line labels at 320px.
     for (const width of widths) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
-      const page = await context.newPage(), errors = [], saved = [];
+      const page = await context.newPage(), errors = [], saved = [], asked = [];
+      const madeBologna = { name: "Bologna", ground: "#3a1f14", accent: "#f0a04b", motif: "arches", vibe: { en: "Brick porticoes and late-sun ochre", it: "Portici in mattone e ocra al tramonto" }, lat: 44.49, lon: 11.34, key: "bologna" };
       page.on("pageerror", e => errors.push(e.message));
       await page.route("https://api.danzstak.com/**", r => {
         const url = new URL(r.request().url()), method = r.request().method();
         if (url.pathname === "/epk" && method !== "GET") saved.push(JSON.parse(r.request().postData() || "{}"));
+        // Owner 2026-12-01: the look comes from the member's own town. Bologna is made by the Auth API; any other town fails
+        // here, so the builder falls back to the local match.
+        if (url.pathname === "/hometown-look") {
+          const town = JSON.parse(r.request().postData() || "{}").town || ""; asked.push(town);
+          return /^bologna$/i.test(town) ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ look: madeBologna }) }) : r.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ error: "Couldn't make your town's look right now." }) });
+        }
         r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(url.pathname === "/epk" ? { kit: kit(combos[0]), published: false, privateShared: false } : url.pathname === "/auth/session" ? { authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111" } } : {}) });
       });
       await page.goto(`${baseUrl}/epk.html`, { waitUntil: "networkidle" });
@@ -117,7 +126,12 @@ async function painted(page, root) {
       }
       // Live preview follows the hometown field.
       await page.locator("#hometown").fill("Bologna");
-      await page.locator("#epkPreview[data-hometown=bologna]").waitFor({ state: "attached" });
+      await page.locator('#epkPreview[data-hometown="town-bologna"]').waitFor({ state: "attached" });
+      assert.match(await page.locator("#hometownVibe").textContent(), /Bologna · Brick porticoes and late-sun ochre/, "the look made from the town itself, not a pre-made one");
+      assert.ok(asked.includes("Bologna"), "the builder asked for the town's own look");
+      await page.locator("#saveDraft").click();
+      await page.waitForFunction(() => true); await page.waitForTimeout(300);
+      assert.equal(saved.at(-1)?.kit?.hometownSkin?.look?.name, "Bologna", "the made look is saved with the kit");
       // Another city.
       await page.locator('input[name="hometownMode"][value="city"]').check();
       await page.locator("#hometownCity").fill("Berlin");
@@ -133,7 +147,7 @@ async function painted(page, root) {
       await page.waitForFunction(() => true);
       await page.waitForTimeout(300);
       assert.ok(saved.length >= 1, `${width}px the draft was saved`);
-      assert.deepEqual(saved.at(-1).kit.hometownSkin, { mode: "city", city: "berlin" }, "the setting is saved with the kit");
+      assert.deepEqual(saved.at(-1).kit.hometownSkin, { mode: "city", town: "Berlin" }, "the setting is saved with the kit (no made look when the Auth API couldn't make one)");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}px builder overflows`);
       assert.deepEqual(errors, [], `${width}px builder errors`);
       await context.close();

@@ -25,6 +25,9 @@ assert.equal(T.fromKit({ hometown: "Bologna", hometownSkin: { mode: "city", city
 assert.equal(T.fromKit({ hometown: "Tacoma", hometownSkin: { mode: "off" } }), null, "off");
 assert.equal(T.fromKit({ hometownSkin: { mode: "auto" } }), undefined, "auto with no hometown falls back to the workspace");
 assert.equal(T.fromKit(null), undefined);
+// Owner 2026-12-01: the look made from the town itself, saved with the EPK, is what the Tour Manager wears too.
+const made = T.fromKit({ hometown: "Naples, Italy", hometownSkin: { mode: "auto", look: { name: "Naples", ground: "#2b2430", accent: "#ffb14a", motif: "waterline", vibe: { en: "Tufa stone, bay blue and lemon light" }, lat: 40.85, lon: 14.27, key: "naples,italy" } } });
+assert.equal(made.id, "town-naples"); assert.equal(made.made, true); assert.equal(made.tokens.accent, "#ffb14a"); assert.equal(made.tokens.vibe, "Tufa stone, bay blue and lemon light");
 const js = read("assets/tour-hometown.js");
 assert.match(js, /if \(fromEpk !== undefined\) return fromEpk;/, "the EPK decides, including off");
 assert.match(js, /getElementById\("pitchHometown"\)[\s\S]*\/booking-pipeline/, "no EPK: the booking workspace's home town");
