@@ -125,6 +125,8 @@ Block B is more than one week of work at the pace so far, and two days were lost
 
 If block B still runs late, the order to drop is: C3 first, then paid translation packs (stay free for testers), then RING (testers get the notification sound). ACCT, the 250-account cap, gift codes, the ops page and PAYOUT stay.
 
+**Owner 1 Dec: next up for Code is the ops dashboard and site admin** (queue row OPS, spec `docs/tasks/49-ops-and-admin.md`; "a dashboard to moniter the site", "so i can admin the site as well"); it replaces F25 and takes in F24 gift codes. **The next Auth API deploy waits for Code (owner 1 Dec: "i should wait on code before deploy")**: run #60 was cancelled; #856, #860 and #862 go out with it.
+
 **Order of work right now (30 Nov evening), top first:** the EPK look PR (owner: "need to make these look way better") → **the AI EPK finds the act's pictures on the web and ends on a draft ready to save** (owner 30 Nov: "ai should find the assets on the web", "ai has to be better than if i were to do it myself") → every deploy updates both functions (the payments function fell 12 days behind; fixed by hand on 30 Nov) → AI profile fills every field from one name or link, the member approves → Edit profile on the kit → ACCT eraser → "tell us what's broken" link and `docs/TESTING.md` → previews for events and shop items → block A items 1–4 → the rest of block B.
 
 ### 4. Standing rules (unchanged, gathered in one place)
