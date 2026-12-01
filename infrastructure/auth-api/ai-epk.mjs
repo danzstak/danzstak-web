@@ -34,6 +34,13 @@ export function buyerFeeCents(priceCents) {
 export const AI_EPK_FEE_CENTS = buyerFeeCents(AI_EPK_PRICE_CENTS);
 export const AI_EPK_TOTAL_CENTS = AI_EPK_PRICE_CENTS + AI_EPK_FEE_CENTS;
 export const AI_EPK_REWRITES_INCLUDED = 3;
+// Owner 2026-12-01: every AI EPK build comes with 2 AI redesigns at no extra cost.
+export const AI_EPK_REDESIGNS_INCLUDED = 2;
+// How many free redesigns an account is still owed: 2 for each build bought and not refunded, less those already given.
+export function owedRedesigns(item) {
+  const n = field => Number(item?.[field]?.N || 0);
+  return Math.max(0, AI_EPK_REDESIGNS_INCLUDED * Math.max(0, n("purchasedBuilds") - n("refundedBuilds")) - n("includedRedesigns"));
+}
 
 export const AI_EPK_KEYS = Object.freeze({ draft: "AI_EPK#DRAFT", credits: "AI_EPK#CREDITS", active: "AI_EPK#ACTIVE", review: "AI_EPK#REVIEW", job: id => `AI_EPK#JOB#${id}` });
 export const AI_EPK_DISCLAIMER = "AI drafts can be wrong or out of date. DanzStak doesn't verify them. You must review every word, and you're responsible for what you publish or send. No guarantee of bookings or press. We never train AI on your content.";
@@ -684,8 +691,24 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
   const json = (item, field = "data") => { try { return JSON.parse(item?.[field]?.S || "null"); } catch { return null; } };
   const put = (userId, tourId, data, extra = {}) => db.send(new PutItemCommand({ TableName: tableName, Item: { ...key(userId, tourId), data: { S: JSON.stringify(data) }, updatedAt: { S: nowIso() }, ...extra } }));
 
+  // An AI EPK bought before the 2 free redesigns existed gets them the first time the builder opens (once: includedRedesigns counts them).
+  async function giveOwedRedesigns(userId, creditItem) {
+    const owed = owedRedesigns(creditItem);
+    if (!owed) return creditItem;
+    const given = creditItem?.includedRedesigns?.N;
+    try {
+      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: "ADD redesigns :owed, includedRedesigns :owed SET updatedAt = :at",
+        ConditionExpression: given === undefined ? "attribute_not_exists(includedRedesigns)" : "includedRedesigns = :given",
+        ExpressionAttributeValues: { ":owed": { N: String(owed) }, ":at": { S: nowIso() }, ...(given === undefined ? {} : { ":given": { N: given } }) } }));
+    } catch (error) {
+      if (error?.name !== "ConditionalCheckFailedException") throw error; // another request gave them first
+    }
+    return read(userId, AI_EPK_KEYS.credits);
+  }
+
   async function state(userId) {
-    const [draftItem, creditItem, activeItem, reviewItem] = await Promise.all([read(userId, AI_EPK_KEYS.draft), read(userId, AI_EPK_KEYS.credits), read(userId, AI_EPK_KEYS.active), read(userId, AI_EPK_KEYS.review)]);
+    const [draftItem, storedCredits, activeItem, reviewItem] = await Promise.all([read(userId, AI_EPK_KEYS.draft), read(userId, AI_EPK_KEYS.credits), read(userId, AI_EPK_KEYS.active), read(userId, AI_EPK_KEYS.review)]);
+    const creditItem = await giveOwedRedesigns(userId, storedCredits);
     const jobId = activeItem?.jobId?.S || "", job = jobId ? json(await read(userId, AI_EPK_KEYS.job(jobId))) : null;
     // Owner 2026-11-18: once bought, the paywall is gone for good (the page never shows the price again).
     return { draft: json(draftItem), credits: Number(creditItem?.builds?.N || 0), redesignCredits: Number(creditItem?.redesigns?.N || 0), owned: Number(creditItem?.purchasedBuilds?.N || 0) > 0, job, jobId, review: json(reviewItem) };
@@ -696,7 +719,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     // The pictures found, by number: the browser asks for each through /epk/ai/picture/<n>, never from the other site.
     pictures: job.status === "draft_ready" && fetchPicture ? (job.pictures || []).map((picture, index) => ({ id: index, kind: picture.kind, title: picture.title, source: picture.pageUrl })) : []
   };
-  const offer = () => ({ available: Boolean(llm), searchAvailable: Boolean(search), priceCents: AI_EPK_PRICE_CENTS, feeCents: AI_EPK_FEE_CENTS, totalCents: AI_EPK_TOTAL_CENTS, rewritesIncluded: AI_EPK_REWRITES_INCLUDED, disclaimer: AI_EPK_DISCLAIMER, comingSoon: llm ? "" : "AI builder coming soon" });
+  const offer = () => ({ available: Boolean(llm), searchAvailable: Boolean(search), priceCents: AI_EPK_PRICE_CENTS, feeCents: AI_EPK_FEE_CENTS, totalCents: AI_EPK_TOTAL_CENTS, rewritesIncluded: AI_EPK_REWRITES_INCLUDED, redesignsIncluded: AI_EPK_REDESIGNS_INCLUDED, disclaimer: AI_EPK_DISCLAIMER, comingSoon: llm ? "" : "AI builder coming soon" });
 
   // GET /epk/ai
   async function getState(event, userId) {

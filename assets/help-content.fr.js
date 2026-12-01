@@ -8,10 +8,10 @@
         "Crée ton dossier de presse électronique étape par étape : bio, photos, vidéo, sorties, concerts, plan de scène et fiche technique. Publie-le et partage son lien et son code QR. Le créer, le modifier et l'envoyer toi-même, c'est gratuit, pour toujours." ] },
       { id: "aiEpk", q: "C'est quoi l'EPK par IA ?", a: [
         { price: "6,30 $" },
-        "L'IA de DanzStak trouve tes propres pages (Bandcamp, Discogs, YouTube, streaming et plus), te demande « C'est toi ? » pour que tu coches seulement les tiennes, et rédige un brouillon d'EPK à partir de toute ta carrière. Tu vérifies chaque mot avant que quoi que ce soit soit publié." ] },
+        "L'IA de DanzStak trouve tes propres pages (Bandcamp, Discogs, YouTube, streaming et plus), te demande « C'est toi ? » pour que tu coches seulement les tiennes, et rédige un brouillon d'EPK à partir de toute ta carrière. Tu vérifies chaque mot avant que quoi que ce soit soit publié. 2 refontes par IA sont incluses." ] },
       { id: "aiRedesign", q: "C'est quoi la refonte par IA ?", a: [
         { price: "6,30 $" },
-        "L'IA réécrit et remet en forme un EPK que tu as déjà. Rien ne change avant que tu l'aies vérifié." ] },
+        "L'IA réécrit et remet en forme un EPK que tu as déjà. Rien ne change avant que tu l'aies vérifié. Les 2 premières sont incluses avec l'EPK par IA ; ensuite chacune coûte 6,30 $." ] },
       { id: "aiProfile", q: "C'est quoi le profil par IA ?", a: [
         { price: "6,30 $" },
         "L'IA prépare ton profil DanzStak (couverture, photo, nom, à propos, bandeau boutique) à partir des pages que tu confirmes. Tu le vérifies d'abord." ] },
@@ -194,7 +194,7 @@
         "Oui. Envoie un PDF ou une photo, ou crée le plan et la liste des entrées sur la page. Les DJ ont un plan de cabine. Les riders restent privés sauf si tu choisis de les montrer." ] },
       { id: "aiEpk", q: "Que fait « Laisser l'IA le faire » ?", a: [
         "Tu donnes le nom de ton projet et tes liens. DanzStak trouve tes pages publiques et demande « C'est toi ? » pour que tu ne coches que les tiennes. Il rédige ensuite tout le dossier à partir d'elles. Chaque section écrite par l'IA est signalée pour que tu la vérifies avant de publier.",
-        "Ça comprend 3 réécritures et un e-mail de booking.",
+        "Ça comprend 3 réécritures, 2 refontes et un e-mail de booking.",
         "Il montre aussi les images trouvées sur tes pages : pochettes de disques, photos et ton logo. Touche celles que tu ne veux pas, confirme que tu as le droit de les utiliser, et elles entrent dans ton dossier. Tu peux les changer plus tard dans Fichiers presse.",
         "Il creuse au-delà de la première page : chaque disque, morceau et mix vers lequel tes pages pointent (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) donne sa pochette, et chaque vidéo cochée donne une image.",
         "Il cherche aussi sur YouTube et Vimeo tes live sets, tes vidéos et ta chaîne. Coche celles qui sont à toi et elles remplissent la section Vidéo de ton EPK, les live sets d'abord.",

@@ -8,10 +8,10 @@
         "Crea passo dopo passo il tuo press kit elettronico: bio, foto, video, uscite, concerti, stage plot e rider. Pubblicalo e condividi il link e il codice QR. Crearlo, modificarlo e inviarlo da solo è gratis, sempre." ] },
       { id: "aiEpk", q: "Cos'è l'EPK con l'AI?", a: [
         { price: "$6.30" },
-        "L'AI di DanzStak trova le tue pagine (Bandcamp, Discogs, YouTube, streaming e altro), ti chiede \"Sei tu?\" così spunti solo le tue, e scrive una bozza di EPK da tutta la tua carriera. Controlli ogni parola prima che venga pubblicato qualcosa." ] },
+        "L'AI di DanzStak trova le tue pagine (Bandcamp, Discogs, YouTube, streaming e altro), ti chiede \"Sei tu?\" così spunti solo le tue, e scrive una bozza di EPK da tutta la tua carriera. Controlli ogni parola prima che venga pubblicato qualcosa. Include 2 restyling con l'AI." ] },
       { id: "aiRedesign", q: "Cos'è il restyling con l'AI?", a: [
         { price: "$6.30" },
-        "L'AI riscrive e ridisegna un EPK che hai già. Non cambia niente finché non l'hai controllato." ] },
+        "L'AI riscrive e ridisegna un EPK che hai già. Non cambia niente finché non l'hai controllato. I primi 2 sono inclusi nell'EPK con l'AI; poi ognuno costa $6.30." ] },
       { id: "aiProfile", q: "Cos'è il profilo con l'AI?", a: [
         { price: "$6.30" },
         "L'AI prepara il tuo profilo DanzStak (copertina, foto, nome, info, fascia del negozio) dalle pagine che confermi. Prima lo controlli tu." ] },
@@ -194,7 +194,7 @@
         "Sì. Carica un PDF o una foto, oppure crea la pianta e la lista ingressi nella pagina. I DJ hanno una pianta della consolle. I rider restano privati, a meno che tu scelga di mostrarli." ] },
       { id: "aiEpk", q: "Cosa fa \"Fallo con l'AI\"?", a: [
         "Dai il nome del tuo progetto e i tuoi link. DanzStak trova le tue pagine pubbliche e ti chiede \"Sei tu?\" così spunti solo le tue. Poi da quelle prepara una bozza di tutto il kit. Ogni sezione fatta dall'AI è segnata, così la controlli prima di pubblicare.",
-        "Include 3 riscritture e un'email di booking.",
+        "Include 3 riscritture, 2 restyling e un'email di booking.",
         "Ti mostra anche le immagini trovate sulle tue pagine: copertine dei dischi, foto e il tuo logo. Tocca quelle che non vuoi, conferma che puoi usarle, ed entrano nel tuo kit. Puoi cambiarle più tardi in File stampa.",
         "Va oltre la prima pagina: ogni disco, brano e mix a cui rimandano le tue pagine (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) dà la sua copertina, e ogni video che spunti dà un fotogramma.",
         "Cerca anche su YouTube e Vimeo i tuoi live set, video e canale. Spunta quelli che sono tuoi e riempiono la sezione Video del tuo EPK, prima i live set.",

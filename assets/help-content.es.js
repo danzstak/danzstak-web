@@ -8,10 +8,10 @@
         "Crea tu dossier de prensa electrónico paso a paso: biografía, fotos, vídeo, lanzamientos, conciertos, plano de escenario y rider. Publícalo y comparte su enlace y su código QR. Crearlo, editarlo y enviarlo tú mismo es gratis, siempre." ] },
       { id: "aiEpk", q: "¿Qué es el EPK con IA?", a: [
         { price: "$6.30" },
-        "La IA de DanzStak encuentra tus propias páginas (Bandcamp, Discogs, YouTube, streaming y más), te pregunta \"¿Eres tú?\" para que marques solo las tuyas, y escribe un borrador de EPK con toda tu carrera. Revisas cada palabra antes de que se publique nada." ] },
+        "La IA de DanzStak encuentra tus propias páginas (Bandcamp, Discogs, YouTube, streaming y más), te pregunta \"¿Eres tú?\" para que marques solo las tuyas, y escribe un borrador de EPK con toda tu carrera. Revisas cada palabra antes de que se publique nada. Incluye 2 rediseños con IA." ] },
       { id: "aiRedesign", q: "¿Qué es el rediseño con IA?", a: [
         { price: "$6.30" },
-        "La IA reescribe y rediseña un EPK que ya tienes. No cambia nada hasta que lo hayas revisado." ] },
+        "La IA reescribe y rediseña un EPK que ya tienes. No cambia nada hasta que lo hayas revisado. Los 2 primeros vienen con el EPK con IA; después cada uno cuesta $6.30." ] },
       { id: "aiProfile", q: "¿Qué es el perfil con IA?", a: [
         { price: "$6.30" },
         "La IA prepara tu perfil de DanzStak (portada, foto, nombre, información, franja de la tienda) con las páginas que confirmas. Primero lo revisas tú." ] },
@@ -194,7 +194,7 @@
         "Sí. Sube un PDF o una foto, o crea el plano y la lista de entradas en la página. Los DJ tienen un plano de cabina. Los riders son privados a menos que elijas mostrarlos." ] },
       { id: "aiEpk", q: "¿Qué hace \"Que lo haga la IA\"?", a: [
         "Das el nombre de tu proyecto y tus enlaces. DanzStak encuentra tus páginas públicas y pregunta \"¿Eres tú?\" para que marques solo las tuyas. Después redacta el dosier entero a partir de ellas. Cada sección hecha por la IA queda marcada para que la revises antes de publicar.",
-        "Incluye 3 reescrituras y un correo de contratación.",
+        "Incluye 3 reescrituras, 2 rediseños y un correo de contratación.",
         "También muestra las imágenes que encontró en tus páginas: portadas de discos, fotos y tu logo. Toca las que no quieras, confirma que puedes usarlas, y entran en tu dosier. Puedes cambiarlas más tarde en Archivos de prensa.",
         "Va más allá de la primera página: cada disco, tema y mix al que enlazan tus páginas (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) da su portada, y cada video que marques da un fotograma.",
         "También busca en YouTube y Vimeo tus sets en vivo, videos y canal. Marca los que son tuyos y llenan la sección Video de tu EPK, primero los sets en vivo.",
