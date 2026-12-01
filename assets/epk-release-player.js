@@ -26,6 +26,7 @@
       if (host === "soundcloud.com" && path.split("/").filter(Boolean).length >= 2) return { src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(`https://soundcloud.com${path}`)}&color=%23ff5a1f&visual=false&show_comments=false`, height: 166 };
       if (host === "deezer.com" || host.endsWith(".deezer.com")) { const m = path.match(/\/(album|track)\/(\d+)/); return m ? { src: `https://widget.deezer.com/widget/dark/${m[1]}/${m[2]}`, height: 152 } : null; }
       if (host === "tidal.com" || host === "listen.tidal.com") { const m = path.match(/\/(album|track)\/(\d+)/); return m ? { src: `https://embed.tidal.com/${m[1]}s/${m[2]}`, height: 152 } : null; }
+      if (host === "mixcloud.com" || host === "m.mixcloud.com") { const parts = path.split("/").filter(Boolean); return parts.length === 2 ? { src: `https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&light=0&feed=${encodeURIComponent(`/${parts[0]}/${parts[1]}/`)}`, height: 120 } : null; }
       if (/(^|\.)bandcamp\.com$/.test(host) && /^\/(album|track)\/[a-z0-9-]+\/?$/i.test(path)) return { bandcamp: `https://${host}${path.replace(/\/$/, "")}` };
     } catch {}
     return null;
@@ -66,15 +67,21 @@
     li.append(frame); li.classList.add("is-playing");
     button.setAttribute("aria-pressed", "true"); button.setAttribute("aria-label", `${say("Stop preview")}: ${button.dataset.title}`);
   }
+  // A typed release line → the record's name: before " — " or "|", or, for the AI EPK's comma lines ("Scorpio, 4 tracks,
+  // 13 December 2022: Ich Lebe So, …"), before the first comma. Same rule as the rows epk.js draws.
+  function releaseName(line) {
+    const text = String(line || "").trim(), first = text.split(/\s+[—–]\s+|\s+-\s+|\s*\|\s*/)[0].trim();
+    return first === text && /,.*[,;:]/.test(text) ? text.slice(0, text.indexOf(",")).trim() : first;
+  }
   // Bandcamp's own address for a record's name ("Latch-On" → "latch-on", "Peace & Love" → "peace-love").
   const slug = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   // No Listen link for this record, but the act's own Bandcamp is there (eroticon.bandcamp.com): the record's page is
   // <act>.bandcamp.com/album/<name> (or /track/). Owner 2026-12-01, the releases with no preview: "Need to pull the previews".
   function guesses(title, links) {
-    const name = slug(title); if (name.length < 2) return [];
+    const names = [...new Set([slug(title), slug(String(title || "").replace(/['’]/g, ""))])].filter(name => name.length >= 2); if (!names.length) return []; // "She's" may be she-s or shes
     const hosts = new Set();
     for (const item of links || []) { try { const url = new URL(item?.url || ""); const host = url.hostname.toLowerCase(); if (url.protocol === "https:" && /^[a-z0-9-]+\.bandcamp\.com$/.test(host) && host !== "www.bandcamp.com" && host !== "daily.bandcamp.com") hosts.add(host); } catch {} }
-    return [...hosts].flatMap(host => [`https://${host}/album/${name}`, `https://${host}/track/${name}`]);
+    return [...hosts].flatMap(host => names.flatMap(name => [`https://${host}/album/${name}`, `https://${host}/track/${name}`]));
   }
   // Each guess is checked on the server (GET /epk/player reads the page) and the button appears only when the record is
   // really there; rows are checked as they come near the screen, never all at once.
@@ -104,7 +111,7 @@
   }
   // For the Listen tiles (epk.js): Bandcamp's player once its number is known, and each audio player's own height.
   const resolve = page => bandcampSource(page);
-  const height = src => /bandcamp\.com\/EmbeddedPlayer/.test(src) ? 120 : /w\.soundcloud\.com/.test(src) ? 166 : /embed\.music\.apple\.com/.test(src) ? 175 : /open\.spotify\.com\/embed|widget\.deezer\.com|embed\.tidal\.com/.test(src) ? 152 : 0;
-  const api_ = { attach, find, source, words, resolve, height, guesses, slug };
+  const height = src => /bandcamp\.com\/EmbeddedPlayer|player-widget\.mixcloud\.com/.test(src) ? 120 : /w\.soundcloud\.com/.test(src) ? 166 : /embed\.music\.apple\.com/.test(src) ? 175 : /open\.spotify\.com\/embed|widget\.deezer\.com|embed\.tidal\.com/.test(src) ? 152 : 0;
+  const api_ = { attach, find, source, words, resolve, height, guesses, slug, releaseName };
   if (typeof module === "object" && module.exports) module.exports = api_; else root.danzstakEpkReleasePlayer = api_;
 })(typeof window === "undefined" ? globalThis : window);

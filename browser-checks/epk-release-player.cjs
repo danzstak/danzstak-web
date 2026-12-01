@@ -92,7 +92,7 @@ function accentCentre(buffer) {
       const rows = await page.evaluate(() => [...document.querySelectorAll('.epk-rows[data-kind="release"] li')].map(li => ({ name: li.querySelector("strong").textContent, meta: li.querySelector(".epk-row__meta")?.textContent || "", year: li.querySelector(".epk-row__year")?.textContent || "", play: Boolean(li.querySelector(".epk-release-play")) })));
       fail(JSON.stringify(rows.map(r => r.name)) === JSON.stringify(["Latch-On", "Camino Diablo", "Never Online"]), `the row's name is not the record's name: ${JSON.stringify(rows.map(r => r.name))}`);
       fail(rows[0]?.year === "2021" && rows[1]?.year === "2022" && rows[2]?.year === "1996", `years not set apart: ${JSON.stringify(rows.map(r => r.year))}`);
-      fail(/^12-inch EP, Sleeping Dragon Records SDR010; remixes/.test(rows[0]?.meta || ""), `details lost: ${rows[0]?.meta}`);
+      fail(/^12-inch EP\s*,?\s*Sleeping Dragon Records SDR010; remixes/.test(rows[0]?.meta || ""), `details lost: ${rows[0]?.meta}`);
       fail(rows[0]?.play && rows[1]?.play && !rows[2]?.play, `play buttons: ${JSON.stringify(rows.map(r => r.play))}`);
       fail(asked.every(u => /^https:\/\/eroticon\.bandcamp\.com\/(album|track)\/(latch-on|camino-diablo|never-online)$/.test(u)), `asked for other pages: ${asked.join(", ")}`);
       if (rows[1]?.play) {

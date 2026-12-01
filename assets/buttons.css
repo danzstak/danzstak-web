@@ -188,14 +188,14 @@ body.messages-page .contact-details-block:active{transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){.artist-hq-action,#feed .post :is(.post-actions,.post-reactions) button{transition:none!important}.artist-hq-action:active,#feed .post :is(.post-actions,.post-reactions) button:active{transform:none!important}}
 
 /* ---- EPK builder (dark tool page; the public EPK keeps its genre look) — 16-C sweep ---- */
-body.epk-skin:not(.public-mode) main button:not(.ds-icon-button):not([data-icon]):not(.epk-covers-tile):not(.epk-preview *),
+body.epk-skin:not(.public-mode) main button:not(.ds-icon-button):not([data-icon]):not(.epk-covers-tile):not(.epk-mixes-row):not(.epk-preview *),
 body.epk-skin:not(.public-mode) .epk-booking-handoff__actions a{
   min-height:var(--ds-btn-size)!important;padding:0 18px!important;border:0!important;border-radius:var(--ds-btn-radius)!important;
   background:rgba(255,90,31,.16)!important;color:#ffb38a!important;box-shadow:none!important;
   font-family:inherit!important;font-size:.95rem!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;
   white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:background-color .12s ease,transform .08s ease;
 }
-body.epk-skin:not(.public-mode) main button:not(.ds-icon-button):not([data-icon]):not(.epk-covers-tile):not(.epk-preview *):active,
+body.epk-skin:not(.public-mode) main button:not(.ds-icon-button):not([data-icon]):not(.epk-covers-tile):not(.epk-mixes-row):not(.epk-preview *):active,
 body.epk-skin:not(.public-mode) .epk-booking-handoff__actions a:active{background:rgba(255,90,31,.26)!important;transform:scale(.97)}
 body.epk-skin:not(.public-mode) main :is(button.primary,a.primary):not(.ds-icon-button),
 body.epk-skin:not(.public-mode) .epk-booking-handoff__actions a.primary{background:var(--ds-btn-go,#15803d)!important;color:#fff!important}
