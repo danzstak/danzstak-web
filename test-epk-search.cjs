@@ -35,6 +35,12 @@ const { pathToFileURL } = require("node:url");
   assert.deepEqual(one.genres, ["Electronic", "House", "Techno"], "a genre once");
   assert.equal(one.url, "https://danzstak.com/e/eroticon-epk2");
   assert.match(one.picture, /^https:\/\/cdn\.example\/users\/aaaaaaaaaaaaaaaaaaaaaaaa\/8\.png\?sig=1$/, "the public logo, signed");
+  // Owner 2026-12-01: an EPK in Mix drawn as a letter: any public picture counts (a record jacket), else the typed picture link.
+  const s2 = await import(require("node:url").pathToFileURL(require("node:path").join(__dirname, "infrastructure/auth-api/epk-search.mjs")).href);
+  assert.equal(s2.indexEntry("x", { artistName: "A", media: [{ role: "artwork", public: true, contentType: "image/jpeg", key: "k/j.jpg" }] }).pictureKey, "k/j.jpg", "a record jacket when nothing else");
+  assert.equal(s2.indexEntry("x", { artistName: "A", heroImage: "https://img.example/hero.jpg", media: [{ role: "press-photo", public: false, contentType: "image/jpeg", key: "k/p.jpg" }] }).pictureUrl, "https://img.example/hero.jpg", "the typed picture link when no public picture");
+  assert.equal(s2.indexEntry("x", { artistName: "A", heroImage: "javascript:alert(1)" }).pictureUrl, "", "https links only");
+  assert.equal(s2.indexEntry("x", { artistName: "A", heroImage: "https://img.example/hero.jpg", media: [{ role: "logo", public: true, contentType: "image/png", key: "k/l.png" }] }).pictureUrl, "", "an uploaded public picture comes first");
   assert.equal(one.verified, true);
   assert.ok(!JSON.stringify(techno.body).includes("private@example.com") && !JSON.stringify(techno.body).includes("555") && !JSON.stringify(techno.body).includes("secret"), "no booking details or private files");
   assert.equal(queries, 2, "two pages read");
