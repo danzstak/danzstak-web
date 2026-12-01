@@ -950,6 +950,7 @@
       (Number.isFinite(place.distanceMiles)
         ? ` - ${place.distanceMiles} mi from stop center`
         : "");
+    if (placeType === "hotel" && Number.isFinite(place.nightly)) { const price = document.createElement("span"); price.className = "sleep-price"; price.textContent = `about ${money.format(place.nightly)}/night`; heading.append(" ", price); } // a typical price, not a quote
     contacts.className = "place-contacts";
     evidence.className = "venue-evidence";
     evidence.textContent = [
@@ -1364,7 +1365,7 @@
       researchButton.type = "button";
       researchButton.className = "secondary market-research";
       researchButton.textContent = marketVenues.length ? `Find more clubs in ${market.stop}` : `Research clubs in ${market.stop}`;
-      const budgetHotels = (market.hotels || []).slice(0, 2),
+      const budgetHotels = (window.danzstakBudgetRooms?.budgetRooms(market.hotels || []) || []).slice(0, 2),
         vanStops = (market.vanStops || []).slice(0, 2),
         recordStores = (market.recordStores || []).slice(0, 4);
       recordSummary.textContent = `💿 Record stores along the route (${recordStores.length})`;
@@ -1606,13 +1607,14 @@
         sleepCell.textContent = restLead
           ? `${restLead.name} · permission required`
           : "Sleeper van · parking permission needed";
-      } else if (sleepStyle === "hotel") {
-        sleepCell.textContent = market?.hotels?.[0]?.name || "Budget room needed";
       } else {
-        const fallbackRoom = market?.hotels?.[0]?.name;
-        sleepCell.textContent = fallbackRoom
-          ? `Host first · backup ${fallbackRoom}`
-          : "Host or couch lead needed";
+        // Budget rooms only, with a typical nightly price (owner 2026-12-01: "Stop suggesting $400 a night hotel rooms",
+        // "put the hotel prices in the mock schedule"). Plans saved before keep working: an upscale hotel is never shown.
+        const room = (window.danzstakBudgetRooms?.budgetRooms(market?.hotels || []) || [])[0];
+        sleepCell.textContent = sleepStyle === "hotel"
+          ? (room?.name || "Budget room needed")
+          : room ? `Host first · backup ${room.name}` : "Host or couch lead needed";
+        if (room) { const price = document.createElement("span"); price.className = "sleep-price"; price.textContent = `about ${money.format(room.nightly)}/night`; sleepCell.append(" · ", price); } // its own line part, so it translates on its own
       }
       dayCell.scope = "row";
       dayCell.textContent = String(day + 1);
