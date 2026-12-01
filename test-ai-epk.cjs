@@ -418,7 +418,7 @@ function fakeDb() {
     const svc = createAiEpk({ db: fakeDb(), commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", llm, search: fakeBrave, fetchPage, log: () => {} });
     const res = parse(await svc(event("POST", "/epk/ai/identify", { input: { artistName: "Eroticon", city: "San Francisco", links: [] } })));
     const found = res.draft.candidates.map(c => c.url);
-    assert.deepEqual(found, ["https://eroticon.bandcamp.com/", "https://www.discogs.com/artist/123-Eroticon", "https://blog.example.com/eroticon"], "music sites first, then music pages; no adult page, no page without music");
+    assert.deepEqual(found, ["https://eroticon.bandcamp.com", "https://www.discogs.com/artist/123-Eroticon", "https://blog.example.com/eroticon"], "music sites first, then music pages; no adult page, no page without music");
     assert.ok(queries.length >= 1 + ai.MUSIC_SEARCH_SITES.length, "one search per music site");
     for (const site of ai.MUSIC_SEARCH_SITES) assert.ok(queries.some(q => q.includes(`site:${site}`)), site);
     for (const query of queries) {

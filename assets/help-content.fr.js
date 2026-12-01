@@ -130,6 +130,7 @@
         "Ça comprend 3 réécritures et un e-mail de booking.",
         "Il montre aussi les images trouvées sur tes pages : pochettes de disques, photos et ton logo. Touche celles que tu ne veux pas, confirme que tu as le droit de les utiliser, et elles entrent dans ton dossier. Tu peux les changer plus tard dans Fichiers presse.",
         "Il cherche aussi sur YouTube et Vimeo tes live sets, tes vidéos et ta chaîne. Coche celles qui sont à toi et elles remplissent la section Vidéo de ton EPK, les live sets d'abord.",
+        "Il y a plus de pages que ce qui tient au début : touche Trouver plus et il cherche encore, mixes Mixcloud et autres boutiques et sites de streaming compris.",
         { soon: "Ça coûte 6,30 $ (5 $ + frais). Les paiements sont en test, donc aucun argent réel n'est prélevé pour l'instant." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [
