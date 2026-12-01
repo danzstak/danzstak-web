@@ -291,7 +291,9 @@
   ];
   const ui = {
     title: "Centro de ayuda", search: "Buscar en la ayuda", back: "Atrás", empty: "No se encontró nada. Prueba con otra palabra, o escribe a Ayuda.", support: "Escribir a Ayuda",
-    soon: "Todavía no está abierto", topics: "Temas", results: "Resultados", checked: "Comprobado con la app el 29 nov 2026"
+    soon: "Todavía no está abierto", topics: "Temas", results: "Resultados", checked: "Comprobado con la app el 29 nov 2026",
+    euroNote: "Precios en dólares estadounidenses: DanzStak cobra en dólares y tu banco hace la conversión. Los importes en euros son orientativos, al cambio del {date}.",
+    share: "Compartir Cómo funciona DanzStak", shareText: "Cada producto de DanzStak con su precio final.", copied: "Enlace copiado. Pégalo donde quieras."
   };
   window.danzstakHelp = window.danzstakHelp || {};
   window.danzstakHelp.es = { ui, sections };

@@ -5,6 +5,7 @@
 // - a centre tap on a question opens its answer inside the screen; "not open yet" notes are marked;
 // - searching finds answers by a word in the answer, and an unknown word says nothing was found;
 // - Back leaves the topic for the list; a link to one answer (help.html#topic-question) opens it;
+// - the Share icon shares the live #products link, or copies it and says so in the member's language;
 // - nothing overflows sideways, no page errors, and the Italian page shows Italian questions.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -63,7 +64,7 @@ async function centreTap(page, selector) {
           const rows = await page.evaluate(() => [...document.querySelectorAll("#helpArticles .help-q > summary")].map(row => {
             const box = row.getBoundingClientRect(), price = row.querySelector(".help-price"), text = row.querySelector(".help-q__text");
             const p = price && price.getBoundingClientRect(), t = text.getBoundingClientRect();
-            return { id: row.parentElement.id, price: price ? price.textContent : "", inside: Boolean(p) && p.left >= box.left && p.right <= box.right, apart: Boolean(p) && t.right <= p.left + 0.5 };
+            return { id: row.parentElement.id, price: price ? price.querySelector(".help-price__usd").textContent : "", euros: price && price.querySelector(".help-price__eur") ? price.querySelector(".help-price__eur").textContent : "", inside: Boolean(p) && p.left >= box.left && p.right <= box.right, apart: Boolean(p) && t.right <= p.left + 0.5 };
           }));
           assert.equal(rows.length, 16, "every product is listed");
           for (const row of rows) {
@@ -71,6 +72,16 @@ async function centreTap(page, selector) {
             assert.ok(row.inside && row.apart, `${row.id}: the price sits inside the row, beside the question`);
           }
           assert.equal(rows.find(row => row.id === "products-email").price, "$3.65", "a booking email reads $3.65 all-in");
+          // Owner 2026-12-01 "and prices in euros" → "as a guide only": it/fr/es show about how much in euros under each
+          // dollar price, with one line saying it is a guide at a dated rate; English shows dollars only.
+          if (italian) {
+            assert.match(rows.find(row => row.id === "products-email").euros, /^≈ \d+,\d{2} €$/, "the booking email shows its euro guide");
+            assert.equal(rows.find(row => row.id === "products-epk").euros, "", "a free product has no euro guide");
+            assert.match(await page.locator(".help-euro-note").textContent(), /dollari[\s\S]*indicativi[\s\S]*2026/, "the euro note says dollars are charged and euros are a guide, with the date");
+          } else {
+            assert.ok(rows.every(row => !row.euros), "English shows no euros");
+            assert.equal(await page.locator(".help-euro-note").count(), 0);
+          }
           await centreTap(page, "#products-packs > summary");
           await page.waitForSelector("#products-packs[open]", { timeout: 3000 });
           assert.ok(await page.locator("#products-packs .help-soon strong").isVisible(), "a product not on sale yet says so");
@@ -79,6 +90,27 @@ async function centreTap(page, selector) {
           await page.evaluate(() => scrollTo(0, 0));
           await centreTap(page, "#helpBack");
           await page.waitForSelector("#helpTopics:not([hidden])", { timeout: 5000 });
+
+          // Share (owner 2026-12-01: "make a dope share for how to use danzstak with a link to that page"): a centre tap on
+          // the bar's Share icon hands the phone's share sheet the live #products link; with no share sheet the link is
+          // copied and a translated line says so, inside the screen.
+          await page.evaluate(() => { window.__shared = null; navigator.share = data => { window.__shared = data; return Promise.resolve(); }; });
+          await centreTap(page, "#helpShare");
+          const shared = await page.waitForFunction(() => window.__shared, null, { timeout: 3000 }).then(handle => handle.jsonValue());
+          const link = `https://danzstak.com/${italian ? "help-it" : "help"}.html#products`;
+          assert.equal(shared.url, link, "the share links to How DanzStak works, in the member's language");
+          assert.equal(shared.title, italian ? "Come funziona DanzStak" : "How DanzStak works");
+          if (italian) assert.doesNotMatch(await page.locator("#helpShare").getAttribute("aria-label"), /^Share/, "the Share button is named in Italian");
+          await page.evaluate(() => { delete navigator.share; Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); Object.defineProperty(navigator, "clipboard", { value: { writeText: text => { window.__copied = text; return Promise.resolve(); } }, configurable: true }); });
+          await centreTap(page, "#helpShare");
+          await page.waitForSelector("#helpShareStatus:not([hidden])", { timeout: 3000 });
+          const status = await page.locator("#helpShareStatus").evaluate(node => { const box = node.getBoundingClientRect(); return { text: node.textContent, copied: window.__copied, inside: box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight, oneLine: box.height < 50 }; });
+          assert.ok(status.inside && status.oneLine, "the line sits inside the screen on one line");
+          if (status.copied) {
+            assert.equal(status.copied, link, "the copied link is How DanzStak works");
+            assert.match(status.text, italian ? /copiato/ : /copied/, "the line says the link was copied, in the member's language");
+          } else assert.equal(status.text, link.replace("https://", ""), "without a clipboard the line shows the link to copy");
+          await page.screenshot({ path: path.join(output, `share-${italian ? "it" : "en"}-${width}.png`) });
 
           // A topic, then a question.
           await centreTap(page, '.help-topic[href="#epk"]');
@@ -110,6 +142,10 @@ async function centreTap(page, selector) {
           assert.ok((await page.locator("#helpResultsTitle").textContent()).length > 10, "an empty search says so");
           await page.locator("#helpSearch").fill("");
           await page.waitForSelector("#helpTopics:not([hidden])", { timeout: 3000 });
+
+          // The Italian page (what an Italian share links to) is the same Help.
+          await page.goto(`${base}/help-it.html#products`, { waitUntil: "domcontentloaded" });
+          await page.waitForSelector("#helpTopic:not([hidden]) #products-aiEpk", { timeout: 15000 });
 
           // A link straight to one answer.
           await page.goto(`${base}/help.html#money-refund`, { waitUntil: "domcontentloaded" });

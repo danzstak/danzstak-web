@@ -297,7 +297,8 @@
   ];
   const ui = {
     title: "Help", search: "Search Help", back: "Back", empty: "Nothing found. Try another word, or write to Support.", support: "Write to Support",
-    soon: "Not open yet", topics: "Topics", results: "Results", checked: "Checked against the app on 29 Nov 2026"
+    soon: "Not open yet", topics: "Topics", results: "Results", checked: "Checked against the app on 29 Nov 2026",
+    share: "Share How DanzStak works", shareText: "Every DanzStak product and its all-in price.", copied: "Link copied. Paste it anywhere."
   };
   window.danzstakHelp = window.danzstakHelp || {};
   window.danzstakHelp.en = { ui, sections };

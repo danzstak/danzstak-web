@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- help-it.html: help.html with the it link preview. Made by scripts/make-help-share-card.cjs from help.html: change help.html, then rerun it. -->
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121418">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <title>Help | DanzStak</title>
+  <meta name="description" content="How DanzStak works: your EPK, booking, SYNC messages and calls, Mix, Tribes, events, shops, fees and your data.">
+  <!-- link-preview: drawn by scripts/make-help-share-card.cjs, do not edit by hand -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DanzStak">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:title" content="Come funziona DanzStak">
+  <meta property="og:description" content="Ogni prodotto DanzStak con il suo prezzo tutto compreso: il generatore di EPK gratuito, l'EPK con AI, le email di booking, le chiamate SYNC, le Tribes, il Bazaar e i tuoi dati.">
+  <meta property="og:image" content="https://danzstak.com/assets/danzstak-how-it-works-card-it.jpg">
+  <meta property="og:image:secure_url" content="https://danzstak.com/assets/danzstak-how-it-works-card-it.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Come funziona DanzStak: Generatore EPK Gratis, EPK con AI $6.30 (≈ 5,79 €), Email di booking $3.65 (≈ 3,35 €), Chiamate SYNC Gratis, Commissione Bazaar 6%">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Come funziona DanzStak">
+  <meta name="twitter:image" content="https://danzstak.com/assets/danzstak-how-it-works-card-it.jpg">
+  <!-- /link-preview -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
+  <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
+  <link rel="stylesheet" href="assets/ds.css?v=11">
+  <link rel="stylesheet" href="assets/help.css?v=4">
+  <script src="assets/languages.js?v=231" defer></script>
+  <script src="assets/help-content.en.js?v=3" defer></script>
+  <script src="assets/help-euro.js?v=1" defer></script>
+  <script src="assets/help.js?v=4" defer></script>
+</head>
+<body class="help-page">
+  <!-- Help (owner 2026-11-29: "need a knowledge base on how danzstak works each product and the way it functions"; for
+       members). One kit page: search on top, topics as rows, each topic a list of questions that open in place. Open to
+       signed-out visitors too, and it makes no API calls: the answers ship with the app. -->
+  <div class="ds ds-page">
+    <a class="ds-sr-only" href="#helpMain">Skip to Help</a>
+    <header class="ds-appbar">
+      <button type="button" id="helpBack" class="ds-icon-btn" aria-label="Back"><svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#arrow-left"></use></svg></button>
+      <h1 id="helpTitle" class="ds-appbar__title">Help</h1>
+      <button type="button" id="helpShare" class="ds-icon-btn" aria-label="Share How DanzStak works"><svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#share"></use></svg></button>
+    </header>
+    <main id="helpMain" class="ds-page__main" tabindex="-1">
+      <div class="ds-search">
+        <label class="ds-sr-only" for="helpSearch" id="helpSearchLabel">Search Help</label>
+        <svg class="ds-icon ds-icon--sm" aria-hidden="true"><use href="assets/icons.svg#search"></use></svg>
+        <input id="helpSearch" type="search" placeholder="Search Help" autocomplete="off" enterkeyhint="search">
+      </div>
+      <section id="helpTopics" class="ds-section" aria-labelledby="helpTopicsTitle">
+        <h2 id="helpTopicsTitle" class="ds-section__title">Topics</h2>
+        <div id="helpTopicList"></div>
+      </section>
+      <section id="helpTopic" class="ds-section" aria-labelledby="helpTopicName" hidden>
+        <h2 id="helpTopicName" class="ds-section__title" tabindex="-1"></h2>
+        <div id="helpArticles"></div>
+      </section>
+      <section id="helpResults" class="ds-section" aria-labelledby="helpResultsTitle" hidden>
+        <h2 id="helpResultsTitle" class="ds-section__title" role="status" aria-live="polite">Results</h2>
+        <div id="helpResultList"></div>
+      </section>
+      <p class="help-foot"><a id="helpSupport" class="help-support" href="support.html">Write to Support</a><span id="helpChecked" class="help-checked"></span></p>
+      <p id="helpShareStatus" class="help-share-status" role="status" aria-live="polite" hidden></p>
+    </main>
+  </div>
+</body>
+</html>
