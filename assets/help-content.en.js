@@ -54,8 +54,9 @@
         { soon: "Checking a device with a DS number isn't open yet." } ] },
       { id: "translate", q: "What does SYNC Translation cost?", a: [
         { price: "$6.30+" },
-        "Live subtitles in your own language during a SYNC call: 30 minutes for $6.30 or 180 minutes for $31.80. Minutes are used across calls and never run out.",
-        { soon: "Translation minutes aren't on sale yet. While DanzStak is in testing, everyone gets 60 free minutes a day." } ] },
+        "Live subtitles in your own language during a SYNC call. Every account gets 10 free test minutes, once. Then: 30 minutes for $6.30, 90 minutes for $11.60 or 240 minutes for $22.20. Minutes are used across calls and never run out.",
+        "Captions are machine translation and can be wrong: confirm prices, dates and deals in writing. DanzStak doesn't check what a translation says.",
+        { soon: "Translation minutes aren't on sale yet, so after the 10 free minutes live translation stops." } ] },
       { id: "bazaar", q: "How do the Bazaar and shops work?", a: [
         { price: "6%" },
         "Any member can open a shop on their profile, and its items also show in the Bazaar. The buyer pays the price plus the DanzStak fee (6%, plus $1 on orders under $30). The seller gets their full price plus shipping once the item arrives.",
@@ -163,11 +164,13 @@
         { list: ["Notifications must be allowed for DanzStak. SYNC shows \"Turn on call alerts\" when they are off.", "This device must be verified.", "DuckDuckGo and browsers inside other apps can't ring when SYNC is closed. Use Chrome on Android or Safari on iPhone.", "When SYNC is closed, your phone plays its notification sound, not a ringtone."] } ] },
       { id: "translate", q: "How does live translation in calls work?", a: [
         { steps: ["During a call tap More → Live translation.", "Choose your language and tap Start.", "The other person is asked to allow it. Then each of you reads what the other says, in your own language."] },
-        "It works in 13 languages. Nothing that is said is stored. You have 60 free minutes a day." ] },
+        "It works in 13 languages. Nothing that is said is stored. Every account gets 10 free minutes, once; after that it stops until minutes are on sale.",
+        "Captions are machine translation and can be wrong: confirm prices, dates and deals in writing. DanzStak doesn't check what a translation says." ] },
       { id: "note", q: "What is the text note in a call?", a: [
         "More → Text note sends a short note (280 characters) that appears on the other person's call screen. It is gone when the call ends." ] },
       { id: "syncapp", q: "Can SYNC be its own app?", a: [
-        "Yes. In SYNC choose \"Get SYNC as its own app\" to add a SYNC icon to your home screen. It uses the same account." ] },
+        { steps: ["On Android: touch and hold the DanzStak icon on your home screen.", "SYNC shows in the list. Hold it and drag it out onto your home screen.", "The SYNC icon opens straight in your chats, with the same account."] },
+        "Or, in SYNC, choose \"Get SYNC as its own app\"." ] },
       { id: "several", q: "Can I use one phone for several accounts?", a: [
         "Yes. One mobile number can verify up to 10 DanzStak accounts. When you sign in with another account on a verified phone, SYNC asks whether to use this phone for that account too." ] },
       { id: "inviteCall", q: "Can I call someone who isn't on DanzStak?", a: [
@@ -255,6 +258,8 @@
         "Through Stripe. Tap Get paid with Stripe in My Shop; Stripe checks your ID and bank details and DanzStak never sees them. You receive your full price plus your shipping." ] },
       { id: "movein", q: "Can I bring my stock from another shop?", a: [
         "Yes. Moving Day imports a Discogs, eBay or Shopify export, or your own list, 100 items at a time, as drafts or published. It is free." ] },
+      { id: "shopicon", q: "Can My shop have its own icon?", a: [
+        { steps: ["On Android: touch and hold the DanzStak icon on your home screen.", "My shop shows in the list. Hold it and drag it out onto your home screen.", "The My shop icon opens straight in your shop manager."] } ] },
       { id: "aiShop", q: "What does \"Draft it with AI\" do?", a: [
         "It drafts your shop's name and description and 10 listings from your photos. You check every word and set every price.",
         { soon: "It costs $6.30 ($5 + fee). Payments are in testing, so no real money is taken yet." } ] }

@@ -44,8 +44,9 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | Tour Itinerary (alone) | Tour book PDF + Google Maps route + day sheets, per tour; free with 20+ confirmed shows | $5.00 | **$6.30** | No | 2026-11-16 |
 | Venue contact unlock | One venue's booking contact | $0.75 | **$1.80** | Yes (Test Mode) | 2026-11-07 |
 | DS number | In-DanzStak number that registers this device for SYNC calls; not a carrier number | $3.00 | **$4.18** | Partly (checkout in Test Mode; device registration not yet) | 2026-11-19 |
-| SYNC Translation, 30 min | Live call subtitles, minutes never expire | $5.00 | **$6.30** | No (free for testers, 60 min a day) | 2026-11-17 |
-| SYNC Translation, 180 min | Same | $30.00 | **$31.80** | No | 2026-11-17 |
+| SYNC Translation, 30 min | Live call subtitles, minutes never expire | $5.00 | **$6.30** | No (10 free test minutes per account, once; then it stops) | 2026-12-01 |
+| SYNC Translation, 90 min | Same | $10.00 | **$11.60** | No | 2026-12-01 |
+| SYNC Translation, 240 min | Same | $20.00 | **$22.20** | No | 2026-12-01 |
 | SYNC calls | Free | Free | Free | Yes | 2026-11-17 |
 
 Booking-email rules that go with the prices:
@@ -68,7 +69,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 - **Venue contact unlock.** Shows one venue's booking contact so the artist can write to them directly.
 - **SYNC (free).** Chat, voice and video calls between members, like a phone's messenger. Texting works on any device. Calls and voice messages need this device verified once with a text code to the member's own phone, or a DS number.
 - **DS number.** For members who don't want to give a phone number: a DanzStak-only number that verifies this device for SYNC calls. It isn't a real phone number: no texts, no outside calls, no emergency calls.
-- **SYNC Translation.** Live subtitles in your language during a SYNC call. Minutes are used across calls and never expire.
+- **SYNC Translation.** Live subtitles in your language during a SYNC call. Minutes are used across calls and never expire. Every account gets **10 free test minutes, once**; when they are used, translation stops until the account buys minutes (owner 2026-12-01: "Users can get 10 test minutes then it stops working and only 1 time use"). Packs: $5 for 30 minutes, $10 for 90, $20 for 240, plus the buyer fee (replaces 30 min $5 / 180 min $30 and the testers' 60 free minutes a day). **Disclaimer** (owner 2026-12-01: "There needs to be a disclaimer for translations"), shown to both people before a translation starts and in Help: captions are machine translation and can be wrong; confirm prices, dates and deals in writing; DanzStak doesn't check what a translation says.
 - **Bazaar and shops.** Any member can open a shop on their profile; their items also show in the Bazaar. The buyer pays the price plus DanzStak's fee; the seller gets their full price plus shipping once the item arrives.
 - **Event tickets.** A promoter posts an event with a flyer or a 15-second video and sells tickets through DanzStak (or links an outside ticket site). Tickets carry the attendee's name unless the promoter turns that off. Ticket money is held until after the show.
 - **Pivot (free).** Bring your posts, photos and videos over from Facebook and other platforms using your own downloaded data, invite your people, and export or delete everything any time.

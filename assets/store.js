@@ -228,7 +228,7 @@
   async function load() {
     // Owner 2026-11-15: there is no official DanzStak Store — the Bazaar is the one commerce destination.
     if(!managing && !memberId) { location.replace("bazaar.html"); return; }
-    if(managing) { manager.hidden=false; byId("manageShopLink").hidden=true; }
+    if(managing) { manager.hidden=false; byId("manageShopLink").hidden=true; byId("shopHomeTip").hidden=!/Android/i.test(navigator.userAgent||""); }
     else if(!memberId) byId("manageShopLink").hidden=false;
     const path=managing?"/marketplace/shop":memberId?`/marketplace/shop/${encodeURIComponent(memberId)}`:"/marketplace/store";
     if (!managing) status.textContent="Loading store…";

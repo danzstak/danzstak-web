@@ -14,7 +14,7 @@ const vm = require("node:vm");
 
 (async () => {
   const mod = await import("./infrastructure/auth-api/call-translate.mjs");
-  const { presignUrl, transcribeStreamUrl, createCallTranslate, LANGUAGES, FREE_MINUTES_PER_DAY, languageOf, streamingRegion, TRANSCRIBE_STREAMING_REGIONS } = mod;
+  const { presignUrl, transcribeStreamUrl, createCallTranslate, LANGUAGES, FREE_TRIAL_MINUTES, languageOf, streamingRegion, TRANSCRIBE_STREAMING_REGIONS } = mod;
 
   // AWS's published query-string signing example (S3 GET test.txt, 2013-05-24).
   const example = presignUrl({ host: "examplebucket.s3.amazonaws.com", path: "/test.txt", service: "s3", region: "us-east-1", expires: 86400, now: new Date("2013-05-24T00:00:00Z"), payloadHash: "UNSIGNED-PAYLOAD", credentials: { accessKeyId: "AKIAIOSFODNN7EXAMPLE", secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" } });
@@ -44,14 +44,15 @@ const vm = require("node:vm");
     const item = table.get(k) || {}, field = input.ExpressionAttributeNames["#field"], amount = Number(input.ExpressionAttributeValues[":amount"].N), room = Number(input.ExpressionAttributeValues[":room"].N);
     if (item[field] && Number(item[field].N) > room) throw Object.assign(new Error("no"), { name: "ConditionalCheckFailedException" });
     item[field] = { N: String(Number(item[field]?.N || 0) + amount) };
+    if (/expiresAt/.test(input.UpdateExpression)) item.expiresAt = input.ExpressionAttributeValues[":expires"];
     table.set(k, item); return {};
   } };
   const translated = [], logs = [];
-  let signedIn = "member-1", translateFails = false;
+  let signedIn = "member-1", translateFails = false, now = Date.parse("2026-11-25T18:00:00Z");
   const service = createCallTranslate({
     db, commands: { GetItemCommand, UpdateItemCommand }, tableName: "tours", authenticate: async () => signedIn,
     corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), originAllowed: origin => origin === "https://danzstak.com",
-    credentials: () => creds, region: "us-west-1", clock: () => Date.parse("2026-11-25T18:00:00Z"), log: (...args) => logs.push(args),
+    credentials: () => creds, region: "us-west-1", clock: () => now, log: (...args) => logs.push(args),
     translate: async ({ text, from, to }) => { if (translateFails) throw Object.assign(new Error("User: arn:aws:sts::123456789012:assumed-role/x is not authorized"), { name: "AccessDeniedException" }); translated.push({ text, from, to }); return `[${to}] ${text}`; }
   });
   const call = async (method, route, body) => {
@@ -61,7 +62,8 @@ const vm = require("node:vm");
 
   let result = await call("GET", "/call-translate");
   assert.equal(result.status, 200);
-  assert.equal(result.data.minutesLeft, FREE_MINUTES_PER_DAY);
+  assert.equal(FREE_TRIAL_MINUTES, 10, "owner 2026-12-01: 10 free test minutes");
+  assert.equal(result.data.minutesLeft, FREE_TRIAL_MINUTES);
   assert.ok(result.data.languages.find(language => language.code === "fr"));
   result = await call("POST", "/call-translate/stream", { language: "fr" });
   assert.equal(result.status, 200);
@@ -98,18 +100,27 @@ const vm = require("node:vm");
   assert.equal(logs.at(-1)[1].name, "AccessDeniedException", "the details stay in the logs");
   translateFails = false;
 
-  // Free daily minutes.
-  for (let i = 0; i < FREE_MINUTES_PER_DAY; i += 1) assert.equal((await call("POST", "/call-translate/minute", {})).status, 200, `minute ${i + 1}`);
+  // Owner 2026-12-01: "Users can get 10 test minutes then it stops working and only 1 time use".
+  for (let i = 0; i < FREE_TRIAL_MINUTES; i += 1) assert.equal((await call("POST", "/call-translate/minute", {})).status, 200, `minute ${i + 1}`);
   result = await call("POST", "/call-translate/minute", {});
   assert.equal(result.status, 429);
   assert.equal(result.data.code, "minutes");
-  assert.equal((await call("POST", "/call-translate/stream", { language: "fr" })).status, 429, "no new stream once today's minutes are used");
+  assert.doesNotMatch(result.data.error, /tomorrow/, "the trial does not come back");
+  assert.equal((await call("POST", "/call-translate/stream", { language: "fr" })).status, 429, "no new stream once the trial is used");
+  result = await call("POST", "/call-translate/text", { texts: ["Bonjour"], from: "fr", to: "en" });
+  assert.equal(result.status, 429, "no more captions once the trial is used");
+  assert.equal(result.data.code, "minutes");
   assert.equal((await call("GET", "/call-translate")).data.minutesLeft, 0);
+  now += 3 * 86400 * 1000; // days later: still used up
+  assert.equal((await call("GET", "/call-translate")).data.minutesLeft, 0, "the 10 minutes never come back");
+  assert.equal((await call("POST", "/call-translate/stream", { language: "fr" })).status, 429);
+  const trialItem = [...table.entries()].find(([k]) => k.endsWith("|trial"));
+  assert.ok(trialItem && !trialItem[1].expiresAt, "the trial counter never expires");
   // Characters too.
   signedIn = "member-2";
   const long = "a".repeat(500);
   let refused = false;
-  for (let i = 0; i < 500 && !refused; i += 1) { const r = await call("POST", "/call-translate/text", { texts: [long, long, long, long], from: "fr", to: "en" }); if (r.status === 429) refused = true; }
+  for (let i = 0; i < 500 && !refused; i += 1) { const r = await call("POST", "/call-translate/text", { texts: [long, long, long, long], from: "fr", to: "en" }); if (r.status === 429) { refused = true; assert.equal(r.data.code, "daily", "a daily cap says so, not 'minutes used up'"); } }
   assert.ok(refused, "the daily character allowance stops translation");
 
   // Signed out, wrong origin, no credentials.

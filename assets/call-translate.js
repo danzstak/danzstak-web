@@ -163,7 +163,7 @@
       line.translated = String(data.texts?.[0] || "");
       paintLine(line);
     } catch (error) {
-      if (error.code === "minutes") { stopAll(true, "minutes"); return; }
+      if (error.code === "minutes" || error.code === "daily") { stopAll(true, error.code); return; }
       if (line.final) { line.translated = ""; paintLine(line); }
     }
   }
@@ -255,13 +255,13 @@
     on = true; reconnects = 0; showBand(); paintLabel();
     try { await openStream(); }
     catch (error) {
-      if (error.code === "minutes") { stopAll(true, "minutes"); return; }
+      if (error.code === "minutes" || error.code === "daily") { stopAll(true, error.code); return; }
       failed(error); tell({ type: "call-translate-stop", reason: "error" }); return;
     }
     clearInterval(minuteTimer);
     minuteTimer = setInterval(async () => {
       try { await api("/call-translate/minute", {}); }
-      catch (error) { if (error.code === "minutes") stopAll(true, "minutes"); }
+      catch (error) { if (error.code === "minutes" || error.code === "daily") stopAll(true, error.code); }
     }, 60000);
   }
   function stopLocal() {
@@ -276,7 +276,9 @@
   function stopAll(notify = true, reason = "") {
     if (notify) tell({ type: "call-translate-stop", reason });
     stopLocal();
-    if (reason === "minutes") { setNotice(t("Today's free translation minutes are used up. They come back tomorrow.")); setTimeout(hideBand, 6000); return; }
+    // Owner 2026-12-01: 10 free test minutes per account, once; then translation stops (paid packs are not on sale yet).
+    if (reason === "minutes") { setNotice(t("Your 10 free minutes of live translation are used up.")); setTimeout(hideBand, 6000); return; }
+    if (reason === "daily") { setNotice(t("Live translation has reached today's limit. Try again tomorrow.")); setTimeout(hideBand, 6000); return; }
     hideBand();
   }
   function hideBand() {
@@ -293,8 +295,12 @@
     sheet = document.createElement("form"); sheet.className = "call-translate-sheet"; sheet.setAttribute("aria-label", t("Live translation"));
     const title = document.createElement("strong"); title.textContent = t("Live translation");
     const note = document.createElement("p"); note.textContent = tf("{name}'s words show up here as captions in your language. They're asked first.", { name: firstName() });
+    // Owner 2026-12-01: "There needs to be a disclaimer for translations". The person who starts it reads it too; the
+    // other person reads the same words when they are asked to allow it.
+    const warn = document.createElement("p"); warn.className = "call-translate-disclaimer";
+    warn.textContent = t("Captions are machine translation and can be wrong. Confirm prices, dates and deals in writing.");
     const status = document.createElement("p"); status.className = "call-translate-status"; status.setAttribute("role", "status");
-    sheet.append(title, note, status);
+    sheet.append(title, note, warn, status);
     stage().appendChild(sheet);
     try { await loadLanguages(); }
     catch (error) { status.textContent = error.status === 401 ? t("Sign in again to use live translation.") : t("Live translation isn't available right now."); addClose(sheet, closeSheet); return; }
@@ -363,7 +369,8 @@
     if (message.type === "call-translate-stop") {
       const wasOn = on || band;
       closePrompt(); stopLocal(); hideBand();
-      if (wasOn && message.reason === "minutes") { setNotice(tf("{name}'s free translation minutes are used up for today.", { name: firstName() })); setTimeout(hideBand, 6000); }
+      if (wasOn && message.reason === "minutes") { setNotice(tf("{name}'s free translation minutes are used up.", { name: firstName() })); setTimeout(hideBand, 6000); }
+      if (wasOn && message.reason === "daily") { setNotice(t("Live translation has reached today's limit. Try again tomorrow.")); setTimeout(hideBand, 6000); }
       return true;
     }
     if (message.type === "call-translate-text") {

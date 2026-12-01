@@ -7,13 +7,17 @@
 //   short-lived signed WebSocket address for one stream (SigV4 query signing, 5 minutes to connect).
 // - The words go to the other phone over the call's own data channel. The other phone asks POST /call-translate/text to
 //   turn them into its member's language (Amazon Translate) and shows them as captions.
-// - POST /call-translate/minute is called once a minute while a stream runs and keeps the free tester allowance:
-//   FREE_MINUTES_PER_DAY per account, characters per day for Translate. Paid packs (30 / 180 minutes) come before doors open.
-// - Nothing is stored: no audio, no words. Only the day's counters (minutes, characters), which expire after 2 days.
+// - POST /call-translate/minute is called once a minute while a stream runs and spends the free test minutes:
+//   FREE_TRIAL_MINUTES per account, once (owner 2026-12-01: "Users can get 10 test minutes then it stops working and only
+//   1 time use"). They never come back; once they are used, every route answers "minutes" and translation stops. Paid
+//   packs ($5 for 30 minutes, $10 for 90, $20 for 240, plus the buyer fee; docs/KNOWLEDGE-BASE.md) are not on sale yet.
+//   Characters and streams keep a daily cap as well, against abuse.
+// - Nothing is stored: no audio, no words. Only counters: the account's trial minutes (kept), and the day's characters and
+//   streams (expire after 2 days).
 // - Fail-closed: if AWS can't be reached, every route answers "unavailable" and the call carries on without captions.
 import { createHash, createHmac } from "node:crypto";
 
-export const FREE_MINUTES_PER_DAY = 60;
+export const FREE_TRIAL_MINUTES = 10;
 export const FREE_CHARACTERS_PER_DAY = 200000; // about an hour of fast speech, partial captions included
 export const STREAMS_PER_DAY = 120;
 const PARTITION = "call-translate#";
@@ -77,18 +81,22 @@ export function transcribeStreamUrl({ region, credentials, language, now = new D
 export function createCallTranslate({ db, commands, tableName, authenticate, corsHeaders, originAllowed, credentials = () => ({ accessKeyId: process.env.AWS_ACCESS_KEY_ID || "", secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || "", sessionToken: process.env.AWS_SESSION_TOKEN || "" }), translate, region = process.env.AWS_REGION || "us-west-1", clock = Date.now, log = (...args) => console.error(...args) }) {
   const { UpdateItemCommand, GetItemCommand } = commands;
   const day = () => new Date(clock()).toISOString().slice(0, 10);
-  const key = userId => ({ userId: { S: `${PARTITION}${userId}` }, tourId: { S: day() } });
+  // The trial minutes sit on one item per account that never expires; the daily abuse caps on one item per day.
+  const TRIAL = "trial";
+  const key = (userId, slot = day()) => ({ userId: { S: `${PARTITION}${userId}` }, tourId: { S: slot } });
   const expires = () => String(Math.floor(clock() / 1000) + 2 * 86400);
   const ready = () => { const creds = credentials(); return Boolean(creds.accessKeyId && creds.secretAccessKey && typeof translate === "function"); };
 
-  async function usage(userId) {
-    const item = (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId), ConsistentRead: true }))).Item || {};
-    return { minutes: Number(item.minutes?.N || 0), characters: Number(item.characters?.N || 0), streams: Number(item.streams?.N || 0) };
+  async function minutesUsed(userId) {
+    const item = (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, TRIAL), ConsistentRead: true }))).Item || {};
+    return Number(item.minutes?.N || 0);
   }
-  // Adds to one of today's counters unless it would pass the cap; false when today's allowance is used up.
+  const minutesLeft = used => Math.max(0, FREE_TRIAL_MINUTES - used);
+  // Adds to a counter unless it would pass the cap; false when that allowance is used up. Trial minutes never expire.
   async function spend(userId, field, amount, cap) {
+    const trial = field === "minutes";
     try {
-      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId), UpdateExpression: "ADD #field :amount SET expiresAt = :expires", ConditionExpression: "attribute_not_exists(#field) OR #field <= :room", ExpressionAttributeNames: { "#field": field }, ExpressionAttributeValues: { ":amount": { N: String(amount) }, ":room": { N: String(cap - amount) }, ":expires": { N: expires() } } }));
+      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, trial ? TRIAL : day()), UpdateExpression: trial ? "ADD #field :amount" : "ADD #field :amount SET expiresAt = :expires", ConditionExpression: "attribute_not_exists(#field) OR #field <= :room", ExpressionAttributeNames: { "#field": field }, ExpressionAttributeValues: { ":amount": { N: String(amount) }, ":room": { N: String(cap - amount) }, ...(trial ? {} : { ":expires": { N: expires() } }) } }));
       return true;
     } catch (error) {
       if (error?.name === "ConditionalCheckFailedException") return false;
@@ -107,29 +115,29 @@ export function createCallTranslate({ db, commands, tableName, authenticate, cor
     if (method === "POST") { try { body = JSON.parse(event.body || "{}") || {}; } catch { return reply(400, { error: "Bad request." }); } }
     try {
       if (method === "GET" && path === "/call-translate") {
-        const used = await usage(userId);
-        return reply(200, { available: true, languages: LANGUAGES.map(({ code, label, rtl }) => ({ code, label, rtl: rtl === true })), minutesLeft: Math.max(0, FREE_MINUTES_PER_DAY - used.minutes), freeMinutesPerDay: FREE_MINUTES_PER_DAY });
+        const used = await minutesUsed(userId);
+        return reply(200, { available: true, languages: LANGUAGES.map(({ code, label, rtl }) => ({ code, label, rtl: rtl === true })), minutesLeft: minutesLeft(used), freeTrialMinutes: FREE_TRIAL_MINUTES });
       }
       if (method === "POST" && path === "/call-translate/stream") {
         const language = languageOf(body.language);
         if (!language) return reply(400, { error: "Choose a language for live translation.", code: "language" });
-        const used = await usage(userId);
-        if (used.minutes >= FREE_MINUTES_PER_DAY) return reply(429, { error: "Today's free translation minutes are used up. They come back tomorrow.", code: "minutes" });
-        if (!await spend(userId, "streams", 1, STREAMS_PER_DAY)) return reply(429, { error: "Today's free translation minutes are used up. They come back tomorrow.", code: "minutes" });
-        return reply(200, { url: transcribeStreamUrl({ region: streamingRegion(region), credentials: credentials(), language, now: new Date(clock()) }), language: language.code, sampleRate: 16000, minutesLeft: FREE_MINUTES_PER_DAY - used.minutes });
+        const used = await minutesUsed(userId);
+        if (used >= FREE_TRIAL_MINUTES) return reply(429, { error: "Your free translation minutes are used up.", code: "minutes" });
+        if (!await spend(userId, "streams", 1, STREAMS_PER_DAY)) return reply(429, { error: "Live translation has reached today's limit. Try again tomorrow.", code: "daily" });
+        return reply(200, { url: transcribeStreamUrl({ region: streamingRegion(region), credentials: credentials(), language, now: new Date(clock()) }), language: language.code, sampleRate: 16000, minutesLeft: minutesLeft(used) });
       }
       if (method === "POST" && path === "/call-translate/minute") {
-        if (!await spend(userId, "minutes", 1, FREE_MINUTES_PER_DAY)) return reply(429, { error: "Today's free translation minutes are used up. They come back tomorrow.", code: "minutes", minutesLeft: 0 });
-        const used = await usage(userId);
-        return reply(200, { minutesLeft: Math.max(0, FREE_MINUTES_PER_DAY - used.minutes) });
+        if (!await spend(userId, "minutes", 1, FREE_TRIAL_MINUTES)) return reply(429, { error: "Your free translation minutes are used up.", code: "minutes", minutesLeft: 0 });
+        return reply(200, { minutesLeft: minutesLeft(await minutesUsed(userId)) });
       }
       if (method === "POST" && path === "/call-translate/text") {
         const from = languageOf(body.from), to = languageOf(body.to);
         const texts = Array.isArray(body.texts) ? body.texts.slice(0, MAX_TEXTS).map(text => String(text || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, MAX_TEXT)) : [];
         if (!from || !to || !texts.length || texts.some(text => !text)) return reply(400, { error: "Bad request." });
         if (from.code === to.code) return reply(200, { texts });
+        if (await minutesUsed(userId) >= FREE_TRIAL_MINUTES) return reply(429, { error: "Your free translation minutes are used up.", code: "minutes" });
         const characters = texts.reduce((sum, text) => sum + text.length, 0);
-        if (!await spend(userId, "characters", characters, FREE_CHARACTERS_PER_DAY)) return reply(429, { error: "Today's free translation minutes are used up. They come back tomorrow.", code: "minutes" });
+        if (!await spend(userId, "characters", characters, FREE_CHARACTERS_PER_DAY)) return reply(429, { error: "Live translation has reached today's limit. Try again tomorrow.", code: "daily" });
         const out = await Promise.all(texts.map(text => translate({ text, from: from.code, to: to.code })));
         return reply(200, { texts: out.map(text => String(text || "")) });
       }
