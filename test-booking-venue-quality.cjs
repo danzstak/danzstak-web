@@ -3,7 +3,7 @@ const vm = require("node:vm");
 const assert = require("node:assert/strict");
 
 const api = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
-const start = api.indexOf("function isBookableClub");
+const start = api.indexOf("function isPromoterName");
 const end = api.indexOf("function hasBookingContact", start);
 assert.ok(start >= 0 && end > start, "venue quality helpers must exist");
 
@@ -12,6 +12,21 @@ vm.runInContext(api.slice(start, end), context);
 const isBookableClub = vm.runInContext("isBookableClub", context);
 
 assert.equal(isBookableClub({ name: "Bottom of the Hill", categories: ["Live Music Venue", "Bar", "Punk"] }, "DIY Punk"), true);
+// Owner 2026-12-01: "another planet is a large promoter in the bayarea": promoters are listed under Promoters, tagged.
+const isPromoterName = vm.runInContext("isPromoterName", context), mapPromoterLead = vm.runInContext("mapPromoterLead", context);
+for (const name of ["Another Planet Entertainment", "Goldenvoice Productions", "Noise Pop Presents", "Folklore Concerts"]) assert.equal(isPromoterName(name), true, name);
+for (const name of ["The Independent", "Musicians Entrance", "Public Works"]) assert.equal(isPromoterName(name), false, name);
+assert.equal(mapPromoterLead({ name: "Another Planet Entertainment", categories: ["concert_hall", "Event planner"] }).kind, "promoter");
+assert.equal(JSON.stringify(mapPromoterLead({ name: "Another Planet Entertainment", categories: ["concert_hall", "Event planner"] }).categories), JSON.stringify(["Promoter", "Event planner"]));
+assert.match(api, /const mapPromoters = deduplicateVenues\(venueBatches\.flat\(\)\.filter\(place => nearby\(place, 60\) && isPromoterName\(place\.name\)/, "promoters on the map join the Promoters list");
+// Owner 2026-12-01, a San Francisco search: "why does musicians entrance show up when that is the entrance for the san
+// francisco symphony". Parts of a building, performing groups and companies are never rooms, whatever their category.
+for (const name of ["Musicians Entrance", "Stage Door", "Davies Symphony Hall Box Office", "Fillmore Parking", "Will Call", "Paul Dresher Ensemble", "San Francisco Symphony", "Another Planet Entertainment", "Goldenvoice Productions", "Noise Pop Presents", "Sleeping Dragon Records"]) {
+  assert.equal(isBookableClub({ name, categories: ["live_music_venue", "concert_hall"] }, "Techno"), false, `${name} is not a room`);
+}
+for (const name of ["The Independent", "Bimbo's 365 Club", "The Chapel", "Great American Music Hall", "Public Works", "Records Bar & Stage"]) {
+  assert.equal(isBookableClub({ name, categories: ["live_music_venue"] }, "Techno"), true, `${name} is a room`);
+}
 assert.equal(isBookableClub({ name: "Kilowatt", categories: ["Bar", "Live Music"] }, "Rock"), true);
 assert.equal(isBookableClub({ name: "Bill Graham Civic Auditorium", categories: ["Auditorium"] }, "Rock"), false);
 assert.equal(isBookableClub({ name: "Bill Graham Civic Auditorium", categories: ["Auditorium", "Classical"] }, "Orchestra / Classical"), false, "classical searches must still reject oversized auditoriums");

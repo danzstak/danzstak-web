@@ -65,7 +65,7 @@ for (const [file, expected] of [
   ["messages.html", "assets/pwa.js?v=437"],
   ["profile.html", "assets/pwa.js?v=437"],
   ["record-stores.html", "assets/record-stores-pagination.css?v=3"],
-  ["record-stores.html", "assets/record-stores.js?v=8"],
+  ["record-stores.html", "assets/record-stores.js?v=9"],
   ["feed.html", "assets/identity-media.js?v=2"],
   ["messages.html", "assets/identity-media.js?v=2"],
   ["profile.html", "assets/identity-media.js?v=2"],
