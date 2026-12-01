@@ -62,6 +62,13 @@ export { text as cleanText, stripUrls, normalUrl }; // shared with ai-profile.mj
 const MUSIC_HOSTS = /(^|\.)(bandcamp\.com|soundcloud\.com|mixcloud\.com|open\.spotify\.com|spotify\.com|music\.apple\.com|deezer\.com|tidal\.com|beatport\.com|discogs\.com|audiomack\.com)$/;
 const VIDEO_HOSTS = /(^|\.)(youtube\.com|youtu\.be|vimeo\.com)$/;
 const SOCIAL_HOSTS = /(^|\.)(instagram\.com|facebook\.com|x\.com|twitter\.com|tiktok\.com|threads\.net|bsky\.app|ra\.co|residentadvisor\.net|mastodon\.social|linktr\.ee)$/;
+// A search result's title as a link's name: the site's own words go; nothing useful left → the site's name.
+export function linkTitle(title, url) {
+  const site = linkLabel(url), clean = String(title || "").replace(/\s+/g, " ").trim()
+    .replace(/\s*(?:\||[-–—]|·|on|by)\s*(?:Bandcamp|SoundCloud|Mixcloud|Spotify|Apple Music|Deezer|TIDAL|Beatport|Discogs|Audiomack|Traxsource|Juno(?: Download)?)\s*$/i, "")
+    .replace(/^(?:Stream|Listen to|Listen on)\s+/i, "").slice(0, 120);
+  return clean && clean.toLowerCase() !== site.toLowerCase() ? clean : site;
+}
 export function linkKind(url) {
   const host = hostOf(url);
   if (MUSIC_HOSTS.test(host)) return "music";
@@ -182,7 +189,21 @@ export function routedLlm({ extract, write }) {
 // Every query carries music words, safe search is strict, the music sites are searched by name and listed first, any other
 // page stays only if it talks about music, and anything adult is dropped whatever the act is called. Never asks the member.
 export const MUSIC_SEARCH_SITES = Object.freeze(["bandcamp.com", "discogs.com", "soundcloud.com", "mixcloud.com", "youtube.com", "residentadvisor.net", "beatport.com"]);
-const MUSIC_SITE_HOSTS = /(^|\.)(bandcamp\.com|discogs\.com|soundcloud\.com|mixcloud\.com|youtube\.com|youtu\.be|residentadvisor\.net|ra\.co|beatport\.com|open\.spotify\.com|music\.apple\.com|deezer\.com|tidal\.com|audiomack\.com|vimeo\.com)$/;
+// "Find more" (owner 2026-12-01: "need a get more links in the ai because their are a lot more links than what is
+// displayed"; "search mixcloud for artists"): two more rounds, each asking other places by name, free.
+export const MORE_SEARCH_ROUNDS = Object.freeze([
+  ["open.spotify.com", "music.apple.com", "tidal.com", "deezer.com", "mixcloud.com", "soundcloud.com", "ra.co", "traxsource.com"],
+  ["junodownload.com", "audiomack.com", "instagram.com", "facebook.com", "last.fm", "songkick.com", "bandsintown.com", "reverbnation.com"]
+]);
+export const AI_EPK_MORE_PER_ROUND = 12;
+export const AI_EPK_MAX_LINKED = 24;
+export function moreQueries(input, round) {
+  const sites = MORE_SEARCH_ROUNDS[round] || [];
+  const name = `"${text(input.artistName, 120).replace(/"/g, "")}"`, context = musicContext(input);
+  // Mixcloud is where DJ mixes live: ask for mixes there by name too.
+  return sites.map(site => `${name} ${context}${site === "mixcloud.com" ? " mix" : ""} site:${site}`);
+}
+const MUSIC_SITE_HOSTS = /(^|\.)(bandcamp\.com|discogs\.com|soundcloud\.com|mixcloud\.com|youtube\.com|youtu\.be|residentadvisor\.net|ra\.co|beatport\.com|open\.spotify\.com|music\.apple\.com|deezer\.com|tidal\.com|audiomack\.com|vimeo\.com|traxsource\.com|junodownload\.com|songkick\.com|bandsintown\.com|reverbnation\.com|last\.fm)$/;
 const MUSIC_WORDS = /\b(music|musician|musik|musica|techno|house|trance|electro|electronic|industrial|ebm|punk|metal|hardcore|dj|djs|band|bands|track|tracks|album|albums|ep|lp|mix|mixes|mixtape|remix|remixes|label|live|release|releases|vinyl|record|records|single|song|songs|gig|gigs|tour|concert|festival|producer|discography|soundcloud|bandcamp)\b/i;
 const ADULT_WORDS = /\b(porn\w*|xxx|nsfw|sexy|sex[- ](?:positive|toys?|shop|cam|cams|chat|tape|video|videos|dating|work|workers?|education|writers?|writing|blog|party|parties)|sexual\w*|erotic\w*|erotica|escort\w*|nude\w*|naked|fetish\w*|bdsm|kink\w*|hentai|onlyfans|camgirls?|webcams?|lingerie|strip\s?club|adult\s(?:content|video|videos|site|entertainment|industry|toys?|store|shop|film|films|movies?)|18\+)\b/i;
 const ADULT_HOST_LIST = /(^|\.)(pornhub\.com|xvideos\.com|xhamster\.com|xnxx\.com|redtube\.com|youporn\.com|onlyfans\.com|chaturbate\.com|stripchat\.com|fansly\.com|manyvids\.com|literotica\.com|adultfriendfinder\.com)$/;
@@ -552,7 +573,7 @@ export function validateWriting(raw, facts) {
 }
 
 // Deterministic mapping into the EPK editor's fields. Links come only from confirmed pages and the artist's own input.
-export function buildDraft({ input, confirmed, facts, writing, videos = [] }) {
+export function buildDraft({ input, confirmed, facts, writing, videos = [], linked = [] }) {
   const kit = {}, sources = {}, aiFields = [];
   const add = (field, value, urls) => {
     if (Array.isArray(value) ? !value.length : !value) return;
@@ -577,10 +598,12 @@ export function buildDraft({ input, confirmed, facts, writing, videos = [] }) {
   const members = byKind("member").slice(0, 16);
   add("lineup", members.map(fact => (fact.text || fact.title).slice(0, 160)), factUrls(members));
   if (!input.city) { const home = byKind("hometown")[0]; if (home) add("hometown", (home.text || home.title).slice(0, 160), [home.sourceUrl]); }
-  const links = [...new Set([...input.links, ...confirmed].map(normalUrl).filter(Boolean))];
+  const links = [...new Set([...input.links, ...confirmed, ...linked.map(item => item.url)].map(normalUrl).filter(Boolean))];
+  // Each ticked page keeps its own title ("Live at Panorama Bar | Mixcloud" → "Live at Panorama Bar"), else its site's name.
+  const titleOf = url => { const found = linked.find(item => normalUrl(item.url) === url); return linkTitle(found?.title, url); };
   for (const [field, kind] of [["musicLinks", "music"], ["socialLinks", "social"]]) {
-    const found = links.filter(url => linkKind(url) === kind).slice(0, 12);
-    add(field, found.map(url => ({ label: linkLabel(url), url })), found);
+    const found = links.filter(url => linkKind(url) === kind).slice(0, 16);
+    add(field, found.map(url => ({ label: kind === "music" ? titleOf(url) : linkLabel(url), url })), found);
   }
   // Videos the artist ticked (and any they typed): live sets first, then videos, then the channel; named by their titles.
   const rank = { live: 0, video: 1, channel: 2 }, seenVideo = new Set();
@@ -637,7 +660,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
         if (!settled.some(result => result.status === "fulfilled")) throw settled[0].reason;
         // Music sites first, music pages next, adult pages never (owner 2026-11-23).
         const found = musicResults([...settled.slice(1), settled[0]].flatMap(result => result.status === "fulfilled" ? result.value : []), input.artistName);
-        for (const result of found) if (!candidates.some(item => item.url === result.url)) candidates.push({ ...result, own: false });
+        for (const result of found) { const url = normalUrl(result.url); if (url && !candidates.some(item => normalUrl(item.url) === url)) candidates.push({ ...result, url, own: false }); }
         searched = true;
       } catch (error) { log("ai-epk identify search failed", { userId, reason: error.message }); }
       // Videos: their own searches, their own place on the list (they don't use up the pages the AI reads).
@@ -660,16 +683,40 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     return reply(event, 200, { draft, searchAvailable: Boolean(search), note: search ? "" : "Web search isn't connected yet, so the AI will read only the links you gave." });
   }
 
+  // POST /epk/ai/identify/more — free. Two more rounds of searches; new pages join the list under the ones shown.
+  async function identifyMore(event, userId) {
+    if (!llm) return reply(event, 503, { error: "AI builder coming soon", comingSoon: true });
+    const draft = json(await read(userId, AI_EPK_KEYS.draft));
+    if (!draft) return reply(event, 409, { error: "Tell us who you are first." });
+    if (!search) return reply(event, 200, { draft, added: 0, done: true, note: "Web search isn't connected yet." });
+    const round = Number(draft.moreRounds || 0);
+    if (round >= MORE_SEARCH_ROUNDS.length) return reply(event, 200, { draft, added: 0, done: true });
+    const settled = await Promise.allSettled(moreQueries(draft.input, round).map(query => search.search(query, 4)));
+    const known = new Set(draft.candidates.map(item => normalUrl(item.url)));
+    let added = 0;
+    for (const result of musicResults(settled.flatMap(item => item.status === "fulfilled" ? item.value : []), draft.input.artistName)) {
+      const url = normalUrl(result.url);
+      if (!url || known.has(url) || added >= AI_EPK_MORE_PER_ROUND) continue;
+      known.add(url); added += 1;
+      draft.candidates.push({ ...result, url, own: false, more: round + 1, ...(isVideoLink(url) ? { video: videoKind(url, result.title) } : {}) });
+    }
+    draft.moreRounds = round + 1; draft.revision = uuid(); draft.at = nowIso();
+    await put(userId, AI_EPK_KEYS.draft, draft);
+    return reply(event, 200, { draft, added, done: draft.moreRounds >= MORE_SEARCH_ROUNDS.length });
+  }
+
   // POST /epk/ai/confirm — the artist ticks the pages that are really them (and may add more of their own).
   async function confirm(event, userId) {
     const body = parse(event), draft = json(await read(userId, AI_EPK_KEYS.draft));
     if (!draft) return reply(event, 409, { error: "Tell us who you are first." });
-    const known = new Set(draft.candidates.map(item => item.url));
+    // Compared by the cleaned address: a search result ending in "/" (most Bandcamp pages) was dropped when ticked.
+    const known = new Set(draft.candidates.map(item => normalUrl(item.url)));
     const added = (Array.isArray(body?.add) ? body.add : []).slice(0, 6).map(normalUrl).filter(Boolean);
     for (const url of added) if (!known.has(url)) { draft.candidates.push({ url, title: linkLabel(url), snippet: "Added by you", site: hostOf(url), own: true }); known.add(url); }
     const ticked = [...new Set([...(Array.isArray(body?.urls) ? body.urls : []).map(normalUrl), ...added])].filter(url => known.has(url));
     // Pages the AI reads are capped; ticked videos are only listed in the EPK, so they have their own cap.
-    const picked = [...ticked.filter(url => !isVideoLink(url)).slice(0, budget.maxConfirmed), ...ticked.filter(url => isVideoLink(url)).slice(0, AI_EPK_MAX_VIDEOS + 4)];
+    // Every ticked page is listed in the EPK; the AI reads the first ones (budget.maxPages).
+    const picked = [...ticked.filter(url => !isVideoLink(url)).slice(0, Math.max(budget.maxConfirmed, AI_EPK_MAX_LINKED)), ...ticked.filter(url => isVideoLink(url)).slice(0, AI_EPK_MAX_VIDEOS + 4)];
     if (!picked.length && !draft.input.city) return reply(event, 400, { error: "Tick at least one page that is really you." });
     draft.confirmed = picked; draft.revision = uuid(); draft.at = nowIso();
     await put(userId, AI_EPK_KEYS.draft, draft);
@@ -687,7 +734,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     const id = uuid(), at = nowIso();
     // A redesign is a new full draft from the artist's current EPK text (only the plain text fields) plus the sources.
     const currentText = kind === "redesign" ? epkText(body.kit) : "";
-    const job = { id, kind, currentText, status: "reading", input: current.draft.input, confirmed: current.draft.confirmed.filter(url => !isVideoLink(url)).slice(0, budget.maxPages), videos: current.draft.confirmed.filter(url => isVideoLink(url)).map(url => { const found = current.draft.candidates.find(item => normalUrl(item.url) === url) || {}; return { url, title: text(found.title, 140), kind: found.video || videoKind(url, found.title) }; }), pageIndex: 0, pages: [], extracted: 0, facts: [], alsoFound: [], progress: ["Starting your build…"], usage: { input: 0, output: 0, searches: 0, pages: 0, llmCalls: 0, costCents: 0 }, rewritesLeft: AI_EPK_REWRITES_INCLUDED, failures: 0, createdAt: at };
+    const job = { id, kind, currentText, status: "reading", input: current.draft.input, confirmed: current.draft.confirmed.filter(url => !isVideoLink(url)).slice(0, budget.maxPages), linked: current.draft.confirmed.filter(url => !isVideoLink(url)).slice(0, AI_EPK_MAX_LINKED).map(url => { const found = current.draft.candidates.find(item => normalUrl(item.url) === url) || {}; return { url, title: found.own ? "" : text(found.title, 140) }; }), videos: current.draft.confirmed.filter(url => isVideoLink(url)).map(url => { const found = current.draft.candidates.find(item => normalUrl(item.url) === url) || {}; return { url, title: text(found.title, 140), kind: found.video || videoKind(url, found.title) }; }), pageIndex: 0, pages: [], extracted: 0, facts: [], alsoFound: [], progress: ["Starting your build…"], usage: { input: 0, output: 0, searches: 0, pages: 0, llmCalls: 0, costCents: 0 }, rewritesLeft: AI_EPK_REWRITES_INCLUDED, failures: 0, createdAt: at };
     try {
       await db.send(new TransactWriteItemsCommand({ TransactItems: [
         { Update: { TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: kind === "redesign" ? "ADD redesigns :minus, usedRedesigns :one SET updatedAt = :at" : "ADD builds :minus, usedBuilds :one SET updatedAt = :at", ConditionExpression: kind === "redesign" ? "redesigns >= :one" : "builds >= :one", ExpressionAttributeValues: { ":minus": { N: "-1" }, ":one": { N: "1" }, ":at": { S: at } } } },
@@ -774,7 +821,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
           if (writingIssues(again, job.input.artistName).length < issues.length) writing = again;
         } catch (error) { log("ai-epk edit pass skipped", { jobId: job.id, reason: error.message }); }
       }
-      job.draft = buildDraft({ input: job.input, confirmed: job.confirmed, facts: job.facts, writing, videos: job.videos || [] });
+      job.draft = buildDraft({ input: job.input, confirmed: job.confirmed, facts: job.facts, writing, videos: job.videos || [], linked: job.linked || [] });
       job.status = "draft_ready";
       job.progress.push("Your draft is ready. Check every section before you publish.");
       job.pages = []; // page text is only needed during the build
@@ -895,6 +942,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     if (!userId) return reply(event, 401, { error: "Authentication required." });
     if (method === "GET" && path === "/epk/ai") return getState(event, userId);
     if (method === "POST" && path === "/epk/ai/identify") return identify(event, userId);
+    if (method === "POST" && path === "/epk/ai/identify/more") return identifyMore(event, userId);
     if (method === "POST" && path === "/epk/ai/confirm") return confirm(event, userId);
     if (method === "POST" && path === "/epk/ai/build") return build(event, userId);
     if (method === "POST" && path === "/epk/ai/step") return step(event, userId);

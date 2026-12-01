@@ -43,8 +43,14 @@ async function open(browser, width, { available = true, credits = 0, owned = fal
     if (p === "/epk/ai") return route.fulfill(json({ available, searchAvailable: true, priceCents: 500, feeCents: 130, totalCents: 630, rewritesIncluded: 3, disclaimer: DISCLAIMER, comingSoon: available ? "" : "AI builder coming soon", owned: state.owned, credits: state.credits, redesignCredits: state.redesignCredits, draft: state.draft || null, job: state.job, review: state.review }));
     if (p === "/epk/ai/identify") {
       state.input = body.input;
-      state.draft = { input: body.input, confirmed: body.input.links, candidates: [...body.input.links.map(url => ({ url, title: "Bandcamp", site: "nightshift.bandcamp.com", own: true })), { url: "https://other-night-shift.example.com/about", title: "Night Shift — the other one", snippet: "A different band from Leeds with the same name.", site: "other-night-shift.example.com", own: false }, { url: "https://www.instagram.com/nightshiftband", title: "Night Shift (@nightshiftband)", snippet: "Oakland punk.", site: "instagram.com", own: false }, { url: "https://www.youtube.com/watch?v=live1", title: "Night Shift live at 924 Gilman, full set, Berkeley, November 2025 (fan filmed, front row)", snippet: "Full set.", site: "youtube.com", own: false, video: "live" }, { url: "https://www.youtube.com/@nightshiftband", title: "Night Shift - YouTube", snippet: "", site: "youtube.com", own: false, video: "channel" }] };
+      state.draft = { input: body.input, confirmed: body.input.links, searched: true, candidates: [...body.input.links.map(url => ({ url, title: "Bandcamp", site: "nightshift.bandcamp.com", own: true })), { url: "https://other-night-shift.example.com/about", title: "Night Shift — the other one", snippet: "A different band from Leeds with the same name.", site: "other-night-shift.example.com", own: false }, { url: "https://www.instagram.com/nightshiftband", title: "Night Shift (@nightshiftband)", snippet: "Oakland punk.", site: "instagram.com", own: false }, { url: "https://www.youtube.com/watch?v=live1", title: "Night Shift live at 924 Gilman, full set, Berkeley, November 2025 (fan filmed, front row)", snippet: "Full set.", site: "youtube.com", own: false, video: "live" }, { url: "https://www.youtube.com/@nightshiftband", title: "Night Shift - YouTube", snippet: "", site: "youtube.com", own: false, video: "channel" }] };
       return route.fulfill(json({ draft: state.draft, searchAvailable: true, note: "" }));
+    }
+    if (p === "/epk/ai/identify/more") {
+      state.more = (state.more || 0) + 1;
+      const fresh = state.more === 1 ? [{ url: "https://www.mixcloud.com/nightshift/live-at-gilman/", title: "Live at Gilman | Mixcloud", snippet: "Punk DJ set", site: "mixcloud.com", own: false, more: 1 }, { url: "https://open.spotify.com/artist/ns", title: "Night Shift | Spotify", snippet: "Artist", site: "open.spotify.com", own: false, more: 1 }] : [];
+      state.draft = { ...state.draft, searched: true, moreRounds: state.more, candidates: [...state.draft.candidates, ...fresh] };
+      return route.fulfill(json({ draft: state.draft, added: fresh.length, done: state.more >= 2 }));
     }
     if (p === "/epk/ai/confirm") { state.draft.confirmed = body.urls; state.confirmed = body.urls; return route.fulfill(json({ draft: state.draft })); }
     if (p === "/tour-manager/ai-epk/checkout") return route.fulfill(json({ checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_ai", totalCents: 630, testMode: true }));
@@ -125,6 +131,17 @@ const geometry = (page, root) => page.evaluate(root => ({
         const tick = await sheet.locator(".epk-ai-found li.is-video input").first().evaluate(node => { node.scrollIntoView({ block: "center" }); const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
         if (width < 760) await page.touchscreen.tap(tick.x, tick.y); else await page.mouse.click(tick.x, tick.y);
         assert.equal(await sheet.locator(".epk-ai-found li.is-video input").first().isChecked(), true, `${label}: a centre tap ticks the live set`);
+        // Find more (owner 2026-12-01: "need a get more links in the ai"): new pages under their own heading, earlier ticks kept.
+        state.more = 0;
+        const moreSpot = await sheet.locator(".epk-ai-more").evaluate(node => { node.scrollIntoView({ block: "center" }); const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; });
+        assert.ok(moreSpot.h >= 44, `${label}: Find more is a 44px target`);
+        if (width < 760) await page.touchscreen.tap(moreSpot.x, moreSpot.y); else await page.mouse.click(moreSpot.x, moreSpot.y);
+        await sheet.locator(".epk-ai-found li.is-more").first().waitFor();
+        assert.equal(await sheet.locator(".epk-ai-found li.is-more").count(), 2, `${label}: two more pages listed`);
+        assert.match(await sheet.locator(".epk-ai-found").textContent(), /More we found/, `${label}: under their own heading`);
+        assert.equal(await sheet.locator(".epk-ai-found li.is-video input").first().isChecked(), true, `${label}: earlier ticks are kept`);
+        await sheet.locator(".epk-ai-more").click();
+        await sheet.locator(".epk-ai-more").waitFor({ state: "hidden" });
         g = await geometry(page, "dialog.epk-ai-sheet"); assert.equal(g.overflow, false, `${label}: confirm overflow`);
         if (snap) await shot(page, `3-is-this-you-${width}`);
         await sheet.getByRole("button", { name: "These are me" }).click();

@@ -98,3 +98,6 @@
 .epk-ai-mine input{flex:none;width:22px;height:22px;margin:0;accent-color:#15803d}
 @keyframes epk-ai-shimmer{to{opacity:.45}}
 @media(prefers-reduced-motion:reduce){.epk-ai-picture[data-loading] img{animation:none}.epk-ai-picture img{transition:none}}
+
+/* A hidden button stays hidden: the kit's button class sets display. */
+.epk-ai-sheet button[hidden]{display:none}

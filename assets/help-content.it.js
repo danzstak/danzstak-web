@@ -171,7 +171,8 @@
         "Un press kit elettronico: una pagina che un locale o un promoter apre per vedere chi sei, ascoltarti e guardarti, e capire come ingaggiarti. Crearne uno su DanzStak è gratis." ] },
       { id: "build", q: "Come creo il mio EPK?", a: [
         { steps: ["Menu → Crea EPK. La guida ha cinque passi: nome, presentazione o bio, un link alla musica, una foto stampa, un contatto booking.", "Aggiungi il resto che hai: uscite, concerti, link video, file stampa, stage plot e rider.", "Scegli uno stile (Techno, Punk, Metal, House / EDM o Feste). Cambiare stile non cambia mai le tue parole.", "Tocca Salva bozza privata quando vuoi. Una bozza non la vede nessuno."] },
-        "DanzStak non ospita musica: aggiungi link a Bandcamp, SoundCloud, Spotify, YouTube e altri." ] },
+        "DanzStak non ospita musica: aggiungi link a Bandcamp, SoundCloud, Spotify, YouTube e altri.",
+        "Sotto Uscite, Trova le copertine dai miei link prende la copertina di ogni disco dai tuoi link di Bandcamp, Spotify, Apple Music, Tidal, Deezer e altri. Conferma che sono tue e finiscono sulle loro uscite." ] },
       { id: "verifyAct", q: "Perché non posso ancora pubblicare?", a: [
         "Un artista o una band vanno verificati prima che l'EPK diventi pubblico, così nessuno può pubblicare a tuo nome. Scegli un modo:",
         { list: ["Il tuo sito web: aggiungi il breve tag che ti dà DanzStak.", "Un codice su una pagina pubblica: incolla il codice nella bio di Bandcamp, SoundCloud, Instagram o YouTube.", "Controllo di un editor: manda un link a un concerto in programma, alla pagina di un'etichetta o a un articolo che parla di te."] },
@@ -190,6 +191,7 @@
         "Include 3 riscritture e un'email di booking.",
         "Ti mostra anche le immagini trovate sulle tue pagine: copertine dei dischi, foto e il tuo logo. Tocca quelle che non vuoi, conferma che puoi usarle, ed entrano nel tuo kit. Puoi cambiarle più tardi in File stampa.",
         "Cerca anche su YouTube e Vimeo i tuoi live set, video e canale. Spunta quelli che sono tuoi e riempiono la sezione Video del tuo EPK, prima i live set.",
+        "Ci sono più pagine di quante ne stiano all'inizio: tocca Trova altro e cerca ancora, anche i mix su Mixcloud e altri negozi e siti di streaming.",
         { soon: "Costa $6.30 ($5 + commissione). I pagamenti sono in fase di test, quindi per ora non viene preso denaro vero." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [

@@ -168,23 +168,45 @@
     // heading, each marked as a live set, a video or the act's channel. Ticked ones fill the EPK's Video section.
     const KIND = { live: "Live set", video: "Video", channel: "Channel" };
     let videoHeading = false;
-    for (const item of draft.candidates) {
-      if (item.video && !videoHeading) { videoHeading = true; const head = el("li", "epk-ai-found-head"); head.append(el("strong", "", t("Videos and live sets")), el("small", "", t("Tick yours. They go in your EPK's Video section."))); list.append(head); }
-      const li = el("li"), label = el("label", "epk-ai-pick"), box = Object.assign(el("input"), { type: "checkbox", value: item.url, checked: draft.confirmed.includes(item.url) });
+    const row = item => {
+      const li = el("li"), label = el("label", "epk-ai-pick"), box = Object.assign(el("input"), { type: "checkbox", value: item.url, checked: offer.draft.confirmed.includes(item.url) });
       const copy = el("span", "epk-ai-pick-copy");
       const where = item.own ? `${item.site} · ${t("your link")}` : item.video ? `${t(KIND[item.video] || "Video")} · ${item.site}` : item.site;
       copy.append(el("strong", "", item.title || item.site), el("small", "", where));
       if (item.snippet && !item.own) copy.append(el("span", "epk-ai-snippet", item.snippet));
       if (item.video) li.classList.add("is-video");
-      label.append(box, copy); li.append(label); list.append(li);
+      label.append(box, copy); li.append(label);
+      return li;
+    };
+    for (const item of draft.candidates.filter(item => !item.more)) {
+      if (item.video && !videoHeading) { videoHeading = true; const head = el("li", "epk-ai-found-head"); head.append(el("strong", "", t("Videos and live sets")), el("small", "", t("Tick yours. They go in your EPK's Video section."))); list.append(head); }
+      list.append(row(item));
     }
+    // "Find more" (owner 2026-12-01: "need a get more links in the ai because their are a lot more links than what is
+    // displayed"): more places asked by name, two rounds, free; new pages join the list under their own heading.
+    const moreRow = item => { const li = row(item); li.classList.add("is-more"); return li; };
+    const addMore = items => { if (!items.length) return; const head = el("li", "epk-ai-found-head"); head.append(el("strong", "", t("More we found")), el("small", "", t("Tick only the ones that are really you."))); list.append(head, ...items.map(moreRow)); };
+    for (const round of [1, 2]) addMore(draft.candidates.filter(item => item.more === round));
+    const more = button("Find more", "tonal"); more.classList.add("epk-ai-more"); more.hidden = !draft.searched || Number(draft.moreRounds || 0) >= 2;
+    more.addEventListener("click", async () => {
+      more.disabled = true; const label = more.textContent; more.textContent = t("Looking…");
+      const res = await post("/epk/ai/identify/more", {});
+      more.disabled = false; more.textContent = label;
+      if (!res.ok) { status.textContent = t(res.data.error || "Something went wrong. Try again."); return; }
+      const before = new Set(offer.draft.candidates.map(item => item.url)), ticked = new Set([...list.querySelectorAll("input:checked")].map(box => box.value));
+      offer.draft = { ...res.data.draft, confirmed: [...ticked] };
+      const fresh = offer.draft.candidates.filter(item => !before.has(item.url));
+      addMore(fresh);
+      status.textContent = fresh.length ? `${t("Found more:")} ${fresh.length}` : t("Nothing more found. Add any page of yours below.");
+      if (res.data.done) more.hidden = true;
+    });
     const add = Object.assign(el("input"), { type: "url", placeholder: "https://", inputMode: "url" }); add.setAttribute("aria-label", t("Add another page that is you"));
     const addRow = el("div", "epk-ai-add"), addButton = button("Add", "tonal");
     addRow.append(add, addButton);
     const status = statusLine(), go = button(offer.credits > 0 ? "Build my EPK" : "These are me", "primary", "submit");
     const extra = [];
     addButton.addEventListener("click", () => { const value = add.value.trim(); if (/^https:\/\//i.test(value)) { extra.push(value); const li = el("li"), label = el("label", "epk-ai-pick"), box = Object.assign(el("input"), { type: "checkbox", value, checked: true }); const copy = el("span", "epk-ai-pick-copy"); copy.append(el("strong", "", value), el("small", "", "your link")); label.append(box, copy); li.append(label); list.append(li); add.value = ""; } else status.textContent = t("Links start with https://"); });
-    form.append(...[note("Many acts share a name. Tick only the pages that are really you — the AI reads nothing else."), offer.searchNote ? note(offer.searchNote) : null, list, addRow, status, actions(go)].filter(Boolean));
+    form.append(...[note("Many acts share a name. Tick only the pages that are really you — the AI reads nothing else."), offer.searchNote ? note(offer.searchNote) : null, list, more, addRow, status, actions(go)].filter(Boolean));
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const urls = [...list.querySelectorAll("input:checked")].map(box => box.value);
