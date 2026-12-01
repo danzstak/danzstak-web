@@ -208,8 +208,9 @@ body.epk-skin:not(.public-mode) main button.ds-icon-button:active{background:rgb
 body.epk-skin:not(.public-mode) main button.ds-icon-button:disabled{color:#5f5f66!important;background:transparent!important}
 
 /* ---- Booking agent — 16-C sweep ---- */
-body.booking-page #bookingBriefExample{min-height:var(--ds-btn-size)!important;padding:0 16px!important;border:0!important;border-radius:var(--ds-btn-radius)!important;background:var(--ds-btn-tonal)!important;color:var(--ds-btn-tonal-ink)!important;font-weight:600!important;box-shadow:none!important;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-body.booking-page #bookingBriefExample:active{background:var(--ds-btn-tonal-press)!important;transform:scale(.97)}
+/* Example sits on the Booking Agent's dark panel (owner 2026-12-01: "this page also has no vibe"): an orange outline. */
+body.booking-page #bookingBriefExample{min-height:var(--ds-btn-size)!important;padding:0 16px!important;border:1px solid #ff5a1f!important;border-radius:var(--ds-btn-radius)!important;background:transparent!important;color:#ff7a45!important;font-weight:600!important;box-shadow:none!important;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+body.booking-page #bookingBriefExample:active{background:#ff5a1f26!important;transform:scale(.97)}
 /* Map controls: 44px targets (Leaflet's default is 30px). */
 body.booking-page .leaflet-bar a,body.booking-page .leaflet-control-zoom a{width:var(--ds-btn-size)!important;height:var(--ds-btn-size)!important;line-height:var(--ds-btn-size)!important;font-size:22px!important}
 body.booking-page .map-draw-control{width:var(--ds-btn-size)!important;height:var(--ds-btn-size)!important;line-height:var(--ds-btn-size)!important}
