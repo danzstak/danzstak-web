@@ -88,6 +88,8 @@ These are in the deploy (`aws-deploy-auth-api.ps1` / templates), and the page's 
 
 ## Build order, one PR each
 
+**Owner, 1 Dec: "just the dashboard for now".** Build part 1 only. Parts 2–5 stay written here and wait until the owner asks for them.
+
 1. **Gate and Watch:**
    - the owner group check (shared helper `requireOwner`), `GET /ops/summary`, the daily counters, `ops.html` Watch tab;
    - a Menu row "Admin" shown only to the owner (server answers which);
