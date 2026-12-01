@@ -20,6 +20,7 @@
 //   publishing is blocked (epkWorkspace) until the artist has reviewed them.
 // The model and the search provider sit behind adapters (`llm`, `search`, `fetchPage`) so they can be swapped
 // (Bedrock later). Never train on creator content: the Anthropic API does not train on API traffic by default.
+import { accountsFrom, findMixes } from "./epk-mixes.mjs";
 import { randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { safePublicUrl } from "./link-preview.mjs";
@@ -666,7 +667,7 @@ export function buildDraft({ input, confirmed, facts, writing, videos = [], link
   // Each ticked page keeps its own title ("Live at Panorama Bar | Mixcloud" → "Live at Panorama Bar"), else its site's name.
   const titleOf = url => { const found = linked.find(item => normalUrl(item.url) === url); return linkTitle(found?.title, url); };
   for (const [field, kind] of [["musicLinks", "music"], ["socialLinks", "social"]]) {
-    const found = links.filter(url => linkKind(url) === kind).slice(0, 16);
+    const found = links.filter(url => linkKind(url) === kind).slice(0, kind === "music" ? 60 : 16); // room for an act's mixes and releases
     add(field, found.map(url => ({ label: kind === "music" ? titleOf(url) : linkLabel(url), url })), found);
   }
   // Videos the artist ticked (and any they typed): live sets first, then videos, then the channel; named by their titles.
@@ -681,7 +682,7 @@ export function buildDraft({ input, confirmed, facts, writing, videos = [], link
 }
 
 // ---------- the module ----------
-export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, fetchPage = null, fetchPicture = null, clock = Date.now, budget = DEFAULT_BUDGET, log = (...args) => console.log(...args), uuid = randomUUID }) {
+export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, fetchPage = null, fetchPicture = null, fetchMixcloud = null, findStreaming = null, clock = Date.now, budget = DEFAULT_BUDGET, log = (...args) => console.log(...args), uuid = randomUUID }) {
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const nowIso = () => new Date(clock()).toISOString();
@@ -755,6 +756,16 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
           candidates.push({ ...result, url, own: false, video: videoKind(url, result.title) }); videos += 1;
         }
       } catch (error) { log("ai-epk video search failed", { userId, reason: error.message }); }
+    }
+    // Mixcloud draws its pages with scripts, so search rarely finds an account (owner 2026-12-01: "it still not pulling up
+    // any mixcloud mixes"): ask Mixcloud's own API for accounts with the act's exact name, for the artist to tick.
+    if (fetchMixcloud) {
+      try {
+        for (const account of accountsFrom(await fetchMixcloud(`/search/?q=${encodeURIComponent(input.artistName)}&type=user&limit=20`), input.artistName)) {
+          const url = normalUrl(account.url);
+          if (url && !candidates.some(item => normalUrl(item.url) === url)) candidates.splice(input.links.length, 0, { url, title: `${account.name} on Mixcloud`, snippet: "Mixes on Mixcloud", site: "mixcloud.com", own: false });
+        }
+      } catch (error) { log("ai-epk mixcloud search failed", { userId, reason: error.message }); }
     }
     for (const item of candidates) if (!item.video && isVideoLink(item.url)) item.video = videoKind(item.url, item.title);
     const pages = candidates.filter(item => !item.video).slice(0, input.links.length + budget.maxCandidates), videos = candidates.filter(item => item.video).slice(0, AI_EPK_MAX_VIDEOS + input.links.length);
@@ -874,6 +885,36 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
         if (job.recordIndex < job.records.length) return job;
       }
       for (const video of job.videos || []) { const still = videoStill(video.url); if (still) addPicture({ url: still, kind: "photo", title: video.title || (video.kind === "live" ? "Live set" : "Video") }, video.url); }
+      // The mixes of every Mixcloud account the artist ticked, from Mixcloud's own API: each joins Listen by its name and
+      // its artwork joins the pictures.
+      if (fetchMixcloud && !job.mixesRead) {
+        job.mixesRead = true;
+        try {
+          const { mixes } = await findMixes(fetchMixcloud, { links: [...job.confirmed, ...(job.linked || []).map(item => item.url), ...job.input.links] });
+          job.linked = job.linked || [];
+          for (const mix of mixes) {
+            if (!job.linked.some(item => normalUrl(item.url) === normalUrl(mix.url))) job.linked.push({ url: mix.url, title: text(mix.title, 140) });
+            if (mix.picture) addPicture({ url: mix.picture, kind: "artwork", title: mix.title }, mix.url);
+          }
+          if (mixes.length) job.progress.push(`Found ${mixes.length} mixes on Mixcloud.`);
+        } catch (error) { log("ai-epk mixcloud mixes failed", { jobId: job.id, reason: error.message }); }
+      }
+      // Every release on the Spotify, Apple Music, Deezer, SoundCloud and Bandcamp pages the artist ticked (owner
+      // 2026-12-01: "and spotify as well and other streaming services"): each joins Listen by its name, its cover joins
+      // the pictures. Only the ticked pages are followed; no search by name here.
+      if (findStreaming && !job.streamingRead) {
+        job.streamingRead = true;
+        try {
+          const { releases } = await findStreaming({ links: [...job.confirmed, ...job.input.links] });
+          job.linked = job.linked || [];
+          let added = 0;
+          for (const release of releases.slice(0, 40)) {
+            if (!job.linked.some(item => normalUrl(item.url) === normalUrl(release.url))) { job.linked.push({ url: release.url, title: text(release.title, 140) }); added += 1; }
+            if (release.picture) addPicture({ url: release.picture, kind: release.kind === "track" ? "artwork" : "jacket", title: release.title }, release.url);
+          }
+          if (added) job.progress.push(`Found ${added} releases on your streaming pages.`);
+        } catch (error) { log("ai-epk streaming releases failed", { jobId: job.id, reason: error.message }); }
+      }
       job.status = search ? "searching" : "extracting";
       return job;
     }

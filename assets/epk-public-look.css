@@ -205,7 +205,19 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
 .epk-stats dd{color:var(--epk-accent);font-size:clamp(2rem,7vw,3.2rem);font-weight:900}
 .epk-preview[data-look="punk"] .epk-stats dd{color:var(--epk-ink)}
 .epk-stats{border-block-width:2px;border-color:var(--epk-ink)}
-.epk-preview[data-look] .epk-body>.lead{font-size:clamp(1.5rem,4.6vw,2.6rem);font-weight:900;line-height:1.08;text-transform:uppercase;letter-spacing:-.01em}
+/* The pitch as a standfirst (owner 2026-12-01: "the text needs to be better looking not just the same font all blocked
+   out"): a short accent rule, the headline in the display face in normal case, the rest in a serif italic, years in the
+   accent. Never all capitals. */
+.epk-preview[data-look] .epk-body>.lead{display:grid;gap:12px;margin:4px 0 18px;font-size:inherit;font-weight:inherit;line-height:inherit;text-transform:none;letter-spacing:normal}
+.epk-preview[data-look] .epk-body>.lead::before{content:"";width:44px;height:4px;background:var(--epk-accent)}
+.epk-preview[data-look] .lead-head{font-family:var(--epk-display);font-size:clamp(1.75rem,7vw,3rem);font-weight:800;font-stretch:112%;line-height:1.02;letter-spacing:-.025em;text-wrap:balance}
+.epk-preview[data-look] .lead-tail{max-width:34ch;font-family:"Source Serif 4",Georgia,serif;font-size:clamp(1.12rem,4.2vw,1.45rem);font-style:italic;font-weight:400;line-height:1.38;color:color-mix(in srgb,var(--epk-ink) 86%,transparent);text-wrap:pretty}
+.epk-preview[data-look] .lead-year{color:var(--epk-accent);font-variant-numeric:tabular-nums}
+.epk-preview[data-look] .lead-tail .lead-year{font-style:normal;font-family:var(--epk-detail);font-size:.86em;letter-spacing:.02em}
+.epk-preview[data-look="metal"] .lead-head{font-stretch:100%;letter-spacing:.01em;text-transform:uppercase}
+/* Release credits read as sentences, not capitals: the format is a small tag, the credits plain text. */
+.epk-rows[data-kind="release"] .epk-row__meta{display:grid;justify-items:start;gap:6px;font-family:var(--epk-body);font-size:.86rem;letter-spacing:0;line-height:1.45;text-transform:none;opacity:.82}
+.epk-row__format{display:inline-block;padding:3px 7px;border:1px solid color-mix(in srgb,var(--epk-accent) 70%,transparent);border-radius:max(2px,calc(var(--epk-radius) / 2));font-family:var(--epk-detail);font-size:.68rem;letter-spacing:.12em;line-height:1.2;text-transform:uppercase;color:var(--epk-accent)}
 @media print{.epk-ticker{display:none}.epk-preview[data-look] .epk-hero.no-image h1{rotate:none;text-shadow:none}}
 /* House: the hero is an arch, so the sticker sits in its middle, clear of the curve. */
 .epk-preview[data-look="house"] .epk-hero .epk-kicker{align-self:center;margin-top:34px}

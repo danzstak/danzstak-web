@@ -188,6 +188,22 @@
   // Releases, shows, line-up and achievements are typed one per line ("Signal Path — 12-inch — 2026"). Each line is drawn as
   // a row: its name, the rest as small detail, and a year (when the line has one) set apart. Owner 2026-11-30: "need to make
   // these look way better" (they were bullet points).
+  // The one-line pitch set like a magazine standfirst (owner 2026-12-01: "the text needs to be better looking not just the
+  // same font all blocked out"): what comes before a colon or dash is the headline, in the look's display face in normal
+  // case; the rest reads under it in a serif italic; years stand out in the accent.
+  function withYears(value, into) {
+    String(value).split(/\b((?:19|20)\d{2})\b/).forEach((part, index) => { if (!part) return; if (index % 2) { const year = text("span", part, "lead-year"); year.dataset.noTranslate = ""; into.append(year); } else into.append(part); });
+    return into;
+  }
+  function pitchLine(pitch) {
+    const lead = document.createElement("p"); lead.className = "lead";
+    const cut = String(pitch).match(/^(.{6,110}?)(?::\s+|\s+[—–-]\s+)(.{6,})$/);
+    if (!cut) { lead.append(withYears(pitch, document.createElement("span"))); lead.firstChild.className = "lead-head"; return lead; }
+    const head = withYears(cut[1].trim(), document.createElement("span")), tail = withYears(cut[2].trim().replace(/^\p{Ll}/u, letter => letter.toUpperCase()), document.createElement("span"));
+    head.className = "lead-head"; tail.className = "lead-tail";
+    lead.append(head, " ", tail);
+    return lead;
+  }
   // One typed line → its name, details and year. Lines use dashes or bars ("Signal Path — 12-inch — 2026"); the AI EPK writes
   // commas ("Latch-On, 12-inch EP, 14 January 2021, Sleeping Dragon Records SDR010; remixes by …"): then the name is what
   // comes before the first comma, and the release date gives the year (owner 2026-12-01: the whole line was the name, so no
@@ -200,7 +216,7 @@
     if (parts.length === 1 && /,.*[,;]/.test(line)) {
       const cut = line.indexOf(","), name = line.slice(0, cut).trim();
       let rest = line.slice(cut + 1).trim();
-      const date = rest.match(/(^|,\s*)(?:\d{1,2}\s+)?(?:[A-Za-zÀ-ÿ]+\.?\s+)?((?:19|20)\d{2})\s*(?=[,;]|$)/);
+      const date = rest.match(/(^|,\s*)(?:\d{1,2}\s+)?(?:[A-Za-zÀ-ÿ]+\.?\s+)?((?:19|20)\d{2})\s*(?=[,;:]|$)/);
       if (date && !year) { year = date[2]; rest = (rest.slice(0, date.index) + rest.slice(date.index + date[0].length)).replace(/^[,;\s]+/, "").trim(); }
       if (name) parts = [name, ...(rest ? [rest] : [])];
     }
@@ -217,7 +233,15 @@
       const { parts, year } = rowParts(item);
       const li = document.createElement("li"), main = document.createElement("span");
       main.className = "epk-row__main"; main.append(text("strong", parts[0] || String(item)));
-      if (parts.length > 1) main.append(" ", text("span", parts.slice(1).join(" · "), "epk-row__meta"));
+      if (parts.length > 1) {
+        // The record's format ("12-inch EP", "Single") is a small tag; the credits read as plain sentences under it.
+        const detail = parts.slice(1).join(" · "), split = kind === "release" ? detail.match(/^([^,;·]{2,28}?)\s*[,;·]\s*(.+)$/) : null;
+        const meta = document.createElement("span"); meta.className = "epk-row__meta";
+        if (split && /\b(ep|lp|single|singles|album|12|7|10|inch|cassette|tape|cd|vinyl|digital|tracks?|remix(?:es)?|compilation|mixtape)\b/i.test(split[1])) meta.append(text("span", split[1], "epk-row__format"), " ", text("span", split[2], "epk-row__credits"));
+        else if (kind === "release" && /^[^,;·]{2,28}$/.test(detail)) meta.append(text("span", detail, "epk-row__format"));
+        else meta.append(detail);
+        main.append(" ", meta);
+      }
       if (kind === "release") { const sleeve = document.createElement("span"); sleeve.className = "epk-row__sleeve"; if (jacket) { const cover = document.createElement("img"); cover.src = jacket.src; cover.alt = `${parts[0] || "Release"} record jacket`; cover.loading = "lazy"; cover.decoding = "async"; sleeve.classList.add("has-jacket"); sleeve.append(cover); } else sleeve.setAttribute("aria-hidden", "true"); li.append(sleeve); }
       li.append(main);
       if (kind === "release") window.danzstakEpkReleasePlayer?.attach(li, parts[0] || String(item), listen); // the site's own player, on a tap
@@ -443,7 +467,7 @@
     const tickerBits = [kit.artistName, ...(kit.genres || [])].filter(Boolean), ticker = document.createElement("div"); ticker.className = "epk-ticker"; ticker.setAttribute("aria-hidden", "true"); ticker.dataset.noTranslate = "";
     if (tickerBits.length >= 2) { const run = document.createElement("div"); for (let lap = 0; lap < 2; lap++) for (let n = 0; n < 4; n++) tickerBits.forEach(bit => run.append(text("span", bit), text("i", "\u2605"))); ticker.append(run); }
     preview.append(hero, ...(ticker.firstChild ? [ticker] : []), body); requestAnimationFrame(() => window.danzstakEpkHeroTone?.watch(hero, heroSource)); { /* What the act has to show, counted from the kit itself (never typed in, never rounded up). */ const counts = [["Releases", kit.releases], ["Shows", kit.notableShows], ["Press", kit.pressQuotes], ["Videos", kit.videoLinks]].filter(([, list]) => list?.length); if (counts.length >= 2) { const strip = document.createElement("dl"); strip.className = "epk-stats"; counts.forEach(([label, list]) => { const cell = document.createElement("div"), number = text("dd", String(list.length)); number.dataset.noTranslate = ""; cell.append(number, text("dt", label)); strip.append(cell); }); body.append(strip); } }
-    if (kit.shortPitch) body.append(text("p", kit.shortPitch, "lead"));
+    if (kit.shortPitch) body.append(pitchLine(kit.shortPitch));
     { const words = kit.shortBio || kit.bio ? text("p", kit.shortBio || kit.bio) : null; if (words && bioPhoto) { const wrap = document.createElement("div"), photo = document.createElement("img"); wrap.className = "epk-about"; photo.className = "epk-bio-photo"; photo.src = bioPhoto.src; photo.alt = `${kit.artistName || "Artist"} portrait`; photo.loading = "lazy"; wrap.append(photo, words); section("About", wrap); } else section("About", words); } if (kit.shortBio && kit.bio) { const more = document.createElement("details"); more.className = "epk-more"; more.append(text("summary", "Read the full biography"), text("p", kit.bio)); body.querySelector('section[data-epk-section="about"]')?.append(more); } section("Lineup", rows(kit.lineup, "lineup")); section("Releases", rows(kit.releases, "release", jackets, kit.musicLinks)); section("Listen", mediaLinks(kit.musicLinks, kit.artistName)); section("Watch", mediaLinks(kit.videoLinks, kit.artistName)); section("Follow", links(kit.socialLinks)); section("Notable shows", rows(kit.notableShows, "show")); section("Achievements", rows(kit.achievements, "achievement"));
     if (kit.pressQuotes?.length) { const wrap = document.createElement("div"); kit.pressQuotes.forEach(item => { const q = document.createElement("blockquote"), cite = text("cite", `— ${item.source}`); q.className = "quote"; q.append(text("p", `“${item.quote}”`), " ", cite); if (/^https:\/\//i.test(item.url || "")) { const a = text("a", "Source", "epk-quote-source"); a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer"; q.append(" ", a); } wrap.append(q); }); section("Press", wrap); }
     if (pressPhotos.length) { const wrap = document.createElement("div"); wrap.className = "epk-photos"; pressPhotos.forEach(item => { const figure = document.createElement("figure"), image = document.createElement("img"); image.src = item.src; image.alt = item.name || `${kit.artistName || "Artist"} press photo`; image.loading = "lazy"; image.decoding = "async"; figure.append(image); if (item.url) { const link = text("a", "Download", "epk-photo-download"); link.href = item.downloadUrl || item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("download", ""); link.setAttribute("aria-label", `${item.name || "Press photo"} — download`); figure.append(link); } wrap.append(figure); }); section("Press photos", wrap); }

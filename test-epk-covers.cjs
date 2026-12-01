@@ -35,7 +35,20 @@ const { pathToFileURL } = require("node:url");
   assert.deepEqual(found.covers.map(cover => [cover.title, new URL(cover.url).hostname]), [
     ["Latch-On", "f4.bcbits.com"], ["SpermBot", "i.scdn.co"], ["Eroticon 6", "resources.tidal.com"]], "Bandcamp, Spotify and Tidal covers named after their record; one cover per record (Deezer's Latch-On is the same record); an artist page's photo is not a cover; a picture from another server is refused");
   assert.ok(!read.some(url => /evil\.example|^http:/.test(url)), "only music sites' pages, https only");
-  assert.ok(read.length <= c.COVERS_MAX_PAGES, "at most 8 pages read");
+  assert.ok(read.length <= c.COVERS_MAX_PAGES, "at most 24 pages read");
+
+  // Releases with no link of their own are looked for on the act's Bandcamp (owner 2026-12-01: "Still not pulling all the
+  // images"): the builder sends <act>.bandcamp.com/album/<name> then /track/<name> for each; 12 records = 24 addresses, all
+  // read, before the act's front page; the ones that exist give their record's cover.
+  const names = ["scorpio", "virtual-cortex", "camino-diablo", "latch-on", "a", "b", "c", "d", "e", "f", "g", "h"];
+  const guessed = [...names.map(n => `https://eroticon.bandcamp.com/album/${n}`), ...names.map(n => `https://eroticon.bandcamp.com/track/${n}`)];
+  const bc = { "https://eroticon.bandcamp.com/album/scorpio": html("Scorpio | Eroticon", "https://f4.bcbits.com/img/a1_10.jpg"), "https://eroticon.bandcamp.com/track/virtual-cortex": html("Virtual Cortex, by Eroticon", "https://f4.bcbits.com/img/a2_10.jpg", "song") };
+  const bcRead = [];
+  const many = c.createEpkCovers({ fetchPage: async url => { bcRead.push(url); const page = bc[url]; return page ? { ok: true, url, title: (page.match(/<title>(.*?)<\/title>/) || [])[1], pictures: ai.pagePictures(page, url) } : { ok: false, reason: "not_found" }; }, fetchPicture, authenticate: async () => "u", corsHeaders });
+  const manyFound = parse(await many(event("POST", "/epk/covers", { links: ["https://eroticon.bandcamp.com/", ...guessed] })));
+  assert.equal(bcRead.length, 24, "every guessed address is read");
+  assert.ok(!bcRead.includes("https://eroticon.bandcamp.com/"), "record pages before the front page");
+  assert.deepEqual(manyFound.covers.map(cover => cover.title), ["Scorpio", "Virtual Cortex"], "an album and a track on the act's Bandcamp give their covers by name");
 
   // Titles: the platform's words go, a real "by" in a record's name stays.
   const stand = c.createEpkCovers({ fetchPage: async url => ({ ok: true, url, title: "", pictures: ai.pagePictures(html("Stand by Me", "https://i.scdn.co/image/x"), url) }), fetchPicture, authenticate: async () => "u", corsHeaders });

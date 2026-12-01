@@ -125,6 +125,31 @@ const rgbOf = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
       }
       await context.close();
     }
+    // Type (owner 2026-12-01: "the text needs to be better looking not just the same font all blocked out"): the pitch is a
+    // headline in the display face in normal case with a serif italic line under it and its years in the accent; a release's
+    // credits read in normal case with the format as a small tag. Never everything in capitals in one face.
+    for (const [look, width] of [["techno", 360], ["punk", 390], ["metal", 390], ["house", 320]]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
+      const page = await context.newPage(), label = `${look} ${width}px type`;
+      const fail = (ok, message) => { if (!ok) failures.push(message); };
+      await page.route(`${baseUrl}/**`, route => { const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname)); if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" }); return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) }); });
+      await page.route("https://api.danzstak.com/**", route => route.request().url().includes("/epk/public/") ? route.fulfill({ json: { kit: { ...kit(look), heroImage: "", media: [], shortPitch: "Techno and electro producer Shawn Finkelstein: industrial roots from 1988, vinyl on Sleeping Dragon Records since 1996.", releases: ["Latch-On, 12-inch EP, 14 January 2021, Sleeping Dragon Records SDR010; remixes by DJ Noradrenalin, AXKAN; mastered by Mark Pistel at Room 5, San Francisco"] } } }) : route.fulfill({ status: 401, json: {} }));
+      await page.goto(`${baseUrl}/epk.html?id=type-${look}`, { waitUntil: "networkidle" });
+      await page.locator(".epk-body > .lead").waitFor({ state: "visible" });
+      const type = await page.evaluate(() => {
+        const lead = document.querySelector(".epk-body > .lead"), head = lead.querySelector(".lead-head"), tail = lead.querySelector(".lead-tail"), css = node => node ? getComputedStyle(node) : null;
+        const meta = document.querySelector('.epk-rows[data-kind="release"] .epk-row__credits'), format = document.querySelector('.epk-rows[data-kind="release"] .epk-row__format');
+        return { head: head?.textContent, tail: tail?.textContent, leadCase: css(lead).textTransform, headFont: css(head)?.fontFamily, tailFont: css(tail)?.fontFamily, tailStyle: css(tail)?.fontStyle,
+          years: [...lead.querySelectorAll(".lead-year")].map(node => [node.textContent, css(node).color]), ink: css(tail)?.color, metaCase: meta ? css(meta).textTransform : "", metaParent: meta ? css(meta.parentNode).textTransform : "", format: format?.textContent, credits: meta?.textContent, over: document.documentElement.scrollWidth - innerWidth };
+      });
+      fail(type.head === "Techno and electro producer Shawn Finkelstein" && type.tail === "Industrial roots from 1988, vinyl on Sleeping Dragon Records since 1996.", `${label}: the pitch is not a headline and a line under it (${JSON.stringify(type)})`);
+      fail(type.leadCase !== "uppercase" && type.headFont !== type.tailFont && type.tailStyle === "italic", `${label}: the pitch is one face or all capitals (${JSON.stringify(type)})`);
+      fail(type.years.length === 2 && type.years.every(([, color]) => color !== type.ink), `${label}: the years don't stand out (${JSON.stringify(type.years)})`);
+      fail(type.format === "12-inch EP" && /^Sleeping Dragon Records SDR010; remixes/.test(type.credits || "") && type.metaParent === "none", `${label}: the release credits are not plain text under a format tag (${JSON.stringify(type)})`);
+      fail(type.over <= 0, `${label}: sideways scroll`);
+      if (process.env.DANZSTAK_SCREENSHOTS && look === "techno") { const out = path.join(root, "docs/screenshots/epk-public-look"); fs.mkdirSync(out, { recursive: true }); await page.locator(".epk-body > .lead").screenshot({ path: path.join(out, `pitch-${width}.png`) }); }
+      await context.close();
+    }
     // No photo: the poster hero.
     for (const [look, width] of [["techno", 320], ["techno", 390], ["punk", 390], ["techno", 1280]]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
