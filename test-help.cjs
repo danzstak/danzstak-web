@@ -102,7 +102,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   }
 
   // ---- the page.
-  const page = read("help.html");
+  const page = read("help.html").replace(/\r\n/g, "\n");
   assert.match(page, /connect-src 'self';/, "Help calls no API");
   assert.doesNotMatch(page, /https:\/\/api\.danzstak\.com|session-guard/, "open to signed-out visitors");
   assert.match(page, /assets\/help-content\.en\.js\?v=\d+" defer><\/script>\s*<script src="assets\/help-euro\.js/);
@@ -119,7 +119,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   for (const free of ["Free", "Gratis", "Gratuit", "6%", "6 %"]) assert.equal(euro.guide(free), "", `${free} has no euro guide`);
   const robots = read("robots.txt");
   for (const code of cards.LANGS) {
-    const file = cards.pageFile(code), html = read(file);
+    const file = cards.pageFile(code), html = read(file).replace(/\r\n/g, "\n"); // Windows CI checks out CRLF
     const tag = property => (html.match(new RegExp(`<meta property="${property}" content="([^"]*)">`)) || [])[1];
     const { title, rows } = cards.content(code);
     assert.equal(title, help[code].sections[0].title, `${file}: the card's title is the topic's`);
