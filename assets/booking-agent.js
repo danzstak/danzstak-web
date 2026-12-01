@@ -1549,6 +1549,7 @@
         venueCell = document.createElement("td"),
         sleepCell = document.createElement("td"),
         planCell = document.createElement("td"),
+        planBits = [],
         dateLabel = date ? date.toLocaleDateString(document.documentElement.lang || undefined, { month: "short", day: "numeric", timeZone: "UTC" }) : "date open";
       const venueKey = venue => venue.venueKey || `${market?.stop}|${venue.name}`.toLowerCase(),
         venue = shouldShow && market
@@ -1572,12 +1573,12 @@
           backupLine.className = "tour-lead-backups";
           backupLine.append(document.createTextNode("Backups: "));
           // Owner 2026-11-18: each backup can go on the booking list too.
-          backups.forEach((candidate, index) => { if (index) backupLine.append(document.createTextNode(", ")); backupLine.append(bookingListToggle(candidate, { backup: true })); });
+          backups.forEach(candidate => backupLine.append(bookingListToggle(candidate, { backup: true }))); // chips side by side, no commas
           venueCell.append(backupLine);
         }
-        planCell.textContent = "Show target · arrive 4:00 PM · soundcheck 5:00 PM";
+        planBits.push(["times", "Show target · arrive 4:00 PM · soundcheck 5:00 PM"]);
         const recordShop = (market.recordStores || [])[0];
-        if (recordShop?.name) planCell.textContent += ` · Record shop: ${recordShop.name}`;
+        if (recordShop?.name) planBits.push(["shop", `Record shop: ${recordShop.name}`]);
         showIndex += 1;
       } else {
         const returningHome = finalHomeDay || showIndex >= shows,
@@ -1586,15 +1587,16 @@
         cityCell.textContent = label || "Route day";
         venueCell.textContent = shouldShow ? "Research needed" : "Travel / rest";
         if (shouldShow) venueCell.classList.add("needs-research");
-        planCell.textContent = returningHome ? "Safe return drive; finish with everyone and the vehicle home." : shouldShow ? "No sourced club lead yet; research this market." : "Drive toward the next show; load-in buffer, laundry, or sleep.";
+        planBits.push(["note", returningHome ? "Safe return drive; finish with everyone and the vehicle home." : shouldShow ? "No sourced club lead yet; research this market." : "Drive toward the next show; load-in buffer, laundry, or sleep."]);
       }
       const destinationPosition = finalHomeDay
           ? data.route.start?.position
           : market?.position,
         legMiles = estimatedRoadMiles(lastPosition, destinationPosition);
-      if (legMiles !== null) {
-        planCell.textContent = `${legMiles ? `≈${legMiles} road mi` : "Local day"} · ${planCell.textContent}`;
-      }
+      if (legMiles !== null) planBits.unshift(["drive", legMiles ? `≈${legMiles} road mi` : "Local day"]);
+      // Each part of the day on its own line with its own mark (drive, times, record shop), so each reads and
+      // translates on its own (owner 2026-12-01: "make that page look better you can do better").
+      for (const [kind, words] of planBits) { const bit = document.createElement("span"); bit.className = "plan-bit"; bit.dataset.kind = kind; bit.textContent = words; planCell.append(bit); }
       // Never carry an older city across a stop whose geometry is unavailable;
       // doing so would turn several unknown legs into one misleading long leg.
       lastPosition = Array.isArray(destinationPosition) && destinationPosition.length === 2 && destinationPosition.every(Number.isFinite)
@@ -1618,7 +1620,14 @@
       }
       dayCell.scope = "row";
       dayCell.textContent = String(day + 1);
-      dateCell.textContent = dateLabel;
+      if (date) { // a ticket stub: the month small over the day number
+        const parts = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { month: "short", day: "numeric", timeZone: "UTC" }).formatToParts(date);
+        const month = document.createElement("span"), dayNumber = document.createElement("span");
+        month.className = "stub-month"; month.textContent = parts.find(part => part.type === "month")?.value || "";
+        dayNumber.className = "stub-day"; dayNumber.textContent = parts.find(part => part.type === "day")?.value || "";
+        dateCell.append(month, dayNumber); dateCell.setAttribute("aria-label", dateLabel);
+      } else dateCell.textContent = dateLabel;
+      sleepCell.classList.add("plan-sleep");
       row.append(dayCell, dateCell, cityCell, venueCell, sleepCell, planCell);
       if (venue) row.dataset.show = "1"; // counted in "Shows": a show day with a club lead
       body.append(row);
@@ -1667,7 +1676,7 @@
     const sync = () => {
       const selected = window.danzstakBookingVenueSelected?.(venue) === true;
       if (backup) button.textContent = `${selected ? "✓ " : "+ "}${venue.name}`;
-      else button.textContent = selected ? "✓ On booking list" : "+ Add to booking list";
+      else { button.textContent = selected ? "✓" : "+"; button.title = selected ? "On booking list" : "Add to booking list"; } // a round icon button (its name says what it does)
       button.setAttribute("aria-pressed", String(selected));
       button.setAttribute("aria-label", `${selected ? "Remove" : "Add"} ${venue.name} ${selected ? "from" : "to"} booking list`);
     };
