@@ -366,7 +366,8 @@
       group.append(el("h3", "", title), grid);
       for (const picture of found) {
         const node = el("button", "epk-ai-picture"), image = el("img"), name = el("span", "epk-ai-picture-name"), tile = { picture, node, blob: null, name };
-        node.type = "button"; node.setAttribute("aria-pressed", String(kind === "jacket" || (["photo", "artwork"].includes(kind) && found.indexOf(picture) < 6) || (kind === "logo" && found.indexOf(picture) === 0))); // every cover, the first six photos and one logo start chosen node.disabled = true; node.dataset.loading = "true";
+        node.type = "button"; node.setAttribute("aria-pressed", String(kind === "jacket" || (["photo", "artwork"].includes(kind) && found.indexOf(picture) < 6) || (kind === "logo" && found.indexOf(picture) === 0))); // every cover, the first six photos and one logo start chosen
+        node.disabled = true; node.dataset.loading = "true";
         image.alt = ""; name.textContent = picture.title || t(kind === "jacket" ? "Record jacket" : kind === "logo" ? "Logo" : kind === "artwork" ? "Artwork" : "Photo"); if (picture.title) name.dataset.noTranslate = "";
         node.setAttribute("aria-label", name.textContent);
         const site = el("span", "epk-ai-picture-site"); try { site.textContent = siteName(new URL(picture.source).hostname); site.dataset.noTranslate = ""; } catch { site.hidden = true; }
@@ -383,8 +384,36 @@
     }
     tick.addEventListener("change", refresh);
     skip.addEventListener("click", () => closeSheet(false));
+    // A record's cover left out (owner 2026-12-01, the singles he unticked still on his EPK: "I deselect these and they are
+    // still showing up"): leaving a cover out never deletes words by itself, so ask once whether those releases go too.
+    let askedReleases = false;
+    const releaseName = line => (window.danzstakEpkReleasePlayer?.releaseName?.(line) ?? String(line).split(/\s+[—–-]\s+/)[0]).trim();
+    const squash = value => String(value || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    const leftOutReleases = () => {
+      const out = tiles.filter(tile => tile.picture.kind === "jacket" && tile.picture.title && tile.node.getAttribute("aria-pressed") !== "true").map(tile => squash(tile.picture.title)).filter(Boolean);
+      const kept = tiles.filter(tile => tile.picture.kind === "jacket" && tile.picture.title && tile.node.getAttribute("aria-pressed") === "true").map(tile => squash(tile.picture.title));
+      return (byId("releases")?.value || "").split("\n").filter(line => { const name = squash(releaseName(line)); return name && out.includes(name) && !kept.includes(name); });
+    };
+    function askReleases(lines) {
+      return new Promise(done => {
+        const box = el("div", "epk-ai-leftout"); box.setAttribute("role", "group");
+        const list = el("ul"); for (const line of lines) { const li = el("li", "", releaseName(line)); li.dataset.noTranslate = ""; list.append(li); }
+        const off = button("Take them off"), keep = button("Keep them", "tonal");
+        box.append(el("h3", "", "Also take these releases off your EPK?"), list, actions(off, keep));
+        status.before(box); off.focus();
+        const finish = remove => { box.remove(); done(remove); };
+        off.addEventListener("click", () => finish(true)); keep.addEventListener("click", () => finish(false));
+      });
+    }
+    function takeOff(lines) {
+      const field = byId("releases"); if (!field) return;
+      field.value = field.value.split("\n").filter(line => !lines.includes(line)).join("\n");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }
     add.addEventListener("click", async () => {
       const picked = chosen(), builder = window.danzstakEpkBuilder; if (!picked.length || !tick.checked || !builder?.addPicture) return;
+      const gone = askedReleases ? [] : leftOutReleases();
+      if (gone.length) { askedReleases = true; add.disabled = skip.disabled = true; if (await askReleases(gone)) takeOff(gone); skip.disabled = false; refresh(); }
       add.disabled = skip.disabled = true; let done = 0, photos = 0;
       for (const tile of picked) {
         status.textContent = `${t("Adding your pictures…")} ${done + 1} / ${picked.length}`;
