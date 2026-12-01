@@ -2,6 +2,66 @@
 (function () {
   "use strict";
   const sections = [
+    { id: "products", title: "Comment marche DanzStak", articles: [
+      { id: "epk", q: "C'est quoi le créateur d'EPK ?", a: [
+        { price: "Gratuit" },
+        "Crée ton dossier de presse électronique étape par étape : bio, photos, vidéo, sorties, concerts, plan de scène et fiche technique. Publie-le et partage son lien et son code QR. Le créer, le modifier et l'envoyer toi-même, c'est gratuit, pour toujours." ] },
+      { id: "aiEpk", q: "C'est quoi l'EPK par IA ?", a: [
+        { price: "6,30 $" },
+        "L'IA de DanzStak trouve tes propres pages (Bandcamp, Discogs, YouTube, streaming et plus), te demande « C'est toi ? » pour que tu coches seulement les tiennes, et rédige un brouillon d'EPK à partir de toute ta carrière. Tu vérifies chaque mot avant que quoi que ce soit soit publié." ] },
+      { id: "aiRedesign", q: "C'est quoi la refonte par IA ?", a: [
+        { price: "6,30 $" },
+        "L'IA réécrit et remet en forme un EPK que tu as déjà. Rien ne change avant que tu l'aies vérifié." ] },
+      { id: "aiProfile", q: "C'est quoi le profil par IA ?", a: [
+        { price: "6,30 $" },
+        "L'IA prépare ton profil DanzStak (couverture, photo, nom, à propos, bandeau boutique) à partir des pages que tu confirmes. Tu le vérifies d'abord." ] },
+      { id: "aiShop", q: "C'est quoi la boutique par IA ?", a: [
+        { price: "6,30 $" },
+        "L'IA prépare ta boutique et rédige jusqu'à 10 annonces à partir de tes photos et de tes pages. Tu vérifies chaque annonce avant sa mise en ligne." ] },
+      { id: "shopManager", q: "C'est quoi Shop Manager AI ?", a: [
+        { price: "21,20 $" },
+        "Comme la boutique par IA, pour 250 annonces maximum d'un coup.",
+        { soon: "Shop Manager AI n'est pas encore en vente." } ] },
+      { id: "email", q: "Combien coûte un e-mail de booking ?", a: [
+        { price: "3,65 $" },
+        "Depuis l'agent de booking, tu choisis des salles, des disquaires, des radios ou la presse, et chacun reçoit un e-mail personnel avec un lien privé vers ton EPK. Les réponses te reviennent dans SYNC.",
+        "Un e-mail, c'est un crédit. Le crédit n'est utilisé que quand la salle ouvre ton EPK ; s'il n'est pas ouvert sous 30 jours, il te revient." ] },
+      { id: "packs", q: "C'est quoi les packs Starter, Club et Tour ?", a: [
+        { price: "22,20 $+" },
+        { list: ["Starter Pack : un EPK par IA et 11 e-mails de booking, 22,20 $.", "Club Pack : un EPK par IA et 21 e-mails de booking, 34,98 $.", "Tour Pack : un EPK par IA, 31 e-mails de booking et le Tour Itinerary, 45,05 $."] },
+        "Les e-mails restent sur ton compte jusqu'à ce que tu les envoies.",
+        { soon: "Les packs ne sont pas encore en vente. Les e-mails de booking à l'unité, si." } ] },
+      { id: "tour", q: "Que font le Tour Manager et le Tour Itinerary ?", a: [
+        { price: "Gratuit" },
+        "Une fois tes propositions envoyées, le Tour Manager affiche les dates proposées, en attente et confirmées sur un calendrier, aligne les concerts sur la carte et additionne les coûts. C'est gratuit.",
+        "Le Tour Itinerary (6,30 $) est le livret de tournée à imprimer, avec l'itinéraire et une feuille de route pour chaque concert, pour tout le groupe. Il est gratuit pour les tournées de 20 concerts confirmés ou plus.",
+        { soon: "Le Tour Itinerary n'est pas encore en vente." } ] },
+      { id: "unlock", q: "C'est quoi le déblocage du contact d'une salle ?", a: [
+        { price: "1,80 $" },
+        "Il affiche le contact de booking d'une salle, pour que tu puisses lui écrire directement." ] },
+      { id: "sync", q: "C'est quoi SYNC ?", a: [
+        { price: "Gratuit" },
+        "Messages, appels vocaux et appels vidéo entre membres, comme la messagerie de ton téléphone. Les messages marchent sur tous les appareils. Les appels et les messages vocaux demandent de vérifier cet appareil une fois, avec un code par SMS sur ton téléphone ou un numéro DS." ] },
+      { id: "ds", q: "C'est quoi un numéro DS ?", a: [
+        { price: "4,18 $" },
+        "Pour les membres qui ne veulent pas donner leur numéro : un numéro propre à DanzStak qui vérifie cet appareil pour les appels SYNC. Ce n'est pas un vrai numéro de téléphone : pas de SMS, pas d'appels vers l'extérieur, pas d'appels d'urgence.",
+        { soon: "La vérification d'un appareil avec un numéro DS n'est pas encore ouverte." } ] },
+      { id: "translate", q: "Combien coûte la traduction SYNC ?", a: [
+        { price: "6,30 $+" },
+        "Des sous-titres en direct dans ta langue pendant un appel SYNC : 30 minutes pour 6,30 $ ou 180 minutes pour 31,80 $. Les minutes servent pour tous tes appels et n'expirent jamais.",
+        { soon: "Les minutes de traduction ne sont pas encore en vente. Pendant la phase de test, tout le monde a 60 minutes gratuites par jour." } ] },
+      { id: "bazaar", q: "Comment marchent le Bazaar et les boutiques ?", a: [
+        { price: "6 %" },
+        "Chaque membre peut ouvrir une boutique sur son profil, et ses articles apparaissent aussi dans le Bazaar. L'acheteur paie le prix plus les frais DanzStak (6 %, plus 1 $ pour les commandes de moins de 30 $). Le vendeur reçoit son prix complet plus les frais de port une fois l'article arrivé.",
+        { soon: "Les articles des boutiques ne peuvent pas encore être achetés." } ] },
+      { id: "tickets", q: "Comment marchent les billets d'événements ?", a: [
+        { price: "6 %" },
+        "Un organisateur publie un événement avec un flyer ou une vidéo de 15 secondes et vend les billets sur DanzStak, ou met un lien vers une billetterie extérieure. Chaque billet porte le nom de l'acheteur, sauf si l'organisateur le désactive. L'argent des billets est gardé jusqu'après le concert.",
+        { soon: "Les billets ne peuvent pas encore être achetés sur DanzStak." } ] },
+      { id: "pivot", q: "C'est quoi Pivot ?", a: [
+        { price: "Gratuit" },
+        "Ramène tes posts, photos et vidéos de Facebook et d'autres plateformes grâce à tes propres données téléchargées, invite tes proches, et exporte ou supprime tout quand tu veux." ] }
+    ] },
     { id: "start", title: "Pour commencer", articles: [
       { id: "what", q: "C'est quoi, DanzStak ?", a: [
         "DanzStak est un clubhouse numérique pour la musique : les artistes créent un dossier de presse (un EPK), l'envoient aux clubs et décrochent des dates. Autour de ça, il y a un fil (Mix), des messages et des appels (SYNC), les Tribes, des événements et les boutiques des membres.",

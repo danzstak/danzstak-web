@@ -51,9 +51,34 @@ async function centreTap(page, selector) {
           await page.goto(`${base}/help.html`, { waitUntil: "domcontentloaded" });
           await page.waitForSelector(".help-topic", { timeout: 15000 });
           await page.evaluate(() => document.fonts?.ready);
-          assert.equal(await page.locator(".help-topic").count(), 13, "every topic is listed");
+          assert.equal(await page.locator(".help-topic").count(), 14, "every topic is listed");
+          // Owner 2026-12-01: "How DanzStak works" (every product and its all-in price) is the first topic.
+          assert.equal(await page.locator(".help-topic").first().getAttribute("href"), "#products", "How DanzStak works comes first");
           assert.equal(await page.evaluate(() => document.documentElement.lang), italian ? "it" : "en");
           await page.screenshot({ path: path.join(output, `topics-${italian ? "it" : "en"}-${width}.png`), fullPage: true });
+
+          // How DanzStak works: every product's price sits on its row, inside the screen and readable without opening it.
+          await centreTap(page, '.help-topic[href="#products"]');
+          await page.waitForSelector("#helpTopic:not([hidden]) #products-aiEpk", { timeout: 5000 });
+          const rows = await page.evaluate(() => [...document.querySelectorAll("#helpArticles .help-q > summary")].map(row => {
+            const box = row.getBoundingClientRect(), price = row.querySelector(".help-price"), text = row.querySelector(".help-q__text");
+            const p = price && price.getBoundingClientRect(), t = text.getBoundingClientRect();
+            return { id: row.parentElement.id, price: price ? price.textContent : "", inside: Boolean(p) && p.left >= box.left && p.right <= box.right, apart: Boolean(p) && t.right <= p.left + 0.5 };
+          }));
+          assert.equal(rows.length, 16, "every product is listed");
+          for (const row of rows) {
+            assert.ok(row.price, `${row.id} shows its price`);
+            assert.ok(row.inside && row.apart, `${row.id}: the price sits inside the row, beside the question`);
+          }
+          assert.equal(rows.find(row => row.id === "products-email").price, "$3.65", "a booking email reads $3.65 all-in");
+          await centreTap(page, "#products-packs > summary");
+          await page.waitForSelector("#products-packs[open]", { timeout: 3000 });
+          assert.ok(await page.locator("#products-packs .help-soon strong").isVisible(), "a product not on sale yet says so");
+          assert.equal(await page.locator("#products-packs .help-answer").evaluate(node => /\$\d|\d \$/.test(node.textContent)), true, "the pack prices are in the answer");
+          await page.screenshot({ path: path.join(output, `products-${italian ? "it" : "en"}-${width}.png`) });
+          await page.evaluate(() => scrollTo(0, 0));
+          await centreTap(page, "#helpBack");
+          await page.waitForSelector("#helpTopics:not([hidden])", { timeout: 5000 });
 
           // A topic, then a question.
           await centreTap(page, '.help-topic[href="#epk"]');
@@ -63,7 +88,7 @@ async function centreTap(page, selector) {
           await page.waitForSelector("#epk-verifyAct[open]", { timeout: 3000 });
           const answer = await page.locator("#epk-verifyAct .help-answer").boundingBox();
           assert.ok(answer && answer.y < height && answer.height > 40, "the answer opens inside the screen");
-          const firstQuestion = await page.locator("#epk-whatEpk > summary span").first().textContent();
+          const firstQuestion = await page.locator("#epk-whatEpk > summary .help-q__text").textContent();
           if (italian) assert.notEqual(firstQuestion, "What is an EPK?", "the question is in Italian");
           else assert.equal(firstQuestion, "What is an EPK?");
           await centreTap(page, "#epk-aiEpk > summary");

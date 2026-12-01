@@ -8,6 +8,66 @@
 (function () {
   "use strict";
   const sections = [
+    { id: "products", title: "How DanzStak works", articles: [
+      { id: "epk", q: "What is the EPK builder?", a: [
+        { price: "Free" },
+        "Build your electronic press kit step by step: bio, photos, video, releases, shows, stage plot and rider. Publish it and share its link and QR code. Building it, editing it and sending it yourself are free, always." ] },
+      { id: "aiEpk", q: "What is the AI EPK?", a: [
+        { price: "$6.30" },
+        "DanzStak's AI finds your own pages (Bandcamp, Discogs, YouTube, streaming and more), asks \"Is this you?\" so you tick only yours, and writes a draft EPK from your whole career. You check every word before anything is published." ] },
+      { id: "aiRedesign", q: "What is the AI redesign?", a: [
+        { price: "$6.30" },
+        "The AI rewrites and restyles an EPK you already have. Nothing changes until you have checked it." ] },
+      { id: "aiProfile", q: "What is the AI profile?", a: [
+        { price: "$6.30" },
+        "The AI sets up your DanzStak profile (cover, picture, name, about, shop band) from the pages you confirm. You check it first." ] },
+      { id: "aiShop", q: "What is the AI shop?", a: [
+        { price: "$6.30" },
+        "The AI sets up your shop and writes up to 10 listings from your photos and pages. You check each listing before it goes live." ] },
+      { id: "shopManager", q: "What is Shop Manager AI?", a: [
+        { price: "$21.20" },
+        "The same as the AI shop for up to 250 listings in one go.",
+        { soon: "Shop Manager AI isn't on sale yet." } ] },
+      { id: "email", q: "What does a booking email cost?", a: [
+        { price: "$3.65" },
+        "From the Booking Agent you pick clubs, record shops, radio or press, and each gets a one-to-one email with a private link to your EPK. Replies come back to you in SYNC.",
+        "One email is one credit. The credit is spent only when the venue opens your EPK; if it isn't opened in 30 days, it comes back." ] },
+      { id: "packs", q: "What are the Starter, Club and Tour Packs?", a: [
+        { price: "$22.20+" },
+        { list: ["Starter Pack: an AI EPK and 11 booking emails, $22.20.", "Club Pack: an AI EPK and 21 booking emails, $34.98.", "Tour Pack: an AI EPK, 31 booking emails and the Tour Itinerary, $45.05."] },
+        "The emails stay on your account until you send them.",
+        { soon: "The packs aren't on sale yet. Single booking emails are." } ] },
+      { id: "tour", q: "What do the Tour Manager and the Tour Itinerary do?", a: [
+        { price: "Free" },
+        "Once your pitches are out, the Tour Manager shows offered, held and confirmed dates on a calendar, puts the gigs in a line on the map and adds up the costs. It is free.",
+        "The Tour Itinerary ($6.30) is the printable tour book with the route and a day sheet for every show, for the whole band. It is free for tours with 20 or more confirmed shows.",
+        { soon: "The Tour Itinerary isn't on sale yet." } ] },
+      { id: "unlock", q: "What is a venue contact unlock?", a: [
+        { price: "$1.80" },
+        "It shows one venue's booking contact, so you can write to them directly." ] },
+      { id: "sync", q: "What is SYNC?", a: [
+        { price: "Free" },
+        "Messages, voice calls and video calls between members, like your phone's own messenger. Texting works on any device. Calls and voice messages need this device checked once, with a text code to your phone or a DS number." ] },
+      { id: "ds", q: "What is a DS number?", a: [
+        { price: "$4.18" },
+        "For members who don't want to give a phone number: a DanzStak-only number that checks this device for SYNC calls. It isn't a real phone number: no texts, no outside calls, no emergency calls.",
+        { soon: "Checking a device with a DS number isn't open yet." } ] },
+      { id: "translate", q: "What does SYNC Translation cost?", a: [
+        { price: "$6.30+" },
+        "Live subtitles in your own language during a SYNC call: 30 minutes for $6.30 or 180 minutes for $31.80. Minutes are used across calls and never run out.",
+        { soon: "Translation minutes aren't on sale yet. While DanzStak is in testing, everyone gets 60 free minutes a day." } ] },
+      { id: "bazaar", q: "How do the Bazaar and shops work?", a: [
+        { price: "6%" },
+        "Any member can open a shop on their profile, and its items also show in the Bazaar. The buyer pays the price plus the DanzStak fee (6%, plus $1 on orders under $30). The seller gets their full price plus shipping once the item arrives.",
+        { soon: "Shop items can't be bought yet." } ] },
+      { id: "tickets", q: "How do event tickets work?", a: [
+        { price: "6%" },
+        "A promoter posts an event with a flyer or a 15-second video and sells tickets on DanzStak, or links an outside ticket site. Each ticket carries the buyer's name unless the promoter turns that off. Ticket money is held until after the show.",
+        { soon: "Tickets can't be bought on DanzStak yet." } ] },
+      { id: "pivot", q: "What is Pivot?", a: [
+        { price: "Free" },
+        "Bring your posts, photos and videos over from Facebook and other platforms with your own downloaded data, invite your people, and export or delete everything any time." ] }
+    ] },
     { id: "start", title: "Getting started", articles: [
       { id: "what", q: "What is DanzStak?", a: [
         "DanzStak is a digital clubhouse for music: artists build a press kit (an EPK), send it to clubs and get booked. Around that there is a feed (Mix), messages and calls (SYNC), Tribes, events and member shops.",

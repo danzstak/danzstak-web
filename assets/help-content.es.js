@@ -2,6 +2,66 @@
 (function () {
   "use strict";
   const sections = [
+    { id: "products", title: "Cómo funciona DanzStak", articles: [
+      { id: "epk", q: "¿Qué es el creador de EPK?", a: [
+        { price: "Gratis" },
+        "Crea tu dossier de prensa electrónico paso a paso: biografía, fotos, vídeo, lanzamientos, conciertos, plano de escenario y rider. Publícalo y comparte su enlace y su código QR. Crearlo, editarlo y enviarlo tú mismo es gratis, siempre." ] },
+      { id: "aiEpk", q: "¿Qué es el EPK con IA?", a: [
+        { price: "$6.30" },
+        "La IA de DanzStak encuentra tus propias páginas (Bandcamp, Discogs, YouTube, streaming y más), te pregunta \"¿Eres tú?\" para que marques solo las tuyas, y escribe un borrador de EPK con toda tu carrera. Revisas cada palabra antes de que se publique nada." ] },
+      { id: "aiRedesign", q: "¿Qué es el rediseño con IA?", a: [
+        { price: "$6.30" },
+        "La IA reescribe y rediseña un EPK que ya tienes. No cambia nada hasta que lo hayas revisado." ] },
+      { id: "aiProfile", q: "¿Qué es el perfil con IA?", a: [
+        { price: "$6.30" },
+        "La IA prepara tu perfil de DanzStak (portada, foto, nombre, información, franja de la tienda) con las páginas que confirmas. Primero lo revisas tú." ] },
+      { id: "aiShop", q: "¿Qué es la tienda con IA?", a: [
+        { price: "$6.30" },
+        "La IA prepara tu tienda y escribe hasta 10 anuncios con tus fotos y páginas. Revisas cada anuncio antes de que se publique." ] },
+      { id: "shopManager", q: "¿Qué es Shop Manager AI?", a: [
+        { price: "$21.20" },
+        "Lo mismo que la tienda con IA, para hasta 250 anuncios de una vez.",
+        { soon: "Shop Manager AI todavía no está a la venta." } ] },
+      { id: "email", q: "¿Cuánto cuesta un correo de contratación?", a: [
+        { price: "$3.65" },
+        "Desde el agente de contratación eliges salas, tiendas de discos, radios o prensa, y cada uno recibe un correo personal con un enlace privado a tu EPK. Las respuestas te llegan en SYNC.",
+        "Un correo es un crédito. El crédito solo se gasta cuando la sala abre tu EPK; si no lo abre en 30 días, vuelve a ti." ] },
+      { id: "packs", q: "¿Qué son los paquetes Starter, Club y Tour?", a: [
+        { price: "$22.20+" },
+        { list: ["Starter Pack: un EPK con IA y 11 correos de contratación, $22.20.", "Club Pack: un EPK con IA y 21 correos de contratación, $34.98.", "Tour Pack: un EPK con IA, 31 correos de contratación y el Tour Itinerary, $45.05."] },
+        "Los correos se quedan en tu cuenta hasta que los envíes.",
+        { soon: "Los paquetes todavía no están a la venta. Los correos de contratación sueltos, sí." } ] },
+      { id: "tour", q: "¿Qué hacen el Tour Manager y el Tour Itinerary?", a: [
+        { price: "Gratis" },
+        "Cuando tus propuestas han salido, el Tour Manager muestra las fechas ofrecidas, reservadas y confirmadas en un calendario, pone los conciertos en fila en el mapa y suma los costes. Es gratis.",
+        "El Tour Itinerary ($6.30) es el libro de gira para imprimir, con la ruta y una hoja del día para cada concierto, para toda la banda. Es gratis para giras con 20 o más conciertos confirmados.",
+        { soon: "El Tour Itinerary todavía no está a la venta." } ] },
+      { id: "unlock", q: "¿Qué es desbloquear el contacto de una sala?", a: [
+        { price: "$1.80" },
+        "Muestra el contacto de contratación de una sala, para que puedas escribirle directamente." ] },
+      { id: "sync", q: "¿Qué es SYNC?", a: [
+        { price: "Gratis" },
+        "Mensajes, llamadas de voz y videollamadas entre miembros, como el mensajero de tu teléfono. Los mensajes funcionan en cualquier dispositivo. Las llamadas y los mensajes de voz piden verificar este dispositivo una vez, con un código por SMS a tu teléfono o un número DS." ] },
+      { id: "ds", q: "¿Qué es un número DS?", a: [
+        { price: "$4.18" },
+        "Para quien no quiere dar su número: un número solo de DanzStak que verifica este dispositivo para las llamadas de SYNC. No es un número de teléfono real: sin SMS, sin llamadas al exterior, sin llamadas de emergencia.",
+        { soon: "La verificación de un dispositivo con un número DS todavía no está abierta." } ] },
+      { id: "translate", q: "¿Cuánto cuesta la traducción de SYNC?", a: [
+        { price: "$6.30+" },
+        "Subtítulos en directo en tu idioma durante una llamada de SYNC: 30 minutos por $6.30 o 180 minutos por $31.80. Los minutos sirven para todas tus llamadas y no caducan.",
+        { soon: "Los minutos de traducción todavía no están a la venta. Mientras DanzStak está en pruebas, todos tienen 60 minutos gratis al día." } ] },
+      { id: "bazaar", q: "¿Cómo funcionan el Bazaar y las tiendas?", a: [
+        { price: "6 %" },
+        "Cualquier miembro puede abrir una tienda en su perfil, y sus artículos también salen en el Bazaar. Quien compra paga el precio más la comisión de DanzStak (6 %, más $1 en pedidos de menos de $30). Quien vende recibe su precio completo más el envío cuando el artículo llega.",
+        { soon: "Los artículos de las tiendas todavía no se pueden comprar." } ] },
+      { id: "tickets", q: "¿Cómo funcionan las entradas de eventos?", a: [
+        { price: "6 %" },
+        "Un promotor publica un evento con un flyer o un vídeo de 15 segundos y vende entradas en DanzStak, o pone el enlace a una web de entradas externa. Cada entrada lleva el nombre de quien la compra, salvo que el promotor lo desactive. El dinero de las entradas se guarda hasta después del concierto.",
+        { soon: "Las entradas todavía no se pueden comprar en DanzStak." } ] },
+      { id: "pivot", q: "¿Qué es Pivot?", a: [
+        { price: "Gratis" },
+        "Trae tus publicaciones, fotos y vídeos de Facebook y otras plataformas con tus propios datos descargados, invita a tu gente, y exporta o borra todo cuando quieras." ] }
+    ] },
     { id: "start", title: "Primeros pasos", articles: [
       { id: "what", q: "¿Qué es DanzStak?", a: [
         "DanzStak es un club digital para la música: los artistas crean un dosier de prensa (un EPK), lo envían a las salas y consiguen conciertos. Alrededor de eso hay un feed (Mix), mensajes y llamadas (SYNC), Tribes, eventos y tiendas de miembros.",

@@ -2,6 +2,66 @@
 (function () {
   "use strict";
   const sections = [
+    { id: "products", title: "Come funziona DanzStak", articles: [
+      { id: "epk", q: "Cos'è il generatore di EPK?", a: [
+        { price: "Gratis" },
+        "Crea passo dopo passo il tuo press kit elettronico: bio, foto, video, uscite, concerti, stage plot e rider. Pubblicalo e condividi il link e il codice QR. Crearlo, modificarlo e inviarlo da solo è gratis, sempre." ] },
+      { id: "aiEpk", q: "Cos'è l'EPK con l'AI?", a: [
+        { price: "$6.30" },
+        "L'AI di DanzStak trova le tue pagine (Bandcamp, Discogs, YouTube, streaming e altro), ti chiede \"Sei tu?\" così spunti solo le tue, e scrive una bozza di EPK da tutta la tua carriera. Controlli ogni parola prima che venga pubblicato qualcosa." ] },
+      { id: "aiRedesign", q: "Cos'è il restyling con l'AI?", a: [
+        { price: "$6.30" },
+        "L'AI riscrive e ridisegna un EPK che hai già. Non cambia niente finché non l'hai controllato." ] },
+      { id: "aiProfile", q: "Cos'è il profilo con l'AI?", a: [
+        { price: "$6.30" },
+        "L'AI prepara il tuo profilo DanzStak (copertina, foto, nome, info, fascia del negozio) dalle pagine che confermi. Prima lo controlli tu." ] },
+      { id: "aiShop", q: "Cos'è il negozio con l'AI?", a: [
+        { price: "$6.30" },
+        "L'AI prepara il tuo negozio e scrive fino a 10 annunci dalle tue foto e pagine. Controlli ogni annuncio prima che vada online." ] },
+      { id: "shopManager", q: "Cos'è Shop Manager AI?", a: [
+        { price: "$21.20" },
+        "Come il negozio con l'AI, per un massimo di 250 annunci in una volta.",
+        { soon: "Shop Manager AI non è ancora in vendita." } ] },
+      { id: "email", q: "Quanto costa un'email di booking?", a: [
+        { price: "$3.65" },
+        "Dal Booking Agent scegli locali, negozi di dischi, radio o stampa, e ognuno riceve un'email personale con un link privato al tuo EPK. Le risposte ti arrivano in SYNC.",
+        "Un'email è un credito. Il credito viene usato solo quando il locale apre il tuo EPK; se non lo apre entro 30 giorni, ti torna indietro." ] },
+      { id: "packs", q: "Cosa sono i pacchetti Starter, Club e Tour?", a: [
+        { price: "$22.20+" },
+        { list: ["Starter Pack: un EPK con l'AI e 11 email di booking, $22.20.", "Club Pack: un EPK con l'AI e 21 email di booking, $34.98.", "Tour Pack: un EPK con l'AI, 31 email di booking e il Tour Itinerary, $45.05."] },
+        "Le email restano sul tuo account finché non le invii.",
+        { soon: "I pacchetti non sono ancora in vendita. Le singole email di booking sì." } ] },
+      { id: "tour", q: "Cosa fanno il Tour Manager e il Tour Itinerary?", a: [
+        { price: "Gratis" },
+        "Quando le tue proposte sono partite, il Tour Manager mostra le date offerte, in sospeso e confermate su un calendario, mette i concerti in fila sulla mappa e somma i costi. È gratis.",
+        "Il Tour Itinerary ($6.30) è il libro del tour da stampare con il percorso e un foglio del giorno per ogni concerto, per tutta la band. È gratis per i tour con 20 o più concerti confermati.",
+        { soon: "Il Tour Itinerary non è ancora in vendita." } ] },
+      { id: "unlock", q: "Cos'è lo sblocco del contatto di un locale?", a: [
+        { price: "$1.80" },
+        "Mostra il contatto di booking di un locale, così puoi scrivergli direttamente." ] },
+      { id: "sync", q: "Cos'è SYNC?", a: [
+        { price: "Gratis" },
+        "Messaggi, chiamate vocali e videochiamate tra membri, come il messenger del tuo telefono. I messaggi funzionano su qualsiasi dispositivo. Chiamate e messaggi vocali richiedono di verificare questo dispositivo una volta, con un codice via SMS al tuo telefono o un numero DS." ] },
+      { id: "ds", q: "Cos'è un numero DS?", a: [
+        { price: "$4.18" },
+        "Per chi non vuole dare il proprio numero: un numero solo di DanzStak che verifica questo dispositivo per le chiamate SYNC. Non è un vero numero di telefono: niente SMS, niente chiamate esterne, niente chiamate di emergenza.",
+        { soon: "La verifica di un dispositivo con un numero DS non è ancora aperta." } ] },
+      { id: "translate", q: "Quanto costa la traduzione di SYNC?", a: [
+        { price: "$6.30+" },
+        "Sottotitoli dal vivo nella tua lingua durante una chiamata SYNC: 30 minuti a $6.30 o 180 minuti a $31.80. I minuti valgono per tutte le chiamate e non scadono.",
+        { soon: "I minuti di traduzione non sono ancora in vendita. Mentre DanzStak è in prova, tutti hanno 60 minuti gratis al giorno." } ] },
+      { id: "bazaar", q: "Come funzionano il Bazaar e i negozi?", a: [
+        { price: "6%" },
+        "Ogni membro può aprire un negozio sul suo profilo, e gli articoli compaiono anche nel Bazaar. Chi compra paga il prezzo più la commissione di DanzStak (6%, più $1 sugli ordini sotto i $30). Chi vende riceve il prezzo pieno più la spedizione quando l'articolo arriva.",
+        { soon: "Gli articoli dei negozi non si possono ancora comprare." } ] },
+      { id: "tickets", q: "Come funzionano i biglietti degli eventi?", a: [
+        { price: "6%" },
+        "Un promoter pubblica un evento con un flyer o un video di 15 secondi e vende i biglietti su DanzStak, oppure mette il link a un sito di biglietti esterno. Ogni biglietto porta il nome di chi lo compra, a meno che il promoter non lo disattivi. I soldi dei biglietti restano fermi fino a dopo il concerto.",
+        { soon: "I biglietti non si possono ancora comprare su DanzStak." } ] },
+      { id: "pivot", q: "Cos'è Pivot?", a: [
+        { price: "Gratis" },
+        "Porta qui post, foto e video da Facebook e da altre piattaforme con i tuoi dati scaricati, invita le tue persone, ed esporta o cancella tutto quando vuoi." ] }
+    ] },
     { id: "start", title: "Per iniziare", articles: [
       { id: "what", q: "Che cos'è DanzStak?", a: [
         "DanzStak è una clubhouse digitale per la musica: gli artisti creano un press kit (un EPK), lo mandano ai locali e vengono ingaggiati. Intorno a questo ci sono un feed (Mix), messaggi e chiamate (SYNC), le Tribes, gli eventi e i negozi dei membri.",
