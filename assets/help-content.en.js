@@ -14,10 +14,10 @@
         "Build your electronic press kit step by step: bio, photos, video, releases, shows, stage plot and rider. Publish it and share its link and QR code. Building it, editing it and sending it yourself are free, always." ] },
       { id: "aiEpk", q: "What is the AI EPK?", a: [
         { price: "$6.30" },
-        "DanzStak's AI finds your own pages (Bandcamp, Discogs, YouTube, streaming and more), asks \"Is this you?\" so you tick only yours, and writes a draft EPK from your whole career. You check every word before anything is published." ] },
+        "DanzStak's AI finds your own pages (Bandcamp, Discogs, YouTube, streaming and more), asks \"Is this you?\" so you tick only yours, and writes a draft EPK from your whole career. You check every word before anything is published. 2 AI redesigns are included." ] },
       { id: "aiRedesign", q: "What is the AI redesign?", a: [
         { price: "$6.30" },
-        "The AI rewrites and restyles an EPK you already have. Nothing changes until you have checked it." ] },
+        "The AI rewrites and restyles an EPK you already have. Nothing changes until you have checked it. Your first 2 come with the AI EPK; after that each one is $6.30." ] },
       { id: "aiProfile", q: "What is the AI profile?", a: [
         { price: "$6.30" },
         "The AI sets up your DanzStak profile (cover, picture, name, about, shop band) from the pages you confirm. You check it first." ] },
@@ -200,7 +200,7 @@
         "Yes. Upload a PDF or a photo, or build the plot and the input list on the page. DJs get a booth plot. Riders stay private unless you choose to show them." ] },
       { id: "aiEpk", q: "What does \"Let AI build it\" do?", a: [
         "You give your act name and links. DanzStak finds your public pages and asks \"Is this you?\" so you tick only your own. It then drafts the whole kit from them. Every AI section is marked for you to check before you publish.",
-        "It includes 3 rewrites and one booking email.",
+        "It includes 3 rewrites, 2 redesigns and one booking email.",
         "It also shows the pictures it found on your pages: record jackets, photos and your logo. Tap any you don't want, tick that they are yours to use, and they go into your kit. You can change them later in Press files.",
         "It digs past the first page: every record, track and mix your pages link to (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) gives its cover or artwork, and every video you tick gives a still.",
         "It also looks on YouTube and Vimeo for your live sets, videos and channel. Tick the ones that are yours and they fill your EPK's Video section, live sets first.",

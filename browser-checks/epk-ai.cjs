@@ -40,7 +40,7 @@ async function open(browser, width, { available = true, credits = 0, owned = fal
     if (p === "/auth/session") return route.fulfill(json({ authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111", email: "me@danzstak.test" } }));
     if (p === "/profiles") return route.fulfill(json({ profile: { isOwner: true, name: "Night Shift", handle: "nightshift" } }));
     if (p === "/epk" && method === "GET") return route.fulfill(json({ kit, publicId: "", published: false }));
-    if (p === "/epk/ai") return route.fulfill(json({ available, searchAvailable: true, priceCents: 500, feeCents: 130, totalCents: 630, rewritesIncluded: 3, disclaimer: DISCLAIMER, comingSoon: available ? "" : "AI builder coming soon", owned: state.owned, credits: state.credits, redesignCredits: state.redesignCredits, draft: state.draft || null, job: state.job, review: state.review }));
+    if (p === "/epk/ai") return route.fulfill(json({ available, searchAvailable: true, priceCents: 500, feeCents: 130, totalCents: 630, rewritesIncluded: 3, redesignsIncluded: 2, disclaimer: DISCLAIMER, comingSoon: available ? "" : "AI builder coming soon", owned: state.owned, credits: state.credits, redesignCredits: state.redesignCredits, draft: state.draft || null, job: state.job, review: state.review }));
     if (p === "/epk/ai/identify") {
       state.input = body.input;
       state.draft = { input: body.input, confirmed: body.input.links, searched: true, candidates: [...body.input.links.map(url => ({ url, title: "Bandcamp", site: "nightshift.bandcamp.com", own: true })), { url: "https://other-night-shift.example.com/about", title: "Night Shift — the other one", snippet: "A different band from Leeds with the same name.", site: "other-night-shift.example.com", own: false }, { url: "https://www.instagram.com/nightshiftband", title: "Night Shift (@nightshiftband)", snippet: "Oakland punk.", site: "instagram.com", own: false }, { url: "https://www.youtube.com/watch?v=live1", title: "Night Shift live at 924 Gilman, full set, Berkeley, November 2025 (fan filmed, front row)", snippet: "Full set.", site: "youtube.com", own: false, video: "live" }, { url: "https://www.youtube.com/@nightshiftband", title: "Night Shift - YouTube", snippet: "", site: "youtube.com", own: false, video: "channel" }] };
@@ -55,6 +55,11 @@ async function open(browser, width, { available = true, credits = 0, owned = fal
     if (p === "/epk/ai/confirm") { state.draft.confirmed = body.urls; state.confirmed = body.urls; return route.fulfill(json({ draft: state.draft })); }
     if (p === "/tour-manager/ai-epk/checkout") return route.fulfill(json({ checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_ai", totalCents: 630, testMode: true }));
     if (p === "/epk/ai/build") {
+      if (body.kind === "redesign") {
+        if (state.redesignCredits < 1) return route.fulfill({ status: 402, contentType: "application/json", body: JSON.stringify({ error: "Pay for the AI redesign first.", needsPayment: true, kind: "redesign" }) });
+        state.redesignCredits -= 1; state.redesignBuilds = (state.redesignBuilds || 0) + 1; state.job = { id: "job2", kind: "redesign", status: "reading", progress: ["Starting your build…"], alsoFound: [], draft: null };
+        return route.fulfill(json({ job: state.job }));
+      }
       if (state.credits < 1) return route.fulfill({ status: 402, contentType: "application/json", body: JSON.stringify({ error: "Pay for the AI build first.", needsPayment: true }) });
       state.credits -= 1; state.job = { id: "job1", status: "reading", progress: ["Starting your build…"], alsoFound: [], draft: null };
       return route.fulfill(json({ job: state.job }));
@@ -102,6 +107,7 @@ const geometry = (page, root) => page.evaluate(root => ({
         await sheet.waitFor({ state: "visible" });
         assert.equal(await sheet.locator("#epkAiTitle").textContent(), "Let AI build your EPK");
         assert.match(await sheet.textContent(), /3 AI rewrites of any section/);
+        assert.match(await sheet.textContent(), /2 AI redesigns included/, "owner 1 Dec: 2 redesigns come with the AI EPK");
         assert.match(await sheet.textContent(), /1 booking pitch email to one venue, included/);
         assert.match(await sheet.textContent(), /No refund once a draft is made/);
         assert.ok((await sheet.textContent()).includes(DISCLAIMER), `${label}: disclaimer before purchase`);
@@ -201,6 +207,36 @@ const geometry = (page, root) => page.evaluate(root => ({
         assert.deepEqual(state.errors, [], `${label}: page errors`);
         await ctx.close();
       }
+      // E. The 2 redesigns that come with the AI EPK (owner 1 Dec): no price, no checkout, a tap starts it.
+      if ([320, 360, 390, 430, 1366].includes(width)) {
+        const label = `${width}px free redesign`;
+        const readyJob = { id: "job9", status: "draft_ready", progress: [], alsoFound: [], rewritesLeft: 0, draft };
+        const savedKit = { artistName: "Night Shift", actType: "band", look: "punk", shortPitch: "Oakland punk.", shortBio: "Night Shift play Oakland punk.", bio: draft.kit.bio, genres: ["punk"], releases: [], notableShows: [], achievements: [], lineup: [], musicLinks: [], videoLinks: [], socialLinks: [], pressQuotes: [], media: [] };
+        const { ctx, page, state } = await open(browser, width, { owned: true, job: readyJob, kit: savedKit, redesignCredits: 2 });
+        await page.addInitScript(() => { try { localStorage.setItem("danzstak_ai_epk_applied_job9", "1"); } catch {} });
+        await page.goto(`${baseUrl}/epk.html`, { waitUntil: "domcontentloaded" });
+        const start = page.locator("#epkAiStart");
+        await page.waitForFunction(() => document.getElementById("epkAiStart")?.dataset.mode === "redesign");
+        assert.equal(await start.getAttribute("aria-label"), "AI redesign", `${label}: no price while free redesigns are left`);
+        const box = await start.boundingBox();
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        const sheet = page.locator("dialog.epk-ai-sheet");
+        await sheet.waitFor({ state: "visible" });
+        const text = await sheet.textContent();
+        assert.match(text, /2 redesigns left, included/);
+        assert.doesNotMatch(text, /\$6\.30|\$5\.00/, `${label}: no price on a free redesign`);
+        const go = sheet.getByRole("button", { name: "Redesign my EPK" }), goBox = await go.boundingBox();
+        assert.ok(goBox.height >= 43.5, `${label}: 44px button`);
+        if ([360, 390].includes(width)) await shot(page, `11-free-redesign-${width}`);
+        await page.mouse.click(goBox.x + goBox.width / 2, goBox.y + goBox.height / 2);
+        await page.waitForFunction(() => document.querySelector("dialog.epk-ai-sheet")?.textContent.includes("Starting your build"));
+        assert.equal(state.redesignBuilds, 1); assert.equal(state.redesignCredits, 1);
+        assert.equal(state.bodies["/tour-manager/ai-epk/checkout"], undefined, `${label}: no checkout`);
+        assert.equal(state.bodies["/epk/ai/build"].kind, "redesign");
+        assert.equal((await geometry(page, "dialog.epk-ai-sheet")).overflow, false, `${label}: overflow`);
+        assert.deepEqual(state.errors, [], `${label}: page errors`);
+        await ctx.close();
+      }
       // C. Device Back closes the sheet and stays on the builder; no key = coming soon, no price, no sheet.
       if ([360, 1366].includes(width)) {
         const { ctx, page, state } = await open(browser, width);
@@ -266,5 +302,5 @@ const geometry = (page, root) => page.evaluate(root => ({
       }
     }
   } finally { await browser.close(); }
-  console.log(`AI EPK browser checks passed (${widths.join(", ")}px): choice with price until bought, Start with what's included + refund rule + disclaimer, Tell us who you are, Is this you? (only ticked pages), Pay $6.30 to Stripe test checkout, build progress, draft in the editor with marks + sources, Looks right / editing / review gate, Back, coming soon, 3 rewrites with re-review, AI redesign as its own $6.30 purchase.`);
+  console.log(`AI EPK browser checks passed (${widths.join(", ")}px): choice with price until bought, Start with what's included + refund rule + disclaimer, Tell us who you are, Is this you? (only ticked pages), Pay $6.30 to Stripe test checkout, build progress, draft in the editor with marks + sources, Looks right / editing / review gate, Back, coming soon, 3 rewrites with re-review, 2 free AI redesigns with the AI EPK (no price, no checkout), then the AI redesign as its own $6.30 purchase.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });
