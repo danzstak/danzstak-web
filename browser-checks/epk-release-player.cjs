@@ -73,6 +73,27 @@ function accentCentre(buffer) {
       if (process.env.DANZSTAK_SCREENSHOTS && width === 390) { await tapCentre(0); await page.locator("li.is-playing iframe").waitFor(); const out = path.join(root, "docs/screenshots/epk-release-player"); fs.mkdirSync(out, { recursive: true }); await page.locator('.epk-rows[data-kind="release"]').screenshot({ path: path.join(out, "playing-390.png") }); }
       await context.close();
     }
+    // In the builder too (owner 2026-12-01, his own EPK in the builder: the label "Load Bandcamp player" showed over the
+    // tile and the circle sat on the site's mark; "The lettering is not correct"): the builder's pill style for its own
+    // buttons must never reach the EPK preview.
+    for (const width of [360, 390, 1280]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
+      const page = await context.newPage(), label = `builder ${width}px`, fail = (ok, message) => { if (!ok) failures.push(`${label}: ${message}`); };
+      await page.route(`${baseUrl}/**`, route => { const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname)); if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" }); return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) }); });
+      await page.route("https://api.danzstak.com/**", route => { const p = new URL(route.request().url()).pathname, headers = { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }; const body = p === "/auth/session" || p === "/auth/refresh" ? { authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111", name: "Eroticon" } } : p === "/epk" ? { kit, publicId: "", published: false } : {}; return route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(body) }); });
+      await page.goto(`${baseUrl}/epk.html`, { waitUntil: "domcontentloaded" });
+      await page.locator("#epkPreview .epk-media-card.is-link .epk-player-load").first().waitFor({ state: "attached", timeout: 15000 });
+      const toggle = page.locator("#toggleMobilePreview"); if (await toggle.isVisible().catch(() => false)) { await toggle.click(); await page.waitForTimeout(300); } // on a phone the preview opens behind its button
+      const buttons = await page.evaluate(() => [...document.querySelectorAll("#epkPreview .epk-media-card.is-link .epk-player-load, #epkPreview .epk-release-play")].map(node => { const r = node.getBoundingClientRect(), s = getComputedStyle(node); return { cls: node.className, w: Math.round(r.width), h: Math.round(r.height), font: s.fontSize, radius: s.borderRadius }; }));
+      fail(buttons.length >= 3, `the preview's play buttons are missing: ${JSON.stringify(buttons)}`);
+      fail(buttons.every(b => b.w === 44 && b.h === 44 && b.radius === "50%"), `a preview play button lost its round 44px shape: ${JSON.stringify(buttons)}`);
+      fail(buttons.filter(b => /epk-player-load/.test(b.cls)).every(b => b.font === "0px"), `a Listen tile shows its hidden label: ${JSON.stringify(buttons)}`);
+      if (width >= 760) { await context.close(); continue; } // the wide builder keeps its preview in a sticky column that can't be photographed alone: shape and hidden label are checked above
+      const shot = await page.locator("#epkPreview .epk-media-card.is-link .epk-player-load").first().evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" })).then(() => page.waitForTimeout(150)).then(() => page.locator("#epkPreview .epk-media-card.is-link .epk-player-load").first().screenshot({ animations: "disabled" }));
+      const centre = accentCentre(shot);
+      fail(centre && Math.abs(centre.x - 0.5) < 0.12 && Math.abs(centre.y - 0.5) < 0.12, `the play triangle is off-centre in the builder: ${JSON.stringify(centre)}`);
+      await context.close();
+    }
   } finally { await browser.close(); }
   assert.deepEqual(failures, [], failures.join("\n"));
   console.log("EPK song previews: ok (320/390/430/1280px: round play buttons on matching sleeves only, centre tap opens Bandcamp's and Spotify's own players, one at a time, a second tap stops, nothing loads before a tap; the Bandcamp Listen tile plays in its own player).");
