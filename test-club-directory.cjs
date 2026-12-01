@@ -49,6 +49,6 @@ const fs = require("node:fs");
   assert.match(api, /filter\(venue => venue\.club\.tier !== "removed"\)/);
   assert.match(api, /tier IN \(:verified, :replied\)/);
   assert.match(api, /payToPlay: \["tickets", "fee"\]\.includes/);
-  assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /withVenueFreshness\(ranked\.slice\(offset, offset \+ 20\)\);\s+\/\/[^\n]*\s+await saveFoundClubs\(venues\)/, "venue searches save what they find (city sweeps)");
+  assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /withVenueFreshness\(ranked\.slice\(offset, offset \+ 20\)\);[\s\S]{0,400}await saveFoundClubs\(\[\.\.\.ranked, \.\.\.discovery\.places\.filter\(place => isPromoterName\(place\.name\)\)\.map\(mapPromoterLead\)\]\)/, "venue searches save every club they find, not only the page shown, and the promoters (owner 2026-12-01: save all the clubs)");
   console.log("Club database checks passed.");
 })().catch(error => { console.error(error); process.exit(1); });

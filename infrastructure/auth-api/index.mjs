@@ -3753,11 +3753,11 @@ async function saveFoundClubs(venues) {
   if (clubWritesBlocked) return;
   const at = new Date().toISOString(), clubs = venues.map(clubFromPlace).filter(Boolean);
   if (!clubs.length) return;
-  const work = mapLimit(clubs, 8, async club => {
+  const work = mapLimit(clubs.slice(0, 400), 12, async club => {
     try { await db.send(new UpdateItemCommand(clubUpsert(venueDirectoryTable, club, at))); }
     catch (error) { if (error.name !== "ConditionalCheckFailedException" && !clubWriteDenied(error)) console.error("Club not saved:", error.name); }
   });
-  await Promise.race([work, new Promise(resolve => setTimeout(resolve, 2500))]);
+  await Promise.race([work, new Promise(resolve => setTimeout(resolve, 4000))]);
 }
 // Recount every club from the stored pitches and booking lists, at most every 30 minutes.
 async function refreshClubStatsIfDue() {
@@ -4477,7 +4477,7 @@ async function tourCandidates(point, genre = "", excludedVenueKeys = new Set(), 
   const mapPromoters = deduplicateVenues(venueBatches.flat().filter(place => nearby(place, 60) && isPromoterName(place.name) && place.businessStatus !== "CLOSED_PERMANENTLY")).map(mapPromoterLead).slice(0, 6);
   const webPromoters = [...mapPromoters, ...((await promoterSearch).promoters || [])].filter((lead, index, all) => !trusted.some(known => known.name.toLowerCase() === String(lead.name || "").toLowerCase()) && all.findIndex(other => String(other.name || "").toLowerCase() === String(lead.name || "").toLowerCase()) === index);
   const promoters = [...trusted.map(lead => ({ ...lead, club: { venueKey: lead.venueKey, tier: "found", trusted: true, label: "Known to DanzStak" } })), ...withClubRecords(webPromoters, await clubRecords())];
-  await Promise.all([saveFoundClubs([...venues, ...webPromoters]), statsRefresh]);
+  await Promise.all([saveFoundClubs([...venuePool, ...webPromoters]), statsRefresh]); // every club found, not only the 60 shown (owner 2026-12-01)
   const hotels = budgetRooms(hotelResults.filter(place => nearby(place, 35))).slice(0, 2); // hostels, motels and budget inns only, cheapest kind first
   const vanStops = vanRestResults.filter(place => nearby(place, 25)).sort((left, right) => (left.distanceMiles ?? 999) - (right.distanceMiles ?? 999)).slice(0, 2);
   return { stop: point.label, position: point.position, venues, promoters, hotels, vanStops, recordStores: recordDiscovery.stores || [], researchLeads: osmVenueDiscovery.researchLeads || [], providerStatus: [...(osmVenueDiscovery.providers || []), ...(recordDiscovery.providers || [])] };
@@ -4525,7 +4525,9 @@ async function searchVenues(event) {
     }).sort((left, right) => venueSuitability(right, parsed.genre) - venueSuitability(left, parsed.genre) || (left.distanceMiles ?? 999) - (right.distanceMiles ?? 999));
     const offset = page * 20, venues = await withVenueFreshness(ranked.slice(offset, offset + 20));
     // Club database (owner 2026-11-17, city sweeps): every venue a search finds is kept, not only tour-planner finds.
-    await saveFoundClubs(venues).catch(() => {});
+    // Owner 2026-12-01: "save all the clubs to the dbase": every club the search found (not only the page of 20 shown)
+    // and every promoter on the map.
+    await saveFoundClubs([...ranked, ...discovery.places.filter(place => isPromoterName(place.name)).map(mapPromoterLead)]).catch(() => {});
     const providerFailures = discovery.providers.filter(provider => !provider.ok && !provider.skipped);
     return reply(200, { query: parsed.raw, location: point, genre: parsed.genre, venues, researchLeads: discovery.researchLeads || [], providers: discovery.providers, coverage: providerFailures.length ? "partial" : "provider-complete", coverageNotice: providerFailures.length ? "Some discovery providers were unavailable; these results are incomplete." : ranked.length ? "Results are current public leads, not guaranteed booking availability." : "No relevant public venue leads were found in the searched radius. This does not prove that no venues exist.", page, hasMore: ranked.length > offset + venues.length, canExpand: radiusMiles < 150, radiusMiles, expandedFromMiles });
   } catch (error) {
