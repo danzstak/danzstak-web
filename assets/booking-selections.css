@@ -83,3 +83,37 @@
 .venue-club-replied{border-left-color:#ff5a1f}
 /* Spec 47 part 2: "Send with" picks which published EPK a pitch carries. */
 .booking-send-with{display:grid;gap:6px;font-weight:700}.booking-send-with select{width:100%;min-height:44px;padding:9px 10px;border:1px solid #a0aec0;border-radius:8px;font:inherit;background:#fff}.booking-sent-with{margin:0;font-size:.9rem;color:#4a5568;overflow-wrap:anywhere}.booking-sent-with strong{color:#1a202c}
+/* Club tiles (owner 2026-12-01: the booking agent should look as good as a modern club search). Two photo tiles a
+   row on a phone: the photo fills the tile, the name and facts sit on a dark scrim, the icon row sits at the bottom.
+   A locked club doesn't open: a tap anywhere asks to buy the unlock. An open club spans the row and shows its tools. */
+.selected-venue-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px;align-items:stretch}
+@media(min-width:700px){.selected-venue-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+@media(max-width:620px){.selected-venue-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.selected-venue-grid .venue-card{display:flex;flex-direction:column;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
+.selected-venue-grid .venue-card.is-open{grid-column:1/-1}
+.venue-tile{position:relative;isolation:isolate;display:flex;flex:1 0 auto;min-height:300px;flex-direction:column;justify-content:flex-end;overflow:hidden;border-radius:16px;background:linear-gradient(160deg,#2a1d3a,#121418 70%);color:#fff;box-shadow:0 6px 18px #0b0b0c33}
+.venue-card.is-open .venue-tile{min-height:220px}
+.venue-tile-photo{position:absolute;inset:0;z-index:-1}
+.venue-tile-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.venue-tile-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0b0b0c00 18%,#0b0b0cb8 52%,#0b0b0cf2 100%)}
+.venue-tile-open{position:absolute;inset:0;z-index:1;width:100%;min-height:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer}
+.venue-tile-open:focus-visible{outline:3px solid #ff5a1f;outline-offset:-3px}
+.venue-tile-info{position:relative;z-index:2;display:grid;gap:8px;padding:12px 12px 10px;pointer-events:none}
+.venue-tile-info h2{margin:0;color:#fff;font-size:clamp(17px,4.6vw,22px);font-weight:900;line-height:1.08;overflow-wrap:anywhere}
+.venue-tile-info ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.venue-tile-info li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;margin:0;color:#e8e8ec;font-size:14px;line-height:1.3}
+.venue-tile-info li.venue-address{min-height:0}
+.venue-tile-icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.venue-tile-links{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:2px}
+.venue-tile-link{display:inline-flex;width:40px;height:44px;align-items:center;justify-content:center;color:#fff;pointer-events:auto}
+.venue-tile-link .venue-tile-icon{width:22px;height:22px}
+a.venue-tile-link:focus-visible{outline:3px solid #ff5a1f;outline-offset:-2px;border-radius:10px}
+span.venue-tile-link{opacity:.45;pointer-events:none}
+.venue-tile-badge{position:absolute;top:10px;right:10px;z-index:3}
+.venue-tile .unlock-contact{max-width:calc(100% - 20px);min-height:44px;padding:6px 12px;border:0;border-radius:999px;background:#ff5a1f;color:#121418;font-size:13px;font-weight:900;line-height:1.15;text-align:center;box-shadow:0 2px 10px #0b0b0c66}
+.venue-tile .unlock-contact::before{content:"";display:inline-block;width:13px;height:13px;margin:0 6px -1px 0;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat}
+.venue-tile-unlocked{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:50%;background:#15803d;color:#fff}
+.venue-card.is-open>.venue-card-body{margin-top:10px;padding:4px 2px 12px;border-bottom:1px solid #d8dee8}
+@media(prefers-reduced-motion:no-preference){.venue-tile{transition:transform .15s}.venue-tile:active{transform:scale(.98)}}
+@media print{.venue-tile{min-height:0;color:#121418;background:none;box-shadow:none}.venue-tile-photo,.venue-tile-badge,.venue-tile-links{display:none}.venue-tile-info h2{color:#121418}.venue-tile-info li{color:#344054}.venue-card-body[hidden]{display:block!important}}
+.venue-tile:has(.unlock-contact) .venue-tile-info{padding-top:68px}

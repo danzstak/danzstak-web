@@ -4,6 +4,16 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+// Owner 2026-12-01: each club is a tile and a tap opens it. Opens the given clubs, waiting for any still locked to unlock;
+// with no list, opens every club that can open (a locked club stays shut).
+const openClubTiles = (page, keys = null) => page.waitForFunction(wanted => {
+  const cards = [...document.querySelectorAll(".venue-card[data-venue-key]")].filter(card => !wanted || wanted.includes(card.dataset.venueKey));
+  if (!cards.length) return false;
+  const closed = cards.find(card => !card.classList.contains("is-open") && (wanted || !card.classList.contains("is-locked")));
+  if (!closed) return true;
+  if (!closed.classList.contains("is-locked")) closed.querySelector(".venue-tile-open").click();
+  return false;
+}, keys, { polling:100, timeout:15000 });
 
 const origin = process.argv[2] || process.env.DANZSTAK_BOOKING_ORIGIN || "http://127.0.0.1:8037";
 const output = path.resolve("docs/screenshots/booking-pitch-review");
@@ -33,6 +43,7 @@ const artist = { name:"Road Test", genre:"Punk", hometown:"Seattle", epk:"https:
         await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify(body) });
       });
       await page.goto(`${origin}/booking-selections.html`, { waitUntil:"domcontentloaded" });
+      await openClubTiles(page, [venue.venueKey]);
       await page.locator("#bookingAccountStatus").filter({ hasText:"loaded" }).waitFor();
       const dimensions = await page.evaluate(() => ({ scrollWidth:document.documentElement.scrollWidth, clientWidth:document.documentElement.clientWidth, minTarget:Math.min(...[...document.querySelectorAll(".outreach button,.outreach input:not([type=checkbox]),.outreach select,.pitch-permission")].filter(node => node.checkVisibility()).map(node => node.getBoundingClientRect().height)) }));
       assert.ok(dimensions.scrollWidth <= dimensions.clientWidth + 1, `${width}px booking workspace overflows`);

@@ -9,6 +9,16 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+// Owner 2026-12-01: each club is a tile and a tap opens it. Opens the given clubs, waiting for any still locked to unlock;
+// with no list, opens every club that can open (a locked club stays shut).
+const openClubTiles = (page, keys = null) => page.waitForFunction(wanted => {
+  const cards = [...document.querySelectorAll(".venue-card[data-venue-key]")].filter(card => !wanted || wanted.includes(card.dataset.venueKey));
+  if (!cards.length) return false;
+  const closed = cards.find(card => !card.classList.contains("is-open") && (wanted || !card.classList.contains("is-locked")));
+  if (!closed) return true;
+  if (!closed.classList.contains("is-locked")) closed.querySelector(".venue-tile-open").click();
+  return false;
+}, keys, { polling:100, timeout:15000 });
 
 const origin = process.argv[2] || process.env.DANZSTAK_BASE_URL || process.env.DANZSTAK_BOOKING_ORIGIN || "http://127.0.0.1:8037";
 const output = path.resolve("docs/screenshots/booking-send-with");
@@ -49,6 +59,7 @@ async function centreHits(page, locator) {
         await route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify(body) });
       });
       await page.goto(`${origin}/booking-selections.html`, { waitUntil:"domcontentloaded" });
+      await openClubTiles(page, [venue.venueKey]);
       const picker = page.locator(".booking-send-with select");
       await picker.waitFor({ timeout:15000 });
       const it = locale === "it-IT";
@@ -91,6 +102,7 @@ async function centreHits(page, locator) {
     const context = await browser.newContext({ viewport:{ width:390, height:900 } }), page = await context.newPage();
     await page.route("https://api.danzstak.com/**", route => { const p = new URL(route.request().url()).pathname; route.fulfill({ status:200, contentType:"application/json", body:JSON.stringify(p === "/booking-pipeline" ? { venues:[structuredClone(venue)], artist, tour:{ currency:"USD" }, revision:"r1", epk:{ ready:true, published:true, done:6, total:6, missing:[] }, epks:[epks[0]] } : p === "/tour-manager/contact-unlocks" ? { venueKeys:[venue.venueKey] } : p === "/epk/outreach-share" ? { shares:[] } : {}) }); });
     await page.goto(`${origin}/booking-selections.html`, { waitUntil:"domcontentloaded" });
+    await openClubTiles(page, [venue.venueKey]);
     await page.locator(".outreach").first().waitFor();
     await page.waitForTimeout(500);
     assert.equal(await page.locator(".booking-send-with").count(), 0, "one EPK, no picker");

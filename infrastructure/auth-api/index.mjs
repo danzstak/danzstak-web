@@ -68,6 +68,7 @@ import { publicPhoneStatus } from "./personal-phone-verification.mjs";
 import QRCode from "qrcode";
 import { promoterQueries, promoterLeads } from "./promoter-research.mjs";
 import { enrichPromoter } from "./promoter-contact.mjs";
+import { createVenueDetails } from "./venue-details.mjs";
 import { bookingReplyNotice, bookingNoticeWrites } from "./booking-reply-notice.mjs";
 import { unopenedRefunds, unopenedRefundTransaction } from "./unopened-credit.mjs";
 import { isDirectoryEditor, parseTrustedContact, trustedContactItems, trustedContactUpdate, trustedPromotersNear, contactId as trustedContactId } from "./trusted-contacts.mjs";
@@ -379,6 +380,8 @@ function aiEpkHandler() {
   return aiEpkPromise;
 }
 
+// Club details after unlock: social pages and capacity from the club's own site (owner 2026-12-01).
+const venueDetails = createVenueDetails({ db, commands: { GetItemCommand, UpdateItemCommand }, toursTable, directoryTable: venueDirectoryTable });
 const tourManagerBilling = createTourManagerBilling({
   db,
   commands: { GetItemCommand, PutItemCommand, QueryCommand, TransactWriteItemsCommand, UpdateItemCommand },
@@ -5999,6 +6002,8 @@ async function bookingWorkspace(event, method) {
   const userId = await getAuthenticatedUser(event);
   if (!userId) return reply(401, { error: "Authentication required." });
   const Key = { userId: { S: userId }, tourId: { S: bookingWorkspaceId } };
+  // GET /booking-pipeline?details=<venueKey>: an unlocked club's social pages and capacity (venue-details.mjs).
+  if (method === "GET" && event.queryStringParameters?.details) return await venueDetails.details(userId, { venueKey: event.queryStringParameters.details }, reply);
   if (method === "GET") {
     const [result, { epk, epks }] = await Promise.all([
       db.send(new GetItemCommand({ TableName: toursTable, Key, ConsistentRead: true })),

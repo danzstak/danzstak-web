@@ -96,6 +96,7 @@
       if ((await refreshContactUnlocks()) && unlockedContacts.has(venueKey)) {
         status.textContent = "Booking contact unlocked. You can now review the exact email.";
         clearContactResult();
+        document.dispatchEvent(new CustomEvent("danzstak-open-venue", { detail:{ venueKey } }));
         focusVenueContact(venueKey);
         return;
       }
