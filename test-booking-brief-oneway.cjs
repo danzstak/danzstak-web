@@ -117,7 +117,7 @@ console.log("Natural-language brief checks passed.");
   // Owner 2026-11-16: "a few clubs in each town" and record stores along the way on the day sheet.
   const agent = fs.readFileSync(require("node:path").join(__dirname, "assets/booking-agent.js"), "utf8");
   assert.match(agent, /backupLine\.append\(document\.createTextNode\("Backups: "\)\)/);
-  assert.match(agent, /backups\.forEach\(\(candidate, index\) => \{ if \(index\) backupLine\.append\(document\.createTextNode\(", "\)\); backupLine\.append\(bookingListToggle\(candidate, \{ backup: true \}\)\); \}\)/, "each backup is a booking-list toggle");
+  assert.match(agent, /backups\.forEach\(candidate => backupLine\.append\(bookingListToggle\(candidate, \{ backup: true \}\)\)\)/, "each backup is a booking-list toggle (chips side by side since 2026-12-01)");
   assert.match(agent, /\.slice\(0, 2\);/);
   assert.match(agent, /Record shop: \$\{recordShop\.name\}/);
   console.log("Backup clubs and record shop on the day sheet checks passed.");

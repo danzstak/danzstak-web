@@ -11,6 +11,8 @@ async function run(fail, genre = "DIY Punk") {
   let active = 0, peakActive = 0;
   const context = vm.createContext({
     // Freshness is covered by test-booking-venue-freshness.cjs; discovery order is tested here unchanged.
+    // Budget rooms are covered by test-budget-rooms.cjs: the same rules as the browser copy.
+    budgetRooms: require("./assets/budget-rooms.js").budgetRooms,
     withVenueFreshness: async venues => venues,
     // Club ranking is covered by test-club-directory.cjs; pass venues through here.
     withClubRecords: venues => venues, clubRecords: async () => new Map(), saveFoundClubs: async () => {}, refreshClubStatsIfDue: async () => {}, webPromoterResearch: async () => ({ skipped: true, promoters: [] }), trustedPromotersNear: () => [], reviewedVenueDirectoryRecords: async () => [],
