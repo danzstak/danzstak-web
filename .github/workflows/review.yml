@@ -153,6 +153,7 @@ jobs:
             '.\browser-checks\epk-public-look.cjs'
             '.\browser-checks\epk-print.cjs'
             '.\browser-checks\epk-search.cjs'
+            '.\browser-checks\epk-covers.cjs'
             '.\browser-checks\epk-ai-pictures.cjs'
             '.\browser-checks\help-page.cjs'
             '.\browser-checks\signup-waitlist.cjs'

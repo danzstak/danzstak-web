@@ -111,7 +111,8 @@
         "Un dosier de prensa electrónico: una página que una sala o un promotor abre para ver quién eres, escucharte y verte, y saber cómo contratarte. Crear uno en DanzStak es gratis." ] },
       { id: "build", q: "¿Cómo creo mi EPK?", a: [
         { steps: ["Menú → Creador de EPK. La guía tiene cinco pasos: nombre, propuesta o bio, un enlace de música, una foto de prensa, un contacto de contratación.", "Añade lo demás que tengas: lanzamientos, conciertos, enlaces de video, archivos de prensa, plano de escenario y riders.", "Elige un estilo (Techno, Punk, Metal, House / EDM o Holiday). Cambiar el estilo nunca cambia tus palabras.", "Toca Guardar borrador privado cuando quieras. Nadie ve un borrador."] },
-        "DanzStak no aloja música: añade enlaces a Bandcamp, SoundCloud, Spotify, YouTube y otros." ] },
+        "DanzStak no aloja música: añade enlaces a Bandcamp, SoundCloud, Spotify, YouTube y otros.",
+        "En Lanzamientos, Buscar portadas en mis enlaces trae la portada de cada disco desde tus enlaces de Bandcamp, Spotify, Apple Music, Tidal, Deezer y otros. Confirma que son tuyas y van a sus lanzamientos." ] },
       { id: "verifyAct", q: "¿Por qué todavía no puedo publicar?", a: [
         "Un proyecto debe estar verificado antes de que su EPK sea público, para que nadie pueda publicar con tu nombre. Elige una forma:",
         { list: ["Tu propio sitio web: añade la etiqueta corta que te da DanzStak.", "Un código en una página pública: pega el código en tu bio de Bandcamp, SoundCloud, Instagram o YouTube.", "Revisión de un editor: envía un enlace a un anuncio de concierto, una página de sello o una mención en prensa."] },

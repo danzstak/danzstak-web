@@ -1,0 +1,26 @@
+/* Record covers from the artist's own release links (owner 2026-12-01: "Need to pull those album covers"). */
+.epk-covers{display:grid;gap:10px;margin:-4px 0 16px}
+.epk-covers-find{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--sk-rule,#c9ccd1);border-radius:999px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.epk-covers-find::before{content:"";width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,var(--sk-accent,#ff5a1f) 0 22%,transparent 24%),repeating-radial-gradient(circle,currentColor 0 1px,transparent 1px 3px);opacity:.9}
+.epk-covers-find:disabled{opacity:.6}
+.epk-covers-status{margin:0;font-size:.9rem;opacity:.85}
+.epk-covers-status:empty{display:none}
+.epk-covers-body{display:grid;gap:12px}
+.epk-covers-body:empty{display:none}
+.epk-covers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,112px),1fr));gap:10px}
+.epk-covers-tile{position:relative;display:grid;gap:6px;margin:0;padding:6px;border:2px solid transparent;border-radius:10px;background:var(--sk-field,#f4f4f2);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px}
+.epk-covers-tile img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#1c1d21}
+.epk-covers-tile[disabled] img{animation:epk-covers-wait 1.2s ease-in-out infinite alternate}
+.epk-covers-tile[aria-pressed="true"]{border-color:var(--sk-accent,#ff5a1f)}
+.epk-covers-tile[aria-pressed="true"]::after{content:"✓";position:absolute;top:10px;right:10px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--sk-accent,#ff5a1f);color:#0b0b0c;font-weight:900}
+.epk-covers-tile[aria-pressed="false"] img{opacity:.45}
+.epk-covers-name{font-size:.82rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.epk-covers-mine{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}
+.epk-covers-mine input{width:22px;height:22px;margin:0;accent-color:#15803d}
+.epk-covers-add{justify-self:start}
+
+@keyframes epk-covers-wait{to{opacity:.4}}
+@media(prefers-reduced-motion:reduce){.epk-covers-tile[disabled] img{animation:none}}
+/* The builder's skin frames every button; a cover tile is a picture, not a button bar. */
+body.epk-skin:not(.public-mode) main .epk-covers-tile{border:2px solid transparent;border-radius:10px;background:var(--sk-field,#18181b);font-family:inherit;font-size:inherit;letter-spacing:0;text-transform:none;white-space:normal}
+body.epk-skin:not(.public-mode) main .epk-covers-tile[aria-pressed="true"]{border-color:var(--sk-accent,#ff5a1f)}
