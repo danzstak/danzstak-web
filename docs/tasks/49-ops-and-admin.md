@@ -1,0 +1,113 @@
+# 49. Ops dashboard and site admin (OPS)
+
+Owner, 1 Dec 2026: "next up will be to design a dashboard to monitor the site", "so i can admin the site as well".
+
+This replaces F25 in CLAUDE.md and takes in F24's gift codes screen. One page, `ops.html`, for the owner only: **Watch** (is the site healthy, is it growing) and **Admin** (act on members, posts, the waitlist, codes). Phone first; it is the page he opens from the van.
+
+## Who can open it
+
+- Only members in the Cognito group **`danzstak-owner`**. The owner adds himself once (owner step below); nobody else is in it.
+- Every `/ops/*` route checks the group **on the server** from the verified token. The page hiding itself is not the check.
+  - A member outside the group gets 403 "Not found" (the page doesn't say an admin page exists).
+  - A signed-out visitor gets 401.
+- Every admin action asks for a fresh sign-in if the last one is older than 15 minutes (the existing `/auth/reauth`).
+- Every admin action writes one line to an **admin log** (who, what, which item, when, reason). The log is kept 1 year, can't be edited from the page, and shows as the page's last tab.
+
+## Part 1: Watch (counts only)
+
+Today and the last 7 days, each with a small sparkline, from one route `GET /ops/summary`.
+
+- **Doors:** places taken of 250, people on the waitlist, sign-ups today.
+- **People:** members active today and this week, SYNC devices registered.
+- **Content:** posts, photos, videos, Dailies, Roll videos; Tribes; events; shop listings; EPKs published.
+- **SYNC:** texts sent through Twilio and how many failed, calls placed and answered.
+- **Money (Stripe Test Mode until live):** purchases by product with the all-in totals from `docs/KNOWLEDGE-BASE.md`, refunds.
+- **Health:**
+  - Auth API and call-signaling errors and 5xx rate;
+  - slowest p95;
+  - SES bounces and complaints, the Christmas card brake state;
+  - the last deploy run and its smoke checks;
+  - the live check's last result (F26);
+  - CDN cache hit rate.
+- **Reports:** "tell us what's broken" reports and friendly-error counts by screen.
+
+### Rules for Watch
+
+- **Counts only:** no message text, phone numbers, emails or private posts.
+- `/ops/summary` reads counters that are kept as things happen (a counters item per day, updated in the same write as the thing it counts) plus CloudWatch metrics. Opening the page never scans a whole table.
+- Missing data shows "--", never 0 dressed as real.
+
+## Part 2: Admin (owner actions)
+
+- **Find a member:** search by name, @username or email.
+  - The row shows name, @username, joined date, verified artist names, Tribes they run, open reports against them, and SYNC device count.
+  - It never shows the phone number. Messages are never readable here, not even by the owner.
+- **Act on a member:**
+  - **Pause** (can sign in and read, can't post, message or sell; the member sees one translated line saying so);
+  - **Resume**;
+  - **Sign out everywhere**;
+  - **Remove from DanzStak**: the ACCT eraser once it exists; until then the button is shown greyed with "after Delete my account ships".
+  - Each action needs a reason picked from a short list plus an optional note.
+- **Posts and media:** open a reported post, photo, video, Tribe post or shop item and **Take it down**. Take-down uses the Delete everywhere path (no copies left in feeds, Tribes, search or caches), tells the author in their language, and lets the author ask for a review once.
+- **Reports queue:** the newest first, oldest open at the top in red after 24 h; Close (nothing wrong) or Take down.
+- **Waitlist:** emails oldest first, **Let in** (sends the sign-up link, uses a place), Remove.
+  - A change to the 250-account limit itself stays an owner decision written in the knowledge base, not a button.
+- **Gift codes (F24):** make a batch (product, how many up to 25, expiry, default 60 days), copy or share the links, see each code's state, cancel unused ones.
+- **Pinned post:** pin or unpin an official DanzStak post with an end date (F15b), owner posts only.
+- **Artist verification reviews:** the existing review list (`/epk/verify/reviews`) moved here.
+
+### Never on this page
+
+- Reading anyone's SYNC messages, call history or phone number.
+- Logging in as a member.
+- Changing prices or refunding outside Terms 8A.
+- Live Stripe keys.
+
+Those stay off, whatever the page grows into.
+
+## Look
+
+- On the UI kit, in Day and Night.
+- Tabs **Watch · Members · Reports · Waitlist · Codes · Log**.
+- Watch is a 2-column grid of stat tiles: number, ▲/▼ against the previous 7 days, sparkline. Above the grid, one health strip that is green, amber or red with the reason in one line.
+- Every word in the owner's language through i18n (it/fr/es too, like every page).
+- 44px targets, 320–430px and desktop.
+
+## Alarms (F25's second half)
+
+CloudWatch dashboard `DanzStak-Live` and SNS alarms to the owner's email and phone:
+
+- 5xx above 1% for 5 minutes;
+- a Lambda error spike;
+- SES complaints;
+- Twilio send failures;
+- a sign-up surge;
+- the waitlist opening (place 250 taken).
+
+These are in the deploy (`aws-deploy-auth-api.ps1` / templates), and the page's health strip reads the same alarms.
+
+## Build order, one PR each
+
+**Owner, 1 Dec: "just the dashboard for now".** Build part 1 only. Parts 2–5 stay written here and wait until the owner asks for them.
+
+1. **Gate and Watch:**
+   - the owner group check (shared helper `requireOwner`), `GET /ops/summary`, the daily counters, `ops.html` Watch tab;
+   - a Menu row "Admin" shown only to the owner (server answers which);
+   - deploy list and smoke check (`/ops/summary` signed out → 401).
+2. **Members and the admin log:** search, Pause/Resume, Sign out everywhere, the log.
+3. **Reports and take-down:** the reports queue, Take down through Delete everywhere, the author's notice and one review.
+4. **Waitlist and gift codes** (F24, including the first 40 codes for 23 Dec).
+5. **Alarms and CloudWatch dashboard.**
+
+## Checks
+
+- `test-ops-gate.cjs`: every `/ops/*` route answers 401 signed out and 403 for a member outside the group, before reading any table.
+- `test-ops-summary.cjs`: the summary from fixture counters; no field carries an email, phone, message text or private post; no Scan in the route's code.
+- `test-admin-actions.cjs`: each action writes one log line, needs a reason, and asks for re-auth when stale. A paused member can't post, message or sell, but can read and export their data.
+- `browser-checks/ops-page.cjs`: 320/360/390/430/1280, Day and Night, centre taps on every tab; a non-owner opening `ops.html` sees the not-found screen.
+
+## Admin account (done 1 Dec 2026)
+
+The group `danzstak-owner` exists in the live user pool (us-east-1) and the owner's own DanzStak account is its only member (added by the planning session at the owner's request, 1 Dec). Nothing for the owner to run. To add or remove someone later, the owner asks; it is never a button on the page.
+
+The page will live at `https://danzstak.com/ops.html` once part 1 ships. The group shows up in a session only after a fresh sign-in, so the owner signs out and in once after part 1 is live.
