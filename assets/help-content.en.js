@@ -95,6 +95,9 @@
       { id: "roll", q: "What is The Roll?", a: [
         "The Roll is the strip of videos in Mix. Every video you post goes in automatically and stays until you delete it.",
         "Tap a video to open it full screen, then swipe up or down. Videos start without sound; once you turn sound on, the next videos keep it on." ] },
+      { id: "cards", q: "What are the cards between posts?", a: [
+        "After every four posts, one card takes a turn: an item for sale in the Bazaar, a new EPK, or an artist who just got verified, with the page they verified on.",
+        "They change each time you come back. Members' own items and pages only: never paid, never an ad." ] },
       { id: "viewer", q: "How do I see a photo or video full screen?", a: [
         "Tap it. Swipe up or down to move through that member's other photos (from a photo) or videos (from a video). Pinch to zoom a photo. Tap ✕, swipe down or press Back to close." ] },
       { id: "react", q: "How do reactions, comments and saving work?", a: [
