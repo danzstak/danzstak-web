@@ -106,6 +106,11 @@ function fakeDb() {
   assert.equal((await billing(event("POST", "/tour-manager/ai-epk/checkout", { kind: "build" }))).statusCode, 200);
   await webhook("evt_build1");
   assert.equal(credits("builds"), 1); assert.equal(sends(), 1);
+  // Owner 2026-12-01: every AI EPK comes with 2 AI redesigns at no extra cost.
+  assert.equal(credits("redesigns"), 2, "2 free redesigns with the build"); assert.equal(credits("includedRedesigns"), 2);
+  assert.equal(parse(await service(event("GET", "/epk/ai"))).redesignCredits, 2);
+  assert.equal(parse(await service(event("GET", "/epk/ai"))).redesignsIncluded, 2);
+  assert.equal(credits("redesigns"), 2, "opening the builder doesn't give them twice");
   let job = await runBuild();
   assert.equal(job.status, "draft_ready"); assert.equal(job.rewritesLeft, 3);
   await service(event("POST", "/epk/ai/review", { all: true, confirmed: true }));
@@ -130,6 +135,15 @@ function fakeDb() {
   const none = await service(event("POST", "/epk/ai/rewrite", { section: "bio", instruction: "shorter", text: "x y" }));
   assert.equal(none.statusCode, 402); assert.equal(parse(none).kind, "redesign", "after 3 rewrites the redesign is offered");
   assert.equal(parse(await service(event("GET", "/epk/ai"))).job.rewritesLeft, 0);
+
+  // ---- the 2 free redesigns: no checkout, each a fresh draft, then the paid one is offered ----
+  const freeKit = { shortBio: "Night Shift play Oakland punk.", bio: "Our own bio." };
+  job = await runBuild({ kind: "redesign", kit: freeKit });
+  assert.equal(job.status, "draft_ready"); assert.equal(credits("redesigns"), 1); assert.equal(job.rewritesLeft, 3);
+  job = await runBuild({ kind: "redesign", kit: freeKit });
+  assert.equal(job.status, "draft_ready"); assert.equal(credits("redesigns"), 0);
+  assert.equal((await service(event("POST", "/epk/ai/build", { kind: "redesign", kit: freeKit }))).statusCode, 402, "a third redesign is paid");
+  assert.equal(parse(await service(event("GET", "/epk/ai"))).redesignCredits, 0, "used ones aren't given again");
 
   // ---- redesign: its own purchase, no included send, a fresh draft from the current EPK ----
   sessionId = "cs_test_redesign1"; kindOnSession = "redesign";
@@ -170,9 +184,28 @@ function fakeDb() {
   kindOnSession = "redesign";
   assert.equal((await webhook("evt_kindswap")).statusCode, 409);
 
+  // ---- a refunded unused AI EPK takes its unused free redesigns back, and they aren't given again ----
+  sessionId = "cs_test_build3"; kindOnSession = "build";
+  await billing(event("POST", "/tour-manager/ai-epk/checkout", { kind: "build" }));
+  await webhook("evt_build3");
+  assert.equal(credits("builds"), 1); assert.equal(credits("redesigns"), 2);
+  const buildRefund = await webhook("evt_refundbuild3", "charge.refunded", { id: "ch_test3", payment_intent: "pi_test3", currency: "usd", amount: 630, amount_refunded: 630, metadata: {} });
+  assert.equal(buildRefund.statusCode, 200, buildRefund.body);
+  assert.equal(credits("builds"), 0); assert.equal(credits("redesigns"), 0);
+  assert.equal(parse(await service(event("GET", "/epk/ai"))).redesignCredits, 0, "a refunded build owes no redesigns");
+
+  // ---- an AI EPK bought before 1 Dec gets its 2 the first time the builder opens, once ----
+  const oldKey = `${userId}|${AI_EPK_KEYS.credits}`, record = db.records.get(oldKey);
+  for (const field of ["includedRedesigns", "refundedBuilds"]) delete record[field];
+  Object.assign(record, { purchasedBuilds: { N: "1" }, redesigns: { N: "0" }, builds: { N: "0" } });
+  assert.equal(parse(await service(event("GET", "/epk/ai"))).redesignCredits, 2);
+  assert.equal(parse(await service(event("GET", "/epk/ai"))).redesignCredits, 2, "only once");
+  assert.equal(ai.owedRedesigns({ purchasedBuilds: { N: "2" }, refundedBuilds: { N: "1" }, includedRedesigns: { N: "2" } }), 0);
+  assert.equal(ai.owedRedesigns({ purchasedBuilds: { N: "2" }, includedRedesigns: { N: "2" } }), 2);
+
   // ---- wiring ----
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
   assert.ok(deploy.includes('"POST /epk/ai/rewrite"'));
   assert.match(index, /checkoutReady\(userId, kind\)/);
-  console.log("AI EPK rewrite/redesign checks passed: 3 included rewrites (prose only, facts kept, links stripped, re-review, failures not counted, redesign offered after), redesign as its own Test Mode purchase with no extra send, fresh draft from the current EPK text only, credit restore and refund of an unused redesign, kind can't be swapped.");
+  console.log("AI EPK rewrite/redesign checks passed: 3 included rewrites (prose only, facts kept, links stripped, re-review, failures not counted, redesign offered after), redesign as its own Test Mode purchase with no extra send, fresh draft from the current EPK text only, credit restore and refund of an unused redesign, kind can't be swapped, 2 free redesigns with every AI EPK (given once, taken back with a refunded unused build, given to earlier buyers once).");
 })().catch(error => { console.error(error); process.exitCode = 1; });

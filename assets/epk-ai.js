@@ -118,7 +118,7 @@
   // 1. Start
   function screenStart() {
     const list = el("ul", "epk-ai-included");
-    for (const item of ["1 full build from your links and the public pages you confirm", `${offer.rewritesIncluded} AI rewrites of any section`, "1 booking pitch email to one venue, included"]) list.append(el("li", "", item));
+    for (const item of ["1 full build from your links and the public pages you confirm", `${offer.rewritesIncluded} AI rewrites of any section`, t("{n} AI redesigns included").replace("{n}", offer.redesignsIncluded || 2), "1 booking pitch email to one venue, included"]) list.append(el("li", "", item));
     const price = offer.owned || offer.credits > 0 ? null : el("p", "epk-ai-total", `${money(offer.totalCents)}`);
     if (price) price.append(el("small", "", ` (${money(offer.priceCents)} + ${money(offer.feeCents)} ${t("fee")})`));
     const start = button("Start");
@@ -239,13 +239,14 @@
     const lines = id => (byId(id)?.value || "").split("\n").map(v => v.trim()).filter(Boolean);
     return { shortPitch: byId("shortPitch")?.value || "", shortBio: byId("shortBio")?.value || "", bio: byId("bio")?.value || "", genres: (byId("genres")?.value || "").split(",").map(v => v.trim()).filter(Boolean), releases: lines("releases"), notableShows: lines("notableShows"), achievements: lines("achievements"), lineup: lines("lineup") };
   }
-  // AI redesign ($5 + fees): a fresh draft from the current EPK and the confirmed pages, 3 rewrites included.
+  // AI redesign (2 come with the AI EPK, then $5 + fees): a fresh draft from the current EPK and the confirmed pages, 3 rewrites included.
   function screenRedesign() {
     const list = el("ul", "epk-ai-included");
     for (const item of ["A fresh draft of your pitch and bios, and a suggested look, from your current EPK and your confirmed pages", "3 AI rewrites included", "Your saved EPK doesn't change until you save"]) list.append(el("li", "", item));
     const paid = offer.redesignCredits > 0, status = statusLine();
-    const price = paid ? null : el("p", "epk-ai-total", `${money(offer.totalCents)}`);
-    if (price) price.append(el("small", "", ` (${money(offer.priceCents)} + ${money(offer.feeCents)} ${t("fee")})`));
+    // Owner 2026-12-01: 2 redesigns come with every AI EPK; say how many are left instead of a price.
+    const price = paid ? el("p", "epk-ai-total", t(offer.redesignCredits === 1 ? "1 redesign left, included" : "{n} redesigns left, included").replace("{n}", offer.redesignCredits)) : el("p", "epk-ai-total", `${money(offer.totalCents)}`);
+    if (!paid) price.append(el("small", "", ` (${money(offer.priceCents)} + ${money(offer.feeCents)} ${t("fee")})`));
     const go = button(paid ? "Redesign my EPK" : "Continue");
     go.addEventListener("click", () => { if (paid) { go.disabled = true; startBuild(status, go, "redesign"); } else screenPay("redesign"); });
     body("AI redesign", list, price, paid ? null : note("No refund once a draft is made. If you don't use it, the refund is the price minus Stripe's fee."), note(offer.disclaimer, "epk-ai-disclaimer"), status, actions(go));
