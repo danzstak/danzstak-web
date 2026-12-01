@@ -67,6 +67,9 @@ async function centreTap(page, selector, index = 0) {
         await page.locator(".epk-covers-tile").first().waitFor({ state: "attached", timeout: 15000 });
         assert.equal(state.finds.length, 1, `${tag}: looked up once, by itself`);
         assert.deepEqual(state.finds[0].slice(0, 3), kit.musicLinks.map(link => link.url), `${tag}: from the release links`);
+        // A release with no link of its own is also looked for on the act's Bandcamp (owner 2026-12-01: "Still not pulling all the images").
+        const sent = state.finds[0], albumAt = sent.indexOf("https://eroticon.bandcamp.com/album/spermbot"), trackAt = sent.indexOf("https://eroticon.bandcamp.com/track/spermbot");
+        assert.ok(albumAt > 2 && trackAt > albumAt, `${tag}: the act's Bandcamp asked for each release, album first: ${JSON.stringify(sent)}`);
         // An EPK with content opens with every field showing, so Releases and its covers are on screen.
         await page.locator(".epk-covers-tile").first().scrollIntoViewIfNeeded();
         await page.waitForFunction(() => [...document.querySelectorAll(".epk-covers-tile")].every(tile => !tile.disabled && tile.querySelector("img").naturalWidth > 0), null, { timeout: 10000 });

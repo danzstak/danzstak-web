@@ -161,7 +161,7 @@
     if (parts.length === 1 && /,.*[,;]/.test(line)) {
       const cut = line.indexOf(","), name = line.slice(0, cut).trim();
       let rest = line.slice(cut + 1).trim();
-      const date = rest.match(/(^|,\s*)(?:\d{1,2}\s+)?(?:[A-Za-zÀ-ÿ]+\.?\s+)?((?:19|20)\d{2})\s*(?=[,;]|$)/);
+      const date = rest.match(/(^|,\s*)(?:\d{1,2}\s+)?(?:[A-Za-zÀ-ÿ]+\.?\s+)?((?:19|20)\d{2})\s*(?=[,;:]|$)/);
       if (date && !year) { year = date[2]; rest = (rest.slice(0, date.index) + rest.slice(date.index + date[0].length)).replace(/^[,;\s]+/, "").trim(); }
       if (name) parts = [name, ...(rest ? [rest] : [])];
     }
