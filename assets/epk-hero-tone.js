@@ -22,6 +22,15 @@
   }
   const parse = text => { const parts = String(text).match(/[\d.]+/g); return parts && parts.length >= 3 ? parts.slice(0, 3).map(Number) : null; };
 
+  // The colour really behind the hero: its own background, else the first ancestor that has one (a see-through
+  // background is not black: the punk look's paper showed a white name on light paper, 2026-12-01).
+  function groundOf(hero) {
+    for (let node = hero; node && node.nodeType === 1; node = node.parentElement) {
+      const value = getComputedStyle(node).backgroundColor, parts = String(value).match(/[\d.]+/g);
+      if (parts && parts.length >= 3 && (parts.length < 4 || Number(parts[3]) > 0.5)) return parts.slice(0, 3).map(Number);
+    }
+    return DARK;
+  }
   function apply(hero, source) {
     const name = hero?.querySelector("h1"); if (!hero || !name || !source) return;
     const image = new Image();
@@ -46,10 +55,11 @@
         const context = canvas.getContext("2d", { willReadFrequently: true });
         // Behind the name and the lines under it: from the name's top to the hero's bottom padding.
         const area = { x: nameBox.left - box.left, y: nameBox.top - box.top, w: Math.max(1, nameBox.width), h: Math.max(1, box.bottom - nameBox.top - 12) };
-        context.fillStyle = getComputedStyle(hero).backgroundColor || "#0b0b0c"; context.fillRect(0, 0, W, H); // below the picture: the ground
+        const ground = groundOf(hero);
+        context.fillStyle = `rgb(${ground.join(" ")})`; context.fillRect(0, 0, W, H); // below the picture: the look's real ground
         context.drawImage(image, (area.x - left) / scale, (area.y - top) / scale, area.w / scale, area.h / scale, 0, 0, W, H);
         const pixels = context.getImageData(0, 0, W, H).data, style = getComputedStyle(hero);
-        const ground = parse(style.backgroundColor) || DARK, ink = parse(style.color) || LIGHT, backdrops = []; // the look's own ink (the hero's), never a tone set earlier
+        const ink = parse(style.color) || LIGHT, backdrops = []; // the look's own ink (the hero's), never a tone set earlier
         for (let row = 0; row < H; row++) {
           const fraction = (area.y + (row + 0.5) / H * area.h) / box.height;
           for (let column = 0; column < W; column++) { const at = (row * W + column) * 4; backdrops.push(blend(ground, [pixels[at], pixels[at + 1], pixels[at + 2]], fadeAt(fraction))); }

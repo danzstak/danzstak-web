@@ -38,7 +38,7 @@ const kit = shape => ({ artistName: "Eroticon", hometown: "San Francisco", genre
       fail(!errors.length, `page errors ${errors.join(" | ")}`);
       fail(state.heroHeight >= state.drawnHeight - 1, `the picture is cut off: hero ${Math.round(state.heroHeight)}px, picture ${Math.round(state.drawnHeight)}px`);
       fail(/\bauto\b/.test(state.size) && !/cover/.test(state.size), `the picture still covers the hero (${state.size})`);
-      fail(state.nameTop >= state.drawnHeight * 0.75, `the name sits on the picture (name at ${Math.round(state.nameTop)}px, picture ${Math.round(state.drawnHeight)}px tall)`);
+      fail(state.nameTop >= state.drawnHeight - 1, `the name sits on the picture (name at ${Math.round(state.nameTop)}px, picture ${Math.round(state.drawnHeight)}px tall)`);
       fail(state.drawnHeight <= 800 * 0.8 + 1, "the picture is taller than 80% of the window");
       fail(state.town === 1, `the home town is written ${state.town} times at the top`);
       fail(state.overflow <= 0, `the page scrolls sideways by ${state.overflow}px`);
