@@ -66,20 +66,45 @@
     li.append(frame); li.classList.add("is-playing");
     button.setAttribute("aria-pressed", "true"); button.setAttribute("aria-label", `${say("Stop preview")}: ${button.dataset.title}`);
   }
-  // Called by epk.js for each release row: adds the play button when a Listen link matches the release's name.
+  // Bandcamp's own address for a record's name ("Latch-On" → "latch-on", "Peace & Love" → "peace-love").
+  const slug = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  // No Listen link for this record, but the act's own Bandcamp is there (eroticon.bandcamp.com): the record's page is
+  // <act>.bandcamp.com/album/<name> (or /track/). Owner 2026-12-01, the releases with no preview: "Need to pull the previews".
+  function guesses(title, links) {
+    const name = slug(title); if (name.length < 2) return [];
+    const hosts = new Set();
+    for (const item of links || []) { try { const url = new URL(item?.url || ""); const host = url.hostname.toLowerCase(); if (url.protocol === "https:" && /^[a-z0-9-]+\.bandcamp\.com$/.test(host) && host !== "www.bandcamp.com" && host !== "daily.bandcamp.com") hosts.add(host); } catch {} }
+    return [...hosts].flatMap(host => [`https://${host}/album/${name}`, `https://${host}/track/${name}`]);
+  }
+  // Each guess is checked on the server (GET /epk/player reads the page) and the button appears only when the record is
+  // really there; rows are checked as they come near the screen, never all at once.
+  const watch = typeof IntersectionObserver === "function" ? new IntersectionObserver(entries => entries.forEach(entry => { if (!entry.isIntersecting) return; watch.unobserve(entry.target); entry.target._danzstakCheck?.(); }), { rootMargin: "600px 0px" }) : null;
+  function attachGuess(li, title, pages) {
+    li._danzstakCheck = async () => {
+      delete li._danzstakCheck;
+      for (const page of pages) { if (await bandcampSource(page)) { if (li.isConnected && !li.querySelector(".epk-release-play")) addButton(li, title, { url: page }); return; } }
+    };
+    if (watch) watch.observe(li); else li._danzstakCheck();
+    return true;
+  }
+  // Called by epk.js for each release row: adds the play button when a Listen link matches the release's name, or when the
+  // act's Bandcamp has a record of that name.
   function attach(li, title, links) {
-    const item = find(title, links); if (!item) return false;
+    const item = find(title, links);
+    if (!item) { const pages = guesses(title, links); return pages.length ? attachGuess(li, title, pages) : false; }
+    addButton(li, title, item); return true;
+  }
+  function addButton(li, title, item) {
     const button = document.createElement("button");
     button.type = "button"; button.className = "epk-release-play"; button.dataset.title = title;
     button.setAttribute("aria-pressed", "false"); button.setAttribute("aria-label", `${say("Play preview")}: ${title}`);
     button.addEventListener("click", () => play(li, item, button));
     const sleeve = li.querySelector(".epk-row__sleeve"); // the button sits on the record's own sleeve
     li.classList.add("has-preview"); if (sleeve) { sleeve.removeAttribute("aria-hidden"); sleeve.append(button); } else li.append(button);
-    return true;
   }
   // For the Listen tiles (epk.js): Bandcamp's player once its number is known, and each audio player's own height.
   const resolve = page => bandcampSource(page);
   const height = src => /bandcamp\.com\/EmbeddedPlayer/.test(src) ? 120 : /w\.soundcloud\.com/.test(src) ? 166 : /embed\.music\.apple\.com/.test(src) ? 175 : /open\.spotify\.com\/embed|widget\.deezer\.com|embed\.tidal\.com/.test(src) ? 152 : 0;
-  const api_ = { attach, find, source, words, resolve, height };
+  const api_ = { attach, find, source, words, resolve, height, guesses, slug };
   if (typeof module === "object" && module.exports) module.exports = api_; else root.danzstakEpkReleasePlayer = api_;
 })(typeof window === "undefined" ? globalThis : window);

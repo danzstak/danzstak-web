@@ -149,16 +149,33 @@
   // Releases, shows, line-up and achievements are typed one per line ("Signal Path — 12-inch — 2026"). Each line is drawn as
   // a row: its name, the rest as small detail, and a year (when the line has one) set apart. Owner 2026-11-30: "need to make
   // these look way better" (they were bullet points).
+  // One typed line → its name, details and year. Lines use dashes or bars ("Signal Path — 12-inch — 2026"); the AI EPK writes
+  // commas ("Latch-On, 12-inch EP, 14 January 2021, Sleeping Dragon Records SDR010; remixes by …"): then the name is what
+  // comes before the first comma, and the release date gives the year (owner 2026-12-01: the whole line was the name, so no
+  // preview could find its record).
+  function rowParts(item) {
+    const line = String(item).trim();
+    let parts = line.split(/\s+[—–]\s+|\s+-\s+|\s*\|\s*/).map(part => part.trim()).filter(Boolean);
+    const at = parts.findIndex((part, index) => index > 0 && /^(?:19|20)\d{2}$/.test(part));
+    let year = at > 0 ? parts.splice(at, 1)[0] : "";
+    if (parts.length === 1 && /,.*[,;]/.test(line)) {
+      const cut = line.indexOf(","), name = line.slice(0, cut).trim();
+      let rest = line.slice(cut + 1).trim();
+      const date = rest.match(/(^|,\s*)(?:\d{1,2}\s+)?(?:[A-Za-zÀ-ÿ]+\.?\s+)?((?:19|20)\d{2})\s*(?=[,;]|$)/);
+      if (date && !year) { year = date[2]; rest = (rest.slice(0, date.index) + rest.slice(date.index + date[0].length)).replace(/^[,;\s]+/, "").trim(); }
+      if (name) parts = [name, ...(rest ? [rest] : [])];
+    }
+    return { parts: parts.length ? parts : [line], year };
+  }
   function rows(items, kind, jackets = [], listen = []) {
     if (!items?.length) return null;
     const ul = document.createElement("ul"); ul.className = "epk-rows"; ul.dataset.kind = kind;
     // A record jacket (a picture filed as "Record jacket") goes on the release whose name it carries; the ones left over
     // fill the releases still without one, in the order the artist put them.
-    const left = [...jackets], named = items.map(item => { const title = String(item).split(/\s+[—–]\s+|\s+-\s+|\s*\|\s*/)[0].trim().toLowerCase(); const at = title ? left.findIndex(jacket => String(jacket.name || "").toLowerCase().includes(title)) : -1; return at < 0 ? null : left.splice(at, 1)[0]; });
+    const left = [...jackets], named = items.map(item => { const title = rowParts(item).parts[0].toLowerCase(); const at = title ? left.findIndex(jacket => String(jacket.name || "").toLowerCase().includes(title)) : -1; return at < 0 ? null : left.splice(at, 1)[0]; });
     items.forEach((item, index) => {
       const jacket = kind === "release" ? named[index] || left.shift() : null;
-      const parts = String(item).split(/\s+[—–]\s+|\s+-\s+|\s*\|\s*/).map(part => part.trim()).filter(Boolean);
-      const at = parts.findIndex((part, index) => index > 0 && /^(?:19|20)\d{2}$/.test(part)), year = at > 0 ? parts.splice(at, 1)[0] : "";
+      const { parts, year } = rowParts(item);
       const li = document.createElement("li"), main = document.createElement("span");
       main.className = "epk-row__main"; main.append(text("strong", parts[0] || String(item)));
       if (parts.length > 1) main.append(" ", text("span", parts.slice(1).join(" · "), "epk-row__meta"));
@@ -290,17 +307,22 @@
   const shortAddress = value => { try { const url = new URL(value); return `${url.hostname.replace(/^www\./, "")}${url.pathname.replace(/\/$/, "")}${url.search}`; } catch { return ""; } };
   // A link the artist named only after its site ("Bandcamp", twice) gets the name its own address carries:
   // eroticon.bandcamp.com/album/latch-on -> "Latch On"; the site's front page -> the act's page there.
-  function linkTitle(item, provider) {
+  // A site's own number for a page (Beatport's 708932, Spotify's 2F85YtOlkOJ…, Apple's 1745166383) is never a name (owner
+  // 2026-12-01: "these numbers are not the names of the tracks"): it is skipped, and an artist page with no name in its
+  // address is the act's own page there, so it carries the act's name.
+  const pageId = part => /^\d+$/.test(part) || /^[a-z]{2}(?:-[a-z]{2})?$/i.test(part) || (/^[A-Za-z0-9]{16,}$/.test(part) && /\d/.test(part) && /[A-Z]/.test(part) && /[a-z]/.test(part));
+  function linkTitle(item, provider, act = "") {
     const label = String(item.label || "").trim();
     if (label && label.toLowerCase() !== provider.toLowerCase()) return label;
     try {
       const url = new URL(item.url), parts = url.pathname.split("/").filter(Boolean);
-      const last = parts.filter(part => !/^(album|track|release|master|artist|label|music|watch|channel|c|user|sets|playlist|tracks)$/i.test(part)).pop();
-      if (last && parts.length > 1) return decodeURIComponent(last).replace(/^\d+-/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, c => c.toUpperCase()).slice(0, 80) || provider;
+      const last = parts.filter(part => !/^(album|track|release|master|artist|artists|label|music|watch|channel|c|user|sets|playlist|tracks|song|intl-[a-z-]+)$/i.test(part) && !pageId(decodeURIComponent(part))).pop();
+      if (last && parts.length > 1) { const name = decodeURIComponent(last).replace(/^\d+-/, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim(); if (name && !pageId(name)) return name.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 80); }
+      if (act && parts.some(part => /^artists?$/i.test(part))) return act;
     } catch {}
     return label || provider;
   }
-  function mediaLinks(items) {
+  function mediaLinks(items, act = "") {
     if (!items?.length) return null;
     const wrap = document.createElement("div");
     wrap.className = "epk-embeds";
@@ -315,7 +337,7 @@
       mark.textContent = providerMark(provider);
       mark.setAttribute("aria-hidden", "true");
       copy.className = "epk-media-copy";
-      copy.append(text("p", provider, "epk-provider"), text("h3", linkTitle(item, provider)), text("p", shortAddress(item.url), "epk-media-address"));
+      copy.append(text("p", provider, "epk-provider"), text("h3", linkTitle(item, provider, act)), text("p", shortAddress(item.url), "epk-media-address"));
       actions.className = "epk-media-actions";
       link.href = item.url;
       link.target = "_blank";
@@ -337,7 +359,7 @@
         actions.append(load);
       }
       actions.append(link);
-      card.classList.add("is-link"); link.setAttribute("aria-label", `${say(`Open on ${provider}`)}: ${linkTitle(item, provider)}`);
+      card.classList.add("is-link"); link.setAttribute("aria-label", `${say(`Open on ${provider}`)}: ${linkTitle(item, provider, act)}`);
       card.append(mark, copy, actions);
       wrap.append(card);
     });
@@ -379,7 +401,7 @@
     if (tickerBits.length >= 2) { const run = document.createElement("div"); for (let lap = 0; lap < 2; lap++) for (let n = 0; n < 4; n++) tickerBits.forEach(bit => run.append(text("span", bit), text("i", "\u2605"))); ticker.append(run); }
     preview.append(hero, ...(ticker.firstChild ? [ticker] : []), body); requestAnimationFrame(() => window.danzstakEpkHeroTone?.watch(hero, heroSource)); { /* What the act has to show, counted from the kit itself (never typed in, never rounded up). */ const counts = [["Releases", kit.releases], ["Shows", kit.notableShows], ["Press", kit.pressQuotes], ["Videos", kit.videoLinks]].filter(([, list]) => list?.length); if (counts.length >= 2) { const strip = document.createElement("dl"); strip.className = "epk-stats"; counts.forEach(([label, list]) => { const cell = document.createElement("div"), number = text("dd", String(list.length)); number.dataset.noTranslate = ""; cell.append(number, text("dt", label)); strip.append(cell); }); body.append(strip); } }
     if (kit.shortPitch) body.append(text("p", kit.shortPitch, "lead"));
-    { const words = kit.shortBio || kit.bio ? text("p", kit.shortBio || kit.bio) : null; if (words && bioPhoto) { const wrap = document.createElement("div"), photo = document.createElement("img"); wrap.className = "epk-about"; photo.className = "epk-bio-photo"; photo.src = bioPhoto.src; photo.alt = `${kit.artistName || "Artist"} portrait`; photo.loading = "lazy"; wrap.append(photo, words); section("About", wrap); } else section("About", words); } if (kit.shortBio && kit.bio) { const more = document.createElement("details"); more.className = "epk-more"; more.append(text("summary", "Read the full biography"), text("p", kit.bio)); body.querySelector('section[data-epk-section="about"]')?.append(more); } section("Lineup", rows(kit.lineup, "lineup")); section("Releases", rows(kit.releases, "release", jackets, kit.musicLinks)); section("Listen", mediaLinks(kit.musicLinks)); section("Watch", mediaLinks(kit.videoLinks)); section("Follow", links(kit.socialLinks)); section("Notable shows", rows(kit.notableShows, "show")); section("Achievements", rows(kit.achievements, "achievement"));
+    { const words = kit.shortBio || kit.bio ? text("p", kit.shortBio || kit.bio) : null; if (words && bioPhoto) { const wrap = document.createElement("div"), photo = document.createElement("img"); wrap.className = "epk-about"; photo.className = "epk-bio-photo"; photo.src = bioPhoto.src; photo.alt = `${kit.artistName || "Artist"} portrait`; photo.loading = "lazy"; wrap.append(photo, words); section("About", wrap); } else section("About", words); } if (kit.shortBio && kit.bio) { const more = document.createElement("details"); more.className = "epk-more"; more.append(text("summary", "Read the full biography"), text("p", kit.bio)); body.querySelector('section[data-epk-section="about"]')?.append(more); } section("Lineup", rows(kit.lineup, "lineup")); section("Releases", rows(kit.releases, "release", jackets, kit.musicLinks)); section("Listen", mediaLinks(kit.musicLinks, kit.artistName)); section("Watch", mediaLinks(kit.videoLinks, kit.artistName)); section("Follow", links(kit.socialLinks)); section("Notable shows", rows(kit.notableShows, "show")); section("Achievements", rows(kit.achievements, "achievement"));
     if (kit.pressQuotes?.length) { const wrap = document.createElement("div"); kit.pressQuotes.forEach(item => { const q = document.createElement("blockquote"), cite = text("cite", `— ${item.source}`); q.className = "quote"; q.append(text("p", `“${item.quote}”`), " ", cite); if (/^https:\/\//i.test(item.url || "")) { const a = text("a", "Source", "epk-quote-source"); a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer"; q.append(" ", a); } wrap.append(q); }); section("Press", wrap); }
     if (pressPhotos.length) { const wrap = document.createElement("div"); wrap.className = "epk-photos"; pressPhotos.forEach(item => { const figure = document.createElement("figure"), image = document.createElement("img"); image.src = item.src; image.alt = item.name || `${kit.artistName || "Artist"} press photo`; image.loading = "lazy"; image.decoding = "async"; figure.append(image); if (item.url) { const link = text("a", "Download", "epk-photo-download"); link.href = item.downloadUrl || item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("download", ""); link.setAttribute("aria-label", `${item.name || "Press photo"} — download`); figure.append(link); } wrap.append(figure); }); section("Press photos", wrap); }
     const publicMedia = (kit.media || []).filter(item => item.url && !(item.contentType?.startsWith("image/") && (["press-photo","artwork"].includes(item.role) || item.url === bioPhoto?.url))); /* pictures already on the page above are not listed twice */ if (publicMedia.length) { const wrap = document.createElement("div"); wrap.className = "epk-downloads"; publicMedia.forEach(item => { const named = { logo: "Logo", "technical-rider": "Technical rider", "hospitality-rider": "Hospitality rider", "stage-plot": "Stage plot", "press-clipping": "Press clipping", biography: "Biography" }[item.role]; /* what it is, not its file name (owner 2026-12-01: "T1 whitout background.png — download") */ const link = text("a", named || (item.contentType?.startsWith("image/") ? "Picture" : String(item.name || "").replace(/\.[a-z0-9]{2,5}$/i, ""))); /* a picture never shows its file name; a document keeps its own name (a "One sheet") */ link.append(text("span", "Download", "epk-download-word")); link.href = item.downloadUrl || item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("download", ""); if (item.contentType?.startsWith("image/")) { const image = document.createElement("img"); image.src = item.url; image.alt = ""; image.loading = "lazy"; link.prepend(image); } wrap.append(link); }); section("Press materials", wrap); }
