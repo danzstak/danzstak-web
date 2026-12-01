@@ -2,7 +2,8 @@
 // Owner 2026-11-23 (his profile on the phone, top bar: back, name, search, Pivot): "There should be a notification icon on
 // this page as well". Real browser, own profile and a visitor's view, at 320/360/390/430px (touch) and 1280px:
 //   - the bell is in the top bar, after Pivot, a 44px target, on screen, not covered and not overlapping the other icons;
-//   - it carries the count of what's new (2 friend notices + 1 unread reaction = 3; a read one doesn't count), and its
+//   - it carries the count of what's new (a friend request + 1 unread reaction = 2; an accepted request and a read one
+//     don't count, as on Mix's bell; owner 2026-12-01: a bell stuck on 1 with nothing new), and its
 //     name says so;
 //   - the bar stays one row and the page doesn't scroll sideways;
 //   - a tap at its centre opens Notifications in Mix (feed.html#notifications).
@@ -58,8 +59,8 @@ async function run(browser, width, visitor) {
   assert.ok(layout.afterPivot, `${tag}: the bell sits after Pivot`);
   assert.equal(layout.rows, 1, `${tag}: the bar wrapped onto ${layout.rows} rows`);
   assert.equal(layout.sideways, false, `${tag}: the page scrolls sideways`);
-  assert.equal(layout.count, "3", `${tag}: the bell counts what's new (got "${layout.count}")`);
-  assert.equal(layout.label, "Notifications, 3 new notifications", `${tag}: the bell's name`);
+  assert.equal(layout.count, "2", `${tag}: the bell counts what's new, not an accepted friend request (got "${layout.count}")`);
+  assert.equal(layout.label, "Notifications, 2 new notifications", `${tag}: the bell's name`);
   if (captureDir && !visitor) { fs.mkdirSync(captureDir, { recursive: true }); await page.screenshot({ path: path.join(captureDir, `profile-bell-${width}.png`), clip: { x: 0, y: 0, width, height: 120 } }); }
   const x = layout.bell.l + layout.bell.w / 2, y = layout.bell.t + layout.bell.h / 2;
   if (desktop) await page.mouse.click(x, y); else await page.touchscreen.tap(x, y);

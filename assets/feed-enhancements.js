@@ -116,7 +116,7 @@ async function refreshNotificationCount() {
       const key = index === 0 ? "social" : "engagement";
       const notices = ((await result.value.json()).notifications || []);
       // 5a3: "X accepted your friend request" stays in the list for a week but never keeps the badge lit (the phone push is the alert).
-      notificationSourceCounts[key] = key === "engagement" ? notices.filter(notice => notice.unread !== false).length : notices.filter(notice => notice.type !== "friend_accepted").length;
+      notificationSourceCounts[key] = key === "engagement" ? notices.filter(notice => notice.unread !== false).length : socialBadgeCount(notices);
       succeeded = true;
     }
     const reminder = window.danzstakDeviceReminder;
@@ -127,6 +127,11 @@ async function refreshNotificationCount() {
   finally { clearTimeout(timeout); notificationCountLoading = false; }
 }
 
+// What lights the bell from the social list: everything still waiting on the member (a friend request, an unread chat, a
+// plan invite), never "X accepted your friend request" (it stays in the list for a week; the phone push was the alert).
+function socialBadgeCount(notices) {
+  return (Array.isArray(notices) ? notices : []).filter(notice => notice && notice.type !== "friend_accepted").length;
+}
 function readDevicePreference(key) {
   if (devicePreferenceMemory.has(key)) return devicePreferenceMemory.get(key);
   try { return localStorage.getItem(key); } catch { return null; }
@@ -1505,7 +1510,9 @@ function renderWorkspace(name) {
         if (!socialSource.available && !engagementSource.available) throw new Error("Notifications could not be loaded");
         const data = { notifications: socialSource.items };
         const engagement = engagementSource.items;
-        notificationSourceCounts.social = socialSource.available ? data.notifications.length : notificationSourceCounts.social;
+        // The same rule as the background refresh (owner 2026-12-01, a bell stuck on 1 with nothing new: an accepted friend
+        // request was counted here and not there).
+        notificationSourceCounts.social = socialSource.available ? socialBadgeCount(data.notifications) : notificationSourceCounts.social;
         notificationSourceCounts.engagement = engagementSource.available ? engagement.filter(notice => notice.unread !== false).length : notificationSourceCounts.engagement;
         data.notifications = [...data.notifications, ...engagement].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
         const directory = directorySource.items;
