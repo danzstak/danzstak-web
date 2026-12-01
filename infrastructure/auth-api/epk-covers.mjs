@@ -19,8 +19,9 @@ const recordTitle = value => {
   if (PLATFORM_SUFFIX.test(title)) title = title.replace(PLATFORM_SUFFIX, "").replace(/\s+by\s+[^,|]+$/i, "");
   return title.replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+).*$/i, "").replace(/^(?:Album|Single|EP)\s*[:·]\s*/i, "").trim();
 };
-export const COVERS_MAX_PAGES = 8;
-export const COVERS_MAX = 16;
+// Every release can be looked for on the act's Bandcamp (an album and a track address each), so up to 24 pages are read.
+export const COVERS_MAX_PAGES = 24;
+export const COVERS_MAX = 24;
 
 const hostOf = value => { try { return new URL(value).hostname.toLowerCase(); } catch { return ""; } };
 const httpsUrl = value => { try { const url = new URL(String(value || "")); return url.protocol === "https:" && !url.username && !url.password ? url.href : ""; } catch { return ""; } };
@@ -33,7 +34,7 @@ export function createEpkCovers({ fetchPage, fetchPicture, authenticate, corsHea
 
   // POST /epk/covers { links: [...] } → { covers: [{ title, url, pageUrl }] }
   async function find(event) {
-    const links = [...new Set((Array.isArray(parse(event)?.links) ? parse(event).links : []).slice(0, 40).map(coverPage).filter(Boolean))]
+    const links = [...new Set((Array.isArray(parse(event)?.links) ? parse(event).links : []).slice(0, 80).map(coverPage).filter(Boolean))]
       // Album and track pages first: they carry one cover each, named after the record.
       .sort((a, b) => Number(RECORD_PATH.test(new URL(b).pathname)) - Number(RECORD_PATH.test(new URL(a).pathname)))
       .slice(0, COVERS_MAX_PAGES);
