@@ -220,7 +220,7 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
 .epk-preview[data-look] .epk-media-card.is-link>.epk-media-actions{grid-column:3;grid-row:1;justify-self:end}
 .epk-preview[data-look] .epk-media-card.is-link>.epk-media-copy{grid-column:1/-1;grid-row:2}
 /* A link that can play here keeps its tile and gets a round play button; playing widens the tile into the player. */
-.epk-preview[data-look] .epk-media-card.is-link .epk-player-load{position:relative;z-index:2;display:grid;place-items:center;width:36px;height:36px;min-height:0;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--epk-ink) 30%,transparent);border-radius:50%;background:var(--epk-ground);color:var(--epk-accent);font-size:0;cursor:pointer}
+.epk-preview[data-look] .epk-media-card.is-link .epk-player-load{position:relative;z-index:2;display:grid;place-items:center;width:44px;height:44px;min-height:0;margin:0;padding:0;border:1px solid color-mix(in srgb,var(--epk-ink) 30%,transparent);border-radius:50%;background:var(--epk-ground);color:var(--epk-accent);font-size:0;cursor:pointer}
 .epk-preview[data-look] .epk-media-card.is-link .epk-player-load::before{content:"";width:0;height:0;margin-left:3px;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent currentColor}
 .epk-preview[data-look] .epk-media-card.is-link .epk-player-load[hidden]{display:none}
 .epk-preview[data-look] .epk-media-card.is-link>iframe{grid-column:1/-1;width:100%;border:0}
@@ -269,3 +269,9 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
 .epk-rows[data-kind="release"] li.is-playing{grid-column:1/-1;grid-template-columns:minmax(0,132px) minmax(0,1fr);align-items:end}
 .epk-release-player{display:block;grid-column:1/-1;width:100%;border:0;border-radius:var(--epk-radius);background:#111}
 @media print{.epk-release-play,.epk-release-player{display:none}}
+
+/* Press materials: small even tiles, the whole picture on a quiet ground (a logo is never cropped or blown up), the file's
+   kind as its name, and a Download word under it (owner 2026-12-01, his logo full width with its file name). */
+.epk-preview[data-look] .epk-downloads{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:10px}
+.epk-preview[data-look] .epk-downloads img{width:100%;max-height:none;aspect-ratio:4/3;object-fit:contain;padding:8px;background:color-mix(in srgb,var(--epk-ink) 7%,transparent);border-radius:calc(var(--epk-radius) / 2)}
+.epk-preview[data-look] .epk-downloads .epk-download-word{display:block;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--epk-accent)}

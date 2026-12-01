@@ -77,6 +77,9 @@
     li.classList.add("has-preview"); if (sleeve) { sleeve.removeAttribute("aria-hidden"); sleeve.append(button); } else li.append(button);
     return true;
   }
-  const api_ = { attach, find, source, words };
+  // For the Listen tiles (epk.js): Bandcamp's player once its number is known, and each audio player's own height.
+  const resolve = page => bandcampSource(page);
+  const height = src => /bandcamp\.com\/EmbeddedPlayer/.test(src) ? 120 : /w\.soundcloud\.com/.test(src) ? 166 : /embed\.music\.apple\.com/.test(src) ? 175 : /open\.spotify\.com\/embed|widget\.deezer\.com|embed\.tidal\.com/.test(src) ? 152 : 0;
+  const api_ = { attach, find, source, words, resolve, height };
   if (typeof module === "object" && module.exports) module.exports = api_; else root.danzstakEpkReleasePlayer = api_;
 })(typeof window === "undefined" ? globalThis : window);

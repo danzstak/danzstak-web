@@ -88,7 +88,7 @@ function fakeDb() {
   assert.deepEqual(pagePictures('<meta property="og:image" content="javascript:alert(1)">', "https://x.example.com/"), []);
   assert.deepEqual(pagePictures('<meta property="og:image" content="https://x.example.com/a.svg">', "https://x.example.com/"), [], "no SVG (it can carry script)");
   assert.deepEqual(pagePictures("<html></html>", "not a url"), []);
-  assert.ok(pagePictures(Array.from({ length: 40 }, (_, i) => `<li class="music-grid-item"><img src="https://f4.bcbits.com/img/a${i}_2.jpg"><p class="title">R${i}</p></li>`).join(""), "https://a.bandcamp.com/").length <= 12, "at most 12 from one page");
+  assert.ok(pagePictures(Array.from({ length: 40 }, (_, i) => `<li class="music-grid-item"><img src="https://f4.bcbits.com/img/a${i}_2.jpg"><p class="title">R${i}</p></li>`).join(""), "https://a.bandcamp.com/").length <= 24, "at most 24 from one page");
 
   // ---- what counts as a picture file ----
   const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 7)]), png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)]);
@@ -177,9 +177,42 @@ function fakeDb() {
   assert.deepEqual(plainJob.pictures, []);
   assert.equal((await plain.service(event("GET", "/epk/ai/picture/0"))).statusCode, 404);
 
+  // Digging deeper (owner 2026-12-01: "the image selector should have many more choices you not digging deep enough"): the
+  // build opens each record page the Bandcamp page links to for its cover, and offers a still from each ticked video.
+  const { recordLinks, videoStill, AI_EPK_MAX_RECORD_PAGES } = await import(require("node:url").pathToFileURL(require("node:path").resolve("infrastructure/auth-api/ai-epk.mjs")).href);
+  assert.deepEqual(recordLinks('<a href="/album/latch-on">x</a><a href="https://nightshift.bandcamp.com/track/spermbot/">y</a><a href="/album/latch-on">dup</a><a href="https://evil.example/album/x">z</a><a href="/music">m</a>', LINK + "/music"), [LINK + "/album/latch-on", LINK + "/track/spermbot"], "same site's album and track pages only, once each");
+  assert.deepEqual(recordLinks('<a href="/album/x">x</a>', "https://open.spotify.com/artist/1"), [], "only Bandcamp pages are followed");
+  assert.deepEqual(recordLinks('<a href="/eroticon/rudedog-feel">t</a><a href="/eroticon/sets/live-1">s</a><a href="/eroticon/followers">f</a><a href="/someoneelse/track">o</a><a href="/eroticon">me</a>', "https://soundcloud.com/eroticon"), ["https://soundcloud.com/eroticon/rudedog-feel", "https://soundcloud.com/eroticon/sets/live-1"], "SoundCloud: this account's tracks and sets only");
+  assert.deepEqual(recordLinks('<a href="/eroticon/warehouse-mix-2024/">m</a><a href="/eroticon/uploads/">u</a><a href="/dj-other/mix/">x</a>', "https://www.mixcloud.com/eroticon/"), ["https://www.mixcloud.com/eroticon/warehouse-mix-2024"], "Mixcloud: this account's shows only");
+  assert.deepEqual(recordLinks('<a href="/album/4aawyAB9vmqN3uQ7FjRGTy">a</a><a href="/artist/4aawyAB9vmqN3uQ7FjRGTy">b</a>', "https://open.spotify.com/artist/1"), ["https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy"]);
+  assert.deepEqual(recordLinks('<a href="/us/album/latch-on/123">a</a>', "https://music.apple.com/us/artist/eroticon/9"), ["https://music.apple.com/us/album/latch-on/123"]);
+  const { recordKind } = await import(require("node:url").pathToFileURL(require("node:path").resolve("infrastructure/auth-api/ai-epk.mjs")).href);
+  assert.equal(recordKind("https://eroticon.bandcamp.com/album/latch-on"), "jacket"); assert.equal(recordKind("https://soundcloud.com/eroticon/rudedog-feel"), "artwork"); assert.equal(recordKind("https://www.mixcloud.com/eroticon/warehouse-mix/"), "artwork"); assert.equal(recordKind("https://www.deezer.com/fr/album/302127"), "jacket"); assert.equal(recordKind("https://tidal.com/browse/album/1234"), "jacket"); assert.equal(recordKind("https://www.beatport.com/release/latch-on/123"), "jacket"); assert.equal(recordKind("https://evil.example/album/x"), "");
+  assert.equal(videoStill("https://www.youtube.com/watch?v=abcdefghijk"), "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg");
+  assert.equal(videoStill("https://youtu.be/abcdefghijk"), "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg");
+  assert.equal(videoStill("https://vimeo.com/123"), "");
+  {
+    const VIDEO = "https://www.youtube.com/watch?v=abcdefghijk", records = Array.from({ length: 6 }, (_, i) => `${LINK}/album/record-${i}`), opened = [];
+    const digPage = async url => { opened.push(url); if (url === normal(LINK)) return { ok: true, url, title: "Night Shift", text: "Night Shift, Oakland punk.", pictures: [{ url: "https://img.example.com/band.jpg", kind: "photo", title: "", pageUrl: LINK }], records };
+      const n = url.split("-").pop(); return { ok: true, url, title: `Record ${n}`, text: "", pictures: [{ url: `https://img.example.com/cover-${n}.jpg`, kind: "jacket", title: `Record ${n}`, pageUrl: url }, { url: "https://img.example.com/other.jpg", kind: "photo", title: "", pageUrl: url }] }; };
+    function normal(value) { return value.replace(/\/$/, ""); }
+    const db = fakeDb(); db.records.set(`${userId}|${AI_EPK_KEYS.credits}`, { userId: { S: userId }, tourId: { S: AI_EPK_KEYS.credits }, builds: { N: "1" }, purchasedBuilds: { N: "1" } });
+    const dig = createAiEpk({ db, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", llm, search: null, fetchPage: digPage, fetchPicture, log: () => {} });
+    await dig(event("POST", "/epk/ai/identify", { input: { artistName: "Night Shift", city: "Oakland", links: [LINK, VIDEO] } }));
+    let job = parse(await dig(event("POST", "/epk/ai/build", {}))).job;
+    for (let n = 0; n < 20 && !["draft_ready", "failed"].includes(job.status); n++) job = parse(await dig(event("POST", "/epk/ai/step", {}))).job;
+    assert.equal(job.status, "draft_ready");
+    assert.deepEqual(job.pictures.filter(p => p.kind === "jacket").map(p => p.title), records.map((_, i) => `Record ${i}`), "every record page gives its cover, named after its record");
+    assert.ok(records.every(url => opened.includes(url)), "each record page was opened");
+    assert.ok(!job.pictures.some(p => p.source && /other/.test(p.title)), "only the record's own cover is taken from a record page");
+    assert.ok(job.pictures.some(p => p.kind === "photo" && p.source === VIDEO), "a still from the ticked video is offered as a photo");
+    assert.ok(job.progress.some(line => /Looking at your records, tracks and mixes \(6 of 6\)/.test(line)));
+    assert.ok(AI_EPK_MAX_RECORD_PAGES >= 20);
+  }
+
   // The route is created at deploy time, and the live server is given the guarded fetch.
   assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /"GET \/epk\/ai\/picture\/\{index\}"/);
   assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /fetchPicture: safeFetchPicture\(\)/);
 
-  console.log("AI EPK pictures: a page's covers, photos and logo are found (https only, 12 a page, 24 a build); offered by number without their web addresses; the picture route serves only this artist's finished build, real JPEG/PNG/WebP under the size limit from public https addresses.");
+  console.log("AI EPK pictures: a page's covers, photos and logo are found (https only, 24 a page, 60 a build); offered by number without their web addresses; the picture route serves only this artist's finished build, real JPEG/PNG/WebP under the size limit from public https addresses.");
 })().catch(error => { console.error(error); process.exitCode = 1; });

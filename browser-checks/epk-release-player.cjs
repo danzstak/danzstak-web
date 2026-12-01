@@ -47,11 +47,19 @@ const kit = { artistName: "Eroticon", hometown: "San Francisco", genres: ["Techn
       fail(state.frames.length === 1 && state.frames[0].startsWith("https://open.spotify.com/embed/album/4aawyAB9vmqN3uQ7FjRGTy"), `one player at a time, Spotify's own: ${JSON.stringify(state.frames)}`);
       await tapCentre(1);
       fail(await page.locator("iframe.epk-release-player").count() === 0, "a second tap does not stop the preview");
+      // The Listen tiles play too (owner 2026-12-01: "The songs should have their preview"): Bandcamp in its own player.
+      const loadSpot = await page.locator('.epk-media-card[data-provider="bandcamp"] .epk-player-load').first().evaluate(node => { node.scrollIntoView({ block: "center" }); const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; }).catch(() => null);
+      fail(Boolean(loadSpot) && loadSpot.h >= 44, `the Bandcamp Listen tile has no 44px play button (${JSON.stringify(loadSpot)})`);
+      if (loadSpot) {
+        if (width < 760) await page.touchscreen.tap(loadSpot.x, loadSpot.y); else await page.mouse.click(loadSpot.x, loadSpot.y);
+        const frame = await page.locator('.epk-media-card[data-provider="bandcamp"] iframe').first().waitFor({ timeout: 5000 }).then(() => page.locator('.epk-media-card[data-provider="bandcamp"] iframe').first().evaluate(node => ({ src: node.src, height: Math.round(node.getBoundingClientRect().height) }))).catch(() => null);
+        fail(frame && frame.src.startsWith("https://bandcamp.com/EmbeddedPlayer/album=4242/") && frame.height >= 110 && frame.height <= 130, `the Bandcamp Listen tile does not play in Bandcamp's own player at its own height: ${JSON.stringify(frame)}`);
+      }
       fail(!errors.length, `page errors ${errors.join(" | ")}`);
       if (process.env.DANZSTAK_SCREENSHOTS && width === 390) { await tapCentre(0); await page.locator("li.is-playing iframe").waitFor(); const out = path.join(root, "docs/screenshots/epk-release-player"); fs.mkdirSync(out, { recursive: true }); await page.locator('.epk-rows[data-kind="release"]').screenshot({ path: path.join(out, "playing-390.png") }); }
       await context.close();
     }
   } finally { await browser.close(); }
   assert.deepEqual(failures, [], failures.join("\n"));
-  console.log("EPK song previews: ok (320/390/430/1280px: round play buttons on matching sleeves only, centre tap opens Bandcamp's and Spotify's own players, one at a time, a second tap stops, nothing loads before a tap).");
+  console.log("EPK song previews: ok (320/390/430/1280px: round play buttons on matching sleeves only, centre tap opens Bandcamp's and Spotify's own players, one at a time, a second tap stops, nothing loads before a tap; the Bandcamp Listen tile plays in its own player).");
 })().catch(error => { console.error(error); process.exitCode = 1; });

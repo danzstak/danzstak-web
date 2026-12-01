@@ -97,6 +97,7 @@ const rgbOf = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
       fail(state.photos.length === 3 && state.photos.every(photo => photo.loaded && photo.download >= 44), `press photos: ${JSON.stringify(state.photos)}`);
       fail(state.logo, "the logo is not on the hero");
       fail(state.materials.length === 2 && state.materials.some(name => name.startsWith("Logo")) && state.materials.some(name => name.startsWith("One sheet")), `Press materials lists pictures already shown: ${JSON.stringify(state.materials)}`);
+      fail(!state.materials.some(name => /\.(png|jpe?g|pdf)\b|— download/i.test(name)), `Press materials shows file names instead of what each file is: ${JSON.stringify(state.materials)}`);
       fail(state.stubYearFirst, "a show's year is not on the ticket stub's left");
       fail(state.quote.words >= state.quote.cite * 1.4, `the quote is not the headline (${JSON.stringify(state.quote)})`);
       fail(state.cta.height >= 48 && state.cta.hit && state.cta.href === "mailto:booking@example.com", `booking button: ${JSON.stringify(state.cta)}`);

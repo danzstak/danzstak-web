@@ -342,7 +342,7 @@
   // ---------- the pictures the build found (owner 2026-11-30: "ai should find the assets on the web") ----------
   // Record jackets, photos and a logo from the pages the artist confirmed, as tiles. Nothing is added until the artist
   // ticks that the pictures are theirs to use; then this browser uploads the chosen ones like any picture dropped in.
-  const PICTURE_GROUPS = [["jacket", "Record jackets"], ["photo", "Photos"], ["logo", "Logo"]];
+  const PICTURE_GROUPS = [["jacket", "Record jackets"], ["photo", "Photos"], ["artwork", "Track and mix artwork"], ["logo", "Logo"]];
   async function pictureBlob(id) {
     try { const response = await fetch(`${api}/epk/ai/picture/${id}`, { credentials: "include" }); if (!response.ok) return null; const blob = await response.blob(); return /^image\/(jpeg|png|webp)$/.test(blob.type) ? blob : null; } catch { return null; }
   }
@@ -359,8 +359,8 @@
       group.append(el("h3", "", title), grid);
       for (const picture of found) {
         const node = el("button", "epk-ai-picture"), image = el("img"), name = el("span", "epk-ai-picture-name"), tile = { picture, node, blob: null };
-        node.type = "button"; node.setAttribute("aria-pressed", "true"); node.disabled = true; node.dataset.loading = "true";
-        image.alt = ""; name.textContent = picture.title || t(kind === "jacket" ? "Record jacket" : kind === "logo" ? "Logo" : "Photo"); if (picture.title) name.dataset.noTranslate = "";
+        node.type = "button"; node.setAttribute("aria-pressed", String(kind === "jacket" || (["photo", "artwork"].includes(kind) && found.indexOf(picture) < 6) || (kind === "logo" && found.indexOf(picture) === 0))); // every cover, the first six photos and one logo start chosen node.disabled = true; node.dataset.loading = "true";
+        image.alt = ""; name.textContent = picture.title || t(kind === "jacket" ? "Record jacket" : kind === "logo" ? "Logo" : kind === "artwork" ? "Artwork" : "Photo"); if (picture.title) name.dataset.noTranslate = "";
         node.setAttribute("aria-label", name.textContent);
         node.append(image, name); grid.append(node); tiles.push(tile);
         node.addEventListener("click", () => { node.setAttribute("aria-pressed", String(node.getAttribute("aria-pressed") !== "true")); refresh(); });
@@ -380,7 +380,7 @@
       for (const tile of picked) {
         status.textContent = `${t("Adding your pictures…")} ${done + 1} / ${picked.length}`;
         // The first photo is the press photo (it becomes the picture at the top), the second sits beside the bio.
-        const role = tile.picture.kind === "jacket" ? "artwork" : tile.picture.kind === "logo" ? "logo" : photos++ === 1 ? "biography" : "press-photo";
+        const role = tile.picture.kind === "jacket" ? "artwork" : tile.picture.kind === "logo" ? "logo" : tile.picture.kind === "artwork" ? "press-photo" : photos++ === 1 ? "biography" : "press-photo"; // track and mix artwork joins the press photos
         const ending = tile.blob.type === "image/png" ? "png" : tile.blob.type === "image/webp" ? "webp" : "jpg", label = tile.picture.title || tile.node.textContent;
         if (await builder.addPicture(new File([tile.blob], `${label.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "picture"}.${ending}`, { type: tile.blob.type }), role, label)) done += 1;
       }
@@ -389,7 +389,7 @@
       const line = byId("epkStatus"); if (line) line.textContent = done ? t("Your draft is ready with its pictures. Check it, then save.") : t("The pictures couldn't be added. Add your own in Press files.");
       document.querySelector(".epk-preview-toggle")?.scrollIntoView({ block: "center" });
     });
-    body("Pictures found on your pages", note("Tap a picture to leave it out. You can change or remove any of them later in Press files."), wrap, mine, status, actions(skip, add));
+    body("Pictures found on your pages", note("Tap a picture to choose it or leave it out. You can change or remove any of them later in Press files."), wrap, mine, status, actions(skip, add));
     refresh();
   }
 
