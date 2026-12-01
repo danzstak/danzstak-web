@@ -50,5 +50,6 @@ const fs = require("node:fs");
   assert.match(api, /tier IN \(:verified, :replied\)/);
   assert.match(api, /payToPlay: \["tickets", "fee"\]\.includes/);
   assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /withVenueFreshness\(ranked\.slice\(offset, offset \+ 20\)\);[\s\S]{0,400}await saveFoundClubs\(\[\.\.\.ranked, \.\.\.discovery\.places\.filter\(place => isPromoterName\(place\.name\)\)\.map\(mapPromoterLead\)\]\)/, "venue searches save every club they find, not only the page shown, and the promoters (owner 2026-12-01: save all the clubs)");
+  assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /if \(publicVenueCertified\) await saveFoundClubs\(\[venue\]\)\.catch\(\(\) => \{\}\);\s+return reply\(200, \{ reviewSubmitted: submitForReview, venue \}\);/, "a club added by hand in the Booking Agent joins the database only when certified public (owner 2026-12-01)");
   console.log("Club database checks passed.");
 })().catch(error => { console.error(error); process.exit(1); });
