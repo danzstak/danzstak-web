@@ -131,6 +131,7 @@
         "Incluye 3 reescrituras y un correo de contratación.",
         "También muestra las imágenes que encontró en tus páginas: portadas de discos, fotos y tu logo. Toca las que no quieras, confirma que puedes usarlas, y entran en tu dosier. Puedes cambiarlas más tarde en Archivos de prensa.",
         "También busca en YouTube y Vimeo tus sets en vivo, videos y canal. Marca los que son tuyos y llenan la sección Video de tu EPK, primero los sets en vivo.",
+        "Hay más páginas de las que caben al principio: toca Buscar más y vuelve a buscar, incluidos los mixes de Mixcloud y más tiendas y sitios de streaming.",
         { soon: "Cuesta $6.30 ($5 + comisión). Los pagos están en pruebas, así que todavía no se cobra dinero real." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [
