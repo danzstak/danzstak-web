@@ -47,7 +47,7 @@ const player = require("./assets/epk-release-player.js");
   assert.equal(player.find("Erotic", links), null);
   // The page allows only those players, and loads the module before epk.js.
   const html = fs.readFileSync("epk.html", "utf8");
-  assert.match(html, /frame-src https:\/\/www\.youtube-nocookie\.com https:\/\/player\.vimeo\.com https:\/\/open\.spotify\.com https:\/\/bandcamp\.com https:\/\/embed\.music\.apple\.com https:\/\/w\.soundcloud\.com https:\/\/widget\.deezer\.com https:\/\/embed\.tidal\.com;/);
+  assert.match(html, /frame-src https:\/\/www\.youtube-nocookie\.com https:\/\/player\.vimeo\.com https:\/\/open\.spotify\.com https:\/\/bandcamp\.com https:\/\/embed\.music\.apple\.com https:\/\/w\.soundcloud\.com https:\/\/widget\.deezer\.com https:\/\/embed\.tidal\.com https:\/\/player-widget\.mixcloud\.com;/);
   assert.ok(html.indexOf("epk-release-player.js") > 0 && html.indexOf("epk-release-player.js") < html.indexOf("assets/epk.js?v="));
   assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /"GET \/epk\/player"/);
   assert.match(fs.readFileSync("scripts/deploy-smoke.cjs", "utf8"), /\["EPK song previews", "\/epk\/player"\]/);

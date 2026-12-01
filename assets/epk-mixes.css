@@ -1,0 +1,27 @@
+/* Mixcloud mixes in Music links (owner 2026-12-01: "it still not pulling up any mixcloud mixes"). */
+.epk-mixes{display:grid;gap:10px;margin:-4px 0 16px}
+.epk-mixes-find{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--sk-rule,#c9ccd1);border-radius:999px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.epk-mixes-find::before{content:"";width:18px;height:12px;background:linear-gradient(currentColor,currentColor) 0 100%/3px 50% no-repeat,linear-gradient(currentColor,currentColor) 5px 100%/3px 100% no-repeat,linear-gradient(var(--sk-accent,#ff5a1f),var(--sk-accent,#ff5a1f)) 10px 100%/3px 70% no-repeat,linear-gradient(currentColor,currentColor) 15px 100%/3px 35% no-repeat}
+.epk-mixes-find:disabled{opacity:.6}
+.epk-mixes-status{margin:0;font-size:.9rem;opacity:.85}
+.epk-mixes-status:empty,.epk-mixes-body:empty{display:none}
+.epk-mixes-body{display:grid;gap:12px}
+.epk-mixes-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.epk-mixes-row{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px;width:100%;min-height:56px;margin:0;padding:4px 8px 4px 4px;border:2px solid transparent;border-radius:10px;background:var(--sk-field,#f4f4f2);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.epk-mixes-row img{width:48px;height:48px;object-fit:cover;border-radius:6px;background:#1c1d21}
+.epk-mixes-row img[hidden]{display:block;visibility:hidden}
+.epk-mixes-copy{display:grid;min-width:0}
+.epk-mixes-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.epk-mixes-copy small{font-size:.8rem;opacity:.75}
+.epk-mixes-row[aria-pressed="true"]{border-color:var(--sk-accent,#ff5a1f)}
+.epk-mixes-row[aria-pressed="false"]{opacity:.55}
+.epk-mixes-add{justify-self:start}
+@media (prefers-reduced-motion:no-preference){.epk-mixes-row{transition:opacity .15s,border-color .15s}}
+/* Grouped by site (owner 2026-12-01: "and spotify as well and other streaming services"). */
+.epk-mixes-groups{display:grid;gap:14px}
+.epk-mixes-group{display:grid;gap:8px}
+.epk-mixes-group h4{margin:0;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+/* The builder skin dresses every button as a square mono label; these rows are list rows, not buttons to read as labels. */
+body.epk-skin:not(.public-mode) main .epk-mixes-row{border:2px solid transparent;border-radius:10px;background:color-mix(in srgb,var(--sk-ink,#ededea) 7%,transparent);color:var(--sk-ink,inherit);font-family:inherit;font-size:1rem;letter-spacing:normal;text-transform:none}
+body.epk-skin:not(.public-mode) main .epk-mixes-row[aria-pressed="true"]{border-color:var(--sk-accent,#ff5a1f)}
+body.epk-skin:not(.public-mode) main .epk-mixes-row strong{font-weight:700}
