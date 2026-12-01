@@ -10,7 +10,9 @@ const helper = api.slice(api.indexOf("async function addManualBookingVenue("), a
 let authenticated = "owner-a", lookup, savedReview;
 class GeocodeCommand { constructor(input) { this.input = input; } }
 class PutItemCommand { constructor(input) { this.input = input; } }
+const savedClubs = [];
 const context = vm.createContext({
+  saveFoundClubs: async venues => { savedClubs.push(...venues); },
   URL, createHash, GeocodeCommand, PutItemCommand,
   sha256: value => createHash("sha256").update(value).digest("hex"),
   now: () => Date.parse("2026-10-30T12:00:00Z") / 1000,
@@ -48,10 +50,12 @@ const request = (body, origin = "https://danzstak.com") => context.addManualBook
   assert.ok(venue.categories.includes("DIY Punk"));
   assert.ok(venue.categories.includes("diy"));
   assert.match(venue.activityEvidence, /Verify the official website/);
+  assert.equal(savedClubs.length, 0, "a club not certified public stays in the member's own list only");
   const uncertified = await request({ name: "The Room", address: "100 Music St", website: "https://room.example", submitForReview: true, ...classification });
   assert.equal(uncertified.statusCode, 400, "directory review requires public-venue certification");
   const reviewed = await request({ name: "The Room", address: "100 Music St", website: "https://room.example", submitForReview: true, publicVenueCertified: true, ...classification });
   assert.equal(JSON.parse(reviewed.body).reviewSubmitted, true);
+  assert.deepEqual(savedClubs.map(club => club.name), ["The Room"], "a club certified public joins the club database (owner 2026-12-01)");
   assert.equal(savedReview.Item.status.S, "pending-review");
   assert.equal(savedReview.Item.category.S, "venue-directory");
   assert.equal(savedReview.Item.publicVenueCertified.BOOL, true);
