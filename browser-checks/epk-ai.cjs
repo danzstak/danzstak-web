@@ -81,7 +81,8 @@ async function open(browser, width, { available = true, credits = 0, owned = fal
   return { ctx, page, state };
 }
 const geometry = (page, root) => page.evaluate(root => ({
-  overflow: document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll(`${root} *`)].some(node => { const r = node.getBoundingClientRect(); return r.width && r.right > innerWidth + 1; }),
+  // A row that scrolls sideways on purpose (the look swatches) may hold items past the edge; the row itself must fit.
+  overflow: document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll(`${root} *`)].some(node => { const r = node.getBoundingClientRect(); if (!r.width || r.right <= innerWidth + 1) return false; for (let a = node.parentElement; a; a = a.parentElement) { if (/auto|scroll/.test(getComputedStyle(a).overflowX) && a.getBoundingClientRect().right <= innerWidth + 1) return false; } return true; }),
   small: [...document.querySelectorAll(`${root} button, ${root} input[type=checkbox], ${root} a`)].filter(node => { const r = node.getBoundingClientRect(); return r.height > 0 && node.type !== "checkbox" && r.height < 43.5; }).map(node => node.textContent.trim() || node.className)
 }), root);
 
