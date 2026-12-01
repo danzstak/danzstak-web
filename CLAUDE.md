@@ -53,6 +53,35 @@ Servers: the Auth API is live at main `c3d154f` (run #50, 30 Nov). Call-signalin
 - **Holiday and season EPK looks** (#860): Seasonal follows the calendar (Christmas, New Year's Eve, Valentine's, Carnival, Winter, Spring, Summer, Halloween / Day of the Dead, Autumn); each can be picked on its own; swatches under the picker to see them. The server must know the new look names, or a picked season saves as Techno.
 - **Hometown looks made from the member's own town** (#862, owner: "the hometown theme should come from the users home town not pre canned themes"): new route `POST /hometown-look` (deploy list and smoke check included); the look is saved with the EPK; the 26 pre-made cities are only a fallback.
 - Before starting the run, check that #860 and #862 are both merged; if one isn't, wait for it rather than deploying twice. After the run, read its smoke checks ("Hometown look route reaches the function" must pass).
+**Google Places for the club finder: key made, not switched on yet (1 Dec).** The owner had Claude (in his Chrome) set up Google Cloud on 1 Dec. This is what exists now:
+- Project **DanzStak Places**, linked to its own new Google billing account (free trial with $300 credit).
+- **Places API (New)** is enabled. The old Places API (Legacy) is **off**, so keep it off. Google's Maps onboarding enables no other Maps API on this project.
+- One API key, **"DanzStak club finder"**. Its API restriction is **Places API (New) only**. Its application restriction is **None**, on purpose: the Auth API Lambda has no fixed address.
+- Budget **"DanzStak Places monthly"**: $50 a month, email alerts to the billing admins at 50%, 90% and 100%. It is an alert, not a cap. Google keeps charging past $50.
+- **The key value is never written in this repo, an issue, a PR, a log or a chat** (owner: "Do NOT copy the key into any chat or document"). It lives only in Google Cloud (APIs & Services → Credentials → Show key) and in AWS Secrets Manager.
+- **Switched on through Secrets Manager (done 1 Dec).** The owner saved the key in CloudShell as `danzstak/places/google-key` (JSON {"apiKey": ...}; created 19:39 UTC, the value never read by Claude). #864 makes `googlePlacesSearch` read it (cached 10 minutes) and the deploy script grants `DanzStakGooglePlacesKeyRead` (that one secret only). **Do not** put it on the Lambda as `GOOGLE_PLACES_API_KEY`: a plain setting is visible in the console and would override the secret. Google results start after the Auth API deploy that carries #864; then run one club search and check that Google results appear. Cost and paging notes are in `docs/worldwide-venue-discovery.md`.
+- **Booking contacts:** Google gives a club's website and phone only, never a booking email or promoter. The process for getting the booking contact is below.
+
+**Booking contact from a club's own website (owner 1 Dec: "the updated process to grab the booking agent info from the webpage").** Queue row CLUB-CONTACT, after the Google key is on.
+
+How it works today (read in the code on 1 Dec):
+- **Promoters already get it.** `webPromoterResearch` (`index.mjs`) opens each promoter page found by search (up to 8, 7 s in all) through `enrichPromoter` (`promoter-contact.mjs`). `fetchPublicPage` reads the home page: https only, public addresses only, at most 3 redirects, 400 KB and 4 s. If the home page has no email or phone, it also reads the site's contact or booking page. `extractContacts` gets up to 3 emails (from `mailto:` and from text, including "name [at] site"), 2 phones and the socials.
+- **Clubs do not.** `googlePlace` keeps `websites` and `phones` with `emails: []`. OpenStreetMap clubs have an email only when the map tags one (`email`, `contact:email`). Nothing opens a club's website. That is the gap.
+
+The process to build (one PR, Claude Code):
+1. **Which clubs.** After the club search merges its sources, take the clubs that have a website and no email, nearest first: at most 8 per search, 4 at a time, 7 s in all, the same budget as promoters. Clubs past the budget keep their website and phone and say "Booking email not found yet". The search never waits longer.
+2. **Read the site.** Reuse `enrichPromoter`'s reader, not a second one: `fetchPublicPage` and `extractContacts`, the home page first and then the one contact or booking page it links to on the same site. Add the Italian, French and Spanish link words it lacks (`booking`, `prenotazioni`, `réservation`, `contratación`, `programación`, `programmazione`) and check `robots.txt` the way the AI EPK's page reader does. Never a page on another site, never a login, never more than those two pages.
+3. **Pick the booking email.** Use the existing ranking: `booking@` and `book…` first, then `promo`, `events`, `eventi`, `concerti` and `live`, then `info` and `contact`, then the rest. The junk filter drops `noreply`, `privacy`, `gdpr`, `webmaster` and image names. Add `jobs`, `careers`, `press`, `tickets`, `boxoffice` and `orders`, which are never the booking agent. A person named with the email on the page ("Booking: Ana Rossi, ana@club.it") keeps that name as the contact name. Never take a home address, and never take a personal social profile as the contact.
+4. **Show where it came from.** The club card shows "Found on the club's website" with the page's short address. The email is the venue contact that the contact unlock ($1.80) already sells, so the unlock rule stays as it is. Nothing is published to other members until a pitch is answered or the club joins.
+5. **Check it before any pitch.** `checkBookingContact` (`booking-contact-check.mjs`) runs exactly as it does today: syntax, a domain that takes mail, not opted out, no bounce in 12 months. A found address never skips it.
+6. **Keep it.** The club directory (`club-directory.mjs`, `clubUpsert`) stores the email, the page it came from and the date it was read, so the next search doesn't read the site again for 30 days. A bounce or an opt-out removes it as it does today.
+7. **Translated** (it/fr/es): "Found on the club's website" and "Booking email not found yet".
+8. **Checks:**
+   - `test-club-contact.cjs`: fixture pages for a booking email on the home page, an email only on /contatti, "booking [at] club.it", a page with only `privacy@` and `jobs@` (none found), a redirect to another site (not read), and a private address (not read).
+   - The search still answers within its budget when a club's site hangs.
+   - The browser check shows the source line on a club card at 320/360/390/430px.
+
+Not in scope: guessing addresses (`booking@` + domain), reading Instagram or Facebook pages (they refuse automated reads), and any paid contact database.
 
 **Open PRs (30 Nov):** #817 a Buy credits bar at the top of the Booking Agent and the booking dashboard (owner 30 Nov); #807 Delete my account part 1 (**draft, do not merge** until the eraser exists).
 
@@ -126,6 +155,7 @@ If block B still runs late, the order to drop is: C3 first, then paid translatio
 7. Say what happened when "create profile with AI" didn't work after paying with the 4242 card (nothing opened, the price still showing, or an error when drafting).
 8. Run #51 is live: Booking → Buy 1 credit → pay with 4242, to confirm the price reads $3.65.
 9. The words for the follow-up card (after 13 Dec), and who gets it: everyone, or only the "Yes, keep me posted" taps.
+10. ~~Switch on Google Places~~ Done 1 Dec: the key is in Secrets Manager (`danzstak/places/google-key`). After the next Auth API deploy, run one club search and check that Google results appear. Never paste the key anywhere else (section 1).
 
 ### 6. Known open bugs, not yet scheduled above
 
