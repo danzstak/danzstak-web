@@ -153,6 +153,7 @@ jobs:
             '.\browser-checks\epk-public-look.cjs'
             '.\browser-checks\epk-hero-picture.cjs'
             '.\browser-checks\epk-release-player.cjs'
+            '.\browser-checks\epk-seasons.cjs'
             '.\browser-checks\epk-print.cjs'
             '.\browser-checks\epk-search.cjs'
             '.\browser-checks\epk-covers.cjs'

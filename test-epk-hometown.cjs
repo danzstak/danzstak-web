@@ -16,6 +16,13 @@ const read = file => fs.readFileSync(file, "utf8");
   assert.deepEqual(skin({ mode: "city", city: "<script>" }), { mode: "auto" }, "an invalid city id never reaches storage");
   assert.deepEqual(skin({ mode: "city" }), { mode: "auto" });
   assert.deepEqual(skin({ mode: "sneaky", city: "tacoma", extra: 1 }), { mode: "auto" }, "nothing else is stored");
+  // Owner 2026-12-01: the look is made from the member's own town and kept with the kit (only colours, a motif, plain text).
+  const made = { name: "Bologna", ground: "#33241c", accent: "#e08a3c", motif: "arches", vibe: { en: "Portico terracotta and ochre", it: "Terracotta e ocra dei portici" }, lat: 44.494, lon: 11.343, key: "bologna,italy" };
+  assert.deepEqual(skin({ mode: "auto", look: made }), { mode: "auto", look: { ...made, lat: 44.49, lon: 11.34 } });
+  assert.deepEqual(skin({ mode: "city", town: "Naples, Italy", look: { ...made, name: "Naples", key: "naples,italy" } }).town, "Naples, Italy", "another town is any town");
+  assert.deepEqual(skin({ mode: "auto", look: { ...made, ground: "red", motif: "skull" } }), { mode: "auto" }, "a look that isn't plain colours and a known motif is dropped");
+  assert.doesNotMatch(JSON.stringify(skin({ mode: "auto", look: { ...made, name: "<b>Bo</b>" } })), /[<>]/, "no markup is stored");
+  assert.deepEqual(skin({ mode: "off", look: made }), { mode: "off" }, "off stores no look");
 
   // Builder markup: one fieldset under the genre look, three choices, a searchable city list, live vibe line.
   const html = read("epk.html");
@@ -24,7 +31,8 @@ const read = file => fs.readFileSync(file, "utf8");
   for (const mode of ["auto", "city", "off"]) assert.match(fieldset, new RegExp(`name="hometownMode" value="${mode}"`));
   assert.match(fieldset, /value="auto" checked/, "default: on, from the hometown field");
   assert.match(fieldset, /<legend>Hometown skin<\/legend>/);
-  assert.match(fieldset, /id="hometownCity" list="hometownCities"/, "another city is searchable");
+  assert.match(fieldset, /id="hometownCity" maxlength="80" autocomplete="off" placeholder="Any town or city"/, "another town is any town, not a list of pre-made cities");
+  assert.doesNotMatch(html, /hometownCities/, "no pre-made city list");
   assert.match(fieldset, /id="hometownVibe" aria-live="polite"/);
   assert.ok(html.indexOf("assets/hometown-looks.js") < html.indexOf("assets/epk.js?v="), "hometown data loads before the builder");
   assert.match(html, /assets\/epk-hometown\.css\?v=3/);
@@ -33,7 +41,7 @@ const read = file => fs.readFileSync(file, "utf8");
   const js = read("assets/epk.js");
   assert.match(js, /hometownSkin: hometownSkinFromForm\(\)/, "the setting is saved with the kit");
   assert.match(js, /: \{ mode: "auto" \}; \/\/ old kits act as "auto"/);
-  assert.match(js, /applyHometown\(look, home\)/, "the preview wears the skin");
+  assert.match(js, /applyHometown\(look, home, season\)/, "the preview wears the skin (on a holiday or season look, in that season's colours)");
   assert.match(js, /document\.body\.dataset\.epkHometown = home\.id/, "the skin wraps the whole page");
   assert.match(js, /text\("span", "Out of"\), " ", text\("strong", home\.name\)/, "public EPK: Out of <town>");
   assert.match(js, /toFixed\(2\)\}° \$\{lat >= 0 \? "N" : "S"\}/, "coordinates rounded to 2 decimals");
@@ -66,7 +74,7 @@ const read = file => fs.readFileSync(file, "utf8");
   // Translations.
   const t = { window: {} };
   vm.runInNewContext(read("assets/i18n-music.js"), t);
-  for (const text of ["Hometown skin", "From my home town", "Another city", "Search scene cities", "Out of", "Story", "Music & video", "Press files", "Production", "Pitch venues", "Private review link", "Press PDF", "Full PDF", "Copy link", "Plot & inputs", "Booth & inputs", "The genre look on its own.", "Pick a city from the list.", "Add your home town to see its skin."])
+  for (const text of ["Hometown skin", "From my home town", "Another city", "Any town or city", "Making the look of your town…", "Type the town or city.", "Out of", "Story", "Music & video", "Press files", "Production", "Pitch venues", "Private review link", "Press PDF", "Full PDF", "Copy link", "Plot & inputs", "Booth & inputs", "The genre look on its own.", "Pick a city from the list.", "Add your home town to see its skin."])
     for (const lang of ["it", "fr", "es"]) assert.ok(t.window.danzstakTranslations[lang][text], `${lang} translation for "${text}"`);
   console.log("EPK hometown checks passed: auto / another city / off saved with the kit (old kits auto), server keeps only a valid setting, Out of <town> with 2-decimal city-centre coordinates, edge-to-edge public EPK, print without textures, it/fr/es.");
 })().catch(error => { console.error(error); process.exit(1); });

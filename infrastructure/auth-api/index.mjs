@@ -50,6 +50,7 @@ import { createTourManagerBilling } from "./tour-manager-billing.mjs";
 import { createArtistVerification, kitArtistName } from "./artist-verification.mjs";
 import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
+import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
 import { EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
@@ -296,11 +297,31 @@ async function personalPhoneService() {
 // (JSON {"apiKey": ...}, read through the managed policy DanzStakAnthropicKeyRead). Brave Search from the existing
 // BRAVE_SEARCH_API_KEY setting, or the optional secret danzstak/ai/brave-search-key. Fail-closed: without the
 // Anthropic key the builder says "AI builder coming soon" and nothing can be charged.
+// Google Places key (owner 2026-12-01: "i will pay for google places"): from Secrets Manager danzstak/places/google-key
+// (JSON {"apiKey": ...}, read through DanzStakGooglePlacesKeyRead), else the GOOGLE_PLACES_API_KEY setting. Read once per
+// 10 minutes; without it Google is simply skipped (and members never see that it is).
+const googlePlacesSecretName = process.env.GOOGLE_PLACES_SECRET_NAME || "danzstak/places/google-key";
+let googlePlacesKeyCache = { value: "", at: 0 };
+async function googlePlacesKey() {
+  const fromSetting = String(globalThis.process?.env?.GOOGLE_PLACES_API_KEY || "").trim();
+  if (fromSetting) return fromSetting;
+  if (Date.now() - googlePlacesKeyCache.at < 10 * 60 * 1000) return googlePlacesKeyCache.value;
+  let value = "";
+  try { value = secretText(await secretsManager.send(new GetSecretValueCommand({ SecretId: googlePlacesSecretName })), ["apiKey", "GOOGLE_PLACES_API_KEY", "key", "value"]); }
+  catch (error) { if (error.name !== "ResourceNotFoundException") console.warn("Google Places key unavailable", { reason: error.name || "error" }); }
+  googlePlacesKeyCache = { value: String(value || "").trim(), at: Date.now() };
+  return googlePlacesKeyCache.value;
+}
 const anthropicSecretName = process.env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key";
 const braveSecretName = process.env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key";
-let aiEpkPromise = null, aiEpkLoadedAt = 0, aiProfile = null, aiShop = null;
+let aiEpkPromise = null, aiEpkLoadedAt = 0, aiProfile = null, aiShop = null, aiLlmClient = null, hometownLook = null;
 async function aiShopHandler() { await aiEpkHandler(); return aiShop; }
 async function aiProfileHandler() { await aiEpkHandler(); return aiProfile; }
+// Hometown looks made from the member's own town (owner 2026-12-01): the extract model, Amazon Location for the place.
+const hometownLookHandler = () => hometownLook ||= createHometownLook({
+  db, commands: { GetItemCommand, PutItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable,
+  llm: async () => { await aiEpkHandler(); return aiLlmClient; }, geocode: place => geocodeTourPlace(place)
+});
 async function optionalAiSecret(name, fields) {
   try { return secretText(await secretsManager.send(new GetSecretValueCommand({ SecretId: name })), fields); }
   catch (error) { console.warn("AI secret unavailable", { name, reason: error.name || "error" }); return ""; }
@@ -352,6 +373,7 @@ function aiEpkHandler() {
       String(process.env.BRAVE_SEARCH_API_KEY || "").trim() || optionalAiSecret(braveSecretName, ["apiKey", "BRAVE_SEARCH_API_KEY", "key", "value"])
     ]);
     const llm = aiProviders(anthropicKey);
+    aiLlmClient = llm;
     // Write it with AI (task 19) shares the provider and the key.
     aiShop = createAiShop({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm, fetchImage: safeFetchImage() });
     aiProfile = createAiProfile({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm });
@@ -3466,7 +3488,7 @@ function googlePlace(place, point, query) {
 }
 
 async function googlePlacesSearch(point, queries, radiusMiles = 30) {
-  const apiKey = String(globalThis.process?.env?.GOOGLE_PLACES_API_KEY || "").trim();
+  const apiKey = await googlePlacesKey();
   if (!apiKey) return { skipped: true, places: [] };
   const places = [];
   const radius = Math.min(50000, Math.max(1000, Math.round(radiusMiles * 1609.344)));
@@ -4899,13 +4921,19 @@ function cleanEpk(data, ownerPrefix = "") {
     return { id: text(item.id, 36) || key.split("/").at(-1).split(".")[0], key, role, name, public: item.public === true, featured: item.featured === true };
   });
   if (media.length !== rawMedia.length) return null;
-  const look = new Set(["techno", "punk", "metal", "house", "holiday"]).has(data.look) ? data.look : "techno";
+  const look = new Set(["techno", "punk", "metal", "house", "holiday", "christmas", "newyear", "carnival", "valentine", "winter", "spring", "summer", "halloween", "autumn"]).has(data.look) ? data.look : "techno";
   const actType = new Set(["band", "dj", "electronic", "solo"]).has(data.actType) ? data.actType : "band";
-  // Task 15-B: hometown skin. "auto" follows the hometown field (old kits without it behave as auto), "city" is a curated
-  // scene-city id from assets/hometown-looks.js, "off" shows the genre look alone. Nothing else is stored.
+  // Task 15-B: hometown skin. "auto" follows the hometown field (old kits without it behave as auto), "city" another town,
+  // "off" shows the genre look alone. Owner 2026-12-01 ("the hometown theme should come from the users home town"): the look
+  // made from that town (POST /hometown-look) is kept with the kit so the public EPK wears it without asking again. An old
+  // "city" kit keeps its scene-city id. Nothing else is stored.
   const hometownSkinMode = new Set(["auto", "city", "off"]).has(data.hometownSkin?.mode) ? data.hometownSkin.mode : "auto";
   const hometownSkinCity = hometownSkinMode === "city" && /^[a-z][a-z-]{1,29}$/.test(String(data.hometownSkin?.city || "")) ? String(data.hometownSkin.city) : "";
-  const hometownSkin = hometownSkinMode === "city" ? (hometownSkinCity ? { mode:"city", city:hometownSkinCity } : { mode:"auto" }) : { mode:hometownSkinMode };
+  const hometownSkinTown = hometownSkinMode === "city" ? text(data.hometownSkin?.town, 80) : "";
+  const hometownSkinLook = hometownSkinMode === "off" ? null : cleanTownLook(data.hometownSkin?.look);
+  const hometownSkin = hometownSkinMode === "city"
+    ? (hometownSkinTown ? { mode:"city", town:hometownSkinTown, ...(hometownSkinLook ? { look:hometownSkinLook } : {}) } : hometownSkinCity ? { mode:"city", city:hometownSkinCity } : { mode:"auto" })
+    : hometownSkinMode === "auto" && hometownSkinLook ? { mode:"auto", look:hometownSkinLook } : { mode:hometownSkinMode };
   const plotKinds = new Set(["vocal-mic", "instrument-mic", "di", "monitor", "amplifier", "drum-kit", "keyboard", "dj-mixer", "playback", "power", "other"]), plotPositions = new Set(["rear-left", "rear-center", "rear-right", "front-left", "front-center", "front-right"]), inputConnections = new Set(["mic", "di", "stereo-di", "line", "power"]), inputStands = new Set(["none", "straight", "boom", "short"]);
   const plotItems = list(data.production?.plotItems, 24, item => {
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
@@ -6438,6 +6466,10 @@ async function routeRequest(event) {
     if (path === "/shop/ai" || path?.startsWith("/shop/ai/")) {
       const aiShopResponse = await (await aiShopHandler())(event);
       if (aiShopResponse) return aiShopResponse;
+    }
+    if (path === "/hometown-look") {
+      const hometownResponse = await hometownLookHandler()(event);
+      if (hometownResponse) return hometownResponse;
     }
     if (path === "/profile/ai" || path?.startsWith("/profile/ai/")) {
       const aiProfileResponse = await (await aiProfileHandler())(event);
