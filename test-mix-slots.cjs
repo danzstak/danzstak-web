@@ -12,7 +12,9 @@ class QueryCommand { constructor(input) { this.input = input; } }
     { tourId: { S: "epk-old" }, plan: { S: kit("Old Act") }, updatedAt: { S: "2026-11-01T00:00:00Z" } },
     { tourId: { S: "epk-new" }, plan: { S: kit("New Act") }, updatedAt: { S: "2026-12-01T00:00:00Z" } },
     { tourId: { S: "epk-ver" }, plan: { S: kit("Eroticon") }, updatedAt: { S: "2026-11-20T00:00:00Z" }, verifiedAt: { S: "2026-11-30T00:00:00Z" }, verifiedUrl: { S: "https://soundcloud.com/eroticon" } },
-    { tourId: { S: "epk-bad" }, plan: { S: kit("Plain Http") }, updatedAt: { S: "2026-11-10T00:00:00Z" }, verifiedAt: { S: "2026-11-29T00:00:00Z" }, verifiedUrl: { S: "http://example.com/x" } }
+    { tourId: { S: "epk-bad" }, plan: { S: kit("Plain Http") }, updatedAt: { S: "2026-11-10T00:00:00Z" }, verifiedAt: { S: "2026-11-29T00:00:00Z" }, verifiedUrl: { S: "http://example.com/x" } },
+    // An act with an older second published EPK (owner 2026-12-01: four Eroticon EPKs) takes one card, its newest.
+    { tourId: { S: "epk-ver-old" }, plan: { S: kit("Eroticon") }, updatedAt: { S: "2026-10-01T00:00:00Z" }, verifiedAt: { S: "2026-10-02T00:00:00Z" }, verifiedUrl: { S: "https://bandcamp.com/x" } }
   ];
   let asked = null;
   const db = { send: async command => { asked = command.input; return { Items: items }; } };
