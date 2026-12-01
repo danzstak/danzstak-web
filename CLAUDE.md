@@ -51,11 +51,8 @@ Servers: the Auth API is live at main `c3d154f` (run #50, 30 Nov). Call-signalin
 - **Places API (New)** is enabled. The old Places API (Legacy) is **off**, so keep it off. Google's Maps onboarding enables no other Maps API on this project.
 - One API key, **"DanzStak club finder"**. Its API restriction is **Places API (New) only**. Its application restriction is **None**, on purpose: the Auth API Lambda has no fixed address.
 - Budget **"DanzStak Places monthly"**: $50 a month, email alerts to the billing admins at 50%, 90% and 100%. It is an alert, not a cap. Google keeps charging past $50.
-- **The key value is never written in this repo, an issue, a PR, a log or a chat** (owner: "Do NOT copy the key into any chat or document"). It lives only in Google Cloud (APIs & Services → Credentials → Show key) and on the Lambda.
-- **Switching it on is the owner's step, and nothing in the code changes.** `googlePlacesSearch` in `infrastructure/auth-api/index.mjs` already reads `GOOGLE_PLACES_API_KEY` and calls Text Search (New) with a field mask. While the variable is empty, the club search skips Google, which is the "Google Places: not configured" the owner saw on 1 Dec.
-  - The owner adds `GOOGLE_PLACES_API_KEY` to the Auth API function in the Lambda console (Configuration → Environment variables → Edit → Add). Never use `update-function-configuration --environment` by hand, because it replaces every other variable.
-  - `aws-deploy-auth-api.ps1` keeps variables already on the function, so later deploys leave the key in place.
-  - Then run one club search and check that Google results appear. Cost and paging notes are in `docs/worldwide-venue-discovery.md`.
+- **The key value is never written in this repo, an issue, a PR, a log or a chat** (owner: "Do NOT copy the key into any chat or document"). It lives only in Google Cloud (APIs & Services → Credentials → Show key) and in AWS Secrets Manager.
+- **Switched on through Secrets Manager (done 1 Dec).** The owner saved the key in CloudShell as `danzstak/places/google-key` (JSON {"apiKey": ...}; created 19:39 UTC, the value never read by Claude). #864 makes `googlePlacesSearch` read it (cached 10 minutes) and the deploy script grants `DanzStakGooglePlacesKeyRead` (that one secret only). **Do not** put it on the Lambda as `GOOGLE_PLACES_API_KEY`: a plain setting is visible in the console and would override the secret. Google results start after the Auth API deploy that carries #864; then run one club search and check that Google results appear. Cost and paging notes are in `docs/worldwide-venue-discovery.md`.
 - **Booking contacts:** Google gives a club's website and phone only, never a booking email or promoter. The process for getting the booking contact is below.
 
 **Booking contact from a club's own website (owner 1 Dec: "the updated process to grab the booking agent info from the webpage").** Queue row CLUB-CONTACT, after the Google key is on.
@@ -149,11 +146,7 @@ If block B still runs late, the order to drop is: C3 first, then paid translatio
 7. Say what happened when "create profile with AI" didn't work after paying with the 4242 card (nothing opened, the price still showing, or an error when drafting).
 8. Run #51 is live: Booking → Buy 1 credit → pay with 4242, to confirm the price reads $3.65.
 9. The words for the follow-up card (after 13 Dec), and who gets it: everyone, or only the "Yes, keep me posted" taps.
-10. Switch on Google Places for the club finder:
-    1. In Google Cloud: DanzStak Places → APIs & Services → Credentials → "DanzStak club finder" → Show key, then copy it.
-    2. Paste it into the Auth API Lambda as `GOOGLE_PLACES_API_KEY` (console, Environment variables → Add).
-    3. Run one club search to check that Google results appear.
-    4. Never paste the key anywhere else (section 1).
+10. ~~Switch on Google Places~~ Done 1 Dec: the key is in Secrets Manager (`danzstak/places/google-key`). After the next Auth API deploy, run one club search and check that Google results appear. Never paste the key anywhere else (section 1).
 
 ### 6. Known open bugs, not yet scheduled above
 
