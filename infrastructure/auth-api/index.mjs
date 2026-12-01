@@ -297,6 +297,21 @@ async function personalPhoneService() {
 // (JSON {"apiKey": ...}, read through the managed policy DanzStakAnthropicKeyRead). Brave Search from the existing
 // BRAVE_SEARCH_API_KEY setting, or the optional secret danzstak/ai/brave-search-key. Fail-closed: without the
 // Anthropic key the builder says "AI builder coming soon" and nothing can be charged.
+// Google Places key (owner 2026-12-01: "i will pay for google places"): from Secrets Manager danzstak/places/google-key
+// (JSON {"apiKey": ...}, read through DanzStakGooglePlacesKeyRead), else the GOOGLE_PLACES_API_KEY setting. Read once per
+// 10 minutes; without it Google is simply skipped (and members never see that it is).
+const googlePlacesSecretName = process.env.GOOGLE_PLACES_SECRET_NAME || "danzstak/places/google-key";
+let googlePlacesKeyCache = { value: "", at: 0 };
+async function googlePlacesKey() {
+  const fromSetting = String(globalThis.process?.env?.GOOGLE_PLACES_API_KEY || "").trim();
+  if (fromSetting) return fromSetting;
+  if (Date.now() - googlePlacesKeyCache.at < 10 * 60 * 1000) return googlePlacesKeyCache.value;
+  let value = "";
+  try { value = secretText(await secretsManager.send(new GetSecretValueCommand({ SecretId: googlePlacesSecretName })), ["apiKey", "GOOGLE_PLACES_API_KEY", "key", "value"]); }
+  catch (error) { if (error.name !== "ResourceNotFoundException") console.warn("Google Places key unavailable", { reason: error.name || "error" }); }
+  googlePlacesKeyCache = { value: String(value || "").trim(), at: Date.now() };
+  return googlePlacesKeyCache.value;
+}
 const anthropicSecretName = process.env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key";
 const braveSecretName = process.env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key";
 let aiEpkPromise = null, aiEpkLoadedAt = 0, aiProfile = null, aiShop = null, aiLlmClient = null, hometownLook = null;
@@ -3473,7 +3488,7 @@ function googlePlace(place, point, query) {
 }
 
 async function googlePlacesSearch(point, queries, radiusMiles = 30) {
-  const apiKey = String(globalThis.process?.env?.GOOGLE_PLACES_API_KEY || "").trim();
+  const apiKey = await googlePlacesKey();
   if (!apiKey) return { skipped: true, places: [] };
   const places = [];
   const radius = Math.min(50000, Math.max(1000, Math.round(radiusMiles * 1609.344)));
