@@ -28,7 +28,9 @@ const zip = Buffer.from(fflate.zipSync({
   ]),
   "your_activity_across_facebook/events/your_events.json": enc({ your_events_v2: [{ name: "Night Shift live", start_timestamp: ts("2027-03-05T20:00:00Z"), place: { name: "Bimbo's 365" } }] }),
   "your_activity_across_facebook/posts/media/a/kilowatt.jpg": new Uint8Array(jpeg),
-  "messages/inbox/someone/message_1.json": enc({ messages: [{ content: "private" }] })
+  "messages/inbox/someone/message_1.json": enc({ messages: [{ content: "private" }] }),
+  "connections/friends/your_friends.json": enc({ friends_v2: [{ name: "A Private Friend", timestamp: ts("2020-01-01T00:00:00Z") }] }),
+  "your_activity_across_facebook/groups/renamed_in_2027.json": enc({ group_posts_v2: [{ timestamp: ts("2026-09-10T10:00:00Z"), title: "Night Shift posted in Bay Area Punk", data: [{ post: "Flyer: Friday at Gilman" }] }] })
 }));
 const answer = { kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman, Berkeley - 2025"], releases: ["Van Life, EP, 2026, self-released"], shortBio: "Oakland punk, three people and one van." } };
 
@@ -70,7 +72,9 @@ const answer = { kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman
         assert.equal(sent.length, 1, `${label}: one read`);
         const digest = JSON.parse(sent[0]).digest;
         assert.match(digest, /Kilowatt/); assert.match(digest, /Night Shift live/);
-        assert.doesNotMatch(digest, /private/, `${label}: messages are never read`);
+        assert.doesNotMatch(digest, /private|A Private Friend/i, `${label}: messages and friends are never read`);
+        assert.match(digest, /group in Bay Area Punk \| Flyer: Friday at Gilman/, `${label}: a group post is found by what it holds and says which group`);
+        assert.match(await page.locator(".epk-fb-status").innerText().catch(() => ""), /^$|%/, `${label}: progress shows as a percentage`);
         assert.ok(sent[0].length < 70000, `${label}: only the short text is sent, not the zip`);
         const fields = await dialog.locator(".epk-fb-row input").evaluateAll(list => list.map(input => input.dataset.field));
         assert.deepEqual(fields.sort(), ["musicLinks", "notableShows", "releases", "shortBio", "videoLinks"].sort(), `${label}: what was found (${fields})`);

@@ -11,7 +11,7 @@
   const byId = id => document.getElementById(id);
   const say = value => window.danzstakTranslate?.(value) || value;
   const core = () => window.danzstakEpkFacebookCore;
-  const JSON_MAX = 16 * 1024 * 1024, PHOTO_MAX = 10 * 1024 * 1024;
+  const JSON_MAX = 64 * 1024 * 1024, JSON_TOTAL = 400 * 1024 * 1024, PHOTO_MAX = 10 * 1024 * 1024;
   let status = null, button = null, busy = false;
 
   function loadScript(src) {
@@ -19,59 +19,67 @@
   }
   const fflate = async () => { if (!window.fflate) await loadScript("assets/vendor/fflate-0.8.3.js"); return window.fflate; };
 
-  // Reads a .zip without holding it: only the files `keep(name)` asks for come out, as bytes.
-  async function unzip(file, keep, onEach = () => {}) {
-    const lib = await fflate(), out = new Map();
+  // Reads a .zip without holding it: only the files `keep(name)` asks for come out, each handed to onFile(name, bytes)
+  // as soon as it is read, so a 2.5 GB download never sits in memory. A file over its limit is skipped, not cut short.
+  async function unzip(file, keep, onFile, onBytes = () => {}, limit = name => core().isPhoto(name) ? PHOTO_MAX : JSON_MAX) {
+    const lib = await fflate();
     await new Promise((resolve, reject) => {
       const reader = new lib.Unzip(entry => {
         if (!keep(entry.name)) return;
-        const chunks = []; let size = 0;
+        const max = limit(entry.name);
+        if (Number.isFinite(entry.originalSize) && entry.originalSize > max) return;
+        const chunks = []; let size = 0, over = false;
         entry.ondata = (error, chunk, final) => {
           if (error) return reject(error);
-          size += chunk.length; if (size > JSON_MAX && !core().isPhoto(entry.name)) return; // a giant JSON is skipped
-          chunks.push(chunk);
-          if (final) { const bytes = new Uint8Array(size); let at = 0; for (const part of chunks) { bytes.set(part, at); at += part.length; } out.set(entry.name, bytes); onEach(entry.name); }
+          if (!over) { size += chunk.length; if (size > max) { over = true; chunks.length = 0; } else chunks.push(chunk); }
+          if (final && !over) { const bytes = new Uint8Array(size); let at = 0; for (const part of chunks) { bytes.set(part, at); at += part.length; } chunks.length = 0; onFile(entry.name, bytes); }
         };
         entry.start();
       });
       reader.register(lib.UnzipInflate);
       const stream = file.stream().getReader();
       const pump = () => stream.read().then(({ done, value }) => {
-        try { if (done) { reader.push(new Uint8Array(0), true); resolve(); return; } reader.push(value); } catch (error) { reject(error); return; }
+        try { if (done) { reader.push(new Uint8Array(0), true); resolve(); return; } onBytes(value.length); reader.push(value); } catch (error) { reject(error); return; }
         setTimeout(pump, 0); // let the screen breathe between pieces
       }, reject);
       pump();
     });
-    return out;
   }
   const parse = bytes => { try { return JSON.parse(new TextDecoder("utf-8").decode(bytes)); } catch { return null; } };
 
+  // Every file is opened except the private kinds; what each holds is told by its contents (core().classify), so a
+  // 2.5 GB download with any folder names works. Progress counts the bytes read across every .zip picked.
   async function read(files) {
-    const found = [], zips = [];
+    const found = [], zips = [], total = files.reduce((sum, file) => sum + file.size, 0);
+    let done = 0, kept = 0, shown = -1;
+    const progress = bytes => { done += bytes; const percent = Math.min(99, Math.floor(done / Math.max(1, total) * 100)); if (percent !== shown) { shown = percent; status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", percent); } };
+    const take = (name, bytes) => {
+      if (kept + bytes.length > JSON_TOTAL) return;
+      const data = parse(bytes); const what = data && core().classify(name, data);
+      if (what) { kept += bytes.length; found.push({ name, ...what, data }); }
+    };
     for (const file of files) {
       const name = file.name.toLowerCase();
-      if (name.endsWith(".json")) { const kind = core().wanted(file.name); if (kind && file.size <= JSON_MAX) { const data = parse(new Uint8Array(await file.arrayBuffer())); if (data) found.push({ name: file.name, kind, data }); } }
+      if (name.endsWith(".json")) { if (core().wanted(file.name) && file.size <= JSON_MAX) take(file.name, new Uint8Array(await file.arrayBuffer())); progress(file.size); }
       else if (name.endsWith(".zip")) {
         zips.push(file);
-        status.textContent = say("Reading {name} on this device…").replace("{name}", file.name);
-        const parts = await unzip(file, entry => Boolean(core().wanted(entry)));
-        for (const [entry, bytes] of parts) { const data = parse(bytes); if (data) found.push({ name: entry, kind: core().wanted(entry), data }); }
-      }
+        await unzip(file, entry => Boolean(core().wanted(entry)), take, progress);
+      } else progress(file.size);
     }
     return { found, zips };
   }
   // The photos the sheet offers, taken out of the zips in a second, quick pass.
   async function photosFrom(zips, photos) {
-    const wanted = photos.map(photo => photo.path.replace(/^\.?\//, "")), blobs = new Map();
+    const wanted = photos.map(photo => photo.path.replace(/^\.?\//, "")), blobs = new Map(), total = zips.reduce((sum, file) => sum + file.size, 0);
+    let done = 0, shown = -1;
+    const progress = bytes => { done += bytes; const percent = Math.min(99, Math.floor(done / Math.max(1, total) * 100)); if (percent !== shown) { shown = percent; status.textContent = say("Getting the photos from your posts… {percent}%").replace("{percent}", percent); } };
     for (const file of zips) {
       if (blobs.size >= wanted.length) break;
-      const parts = await unzip(file, name => wanted.some(path => name === path || name.endsWith("/" + path)) && core().isPhoto(name));
-      for (const [name, bytes] of parts) {
-        if (bytes.length > PHOTO_MAX) continue;
+      await unzip(file, name => core().isPhoto(name) && wanted.some(path => name === path || name.endsWith("/" + path)), (name, bytes) => {
         const path = wanted.find(item => name === item || name.endsWith("/" + item));
         const type = /\.png$/i.test(name) ? "image/png" : /\.webp$/i.test(name) ? "image/webp" : "image/jpeg";
         blobs.set(path, new Blob([bytes], { type }));
-      }
+      }, progress);
     }
     return photos.map(photo => ({ ...photo, blob: blobs.get(photo.path.replace(/^\.?\//, "")) })).filter(photo => photo.blob);
   }
@@ -166,8 +174,8 @@
     if (busy || !files.length) return;
     busy = true; button.disabled = true;
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=1");
-      status.textContent = say("Reading your download on this device…");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=2");
+      status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
       const { found, zips } = await read(files);
       if (!found.length) { status.textContent = say("No posts or events found. Download your Facebook information in JSON format, then pick the .zip files."); return; }
       const scanned = core().scan(found);
