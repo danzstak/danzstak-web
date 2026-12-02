@@ -287,3 +287,16 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
 .epk-preview[data-look] .epk-downloads{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:10px}
 .epk-preview[data-look] .epk-downloads img{width:100%;max-height:none;aspect-ratio:4/3;object-fit:contain;padding:8px;background:color-mix(in srgb,var(--epk-ink) 7%,transparent);border-radius:calc(var(--epk-radius) / 2)}
 .epk-preview[data-look] .epk-downloads .epk-download-word{display:block;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--epk-accent)}
+/* Every photo scaled to its box, never cut (owner 2026-12-01: "Make sure the epk editor scales all photos to the container
+   size", "And that the images size don't slip when changes themes"). Press photos keep their own shape, two across (three
+   on a wide screen) in flowing columns; press materials fill their tile's width. One rule for every look and season, so a
+   picture is the same size whichever look is picked. */
+.epk-preview[data-look] .epk-photos{display:block;columns:150px 3;column-gap:10px} /* as many columns of at least 150px as fit, three at most: right in the builder's narrow preview and on a wide page */
+.epk-preview[data-look] .epk-photos figure,.epk-preview[data-look] .epk-photos figure:first-child:nth-last-child(odd){display:block;break-inside:avoid;margin:0 0 10px;grid-column:auto}
+.epk-preview[data-look] .epk-photos img,.epk-preview[data-look] .epk-photos figure:first-child:nth-last-child(odd) img{width:100%;height:auto;aspect-ratio:auto;object-fit:contain}
+.epk-preview[data-look] .epk-downloads img{width:100%;height:auto;max-height:none;aspect-ratio:auto;object-fit:contain;padding:0;background:none}
+.epk-preview[data-look] .epk-photos:has(figure:only-child){columns:1}
+/* The download button sits under the photo, never on it: a thin panorama keeps all of its picture. */
+.epk-preview[data-look] .epk-photos figure{overflow:visible;border:0;background:none}
+.epk-preview[data-look] .epk-photos img{border:1px solid color-mix(in srgb,var(--epk-ink) 24%,transparent);border-radius:var(--epk-radius)}
+.epk-preview[data-look] .epk-photos .epk-photo-download{position:static;display:flex;justify-content:center;width:100%;margin-top:6px;box-sizing:border-box}
