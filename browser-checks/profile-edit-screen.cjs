@@ -76,7 +76,7 @@ async function open(browser, width) {
       if (phone) assert.ok(Math.abs(layout.actionsBottom) <= 1, `${label}: Cancel/Save stick to the bottom (${layout.actionsBottom})`);
       assert.equal(layout.overflow, false, `${label}: sideways scroll`);
       // Your data (owner 2026-12-02: "Need a download data and delete account"): Download my data is a 44px button in its
-      // own row; a centre tap loads the export and hands over the JSON file.
+      // own row; a centre tap loads the export and hands over one .zip (owner 2026-12-02: photos and videos as files).
       if (width === 390) {
         await panel.locator(".profile-edit-section summary").filter({ hasText: "Your data" }).click();
         const download = panel.locator("[data-profile-download]");
@@ -86,7 +86,7 @@ async function open(browser, width) {
         const fileReady = page.waitForEvent("download", { timeout: 20000 });
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         const file = await fileReady;
-        assert.match(file.suggestedFilename(), /\.json$/, `${label}: a JSON file`);
+        assert.match(file.suggestedFilename(), /^danzstak-account-\d{4}-\d{2}-\d{2}\.zip$/, `${label}: one .zip`);
         await page.waitForFunction(() => /download is ready/i.test(document.querySelector("[data-profile-download-status]")?.textContent || ""), null, { timeout: 10000 });
         await panel.locator(".profile-edit-section summary").filter({ hasText: "Your data" }).click();
       }

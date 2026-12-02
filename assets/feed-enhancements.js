@@ -2269,6 +2269,7 @@ function renderWorkspace(name) {
       settingRow("smartphone", "App and device settings", appSettings),
       settingRow("activity", "Your DanzStak activity", activityButton),
       settingRow("download", "Download my data", exportButton),
+      ...(window.danzstakDataDownloadInfo ? [window.danzstakDataDownloadInfo()] : []),
       accountSecurityRow,
       securityPanel,
       settingRow("clock", "Session", sessionInfo),
@@ -3606,7 +3607,7 @@ function paintActionCount(button, iconText, count = 0, { showZero = true } = {})
   icon.setAttribute("aria-hidden", "true");
   const iconName = String(iconText || "").startsWith("icon:") ? String(iconText).slice(5) : "";
   const iconSvg = iconName ? window.danzstakIcons?.create?.(iconName) : null;
-  if (iconSvg) icon.appendChild(iconSvg); else icon.textContent = iconText;
+  if (iconSvg) icon.appendChild(iconSvg); else if (!globalThis.danzstakEmoji?.paint(icon, iconText, 20)) icon.textContent = iconText; // a chosen reaction in DanzStak's own emoji (assets/ds-emoji.js)
   const children = [icon];
   if (showZero || Number(count) > 0) {
     const value = document.createElement("span");
@@ -3684,7 +3685,7 @@ function attachReactionPicker(container, up, down, current, choose) {
   let held = false, moved = false, timer, origin, opener = up;
   const hide = () => { palette.hidden = true; };
   const show = button => { opener = button; const rect = button.getBoundingClientRect(); const width = Math.min(320, document.documentElement.clientWidth - 24); palette.style.width = width + "px"; palette.style.left = Math.max(12,Math.min(rect.left,document.documentElement.clientWidth-width-12)) + "px"; palette.style.top = Math.max(12,rect.top-64) + "px"; palette.hidden = false; };
-  for (const [label,emoji] of Object.entries(reactionEmoji)) { const choice = document.createElement("button"); choice.type = "button"; choice.textContent = emoji; choice.setAttribute("aria-label",label); choice.title = label; choice.addEventListener("click", event => { event.stopPropagation(); choose(current() === label ? "" : label); hide(); opener.focus(); }); palette.appendChild(choice); }
+  for (const [label,emoji] of Object.entries(reactionEmoji)) { const choice = document.createElement("button"); choice.type = "button"; if (!globalThis.danzstakEmoji?.paint(choice, emoji, 30)) choice.textContent = emoji; choice.setAttribute("aria-label",label); choice.title = label; choice.addEventListener("click", event => { event.stopPropagation(); choose(current() === label ? "" : label); hide(); opener.focus(); }); palette.appendChild(choice); }
   container.appendChild(palette);
   for (const [button,label] of [[up,"Like"],[down,"Dislike"]]) {
     const cancel = () => { clearTimeout(timer); timer = null; };
@@ -3709,7 +3710,7 @@ function createCommentReactions(post, item, comment) {
     const prefix = onlyLikes ? "Liked by " : reactors.length === 1 ? "Reaction from " : "Reactions from ";
     summary.textContent = prefix + reactors.slice(0,2).map(person => person.name + (person.isFriend ? " (Friend)" : "")).join(", ") + (reactors.length > 2 ? " and " + (reactors.length-2) + " others" : "");
     names.appendChild(summary);
-    for (const person of reactors) { const memberId = String(person.memberId || ""), linked = /^[a-f0-9-]{36}$/.test(memberId), name = document.createElement(linked ? "a" : "div"); if (linked) name.href = `profile.html?member=${encodeURIComponent(memberId)}`; name.textContent = (reactionEmoji[person.reaction] || "") + " " + person.name + (person.isFriend ? " (Friend)" : ""); name.setAttribute("data-no-translate", ""); names.appendChild(name); }
+    for (const person of reactors) { const memberId = String(person.memberId || ""), linked = /^[a-f0-9-]{36}$/.test(memberId), name = document.createElement(linked ? "a" : "div"); if (linked) name.href = `profile.html?member=${encodeURIComponent(memberId)}`; { const who = person.name + (person.isFriend ? " (Friend)" : ""), face = globalThis.danzstakEmoji?.img(reactionEmoji[person.reaction], 18); if (face) { name.textContent = " " + who; name.insertBefore(face, name.firstChild); } else name.textContent = (reactionEmoji[person.reaction] || "") + " " + who; } name.setAttribute("data-no-translate", ""); names.appendChild(name); }
     controls.appendChild(names);
   }
   item.appendChild(controls);
@@ -3995,7 +3996,8 @@ function ensureCommentComposer(post) {
   for (const symbol of ["👍", "❤️", "😂", "😮", "😢", "🔥"]) {
     const choice = document.createElement("button");
     choice.type = "button";
-    choice.textContent = symbol;
+    choice.dataset.symbol = symbol;
+    if (!globalThis.danzstakEmoji?.paint(choice, symbol, 26)) choice.textContent = symbol;
     choice.setAttribute("aria-label", "Add " + symbol);
     choice.addEventListener("click", () => {
       const start = input.selectionStart ?? input.value.length;
@@ -4009,6 +4011,8 @@ function ensureCommentComposer(post) {
     emojiMenu.appendChild(choice);
   }
   emoji.addEventListener("click", () => {
+    // DanzStak's own emoji (ds-emoji.js) may load after this box was drawn: paint any plain choice as it opens.
+    for (const choice of emojiMenu.querySelectorAll("button")) if (!choice.querySelector("img.ds-emoji") && choice.dataset.symbol) globalThis.danzstakEmoji?.paint(choice, choice.dataset.symbol, 26);
     emojiMenu.hidden = !emojiMenu.hidden;
     emoji.setAttribute("aria-expanded", String(!emojiMenu.hidden));
   });

@@ -91,10 +91,15 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
         await page.goto(`${base}/feed.html?view=feed`, { waitUntil: "domcontentloaded" });
         await page.waitForSelector(`#post-${MINE}`, { timeout: 20000 });
         const deadline = Date.now() + 25000;
-        while (!seen.patches.length && Date.now() < deadline) await page.waitForTimeout(250);
+        while (!seen.patches.some(patch => "posterKey" in patch.body) && Date.now() < deadline) await page.waitForTimeout(250);
         await page.waitForTimeout(1500);
-        assert.equal(seen.patches.length, 1, "one poster is saved: your own video without one");
-        assert.deepEqual(seen.patches[0], { id: MINE, body: { posterKey: KEY } });
+        // Video framing (owner 2026-12-02): each of your own videos is also checked for bars once ({ mediaCrop }); the poster
+        // is its own change, saved once, for your own video without one.
+        const posters = seen.patches.filter(patch => "posterKey" in patch.body), framing = seen.patches.filter(patch => "mediaCrop" in patch.body);
+        assert.equal(posters.length, 1, `one poster is saved: your own video without one (${JSON.stringify(seen.patches)})`);
+        assert.deepEqual(posters[0], { id: MINE, body: { posterKey: KEY } });
+        assert.ok(framing.length >= 1 && framing.every(patch => posts.some(post => post.postId === patch.id && post.isOwner === true && post.mediaType === "video")), `only your own videos are framed (${JSON.stringify(framing)})`);
+        assert.equal(seen.patches.length, posters.length + framing.length, "nothing else is changed");
         assert.equal(seen.tickets, 1); assert.equal(seen.puts.length, 1);
         const jpeg = seen.puts[0];
         assert.ok(jpeg.length > 500 && jpeg[0] === 0xff && jpeg[1] === 0xd8, "the upload is a JPEG");

@@ -39,7 +39,8 @@ assert.equal(archive.messagesByContact['friend@example.com'][0].messageId, 'mess
 assert.equal(archive.bookingWorkspace.artist.name, 'Owner Band');
 assert.equal(archive.bookingWorkspace.venues[0].stage, 'contacted');
 assert.deepEqual(archive.incompleteSources, ['supportTickets']);
-assert.ok(archive.notIncluded.includes('Uploaded media binary files'));
+// Owner 2026-12-02: photos and videos are now in the download as files (test-account-export-zip.cjs); what's left out is said plainly.
+assert.ok(!archive.notIncluded.some(line => /media/i.test(line)) && archive.notIncluded.some(line => /password/.test(line)));
 assert.equal(archive.generatedAt, '2026-10-26T12:00:00.000Z');
 
 (async () => {

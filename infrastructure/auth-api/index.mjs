@@ -28,6 +28,7 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 import { S3Client, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
+import { cleanMediaCrop } from "./media-crop.mjs";
 import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage } from "./post-share-preview.mjs";
 import { MAIL_CONTACT_PARTITION, mailLanguage, mailPage, mailAction } from "./mail-preferences.mjs";
 import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage } from "./signup-cap.mjs";
@@ -2183,6 +2184,7 @@ async function getSecurePosts(event) {
       mediaType: item.mediaType?.S ?? "",
       moreMediaUrls: postMoreMedia(item).map(key => signedMediaUrl(key, 3600)),
       posterUrl: /^users\/[a-f0-9]{24}\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(item.posterKey?.S || "") ? signedMediaUrl(item.posterKey.S, 3600) : "",
+      mediaCrop: cleanMediaCrop(item.mediaCrop?.S),
       uploadSource: item.uploadSource?.S || "",
       albumId: item.albumId?.S || "",
       mediaRatio: Number(item.mediaRatio?.N || 0),
@@ -3099,6 +3101,15 @@ async function updateSecurePost(event) {
       if (Number(object.ContentLength || 0) > POST_CARD_MAX_BYTES || !/^image\/(jpeg|png|webp)$/i.test(String(object.ContentType || ""))) return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid media reference." }) };
     } catch { return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid media reference." }) }; }
     updates.push("posterKey = :posterKey"); values[":posterKey"] = { S: data.posterKey };
+  }
+  // Video framing (owner 2026-12-02: "should be cropped by the server … danzstak needs to make these edits to maintain the
+  // look"): the author's phone finds flat bars around the picture (a gallery app's collage, letterboxing) and the post
+  // keeps the picture's box; "none" means checked and nothing to cut. Set once, never moved later.
+  if (Object.prototype.hasOwnProperty.call(data, "mediaCrop")) {
+    const crop = cleanMediaCrop(data.mediaCrop);
+    if (found.Item.mediaType?.S !== "video" || found.Item.sharedPostId?.S || crop === undefined) return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid video framing." }) };
+    if (found.Item.mediaCrop?.S) return { statusCode: 200, headers, body: JSON.stringify({ updated: false }) };
+    updates.push("mediaCrop = :mediaCrop"); values[":mediaCrop"] = { S: crop };
   }
   if (Object.prototype.hasOwnProperty.call(data, "commentPolicy")) {
     const commentPolicy = String(data.commentPolicy || "");
