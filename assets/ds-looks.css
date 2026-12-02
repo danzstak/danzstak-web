@@ -1,0 +1,88 @@
+/* DanzStak looks (assets/ds-looks.js): <html data-look="afterhours|zine|studio">. Backstage is today's look and needs
+   nothing here. Each look sets the kit's own colour and type names (--ds-*), so every screen on the kit follows, and
+   paints the frame every page shares: the page, the top bar, the bottom tabs, posts and cards. Loaded last on a page. */
+@font-face{font-family:Syne;src:url(fonts/syne.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"DM Sans";src:url(fonts/dm-sans.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:Anton;src:url(fonts/anton.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Special Elite";src:url(fonts/special-elite.woff2) format("woff2");font-display:swap}
+
+/* ---------- Afterhours: neon at 3 a.m. ---------- */
+:root[data-look="afterhours"]{color-scheme:dark}
+:root[data-look="afterhours"],:root[data-look="afterhours"] .ds{
+  --ds-canvas:#221650;--ds-surface:#2F2168;--ds-surface-subtle:#3A2A7A;--ds-ink:#FFFFFF;--ds-ink-soft:#EDE7FF;--ds-muted:#CFC4F5;
+  --ds-hairline:#4A3A92;--ds-border:#4A3A92;--ds-accent:#FF3EA5;--ds-accent-soft:#3A1530;--ds-focus:#29E6FF;--ds-online:#29E6FF;
+  --ds-font:"DM Sans",system-ui,sans-serif;--ds-radius-card:22px;--ds-shadow-float:0 0 28px rgb(255 62 165/.22);
+  --look-bar:linear-gradient(90deg,#3A1C78,#221650);--look-bar-ink:#FFFFFF;--look-display:Syne,"DM Sans",sans-serif;
+}
+/* ---------- Zine: photocopied punk flyer ---------- */
+:root[data-look="zine"]{color-scheme:light}
+:root[data-look="zine"],:root[data-look="zine"] .ds{
+  --ds-canvas:#EFE8DA;--ds-surface:#F7F2E7;--ds-surface-subtle:#E6DECB;--ds-ink:#121110;--ds-ink-soft:#2B2926;--ds-muted:#5F594F;
+  --ds-hairline:#121110;--ds-border:#121110;--ds-accent:#E5452E;--ds-accent-soft:#F6D9D2;--ds-focus:#E5452E;
+  --ds-font:"Special Elite","Courier New",monospace;--ds-radius-card:0;--ds-radius-pill:0;--ds-shadow-float:5px 5px 0 #121110;
+  --look-bar:#121110;--look-bar-ink:#EFE8DA;--look-display:Anton,Impact,sans-serif;
+}
+/* ---------- Studio: light and frosted, Mac-like ---------- */
+:root[data-look="studio"]{color-scheme:light}
+:root[data-look="studio"],:root[data-look="studio"] .ds{
+  --ds-canvas:#F5F5F7;--ds-surface:#FFFFFF;--ds-surface-subtle:#EDEDF0;--ds-ink:#1D1D1F;--ds-ink-soft:#424245;--ds-muted:#86868B;
+  --ds-hairline:rgb(0 0 0/.08);--ds-border:rgb(0 0 0/.08);--ds-accent:#FF5A1F;--ds-accent-soft:#FFF0E8;--ds-focus:#FF5A1F;
+  --ds-font:"DM Sans",-apple-system,system-ui,sans-serif;--ds-radius-card:20px;--ds-shadow-float:0 8px 30px rgb(0 0 0/.12);
+  --look-bar:rgb(245 245 247/.78);--look-bar-ink:#1D1D1F;--look-display:"DM Sans",-apple-system,system-ui,sans-serif;
+}
+
+/* ---------- the frame every page shares ---------- */
+:root[data-look]:not([data-look="backstage"]) body:is(#ds-look,*){background:var(--ds-canvas)!important;color:var(--ds-ink)!important;font-family:var(--ds-font)}
+/* The page's own white containers take the look's ground (they were painted white with important rules). */
+:root[data-look]:not([data-look="backstage"]) :is(#feed,#yourMixMain,#newsFeedView,.layout,main,.profile-main,.profile-content,.friends-screen,.ds-screen):is(#ds-look,*){background:transparent!important}
+:root[data-look]:not([data-look="backstage"]) :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.chat-header,.ds-page-bar){background:var(--look-bar)!important;color:var(--look-bar-ink)!important;border-color:var(--ds-hairline)!important}
+:root[data-look="studio"] :is(header.topbar,.profile-app-header,.ds-app-bar,.app-bar,.chat-header,.ds-page-bar,.ds-mobile-nav){-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+:root[data-look]:not([data-look="backstage"]) :is(header.topbar,.profile-app-header,.chat-header) :is(svg,button,a){color:var(--look-bar-ink)}
+:root[data-look]:not([data-look="backstage"]) .ds-mobile-nav{background:var(--look-bar)!important;border-top:1px solid var(--ds-hairline)!important}
+:root[data-look]:not([data-look="backstage"]) .ds-mobile-nav a{color:var(--ds-muted)!important}
+:root[data-look]:not([data-look="backstage"]) .ds-mobile-nav a:is([aria-current="page"],.active,.is-active){color:var(--ds-accent)!important}
+:root[data-look="zine"] .ds-mobile-nav{border-top:3px solid #121110!important}
+:root[data-look="zine"] .ds-mobile-nav a{color:#EFE8DA!important;opacity:.7}
+:root[data-look="zine"] .ds-mobile-nav a:is([aria-current="page"],.active,.is-active){color:#E5452E!important;opacity:1}
+:root[data-look="zine"] :is(header.topbar,.profile-app-header) input{background:#EFE8DA!important;color:#121110!important;border:2px solid #EFE8DA!important;border-radius:0!important}
+
+/* Posts and cards: the look's surface; Zine prints them as cut-out paper with a hard shadow, Studio floats them. */
+:root[data-look]:not([data-look="backstage"]) :is(.post,.profile-post,.profile-post-card,.profile-card,.ds-card,.card,.panel):is(#ds-look,*){background:var(--ds-surface)!important;color:var(--ds-ink)!important;border-color:var(--ds-hairline)!important}
+:root[data-look="afterhours"] :is(.post,.profile-post,.profile-post-card):is(#ds-look,*){border-radius:22px!important;margin:8px 10px!important;border:1px solid #4A3A92!important;box-shadow:0 0 26px rgb(255 62 165/.18)}
+:root[data-look="zine"] :is(.post,.profile-post,.profile-post-card):is(#ds-look,*){border:3px solid #121110!important;box-shadow:5px 5px 0 #121110;margin:10px 12px 14px 8px!important;border-radius:0!important;background-image:radial-gradient(rgb(0 0 0/.05) 1px,transparent 1px)!important;background-size:4px 4px!important}
+:root[data-look="studio"] :is(.post,.profile-post,.profile-post-card):is(#ds-look,*){border-radius:20px!important;margin:10px 12px!important;border:0!important;box-shadow:0 2px 14px rgb(0 0 0/.08)!important;overflow:hidden}
+:root[data-look]:not([data-look="backstage"]) :is(.post,.profile-post,.profile-post-card) :is(p,span,strong,b,a:not(.ds-btn-go)){color:inherit}
+:root[data-look]:not([data-look="backstage"]) :is(.post,.profile-post,.profile-post-card) :is(small,time,.post-meta,.comment-time){color:var(--ds-muted)!important}
+/* Secondary words and icons stay readable on the look's ground (Afterhours was too dim: owner 2026-12-02). */
+:root[data-look]:not([data-look="backstage"]) :is(.composer-media-button,.post-actions button,.post-action,.action-row button,.reaction-count,.comment-reply-button,.profile-tab,.ds-row__sub,.muted,.hint):is(#ds-look,*){color:var(--ds-ink-soft)!important}
+
+/* Titles in the look's display type. */
+:root[data-look]:not([data-look="backstage"]) :is(h1,h2,.profile-name,.ds-title){font-family:var(--look-display)}
+:root[data-look="zine"] :is(h1,h2,.profile-name){text-transform:uppercase;letter-spacing:.02em;font-weight:400}
+:root[data-look="afterhours"] :is(h1,.profile-name){background:linear-gradient(90deg,#FF3EA5,#29E6FF);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+
+/* Text boxes take the look's surface. */
+:root[data-look]:not([data-look="backstage"]) :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]){background-color:var(--ds-surface-subtle);color:var(--ds-ink);border-color:var(--ds-hairline)}
+:root[data-look="zine"] :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]){border:2px solid #121110;border-radius:0}
+
+/* ---------- the picker (sign-up and Edit profile) ---------- */
+.ds-look-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 12px}
+.ds-look-tile{display:grid;gap:4px;justify-items:start;text-align:left;padding:8px;min-height:44px;border:2px solid transparent;border-radius:16px;background:rgb(127 127 127/.08);color:inherit;font:inherit;cursor:pointer}
+.ds-look-tile[aria-checked="true"]{border-color:#FF5A1F;background:rgb(255 90 31/.1)}
+.ds-look-tile:focus-visible{outline:2px solid #FF5A1F;outline-offset:2px}
+.ds-look-tile strong{font-size:15px;line-height:1.2}
+.ds-look-tile small{font-size:12px;line-height:1.3;opacity:.75}
+.ds-look-art{position:relative;display:block;width:100%;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--g)}
+.ds-look-art i{position:absolute;left:0;right:0;top:0;height:18%;background:var(--g);border-bottom:2px solid var(--a)}
+.ds-look-art b{position:absolute;left:10%;right:10%;top:28%;height:44%;background:var(--s);border-radius:6px;box-shadow:0 2px 6px rgb(0 0 0/.15)}
+.ds-look-art em{position:absolute;left:16%;top:36%;width:40%;height:10%;background:var(--a);border-radius:3px}
+.ds-look-art u{position:absolute;left:16%;top:52%;width:26%;height:8%;background:var(--b);border-radius:3px;text-decoration:none}
+.ds-look-tile[data-look="zine"] .ds-look-art{border-radius:0}.ds-look-tile[data-look="zine"] .ds-look-art b{border-radius:0;border:2px solid #121110;box-shadow:3px 3px 0 #121110}
+.ds-look-tile[data-look="afterhours"] .ds-look-art b{box-shadow:0 0 10px rgb(255 62 165/.5)}
+.profile-edit-look{margin:4px 0 8px}
+.profile-edit-look h3{margin:0 0 8px;font-size:15px;font-weight:800}
+.ds-onboard--look .ds-look-tile{background:rgb(255 255 255/.06)}
+/* The rest of the white pieces found on Mix, profile, Friends and SYNC (composers, their buttons, search fields). */
+:root[data-look]:not([data-look="backstage"]) :is(.profile-wall-composer,.profile-create-shortcut,.profile-post-like,.profile-post-comment,.profile-post-share,.story-create):is(#ds-look,*){background:var(--ds-surface)!important;color:var(--ds-ink)!important;border-color:var(--ds-hairline)!important}
+:root[data-look]:not([data-look="backstage"]) :is(.profile-create-opener,.chat-search,.profile-showcase-add):is(#ds-look,*){background:var(--ds-surface-subtle)!important;color:var(--ds-ink-soft)!important;border-color:var(--ds-hairline)!important}
+:root[data-look]:not([data-look="backstage"]) .ds-pill:not(.active):not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-current]):is(#ds-look,*){background:var(--ds-surface-subtle)!important;color:var(--ds-ink)!important}

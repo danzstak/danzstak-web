@@ -1579,6 +1579,7 @@ panel.hidden = true;
 // profile at the same scroll spot. No explanation lines, plain rows with chevrons, no Moving Day box (Pivot is in Menu).
 panel.innerHTML = '<div class="edit-screen-bar"><button type="button" class="ds-btn-icon edit-screen-back" data-edit-back aria-label="' + profileTranslate("Back") + '"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2Z"/></svg></button><h2 tabindex="-1">' + profileEditorWords.edit + '</h2><button type="submit" class="ds-btn-text edit-screen-save">' + profileTranslate("Save") + '</button></div>' +
   '<div class="profile-identity-fields"><label>' + profileEditorWords.name + '<input name="name" minlength="2" maxlength="80" autocomplete="name" required></label><label>' + profileEditorWords.language + '<select name="language" data-profile-language></select></label></div>' +
+  '<section class="profile-edit-look" data-profile-look><h3>' + profileTranslate("Your look") + '</h3></section>' +
   '<details class="profile-edit-section profile-username"><summary>' + profileEditorWords.advanced + '</summary><div class="profile-edit-section-body"><label>' + profileEditorWords.handle + '<input name="handle" minlength="3" maxlength="24" pattern="[A-Za-z0-9._]+"><small>' + profileEditorWords.handleHelp + '</small></label></div></details>' +
   '<details class="profile-edit-section"><summary>More profile details</summary><div class="profile-edit-section-body">' +
   '<label>Bio<textarea name="bio" maxlength="160"></textarea></label>' +
@@ -1611,6 +1612,9 @@ actions.insertAdjacentElement("afterend", panel);
     finally { download.disabled = false; }
   });
 }
+// DanzStak looks (owner 2026-12-02: "put that on edit profile page"): a tap changes the whole of DanzStak at once.
+if (window.danzstakLooks) panel.querySelector("[data-profile-look]")?.append(window.danzstakLooks.picker());
+else panel.querySelector("[data-profile-look]")?.remove();
 const profileLanguage = panel.querySelector("[data-profile-language]");
 for (const [code, label] of (window.danzstakLanguages || [["en", "English"]])) {
   const option = document.createElement("option");
@@ -1863,6 +1867,8 @@ if (window.danzstakCurrentProfile) applyLoadedProfile(window.danzstakCurrentProf
   const refit = () => requestAnimationFrame(fitProfileName);
   window.addEventListener("resize", refit);
   document.fonts?.ready?.then(refit).catch(() => {});
+  document.fonts?.addEventListener?.("loadingdone", refit); // a look's own type arrives after the first fit
+  window.addEventListener("danzstak:look", refit);
   window.addEventListener("danzstak:profile-loaded", refit);
   if (name && typeof MutationObserver === "function") new MutationObserver(refit).observe(name, { childList: true, characterData: true, subtree: true });
   refit();
