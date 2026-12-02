@@ -14,7 +14,17 @@
   const el = (tag, className = "", textValue = "") => { const node = document.createElement(tag); if (className) node.className = className; if (textValue) node.textContent = t(textValue); return node; };
   const button = (label, kind = "primary", type = "button") => { const node = el("button", `ds-btn-${kind}`, label); node.type = type; return node; };
   const LIST_FIELDS = ["lineup", "releases", "notableShows", "achievements"], LINK_FIELDS = ["musicLinks", "videoLinks", "socialLinks"];
-  const LABELS = { shortPitch: "One-line pitch", shortBio: "Short biography", bio: "Full biography", genres: "Genres", hometown: "Home town", lineup: "Lineup", releases: "Releases", notableShows: "Notable shows", achievements: "Achievements", pressQuotes: "Press quotes", musicLinks: "Music links", videoLinks: "Video links", socialLinks: "Social links" };
+  // The booker sections (assets/epk-booker.js) live in their own boxes: the kit's field → the builder's input.
+  const INPUT_IDS = { stats: "bookerStats" };
+  const inputFor = field => byId(INPUT_IDS[field] || field);
+  const BOOKER_TEXT = {
+    stats: value => value.map(item => `${item.value} | ${item.label}`).join("\n"),
+    fansOf: value => value.join(", "), topCities: value => value.join(", "),
+    liveFacts: value => value.map(item => item.label ? `${item.label} | ${item.text}` : item.text).join("\n"),
+    upcomingShows: value => value.map(item => [item.date, item.event, item.venue, item.city, item.time, item.tickets].join(" | ").replace(/(\s\|\s)+$/, "")).join("\n"),
+    teamContacts: value => value.map(item => [item.role, item.name, item.email].join(" | ").replace(/(\s\|\s)+$/, "")).join("\n")
+  };
+  const LABELS = { stats: "Big numbers", fansOf: "For fans of", liveFacts: "What you're booking", upcomingShows: "Upcoming shows", topCities: "Top cities", teamContacts: "Your team", shortPitch: "One-line pitch", shortBio: "Short biography", bio: "Full biography", genres: "Genres", hometown: "Home town", lineup: "Lineup", releases: "Releases", notableShows: "Notable shows", achievements: "Achievements", pressQuotes: "Press quotes", musicLinks: "Music links", videoLinks: "Video links", socialLinks: "Social links" };
   let offer = null, sheet = null, pollTimer = 0, pushed = false;
 
   async function call(path, options = {}) {
@@ -118,7 +128,7 @@
   // 1. Start
   function screenStart() {
     const list = el("ul", "epk-ai-included");
-    for (const item of ["1 full build from your links and the public pages you confirm", `${offer.rewritesIncluded} AI rewrites of any section`, t("{n} AI redesigns included").replace("{n}", offer.redesignsIncluded || 2), "1 booking pitch email to one venue, included"]) list.append(el("li", "", item));
+    for (const item of ["1 full build from your links and the public pages you confirm", "Deep research: your Discogs, members and their other bands, your labels, numbers, dates and team", `${offer.rewritesIncluded} AI rewrites of any section`, t("{n} AI redesigns included").replace("{n}", offer.redesignsIncluded || 2), "1 booking pitch email to one venue, included"]) list.append(el("li", "", item));
     const price = offer.owned || offer.credits > 0 ? null : el("p", "epk-ai-total", `${money(offer.totalCents)}`);
     if (price) price.append(el("small", "", ` (${money(offer.priceCents)} + ${money(offer.feeCents)} ${t("fee")})`));
     const start = button("Start");
@@ -433,9 +443,10 @@
 
   // ---------- the draft in the editor ----------
   function setField(id, value, replace = false) {
-    const input = byId(id); if (!input) return false;
+    const input = inputFor(id); if (!input) return false;
     let next = "";
-    if (id === "genres") next = value.join(", ");
+    if (BOOKER_TEXT[id]) next = Array.isArray(value) ? BOOKER_TEXT[id](value) : "";
+    else if (id === "genres") next = value.join(", ");
     else if (LIST_FIELDS.includes(id)) next = value.join("\n");
     else if (LINK_FIELDS.includes(id)) next = value.map(item => `${item.label} | ${item.url}`).join("\n");
     else if (id === "pressQuotes") next = value.map(item => `${item.quote} | ${item.source}${item.url ? ` | ${item.url}` : ""}`).join("\n");
@@ -465,11 +476,11 @@
       guide?.append(todo);
     }
     if (byId("showAllFields") && document.querySelector("[data-epk-step].is-hidden-step, .epk-guided")) byId("showAllFields").click();
-    byId(filled[0])?.closest("label")?.scrollIntoView({ block: "center" });
+    inputFor(filled[0])?.closest("label")?.scrollIntoView({ block: "center" });
   }
   function markSections(fields, draft) {
     for (const field of fields) {
-      const input = byId(field), label = input?.closest("label");
+      const input = inputFor(field), label = input?.closest("label");
       if (!label || label.querySelector(".epk-ai-mark")) continue;
       const mark = el("span", "epk-ai-mark"); mark.dataset.field = field;
       mark.append(el("span", "epk-ai-badge", "AI draft — check it"));
@@ -521,7 +532,7 @@
   }
   function emptyDraftFields(job) {
     const draft = job?.draft; if (!draft?.kit) return [];
-    return (draft.aiFields || []).filter(field => { const input = byId(field); return input && !input.value.trim() && draft.kit[field] !== undefined; });
+    return (draft.aiFields || []).filter(field => { const input = inputFor(field); return input && !input.value.trim() && draft.kit[field] !== undefined; });
   }
   function fillEmpty(job, fields) {
     const filled = fields.filter(field => setField(field, job.draft.kit[field]));
@@ -539,7 +550,7 @@
     const row = byId("epkAiChoice"); if (!row) return;
     const refill = button(name ? t("Put the AI draft for {name} here").replace("{name}", name) : "Put my AI draft here", "tonal");
     refill.id = "epkAiRefill"; refill.className = "ds-btn-tonal epk-ai-refill";
-    refill.addEventListener("click", () => { const filled = fillEmpty(job, emptyDraftFields(job)); refill.remove(); mountRewriteButtons(); byId(filled[0])?.closest("label")?.scrollIntoView({ block: "center" }); });
+    refill.addEventListener("click", () => { const filled = fillEmpty(job, emptyDraftFields(job)); refill.remove(); mountRewriteButtons(); inputFor(filled[0])?.closest("label")?.scrollIntoView({ block: "center" }); });
     row.after(refill);
   }
 
