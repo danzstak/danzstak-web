@@ -12,7 +12,7 @@
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     const use = document.createElementNS(SVG, "use");
-    use.setAttribute("href", `${sprite}#${String(name).replace(/[^a-z0-9-]/g, "")}`);
+    use.setAttribute("href", `${sprite}#${String(name).replace(/[^a-z0-9-]/g, "")}${opts.filled ? "-fill" : ""}`); // Phosphor's filled weight
     svg.append(use);
     return svg;
   };

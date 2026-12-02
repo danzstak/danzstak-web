@@ -1,7 +1,8 @@
 "use strict";
-// Lucide sprite (docs/tasks/39-modern-look.md section 2, 39a): the sprite holds exactly the icons listed in
-// tools/ui-kit/icons.json, geometry only (no fill/stroke/colour of its own, so .ds-icon decides outline or filled),
-// every icons.svg#name used in a page or script exists, and the ISC licence ships beside it.
+// Phosphor sprite (owner 2026-12-02 chose Phosphor; docs/tasks/39-modern-look.md section 2): the sprite holds exactly the
+// icons listed in tools/ui-kit/icons.json, each as #name (regular) and #name-fill (filled), drawn in the text colour
+// (fill="currentColor" stroke="none" on the symbol only), every icons.svg#name used in a page or script exists, and the
+// MIT licence ships beside it.
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -9,12 +10,15 @@ const assert = require("node:assert/strict");
 const root = __dirname;
 const sprite = fs.readFileSync(path.join(root, "assets", "icons.svg"), "utf8");
 const listed = require("./tools/ui-kit/icons.json").icons;
-const ids = [...sprite.matchAll(/<symbol id="([a-z0-9-]+)" viewBox="0 0 24 24">/g)].map(m => m[1]);
-assert.deepEqual(ids, listed, "icons.svg has exactly the icons in tools/ui-kit/icons.json, in order");
+const all = [...sprite.matchAll(/<symbol id="([a-z0-9-]+)" viewBox="0 0 256 256" fill="currentColor" stroke="none">/g)].map(m => m[1]);
+assert.deepEqual(all, listed.flatMap(name => [name, `${name}-fill`]), "icons.svg has exactly the icons in tools/ui-kit/icons.json, regular then filled, in order");
+const ids = all;
+const phosphor = require("./tools/ui-kit/icons.json").phosphor;
+assert.deepEqual(Object.keys(phosphor).sort(), [...listed].sort(), "every icon has its Phosphor match");
 assert.equal(new Set(listed).size, listed.length, "no icon listed twice");
-assert.doesNotMatch(sprite.replace(/<svg[^>]*>/, ""), /\b(fill|stroke|stroke-width|class|style)=/, "symbols carry geometry only");
+assert.doesNotMatch(sprite.replace(/<svg[^>]*>/, "").replace(/<symbol [^>]*>/g, ""), /\b(fill|stroke|stroke-width|class|style)=/, "only the symbol says its colour; the shapes carry geometry only");
 assert.doesNotMatch(sprite, /<script|on[a-z]+=|href=/i, "nothing active in the sprite");
-assert.ok(fs.existsSync(path.join(root, "assets", "vendor", "lucide-LICENSE.txt")), "Lucide licence beside the sprite");
+assert.ok(fs.existsSync(path.join(root, "assets", "vendor", "phosphor-LICENSE.txt")), "Phosphor licence beside the sprite");
 
 const used = new Set();
 const files = fs.readdirSync(root).filter(f => f.endsWith(".html")).map(f => path.join(root, f))
