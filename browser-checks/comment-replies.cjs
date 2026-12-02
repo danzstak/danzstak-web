@@ -59,7 +59,7 @@ const wallPost = { postId: POST, userId: me, authorMemberId: me, authorName: "Ni
 async function open(browser, width, pathName, { oldServer = false, posts = [], lang = "en" } = {}) {
   // An Android phone's browser name, so the post counts as a phone upload ("Mobile uploads").
   const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: lang === "it" ? "it-IT" : "en-US", userAgent: "Mozilla/5.0 (Linux; Android 14; SM-A146U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36" });
-  const page = await context.newPage(), seen = { posts: [], tickets: 0, uploads: 0, discards: 0, errors: [] };
+  const page = await context.newPage(), seen = { posts: [], tickets: 0, uploads: 0, discards: 0, errors: [], edits: [] };
   page.on("pageerror", error => seen.errors.push(error.message));
   await page.route(`${origin}/**`, route => {
     const url = new URL(route.request().url());
@@ -75,6 +75,7 @@ async function open(browser, width, pathName, { oldServer = false, posts = [], l
     const reply = (body, status = 200) => route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
     if (method === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (p === "/auth/session") return reply({ authenticated: true, user: { sub: me, email: "artist@danzstak.invalid" } });
+    if (p.startsWith("/comments/") && method === "PATCH") { const body = JSON.parse(request.postData() || "{}"); seen.edits.push({ path: decodeURIComponent(p), postId: new URL(request.url()).searchParams.get("postId"), body }); return reply({ comment: { content: body.content, editedAt: new Date().toISOString() } }); }
     if (p === "/profiles" || p === "/profile") return reply({ profile: { memberId: me, name: "Night Shift", handle: "nightshift", username: "nightshift", cloudProfile: true, isOwner: true } });
     if (p === "/stories" && method === "POST") {
       const body = JSON.parse(request.postData() || "{}");
@@ -93,7 +94,7 @@ async function open(browser, width, pathName, { oldServer = false, posts = [], l
     if (p === "/albums" && method === "GET") return reply({ isOwner: true, albums: [{ albumId: "c".repeat(32), name: "Hellfest 2026", visibility: "public", photoCount: 3, videoCount: 0, cover: null }], automatic: { mobile: "Mobile uploads", computer: "Computer uploads" }, renamed: [] });
     if (p === "/engagement") { const t = m => new Date(Date.now() - m * 60000).toISOString(); return reply({ reactionCounts: {}, comments: [
       { commentId: "c1", authorName: "Dachshund Records", authorMemberId: "22222222-2222-4222-8222-222222222222", content: "Non riesco a caricare video mang", createdAt: t(180), reactionCounts: {} },
-      { commentId: "c2", parentCommentId: "c1", replyToName: "Dachshund Records", authorName: "Eroticon", authorMemberId: me, content: "Works for me", createdAt: t(1), reactionCounts: {}, canDelete: true },
+      { commentId: "c2", parentCommentId: "c1", replyToName: "Dachshund Records", authorName: "Eroticon", authorMemberId: me, content: "Works for me", createdAt: t(1), reactionCounts: {}, canEdit: true, canDelete: true },
       { commentId: "c3", authorName: "WillKill", content: "Yeeahh", createdAt: t(2880), reactionCounts: {} },
       { commentId: "c4", parentCommentId: "c3", replyToName: "WillKill", authorName: "Ana", content: "Same", createdAt: t(2000), reactionCounts: {} }] }); }
     if (p === "/settings/posts") return reply({ hiddenPostIds: [] });
@@ -161,6 +162,24 @@ async function open(browser, width, pathName, { oldServer = false, posts = [], l
         const back = await page.evaluate(() => { const sec = document.querySelector(".comments"); return { inline: sec.classList.contains("comments-inline-reply"), inList: Boolean(sec.closest(".commentList")) }; });
         if (back.inline || back.inList) failures.push(`${label}: Cancel leaves the reply box inside the thread`);
         if (process.env.CAPTURE && lang === "en" && [360, 390].includes(width)) { await page.locator('.comment[data-comment-id="c1"] .comment-reply-button').click(); await page.waitForTimeout(300); await page.locator(".commentList").screenshot({ path: path.join(process.env.CAPTURE, `comment-replies-${width}.png`) }); }
+        // Edit your own reply (owner 2026-12-02: "needs to be an edit button on replies and comments"): the pencil on your
+        // own words only, 44px, a centre tap opens them in place, Save sends PATCH; the reply keeps its name and reads "Edited".
+        const pencils = await page.evaluate(() => [...document.querySelectorAll(".commentList .comment")].filter(c => c.querySelector(":scope .comment-action-left .comment-edit-button")).map(c => c.dataset.commentId));
+        if (pencils.join() !== "c2") failures.push(`${label}: the edit pencil is on ${pencils.join() || "nothing"}, not only your own reply`);
+        const pencil = page.locator('.comment[data-comment-id="c2"] .comment-edit-button');
+        await pencil.scrollIntoViewIfNeeded();
+        const pbox = await pencil.boundingBox();
+        if (!pbox || pbox.width < 44 || pbox.height < 44) failures.push(`${label}: the edit pencil isn't 44px (${JSON.stringify(pbox)})`);
+        await page.touchscreen.tap(pbox.x + pbox.width / 2, pbox.y + pbox.height / 2);
+        const editor = page.locator('.comment[data-comment-id="c2"] .comment-edit-input');
+        await editor.waitFor({ timeout: 3000 });
+        if ((await editor.inputValue()) !== "Works for me") failures.push(`${label}: the editor doesn't start with the reply's own words`);
+        await editor.fill("Works for me too");
+        await page.locator('.comment[data-comment-id="c2"] .comment-edit-save').click();
+        await page.waitForFunction(() => document.querySelector('.comment[data-comment-id="c2"] .comment-edited'), null, { timeout: 3000 }).catch(() => {});
+        const after = await page.evaluate(() => { const c = document.querySelector('.comment[data-comment-id="c2"]'); return { text: c.querySelector(".comment-content").textContent, mention: c.querySelector(".comment-mention")?.textContent, edited: c.querySelectorAll(".comment-edited").length, open: Boolean(c.querySelector(".comment-edit-form")) }; });
+        if (JSON.stringify(seen.edits[0]) !== JSON.stringify({ path: "/comments/c2", postId: POST, body: { content: "Works for me too" } })) failures.push(`${label}: the edit wasn't sent as PATCH /comments/c2 (${JSON.stringify(seen.edits)})`);
+        if (after.text !== "Dachshund Records Works for me too" || after.mention !== "Dachshund Records" || after.edited !== 1 || after.open) failures.push(`${label}: after Save the reply reads ${JSON.stringify(after)}`);
         if (seen.errors.length) failures.push(`${label}: page errors ${seen.errors.join(" | ")}`);
       } catch (error) { failures.push(`${label}: ${String(error.message || error).split("\n")[0]}`); }
       await context.close();

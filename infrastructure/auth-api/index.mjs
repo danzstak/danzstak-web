@@ -2311,7 +2311,8 @@ async function getEngagement(event) {
     authorName:authorNames.get(item.userEmail?.S) || "DanzStak member",
     authorPicture:authorProfiles.get(String(item.userEmail?.S || "").trim().toLowerCase())?.picture || "",
     authorMemberId:item.userId?.S || "", commentId:item.commentId.S, content:item.content.S,
-    createdAt: item.createdAt.S, isOwner: item.userId?.S === userId, canDelete: item.userId?.S === userId || access.post.userId?.S === userId,
+    createdAt: item.createdAt.S, isOwner: item.userId?.S === userId, canEdit: item.userId?.S === userId, canDelete: item.userId?.S === userId || access.post.userId?.S === userId,
+    ...(item.editedAt?.S ? { editedAt: item.editedAt.S } : {}),
     ...(item.parentCommentId?.S ? { parentCommentId: item.parentCommentId.S, replyToName: item.replyToName?.S || "DanzStak member" } : {})
   }));
   const commentById = new Map(commentRecords.map(comment => [comment.commentId, comment]));
@@ -2419,7 +2420,7 @@ async function addComment(event) {
   await db.send(new PutItemCommand({ TableName: commentsTable, Item: { postId: { S: postId }, commentId: { S: commentId }, userId: { S: userId }, userEmail: { S: userEmail }, content: { S: content }, createdAt: { S: createdAt }, ...(parentComment ? { parentCommentId: { S: parentCommentId }, replyToName: { S: replyToName } } : {}) } }));
   await notifyPostOwner(access.post, `comment#${commentId}`, "comment", userEmail, content);
   if (parentComment?.userEmail?.S && parentComment.userEmail.S !== access.post.userEmail?.S) await notifyPostOwner({ ...access.post, userEmail: parentComment.userEmail }, `reply#${commentId}`, "reply", userEmail, content);
-  return { statusCode: 201, headers, body: JSON.stringify({ comment: { commentId, authorMemberId:userId, content, createdAt, authorName: actorProfile.name || "DanzStak member", authorPicture: actorProfile.picture || "", isOwner: true, canDelete: true, ...(parentComment ? { parentCommentId, replyToName } : {}) } }) };
+  return { statusCode: 201, headers, body: JSON.stringify({ comment: { commentId, authorMemberId:userId, content, createdAt, authorName: actorProfile.name || "DanzStak member", authorPicture: actorProfile.picture || "", isOwner: true, canEdit: true, canDelete: true, ...(parentComment ? { parentCommentId, replyToName } : {}) } }) };
 }
 
 async function reportPost(event) {
@@ -2456,6 +2457,26 @@ async function reportPost(event) {
     ConditionExpression: "attribute_not_exists(reportId)"
   }));
   return { statusCode: 201, headers, body: JSON.stringify({ report: { reportId, status: "open", createdAt } }) };
+}
+
+// Edit a comment or reply (owner 2026-12-02: "needs to be an edit button on replies and comments"). Only the person who
+// wrote it can change it (the post's owner can delete it, never put words in it); it is marked edited.
+async function editComment(event) {
+  const headers = corsHeaders(event.headers?.origin);
+  if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
+  const userId = await getAuthenticatedUser(event), postId = String(event.queryStringParameters?.postId || ""), commentId = String(event.pathParameters?.commentId || decodeURIComponent(String(event.rawPath || "").split("/")[2] || ""));
+  if (!userId) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
+  if (!/^[a-f0-9-]{36}$/.test(postId) || !/^\d{13}#[a-f0-9-]{36}$/.test(commentId)) return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid comment." }) };
+  const content = String(parseJsonBody(event)?.content || "").trim();
+  if (!content || content.length > 1000) return { statusCode: 400, headers, body: JSON.stringify({ error: "Comment must contain 1–1000 characters." }) };
+  const editedAt = new Date().toISOString();
+  try {
+    await db.send(new UpdateItemCommand({ TableName: commentsTable, Key: { postId: { S: postId }, commentId: { S: commentId } }, UpdateExpression: "SET content = :c, editedAt = :e", ConditionExpression: "attribute_exists(commentId) AND userId = :u", ExpressionAttributeValues: { ":c": { S: content }, ":e": { S: editedAt }, ":u": { S: userId } } }));
+  } catch (error) {
+    if (error?.name === "ConditionalCheckFailedException") return { statusCode: 403, headers, body: JSON.stringify({ error: "Only the person who wrote this comment can edit it." }) };
+    throw error;
+  }
+  return { statusCode: 200, headers, body: JSON.stringify({ comment: { commentId, content, editedAt } }) };
 }
 
 async function deleteComment(event) {
@@ -6603,6 +6624,8 @@ async function routeRequest(event) {
     if (method === "DELETE" && path.startsWith("/comments/")) {
       return await deleteComment(event);
     }
+
+    if (method === "PATCH" && path.startsWith("/comments/")) return await editComment(event);
 
     if (method === "GET" && path === "/engagement-notifications") {
       return await getEngagementNotifications(event);
