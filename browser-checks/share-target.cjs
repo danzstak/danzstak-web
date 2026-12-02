@@ -104,6 +104,24 @@ const composer = page => page.evaluate(() => ({ text: document.getElementById("p
         await page.waitForFunction(() => window.danzstakSelectedMedia?.file?.name === "VID_0007.mp4", null, { timeout: 15000 });
         state = await composer(page);
         assert.ok(state.kind === "video" && state.noRollCheckbox, `${label}: a shared video goes in as a video, no Roll opt-in box`);
+        // Owner 2026-12-02 (a Google Photos video arrived as nothing: "That share has expired"): a video the gallery sends
+        // without its type still goes in as a video, named by its file.
+        await share(page, [{ b64: Buffer.from("a gallery video with no label").toString("base64"), name: "PXL_20261202.mp4", type: "" }]);
+        await page.waitForFunction(() => window.danzstakSelectedMedia?.file?.name === "PXL_20261202.mp4", null, { timeout: 15000 });
+        state = await composer(page);
+        assert.ok(state.kind === "video" && await page.evaluate(() => window.danzstakSelectedMedia.file.type) === "video/mp4", `${label}: an unlabelled .mp4 goes in as a video`);
+        // A share with no file in it says so, never "expired".
+        await page.evaluate(() => document.querySelectorAll(".app-feedback, [data-app-feedback], .danzstak-feedback").forEach(node => { node.textContent = ""; }));
+        await share(page, [], "");
+        await page.waitForFunction(() => /didn't send the file/.test(document.body?.innerText || ""), null, { timeout: 10000 });
+        assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /share has expired/, `${label}: an empty share is not called expired`);
+        // Reopening the app on a share already used (Android hands the address back): no message at all.
+        const usedId = await page.evaluate(() => JSON.parse(localStorage.getItem("danzstak_used_shares") || "[]")[0]);
+        assert.ok(usedId, `${label}: used shares are remembered`);
+        await page.goto(`${baseUrl}/feed.html?share=${usedId}`, { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(() => !location.search.includes("share="), null, { timeout: 10000 });
+        await page.waitForTimeout(800);
+        assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /share has expired|didn't send/, `${label}: a share already used is let go quietly`);
         // Audio: refused, nothing kept.
         await share(page, [{ b64: Buffer.from("ID3").toString("base64"), name: "track.mp3", type: "audio/mpeg" }]);
         await page.waitForFunction(() => /can't be posted on DanzStak/.test(document.body?.innerText || ""), null, { timeout: 10000 });

@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "danzstak-shell-v1174";
+const CACHE = "danzstak-shell-v1181";
 const SHELL = [
   "/assets/offline.js", "/assets/identity-media.js", "/assets/time-label.js", "/assets/page-missing.js", "/assets/scramble-by-seller.js", "/assets/user-content-links.js", "/assets/user-content-links.css", "/assets/invite-sharing.js", "/assets/invite-sharing.css",
   "/assets/fonts/archivo.woff2", "/assets/fonts/jetbrains-mono.woff2", "/assets/fonts/anton.woff2", "/assets/fonts/special-elite.woff2", "/assets/fonts/work-sans.woff2", "/assets/fonts/pirata-one.woff2", "/assets/fonts/oswald.woff2", "/assets/fonts/source-serif-4.woff2", "/assets/fonts/syne.woff2", "/assets/fonts/dm-sans.woff2",
@@ -66,14 +66,24 @@ async function cdnImage(request, url) {
 // shared, and whatever can't go in one post is counted so Mix can say so.
 const SHARE_CACHE = "danzstak-share", SHARE_TTL_MS = 10 * 60 * 1000, SHARE_MAX_BYTES = 100 * 1024 * 1024, SHARE_MAX_PHOTOS = 20;
 const SHARE_TYPES = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/i;
+// Galleries don't always label a file the way DanzStak lists it (owner 2026-12-02: a video shared from Google Photos
+// arrived as nothing, "That share has expired"). The Share menu takes any photo or video, and the file's own name
+// decides its type when the label is missing or general; what DanzStak can't post (HEIC, 3GP) is still refused clearly.
+const SHARE_BY_NAME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
+function shareType(item) {
+  if (SHARE_TYPES.test(item.type)) return item.type.toLowerCase();
+  const named = SHARE_BY_NAME[String(item.name || "").toLowerCase().split(".").pop()];
+  return named && (!item.type || /^(image|video)\/\*?$|^application\/octet-stream$/i.test(item.type) || named.split("/")[0] === item.type.split("/")[0]) ? named : "";
+}
 async function dropExpiredShares(cache) {
   for (const key of await cache.keys()) { const at = Number(new URL(key.url).searchParams.get("at") || 0); if (!(Date.now() - at <= SHARE_TTL_MS)) await cache.delete(key); }
 }
 async function receiveShare(request) {
   try {
     const form = await request.formData();
-    const shared = form.getAll("media").filter(item => item && typeof item !== "string");
-    const usable = shared.filter(item => SHARE_TYPES.test(item.type) && item.size <= SHARE_MAX_BYTES);
+    const shared = form.getAll("media").filter(item => item && typeof item !== "string" && (item.size > 0 || item.name)); // a blank part is no file
+    const usable = shared.filter(item => shareType(item) && item.size <= SHARE_MAX_BYTES)
+      .map(item => shareType(item) === item.type ? item : new File([item], item.name || "shared", { type: shareType(item), lastModified: item.lastModified }));
     const photos = usable.filter(item => item.type.startsWith("image/"));
     const files = photos.length ? photos.slice(0, SHARE_MAX_PHOTOS) : usable.slice(0, 1);
     const text = ["title", "text", "url"].map(key => String(form.get(key) || "").trim()).filter(Boolean).filter((v, i, all) => all.indexOf(v) === i).join(" ").slice(0, 2000);
@@ -81,7 +91,7 @@ async function receiveShare(request) {
     const cache = await caches.open(SHARE_CACHE);
     await dropExpiredShares(cache);
     for (const [index, file] of files.entries()) await cache.put(`/share-target/${id}/file/${index}?at=${at}`, new Response(file, { headers: { "content-type": file.type, "x-file-name": encodeURIComponent(file.name || "shared") } }));
-    await cache.put(`/share-target/${id}/meta?at=${at}`, new Response(JSON.stringify({ text, files: files.length, left: usable.length - files.length, rejected: shared.length - usable.length }), { headers: { "content-type": "application/json" } }));
+    await cache.put(`/share-target/${id}/meta?at=${at}`, new Response(JSON.stringify({ text, files: files.length, received: shared.length, left: usable.length - files.length, rejected: shared.length - usable.length, big: shared.some(item => item.size > SHARE_MAX_BYTES) }), { headers: { "content-type": "application/json" } }));
     return Response.redirect(`/feed.html?share=${id}`, 303);
   } catch { return Response.redirect("/feed.html?share=failed", 303); }
 }

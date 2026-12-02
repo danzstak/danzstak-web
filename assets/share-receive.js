@@ -15,6 +15,17 @@
     set(id) { try { sessionStorage.setItem(PENDING, JSON.stringify({ id, at: Date.now() })); } catch { /* the share still works on this page */ } },
     clear() { try { sessionStorage.removeItem(PENDING); } catch { /* optional */ } }
   };
+  // Shares already taken (owner 2026-12-02, reopening the app after posting a shared video: "Share has expired"): the phone
+  // can hand the app the share's address again later (reopened from recents, restored after Android closed it). A share
+  // that was used, or that is older than its 10 minutes when the address comes back, is let go without a word.
+  const USED = "danzstak_used_shares";
+  const used = {
+    has(id) { try { return JSON.parse(localStorage.getItem(USED) || "[]").includes(id); } catch { return false; } },
+    add(id) { try { const all = JSON.parse(localStorage.getItem(USED) || "[]").filter(value => value !== id); all.push(id); localStorage.setItem(USED, JSON.stringify(all.slice(-50))); } catch { /* this visit only */ } }
+  };
+  // The service worker names each share after the time it arrived (Date.now in base 36, then 6 random letters).
+  const madeAt = id => { const at = parseInt(String(id).slice(0, -6), 36); return Number.isFinite(at) ? at : 0; };
+  const stale = id => !madeAt(id) || Date.now() - madeAt(id) > TTL_MS;
   const clearUrl = () => { if (!fromUrl) return; const url = new URL(location.href); url.searchParams.delete("share"); history.replaceState(history.state, "", url.pathname + url.search + url.hash); };
   function waitFor(selector, ms = 8000) {
     return new Promise(resolve => {
@@ -54,7 +65,7 @@
     if (!id) { pending.clear(); return; }
     pending.set(id);
     const keys = (await cache.keys()).filter(request => new URL(request.url).pathname.startsWith(`/share-target/${id}/`));
-    if (!keys.length) { pending.clear(); if (fromUrl) say("That share has expired. Share it again.", true); return; }
+    if (!keys.length) { pending.clear(); if (fromUrl && !used.has(id) && !stale(id)) say("That share has expired. Share it again.", true); return; }
     const session = await signedIn();
     if (session === false) { say("Sign in to post what you shared. It waits on this phone for 10 minutes.", true); return; } // Mix sends signed-out members to sign in
     const metaKey = keys.find(request => new URL(request.url).pathname.endsWith("/meta"));
@@ -66,7 +77,10 @@
     if (!files.length && !meta.text) {
       for (const key of keys) await cache.delete(key);
       pending.clear();
-      say(meta.rejected ? "That file can't be posted on DanzStak. Share a JPEG, PNG, WebP or GIF photo, or an MP4, WebM or MOV video." : "That share has expired. Share it again.", true);
+      used.add(id);
+      say(meta.big ? "That video is over 100 MB. Trim it in your gallery, then share it again."
+        : meta.rejected ? "That file can't be posted on DanzStak. Share a JPEG, PNG, WebP or GIF photo, or an MP4, WebM or MOV video."
+        : meta.received === 0 ? "Your gallery didn't send the file. Tap Photo or Video in the post box to add it." : "That share has expired. Share it again.", true);
       return;
     }
     if (files.length) {
@@ -87,6 +101,7 @@
     if (box && meta.text && !box.value) { box.value = meta.text; box.dispatchEvent(new Event("input", { bubbles: true })); }
     box?.focus?.({ preventScroll: true }); // opens the post box
     box?.scrollIntoView?.({ block: "center" });
+    used.add(id);
     for (const key of keys) await cache.delete(key); // it is in the composer now: nothing stays on the phone
     pending.clear();
     if (meta.left > 0) say("A post holds up to 20 photos or one video, so some of what you shared was left out.");
