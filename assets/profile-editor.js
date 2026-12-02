@@ -1603,11 +1603,15 @@ actions.insertAdjacentElement("afterend", panel);
 // Download my data: loads the export (assets/account-export.js) on the first tap, then the same archive as Menu.
 {
   const download = panel.querySelector("[data-profile-download]"), downloadStatus = panel.querySelector("[data-profile-download-status]");
+  // What the download holds and leaves out (data-download-info.js, which may load after this file): shown when opened.
+  const explain = () => { if (window.danzstakDataDownloadInfo && download && !download.previousElementSibling?.classList.contains("data-download-info")) download.before(window.danzstakDataDownloadInfo()); };
+  panel.querySelector("[data-profile-data]")?.addEventListener("toggle", explain);
+  explain();
   const loadScript = src => new Promise((resolve, reject) => { const script = document.createElement("script"); script.src = src; script.onload = resolve; script.onerror = reject; document.head.append(script); });
   download?.addEventListener("click", async () => {
     download.disabled = true;
     try {
-      if (!window.danzstakDownloadAccountData) { await loadScript("assets/account-export-core.js?v=289"); await loadScript("assets/account-export.js?v=289"); }
+      if (!window.danzstakDownloadAccountData) { await loadScript("assets/account-export-core.js?v=290"); await loadScript("assets/account-export.js?v=290"); }
       await window.danzstakDownloadAccountData(message => { downloadStatus.textContent = profileTranslate(message); });
     } catch { downloadStatus.textContent = profileTranslate("Your data could not be downloaded. Try again."); }
     finally { download.disabled = false; }

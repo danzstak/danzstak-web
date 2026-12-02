@@ -69,7 +69,7 @@ for (const [file, expected] of [
   ["feed.html", "assets/identity-media.js?v=2"],
   ["messages.html", "assets/identity-media.js?v=2"],
   ["profile.html", "assets/identity-media.js?v=2"],
-  ["feed.html", "assets/feed-enhancements.js?v=610"],
+  ["feed.html", "assets/feed-enhancements.js?v=611"],
   ["feed.html", "assets/profile-onboarding.js?v=12"],
   ["feed.html", "assets/post-sharing.js?v=422"],
   ["feed.html", "assets/people-search.js?v=424"],
@@ -82,7 +82,7 @@ for (const [file, expected] of [
   ["profile.html", "assets/profile-sharing.js?v=421"],
   ["profile.html", "assets/profile-interactions.css?v=3"],
   ["profile.html", "assets/profile-interactions.js?v=4"],
-  ["profile.html", "assets/profile-editor.js?v=533"],
+  ["profile.html", "assets/profile-editor.js?v=534"],
   ["booking.html", "assets/booking-agent.js?v=508"],
   ["profile.html", "assets/post-sharing.js?v=422"],
   ["profile.html", "assets/profile.js?v=423"]

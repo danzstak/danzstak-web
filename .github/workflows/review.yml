@@ -143,6 +143,7 @@ jobs:
             '.\browser-checks\comment-replies.cjs'
             '.\browser-checks\danzstak-looks.cjs'
             '.\browser-checks\video-crop.cjs'
+            '.\browser-checks\data-download.cjs'
             '.\browser-checks\roll-spacing.cjs'
             '.\browser-checks\language-sweep.cjs'
             '.\browser-checks\share-target.cjs'
