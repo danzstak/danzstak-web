@@ -4985,6 +4985,7 @@ function reviewEntityToView(item) {
   };
 }
 
+const EPK_MEDIA_MAX = 150;
 function cleanEpk(data, ownerPrefix = "") {
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const text = (value, max = 1000) => typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -5003,8 +5004,11 @@ function cleanEpk(data, ownerPrefix = "") {
     const quote = text(item.quote, 500), source = text(item.source, 160), url = https(item.url);
     return quote && source ? { quote, source, url } : null;
   });
-  const rawMedia = Array.isArray(data.media) ? data.media.slice(0, 40) : [];
-  const media = list(rawMedia, 40, item => {
+  // Owner 2026-12-02 ("lost images"): the server used to keep the first 40 files and drop the rest without a word, and an
+  // AI build alone adds up to 60 pictures plus covers. An EPK now holds up to EPK_MEDIA_MAX files; more is refused, never cut.
+  if (Array.isArray(data.media) && data.media.length > EPK_MEDIA_MAX) return null;
+  const rawMedia = Array.isArray(data.media) ? data.media : [];
+  const media = list(rawMedia, EPK_MEDIA_MAX, item => {
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
     const key = text(item.key, 300), role = text(item.role, 40), name = text(item.name, 160);
     if (!ownerPrefix || !epkMediaPattern(ownerPrefix).test(key) || !epkMediaRoles.has(role) || !name) return null;
@@ -5395,6 +5399,7 @@ async function epkWorkspace(event, method) {
   const kit = cleanEpk(data?.kit, ownerPrefix);
   // Spec 47: saving a draft never takes the published EPK offline; only Unpublish does. Older pages send { publish }.
   const publish = action === "publish";
+  if (!kit && Array.isArray(data?.kit?.media) && data.kit.media.length > EPK_MEDIA_MAX) return reply(400, { error: `An EPK holds up to ${EPK_MEDIA_MAX} files. Remove some in Press files, then save.` });
   if (!kit) return reply(400, { error: "Add an artist name and valid EPK details." });
   if (publish) {
     // Nothing AI-written is published unseen (task 08): every AI draft section must be reviewed first.

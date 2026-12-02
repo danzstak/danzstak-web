@@ -84,10 +84,11 @@
     const body = preview?.querySelector(".epk-body"); if (!body) return;
     const act = kit.artistName || "";
     // 1. Three big numbers, right under the name (typed by the artist, each with what it counts).
+    // A longer figure gets smaller type (data-size), never split mid-word.
     const stats = (kit.stats || []).filter(item => item.value && item.label).slice(0, 3);
     if (stats.length) {
       const band = el("dl", "epk-numbers"); band.dataset.count = String(stats.length);
-      stats.forEach(item => { const cell = el("div"), number = el("dd", "", item.value); number.dataset.noTranslate = ""; cell.append(number, el("dt", "", item.label)); band.append(cell); });
+      stats.forEach(item => { const cell = el("div"), number = el("dd", "", item.value); number.dataset.noTranslate = ""; number.dataset.size = item.value.length > 9 ? "long" : item.value.length > 5 ? "mid" : ""; cell.append(number, el("dt", "", item.label)); band.append(cell); });
       body.querySelector(":scope > .epk-stats")?.remove(); // the counted strip gives way to the act's own numbers
       body.prepend(band);
       requestAnimationFrame(() => { const pad = parseFloat(getComputedStyle(body).paddingLeft) || 0; body.style.setProperty("--epk-gutter", `${pad}px`); }); // the band runs to the kit's edges
