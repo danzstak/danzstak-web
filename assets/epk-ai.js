@@ -510,6 +510,39 @@
     }
   }
 
+  // ---------- a draft that was opened but never saved (owner 2026-12-02: "Ai is not writing these parts") ----------
+  // Opening the draft only fills the form; leaving before Save lost it, and the builder never offered it again.
+  // Once epk.js has filled the form from the saved EPK, the AI's words go back into the boxes that are still empty:
+  // by themselves when the EPK is the act the AI wrote for, else from one button, so another act's EPK never gets them.
+  const squash = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "");
+  function whenBuilderLoaded(run) {
+    if (window.danzstakEpkBuilderLoaded) { setTimeout(run, 0); return; }
+    window.addEventListener("danzstak:epk-builder-loaded", () => setTimeout(run, 0), { once: true });
+  }
+  function emptyDraftFields(job) {
+    const draft = job?.draft; if (!draft?.kit) return [];
+    return (draft.aiFields || []).filter(field => { const input = byId(field); return input && !input.value.trim() && draft.kit[field] !== undefined; });
+  }
+  function fillEmpty(job, fields) {
+    const filled = fields.filter(field => setField(field, job.draft.kit[field]));
+    if (!filled.length) return filled;
+    byId("epkForm")?.dispatchEvent(new Event("input", { bubbles: true }));
+    markSections(filled, job.draft);
+    return filled;
+  }
+  function refillDraft(job) {
+    byId("epkAiRefill")?.remove();
+    const empty = emptyDraftFields(job);
+    if (!empty.some(field => ["shortPitch", "shortBio", "bio"].includes(field))) return;
+    const name = job.artistName || job.draft?.artistName || "", here = byId("artistName")?.value || "";
+    if (name && squash(name) === squash(here)) { fillEmpty(job, empty); return; }
+    const row = byId("epkAiChoice"); if (!row) return;
+    const refill = button(name ? t("Put the AI draft for {name} here").replace("{name}", name) : "Put my AI draft here", "tonal");
+    refill.id = "epkAiRefill"; refill.className = "ds-btn-tonal epk-ai-refill";
+    refill.addEventListener("click", () => { const filled = fillEmpty(job, emptyDraftFields(job)); refill.remove(); mountRewriteButtons(); byId(filled[0])?.closest("label")?.scrollIntoView({ block: "center" }); });
+    row.after(refill);
+  }
+
   // ---------- start ----------
   async function load() {
     const res = await call("/epk/ai");
@@ -522,7 +555,7 @@
     if (job?.status === "draft_ready") {
       let applied = false; try { applied = localStorage.getItem(`danzstak_ai_epk_applied_${job.id}`) === "1"; } catch {}
       if (!applied) openSheet("build");
-      else setTimeout(() => { if (offer.review?.pending?.length) markSections(offer.review.pending, job.draft); mountRewriteButtons(); }, 600); // after epk.js fills the form
+      else whenBuilderLoaded(() => { refillDraft(job); if (offer.review?.pending?.length) markSections(offer.review.pending, job.draft); mountRewriteButtons(); });
     } else if (job && job.status !== "failed") openSheet("build");
     else if (paid && offer.available) {
       // Back from Stripe: the webhook may take a moment to grant the build.
@@ -532,6 +565,6 @@
       if (ready()) startBuild(null, null, redesign ? "redesign" : "build"); else body("Payment received", note("We're still waiting for Stripe to confirm. This page will be ready in a minute — reopen Let AI build it."));
     }
   }
-  window.danzstakEpkAi = { applyDraft, setField, markSections, mountRewriteButtons };
+  window.danzstakEpkAi = { applyDraft, setField, markSections, mountRewriteButtons, refillDraft };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load, { once: true }); else load();
 })();

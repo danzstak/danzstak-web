@@ -715,7 +715,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     return { draft: json(draftItem), credits: Number(creditItem?.builds?.N || 0), redesignCredits: Number(creditItem?.redesigns?.N || 0), owned: Number(creditItem?.purchasedBuilds?.N || 0) > 0, job, jobId, review: json(reviewItem) };
   }
   const publicJob = job => job && {
-    id: job.id, status: job.status, progress: job.progress || [], error: job.error || "", restored: job.restored === true, alsoFound: job.alsoFound || [],
+    id: job.id, artistName: job.input?.artistName || "", status: job.status, progress: job.progress || [], error: job.error || "", restored: job.restored === true, alsoFound: job.alsoFound || [],
     draft: job.status === "draft_ready" ? job.draft : null, rewritesLeft: job.rewritesLeft ?? AI_EPK_REWRITES_INCLUDED,
     // The pictures found, by number: the browser asks for each through /epk/ai/picture/<n>, never from the other site.
     pictures: job.status === "draft_ready" && fetchPicture ? (job.pictures || []).map((picture, index) => ({ id: index, kind: picture.kind, title: picture.title, source: picture.pageUrl })) : []
