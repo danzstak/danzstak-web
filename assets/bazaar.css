@@ -1,3 +1,4 @@
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:400 900;font-stretch:75% 125%;font-display:swap}@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono.woff2) format("woff2");font-weight:400;font-display:swap}
 *{box-sizing:border-box}[hidden]{display:none!important}
 :root{--market-blue:#121418;--market-orange:#ef6c20;--market-bg:#f4f6f8;--market-ink:#172033;--market-muted:#667085;--market-line:#d9e1eb}
 body{margin:0;min-height:100vh;background:var(--market-bg);color:var(--market-ink);font-family:var(--ds-font,Arial,sans-serif)}a{color:var(--market-blue)}
@@ -19,3 +20,50 @@ body{margin:0;min-height:100vh;background:var(--market-bg);color:var(--market-in
 .bazaar-example-note{margin:0 0 14px;padding:10px 14px;border-left:4px solid var(--market-orange);background:#fff;color:#344054;font-size:14px;line-height:1.45}
 .bazaar-example-tag{position:absolute;top:8px;left:8px;padding:3px 8px;border-radius:4px;background:#121418;color:#fff;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
 .bazaar-example-price{color:var(--market-muted)!important}
+
+/* A mix of a familiar Marketplace and Craigslist (owner 2026-12-01: "The bazaar needs to be more like market place", "A mix
+   between craigslist & FB marketplace"): a big title and pill tabs, square photos two across edge to edge with hairline
+   gaps; under each, the title on one line, the all-in price in green, the shop small. */
+.bazaar-intro{display:grid;gap:12px;padding:16px 0 12px}
+.bazaar-intro h1{font-size:clamp(28px,8vw,40px);font-weight:900;letter-spacing:-.02em}
+.bazaar-pills{display:flex;flex-wrap:wrap;gap:8px}
+.bazaar-pills a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;color:var(--market-ink);font-weight:700;text-decoration:none;white-space:nowrap}
+.bazaar-pills a[aria-current=page]{background:#ffe8dc;color:#b4410f}
+.market-status{min-height:0;margin:0 0 10px;font-size:13px}
+.bazaar-example-note{margin:0 0 10px}
+.bazaar-card-copy{display:grid;gap:2px;padding:8px 8px 14px}
+.bazaar-card-copy .bazaar-title{order:1;display:block;min-height:0;overflow:hidden;font-size:16px;font-weight:500;line-height:22px;text-overflow:ellipsis;white-space:nowrap}
+.bazaar-card-copy .bazaar-price{order:2;margin:0;color:var(--ds-btn-go,#15803d);font-size:17px;font-weight:800}
+.bazaar-card-copy .bazaar-price.bazaar-example-price{color:var(--market-muted)}
+.bazaar-card-copy .bazaar-seller{order:3}
+.bazaar-card-copy .bazaar-fee,.bazaar-card-copy .bazaar-shipping:not(.bazaar-example-line){display:none}
+.bazaar-card-copy .bazaar-example-line{order:4;flex-basis:100%}
+.bazaar-image-frame{border-radius:0}
+.bazaar-grid{gap:2px}
+@media(max-width:760px){.bazaar-main{padding:0}.bazaar-intro,.market-status,.bazaar-example-note{margin-left:12px;margin-right:12px}.bazaar-intro{padding:12px 0 8px}.bazaar-grid{gap:2px}.bazaar-card{background:#fff}}
+@media(min-width:761px){.bazaar-image-frame{border-radius:8px}.bazaar-grid{gap:20px 12px}}
+
+/* Vibe (owner 2026-12-01: "Danzstak bazaar has no soul it needs vibe"): a backstage page, a wide masthead with a sticker,
+   crate chips to dig through, dark captions with bright prices. */
+body{background:#0b0b0c;background-image:repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 3px);color:#ededea}
+.bazaar-masthead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bazaar-intro h1{color:#ededea;font-family:Archivo,var(--ds-font,Arial),sans-serif;font-size:clamp(40px,13vw,72px);font-weight:900;font-stretch:125%;letter-spacing:-.03em;line-height:.9;text-transform:uppercase}
+.bazaar-sticker{display:inline-block;padding:6px 10px;border:2px solid #0b0b0c;background:#ff5a1f;color:#0b0b0c;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;rotate:-5deg;box-shadow:3px 3px 0 #ededea}
+.bazaar-pills a{color:#ededea;border:1px solid #ffffff2e}
+.bazaar-pills a[aria-current=page]{border-color:#ff5a1f;background:#ff5a1f;color:#0b0b0c}
+.bazaar-crates{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 4px} /* wraps: a chip is never cut off at 320px */
+.bazaar-crates button{flex:none;min-height:44px;padding:0 14px;border:1px dashed #ffffff40;border-radius:6px;background:#151517;color:#ededea;font:700 13px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.bazaar-crates button[aria-pressed=true]{border-style:solid;border-color:#ff5a1f;color:#ff5a1f}
+.market-status{color:#a5a7ab}
+.bazaar-example-note{border-left-color:#ff5a1f;background:#151517;color:#c9ccd1}
+.bazaar-card{color:#ededea}
+.bazaar-card-copy{background:#151517}
+.bazaar-card-copy .bazaar-title{color:#ededea}
+.bazaar-card-copy .bazaar-price{color:#4ade80}
+.bazaar-card-copy .bazaar-price.bazaar-example-price{color:#8a8f98}
+.bazaar-card-copy .bazaar-seller,.bazaar-card-copy .bazaar-example-line{color:#a5a7ab;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.bazaar-example-tag{background:#ff5a1f;color:#0b0b0c}
+.bazaar-empty{color:#c9ccd1}
+.bazaar-more{color:#ff5a1f}
+@media(max-width:760px){.bazaar-card{background:#151517}}
+@media(prefers-reduced-motion:reduce){.bazaar-sticker{rotate:none}}
