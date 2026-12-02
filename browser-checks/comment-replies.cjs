@@ -170,7 +170,7 @@ async function open(browser, width, pathName, { oldServer = false, posts = [], l
           const picks = [...document.querySelectorAll(".comment-emoji-menu button")].map(button => { const image = button.querySelector("img.ds-emoji"); return image ? { alt: image.alt, loaded: image.complete && image.naturalWidth > 0 } : null; });
           return { fire: fire ? { alt: fire.alt, src: fire.getAttribute("src"), loaded: fire.complete && fire.naturalWidth > 0 } : null, picks };
         });
-        if (!faces.fire || faces.fire.alt !== "🔥" || faces.fire.src !== "assets/emoji/fire.svg" || !faces.fire.loaded) failures.push(`${label}: the Fire reaction isn't DanzStak's own flame (${JSON.stringify(faces.fire)})`);
+        if (!faces.fire || faces.fire.alt !== "🔥" || faces.fire.src !== "assets/emoji/fire.webp" || !faces.fire.loaded) failures.push(`${label}: the Fire reaction isn't DanzStak's own flame (${JSON.stringify(faces.fire)})`);
         if (faces.picks.length !== 6 || faces.picks.some(pick => !pick || !pick.loaded) || faces.picks.map(pick => pick?.alt).join("") !== "👍❤😂😮😢🔥") failures.push(`${label}: the comment emoji picker isn't DanzStak's own emoji (${JSON.stringify(faces.picks)})`);
         if (seen.errors.length) failures.push(`${label}: page errors ${seen.errors.join(" | ")}`);
       } catch (error) { failures.push(`${label}: ${String(error.message || error).split("\n")[0]}`); }

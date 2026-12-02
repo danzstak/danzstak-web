@@ -1,5 +1,5 @@
-Fluent Emoji (assets/emoji/*.svg), from https://github.com/microsoft/fluentui-emoji
-via the @iconify-json/fluent-emoji 1.2.7 package.
+Fluent Emoji 3D (assets/emoji/*.webp, 256x256), from https://github.com/microsoft/fluentui-emoji
+via the @lobehub/fluent-emoji-3d 1.1.0 package.
 
 MIT License
 

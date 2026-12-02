@@ -17,7 +17,7 @@
   function img(value, size = 24, className = "ds-emoji") {
     const name = NAMES[key(value)]; if (!name) return null;
     const image = document.createElement("img");
-    image.src = `assets/emoji/${name}.svg`; image.alt = key(value); image.width = size; image.height = size;
+    image.src = `assets/emoji/${name}.webp`; image.alt = key(value); image.width = size; image.height = size;
     image.className = className; image.decoding = "async"; image.draggable = false;
     return image;
   }
