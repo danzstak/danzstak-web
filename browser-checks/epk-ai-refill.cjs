@@ -3,13 +3,16 @@
 // parts"). Opening the draft only fills the form; leaving before Save lost the AI's words for good. Now, once the saved EPK
 // is in the form, the AI's words go back into the boxes still empty: by themselves on the act the AI wrote for, from one
 // button on another act's EPK (never by themselves), and never over words the artist wrote. 320–430 px, centre taps.
-// Run: DANZSTAK_BASE_URL=http://127.0.0.1:8146 node browser-checks/epk-ai-refill.cjs
+// Run: node browser-checks/epk-ai-refill.cjs (serves the repository's own files; no server needed)
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { chromium } = require("playwright");
 
-const baseUrl = String(process.env.DANZSTAK_BASE_URL || "http://127.0.0.1:8146").replace(/\/$/, "");
+const baseUrl = "https://review.danzstak.test", root = process.cwd();
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2" };
 const widths = (process.env.WIDTHS || "320,360,390,430").split(",").map(Number);
-const json = body => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+const json = body => ({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }, body: JSON.stringify(body) });
 const draft = {
   kit: { shortPitch: "Oakland punk, fast and loud.", shortBio: "Night Shift play Oakland punk.", bio: "Night Shift are an Oakland punk band from the East Bay.", genres: ["punk"] },
   aiFields: ["shortPitch", "shortBio", "bio", "genres"], sources: {}, checklist: [], look: "punk", bookingPitch: "", quotesNeedPermission: false
@@ -21,8 +24,14 @@ async function open(browser, width, kit, withName = true) {
   await ctx.addInitScript(() => { try { localStorage.setItem("danzstak_ai_epk_applied_job1", "1"); } catch {} });
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", error => errors.push(error.message));
+  await page.route(`${baseUrl}/**`, route => {
+    const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname));
+    if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" });
+    return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
+  });
   await page.route("https://api.danzstak.com/**", route => {
     const p = new URL(route.request().url()).pathname;
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,PUT,DELETE" } });
     if (p === "/auth/session") return route.fulfill(json({ authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111" } }));
     if (p === "/profiles") return route.fulfill(json({ profile: { isOwner: true, name: "Night Shift", handle: "nightshift" } }));
     if (p === "/epk") return route.fulfill(json({ kit, publicId: "", published: false }));
