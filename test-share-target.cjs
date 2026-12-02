@@ -14,9 +14,11 @@ assert.equal(manifest.share_target.action, "/share-target"); assert.equal(manife
 const accept = manifest.share_target.params.files[0].accept;
 assert.equal(manifest.share_target.params.files[0].name, "media");
 assert.ok(accept.every(type => /^(image|video)\//.test(type)), "photos and videos only, never audio (CLAUDE.md: no music files)");
-assert.deepEqual([...accept].sort(), ["image/gif", "image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "video/webm"]);
+// Owner 2026-12-02: a Google Photos video arrived as nothing. Chrome passes only files whose label matches this list, so it
+// also takes any photo or video; the service worker names the type from the file and refuses what can't be posted.
+assert.deepEqual([...accept].sort(), ["image/*", "image/gif", "image/jpeg", "image/png", "image/webp", "video/*", "video/mp4", "video/quicktime", "video/webm"]);
 const postTypes = read("infrastructure/call-signaling/template.yaml").match(/const mediaTypes=\{([^}]*)\}/)[1];
-for (const type of accept) assert.ok(postTypes.includes(`'${type}'`), `${type} can actually be posted`);
+for (const type of accept.filter(type => !type.endsWith("/*"))) assert.ok(postTypes.includes(`'${type}'`), `${type} can actually be posted`);
 
 function sandbox(now = Date.UTC(2026, 10, 19, 1, 0, 0)) {
   const stores = new Map(), handlers = {};
@@ -49,6 +51,22 @@ function sandbox(now = Date.UTC(2026, 10, 19, 1, 0, 0)) {
 const png = name => new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], name, { type: "image/png" });
 
 (async () => {
+  {
+    // Owner 2026-12-02: a gallery video without its label goes in as a video; a blank part is no file.
+    const box = sandbox();
+    const response = await box.share([["media", new File([new Uint8Array([0, 0, 0, 24])], "PXL_20261202.mp4", { type: "" })]]);
+    const shareId = new URL(response.headers.get("location")).searchParams.get("share");
+    const urls = await box.entries();
+    const kept = box.stores.get("danzstak-share").get(urls.find(url => url.includes(`/${shareId}/file/0`)));
+    assert.equal(kept.headers.get("content-type"), "video/mp4", "an unlabelled .mp4 is a video");
+    const empty = await box.share([["media", new File([], "", { type: "" })]]);
+    const emptyId = new URL(empty.headers.get("location")).searchParams.get("share");
+    const meta = await box.stores.get("danzstak-share").get((await box.entries()).find(url => url.includes(`/${emptyId}/meta`))).json();
+    assert.equal(meta.received, 0, "a blank part counts as nothing received");
+    const heic = await box.share([["media", new File([new Uint8Array([1])], "IMG_1.heic", { type: "image/heic" })]]);
+    const heicId = new URL(heic.headers.get("location")).searchParams.get("share");
+    assert.equal((await box.stores.get("danzstak-share").get((await box.entries()).find(url => url.includes(`/${heicId}/meta`))).json()).rejected, 1, "HEIC is still refused");
+  }
   // A photo + text: kept for the composer, then Mix opens.
   let box = sandbox();
   let response = await box.share([["media", png("IMG_2041.png")], ["text", "Last night at the Central"], ["title", "Last night at the Central"]]);
@@ -64,7 +82,7 @@ const png = name => new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])]
   assert.equal(file.headers.get("content-type"), "image/png");
   assert.equal(decodeURIComponent(file.headers.get("x-file-name")), "IMG_2041.png");
   const meta = await store.get(kept.find(url => new URL(url).pathname === `/share-target/${id}/meta`)).json();
-  assert.deepEqual(meta, { text: "Last night at the Central", files: 1, left: 0, rejected: 0 }, "duplicate title/text collapse into one");
+  assert.deepEqual(meta, { text: "Last night at the Central", files: 1, received: 1, left: 0, rejected: 0, big: false }, "duplicate title/text collapse into one");
 
   // Audio and HEIC are refused; several photos all go in one post (up to 20, owner 2026-11-22), in the order shared.
   box = sandbox();
@@ -72,14 +90,14 @@ const png = name => new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])]
   let shareId = new URL(response.headers.get("location")).searchParams.get("share");
   let urls = await box.entries();
   assert.equal(urls.filter(url => url.includes("/file")).length, 0, "audio is never stored (no music files)");
-  assert.deepEqual(await box.stores.get("danzstak-share").get(urls.find(url => url.includes(`/${shareId}/meta`))).json(), { text: "", files: 0, left: 0, rejected: 2 });
+  assert.deepEqual(await box.stores.get("danzstak-share").get(urls.find(url => url.includes(`/${shareId}/meta`))).json(), { text: "", files: 0, received: 2, left: 0, rejected: 2, big: false });
   box = sandbox();
   response = await box.share([["media", png("one.png")], ["media", png("two.png")], ["media", new File([new Uint8Array(4)], "voice.m4a", { type: "audio/mp4" })]]);
   shareId = new URL(response.headers.get("location")).searchParams.get("share");
   urls = await box.entries();
   const names = urls.filter(url => url.includes("/file/")).sort().map(url => decodeURIComponent(box.stores.get("danzstak-share").get(url).headers.get("x-file-name")));
   assert.deepEqual(names, ["one.png", "two.png"], "both photos kept, in order");
-  assert.deepEqual(await box.stores.get("danzstak-share").get(urls.find(url => url.includes(`/${shareId}/meta`))).json(), { text: "", files: 2, left: 0, rejected: 1 });
+  assert.deepEqual(await box.stores.get("danzstak-share").get(urls.find(url => url.includes(`/${shareId}/meta`))).json(), { text: "", files: 2, received: 3, left: 0, rejected: 1, big: false });
   // 22 photos: the first 20 go in (a post's limit); a video shared with photos waits for its own post.
   box = sandbox();
   const many = Array.from({ length: 22 }, (_, i) => ["media", png(`p${String(i).padStart(2, "0")}.png`)]);
@@ -89,14 +107,14 @@ const png = name => new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])]
   const fileUrls = urls.filter(url => url.includes("/file/"));
   assert.equal(fileUrls.length, 20);
   assert.ok(fileUrls.every(url => box.stores.get("danzstak-share").get(url).headers.get("content-type") === "image/png"), "photos win over the video");
-  assert.deepEqual(await box.stores.get("danzstak-share").get(urls.find(url => url.includes(`/${shareId}/meta`))).json(), { text: "", files: 20, left: 3, rejected: 0 });
+  assert.deepEqual(await box.stores.get("danzstak-share").get(urls.find(url => url.includes(`/${shareId}/meta`))).json(), { text: "", files: 20, received: 23, left: 3, rejected: 0, big: false });
   // One video alone goes in as the post's video; two videos keep the first.
   box = sandbox();
   response = await box.share([["media", new File([new Uint8Array(4)], "a.mp4", { type: "video/mp4" })], ["media", new File([new Uint8Array(4)], "b.mov", { type: "video/quicktime" })]]);
   shareId = new URL(response.headers.get("location")).searchParams.get("share");
   urls = await box.entries();
   assert.equal(urls.filter(url => url.includes("/file/")).length, 1);
-  assert.deepEqual(await box.stores.get("danzstak-share").get(urls.find(url => url.includes(`/${shareId}/meta`))).json(), { text: "", files: 1, left: 1, rejected: 0 });
+  assert.deepEqual(await box.stores.get("danzstak-share").get(urls.find(url => url.includes(`/${shareId}/meta`))).json(), { text: "", files: 1, received: 2, left: 1, rejected: 0, big: false });
 
   // Cleanup: anything older than 10 minutes goes with the next share and when a new worker activates; the share cache
   // itself survives an update (a share in progress is not lost), other old caches are deleted.
@@ -135,7 +153,9 @@ const png = name => new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])]
   assert.doesNotMatch(receive, /publish|\.click\(\)|secure-posts|submit/i, "nothing posts on its own: the member taps Post");
   assert.match(receive, /if \(session === false\) \{ say\("Sign in to post what you shared\. It waits on this phone for 10 minutes\.", true\); return; \}/);
   assert.match(receive, /for \(const key of keys\) await cache\.delete\(key\); \/\/ it is in the composer now/);
-  assert.match(receive, /sessionStorage/); assert.doesNotMatch(receive, /localStorage/, "a pending share lives only in this tab");
+  assert.match(receive, /sessionStorage\.setItem\(PENDING/, "a pending share lives only in this tab");
+  // The only thing kept longer is the list of share ids already used (never what was shared), so a reopened app stays quiet.
+  assert.deepEqual([...receive.matchAll(/localStorage\.(\w+)\(([^,)]+)/g)].map(m => m[2]).filter((v, i, a) => a.indexOf(v) === i), ["USED"], "localStorage holds only the used share ids");
   assert.match(receive, /input\.dispatchEvent\(new Event\("change", \{ bubbles: true \}\)\)/, "the composer's own checks run on the shared file");
   // media-scale.js replays a photo's change event later with a smaller copy: wait for the composer, match by name.
   assert.match(receive, /await waitUntil\(\(\) => window\.danzstakSelectedMedia\?\.file\?\.name === first\)/, "waits for the composer after photo scaling");
