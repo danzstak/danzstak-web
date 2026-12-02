@@ -14,8 +14,8 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const widths = (process.env.WIDTHS || "320,360,390,430").split(",").map(Number);
 const json = body => ({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }, body: JSON.stringify(body) });
 const draft = {
-  kit: { shortPitch: "Oakland punk, fast and loud.", shortBio: "Night Shift play Oakland punk.", bio: "Night Shift are an Oakland punk band from the East Bay.", genres: ["punk"] },
-  aiFields: ["shortPitch", "shortBio", "bio", "genres"], sources: {}, checklist: [], look: "punk", bookingPitch: "", quotesNeedPermission: false
+  kit: { shortPitch: "Oakland punk, fast and loud.", shortBio: "Night Shift play Oakland punk.", bio: "Night Shift are an Oakland punk band from the East Bay.", genres: ["punk"], stats: [{ value: "1.2M", label: "Streams on Signal Lost" }], upcomingShows: [{ date: "2099-03-05", event: "Spring tour", venue: "924 Gilman", city: "Berkeley", time: "", tickets: "" }], teamContacts: [{ role: "Label", name: "Hazard Records", email: "" }] },
+  aiFields: ["shortPitch", "shortBio", "bio", "genres", "stats", "upcomingShows", "teamContacts"], sources: {}, checklist: [], look: "punk", bookingPitch: "", quotesNeedPermission: false
 };
 const job = { id: "job1", artistName: "Night Shift", kind: "build", status: "draft_ready", progress: [], alsoFound: [], draft, rewritesLeft: 3, pictures: [] };
 
@@ -60,6 +60,11 @@ async function tapCentre(page, selector) {
       assert.equal(await value(run.page, "bio"), draft.kit.bio, `${width}: bio back`);
       assert.equal(await value(run.page, "shortPitch"), "My own line.", `${width}: the artist's own words kept`);
       assert.equal(await run.page.locator("#epkAiRefill").count(), 0, `${width}: no button when it filled by itself`);
+      // The booker sections the AI found land in their own boxes (owner 2026-12-02: "make a detailed epk").
+      assert.equal(await value(run.page, "bookerStats"), "1.2M | Streams on Signal Lost", `${width}: numbers`);
+      assert.equal(await value(run.page, "upcomingShows"), "2099-03-05 | Spring tour | 924 Gilman | Berkeley", `${width}: dates`);
+      assert.equal(await value(run.page, "teamContacts"), "Label | Hazard Records", `${width}: team`);
+      assert.equal(await run.page.locator('label:has(#bookerStats) .epk-ai-mark').count(), 1, `${width}: marked as an AI draft to check`);
       assert.deepEqual(run.errors, []); await run.ctx.close();
 
       // 2. Another act's EPK: nothing by itself; one button puts it in.

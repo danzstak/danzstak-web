@@ -80,6 +80,7 @@ import { budgetRooms } from "./budget-rooms.mjs";
 import { createEpkPlayer } from "./epk-player.mjs";
 import { createEpkMixes, safeFetchMixcloud } from "./epk-mixes.mjs";
 import { findReleases, safeFetchJson } from "./epk-streaming.mjs";
+import { researchDiscogs, safeFetchDiscogs } from "./epk-discogs.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -388,7 +389,8 @@ function aiEpkHandler() {
       fetchPage: safeFetchPage(),
       fetchPicture: safeFetchPicture(),
       fetchMixcloud: safeFetchMixcloud(),
-      findStreaming: (() => { const fetchJson = safeFetchJson(), fetchPage = safeFetchPage(); return options => findReleases({ fetchJson, fetchPage }, options); })()
+      findStreaming: (() => { const fetchJson = safeFetchJson(), fetchPage = safeFetchPage(); return options => findReleases({ fetchJson, fetchPage }, options); })(),
+      discogs: (() => { const fetchJson = safeFetchDiscogs(); return options => researchDiscogs(fetchJson, options); })()
     });
   })();
   return aiEpkPromise;
