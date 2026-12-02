@@ -1589,11 +1589,28 @@ panel.innerHTML = '<div class="edit-screen-bar"><button type="button" class="ds-
   '<details class="profile-edit-section" data-profile-privacy><summary>Privacy and tagging</summary><div class="profile-edit-section-body">' +
   '<label>Who can post on your profile?<select name="profilePostPermission"><option value="owner">Just me</option><option value="friends">Friends</option><option value="anyone">Public</option></select></label>' +
   '<label class="profile-tag-setting"><input name="allowTags" type="checkbox">Allow accepted friends to tag me in photos and videos</label></div></details>' +
+  // Your data (owner 2026-12-02 on Edit Profile: "Need a download data and delete account"): the same full download as
+  // Menu → Your data, two taps away from the profile. Delete my account joins it with the eraser (ACCT, draft #807).
+  '<details class="profile-edit-section" data-profile-data><summary>Your data</summary><div class="profile-edit-section-body">' +
+  '<button type="button" class="ds-btn-tonal profile-data-download" data-profile-download>Download my data</button><p class="profile-data-status" data-profile-download-status aria-live="polite"></p></div></details>' +
   '<div class="edit-actions"><button class="secondary" type="button" data-cancel>' + profileEditorWords.cancel + '</button><button class="button" type="submit">' + profileEditorWords.save + '</button></div>';
 // Keep profile controls beside the profile actions instead of after the entire
 // post history.  Appending the form to the card made a deep profile timeline
 // push the editor off-screen while the edit route was trying to focus it.
 actions.insertAdjacentElement("afterend", panel);
+// Download my data: loads the export (assets/account-export.js) on the first tap, then the same archive as Menu.
+{
+  const download = panel.querySelector("[data-profile-download]"), downloadStatus = panel.querySelector("[data-profile-download-status]");
+  const loadScript = src => new Promise((resolve, reject) => { const script = document.createElement("script"); script.src = src; script.onload = resolve; script.onerror = reject; document.head.append(script); });
+  download?.addEventListener("click", async () => {
+    download.disabled = true;
+    try {
+      if (!window.danzstakDownloadAccountData) { await loadScript("assets/account-export-core.js?v=289"); await loadScript("assets/account-export.js?v=289"); }
+      await window.danzstakDownloadAccountData(message => { downloadStatus.textContent = profileTranslate(message); });
+    } catch { downloadStatus.textContent = profileTranslate("Your data could not be downloaded. Try again."); }
+    finally { download.disabled = false; }
+  });
+}
 const profileLanguage = panel.querySelector("[data-profile-language]");
 for (const [code, label] of (window.danzstakLanguages || [["en", "English"]])) {
   const option = document.createElement("option");
