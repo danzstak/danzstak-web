@@ -84,7 +84,36 @@
     ["collapse menu", "chevron"], ["open chat", "chat"]
   ]);
 
+  // Phosphor (owner 2026-12-02, "The site really needs better icons"): these names are drawn from the kit's icon file
+  // (assets/icons.svg, the same icons as every kit screen). DanzStak's own music set (cue-text, case-mail, laminate,
+  // rewind, eject) keeps its hand-drawn lines below.
+  const SPRITE = {
+    expand: "maximize", minimize: "minimize-2", close: "x", trash: "trash-2", edit: "pencil", reply: "reply", send: "send",
+    search: "search", settings: "settings", bell: "bell", share: "share", download: "download", upload: "upload",
+    paperclip: "paperclip", camera: "camera", calendar: "calendar", map: "map", phone: "phone", video: "video",
+    more: "ellipsis", back: "arrow-left", refresh: "refresh-cw", save: "save", eye: "eye", link: "link", copy: "copy",
+    menu: "menu", chevron: "chevron-up", chat: "message-circle", "thumbs-up": "thumbs-up", "thumbs-down": "thumbs-down",
+    home: "house", user: "user", "person-add": "user-plus", "person-check": "user-check", users: "users", image: "image",
+    film: "film", microphone: "mic", bus: "van", disc: "disc-3", folder: "folder", store: "store", bookmark: "bookmark",
+    help: "help", lock: "lock", shield: "shield", file: "file", logout: "log-out", tag: "tag", moon: "moon",
+    sparkles: "sparkles", wifi: "wifi", globe: "globe", smartphone: "smartphone", activity: "activity", clock: "clock",
+    "volume-2": "volume-2", "volume-x": "volume-x", plus: "plus", "chevron-down": "chevron-down",
+    "microphone-off": "mic-off", "video-off": "video-off"
+  };
+  const sprite = (() => { try { return new URL("icons.svg", document.currentScript?.src || location.href).pathname; } catch { return "/assets/icons.svg"; } })();
   function svg(name) {
+    if (SPRITE[name]) {
+      const node = document.createElementNS(namespace, "svg");
+      node.setAttribute("viewBox", "0 0 256 256");
+      node.setAttribute("fill", "currentColor");
+      node.setAttribute("aria-hidden", "true");
+      node.classList.add("ds-action-icon");
+      node.setAttribute("data-ds-icon", name);
+      const use = document.createElementNS(namespace, "use");
+      use.setAttribute("href", `${sprite}#${SPRITE[name]}`);
+      node.append(use);
+      return node;
+    }
     const node = document.createElementNS(namespace, "svg");
     node.setAttribute("viewBox", "0 0 24 24");
     node.setAttribute("fill", "none");
