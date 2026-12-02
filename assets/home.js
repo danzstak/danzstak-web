@@ -136,7 +136,9 @@ async function checkSession() {
           return;
         }
         showSession(true, "");
-        window.location.replace(returnPage() || "feed.html");
+        // Profile first (owner 2026-12-02): under 75% done, signing in lands on the profile; from 75%, in Mix.
+        const back = returnPage();
+        window.location.replace(back || (window.danzstakProfileProgress ? await window.danzstakProfileProgress.landing() : "feed.html"));
         return;
       }
     }

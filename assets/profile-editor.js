@@ -1785,6 +1785,7 @@ panel.addEventListener("submit", async event => {
       const saved = await saveCloudProfile(profile);
       applyProfile(saved || profile);
       tell(profileTranslate("Profile saved to your DanzStak account."));
+      window.dispatchEvent(new CustomEvent("danzstak:profile-saved")); // the profile-progress card catches up
     } else {
       localStorage.setItem(profileKey, JSON.stringify(profile));
       applyProfile(profile);
