@@ -59,7 +59,7 @@ async function centreTap44(page, locator, label) {
 }
 
 (async () => {
-  const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" || !process.env.DANZSTAK_BROWSER_CHANNEL ? {} : { channel: process.env.DANZSTAK_BROWSER_CHANNEL });
+  const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
   try {
     for (const width of widths) {
       const run = await open(browser, width, "/epk.html?id=abc");
