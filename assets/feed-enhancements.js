@@ -2269,6 +2269,7 @@ function renderWorkspace(name) {
       settingRow("smartphone", "App and device settings", appSettings),
       settingRow("activity", "Your DanzStak activity", activityButton),
       settingRow("download", "Download my data", exportButton),
+      ...(window.danzstakDataDownloadInfo ? [window.danzstakDataDownloadInfo()] : []),
       accountSecurityRow,
       securityPanel,
       settingRow("clock", "Session", sessionInfo),
