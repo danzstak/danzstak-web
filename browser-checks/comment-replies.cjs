@@ -93,7 +93,7 @@ async function open(browser, width, pathName, { oldServer = false, posts = [], l
     if (p === "/secure-posts") return reply({ posts });
     if (p === "/albums" && method === "GET") return reply({ isOwner: true, albums: [{ albumId: "c".repeat(32), name: "Hellfest 2026", visibility: "public", photoCount: 3, videoCount: 0, cover: null }], automatic: { mobile: "Mobile uploads", computer: "Computer uploads" }, renamed: [] });
     if (p === "/engagement") { const t = m => new Date(Date.now() - m * 60000).toISOString(); return reply({ reactionCounts: {}, comments: [
-      { commentId: "c1", authorName: "Dachshund Records", authorMemberId: "22222222-2222-4222-8222-222222222222", content: "Non riesco a caricare video mang", createdAt: t(180), reactionCounts: {} },
+      { commentId: "c1", authorName: "Dachshund Records", authorMemberId: "22222222-2222-4222-8222-222222222222", content: "Non riesco a caricare video mang", createdAt: t(180), reactionCounts: { Fire: 2 }, myReaction: "Fire" },
       { commentId: "c2", parentCommentId: "c1", replyToName: "Dachshund Records", authorName: "Eroticon", authorMemberId: me, content: "Works for me", createdAt: t(1), reactionCounts: {}, canEdit: true, canDelete: true },
       { commentId: "c3", authorName: "WillKill", content: "Yeeahh", createdAt: t(2880), reactionCounts: {} },
       { commentId: "c4", parentCommentId: "c3", replyToName: "WillKill", authorName: "Ana", content: "Same", createdAt: t(2000), reactionCounts: {} }] }); }
@@ -180,6 +180,17 @@ async function open(browser, width, pathName, { oldServer = false, posts = [], l
         const after = await page.evaluate(() => { const c = document.querySelector('.comment[data-comment-id="c2"]'); return { text: c.querySelector(".comment-content").textContent, mention: c.querySelector(".comment-mention")?.textContent, edited: c.querySelectorAll(".comment-edited").length, open: Boolean(c.querySelector(".comment-edit-form")) }; });
         if (JSON.stringify(seen.edits[0]) !== JSON.stringify({ path: "/comments/c2", postId: POST, body: { content: "Works for me too" } })) failures.push(`${label}: the edit wasn't sent as PATCH /comments/c2 (${JSON.stringify(seen.edits)})`);
         if (after.text !== "Dachshund Records Works for me too" || after.mention !== "Dachshund Records" || after.edited !== 1 || after.open) failures.push(`${label}: after Save the reply reads ${JSON.stringify(after)}`);
+        // DanzStak's own emoji (owner 2026-12-02: "The site really needs better icons and emojis"): a chosen reaction and the
+        // comment emoji picker show the Fluent art, loaded, with the emoji itself as the text.
+        const faces = await page.evaluate(async () => {
+          const fire = document.querySelector('.comment[data-comment-id="c1"] .reaction-icon img.ds-emoji');
+          document.querySelector(".comment-emoji-toggle")?.click();
+          await new Promise(done => setTimeout(done, 300));
+          const picks = [...document.querySelectorAll(".comment-emoji-menu button")].map(button => { const image = button.querySelector("img.ds-emoji"); return image ? { alt: image.alt, loaded: image.complete && image.naturalWidth > 0 } : null; });
+          return { fire: fire ? { alt: fire.alt, src: fire.getAttribute("src"), loaded: fire.complete && fire.naturalWidth > 0 } : null, picks };
+        });
+        if (!faces.fire || faces.fire.alt !== "🔥" || faces.fire.src !== "assets/emoji/fire.webp" || !faces.fire.loaded) failures.push(`${label}: the Fire reaction isn't DanzStak's own flame (${JSON.stringify(faces.fire)})`);
+        if (faces.picks.length !== 6 || faces.picks.some(pick => !pick || !pick.loaded) || faces.picks.map(pick => pick?.alt).join("") !== "👍❤😂😮😢🔥") failures.push(`${label}: the comment emoji picker isn't DanzStak's own emoji (${JSON.stringify(faces.picks)})`);
         if (seen.errors.length) failures.push(`${label}: page errors ${seen.errors.join(" | ")}`);
       } catch (error) { failures.push(`${label}: ${String(error.message || error).split("\n")[0]}`); }
       await context.close();
