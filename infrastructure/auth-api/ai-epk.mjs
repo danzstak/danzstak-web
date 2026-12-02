@@ -152,7 +152,9 @@ export function bedrockContent(user) {
   if (!Array.isArray(user)) return [{ text: String(user ?? "") }];
   return user.map(block => block?.type === "image" && block.source?.type === "base64"
     ? { image: { format: String(block.source.media_type || "").replace("image/", "").replace("jpg", "jpeg"), source: { bytes: Buffer.from(block.source.data, "base64") } } }
-    : { text: String(block?.text ?? "") });
+    : block?.type === "document" && block.source?.type === "base64" && block.source.media_type === "application/pdf"
+      ? { document: { format: "pdf", name: "press-kit", source: { bytes: Buffer.from(block.source.data, "base64") } } } // an EPK PDF (epk-import.mjs)
+      : { text: String(block?.text ?? "") });
 }
 export function bedrockLlm({ client, Command, extractModel = BEDROCK_MODELS.haiku, writeModel = BEDROCK_MODELS.haiku, retryDelayMs = 1500, sleep = ms => new Promise(done => setTimeout(done, ms)) }) {
   if (!client || !Command) return null;

@@ -162,6 +162,7 @@ jobs:
             '.\browser-checks\epk-ai-pictures.cjs'
             '.\browser-checks\epk-ai-refill.cjs'
             '.\browser-checks\epk-booker.cjs'
+            '.\browser-checks\epk-import.cjs'
             '.\browser-checks\help-page.cjs'
             '.\browser-checks\signup-waitlist.cjs'
             '.\browser-checks\photo-frame.cjs'

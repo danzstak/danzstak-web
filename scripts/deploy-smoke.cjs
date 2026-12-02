@@ -21,7 +21,7 @@ const checks = [
   // One signed-out route per route family that only the deploy script creates: API Gateway answers 500 (never 401)
   // when it has no permission to invoke the function for that path. Owner 2026-11-26: live translation said
   // "isn't available right now" on two phones for exactly that reason.
-  ...[["Live translation", "/call-translate"], ["AI profile", "/profile/ai"], ["AI shop", "/shop/ai"], ["Albums", "/albums"], ["Follow", "/follows"], ["EPK covers", "/epk/covers/picture"], ["EPK mixes", "/epk/mixes"], ["EPK song previews", "/epk/player"], ["Hometown look", "/hometown-look"]].map(([label, path]) => ({
+  ...[["Live translation", "/call-translate"], ["AI profile", "/profile/ai"], ["AI shop", "/shop/ai"], ["Albums", "/albums"], ["Follow", "/follows"], ["EPK covers", "/epk/covers/picture"], ["EPK mixes", "/epk/mixes"], ["EPK import", "/epk/import"], ["EPK song previews", "/epk/player"], ["Hometown look", "/hometown-look"]].map(([label, path]) => ({
     name: `Auth API (${label} route reaches the function)`,
     path,
     // Our own code answers a signed-out visitor (401, or 403/400 from a guard) with {"error": …}; API Gateway's own

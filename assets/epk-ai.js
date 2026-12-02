@@ -22,7 +22,9 @@
     fansOf: value => value.join(", "), topCities: value => value.join(", "),
     liveFacts: value => value.map(item => item.label ? `${item.label} | ${item.text}` : item.text).join("\n"),
     upcomingShows: value => value.map(item => [item.date, item.event, item.venue, item.city, item.time, item.tickets].join(" | ").replace(/(\s\|\s)+$/, "")).join("\n"),
-    teamContacts: value => value.map(item => [item.role, item.name, item.email].join(" | ").replace(/(\s\|\s)+$/, "")).join("\n")
+    teamContacts: value => value.map(item => [item.role, item.name, item.email].join(" | ").replace(/(\s\|\s)+$/, "")).join("\n"),
+    formats: value => value.map(item => item.detail ? `${item.name} | ${item.detail}` : item.name).join("\n"),
+    availableFor: value => value.join(", ")
   };
   const LABELS = { stats: "Big numbers", fansOf: "For fans of", liveFacts: "What you're booking", upcomingShows: "Upcoming shows", topCities: "Top cities", teamContacts: "Your team", shortPitch: "One-line pitch", shortBio: "Short biography", bio: "Full biography", genres: "Genres", hometown: "Home town", lineup: "Lineup", releases: "Releases", notableShows: "Notable shows", achievements: "Achievements", pressQuotes: "Press quotes", musicLinks: "Music links", videoLinks: "Video links", socialLinks: "Social links" };
   let offer = null, sheet = null, pollTimer = 0, pushed = false;
