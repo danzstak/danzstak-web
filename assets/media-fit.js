@@ -23,7 +23,11 @@
     if (holder) holder.style.setProperty("--fit-ar", ratio);
     media.dataset.fit = "ready";
   }
-  const fitVideo = video => apply(video, video.videoWidth, video.videoHeight);
+  // A video with flat bars around its picture (video-crop.js) gets a frame of the picture's own shape.
+  const fitVideo = video => {
+    const box = globalThis.danzstakVideoCrop?.frame(video);
+    apply(video, video.videoWidth * (box ? box.w : 1), video.videoHeight * (box ? box.h : 1));
+  };
   const fitImage = img => apply(img, img.naturalWidth, img.naturalHeight);
 
   // Load only the size and first frame of videos that are about to scroll into view.
@@ -62,5 +66,5 @@
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
-  window.danzstakMediaFit = { clamp, apply };
+  window.danzstakMediaFit = { clamp, apply, refit: fitVideo };
 })();

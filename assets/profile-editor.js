@@ -1182,6 +1182,7 @@ async function loadProfilePosts(mediaOnly = false, collection = "posts", mediaTy
     const data = await response.json();
     if (version !== profileTabVersion) return;
     const profileMemberId = String(window.danzstakCurrentProfile?.memberId || "");
+    globalThis.danzstakVideoCrop?.learn(data.posts); // videos framed to their picture (video-crop.js)
     let posts = window.danzstakProfileCollections.select(data.posts || [], collection, "", !viewingOtherProfile, new Date(), profileMemberId);
     // F1: the media viewer swipes through every photo/video this member posted, not only the drawn ones.
     window.danzstakProfilePosts = posts.map(post => ({ ...post, byProfileOwner: String(post.userId || "") === profileMemberId }));
@@ -1579,6 +1580,7 @@ panel.hidden = true;
 // profile at the same scroll spot. No explanation lines, plain rows with chevrons, no Moving Day box (Pivot is in Menu).
 panel.innerHTML = '<div class="edit-screen-bar"><button type="button" class="ds-btn-icon edit-screen-back" data-edit-back aria-label="' + profileTranslate("Back") + '"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2Z"/></svg></button><h2 tabindex="-1">' + profileEditorWords.edit + '</h2><button type="submit" class="ds-btn-text edit-screen-save">' + profileTranslate("Save") + '</button></div>' +
   '<div class="profile-identity-fields"><label>' + profileEditorWords.name + '<input name="name" minlength="2" maxlength="80" autocomplete="name" required></label><label>' + profileEditorWords.language + '<select name="language" data-profile-language></select></label></div>' +
+  '<section class="profile-edit-look" data-profile-look><h3>' + profileTranslate("Your look") + '</h3></section>' +
   '<details class="profile-edit-section profile-username"><summary>' + profileEditorWords.advanced + '</summary><div class="profile-edit-section-body"><label>' + profileEditorWords.handle + '<input name="handle" minlength="3" maxlength="24" pattern="[A-Za-z0-9._]+"><small>' + profileEditorWords.handleHelp + '</small></label></div></details>' +
   '<details class="profile-edit-section"><summary>More profile details</summary><div class="profile-edit-section-body">' +
   '<label>Bio<textarea name="bio" maxlength="160"></textarea></label>' +
@@ -1601,16 +1603,23 @@ actions.insertAdjacentElement("afterend", panel);
 // Download my data: loads the export (assets/account-export.js) on the first tap, then the same archive as Menu.
 {
   const download = panel.querySelector("[data-profile-download]"), downloadStatus = panel.querySelector("[data-profile-download-status]");
+  // What the download holds and leaves out (data-download-info.js, which may load after this file): shown when opened.
+  const explain = () => { if (window.danzstakDataDownloadInfo && download && !download.previousElementSibling?.classList.contains("data-download-info")) download.before(window.danzstakDataDownloadInfo()); };
+  panel.querySelector("[data-profile-data]")?.addEventListener("toggle", explain);
+  explain();
   const loadScript = src => new Promise((resolve, reject) => { const script = document.createElement("script"); script.src = src; script.onload = resolve; script.onerror = reject; document.head.append(script); });
   download?.addEventListener("click", async () => {
     download.disabled = true;
     try {
-      if (!window.danzstakDownloadAccountData) { await loadScript("assets/account-export-core.js?v=289"); await loadScript("assets/account-export.js?v=289"); }
+      if (!window.danzstakDownloadAccountData) { await loadScript("assets/account-export-core.js?v=290"); await loadScript("assets/account-export.js?v=290"); }
       await window.danzstakDownloadAccountData(message => { downloadStatus.textContent = profileTranslate(message); });
     } catch { downloadStatus.textContent = profileTranslate("Your data could not be downloaded. Try again."); }
     finally { download.disabled = false; }
   });
 }
+// DanzStak looks (owner 2026-12-02: "put that on edit profile page"): a tap changes the whole of DanzStak at once.
+if (window.danzstakLooks) panel.querySelector("[data-profile-look]")?.append(window.danzstakLooks.picker());
+else panel.querySelector("[data-profile-look]")?.remove();
 const profileLanguage = panel.querySelector("[data-profile-language]");
 for (const [code, label] of (window.danzstakLanguages || [["en", "English"]])) {
   const option = document.createElement("option");
@@ -1802,6 +1811,7 @@ panel.addEventListener("submit", async event => {
       const saved = await saveCloudProfile(profile);
       applyProfile(saved || profile);
       tell(profileTranslate("Profile saved to your DanzStak account."));
+      window.dispatchEvent(new CustomEvent("danzstak:profile-saved")); // the profile-progress card catches up
     } else {
       localStorage.setItem(profileKey, JSON.stringify(profile));
       applyProfile(profile);
@@ -1863,6 +1873,8 @@ if (window.danzstakCurrentProfile) applyLoadedProfile(window.danzstakCurrentProf
   const refit = () => requestAnimationFrame(fitProfileName);
   window.addEventListener("resize", refit);
   document.fonts?.ready?.then(refit).catch(() => {});
+  document.fonts?.addEventListener?.("loadingdone", refit); // a look's own type arrives after the first fit
+  window.addEventListener("danzstak:look", refit);
   window.addEventListener("danzstak:profile-loaded", refit);
   if (name && typeof MutationObserver === "function") new MutationObserver(refit).observe(name, { childList: true, characterData: true, subtree: true });
   refit();

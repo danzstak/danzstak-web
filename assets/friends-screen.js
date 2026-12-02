@@ -11,6 +11,22 @@
   const member = (() => { const value = new URLSearchParams(location.search).get("member") || ""; return MEMBER.test(value) ? value : ""; })();
   const status = byId("friendsStatus");
   let people = [], everyone = [], presence = new Map(), viewerFriends = new Set(), state = null;
+  // Everyone on DanzStak in a new order every time the page opens (owner 2026-12-02: "These should jumble up so they are
+  // never in the same order. Mix up all the users on danzstak every new time someone hits this page"). A fair shuffle,
+  // and never the order shown last time on this phone (kept as a short fingerprint, nothing about the people).
+  const LAST_ORDER_KEY = "danzstak_everyone_order";
+  function shuffleEveryone(list) {
+    const fingerprint = items => items.map(person => String(person.memberId).slice(0, 8)).join(",");
+    let last = ""; try { last = localStorage.getItem(LAST_ORDER_KEY) || ""; } catch {}
+    let order = list.slice();
+    for (let attempt = 0; attempt < 6; attempt++) {
+      order = list.slice();
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      if (order.length < 2 || fingerprint(order) !== last) break;
+    }
+    try { localStorage.setItem(LAST_ORDER_KEY, fingerprint(order)); } catch {}
+    return order;
+  }
 
   // Every word goes through the translation layer; {name}-style values are filled in after translating.
   const t = (text, values = {}) => String(window.danzstakTranslate?.(text) || text).replace(/\{(\w+)\}/g, (all, key) => key in values ? String(values[key]) : all);
@@ -260,7 +276,7 @@
         of.isOwner ? api("/people?all=1").catch(() => null) : null
       ]);
       const friendIds = new Set(people.map(person => person.memberId));
-      everyone = (all?.users || []).filter(user => MEMBER.test(user.memberId || "") && user.friendStatus !== "friends" && !friendIds.has(user.memberId)).map(user => ({ ...user, name: String(user.name || "DanzStak member") }));
+      everyone = shuffleEveryone((all?.users || []).filter(user => MEMBER.test(user.memberId || "") && user.friendStatus !== "friends" && !friendIds.has(user.memberId)).map(user => ({ ...user, name: String(user.name || "DanzStak member") })));
       viewerFriends = new Set((mine?.friends || []).map(friend => friend.memberId));
       presence = new Map((directory?.users || []).filter(user => MEMBER.test(user.memberId || "")).map(user => [user.memberId, user]));
       if (of.isOwner && mine) renderRequests(mine.incoming || [], mine.outgoing || []);

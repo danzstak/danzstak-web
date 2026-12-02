@@ -96,7 +96,8 @@ function responseFor(endpoint) {
     const exportButton = exportPage.getByRole("button", { name: "Download my DanzStak data" });
     await exportButton.waitFor({ state: "visible" });
     const [download] = await Promise.all([exportPage.waitForEvent("download"), exportButton.click()]);
-    const archive = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
+    // Download my data is one .zip (owner 2026-12-02): the archive is its data.json.
+    const archive = JSON.parse(require("./read-zip.cjs")(fs.readFileSync(await download.path())).get("data.json").toString("utf8"));
     assert.equal(archive.reactions.some(reaction => reaction.postId === "post-249" && reaction.reaction === "Fire"), true, "account export omitted activity beyond the former 200-post ceiling");
     assert.equal(archive.incompleteSources.length, 0, "the complete 250-post fixture was reported as incomplete");
     await exportContext.close();
