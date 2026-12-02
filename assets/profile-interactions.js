@@ -135,6 +135,12 @@
       });
       actions.appendChild(remove);
     }
+    // Edit your own comment or reply in place (assets/comment-edit.js).
+    if (comment.editedAt) window.danzstakCommentEdit?.markEdited(time);
+    if (comment.canEdit === true && window.danzstakCommentEdit) {
+      let words = comment.content || "";
+      actions.insertBefore(window.danzstakCommentEdit.button({ postId: article.dataset.postId, commentId: comment.commentId, contentEl: body, timeAnchor: time, request, text: () => words, show: next => { words = next; body.textContent = next; } }), actions.querySelector(".profile-comment-delete"));
+    }
     content.append(bubble, actions);
     row.appendChild(content);
     comments.appendChild(row);
