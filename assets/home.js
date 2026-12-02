@@ -154,7 +154,9 @@ async function checkSession() {
 }
 
 logoutBtn.addEventListener("click", async () => {
-  if (!(await window.danzstakConfirm("You will need to sign in again on this device.", { title: "Log out of DanzStak?", confirmLabel: "Log out", danger: true }))) return;
+  let syncHere = false; try { syncHere = localStorage.getItem("danzstak_sync_app_installed") === "1"; } catch {} // SYNC closes too (owner 2026-12-02)
+  const say = value => window.danzstakTranslate?.(value) || value;
+  if (!(await window.danzstakConfirm(say(syncHere ? "SYNC closes too: calls and messages stop ringing on this phone until you sign in again." : "You will need to sign in again on this device."), { title: say(syncHere ? "Log out of DanzStak and close SYNC?" : "Log out of DanzStak?"), confirmLabel: say(syncHere ? "Log out and close SYNC" : "Log out"), danger: true }))) return;
 
   logoutBtn.disabled = true;
 
