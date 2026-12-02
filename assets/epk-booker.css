@@ -1,0 +1,58 @@
+/* What a booker reads first (assets/epk-booker.js). Every look's own colours and type: --epk-accent, --epk-ink,
+   --epk-ground, --epk-display, --epk-detail. Phone first, edge to edge, no boxes inside boxes. */
+
+/* The three big numbers: a full-width accent band right under the name. */
+.epk-preview .epk-numbers{display:grid;grid-template-columns:1fr;gap:18px;margin:0 calc(-1 * var(--epk-gutter, 16px)) 8px;padding:28px var(--epk-gutter, 16px);background:var(--epk-accent, #ff5a1f);color:var(--epk-ground, #0b0b0c);text-align:center}
+.epk-preview .epk-numbers div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.epk-preview .epk-numbers dd{margin:0;font-family:var(--epk-display, inherit);font-weight:900;font-size:clamp(44px, 13vw, 72px);line-height:.95;letter-spacing:-.01em;overflow-wrap:anywhere}
+.epk-preview .epk-numbers dt{margin:0;font-size:15px;line-height:1.3;font-weight:700}
+@media (min-width:700px){.epk-preview .epk-numbers[data-count="2"]{grid-template-columns:repeat(2,1fr)}.epk-preview .epk-numbers[data-count="3"]{grid-template-columns:repeat(3,1fr)}}
+
+/* Kickers over the booker sections ("LIVE", "ON THE ROAD", "BOOKING"). */
+.epk-preview .epk-booker-kicker{margin:0 0 4px;font-family:var(--epk-detail, inherit);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--epk-accent, #ff5a1f)}
+.epk-preview .epk-booker-lead{margin:6px 0 14px;font-size:16px;line-height:1.45}
+.epk-preview .epk-fans,.epk-preview .epk-cities,.epk-preview .epk-available{margin:14px 0 0;line-height:1.5}
+.epk-preview .epk-fans strong,.epk-preview .epk-cities strong,.epk-preview .epk-available strong{color:var(--epk-accent, #ff5a1f);font-weight:700}
+
+/* What you're booking: label in the accent, then the detail; formats as equal cards. */
+.epk-preview .epk-facts{margin:10px 0 18px;padding:0;list-style:none;display:grid;gap:10px}
+.epk-preview .epk-facts li{position:relative;padding-left:18px;line-height:1.45}
+.epk-preview .epk-facts li::before{content:"";position:absolute;left:2px;top:.6em;width:7px;height:7px;border-radius:50%;background:var(--epk-accent, #ff5a1f)}
+.epk-preview .epk-facts strong{color:var(--epk-accent, #ff5a1f);font-weight:700}
+.epk-preview .epk-formats{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:640px){.epk-preview .epk-formats{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}}
+.epk-preview .epk-format{padding:16px;border-radius:var(--epk-radius, 12px);border:1px solid color-mix(in srgb, var(--epk-ink, #ededea) 22%, transparent);border-top:4px solid var(--epk-accent, #ff5a1f)}
+.epk-preview .epk-format h3{margin:0 0 6px;font-family:var(--epk-display, inherit);font-size:20px;line-height:1.15}
+.epk-preview .epk-format p{margin:0;line-height:1.45}
+
+/* Upcoming shows: a ticket stub per date, tickets and calendar at hand. */
+.epk-preview .epk-dates{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.epk-preview .epk-date{display:grid;grid-template-columns:76px 1fr;gap:0;border-radius:var(--epk-radius, 12px);overflow:hidden;border:1px solid color-mix(in srgb, var(--epk-ink, #ededea) 22%, transparent)}
+.epk-preview .epk-date-stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:12px 4px;background:var(--epk-accent, #ff5a1f);color:var(--epk-ground, #0b0b0c);border-right:2px dashed color-mix(in srgb, var(--epk-ground, #0b0b0c) 45%, transparent);text-align:center}
+.epk-preview .epk-date-weekday,.epk-preview .epk-date-month{font-family:var(--epk-detail, inherit);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.epk-preview .epk-date-day{font-family:var(--epk-display, inherit);font-size:34px;font-weight:900;line-height:1}
+.epk-preview .epk-date-info{padding:12px 14px;min-width:0}
+.epk-preview .epk-date-info p{margin:0;overflow-wrap:anywhere}
+.epk-preview .epk-date-event{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--epk-accent, #ff5a1f)}
+.epk-preview .epk-date-venue{font-family:var(--epk-display, inherit);font-size:19px;font-weight:800;line-height:1.2;margin-top:2px}
+.epk-preview .epk-date-where{font-size:14px;opacity:.8;margin-top:2px}
+.epk-preview .epk-date-actions{display:flex;align-items:center;gap:8px;margin-top:10px}
+.epk-preview .epk-date-tickets{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--epk-accent, #ff5a1f);color:var(--epk-ground, #0b0b0c);font-weight:800;text-decoration:none}
+.epk-preview .epk-date-calendar{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:999px;color:inherit;border:1px solid color-mix(in srgb, var(--epk-ink, #ededea) 30%, transparent)}
+
+/* Who answers: the team as cards. */
+.epk-preview .epk-team{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
+@media (min-width:640px){.epk-preview .epk-team{grid-template-columns:repeat(2,1fr)}}
+.epk-preview .epk-team-card{padding:14px 16px;border-radius:var(--epk-radius, 12px);border:1px solid color-mix(in srgb, var(--epk-ink, #ededea) 22%, transparent)}
+.epk-preview .epk-team-card p{margin:0}
+.epk-preview .epk-team-role{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--epk-accent, #ff5a1f)}
+.epk-preview .epk-team-name{font-weight:700;margin-top:4px}
+.epk-preview .epk-team-email{display:inline-flex;align-items:center;min-height:44px;color:inherit;overflow-wrap:anywhere}
+
+/* The builder's heading for these fields. */
+.epk-form .epk-booker-head{margin:22px 0 2px;font-size:18px}
+@media print{.epk-preview .epk-date-actions{display:none}.epk-preview .epk-numbers{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* The band bleeds to the edges of the kit's own padding; in the wide two-column page it sits in its column as a card. */
+.epk-preview .epk-body{--epk-gutter:20px}
+@container (min-width:1000px){body.public-mode .epk-preview[data-look] .epk-body>.epk-numbers{margin:0 0 22px;border-radius:var(--epk-radius, 12px)}}
+.epk-preview .epk-booker-who{margin-bottom:16px}
