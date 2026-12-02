@@ -42,7 +42,9 @@
     const fill = document.createElement("span"); fill.style.width = `${state.percent}%`; bar.append(fill);
     const note = document.createElement("p"); note.className = "profile-progress__note"; note.textContent = say("Finish it to 75% and you'll land in Mix when you sign in.");
     const list = document.createElement("ul"); list.className = "profile-progress__missing"; list.setAttribute("aria-label", say("Still missing"));
-    for (const part of state.missing) { const item = document.createElement("li"); item.textContent = say(part.label); list.append(item); }
+    // Three missing parts at most, then "+N": the card stays a few lines tall so the tabs above it keep their place.
+    for (const part of state.missing.slice(0, 3)) { const item = document.createElement("li"); item.textContent = say(part.label); list.append(item); }
+    if (state.missing.length > 3) { const more = document.createElement("li"); more.textContent = `+${state.missing.length - 3}`; more.setAttribute("aria-label", say("{n} more").replace("{n}", state.missing.length - 3)); list.append(more); }
     const go = document.createElement("button"); go.type = "button"; go.className = "profile-progress__go"; go.textContent = say("Finish my profile");
     go.addEventListener("click", () => { const edit = document.querySelector('button[data-icon="edit"]'); if (edit && !edit.hidden) edit.click(); else location.href = "profile.html?edit=1"; });
     box.append(title, bar, note, list, go);
@@ -58,7 +60,8 @@
     if (state.landInMix) return;
     const started = Date.now();
     (function place() {
-      const anchor = document.querySelector(".profile-actions");
+      // Under the tabs, above what they show (owner 2026-12-02 checks: above the tabs it pushed them off a small screen).
+      const anchor = document.querySelector(".profile-tabs") || document.querySelector(".profile-actions");
       if (!anchor) { if (Date.now() - started < 10000) setTimeout(place, 200); return; }
       document.querySelector(".profile-progress")?.remove();
       anchor.insertAdjacentElement("afterend", card(state));

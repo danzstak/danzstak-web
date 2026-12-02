@@ -3996,6 +3996,7 @@ function ensureCommentComposer(post) {
   for (const symbol of ["👍", "❤️", "😂", "😮", "😢", "🔥"]) {
     const choice = document.createElement("button");
     choice.type = "button";
+    choice.dataset.symbol = symbol;
     if (!globalThis.danzstakEmoji?.paint(choice, symbol, 26)) choice.textContent = symbol;
     choice.setAttribute("aria-label", "Add " + symbol);
     choice.addEventListener("click", () => {
@@ -4010,6 +4011,8 @@ function ensureCommentComposer(post) {
     emojiMenu.appendChild(choice);
   }
   emoji.addEventListener("click", () => {
+    // DanzStak's own emoji (ds-emoji.js) may load after this box was drawn: paint any plain choice as it opens.
+    for (const choice of emojiMenu.querySelectorAll("button")) if (!choice.querySelector("img.ds-emoji") && choice.dataset.symbol) globalThis.danzstakEmoji?.paint(choice, choice.dataset.symbol, 26);
     emojiMenu.hidden = !emojiMenu.hidden;
     emoji.setAttribute("aria-expanded", String(!emojiMenu.hidden));
   });
