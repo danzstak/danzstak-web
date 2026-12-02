@@ -196,6 +196,9 @@
         "Yes. Create private link gives you a secret link. Anyone with it sees the whole kit, including private files. Copy it when it is shown; you can replace or revoke it at any time." ] },
       { id: "several", q: "Can I have more than one EPK?", a: [
         "Yes: up to 5 for one artist name (for example a live set and a DJ set). Use My EPKs → + New EPK. Each has its own link." ] },
+      { id: "fromFacebook", q: "Can I fill my EPK from my Facebook download?", a: [
+        { steps: ["On Facebook: Settings → Download your information. Choose JSON format and All time, then download the .zip files when Facebook emails you.", "In the EPK Builder, Start here → Bring it from Facebook → Fill from my Facebook download. Pick all the .zip files at once, on your phone or your computer.", "Your device reads the download (a 2.5 GB download takes about a minute) and works out what each file holds: your profile, posts on your timeline, posts on a Page you run, posts in Facebook communities, photo albums and events.", "The AI reads a short text of those posts and events and picks out your shows, upcoming dates, releases, line-up, bio and press quotes. Music and video links and photos from your posts are found on your device.", "Tick what goes in your EPK and tap Add to my EPK. Empty boxes are filled, lists get only the new lines, and nothing you wrote is changed. Photos go in only when you tick that they are yours to use. Then check and Save."] },
+        "The download itself is never uploaded. Messages, friends, comments, searches, logins, ads and location are never opened. It is free, 3 times a day." ] },
       { id: "plot", q: "Can I add a stage plot and tech rider?", a: [
         "Yes. Upload a PDF or a photo, or build the plot and the input list on the page. DJs get a booth plot. Riders stay private unless you choose to show them." ] },
       { id: "aiEpk", q: "What does \"Let AI build it\" do?", a: [
