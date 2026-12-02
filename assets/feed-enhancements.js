@@ -4095,6 +4095,18 @@ function renderPersistentComment(post, comment) {
   if (reactions) actionRow.appendChild(reactions);
   list.appendChild(item);
   addCommentDelete(item);
+  // Edit your own comment or reply in place (assets/comment-edit.js); "Edited" after the time once changed.
+  item.dataset.content = comment.content || "";
+  if (comment.editedAt) window.danzstakCommentEdit?.markEdited(time);
+  if (comment.canEdit === true && window.danzstakCommentEdit) {
+    const edit = window.danzstakCommentEdit.button({
+      postId: engagementPostId(post), commentId: comment.commentId, contentEl: body, timeAnchor: time, request: engagementFetch,
+      text: () => item.dataset.content || "",
+      show: words => { item.dataset.content = words; body.textContent = words; if (comment.replyToName) { const mention = document.createElement("span"); mention.className = "comment-mention"; mention.textContent = comment.replyToName; body.prepend(mention, " "); } },
+      onSaved: () => { post.dataset.engagementVersion = String(Number(post.dataset.engagementVersion || 0) + 1); }
+    });
+    actionLeft.insertBefore(edit, actionLeft.querySelector(".deleteCommentBtn"));
+  }
   updateCommentPreview(post);
 }
 
