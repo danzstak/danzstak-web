@@ -92,6 +92,25 @@
       body.prepend(band);
       requestAnimationFrame(() => { const pad = parseFloat(getComputedStyle(body).paddingLeft) || 0; body.style.setProperty("--epk-gutter", `${pad}px`); }); // the band runs to the kit's edges
     }
+    // 1b. The artist's own EPK (owner 2026-12-02: "upload their own epk to use in the booking agent"): a PDF they uploaded
+    // or a link to one elsewhere, first thing a booker sees after the numbers.
+    const ownPdf = (kit.media || []).find(item => item.role === "epk-pdf" && /^https:\/\//i.test(item.url || "")), ownLink = /^https:\/\//i.test(kit.ownEpkUrl || "") ? kit.ownEpkUrl : "";
+    if (ownPdf || ownLink) {
+      const card = el("div", "epk-own-kit"); card.dataset.epkSection = "full-press-kit";
+      card.append(el("p", "epk-booker-kicker", "Full press kit", true), el("p", "epk-own-kit__title", act ? `${act} EPK` : say("Press kit")));
+      const actions = el("div", "epk-own-kit__actions");
+      if (ownPdf) {
+        const open = el("a", "epk-own-kit__open", "Open the press kit", true); open.href = ownPdf.url; open.target = "_blank"; open.rel = "noopener noreferrer"; actions.append(open);
+        if (ownPdf.downloadUrl) { const save = el("a", "epk-own-kit__save", "Download PDF", true); save.href = ownPdf.downloadUrl; save.rel = "noopener"; actions.append(save); }
+      }
+      if (ownLink) {
+        let host = ""; try { host = new URL(ownLink).hostname.replace(/^www\./, ""); } catch {}
+        const open = el("a", ownPdf ? "epk-own-kit__save" : "epk-own-kit__open", ownPdf ? `${say("Also on")} ${host}` : `${say("Open the press kit")} · ${host}`); open.href = ownLink; open.target = "_blank"; open.rel = "noopener noreferrer"; actions.append(open);
+      }
+      card.append(actions);
+      const numbers = body.querySelector(":scope > .epk-numbers");
+      numbers ? numbers.after(card) : body.prepend(card);
+    }
     // 2. For fans of, under the band's story.
     if (kit.fansOf?.length) {
       const about = body.querySelector(':scope > [data-epk-section="about"]');

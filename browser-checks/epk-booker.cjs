@@ -91,6 +91,20 @@ async function centreTap44(page, locator, label) {
       if (width === 390) await page.screenshot({ path: "docs/screenshots/epk-booker-390.png", fullPage: true });
       assert.deepEqual(run.errors, []); await run.ctx.close();
     }
+    // The artist's own EPK (a PDF and a link elsewhere) shows right after the numbers, 44px buttons.
+    for (const width of [320, 390]) {
+      kit.ownEpkUrl = "https://coldharbour.example.com/epk"; kit.media = [{ id: "p", key: "k", role: "epk-pdf", name: "EPK.pdf", public: true, contentType: "application/pdf", url: "https://media.example.com/epk.pdf", downloadUrl: "https://media.example.com/epk.pdf?download" }];
+      const own = await open(browser, width, "/epk.html?id=abc");
+      const order = await own.page.$$eval(".epk-preview .epk-body > *", nodes => nodes.map(node => node.dataset.epkSection || node.className));
+      assert.equal(order[1], "full-press-kit", `${width}: own press kit right after the numbers (${order.join(",")})`);
+      await centreTap44(own.page, own.page.locator(".epk-own-kit__open"), `${width} open own EPK`);
+      assert.equal(await own.page.locator(".epk-own-kit__open").getAttribute("href"), "https://media.example.com/epk.pdf");
+      assert.match(await own.page.locator(".epk-own-kit").innerText(), /coldharbour\.example\.com/);
+      assert.equal(await own.page.locator('.epk-downloads a[href*="epk.pdf"]').count(), 0, `${width}: not listed twice`);
+      const overflow = await own.page.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(overflow <= 0, `${width}: overflow ${overflow}`);
+      assert.deepEqual(own.errors, []); await own.ctx.close();
+    }
+    delete kit.ownEpkUrl; kit.media = [];
     // The builder: the saved fields come back into the form and go out the same.
     const run = await open(browser, 390, "/epk.html");
     const back = await run.page.evaluate(() => window.danzstakEpkBooker.fromForm());

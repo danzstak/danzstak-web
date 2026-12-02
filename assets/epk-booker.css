@@ -56,3 +56,14 @@
 .epk-preview .epk-body{--epk-gutter:20px}
 @container (min-width:1000px){body.public-mode .epk-preview[data-look] .epk-body>.epk-numbers{margin:0 0 22px;border-radius:var(--epk-radius, 12px)}}
 .epk-preview .epk-booker-who{margin-bottom:16px}
+
+/* The artist's own press kit (a PDF or a link), right after the numbers. */
+.epk-preview .epk-own-kit{margin:0 0 22px;padding:18px;border-radius:var(--epk-radius, 12px);border:2px solid var(--epk-accent, #ff5a1f)}
+.epk-preview .epk-own-kit__title{margin:2px 0 12px;font-family:var(--epk-display, inherit);font-size:24px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+.epk-preview .epk-own-kit__actions{display:flex;flex-wrap:wrap;gap:8px}
+.epk-preview .epk-own-kit__open,.epk-preview .epk-own-kit__save{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;font-weight:800;text-decoration:none;max-width:100%;overflow-wrap:anywhere}
+.epk-preview .epk-own-kit__open{background:var(--epk-accent, #ff5a1f);color:var(--epk-ground, #0b0b0c)}
+.epk-preview .epk-own-kit__save{color:inherit;border:1px solid color-mix(in srgb, var(--epk-ink, #ededea) 35%, transparent)}
+.epk-form .epk-own{margin:0 0 18px;padding:14px;border-radius:12px;border:1px dashed currentColor}
+.epk-form .epk-own__title{margin:0 0 4px;font-weight:800;font-size:17px}
+.epk-form .epk-own__slots{grid-template-columns:1fr}

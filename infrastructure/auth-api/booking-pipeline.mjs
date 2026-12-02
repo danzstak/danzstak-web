@@ -119,12 +119,15 @@ export function epkGate(item) {
   const list = value => Array.isArray(value) ? value : [];
   const https = value => /^https:\/\//i.test(String(value || ""));
   const photos = (https(kit.heroImage) ? 1 : 0) + list(kit.media).filter(media => media?.role === "press-photo").length;
+  // The artist's own EPK (a PDF or a link to one elsewhere) already carries the photos, bio, music and live clips a booker
+  // needs (owner 2026-12-02: "upload their own epk to use in the booking agent"); name, contact and publishing still count.
+  const own = https(kit.ownEpkUrl) || list(kit.media).some(media => media?.role === "epk-pdf" && media?.public === true);
   const checks = {
     name: Boolean(String(kit.artistName || "").trim()),
-    photo: photos >= 1,
-    bio: Boolean(String(kit.shortBio || kit.bio || "").trim()),
-    music: list(kit.musicLinks).some(link => https(link?.url)),
-    live: list(kit.videoLinks).some(link => https(link?.url)) || photos >= 2,
+    photo: own || photos >= 1,
+    bio: own || Boolean(String(kit.shortBio || kit.bio || "").trim()),
+    music: own || list(kit.musicLinks).some(link => https(link?.url)),
+    live: own || list(kit.videoLinks).some(link => https(link?.url)) || photos >= 2,
     contact: Boolean(String(kit.bookingEmail || "").trim() || String(kit.bookingPhone || "").trim())
   };
   const missing = EPK_REQUIREMENTS.filter(([key]) => !checks[key]).map(([, label]) => label);

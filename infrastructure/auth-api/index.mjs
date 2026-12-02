@@ -4857,7 +4857,7 @@ const followsService = () => followsInstance ||= createFollows({
   originAllowed: origin => allowedOrigins.has(origin)
 });
 
-const epkMediaRoles = new Set(["press-photo", "logo", "artwork", "press-clipping", "biography", "technical-rider", "hospitality-rider", "stage-plot", "other"]);
+const epkMediaRoles = new Set(["press-photo", "logo", "artwork", "press-clipping", "biography", "technical-rider", "hospitality-rider", "stage-plot", "epk-pdf", "other"]);
 const epkMediaPattern = ownerPrefix => new RegExp(`^epk/${ownerPrefix}/[a-f0-9-]{36}\\.(jpg|png|webp|pdf)$`);
 
 const reviewTargetTypes = new Set(["show", "release"]);
@@ -4949,6 +4949,7 @@ function cleanEpk(data, ownerPrefix = "") {
   });
   const kit = {
     artistName: text(data.artistName, 120), hometown: text(data.hometown, 160), hometownSkin, actType, look,
+    ownEpkUrl: https(data.ownEpkUrl), // owner 2026-12-02: "upload their own epk to use in the booking agent" (or link it)
     genres: list(data.genres, 8, item => text(item, 60)), shortPitch: text(data.shortPitch, 300),
     shortBio: text(data.shortBio, 1000), bio: text(data.bio, 5000), lineup: list(data.lineup, 16, item => text(item, 160)),
     releases: list(data.releases, 20, item => text(item, 300)), achievements: list(data.achievements, 20, item => text(item, 300)),
