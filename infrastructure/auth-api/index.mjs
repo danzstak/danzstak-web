@@ -2002,14 +2002,39 @@ async function setProfileVideo(event) {
 }
 
 // CHECK SESSION
+// Owner 2026-12-02: "make sync stay on … when users have the app signed in that sync stays awake on its own. user would
+// have to sign out to close sync". A sign-in lasted a fixed 30 days, so an installed SYNC signed itself out after a month
+// and calls stopped reaching that phone. Now every check renews it (at most once a day) to 30 days from the last use, so
+// it only ends when the member signs out, revokes the device in Your devices, or leaves the phone unused for 30 days.
+const sessionRenewAfterSeconds = 24 * 60 * 60;
+async function renewSession(event, session) {
+  const sessionId = getSessionId(event), renewedAt = now(), expiresAt = renewedAt + sessionLifetimeSeconds;
+  if (!sessionId || !session?.sessionHash || session.expiresAt - renewedAt > sessionLifetimeSeconds - sessionRenewAfterSeconds) return null;
+  try {
+    await db.send(new UpdateItemCommand({
+      TableName: tableName, Key: { sessionId: { S: session.sessionHash } },
+      UpdateExpression: "SET expiresAt = :expiresAt", ConditionExpression: "#type = :sessionType AND userId = :userId AND expiresAt > :now",
+      ExpressionAttributeNames: { "#type": "type" },
+      ExpressionAttributeValues: { ":expiresAt": { N: String(expiresAt) }, ":sessionType": { S: "user_session" }, ":userId": { S: session.userId }, ":now": { N: String(renewedAt) } }
+    }));
+    if (session.deviceId && sessionDevicesTable) await db.send(new UpdateItemCommand({ TableName: sessionDevicesTable, Key: { userId: { S: session.userId }, deviceId: { S: session.deviceId } }, UpdateExpression: "SET expiresAt = :expiresAt", ExpressionAttributeValues: { ":expiresAt": { N: String(expiresAt) } } })).catch(() => null);
+    return secureCookie(sessionCookieName, sessionId, sessionLifetimeSeconds);
+  } catch (error) {
+    if (error?.name !== "ConditionalCheckFailedException") console.error("Session renewal failed", { errorName: error?.name || "Error" });
+    return null;
+  }
+}
+
 async function checkSession(event) {
   const headers = corsHeaders(event.headers?.origin);
-  const userId = await getAuthenticatedUser(event);
+  const session = await getAuthenticatedSession(event), userId = session?.userId || null;
   const email = userId ? await accountForSub(userId) : "";
+  const renewed = userId ? await renewSession(event, session) : null;
 
   return {
     statusCode: userId ? 200 : 401,
     headers,
+    ...(renewed ? { cookies: [renewed] } : {}),
     body: JSON.stringify({
       authenticated: Boolean(userId),
       user: userId && email ? { email } : undefined
@@ -2312,7 +2337,8 @@ async function getEngagement(event) {
     authorName:authorNames.get(item.userEmail?.S) || "DanzStak member",
     authorPicture:authorProfiles.get(String(item.userEmail?.S || "").trim().toLowerCase())?.picture || "",
     authorMemberId:item.userId?.S || "", commentId:item.commentId.S, content:item.content.S,
-    createdAt: item.createdAt.S, isOwner: item.userId?.S === userId, canDelete: item.userId?.S === userId || access.post.userId?.S === userId,
+    createdAt: item.createdAt.S, isOwner: item.userId?.S === userId, canEdit: item.userId?.S === userId, canDelete: item.userId?.S === userId || access.post.userId?.S === userId,
+    ...(item.editedAt?.S ? { editedAt: item.editedAt.S } : {}),
     ...(item.parentCommentId?.S ? { parentCommentId: item.parentCommentId.S, replyToName: item.replyToName?.S || "DanzStak member" } : {})
   }));
   const commentById = new Map(commentRecords.map(comment => [comment.commentId, comment]));
@@ -2420,7 +2446,7 @@ async function addComment(event) {
   await db.send(new PutItemCommand({ TableName: commentsTable, Item: { postId: { S: postId }, commentId: { S: commentId }, userId: { S: userId }, userEmail: { S: userEmail }, content: { S: content }, createdAt: { S: createdAt }, ...(parentComment ? { parentCommentId: { S: parentCommentId }, replyToName: { S: replyToName } } : {}) } }));
   await notifyPostOwner(access.post, `comment#${commentId}`, "comment", userEmail, content);
   if (parentComment?.userEmail?.S && parentComment.userEmail.S !== access.post.userEmail?.S) await notifyPostOwner({ ...access.post, userEmail: parentComment.userEmail }, `reply#${commentId}`, "reply", userEmail, content);
-  return { statusCode: 201, headers, body: JSON.stringify({ comment: { commentId, authorMemberId:userId, content, createdAt, authorName: actorProfile.name || "DanzStak member", authorPicture: actorProfile.picture || "", isOwner: true, canDelete: true, ...(parentComment ? { parentCommentId, replyToName } : {}) } }) };
+  return { statusCode: 201, headers, body: JSON.stringify({ comment: { commentId, authorMemberId:userId, content, createdAt, authorName: actorProfile.name || "DanzStak member", authorPicture: actorProfile.picture || "", isOwner: true, canEdit: true, canDelete: true, ...(parentComment ? { parentCommentId, replyToName } : {}) } }) };
 }
 
 async function reportPost(event) {
@@ -2457,6 +2483,26 @@ async function reportPost(event) {
     ConditionExpression: "attribute_not_exists(reportId)"
   }));
   return { statusCode: 201, headers, body: JSON.stringify({ report: { reportId, status: "open", createdAt } }) };
+}
+
+// Edit a comment or reply (owner 2026-12-02: "needs to be an edit button on replies and comments"). Only the person who
+// wrote it can change it (the post's owner can delete it, never put words in it); it is marked edited.
+async function editComment(event) {
+  const headers = corsHeaders(event.headers?.origin);
+  if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
+  const userId = await getAuthenticatedUser(event), postId = String(event.queryStringParameters?.postId || ""), commentId = String(event.pathParameters?.commentId || decodeURIComponent(String(event.rawPath || "").split("/")[2] || ""));
+  if (!userId) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
+  if (!/^[a-f0-9-]{36}$/.test(postId) || !/^\d{13}#[a-f0-9-]{36}$/.test(commentId)) return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid comment." }) };
+  const content = String(parseJsonBody(event)?.content || "").trim();
+  if (!content || content.length > 1000) return { statusCode: 400, headers, body: JSON.stringify({ error: "Comment must contain 1–1000 characters." }) };
+  const editedAt = new Date().toISOString();
+  try {
+    await db.send(new UpdateItemCommand({ TableName: commentsTable, Key: { postId: { S: postId }, commentId: { S: commentId } }, UpdateExpression: "SET content = :c, editedAt = :e", ConditionExpression: "attribute_exists(commentId) AND userId = :u", ExpressionAttributeValues: { ":c": { S: content }, ":e": { S: editedAt }, ":u": { S: userId } } }));
+  } catch (error) {
+    if (error?.name === "ConditionalCheckFailedException") return { statusCode: 403, headers, body: JSON.stringify({ error: "Only the person who wrote this comment can edit it." }) };
+    throw error;
+  }
+  return { statusCode: 200, headers, body: JSON.stringify({ comment: { commentId, content, editedAt } }) };
 }
 
 async function deleteComment(event) {
@@ -6625,6 +6671,8 @@ async function routeRequest(event) {
     if (method === "DELETE" && path.startsWith("/comments/")) {
       return await deleteComment(event);
     }
+
+    if (method === "PATCH" && path.startsWith("/comments/")) return await editComment(event);
 
     if (method === "GET" && path === "/engagement-notifications") {
       return await getEngagementNotifications(event);

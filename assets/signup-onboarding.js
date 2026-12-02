@@ -29,6 +29,7 @@
 .ds-onboard .ds-err{min-height:1.2em;margin:0 0 6px;color:#ff8a6b;font-size:.88rem}
 .ds-onboard .ds-kicker{font:700 .72rem/1 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#ff5a1f;margin:0 0 10px}
 .ds-onboard .ds-steps{display:grid;gap:10px;margin:0 0 16px;padding:0;list-style:none;counter-reset:ds-step}
+.ds-onboard .ds-stays-on{margin:-4px 0 16px;padding:10px 12px;border-radius:12px;background:rgba(21,128,61,.1);color:inherit;font-size:14px;line-height:1.45}
 .ds-onboard .ds-row--stack{flex-direction:column-reverse;align-items:stretch}
 .ds-onboard .ds-steps li{display:flex;align-items:center;gap:12px;color:#ededea;font-weight:700;line-height:1.3;counter-increment:ds-step}
 .ds-onboard .ds-steps li::before{content:counter(ds-step);display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:#ff5a1f;color:#0b0b0c;font-weight:900}`;
@@ -80,11 +81,13 @@
     const phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") || navigator.maxTouchPoints > 1;
     const steps = [...(inSyncIcon ? [] : [phone ? "Save the SYNC app to your home screen" : "Save the SYNC app to this computer"]), "Verify your number with a text code"];
     const d = document.createElement("dialog"); d.className = "ds-onboard"; d.setAttribute("aria-labelledby", "dsDeviceTitle");
-    d.innerHTML = `<p class="ds-kicker">SYNC</p><h2 id="dsDeviceTitle"></h2><p></p><ol class="ds-steps"></ol>
+    d.innerHTML = `<p class="ds-kicker">SYNC</p><h2 id="dsDeviceTitle"></h2><p></p><ol class="ds-steps"></ol><p class="ds-stays-on"></p>
 <div class="ds-row ds-row--stack"><button type="button" data-later></button><button type="button" class="ds-go" data-now></button></div>`;
     d.querySelector("h2").textContent = t("Set up SYNC on this device");
     d.querySelector("h2 + p").textContent = t("Texting works right away. For calls, video calls and voice messages:");
     d.querySelector(".ds-steps").replaceChildren(...steps.map(step => { const item = document.createElement("li"); item.textContent = t(step); return item; }));
+    // Owner 2026-12-02: "make it clear when signing up to export sync to its own app and let it stay awake".
+    d.querySelector(".ds-stays-on").textContent = t(inSyncIcon ? "SYNC stays on: signed in and ringing for calls and messages, even when it's closed, until you log out." : "SYNC becomes its own app with its own icon. It stays on: signed in and ringing for calls and messages, even when it's closed, until you log out.");
     d.querySelector("[data-later]").textContent = t("Later — text only");
     d.querySelector("[data-now]").textContent = t("Set up SYNC");
     document.body.append(d);
