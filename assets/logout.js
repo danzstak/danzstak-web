@@ -11,7 +11,15 @@ document.addEventListener("click", async event => {
     const button = event.target.closest("[data-logout]");
     if (!button) return;
     event.preventDefault();
-    if (!(await window.danzstakConfirm("You will need to sign in again on this device.", { title: "Log out of DanzStak?", confirmLabel: "Log out", danger: true }))) return;
+    // Owner 2026-12-02: SYNC stays on until the member logs out, and logging out asks to close SYNC as well. Both share
+    // this phone's one sign-in, so logging out closes SYNC too; say so when SYNC has its own icon here.
+    let syncHere = false;
+    try { syncHere = localStorage.getItem("danzstak_sync_app_installed") === "1" || location.pathname.startsWith("/sync/"); } catch {}
+    const ask = syncHere
+      ? { text: "SYNC closes too: calls and messages stop ringing on this phone until you sign in again.", title: "Log out of DanzStak and close SYNC?", confirm: "Log out and close SYNC" }
+      : { text: "You will need to sign in again on this device.", title: "Log out of DanzStak?", confirm: "Log out" };
+    const say = value => window.danzstakTranslate?.(value) || value;
+    if (!(await window.danzstakConfirm(say(ask.text), { title: say(ask.title), confirmLabel: say(ask.confirm), danger: true }))) return;
     button.disabled = true;
     button.setAttribute("aria-disabled", "true");
     const original = button.textContent;

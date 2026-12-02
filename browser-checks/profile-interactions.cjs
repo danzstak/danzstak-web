@@ -76,6 +76,7 @@ const engagement = {
       createdAt: "2026-11-10T19:05:00.000Z",
       reactionCounts: {},
       reactionTotal: 0,
+      canEdit: true,
       canDelete: true
     }
   ]
@@ -91,6 +92,7 @@ const engagement = {
       const reactionWrites = [];
       const commentWrites = [];
       const postWrites = [];
+      const editWrites = [];
       page.on("pageerror", error => errors.push(error.message));
       await page.route(`${origin}/__test-profile-portrait.svg`, route => route.fulfill({
         status: 200,
@@ -114,6 +116,7 @@ const engagement = {
           commentWrites.push(submitted);
           body = { comment: { ...engagement.comments[0], commentId: crypto.randomUUID(), content: submitted.content, parentCommentId: submitted.parentCommentId || "" } };
         }
+        else if (url.pathname.startsWith("/comments/") && method === "PATCH") { editWrites.push({ path: url.pathname, postId: url.searchParams.get("postId"), body: request.postDataJSON() }); body = { comment: { content: request.postDataJSON().content, editedAt: new Date().toISOString() } }; }
         else if (url.pathname === "/groups") body = { groups: [] };
         else if (url.pathname === "/groups/membership") body = { groupIds: [] };
         else if (url.pathname === "/marketplace/shop") { status = 404; body = { error: "No shop" }; }
@@ -192,6 +195,25 @@ const engagement = {
         await card.locator(".profile-post-like").click();
         await awaitWrite(page, reactionWrites, reactionCount + 1, `${width}px Like`);
         assert.deepEqual(reactionWrites.at(-1), { postId, reaction: "Like" });
+        // Edit your own reply (owner 2026-12-02: "needs to be an edit button on replies and comments"): the pencil shows
+        // on your own words only, a centre tap opens them in place, Save sends PATCH and the reply reads "Edited".
+        await page.waitForLoadState("networkidle").catch(() => {}); // the Like above reloads the comments
+        await page.waitForTimeout(300);
+        assert.equal(await card.locator(".profile-comment .comment-edit-button").count(), 1, `${width}px the pencil on your own reply only`);
+        const pencil = card.locator(".profile-comment-reply .comment-edit-button");
+        await pencil.scrollIntoViewIfNeeded();
+        const pencilBox = await pencil.boundingBox();
+        assert.ok(pencilBox.width >= 44 && pencilBox.height >= 44, `${width}px edit button is 44px`);
+        await page.mouse.click(pencilBox.x + pencilBox.width / 2, pencilBox.y + pencilBox.height / 2);
+        const editor = card.locator(".comment-edit-input");
+        assert.equal(await editor.inputValue(), "Thank you — the EPK is ready too.");
+        await editor.fill("Thank you — the EPK and the rider are ready.");
+        await card.locator(".comment-edit-save").click();
+        await awaitWrite(page, editWrites, 1, `${width}px edit`);
+        assert.deepEqual(editWrites[0], { path: "/comments/66666666-6666-4666-8666-666666666666", postId, body: { content: "Thank you — the EPK and the rider are ready." } });
+        await page.waitForFunction(() => document.querySelector(".profile-comment-reply .profile-comment-bubble p")?.textContent === "Thank you — the EPK and the rider are ready.");
+        assert.equal(await card.locator(".profile-comment-reply .comment-edited").count(), 1, `${width}px marked Edited`);
+        assert.equal(await card.locator(".comment-edit-form").count(), 0, `${width}px the editor closes`);
         await card.locator(".profile-post-comment").click();
         const input = card.locator(".profile-comment-input");
         await input.fill("A new top-level comment");

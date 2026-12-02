@@ -192,11 +192,13 @@ async function openRow(page) {
       await page.locator(".ds-onboard[open] .ds-steps").waitFor({ timeout: 5000 });
       const signup = await page.evaluate(() => {
         const d = document.querySelector(".ds-onboard[open]"), box = d.getBoundingClientRect(), go = d.querySelector("[data-now]").getBoundingClientRect();
-        return { title: d.querySelector("h2").textContent, steps: [...d.querySelectorAll(".ds-steps li")].map(li => li.textContent), buttons: [...d.querySelectorAll("button")].map(b => [b.textContent, b.getBoundingClientRect().height >= 44]), fits: box.left >= 0 && box.right <= innerWidth + 0.5, green: getComputedStyle(d.querySelector("[data-now]")).backgroundColor, stacked: (() => { const later = d.querySelector("[data-later]").getBoundingClientRect(); return go.bottom <= later.top && Math.abs(go.width - later.width) < 1 && go.width >= box.width - 48; })(), tap: { x: go.left + go.width / 2, y: go.top + go.height / 2 } };
+        return { staysOn: d.querySelector(".ds-stays-on")?.textContent || "", title: d.querySelector("h2").textContent, steps: [...d.querySelectorAll(".ds-steps li")].map(li => li.textContent), buttons: [...d.querySelectorAll("button")].map(b => [b.textContent, b.getBoundingClientRect().height >= 44]), fits: box.left >= 0 && box.right <= innerWidth + 0.5, green: getComputedStyle(d.querySelector("[data-now]")).backgroundColor, stacked: (() => { const later = d.querySelector("[data-later]").getBoundingClientRect(); return go.bottom <= later.top && Math.abs(go.width - later.width) < 1 && go.width >= box.width - 48; })(), tap: { x: go.left + go.width / 2, y: go.top + go.height / 2 } };
       });
       assert.equal(signup.title, "Set up SYNC on this device", `${label}: sign-up's SYNC step`);
       assert.deepEqual(signup.steps, ["Save the SYNC app to your home screen", "Verify your number with a text code"], `${label}: both parts, in order`);
       assert.deepEqual(signup.buttons, [["Later — text only", true], ["Set up SYNC", true]], `${label}: Later or Set up SYNC, 44px`);
+      // Owner 2026-12-02: "make it clear when signing up to export sync to its own app and let it stay awake".
+      assert.equal(signup.staysOn, "SYNC becomes its own app with its own icon. It stays on: signed in and ringing for calls and messages, even when it's closed, until you log out.", `${label}: says SYNC is its own app and stays on`);
       assert.ok(signup.stacked, `${label}: Set up SYNC on top, both full width (no wrapped row)`);
       assert.ok(signup.fits && signup.green === "rgb(21, 128, 61)", `${label}: fits, Set up SYNC is a green go button (${signup.green})`);
       if (shots) await page.screenshot({ path: path.join(output, `9-signup-sync-step-${width}.png`) });
