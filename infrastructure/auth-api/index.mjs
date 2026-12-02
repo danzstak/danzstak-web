@@ -2002,14 +2002,39 @@ async function setProfileVideo(event) {
 }
 
 // CHECK SESSION
+// Owner 2026-12-02: "make sync stay on … when users have the app signed in that sync stays awake on its own. user would
+// have to sign out to close sync". A sign-in lasted a fixed 30 days, so an installed SYNC signed itself out after a month
+// and calls stopped reaching that phone. Now every check renews it (at most once a day) to 30 days from the last use, so
+// it only ends when the member signs out, revokes the device in Your devices, or leaves the phone unused for 30 days.
+const sessionRenewAfterSeconds = 24 * 60 * 60;
+async function renewSession(event, session) {
+  const sessionId = getSessionId(event), renewedAt = now(), expiresAt = renewedAt + sessionLifetimeSeconds;
+  if (!sessionId || !session?.sessionHash || session.expiresAt - renewedAt > sessionLifetimeSeconds - sessionRenewAfterSeconds) return null;
+  try {
+    await db.send(new UpdateItemCommand({
+      TableName: tableName, Key: { sessionId: { S: session.sessionHash } },
+      UpdateExpression: "SET expiresAt = :expiresAt", ConditionExpression: "#type = :sessionType AND userId = :userId AND expiresAt > :now",
+      ExpressionAttributeNames: { "#type": "type" },
+      ExpressionAttributeValues: { ":expiresAt": { N: String(expiresAt) }, ":sessionType": { S: "user_session" }, ":userId": { S: session.userId }, ":now": { N: String(renewedAt) } }
+    }));
+    if (session.deviceId && sessionDevicesTable) await db.send(new UpdateItemCommand({ TableName: sessionDevicesTable, Key: { userId: { S: session.userId }, deviceId: { S: session.deviceId } }, UpdateExpression: "SET expiresAt = :expiresAt", ExpressionAttributeValues: { ":expiresAt": { N: String(expiresAt) } } })).catch(() => null);
+    return secureCookie(sessionCookieName, sessionId, sessionLifetimeSeconds);
+  } catch (error) {
+    if (error?.name !== "ConditionalCheckFailedException") console.error("Session renewal failed", { errorName: error?.name || "Error" });
+    return null;
+  }
+}
+
 async function checkSession(event) {
   const headers = corsHeaders(event.headers?.origin);
-  const userId = await getAuthenticatedUser(event);
+  const session = await getAuthenticatedSession(event), userId = session?.userId || null;
   const email = userId ? await accountForSub(userId) : "";
+  const renewed = userId ? await renewSession(event, session) : null;
 
   return {
     statusCode: userId ? 200 : 401,
     headers,
+    ...(renewed ? { cookies: [renewed] } : {}),
     body: JSON.stringify({
       authenticated: Boolean(userId),
       user: userId && email ? { email } : undefined
