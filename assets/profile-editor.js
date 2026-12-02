@@ -1182,6 +1182,7 @@ async function loadProfilePosts(mediaOnly = false, collection = "posts", mediaTy
     const data = await response.json();
     if (version !== profileTabVersion) return;
     const profileMemberId = String(window.danzstakCurrentProfile?.memberId || "");
+    globalThis.danzstakVideoCrop?.learn(data.posts); // videos framed to their picture (video-crop.js)
     let posts = window.danzstakProfileCollections.select(data.posts || [], collection, "", !viewingOtherProfile, new Date(), profileMemberId);
     // F1: the media viewer swipes through every photo/video this member posted, not only the drawn ones.
     window.danzstakProfilePosts = posts.map(post => ({ ...post, byProfileOwner: String(post.userId || "") === profileMemberId }));

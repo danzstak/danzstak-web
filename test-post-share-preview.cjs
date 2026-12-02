@@ -88,7 +88,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   // The phone: loaded in Mix, kept by the service worker, acts only on your own video without a poster.
   assert.match(read("feed.html"), /assets\/post-poster\.js\?v=\d+" defer/); assert.ok(read("service-worker.js").includes('"/assets/post-poster.js"'));
   const poster = read("assets/post-poster.js");
-  assert.match(poster, /post\.mediaType === "video" && post\.mediaUrl && !post\.posterUrl && !post\.sharedPostId/); assert.match(poster, /post\.isOwner === true \|\| published\.has/);
+  assert.match(poster, /post\.mediaType === "video" && post\.mediaUrl && \(!post\.posterUrl \|\| post\.mediaCrop === undefined\) && !post\.sharedPostId/); assert.match(poster, /post\.isOwner === true \|\| published\.has/);
   assert.match(poster, /answer\.updated !== true\) \{ discard\(key\)/, "a poster the server didn't keep is given back");
   assert.match(poster, /saveData === true/, "not on data saver");
   // The live check keeps the preview from breaking quietly (owner 2026-11-30: "dont mess the preview up again"): it reads
