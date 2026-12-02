@@ -70,6 +70,27 @@
     });
   }
 
+  // DanzStak looks (owner 2026-12-02: "a couple different looks to danzstak that users can choose when signing up").
+  // One tap changes the whole of DanzStak behind the dialog; Edit profile changes it any time.
+  function lookStep() {
+    if (!window.danzstakLooks) return Promise.resolve();
+    return new Promise(resolve => {
+      style();
+      const d = document.createElement("dialog"); d.className = "ds-onboard ds-onboard--look"; d.setAttribute("aria-labelledby", "dsLookTitle");
+      d.innerHTML = `<p class="ds-kicker"></p><h2 id="dsLookTitle"></h2><p></p><div data-look-slot></div><div class="ds-row"><button type="button" class="ds-go" data-look-done></button></div>`;
+      d.querySelector(".ds-kicker").textContent = t("Your look");
+      d.querySelector("h2").textContent = t("Pick your look");
+      d.querySelector("h2 + p").textContent = t("It changes all of DanzStak. Change it any time in Edit profile.");
+      d.querySelector("[data-look-slot]").replaceWith(window.danzstakLooks.picker());
+      d.querySelector("[data-look-done]").textContent = t("Continue");
+      document.body.append(d);
+      const done = () => { d.close(); d.remove(); resolve(); };
+      d.querySelector("[data-look-done]").addEventListener("click", done);
+      d.addEventListener("cancel", event => { event.preventDefault(); done(); });
+      d.showModal();
+    });
+  }
+
   // Owner 2026-11-19: "when users sign up they will be in their browsers the app should tell users to save sync to their
   // device and verify the number … it needs to be easy". One SYNC step with both parts and one button: SYNC's own page
   // offers the app first (where SYNC's manifest applies), then goes straight into "Text me a code". Inside the installed
@@ -103,10 +124,11 @@
       const profile = (await response.json()).profile || {};
       if (!needsName(profile)) return;
       await nameStep(profile);
+      await lookStep();
       // Answer to join (owner 2026-11-18): a call invitee is walked through device verification by call-invite.js.
       if (!/[?&](invite|invited)=/.test(location.search)) deviceStep();
     } catch { /* never block the page on a network error */ }
   }
-  window.danzstakSignupOnboarding = { needsName, suggestHandle };
+  window.danzstakSignupOnboarding = { needsName, suggestHandle, lookStep };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true }); else start();
 })();
