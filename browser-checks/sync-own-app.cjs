@@ -189,6 +189,9 @@ async function openRow(page) {
       await page.goto(`${baseUrl}/messages.html`, { waitUntil: "domcontentloaded" });
       await page.locator(".ds-onboard[open] input[name=name]").fill("Night Shift");
       await page.locator(".ds-onboard[open] .ds-go").click();
+      // DanzStak looks (owner 2026-12-02): "Pick your look" comes after the name; Continue keeps today's look.
+      const lookDone = page.locator(".ds-onboard--look[open] [data-look-done]");
+      if (await lookDone.waitFor({ timeout: 3000 }).then(() => true, () => false)) await lookDone.click();
       await page.locator(".ds-onboard[open] .ds-steps").waitFor({ timeout: 5000 });
       const signup = await page.evaluate(() => {
         const d = document.querySelector(".ds-onboard[open]"), box = d.getBoundingClientRect(), go = d.querySelector("[data-now]").getBoundingClientRect();

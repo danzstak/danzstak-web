@@ -1,7 +1,7 @@
 "use strict";
 // Video framing (owner 2026-12-02, a Google Photos collage video with black above and below the picture: "should be
 // cropped … danzstak needs to make these edits to maintain the look", "This from Google it needs to be sized").
-// - post-poster.js barsOf finds the picture's box in a tall video with black bars (the picture band, within 2 %);
+// - post-poster.js barsOf finds the picture's box in a tall test video with black bars (the picture band, within 2 %);
 // - a video with a picture to every edge gets "none";
 // - a post video whose post carries the box shows only the picture: its frame takes the picture's shape and the bars
 //   fall outside it, at 320/360/390/430px.
@@ -17,36 +17,21 @@ const page_ = `<!doctype html><meta name=viewport content="width=device-width"><
 <video class="post-media" muted playsinline preload="metadata" style="width:100%;height:100%;display:block"></video></div></article></div>
 <script src="/assets/photo-trim.js"></script><script src="/assets/video-crop.js"></script><script src="/assets/media-fit.js"></script><script src="/assets/post-poster.js"></script>`;
 
-// A 3-second recording made in the page: 360×640, black, with a moving picture band (or a picture everywhere).
-const record = (band) => new Promise((resolve, reject) => {
-  const canvas = Object.assign(document.createElement("canvas"), { width: 360, height: 640 }), c = canvas.getContext("2d");
-  const stream = canvas.captureStream(30), chunks = [];
-  const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
-  recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
-  recorder.onstop = () => resolve(new Blob(chunks, { type: "video/webm" }));
-  recorder.onerror = reject;
-  let t = 0;
-  const top = band ? 220 : 0, height = band ? 200 : 640;
-  const draw = () => {
-    c.fillStyle = "#000"; c.fillRect(0, 0, 360, 640);
-    for (let x = 0; x < 360; x += 12) for (let y = top; y < top + height; y += 12) { c.fillStyle = `hsl(${(x + y + t * 9) % 360} 80% ${30 + ((x * 7 + y * 3 + t) % 40)}%)`; c.fillRect(x, y, 12, 12); }
-    t++;
-  };
-  draw(); recorder.start(200);
-  const timer = setInterval(draw, 33);
-  setTimeout(() => { clearInterval(timer); recorder.stop(); }, 3000);
-});
+// Two short VP9 test videos made once with ffmpeg (browser-checks/fixtures): 360×640 with a 200px picture band at 220px and
+// black above and below, and the same size with a picture everywhere. A file plays the same in every browser (a recording
+// made in the page did not: Edge's had no seek points).
+const fixture = name => fs.readFileSync(path.join(__dirname, "fixtures", name));
 
 (async () => {
   const browser = await launch(), failures = [];
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage(), errors = [];
-  let served = null;
   page.on("pageerror", error => errors.push(error.message));
   await page.route(`${base}/**`, route => {
     const p = decodeURIComponent(new URL(route.request().url()).pathname);
     if (p === "/check.html") return route.fulfill({ status: 200, contentType: "text/html", body: page_ });
-    if (p === "/users/abcdef0123456789abcdef01/clip.webm" && served) return route.fulfill({ status: 200, contentType: "video/webm", headers: { "access-control-allow-origin": "*" }, body: served });
+    if (p === "/users/abcdef0123456789abcdef01/clip.webm") return route.fulfill({ status: 200, contentType: "video/webm", headers: { "access-control-allow-origin": "*" }, body: fixture("bars-360x640.webm") });
+    if (p === "/fixtures/full.webm") return route.fulfill({ status: 200, contentType: "video/webm", headers: { "access-control-allow-origin": "*" }, body: fixture("full-360x640.webm") });
     const file = path.join(process.cwd(), p);
     if (!file.startsWith(process.cwd()) || !fs.existsSync(file)) return route.fulfill({ status: 404, body: "" });
     return route.fulfill({ status: 200, contentType: p.endsWith(".js") ? "text/javascript" : "application/octet-stream", body: fs.readFileSync(file) });
@@ -54,14 +39,7 @@ const record = (band) => new Promise((resolve, reject) => {
   await page.route("https://api.danzstak.com/**", route => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": base, "access-control-allow-credentials": "true" }, body: "{}" }));
   try {
     await page.goto(`${base}/check.html`);
-    const found = await page.evaluate(async recorder => {
-      const make = new Function("band", `return (${recorder})(band)`);
-      const banded = await make(true), full = await make(false);
-      const url = blob => URL.createObjectURL(blob);
-      const bytes = Array.from(new Uint8Array(await banded.arrayBuffer()));
-      return { banded: await window.danzstakPostPoster.barsOf(url(banded)), full: await window.danzstakPostPoster.barsOf(url(full)), bytes };
-    }, record.toString());
-    served = Buffer.from(found.bytes);
+    const found = await page.evaluate(async () => ({ banded: await window.danzstakPostPoster.barsOf("/users/abcdef0123456789abcdef01/clip.webm"), full: await window.danzstakPostPoster.barsOf("/fixtures/full.webm") }));
     const box = found.banded.split(",").map(Number);
     assert.equal(box.length, 4, `the bars are found (${found.banded})`);
     assert.ok(Math.abs(box[0]) < 0.02 && Math.abs(box[1] - 220 / 640) < 0.02 && Math.abs(box[2] - 1) < 0.02 && Math.abs(box[3] - 200 / 640) < 0.02, `the picture's box (${found.banded})`);

@@ -47,7 +47,7 @@ async function open(browser, width, profile) {
       const card = page.locator(".profile-progress");
       await card.waitFor({ timeout: 15000 });
       assert.match(await card.locator("h2").innerText(), /38% done/, `${width}: 38%`);
-      assert.deepEqual(await card.locator(".profile-progress__missing li").allInnerTexts(), ["Profile photo", "Cover photo", "Home town", "Your story", "A link"]);
+      assert.deepEqual(await card.locator(".profile-progress__missing li").allInnerTexts(), ["Profile photo", "Cover photo", "Home town", "+2"], `${width}: three missing parts, then +2 (the card stays short under the tabs)`);
       assert.equal(await page.locator(".profile-progress__bar").getAttribute("aria-valuenow"), "38");
       assert.doesNotMatch(page.url(), /finish=1/, `${width}: the address is tidied`);
       const go = card.locator(".profile-progress__go"); await go.scrollIntoViewIfNeeded();
