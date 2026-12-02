@@ -160,6 +160,7 @@ jobs:
             '.\browser-checks\epk-mixes.cjs'
             '.\browser-checks\epk-photo-fit.cjs'
             '.\browser-checks\epk-ai-pictures.cjs'
+            '.\browser-checks\epk-ai-refill.cjs'
             '.\browser-checks\help-page.cjs'
             '.\browser-checks\signup-waitlist.cjs'
             '.\browser-checks\photo-frame.cjs'
