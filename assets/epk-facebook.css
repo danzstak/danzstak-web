@@ -1,0 +1,24 @@
+/* Fill the EPK from your own Facebook download (assets/epk-facebook.js). */
+.epk-facebook{margin-top:12px}
+.epk-fb-btn{min-height:44px}
+.epk-fb-sheet{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:20px 18px 16px;border:0;border-radius:20px;background:var(--ds-surface,#fff);color:var(--ds-ink,#0b0b0c);box-shadow:0 12px 40px rgb(0 0 0/.25)}
+.epk-fb-sheet::backdrop{background:rgb(5 5 6/.7)}
+.epk-fb-sheet h2{margin:0 0 4px;font-size:22px;font-weight:800}
+.epk-fb-sheet h3{margin:14px 0 8px;font-size:15px}
+.epk-fb-list{display:grid;gap:2px;margin:12px 0}
+.epk-fb-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;min-height:44px;border-bottom:1px solid var(--ds-hairline,#e4e4e2);cursor:pointer}
+.epk-fb-row input{width:22px;height:22px;margin:2px 0 0;accent-color:#15803d}
+.epk-fb-words{display:grid;gap:2px;min-width:0}
+.epk-fb-words small{color:var(--ds-muted,#5f5f63);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.epk-fb-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.epk-fb-photo{position:relative;padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;aspect-ratio:1;background:#111;cursor:pointer}
+.epk-fb-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.epk-fb-photo[aria-pressed="true"]{border-color:#15803d}
+.epk-fb-photo[aria-pressed="true"]::after{content:"✓";position:absolute;top:4px;right:4px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#15803d;color:#fff;font-weight:800;font-size:13px}
+.epk-fb-rights{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start;margin:10px 0;font-size:14px;line-height:1.4}
+.epk-fb-rights input{width:22px;height:22px;margin:0;accent-color:#15803d}
+.epk-fb-note{min-height:1.2em;margin:4px 0;font-size:14px}
+.epk-fb-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;position:sticky;bottom:-16px;padding:10px 0 4px;background:var(--ds-surface,#fff)}
+.epk-fb-actions button{min-height:44px;padding:0 18px;border-radius:999px;font:inherit;font-weight:800;cursor:pointer}
+.epk-fb-actions .epk-fb-add{background:#15803d;border:0;color:#fff}
+.epk-fb-actions .epk-fb-add:disabled{opacity:.6;cursor:wait}

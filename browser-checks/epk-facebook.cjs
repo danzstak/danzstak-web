@@ -1,0 +1,114 @@
+"use strict";
+// Fill the EPK from your own Facebook download (owner 2026-12-02: "i have downloaded my data from facebook i now want to
+// scan the data and add things to the epk. users should be able to do this", "its in json format", "the data is on my
+// computer"). At 320/390/430 and 1280 (a computer), English and Italian:
+// - "Fill from my Facebook download" (44px, centre tap) takes a Facebook .zip in JSON format; it is read in the browser and
+//   only the short text goes to /epk/facebook (never the zip);
+// - the sheet lists what was found (shows, releases, links, videos, photos from the posts), inside the screen;
+// - Add fills the empty boxes, adds new lines to lists without repeating one, keeps the artist's own words, and adds a
+//   ticked photo only once "These photos are mine to use" is ticked.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+const fflate = require("../assets/vendor/fflate-0.8.3.js");
+const baseUrl = "https://review.danzstak.test", root = process.cwd();
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2" };
+const json = body => ({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }, body: JSON.stringify(body) });
+const ts = iso => Math.floor(Date.parse(iso) / 1000);
+// A 2×2 JPEG.
+const jpeg = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAACAAIBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//aAAgBAQAAAAE//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oACAEBAAAAEH//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/EH//2Q==", "base64");
+const enc = value => new TextEncoder().encode(JSON.stringify(value));
+const zip = Buffer.from(fflate.zipSync({
+  "personal_information/profile_information/profile_information.json": enc({ profile_v2: { name: { full_name: "Night Shift" }, intro_bio: { text: "Oakland punk" }, current_city: { name: "Oakland" } } }),
+  "your_activity_across_facebook/posts/your_posts__check_ins__photos_and_videos_1.json": enc([
+    { timestamp: ts("2026-11-20T20:00:00Z"), data: [{ post: "Tonight at the Kilowatt!" }], attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/kilowatt.jpg", title: "Kilowatt" } }] }] },
+    { timestamp: ts("2026-10-01T10:00:00Z"), data: [{ post: "New EP out https://nightshift.bandcamp.com/album/van-life" }] },
+    { timestamp: ts("2026-08-01T10:00:00Z"), data: [{ post: "Live set https://www.youtube.com/watch?v=abc123" }] }
+  ]),
+  "your_activity_across_facebook/events/your_events.json": enc({ your_events_v2: [{ name: "Night Shift live", start_timestamp: ts("2027-03-05T20:00:00Z"), place: { name: "Bimbo's 365" } }] }),
+  "your_activity_across_facebook/posts/media/a/kilowatt.jpg": new Uint8Array(jpeg),
+  "messages/inbox/someone/message_1.json": enc({ messages: [{ content: "private" }] }),
+  "connections/friends/your_friends.json": enc({ friends_v2: [{ name: "A Private Friend", timestamp: ts("2020-01-01T00:00:00Z") }] }),
+  "your_activity_across_facebook/groups/renamed_in_2027.json": enc({ group_posts_v2: [{ timestamp: ts("2026-09-10T10:00:00Z"), title: "Night Shift posted in Bay Area Punk", data: [{ post: "Flyer: Friday at Gilman" }] }] })
+}));
+const answer = { kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman, Berkeley - 2025"], releases: ["Van Life, EP, 2026, self-released"], shortBio: "Oakland punk, three people and one van." } };
+
+(async () => {
+  const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+  const failures = [];
+  try {
+    for (const [width, locale] of [[320, "en-US"], [390, "it-IT"], [430, "en-US"], [1280, "en-US"]]) {
+      const label = `${width}px ${locale}`;
+      const ctx = await browser.newContext({ viewport: { width, height: width > 500 ? 900 : 860 }, serviceWorkers: "block", hasTouch: width < 500, isMobile: width < 500, locale });
+      const page = await ctx.newPage(), errors = [], sent = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.route(`${baseUrl}/**`, route => {
+        const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname));
+        if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" });
+        return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
+      });
+      await page.route("https://api.danzstak.com/**", route => {
+        const request = route.request(), p = new URL(request.url()).pathname;
+        if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS" } });
+        if (p === "/auth/session") return route.fulfill(json({ authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111" } }));
+        if (p === "/epk") return route.fulfill(json({ kit: { artistName: "Night Shift", releases: ["Old Tape, cassette, 2019, self-released"], shortPitch: "Our own pitch." }, publicId: "", published: false }));
+        if (p === "/epk/facebook") { sent.push(request.postData() || ""); return route.fulfill(json(answer)); }
+        return route.fulfill(json({}));
+      });
+      try {
+        await page.goto(`${baseUrl}/epk.html`, { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(() => window.danzstakEpkBuilderLoaded === true, null, { timeout: 15000 });
+        await page.evaluate(() => { window.__pictures = []; window.danzstakEpkBuilder.addPicture = async (file, role) => { window.__pictures.push({ name: file.name, type: file.type, size: file.size, role }); return true; }; });
+        const button = page.locator("#epkFacebookPick");
+        await button.waitFor({ state: "visible", timeout: 5000 });
+        if (locale === "it-IT") assert.match(await button.innerText(), /Compila dal mio download di Facebook/);
+        await button.scrollIntoViewIfNeeded();
+        const box = await button.boundingBox(); assert.ok(box.height >= 44, `${label}: the button is ${box.height}px`);
+        const [chooser] = await Promise.all([page.waitForEvent("filechooser"), width < 500 ? page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2) : page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)]);
+        await chooser.setFiles({ name: "facebook-nightshift-2026-12-02.zip", mimeType: "application/zip", buffer: zip });
+        const dialog = page.locator(".epk-fb-sheet[open]");
+        await dialog.waitFor({ state: "visible", timeout: 20000 });
+        assert.equal(sent.length, 1, `${label}: one read`);
+        const digest = JSON.parse(sent[0]).digest;
+        assert.match(digest, /Kilowatt/); assert.match(digest, /Night Shift live/);
+        assert.doesNotMatch(digest, /private|A Private Friend/i, `${label}: messages and friends are never read`);
+        assert.match(digest, /group in Bay Area Punk \| Flyer: Friday at Gilman/, `${label}: a group post is found by what it holds and says which group`);
+        assert.match(await page.locator(".epk-fb-status").innerText().catch(() => ""), /^$|%/, `${label}: progress shows as a percentage`);
+        assert.ok(sent[0].length < 70000, `${label}: only the short text is sent, not the zip`);
+        const fields = await dialog.locator(".epk-fb-row input").evaluateAll(list => list.map(input => input.dataset.field));
+        assert.deepEqual(fields.sort(), ["musicLinks", "notableShows", "releases", "shortBio", "videoLinks"].sort(), `${label}: what was found (${fields})`);
+        assert.equal(await dialog.locator(".epk-fb-photo").count(), 1, `${label}: the post's photo is offered`);
+        const fits = await dialog.evaluate(node => { const r = node.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 0.5 && document.documentElement.scrollWidth <= innerWidth; });
+        assert.ok(fits, `${label}: the sheet is inside the screen`);
+        // A photo needs the rights tick.
+        await dialog.locator(".epk-fb-photo").click();
+        await dialog.locator(".epk-fb-add").click();
+        assert.match(await dialog.locator(".epk-fb-note").innerText(), locale === "it-IT" ? /Spunta che le foto/ : /Tick that the photos are yours/);
+        await dialog.locator(".epk-fb-rights input").check();
+        const add = dialog.locator(".epk-fb-add"), addBox = await add.boundingBox();
+        assert.ok(addBox.height >= 44, `${label}: Add is 44px`);
+        await add.click();
+        await page.waitForFunction(() => !document.querySelector(".epk-fb-sheet"), null, { timeout: 10000 });
+        const values = await page.evaluate(() => Object.fromEntries(["shortPitch", "shortBio", "releases", "notableShows", "musicLinks", "videoLinks"].map(id => [id, document.getElementById(id).value])));
+        assert.equal(values.shortPitch, "Our own pitch.", `${label}: the artist's own words stay`);
+        assert.equal(values.shortBio, answer.kit.shortBio, `${label}: an empty box is filled`);
+        assert.equal(values.releases, "Old Tape, cassette, 2019, self-released\nVan Life, EP, 2026, self-released", `${label}: a list keeps its lines and gets the new one (${JSON.stringify(values.releases)})`);
+        assert.match(values.notableShows, /Kilowatt, San Francisco - 2026\nGilman, Berkeley - 2025/);
+        assert.match(values.musicLinks, /https:\/\/nightshift\.bandcamp\.com\/album\/van-life/);
+        assert.match(values.videoLinks, /youtube\.com\/watch\?v=abc123/);
+        const pictures = await page.evaluate(() => window.__pictures);
+        assert.equal(pictures.length, 1, `${label}: the ticked photo is added`); assert.equal(pictures[0].role, "press-photo"); assert.equal(pictures[0].type, "image/jpeg");
+        assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /Aggiunto da Facebook/ : /Added from Facebook/);
+        // A second Add of the same download repeats nothing.
+        await page.evaluate(() => window.danzstakEpkFacebook.apply({ releases: ["Van Life, EP, 2026, self-released"] }));
+        assert.equal(await page.locator("#releases").inputValue(), values.releases, `${label}: nothing repeated`);
+        assert.deepEqual(errors, [], `${label}: page errors`);
+        console.log(`ok ${label}`);
+      } catch (error) { failures.push(`${label}: ${error.message.split("\n")[0]}`); }
+      await ctx.close();
+    }
+  } finally { await browser.close(); }
+  if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
+  console.log("epk-facebook: all checks passed");
+})();
