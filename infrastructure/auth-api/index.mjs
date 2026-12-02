@@ -4901,7 +4901,7 @@ function cleanEpk(data, ownerPrefix = "") {
   const https = value => /^https:\/\//i.test(text(value, 600)) ? text(value, 600) : "";
   const email = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text(value, 254)) ? text(value, 254).toLowerCase() : "";
   const list = (value, max, cleaner) => Array.isArray(value) ? value.slice(0, max).map(cleaner).filter(Boolean) : [];
-  const links = value => list(value, 12, item => {
+  const links = (value, max = 12) => list(value, max, item => {
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
     const label = text(item.label, 100), url = https(item.url);
     // embed:false = the builder found the video won't play inside other sites (removed, private or embedding off):
@@ -4951,16 +4951,31 @@ function cleanEpk(data, ownerPrefix = "") {
     shortBio: text(data.shortBio, 1000), bio: text(data.bio, 5000), lineup: list(data.lineup, 16, item => text(item, 160)),
     releases: list(data.releases, 20, item => text(item, 300)), achievements: list(data.achievements, 20, item => text(item, 300)),
     notableShows: list(data.notableShows, 20, item => text(item, 240)), pressQuotes: quotes,
-    musicLinks: links(data.musicLinks), videoLinks: links(data.videoLinks), socialLinks: links(data.socialLinks),
+    musicLinks: links(data.musicLinks, 60), videoLinks: links(data.videoLinks), socialLinks: links(data.socialLinks),
     heroImage: https(data.heroImage), logoImage: https(data.logoImage), media,
     stageRequirements: text(data.stageRequirements, 3000), production: { plotItems, inputs }, techRequirements: text(data.techRequirements, 5000), hospitalityRequirements: text(data.hospitalityRequirements, 3000),
+    // What a booker reads first (owner 2026-12-02, assets/epk-booker.js): numbers, For fans of, what you're booking,
+    // formats, top cities, upcoming dates, who answers. The team is shown publicly only when the artist ticks it.
+    stats: list(data.stats, 8, item => item && typeof item === "object" && text(item.value, 24) && text(item.label, 120) ? { value: text(item.value, 24), label: text(item.label, 120) } : null).slice(0, 3),
+    fansOf: list(data.fansOf, 8, item => text(item, 60)), topCities: list(data.topCities, 8, item => text(item, 60)),
+    liveFacts: list(data.liveFacts, 8, item => item && typeof item === "object" && text(item.text, 200) ? { label: text(item.label, 40), text: text(item.text, 200) } : null),
+    formats: list(data.formats, 4, item => item && typeof item === "object" && text(item.name, 60) ? { name: text(item.name, 60), detail: text(item.detail, 240) } : null),
+    upcomingShows: list(data.upcomingShows, 20, item => {
+      if (!item || typeof item !== "object" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date || "")) return null;
+      const day = new Date(`${item.date}T12:00:00Z`); if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== item.date) return null;
+      const show = { date: item.date, event: text(item.event, 120), venue: text(item.venue, 120), city: text(item.city, 120), time: text(item.time, 20), tickets: https(item.tickets) };
+      return show.event || show.venue ? show : null;
+    }),
+    openDates: text(data.openDates, 240), replyTime: text(data.replyTime, 60), availableFor: list(data.availableFor, 8, item => text(item, 120)),
+    teamContacts: list(data.teamContacts, 6, item => { if (!item || typeof item !== "object") return null; const role = text(item.role, 60), name = text(item.name, 160), mail = email(item.email); return role && (name || mail) ? { role, name, email: mail } : null; }),
     bookingName: text(data.bookingName, 120), bookingEmail: email(data.bookingEmail),
     bookingPhone: text(data.bookingPhone, 40), website: https(data.website),
     publicDetails: {
       bookingEmail: data.publicDetails?.bookingEmail === true,
       bookingPhone: data.publicDetails?.bookingPhone === true,
       technical: data.publicDetails?.technical === true,
-      hospitality: data.publicDetails?.hospitality === true
+      hospitality: data.publicDetails?.hospitality === true,
+      contacts: data.publicDetails?.contacts === true
     }
   };
   return kit.artistName ? kit : null;
@@ -5002,6 +5017,7 @@ function epkForViewer(kit, publicView = false, ownerView = true, allowDownloads 
     if (copy.publicDetails.hospitality !== true) copy.hospitalityRequirements = "";
     delete copy.publicDetails;
   }
+  if (publicView && kit?.publicDetails?.contacts !== true) copy.teamContacts = []; // the team stays private unless the artist shows it
   if (!ownerView) delete copy.publicDetails;
   return copy;
 }
