@@ -255,6 +255,12 @@
         });
         actions.append(remove);
       }
+      // Edit your own comment or reply in place (assets/comment-edit.js).
+      if (comment.editedAt) globalThis.danzstakCommentEdit?.markEdited(time);
+      if (comment.canEdit === true && globalThis.danzstakCommentEdit) {
+        let words = comment.content || "";
+        actions.insertBefore(globalThis.danzstakCommentEdit.button({ className: "ds-cs-edit", postId: post.postId, commentId: comment.commentId, contentEl: text, timeAnchor: time, request, text: () => words, show: next => { words = next; comment.content = next; text.textContent = next; } }), actions.querySelector(".ds-cs-delete"));
+      }
       body.append(meta, text, actions);
       if (replies?.length) {
         const more = node("button", "ds-cs-more"); more.type = "button";

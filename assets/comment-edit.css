@@ -1,0 +1,18 @@
+/* Edit your own comment or reply in place (assets/comment-edit.js). */
+.comment-edit-button{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:inherit;opacity:.75;cursor:pointer;border-radius:999px}
+.comment-edit-button:hover,.comment-edit-button:focus-visible{opacity:1}
+.comment-edit-button:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
+.comment-edit-form{display:grid;gap:6px;margin:4px 0 0;width:100%}
+.comment-edit-input{width:100%;min-height:64px;box-sizing:border-box;padding:10px 12px;border:1px solid #c9ccd1;border-radius:14px;font:inherit;line-height:1.4;resize:vertical;background:var(--ds-surface,#fff);color:inherit}
+.comment-edit-input:focus{outline:2px solid #ff5a1f;outline-offset:1px;border-color:transparent}
+.comment-edit-actions{display:flex;justify-content:flex-end;gap:8px}
+.comment-edit-actions button{min-height:44px;padding:0 18px;border-radius:999px;font:inherit;font-weight:700;cursor:pointer}
+.comment-edit-cancel{border:1px solid #c9ccd1;background:transparent;color:inherit}
+.comment-edit-save{border:0;background:#15803d;color:#fff}
+.comment-edit-actions button:disabled{opacity:.55;cursor:default}
+.comment-edit-status:empty{display:none}
+.comment-edit-status{margin:0;font-size:13px;color:#b42318}
+.comment-edited{margin-left:6px;font-size:12px;opacity:.7}
+.comment-edited::before{content:"· "}
+/* In the profile's compact text row (24px links) the pencil keeps a 44px tap area without making the row taller. */
+.profile-page .profile-comment-actions .comment-edit-button{min-width:44px;min-height:44px;margin:-10px -4px;padding:0;color:#65676b;display:inline-grid;place-items:center}
