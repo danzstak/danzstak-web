@@ -95,5 +95,14 @@
   search.form.addEventListener("submit", event => { event.preventDefault(); load(); });
   search.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 300); });
   more.addEventListener("click", () => { if (nextOffset === null) return; more.disabled = true; request(nextOffset).then(products => { catalog = catalog.concat(search.value.trim() ? products : scramble(products)); render(); }).catch(error => { status.textContent = error.message; }).finally(() => { more.disabled = false; }); });
+  // Crates (owner 2026-12-01: "Danzstak bazaar has no soul it needs vibe"): one tap digs one crate, a second tap shows all.
+  for (const crate of document.querySelectorAll(".bazaar-crates [data-crate]")) {
+    crate.setAttribute("aria-pressed", "false");
+    crate.addEventListener("click", () => {
+      const on = crate.getAttribute("aria-pressed") !== "true";
+      document.querySelectorAll(".bazaar-crates [data-crate]").forEach(other => other.setAttribute("aria-pressed", String(on && other === crate)));
+      search.value = on ? crate.dataset.crate : ""; load();
+    });
+  }
   load();
 })();
