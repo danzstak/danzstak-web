@@ -81,6 +81,7 @@ import { createEpkPlayer } from "./epk-player.mjs";
 import { createEpkMixes, safeFetchMixcloud } from "./epk-mixes.mjs";
 import { findReleases, safeFetchJson } from "./epk-streaming.mjs";
 import { researchDiscogs, safeFetchDiscogs } from "./epk-discogs.mjs";
+import { createEpkImport, IMPORT_MAX_BYTES } from "./epk-import.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -4833,6 +4834,27 @@ async function mixSlots(event) {
   return { statusCode: status, headers, body: JSON.stringify(body) };
 }
 let epkMixesInstance;
+// Read the artist's own uploaded EPK PDF and fill the builder from it (epk-import.mjs): their own file only, 4.5 MB, 3 a day.
+async function ownEpkPdf(userId, key) {
+  const accountEmail = await accountForSub(userId);
+  if (!accountEmail) return { error: "Account email could not be verified.", status: 409 };
+  if (!epkMediaPattern(sha256(accountEmail).slice(0, 24)).test(key) || !key.endsWith(".pdf")) return { error: "Choose a PDF you uploaded to this EPK.", status: 400 };
+  let head;
+  try { head = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key })); } catch { return { error: "That PDF isn't there anymore. Upload it again.", status: 404 }; }
+  if (!/pdf/i.test(String(head.ContentType || ""))) return { error: "Choose a PDF you uploaded to this EPK.", status: 400 };
+  if (Number(head.ContentLength || 0) > IMPORT_MAX_BYTES) return { error: "That PDF is too big to read. Under 4.5 MB works.", status: 413 };
+  const object = await s3.send(new GetObjectCommand({ Bucket: mediaBucket, Key: key }));
+  return { bytes: await object.Body.transformToByteArray() };
+}
+async function countEpkImports(userId) {
+  const day = new Date().toISOString().slice(0, 10);
+  const result = await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: `EPK#IMPORT#${day}` } }, UpdateExpression: "ADD n :one", ExpressionAttributeValues: { ":one": { N: "1" } }, ReturnValues: "UPDATED_NEW" }));
+  return Number(result.Attributes?.n?.N || 0);
+}
+const epkImportService = () => async event => {
+  await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
+  return createEpkImport({ authenticate: getAuthenticatedUser, corsHeaders, ownPdf: ownEpkPdf, countToday: countEpkImports, llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
+};
 const epkMixesService = () => epkMixesInstance ||= createEpkMixes({ fetchJson: safeFetchMixcloud(), findReleases: (() => { const fetchJson = safeFetchJson(), fetchPage = safeFetchPage(); return options => findReleases({ fetchJson, fetchPage }, options); })(), authenticate: getAuthenticatedUser, corsHeaders, log: (message, details) => console.warn(message, details) });
 let epkPlayerInstance;
 const epkPlayerService = () => epkPlayerInstance ||= createEpkPlayer({ fetchPage: safeFetchPage(), corsHeaders, log: (message, details) => console.warn(message, details) });
@@ -6683,6 +6705,7 @@ async function routeRequest(event) {
     if (method === "GET" && path === "/epk/search") return await searchEpks(event);
     if (method === "GET" && path === "/mix/slots") return await mixSlots(event);
     if (path === "/epk/mixes") { const mixes = await epkMixesService()(event); if (mixes) return mixes; }
+    if (path === "/epk/import") { const imported = await epkImportService()(event); if (imported) return imported; }
     if (path === "/epk/player") { const player = await epkPlayerService()(event); if (player) return player; }
     if (path === "/epk/covers" || path === "/epk/covers/picture") { const covers = await epkCoversService()(event); if (covers) return covers; }
     const epkPublicMatch = path.match(/^\/epk\/public\/([a-z0-9-]{3,64})$/i);

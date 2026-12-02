@@ -67,3 +67,5 @@
 .epk-form .epk-own{margin:0 0 18px;padding:14px;border-radius:12px;border:1px dashed currentColor}
 .epk-form .epk-own__title{margin:0 0 4px;font-weight:800;font-size:17px}
 .epk-form .epk-own__slots{grid-template-columns:1fr}
+.epk-form .epk-import-btn{display:flex;width:100%;min-height:48px;margin-top:10px;justify-content:center}
+.epk-form .epk-import-status{margin:8px 0 0}
