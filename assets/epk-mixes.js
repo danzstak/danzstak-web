@@ -46,35 +46,60 @@
     finally { running = false; find.disabled = false; }
   }
 
+  // Nothing starts chosen: a tap chooses (owner 2026-12-03: "when I only select five it adds all these songs"), at most
+  // MAX, the songs an EPK plays. The chosen records' covers come with them as Record jackets.
+  const MAX = 6;
+  const decode = value => { const box = document.createElement("textarea"); let out = String(value || ""); for (let i = 0; i < 2 && /&(#\d+|#x[\da-f]+|[a-z]+);/i.test(out); i++) { box.innerHTML = out; out = box.value; } return out; };
   function show(items, body, status) {
-    const wrap = el("div", "epk-mixes-groups"), rows = [], chosenTitles = new Set();
+    items = items.map(item => ({ ...item, title: decode(item.title) }));
+    const wrap = el("div", "epk-mixes-groups"), rows = [];
     const add = el("button", "epk-mixes-add primary"); add.type = "button";
-    const refresh = () => { const count = rows.filter(row => row.node.getAttribute("aria-pressed") === "true").length; add.disabled = !count; add.textContent = count ? `${t("Add to Music links")} (${count})` : t("Add to Music links"); };
+    const note = el("p", "epk-mixes-note hint"); note.setAttribute("aria-live", "polite");
+    const chosenCount = () => rows.filter(row => row.node.getAttribute("aria-pressed") === "true").length;
+    const refresh = () => { const count = chosenCount(); add.disabled = !count; add.textContent = count ? `${t("Add to Music links")} (${count})` : t("Add to Music links"); note.textContent = count ? `${t("Chosen: {n} of {max}").replace("{n}", count).replace("{max}", MAX)}` : t("Tap the songs to put on your EPK, up to {max}.").replace("{max}", MAX); };
+    const coversLabel = el("label", "epk-mixes-covers"), coversTick = el("input"); coversTick.type = "checkbox"; coversTick.checked = true;
+    coversLabel.append(coversTick, el("span", "", t("Add their covers too (these covers are mine to use).")));
     const sites = [...new Set(items.map(item => item.site))];
     for (const site of sites) {
       const group = el("section", "epk-mixes-group"), list = el("ul", "epk-mixes-list"), heading = el("h4", "", site);
       heading.dataset.noTranslate = ""; group.dataset.site = site;
       for (const item of items.filter(entry => entry.site === site)) {
-        // A record on several sites starts chosen once, on the first site it was found on; mixes all start chosen.
-        const key = squash(item.title), first = item.kind === "mix" || !chosenTitles.has(key); if (item.kind !== "mix") chosenTitles.add(key);
         const li = el("li"), node = el("button", "epk-mixes-row"), image = el("img"), copy = el("span", "epk-mixes-copy"), title = el("strong", "", item.title);
         const when = el("small", "", [item.year || (item.created ? item.created.slice(0, 4) : ""), item.format, item.seconds ? `${Math.round(item.seconds / 60)} min` : ""].filter(Boolean).join(" · "));
-        node.type = "button"; node.setAttribute("aria-pressed", String(first)); node.setAttribute("aria-label", `${item.title} · ${site}`);
+        node.type = "button"; node.setAttribute("aria-pressed", "false"); node.setAttribute("aria-label", `${item.title} · ${site}`);
         title.dataset.noTranslate = ""; when.dataset.noTranslate = ""; image.alt = ""; image.loading = "lazy"; if (item.picture) image.src = item.picture; else image.hidden = true;
         copy.append(title, when); node.append(image, copy); li.append(node); list.append(li); rows.push({ item, node });
-        node.addEventListener("click", () => { node.setAttribute("aria-pressed", String(node.getAttribute("aria-pressed") !== "true")); refresh(); });
+        node.addEventListener("click", () => {
+          const on = node.getAttribute("aria-pressed") === "true";
+          if (!on && chosenCount() >= MAX) { note.textContent = t("Up to {max} songs: your EPK plays {max}. Tap one to leave it out first.").replace(/\{max\}/g, MAX); return; }
+          node.setAttribute("aria-pressed", String(!on)); refresh();
+        });
       }
       group.append(heading, list); wrap.append(group);
     }
-    add.addEventListener("click", () => {
+    add.addEventListener("click", async () => {
       const picked = rows.filter(row => row.node.getAttribute("aria-pressed") === "true").map(row => row.item); if (!picked.length) return;
       const music = field("musicLinks"), lines = picked.map(item => `${item.title.replace(/\|/g, "/")} | ${item.url}`);
       music.value = [music.value.trim(), ...lines].filter(Boolean).join("\n");
       music.dispatchEvent(new Event("input", { bubbles: true }));
+      add.disabled = true;
+      // Each chosen record's cover, fetched through DanzStak (only from the music sites' own picture servers) and filed as
+      // a Record jacket named after its record, so it lands on that release's sleeve.
+      let covers = 0; const builder = window.danzstakEpkBuilder, seen = new Set();
+      if (coversTick.checked && builder?.addPicture) for (const item of picked) {
+        const key = squash(item.title); if (!item.picture || seen.has(key)) continue; seen.add(key);
+        status.textContent = t("Adding covers… {n}").replace("{n}", covers + 1);
+        try {
+          const response = await fetch(`${API}/epk/covers/picture?u=${encodeURIComponent(item.picture)}`, { credentials: "include" });
+          const blob = response.ok ? await response.blob() : null; if (!blob || !/^image\//.test(blob.type)) continue;
+          const ending = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+          if (await builder.addPicture(new File([blob], `${item.title.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "cover"}.${ending}`, { type: blob.type }), "artwork", item.title)) covers += 1;
+        } catch { /* a cover that can't be fetched is left out */ }
+      }
       body.replaceChildren();
-      status.textContent = `${t("Added to Music links. Save to keep them.")} (${picked.length})`;
+      status.textContent = (covers ? t("Added {n} songs and {c} covers. Save to keep them.") : t("Added {n} songs to Music links. Save to keep them.")).replace("{n}", picked.length).replace("{c}", covers);
     });
-    body.append(wrap, add);
+    body.append(note, wrap, coversLabel, add);
     refresh();
   }
 
