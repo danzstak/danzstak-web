@@ -5401,6 +5401,10 @@ async function epkWorkspace(event, method) {
   const publish = action === "publish";
   if (!kit && Array.isArray(data?.kit?.media) && data.kit.media.length > EPK_MEDIA_MAX) return reply(400, { error: `An EPK holds up to ${EPK_MEDIA_MAX} files. Remove some in Press files, then save.` });
   if (!kit) return reply(400, { error: "Add an artist name and valid EPK details." });
+  // The bumper intro (owner 2026-12-03: "a stinger intro to the ai assisted epks") plays on EPKs of accounts that bought
+  // an AI EPK. The server marks it from the purchase record; cleanEpk never takes it from the page.
+  const aiCredits = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: "AI_EPK#CREDITS" } } })).catch(() => null);
+  if (Number(aiCredits?.Item?.purchasedBuilds?.N || 0) > 0) kit.aiBuilt = true;
   if (publish) {
     // Nothing AI-written is published unseen (task 08): every AI draft section must be reviewed first.
     const aiBlock = await (await aiEpkHandler()).publishBlock(userId);
