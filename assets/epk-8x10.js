@@ -4,7 +4,7 @@
 // Every EPK gets one. An act that filed its own Bio picture shows that one. Otherwise DanzStak makes the classic promo
 // print from the EPK itself: the best photo (the featured one, else the first press photo, else the top picture) in black
 // and white on a white sheet, a black band with the logo (or the name) and the members' names, and under it "Act – year"
-// and the booking contact (owner: "With the artists name and contact"). The best photo is the one marked Featured, which
+// and the booking name and email, never a phone (owner: "With the artists name and contact", "No phone numbers"). The best photo is the one marked Featured, which
 // the AI's "Pick my best press photo" sets (owner: "Find the users best fotos and make one").
 // It is drawn in the page (crisp at any width) and, on Download, on a 3000 x 2400 canvas (10 x 8 inches at 300 dpi).
 (() => {
@@ -23,7 +23,8 @@
     const logo = pictures.find(item => item.role === "logo");
     // The booking contact, as on the old prints ("Booking: …"), only what the artist made public.
     const details = kit.publicDetails && typeof kit.publicDetails === "object" ? kit.publicDetails : { bookingEmail: true, bookingPhone: true };
-    const contact = [kit.bookingName, details.bookingEmail && /@/.test(kit.bookingEmail || "") ? kit.bookingEmail : "", details.bookingPhone ? kit.bookingPhone : ""].map(bit => String(bit || "").trim()).filter(Boolean).join(" · ").slice(0, 120);
+    // Never a phone number (owner: "No phone numbers"): the booking name and email only.
+    const contact = [kit.bookingName, details.bookingEmail && /@/.test(kit.bookingEmail || "") ? kit.bookingEmail : ""].map(bit => String(bit || "").trim()).filter(Boolean).join(" · ").slice(0, 120);
     const names = members(kit.lineup);
     // A solo act or a DJ gets the tall print (owner's own old 8x10, Eroticon): photo to the edges, the name big in serif
     // capitals on white, one small line with booking and contact. Two or more members get the band print.

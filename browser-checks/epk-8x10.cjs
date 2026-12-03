@@ -21,7 +21,7 @@ function png(w, h, [r, g, b]) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(Buffer.concat(Array(h).fill(row)))), chunk("IEND", Buffer.alloc(0))]);
 }
 const base = { artistName: "Night Shift", hometown: "Oakland", genres: ["punk"], shortPitch: "Oakland punk", shortBio: "Three people, one van.", lineup: ["Ana Rossi - guitar", "Bo (bass)", "Cy, drums"],
-  bookingName: "Ana Rossi", bookingEmail: "book@nightshift.example", bookingPhone: "+1 510 555 0100", publicDetails: { bookingEmail: true, bookingPhone: false } };
+  bookingName: "Ana Rossi", bookingEmail: "book@nightshift.example", bookingPhone: "+1 510 555 0100", publicDetails: { bookingEmail: true, bookingPhone: true } };
 const made = { ...base, media: [
   { name: "Press 1", role: "press-photo", contentType: "image/png", url: "https://media.test/first.png" },
   { name: "Best", role: "press-photo", contentType: "image/png", url: "https://media.test/best.png", featured: true },
@@ -70,7 +70,7 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.deepEqual(info.names, ["Ana Rossi", "Bo", "Cy"], `${label}: the members' names`);
         assert.match(info.foot, new RegExp(`Night Shift – ${new Date().getFullYear()}`), `${label}: act and year`);
         assert.match(info.foot, /Ana Rossi · book@nightshift\.example/, `${label}: the booking contact (${info.foot})`);
-        assert.doesNotMatch(info.foot, /555/, `${label}: a phone the artist kept private is not printed`);
+        assert.doesNotMatch(info.foot, /555/, `${label}: never a phone number, even a public one (owner: "No phone numbers")`);
         assert.equal(info.after, "about", `${label}: the 8x10 follows About`);
         const button = section.locator(".epk-8x10__download");
         if (locale === "it-IT") { assert.match(await button.innerText(), /Scarica l'8x10/); assert.match(info.foot, /Booking/); }
