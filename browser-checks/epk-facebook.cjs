@@ -24,6 +24,7 @@ const zip = Buffer.from(fflate.zipSync({
   "your_activity_across_facebook/posts/your_posts__check_ins__photos_and_videos_1.json": enc([
     { timestamp: ts("2026-11-20T20:00:00Z"), data: [{ post: "Tonight at the Kilowatt!" }], attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/kilowatt.jpg", title: "Kilowatt" } }] }] },
     { timestamp: ts("2026-10-01T10:00:00Z"), data: [{ post: "New EP out https://nightshift.bandcamp.com/album/van-life" }] },
+    { timestamp: ts("2026-09-20T10:00:00Z"), data: [{ post: "On Beatport now https://www.beatport.com/release/night-drive/4455667" }] },
     { timestamp: ts("2026-08-01T10:00:00Z"), data: [{ post: "Live set https://www.youtube.com/watch?v=abc123" }] }
   ]),
   "your_activity_across_facebook/events/your_events.json": enc({ your_events_v2: [{ name: "Night Shift live", start_timestamp: ts("2027-03-05T20:00:00Z"), place: { name: "Bimbo's 365" } }] }),
@@ -32,7 +33,7 @@ const zip = Buffer.from(fflate.zipSync({
   "connections/friends/your_friends.json": enc({ friends_v2: [{ name: "A Private Friend", timestamp: ts("2020-01-01T00:00:00Z") }] }),
   "your_activity_across_facebook/groups/renamed_in_2027.json": enc({ group_posts_v2: [{ timestamp: ts("2026-09-10T10:00:00Z"), title: "Night Shift posted in Bay Area Punk", data: [{ post: "Flyer: Friday at Gilman" }] }] })
 }));
-const answer = { kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman, Berkeley - 2025"], releases: ["Van Life, EP, 2026, self-released"], shortBio: "Oakland punk, three people and one van." } };
+const answer = { picks: { music: [1], video: [0] }, kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman, Berkeley - 2025"], releases: ["Van Life, EP, 2026, self-released", "Old-Tape, tape, 2019"], shortBio: "Oakland punk, three people and one van." } };
 
 (async () => {
   const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
@@ -76,11 +77,33 @@ const answer = { kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman
         assert.match(digest, /group in Bay Area Punk \| Flyer: Friday at Gilman/, `${label}: a group post is found by what it holds and says which group`);
         assert.match(await page.locator(".epk-fb-status").innerText().catch(() => ""), /^$|%/, `${label}: progress shows as a percentage`);
         assert.ok(sent[0].length < 70000, `${label}: only the short text is sent, not the zip`);
-        const fields = await dialog.locator(".epk-fb-row input").evaluateAll(list => list.map(input => input.dataset.field));
-        assert.deepEqual(fields.sort(), ["musicLinks", "notableShows", "releases", "shortBio", "videoLinks"].sort(), `${label}: what was found (${fields})`);
+        const fields = await dialog.locator(".epk-fb-row input, .epk-fb-item input").evaluateAll(list => list.map(input => input.dataset.field));
+        const sections = [...new Set(fields)];
+        assert.deepEqual(sections.sort(), ["musicLinks", "notableShows", "releases", "shortBio", "videoLinks"].sort(), `${label}: what was found (${sections})`);
         assert.equal(await dialog.locator(".epk-fb-photo").count(), 1, `${label}: the post's photo is offered`);
         const fits = await dialog.evaluate(node => { const r = node.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 0.5 && document.documentElement.scrollWidth <= innerWidth; });
         assert.ok(fits, `${label}: the sheet is inside the screen`);
+        // Owner 2026-12-02 ("pick out videos to add", "select tracks to add"): every item has its own tick.
+        const musicItems = await dialog.locator('.epk-fb-item input[data-field="musicLinks"]').count();
+        assert.equal(musicItems, 2, `${label}: each music link has its own tick`);
+        assert.match(await dialog.locator('.epk-fb-item:has(input[data-field="musicLinks"])').allInnerTexts().then(texts => texts.join(" | ")), /Night Drive/, `${label}: a link with no title gets its own name from its address`);
+        // The AI's picks (owner: "can ai pick and chose … so its not so cluttered"): only its pick starts ticked; the other
+        // link waits under "Show 1 more", unticked, and can still be added.
+        const sent2 = JSON.parse(sent[0]);
+        assert.equal(sent2.music.length, 2, `${label}: the links found go to the AI numbered`);
+        assert.equal(await dialog.locator('.epk-fb-items > .epk-fb-item input[data-field="musicLinks"]:checked').count(), 1, `${label}: one link picked by the AI, ticked`);
+        const moreButton = dialog.locator(".epk-fb-more-btn");
+        assert.match(await moreButton.innerText(), locale === "it-IT" ? /Mostra altri 1/ : /Show 1 more/, `${label}: the rest under Show more`);
+        assert.equal(await dialog.locator('.epk-fb-more .epk-fb-item').isVisible(), false, `${label}: hidden until asked`);
+        assert.ok((await moreButton.boundingBox()).height >= 44, `${label}: Show more is 44px`);
+        await moreButton.click();
+        const skipped = dialog.locator('.epk-fb-more .epk-fb-item input');
+        assert.equal(await skipped.isChecked(), false, `${label}: not picked, not ticked`);
+        await skipped.check();
+        await dialog.locator('.epk-fb-item:has(input[data-field="videoLinks"]) input').uncheck();
+        assert.equal(await dialog.locator('.epk-fb-row input[data-field="videoLinks"]').isChecked(), false, `${label}: no video ticked, so the section's tick clears`);
+        await dialog.locator('.epk-fb-item:has-text("Gilman") input').uncheck();
+        assert.equal(await dialog.locator('.epk-fb-row input[data-field="notableShows"]').evaluate(input => input.indeterminate), true, `${label}: part of the shows ticked`);
         // A photo needs the rights tick.
         await dialog.locator(".epk-fb-photo").click();
         await dialog.locator(".epk-fb-add").click();
@@ -93,10 +116,10 @@ const answer = { kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman
         const values = await page.evaluate(() => Object.fromEntries(["shortPitch", "shortBio", "releases", "notableShows", "musicLinks", "videoLinks"].map(id => [id, document.getElementById(id).value])));
         assert.equal(values.shortPitch, "Our own pitch.", `${label}: the artist's own words stay`);
         assert.equal(values.shortBio, answer.kit.shortBio, `${label}: an empty box is filled`);
-        assert.equal(values.releases, "Old Tape, cassette, 2019, self-released\nVan Life, EP, 2026, self-released", `${label}: a list keeps its lines and gets the new one (${JSON.stringify(values.releases)})`);
-        assert.match(values.notableShows, /Kilowatt, San Francisco - 2026\nGilman, Berkeley - 2025/);
+        assert.equal(values.releases, "Old Tape, cassette, 2019, self-released\nVan Life, EP, 2026, self-released", `${label}: a list keeps its lines and gets the new one; "Old-Tape" is the same record as "Old Tape" (${JSON.stringify(values.releases)})`);
+        assert.equal(values.notableShows, "Kilowatt, San Francisco - 2026", `${label}: only the ticked show`);
         assert.match(values.musicLinks, /https:\/\/nightshift\.bandcamp\.com\/album\/van-life/);
-        assert.match(values.videoLinks, /youtube\.com\/watch\?v=abc123/);
+        assert.equal(values.videoLinks, "", `${label}: the unticked video stays out`);
         const pictures = await page.evaluate(() => window.__pictures);
         assert.equal(pictures.length, 1, `${label}: the ticked photo is added`); assert.equal(pictures[0].role, "press-photo"); assert.equal(pictures[0].type, "image/jpeg");
         assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /Aggiunto da Facebook/ : /Added from Facebook/);

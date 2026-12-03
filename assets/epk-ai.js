@@ -103,7 +103,7 @@
   function firstScreen() {
     const job = offer.job;
     if (job && !["failed"].includes(job.status)) return "build";
-    if (offer.credits > 0 && offer.draft?.confirmed?.length) return "confirm";
+    if (offer.credits > 0 && offer.draft?.confirmed?.length) return "ready";
     return "start";
   }
   function body(titleText, ...nodes) {
@@ -120,6 +120,7 @@
     if (screen === "start") return screenStart();
     if (screen === "who") return screenWho();
     if (screen === "confirm") return screenConfirm();
+    if (screen === "ready") return screenReady();
     if (screen === "pay") return screenPay();
     if (screen === "redesign") return screenRedesign();
     if (screen === "pictures") return screenPictures();
@@ -130,7 +131,7 @@
   // 1. Start
   function screenStart() {
     const list = el("ul", "epk-ai-included");
-    for (const item of ["1 full build from your links and the public pages you confirm", "Deep research: your Discogs, members and their other bands, your labels, numbers, dates and team", `${offer.rewritesIncluded} AI rewrites of any section`, t("{n} AI redesigns included").replace("{n}", offer.redesignsIncluded || 2), "1 booking pitch email to one venue, included"]) list.append(el("li", "", item));
+    for (const item of ["1 full build: from your name and home town, the AI searches the web and decides which pages are you", "Deep research: your Discogs, members and their other bands, your labels, numbers, dates and team", `${offer.rewritesIncluded} AI rewrites of any section`, t("{n} AI redesigns included").replace("{n}", offer.redesignsIncluded || 2), "1 booking pitch email to one venue, included"]) list.append(el("li", "", item));
     const price = offer.owned || offer.credits > 0 ? null : el("p", "epk-ai-total", `${money(offer.totalCents)}`);
     if (price) price.append(el("small", "", ` (${money(offer.priceCents)} + ${money(offer.feeCents)} ${t("fee")})`));
     const start = button("Start");
@@ -141,37 +142,73 @@
     start.focus();
   }
 
-  // 2. Tell us who you are
+  // 2. Tell us who you are (owner 2026-12-03: "user should add artist name and home town and ai does the rest", "users
+  // should not have to select anything unless its wrong data"). Act name and home town; the Facebook download, the genre
+  // and links are optional extras. The AI finds and picks the pages itself.
   function screenWho() {
     const form = el("form", "epk-ai-form"), d = offer.draft?.input || {};
     const field = (labelText, input) => { const label = el("label", "", labelText); label.append(input); return label; };
     const name = Object.assign(el("input"), { name: "artistName", required: true, maxLength: 120, value: d.artistName || byId("artistName")?.value || "" });
-    const city = Object.assign(el("input"), { name: "city", maxLength: 120, value: d.city || byId("hometown")?.value || "", autocomplete: "address-level2" });
+    const city = Object.assign(el("input"), { name: "city", required: true, maxLength: 120, value: d.city || byId("hometown")?.value || "", autocomplete: "address-level2" });
     const genre = Object.assign(el("input"), { name: "genre", maxLength: 80, value: d.genre || "", placeholder: t("punk, metal, techno…") });
     const act = el("select"); act.name = "actType";
     for (const [value, label] of [["band", "Band"], ["dj", "DJ"], ["electronic", "Electronic live act"], ["solo", "Solo artist"]]) { const o = el("option", "", label); o.value = value; act.append(o); }
     act.value = d.actType || byId("actType")?.value || "band";
-    const links = Object.assign(el("textarea"), { name: "links", rows: 4, value: (d.links || []).join("\n"), placeholder: "https://yourband.bandcamp.com\nhttps://soundcloud.com/you" });
-    const two = el("div", "epk-ai-two"); two.append(field("City", city), field("Genre", genre));
-    const status = statusLine(), go = button("Find me", "primary", "submit");
-    form.append(field("Act name", name), two, field("Band or DJ", act), field("Your links (one per line)", links),
-      note("Bandcamp, SoundCloud, Mixcloud, Spotify, YouTube, Instagram, your website, Resident Advisor, Discogs, press."),
-      note("Your links and public information about you are sent to our AI provider to write the draft. They are never used to train AI."), status, actions(go));
+    const links = Object.assign(el("textarea"), { name: "links", rows: 3, value: (d.links || []).join("\n"), placeholder: "https://yourband.bandcamp.com" });
+    // The member's own Facebook download (optional): read on this device; only a short text and the links go to the AI.
+    let social = null;
+    const fb = el("div", "epk-ai-social"), fbPick = button("Add my Facebook download", "tonal"), fbNote = el("p", "epk-ai-note");
+    const fbInput = Object.assign(el("input"), { type: "file", accept: ".zip,.json,application/zip,application/json", multiple: true, hidden: true });
+    fbNote.textContent = t("Optional. Makes it better: your shows, releases and links from your own posts. Read on this device; the download is never uploaded.");
+    fb.append(fbPick, fbInput, fbNote);
+    fbPick.addEventListener("click", () => fbInput.click());
+    fbInput.addEventListener("change", async () => {
+      const files = [...fbInput.files]; fbInput.value = "";
+      if (!files.length || !window.danzstakEpkFacebook?.scanDownload) return;
+      fbPick.disabled = true;
+      try {
+        social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
+        fbNote.textContent = social ? t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length) : t("No posts or events found. Download your Facebook information in JSON format, then pick the .zip files.");
+        if (social) fbPick.textContent = t("Facebook download added ✓");
+      } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files Facebook sent, in JSON format."); }
+      finally { fbPick.disabled = false; }
+    });
+    const more = el("details", "epk-ai-extra"); more.append(el("summary", "", t("More about you (optional)")), field("Genre", genre), field("Band or DJ", act), field("Your links (one per line)", links));
+    const status = statusLine(), go = button("Build it for me", "primary", "submit");
+    form.append(field("Act name", name), field("Home town", city), fb, more,
+      note("The AI searches the web for you, decides which pages are really you, and writes the EPK. You only fix what's wrong."),
+      note("Your name, home town and public information about you are sent to our AI provider to write the draft. They are never used to train AI."), status, actions(go));
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const input = { artistName: name.value.trim(), city: city.value.trim(), genre: genre.value.trim(), actType: act.value, links: links.value.split(/\s+/).map(v => v.trim()).filter(Boolean) };
       if (!input.artistName) { name.focus(); return; }
-      if (!input.links.length && !input.city) { status.textContent = t("Add at least one link, or your city."); links.focus(); return; }
-      go.disabled = true; status.textContent = t("Looking for you…");
-      const res = await post("/epk/ai/identify", { input });
+      if (!input.city) { status.textContent = t("Add your home town, so the AI finds you and not someone with the same name."); city.focus(); return; }
+      go.disabled = true; status.textContent = t("Searching the web for you…");
+      const res = await post("/epk/ai/identify", { input, ...(social ? { social: { digest: social.digest, music: social.music.map(link => ({ url: link.url, title: link.title || "" })), video: social.video.map(link => ({ url: link.url, title: link.title || "" })) } } : {}) });
       go.disabled = false;
       if (!res.ok) { status.textContent = t(res.data.error || "Something went wrong. Try again."); return; }
       offer.draft = res.data.draft; offer.searchNote = res.data.note || "";
-      show("confirm");
+      if (offer.credits > 0) return startBuild(status, go);
+      show("ready");
     });
     body("Tell us who you are", form);
     name.focus();
   }
+
+  // 2b. Ready: what the AI picked, then Build (or Pay). The list stays one tap away, only to take a wrong page out.
+  function screenReady() {
+    const draft = offer.draft || {}, found = (draft.confirmed || []).length;
+    const summary = note(t("The AI picked {n} pages and videos that are you.").replace("{n}", found) + (draft.social ? ` ${t("It will also read your Facebook download.")}` : ""));
+    const status = statusLine();
+    const go = offer.credits > 0 ? button("Build my EPK") : button(`${t("Pay")} ${money(offer.totalCents)}`);
+    go.addEventListener("click", () => { if (offer.credits > 0) { go.disabled = true; startBuild(status, go); } else show("pay"); });
+    // Only for a wrong page: a quiet link, not a step.
+    const check = el("button", "epk-ai-check-link", "Something wrong? Check the pages"); check.type = "button";
+    check.addEventListener("click", () => show("confirm"));
+    body("Ready to build", summary, offer.searchNote ? note(offer.searchNote) : null, status, actions(go), check);
+    go.focus();
+  }
+
 
   // 3. Is this you? (free)
   function screenConfirm() {
@@ -218,7 +255,7 @@
     const status = statusLine(), go = button(offer.credits > 0 ? "Build my EPK" : "These are me", "primary", "submit");
     const extra = [];
     addButton.addEventListener("click", () => { const value = add.value.trim(); if (/^https:\/\//i.test(value)) { extra.push(value); const li = el("li"), label = el("label", "epk-ai-pick"), box = Object.assign(el("input"), { type: "checkbox", value, checked: true }); const copy = el("span", "epk-ai-pick-copy"); copy.append(el("strong", "", value), el("small", "", "your link")); label.append(box, copy); li.append(label); list.append(li); add.value = ""; } else status.textContent = t("Links start with https://"); });
-    form.append(...[note("Many acts share a name. Tick only the pages that are really you — the AI reads nothing else."), offer.searchNote ? note(offer.searchNote) : null, list, more, addRow, status, actions(go)].filter(Boolean));
+    form.append(...[note("The AI ticked the pages it thinks are you. Untick any that aren't; you don't need to tick anything else."), offer.searchNote ? note(offer.searchNote) : null, list, more, addRow, status, actions(go)].filter(Boolean));
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const urls = [...list.querySelectorAll("input:checked")].map(box => box.value);
@@ -229,7 +266,7 @@
       if (offer.credits > 0) return startBuild(status, go);
       go.disabled = false; show("pay");
     });
-    body("Is this you?", form);
+    body("Pages the AI picked", form);
   }
 
   // 4. Pay

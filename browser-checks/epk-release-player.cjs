@@ -120,7 +120,8 @@ function accentCentre(buffer) {
       fail(buttons.every(b => b.w === 44 && b.h === 44 && b.radius === "50%"), `a preview play button lost its round 44px shape: ${JSON.stringify(buttons)}`);
       fail(buttons.filter(b => /epk-player-load/.test(b.cls)).every(b => b.font === "0px"), `a Listen tile shows its hidden label: ${JSON.stringify(buttons)}`);
       if (width >= 760) { await context.close(); continue; } // the wide builder keeps its preview in a sticky column that can't be photographed alone: shape and hidden label are checked above
-      const shot = await page.locator("#epkPreview .epk-media-card.is-link .epk-player-load").first().evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" })).then(() => page.waitForTimeout(150)).then(() => page.locator("#epkPreview .epk-media-card.is-link .epk-player-load").first().screenshot({ animations: "disabled" }));
+      const snap = () => page.locator("#epkPreview .epk-media-card.is-link .epk-player-load").first().evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" })).then(() => page.waitForTimeout(150)).then(() => page.locator("#epkPreview .epk-media-card.is-link .epk-player-load").first().screenshot({ animations: "disabled", timeout: 10000 }));
+      const shot = await snap().catch(() => page.waitForTimeout(600).then(snap)); // the builder can redraw its preview once while the saved EPK loads: photograph the redrawn button
       const centre = accentCentre(shot);
       fail(centre && Math.abs(centre.x - 0.5) < 0.12 && Math.abs(centre.y - 0.5) < 0.12, `the play triangle is off-centre in the builder: ${JSON.stringify(centre)}`);
       await context.close();

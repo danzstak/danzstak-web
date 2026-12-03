@@ -120,8 +120,8 @@
     for (const post of posts) for (const link of post.links) {
       if (seen.has(link.url)) continue; seen.add(link.url);
       const kind = kindOf(link.url);
-      if (kind === "music" && music.length < 40) music.push(link);
-      if (kind === "video" && video.length < 20) video.push(link);
+      if (kind === "music" && music.length < 40) music.push({ ...link, date: post.date });
+      if (kind === "video" && video.length < 20) video.push({ ...link, date: post.date });
     }
     // Photos from the member's own posts, newest first, to offer as press photos (they choose; nothing is added unasked).
     const photos = [], seenPhotos = new Set();

@@ -1,6 +1,6 @@
 "use strict";
 // AI EPK builder screens (task 08, PR 2) in a real browser (Edge), API mocked: the choice in the builder, the five
-// screens (Start, Tell us who you are, Is this you?, Pay, Build), the draft opening in the editor with
+// screens (Start, Tell us who you are, Ready to build with the AI's picks, Pay, Build), the draft opening in the editor with
 // "AI draft — check it" marks and sources, the review gate, device Back, "coming soon" without a key, and the price
 // shown only until it's bought. 320–430 px plus 768 and 1366; screenshots at 360 and 390.
 // Run: DANZSTAK_BASE_URL=http://127.0.0.1:8146 node browser-checks/epk-ai.cjs
@@ -43,7 +43,8 @@ async function open(browser, width, { available = true, credits = 0, owned = fal
     if (p === "/epk/ai") return route.fulfill(json({ available, searchAvailable: true, priceCents: 500, feeCents: 130, totalCents: 630, rewritesIncluded: 3, redesignsIncluded: 2, disclaimer: DISCLAIMER, comingSoon: available ? "" : "AI builder coming soon", owned: state.owned, credits: state.credits, redesignCredits: state.redesignCredits, draft: state.draft || null, job: state.job, review: state.review }));
     if (p === "/epk/ai/identify") {
       state.input = body.input;
-      state.draft = { input: body.input, confirmed: body.input.links, searched: true, candidates: [...body.input.links.map(url => ({ url, title: "Bandcamp", site: "nightshift.bandcamp.com", own: true })), { url: "https://other-night-shift.example.com/about", title: "Night Shift — the other one", snippet: "A different band from Leeds with the same name.", site: "other-night-shift.example.com", own: false }, { url: "https://www.instagram.com/nightshiftband", title: "Night Shift (@nightshiftband)", snippet: "Oakland punk.", site: "instagram.com", own: false }, { url: "https://www.youtube.com/watch?v=live1", title: "Night Shift live at 924 Gilman, full set, Berkeley, November 2025 (fan filmed, front row)", snippet: "Full set.", site: "youtube.com", own: false, video: "live" }, { url: "https://www.youtube.com/@nightshiftband", title: "Night Shift - YouTube", snippet: "", site: "youtube.com", own: false, video: "channel" }] };
+      state.identifyBody = body;
+      state.draft = { input: body.input, auto: true, confirmed: [...body.input.links, "https://www.instagram.com/nightshiftband", "https://www.youtube.com/watch?v=live1"], searched: true, candidates: [...body.input.links.map(url => ({ url, title: "Bandcamp", site: "nightshift.bandcamp.com", own: true })), { url: "https://other-night-shift.example.com/about", title: "Night Shift — the other one", snippet: "A different band from Leeds with the same name.", site: "other-night-shift.example.com", own: false }, { url: "https://www.instagram.com/nightshiftband", title: "Night Shift (@nightshiftband)", snippet: "Oakland punk.", site: "instagram.com", own: false }, { url: "https://www.youtube.com/watch?v=live1", title: "Night Shift live at 924 Gilman, full set, Berkeley, November 2025 (fan filmed, front row)", snippet: "Full set.", site: "youtube.com", own: false, video: "live" }, { url: "https://www.youtube.com/@nightshiftband", title: "Night Shift - YouTube", snippet: "", site: "youtube.com", own: false, video: "channel" }] };
       return route.fulfill(json({ draft: state.draft, searchAvailable: true, note: "" }));
     }
     if (p === "/epk/ai/identify/more") {
@@ -92,7 +93,7 @@ const geometry = (page, root) => page.evaluate(root => ({
   try {
     for (const width of widths) {
       const snap = [360, 390].includes(width);
-      // A. First purchase: Start -> Who -> Is this you? -> Pay -> Stripe (test).
+      // A. First purchase: Start -> Who (name + home town) -> Ready (the AI's picks) -> optional check -> Pay -> Stripe (test).
       {
         const label = `${width}px buy`;
         const { ctx, page, state } = await open(browser, width);
@@ -117,17 +118,30 @@ const geometry = (page, root) => page.evaluate(root => ({
         await sheet.getByRole("button", { name: "Start" }).click();
         await sheet.locator("input[name=artistName]").fill("Night Shift");
         await sheet.locator("input[name=city]").fill("Oakland");
+        // Owner 2026-12-03: act name and home town; genre and links are optional extras under "More about you".
+        await sheet.locator(".epk-ai-extra summary").click();
         await sheet.locator("input[name=genre]").fill("punk");
         await sheet.locator("textarea[name=links]").fill("https://nightshift.bandcamp.com");
         assert.match(await sheet.textContent(), /never used to train AI/);
+        assert.match(await sheet.textContent(), /You only fix what's wrong/);
         g = await geometry(page, "dialog.epk-ai-sheet"); assert.equal(g.overflow, false, `${label}: who overflow`);
         if (snap) await shot(page, `2-who-${width}`);
-        await sheet.getByRole("button", { name: "Find me" }).click();
+        await sheet.getByRole("button", { name: "Build it for me" }).click();
+        // No "Is this you?": the AI picked the pages; the member only checks if something looks wrong.
+        await sheet.locator("#epkAiTitle", { hasText: "Ready to build" }).waitFor();
+        assert.equal(state.identifyBody.input.city, "Oakland", `${label}: the home town goes with the name`);
+        assert.match(await sheet.textContent(), /The AI picked 3 pages and videos that are you/, `${label}: what the AI picked, said plainly`);
+        assert.equal(await sheet.locator(".epk-ai-found").count(), 0, `${label}: nothing to tick before paying`);
+        g = await geometry(page, "dialog.epk-ai-sheet"); assert.equal(g.overflow, false, `${label}: ready overflow`); assert.deepEqual(g.small, [], `${label}: ready targets`);
+        if (snap) await shot(page, `3-ready-${width}`);
+        { const link = sheet.locator(".epk-ai-check-link"); const box = await link.boundingBox(); assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= width, `${label}: the check link fits (${JSON.stringify(box)})`); await link.click(); }
         await sheet.locator(".epk-ai-found li").first().waitFor();
-        assert.equal(await sheet.locator("#epkAiTitle").textContent(), "Is this you?");
-        assert.equal(await sheet.locator(".epk-ai-found input:checked").count(), 1, `${label}: only your own link is ticked`);
-        assert.ok(!/null|undefined/.test(await sheet.textContent()), `${label}: no stray null/undefined text`);
-        await sheet.locator(".epk-ai-found label", { hasText: "@nightshiftband" }).click();
+        assert.equal(await sheet.locator("#epkAiTitle").textContent(), "Pages the AI picked");
+        assert.equal(await sheet.locator(".epk-ai-found input:checked").count(), 3, `${label}: the AI's picks are ticked (yours, the Instagram, the live set)`);
+        assert.equal(await sheet.locator(".epk-ai-found label", { hasText: "the other one" }).locator("input").isChecked(), false, `${label}: the other band with the same name is not`);
+        assert.ok(!/\bnull\b|undefined/.test(await sheet.textContent()), `${label}: no stray null/undefined text`);
+        // Something wrong: untick the live set; the centre tap below ticks it back.
+        await sheet.locator(".epk-ai-found li.is-video input").first().uncheck();
         // Videos (owner 2026-11-30: "also need to search youtube for videos and such"): after the pages, under their own
         // heading, each marked by kind; a centre tap on the box ticks one.
         const rows = await sheet.locator(".epk-ai-found li").evaluateAll(nodes => nodes.map(node => ({ head: node.classList.contains("epk-ai-found-head"), video: node.classList.contains("is-video"), text: node.textContent })));
@@ -150,7 +164,7 @@ const geometry = (page, root) => page.evaluate(root => ({
         await sheet.locator(".epk-ai-more").click();
         await sheet.locator(".epk-ai-more").waitFor({ state: "hidden" });
         g = await geometry(page, "dialog.epk-ai-sheet"); assert.equal(g.overflow, false, `${label}: confirm overflow`);
-        if (snap) await shot(page, `3-is-this-you-${width}`);
+        if (snap) await shot(page, `3b-pages-${width}`);
         await sheet.getByRole("button", { name: "These are me" }).click();
         await sheet.locator(".epk-ai-bill").waitFor();
         assert.deepEqual(state.confirmed, ["https://nightshift.bandcamp.com", "https://www.instagram.com/nightshiftband", "https://www.youtube.com/watch?v=live1"], `${label}: the other band is not used; the ticked live set is`);
@@ -303,5 +317,5 @@ const geometry = (page, root) => page.evaluate(root => ({
       }
     }
   } finally { await browser.close(); }
-  console.log(`AI EPK browser checks passed (${widths.join(", ")}px): choice with price until bought, Start with what's included + refund rule + disclaimer, Tell us who you are, Is this you? (only ticked pages), Pay $6.30 to Stripe test checkout, build progress, draft in the editor with marks + sources, Looks right / editing / review gate, Back, coming soon, 3 rewrites with re-review, 2 free AI redesigns with the AI EPK (no price, no checkout), then the AI redesign as its own $6.30 purchase.`);
+  console.log(`AI EPK browser checks passed (${widths.join(", ")}px): choice with price until bought, Start with what's included + refund rule + disclaimer, Tell us who you are (name + home town), the AI's own picks with an optional check, Pay $6.30 to Stripe test checkout, build progress, draft in the editor with marks + sources, Looks right / editing / review gate, Back, coming soon, 3 rewrites with re-review, 2 free AI redesigns with the AI EPK (no price, no checkout), then the AI redesign as its own $6.30 purchase.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

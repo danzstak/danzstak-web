@@ -22,3 +22,15 @@
 .epk-fb-actions button{min-height:44px;padding:0 18px;border-radius:999px;font:inherit;font-weight:800;cursor:pointer}
 .epk-fb-actions .epk-fb-add{background:#15803d;border:0;color:#fff}
 .epk-fb-actions .epk-fb-add:disabled{opacity:.6;cursor:wait}
+/* Each item in a list section has its own tick (owner 2026-12-02: "select tracks to add"). */
+.epk-fb-group{border-bottom:1px solid var(--ds-hairline,#e4e4e2)}
+.epk-fb-group > .epk-fb-row{border-bottom:0}
+.epk-fb-items{display:grid;gap:0;margin:0 0 8px 36px;max-height:min(46vh,420px);overflow:auto;overscroll-behavior:contain}
+.epk-fb-item{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;min-height:44px;padding:8px 0;border-top:1px solid var(--ds-hairline,#eeeeec);cursor:pointer;font-size:14px;line-height:1.35}
+.epk-fb-item input{width:20px;height:20px;margin:2px 0 0;accent-color:#15803d}
+.epk-fb-item strong{font-size:14px;overflow-wrap:anywhere}
+/* The AI's picks (owner 2026-12-02: "so its not so cluttered"): the rest wait under Show N more. */
+.epk-fb-more-btn{min-height:44px;margin:2px 0 4px;padding:0 4px;border:0;background:none;color:inherit;font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer;justify-self:start}
+.epk-fb-more{display:grid}
+.epk-fb-more[hidden]{display:none}
+.epk-fb-words .epk-fb-ai{color:#15803d;font-weight:700}
