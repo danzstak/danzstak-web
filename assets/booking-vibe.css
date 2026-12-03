@@ -25,3 +25,11 @@
 .booking-main .venue-quick-search h2{font-family:Archivo,var(--ds-font,Arial),sans-serif;font-size:clamp(19px,calc((100vw - 56px) / 13.5),34px);font-weight:900;letter-spacing:-.02em;line-height:1.05;white-space:nowrap}
 .booking-main .venue-quick-row button{border:0;border-radius:999px;background:var(--ds-btn-go,#15803d);color:#fff;padding:0 20px}
 .booking-main .venue-quick-row input{border-radius:12px}
+/* Gigs near home sits above the tour planner (owner 2026-12-03). */
+.booking-start .booking-home{display:grid;gap:8px;margin:0 0 14px;padding:16px;border:1px solid #ff5a1f66;border-radius:16px;background:#151517;color:#ededea}
+.booking-start .booking-home h2{margin:0;font:900 1.35rem/1.1 Archivo,system-ui,sans-serif;letter-spacing:-.01em}
+.booking-start .booking-home p{margin:0;color:#c9cacd}
+.booking-start .booking-home .eyebrow{color:#ff7a45}
+.booking-main .booking-start .booking-home button.primary{justify-self:start;min-height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--ds-btn-go,#15803d);color:#fff;font-weight:800}
+.booking-start .booking-home #bookingHomeStatus:empty{display:none}
+.booking-start .booking-brief-title{margin:0 0 8px;font:900 1.1rem/1.2 Archivo,system-ui,sans-serif;color:#ededea}

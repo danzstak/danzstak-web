@@ -163,23 +163,37 @@
   const FIELD_NAMES = {
     shortPitch: "One-line pitch", shortBio: "Short biography", bio: "Full biography", hometown: "Home town", genres: "Genres", lineup: "Line-up",
     releases: "Releases", notableShows: "Notable shows", achievements: "Highlights", pressQuotes: "Press quotes", upcomingShows: "Upcoming shows",
-    musicLinks: "Music links", videoLinks: "Video links", socialLinks: "Social links", fansOf: "For fans of", stats: "Numbers"
+    musicLinks: "Music links", videoLinks: "Video links", socialLinks: "Social links", website: "Official website", fansOf: "For fans of", stats: "Numbers"
   };
   const lineOf = value => typeof value === "string" ? value : value?.url ? `${value.label || value.title || ""} | ${value.url}` : value?.date ? `${value.date} ${value.venue || value.event || ""}` : value?.quote ? `"${value.quote}" ${value.source}` : JSON.stringify(value);
   function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; }
 
   // picks: { field: Set of item numbers the AI chose }. A field with picks starts with only those ticked and the rest
   // under "Show N more"; every other field starts all ticked.
-  function sheet(kit, scanned, photos, aiPicks = {}, zips = []) {
+  // filled (owner 2026-12-03: "Ai should fill that stuff out in build epk"): the AI's picks are already in the builder, so the
+  // sheet says what went in, with Undo, and asks only about photos and videos (they need the member's word that they're theirs).
+  function sheet(kit, scanned, photos, aiPicks = {}, zips = [], filled = null) {
     document.querySelector(".epk-fb-sheet")?.remove();
     const dialog = el("dialog", "epk-fb-sheet"); dialog.setAttribute("aria-labelledby", "epkFbTitle");
     const title = el("h2", "", say("From your Facebook")); title.id = "epkFbTitle";
-    const lead = el("p", "hint", say("{posts} posts and {events} events read on this device. Tick what goes in your EPK.").replace("{posts}", scanned.posts).replace("{events}", scanned.events.length));
+    const lead = el("p", "hint", say(filled ? "{posts} posts and {events} events read on this device." : "{posts} posts and {events} events read on this device. Tick what goes in your EPK.").replace("{posts}", scanned.posts).replace("{events}", scanned.events.length));
     const list = el("div", "epk-fb-list");
     // Owner 2026-12-02 ("need a way to pick out videos to add and a way to not add all the tracks put select tracks"): a list
     // section shows every item with its own tick (all ticked to start); the section's tick turns them all on or off.
     const rows = [];
-    for (const [field, value] of Object.entries(kit)) {
+    if (filled) {
+      const done = el("div", "epk-fb-filled"); done.setAttribute("role", "status");
+      if (filled.fields.length) {
+        done.append(el("p", "epk-fb-filled-title", say("The AI filled in your EPK: {n} sections").replace("{n}", filled.fields.length)));
+        const names = el("ul"); filled.fields.forEach(field => names.append(el("li", "", say(FIELD_NAMES[field] || field)))); done.append(names);
+        done.append(el("p", "hint", say("Your own words were kept. Check them in the builder, then Save.")));
+        const undo = el("button", "ds-btn-text epk-fb-undo", say("Undo")); undo.type = "button";
+        undo.addEventListener("click", () => { filled.undo(); filled.fields.length = 0; done.replaceChildren(el("p", "hint", say("Taken out again. Your EPK is as it was."))); });
+        done.append(undo);
+      } else done.append(el("p", "hint", say("Your EPK already had everything the AI found in the posts.")));
+      list.append(done);
+    }
+    for (const [field, value] of filled ? [] : Object.entries(kit)) {
       const values = Array.isArray(value) ? value : [value];
       if (!values.length || !FIELD_NAMES[field]) continue;
       const group = el("div", "epk-fb-group");
@@ -272,10 +286,12 @@
     rights.append(rightsTick, el("span", "", say(videoFiles.length ? "These photos and videos are mine to use (I made them or have the maker's OK)." : "These photos are mine to use (I took them or have the photographer's OK).")));
     rights.hidden = !photos.length && !videoFiles.length;
     const note = el("p", "epk-fb-note"); note.setAttribute("role", "status");
-    const actions = el("div", "epk-fb-actions"), cancel = el("button", "ds-btn-text", say("Cancel")), add = el("button", "ds-btn-go epk-fb-add", say("Add to my EPK"));
+    const media = photos.length || videoFiles.length;
+    const actions = el("div", "epk-fb-actions"), cancel = el("button", "ds-btn-text", say(filled ? (media ? "Not now" : "Done") : "Cancel")), add = el("button", "ds-btn-go epk-fb-add", say(filled ? "Add the photos and videos" : "Add to my EPK"));
+    if (filled && !media) add.hidden = true;
     cancel.type = add.type = "button";
     actions.append(cancel, add);
-    if (!rows.length && !photos.length && !videoFiles.length) list.append(el("p", "hint", say("Nothing for a press kit turned up in this download.")));
+    if (!filled && !rows.length && !photos.length && !videoFiles.length) list.append(el("p", "hint", say("Nothing for a press kit turned up in this download.")));
     dialog.append(title, lead, list, rights, note, actions);
     document.body.append(dialog);
     const close = () => { dialog.close?.(); dialog.remove(); picks.forEach(({ tile }) => URL.revokeObjectURL(tile.querySelector("img").src)); };
@@ -291,7 +307,7 @@
         if (items.length) { const picked = items.filter(input => input.checked).map(input => kit[field][Number(input.dataset.index)]); if (picked.length) chosenKit[field] = picked; }
         else if (tick.checked) chosenKit[field] = kit[field];
       }
-      const filled = apply(chosenKit);
+      const sections = filled ? filled.fields.length : apply(chosenKit);
       let added = 0;
       for (const { photo } of chosen) {
         note.textContent = say("Adding photos… {n} of {total}").replace("{n}", added + 1).replace("{total}", chosen.length);
@@ -302,8 +318,8 @@
       let videosAdded = 0;
       if (chosenVideos.length) { try { videosAdded = await addVideos(zips, chosenVideos, value => { note.textContent = value; }); } catch { /* the rest is in */ } }
       close();
-      status.textContent = filled || added || videosAdded ? (videosAdded ? say("Added from Facebook: {n} sections, {p} photos, {v} videos. Check them, then Save.").replace("{v}", videosAdded) : say("Added from Facebook: {n} sections, {p} photos. Check them, then Save.")).replace("{n}", filled).replace("{p}", added) : say("Your EPK already has all of that.");
-      if (filled && document.querySelector(".epk-guided") && byId("showAllFields")) byId("showAllFields").click();
+      status.textContent = sections || added || videosAdded ? (videosAdded ? say("Added from Facebook: {n} sections, {p} photos, {v} videos. Check them, then Save.").replace("{v}", videosAdded) : say("Added from Facebook: {n} sections, {p} photos. Check them, then Save.")).replace("{n}", sections).replace("{p}", added) : say("Your EPK already has all of that.");
+      if (sections && document.querySelector(".epk-guided") && byId("showAllFields")) byId("showAllFields").click();
     });
     dialog.showModal?.() ?? dialog.setAttribute("open", "");
   }
@@ -311,6 +327,23 @@
   // The same release or show written two ways ("Latch-On, 2021…" and "Latch On, 12-inch…") is one line: its name before the
   // first comma or " - ", letters and numbers only.
   const titleKey = line => String(line || "").split(/,| - | – /)[0].normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  // The AI's picks go straight into the builder (owner 2026-12-03: "Ai should fill that stuff out in build epk"): for a list,
+  // only the lines the AI picked (all of them when it named none); every other section as the AI wrote it. apply() never
+  // writes over the artist's words. Returns the sections that changed and an undo that puts every box back as it was.
+  function autoFill(kit, picks) {
+    const form = byId("epkForm"), boxes = form ? [...form.elements].filter(node => node.id && /^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName)).filter(node => node.type !== "file" && node.type !== "checkbox" && node.type !== "radio") : [];
+    const before = new Map(boxes.map(node => [node.id, node.value]));
+    const chosen = {};
+    for (const [field, value] of Object.entries(kit)) {
+      if (!Array.isArray(value)) { chosen[field] = value; continue; }
+      const picked = picks[field] ? value.filter((item, index) => picks[field].has(index)) : value;
+      if (picked.length) chosen[field] = picked;
+    }
+    apply(chosen);
+    const fields = Object.keys(chosen).filter(field => { const node = byId(field === "stats" ? "bookerStats" : field); return node && before.has(node.id) && before.get(node.id) !== node.value; });
+    const undo = () => { for (const node of boxes) if (before.has(node.id)) node.value = before.get(node.id); form?.dispatchEvent(new Event("input", { bubbles: true })); status.textContent = ""; };
+    return { fields, undo };
+  }
   // Empty boxes take the new words; lists keep what's there and get the new lines; nothing is written over.
   function apply(kit) {
     const setField = window.danzstakEpkAi?.setField; let filled = 0;
@@ -335,7 +368,7 @@
     if (busy || !files.length) return;
     busy = true; button.disabled = true;
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=8");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=9");
       status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
       const { found, zips, seen } = await read(files);
       if (!found.length) { status.textContent = nothingFound(seen); return; }
@@ -355,8 +388,12 @@
       const site = url => { const host = new URL(url).hostname.replace(/^(www|on|m)\./, ""); return { "beatport.com": "Beatport", "embed.beatport.com": "Beatport", "music.apple.com": "Apple Music", "youtube.com": "YouTube", "youtu.be": "YouTube", "vimeo.com": "Vimeo", "open.spotify.com": "Spotify", "music.apple.com": "Apple Music", "soundcloud.com": "SoundCloud", "mixcloud.com": "Mixcloud" }[host] || (host.endsWith("bandcamp.com") ? "Bandcamp" : host); };
       if (scanned.music.length) kit.musicLinks = scanned.music.map(link => ({ label: link.title || fromPath(link.url) || site(link.url), url: link.url }));
       if (scanned.video.length) kit.videoLinks = scanned.video.map(link => ({ label: link.title || fromPath(link.url) || site(link.url), url: link.url }));
+      // The act's own social profiles (owner 2026-12-03: "ai should know the social links from the fb download"): Instagram,
+      // TikTok, X, YouTube channel, Linktree… straight into Social links; its own website into Official website when empty.
+      if (scanned.social?.length) kit.socialLinks = scanned.social.map(link => ({ label: link.title, url: link.url }));
+      if (scanned.website && !byId("website")?.value.trim()) kit.website = scanned.website;
       status.textContent = say("Picking out your shows, releases and line-up…");
-      let serverError = "";
+      let serverError = "", aiRead = false;
       const picks = {};
       try {
         const response = await fetch(`${api}/epk/facebook`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ digest: scanned.digest, music: scanned.music.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), video: scanned.video.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), files: (scanned.videos || []).map(video => ({ title: video.title, date: video.date })) }) });
@@ -367,6 +404,7 @@
           if (kit.videoLinks) picks.videoLinks = new Set(Array.isArray(data.picks.video) ? data.picks.video : []);
           picks.files = new Set(Array.isArray(data.picks.files) ? data.picks.files : []);
         }
+        aiRead = response.ok;
         if (response.ok) for (const [field, value] of Object.entries(data.kit || {})) {
           if (Array.isArray(value) && Array.isArray(kit[field])) { const seen = new Set(kit[field].map(item => item.url)); for (const item of value.filter(item => !seen.has(item.url))) { picks[field]?.add(kit[field].length); kit[field].push(item); } }
           else kit[field] = value;
@@ -377,8 +415,11 @@
       // else the newest, at most FRAMES_MAX.
       const framePool = picks.files?.size ? [...picks.files].map(index => scanned.videos?.[index]).filter(Boolean) : (scanned.videos || []);
       const frames = zips.length && framePool.length ? await framesFrom(zips, framePool.slice(0, FRAMES_MAX)) : [];
-      sheet(kit, scanned, [...frames, ...photos], picks, zips);
-      status.textContent = serverError; // the links and photos are still offered when the AI part couldn't run
+      const filled = aiRead ? autoFill(kit, picks) : null;
+      sheet(kit, scanned, [...frames, ...photos], picks, zips, filled);
+      // the links and photos are still offered when the AI part couldn't run
+      status.textContent = serverError || (filled?.fields.length ? say("The AI filled {n} sections from Facebook. Check them, then Save.").replace("{n}", filled.fields.length) : "");
+      if (filled?.fields.length && document.querySelector(".epk-guided") && byId("showAllFields")) byId("showAllFields").click();
     } catch { status.textContent = say("That download couldn't be read. Pick the .zip files Facebook sent."); }
     finally { busy = false; button.disabled = false; }
   }
@@ -400,7 +441,7 @@
     const saved = status;
     status = { set textContent(value) { onStatus(value); }, get textContent() { return ""; } };
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=8");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=9");
       const { found, seen } = await read(files);
       if (!found.length) { onStatus(nothingFound(seen)); return null; }
       return core().scan(found);

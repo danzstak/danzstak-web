@@ -36,7 +36,7 @@ assert.deepEqual(core.classify("your_facebook_activity/posts/your_videos.json", 
 const ownScan = core.scan([{ name: "your_facebook_activity/posts/your_videos.json", data: own }]);
 assert.deepEqual(ownScan.videos.map(video => [video.path, video.title]), [["your_facebook_activity/posts/media/videos/gig.mp4", "Full set at the Kilowatt"]]);
 assert.ok(core.isVideo("a/b.MP4") && core.isVideo("a/b.webm") && !core.isVideo("a/b.mov") && !core.isVideo("a/b.jpg"));
-assert.deepEqual(scanned.music.map(link => link.url), ["https://eroticon.bandcamp.com/album/latch-on"], "music links found, the profile's own site not repeated");
+assert.deepEqual(scanned.music.map(link => link.url), ["https://eroticon.bandcamp.com/", "https://eroticon.bandcamp.com/album/latch-on"], "music links found: the profile's own Bandcamp first (owner 2026-12-03: \"Ai should find all the links\"), each once");
 assert.deepEqual(scanned.video.map(link => link.url), ["https://www.youtube.com/watch?v=abc123"]);
 assert.deepEqual(scanned.photos.map(photo => photo.path), ["your_facebook_activity/posts/media/abc/123.jpg"], "photos only (no videos), newest first");
 assert.equal(scanned.events.length, 2, "an event listed twice counts once");
@@ -46,6 +46,32 @@ assert.match(scanned.digest, /2027-03-05 \| Eroticon live \| Bimbo's 365/);
 assert.ok(scanned.digest.indexOf("Kilowatt") < scanned.digest.indexOf("Happy birthday"), "music posts come before the rest");
 assert.match(scanned.digest, /https:\/\/tix\.example\/k/, "Facebook's link wrapper is taken off");
 // Owner 2026-12-03 ("Techno or Tekno", the act's own sound system): free-party and sound-system posts are music posts.
+// Social links (owner 2026-12-03: "ai should know the social links from the fb download", "Ai should find all the links"):
+// the profile's own Websites go where they belong (music, social, official website); a social profile posted by the act
+// counts when its handle is the act's name or it was posted twice; a friend's Instagram posted once, single posts and
+// groups never.
+{
+  const at = iso => ({ timestamp: ts(iso) });
+  const linked = core.scan([
+    { kind: "profile", data: { profile_v2: { name: { full_name: "Night Shift" }, websites: [{ address: "https://nightshift.example.com" }, { address: "https://www.instagram.com/nightshift_oak/" }, { address: "https://nightshift.bandcamp.com" }] } } },
+    { kind: "posts", data: [
+      { ...at("2026-11-01T10:00:00Z"), data: [{ post: "Follow us https://www.tiktok.com/@nightshiftband and https://twitter.com/NightShiftOak" }] },
+      { ...at("2026-10-01T10:00:00Z"), data: [{ post: "Shout out to our friend https://www.instagram.com/someonesdog/ and our show https://www.instagram.com/p/Cabc123/" }] },
+      { ...at("2026-09-01T10:00:00Z"), data: [{ post: "Our label https://www.instagram.com/sleepingdragonrecords and the group https://www.facebook.com/groups/baypunk" }] },
+      { ...at("2026-08-01T10:00:00Z"), data: [{ post: "Label again https://instagram.com/sleepingdragonrecords" }] },
+      { ...at("2026-07-01T10:00:00Z"), data: [{ post: "Channel https://www.youtube.com/@nightshiftlive" }] }
+    ] }
+  ]);
+  const socials = linked.social.map(link => link.url);
+  assert.equal(linked.website, "https://nightshift.example.com/", "the profile's own site is the official website");
+  assert.ok(linked.music.some(link => link.url === "https://nightshift.bandcamp.com/" && link.own), "the profile's Bandcamp is a music link");
+  assert.equal(socials[0], "https://instagram.com/nightshift_oak", "the profile's own Instagram first");
+  for (const url of ["https://tiktok.com/@nightshiftband", "https://x.com/NightShiftOak", "https://youtube.com/@nightshiftlive", "https://instagram.com/sleepingdragonrecords"]) assert.ok(socials.includes(url), `${url} found: ${socials}`);
+  for (const url of ["https://instagram.com/someonesdog", "https://instagram.com/p/Cabc123"]) assert.ok(!socials.includes(url), `${url} left out`);
+  assert.ok(!socials.some(url => /groups/.test(url)), "a group is never a social link");
+  assert.equal(linked.social.find(link => link.url.includes("tiktok")).title, "TikTok");
+  assert.equal(core.socialProfile("https://x.com/nightshift/status/123"), null, "a single post is not a profile");
+}
 const tekno = core.scan([{ kind: "posts", data: [{ timestamp: ts("2026-01-02T10:00:00Z"), data: [{ post: "Happy new year" }] }, { timestamp: ts("2025-08-01T10:00:00Z"), data: [{ post: "Tekno all night, The Prototype sound system" }] }] }]);
 assert.ok(tekno.digest.indexOf("Tekno all night") < tekno.digest.indexOf("Happy new year"), "tekno and sound-system posts count as music");
 const big = core.scan([{ kind: "posts", data: Array.from({ length: 2000 }, (_, i) => ({ timestamp: ts("2020-01-01T00:00:00Z") + i, data: [{ post: `Gig number ${i} ${"x".repeat(300)}` }] })) }]);

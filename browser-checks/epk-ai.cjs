@@ -93,6 +93,32 @@ const geometry = (page, root) => page.evaluate(root => ({
   try {
     for (const width of widths) {
       const snap = [360, 390].includes(width);
+      // A0. A new EPK (owner 2026-12-03: "I do nothing but add the name of the artist the hometown the booking name and the
+      // booking email those should be right at the top"): the four boxes come first, the AI button sits right under them,
+      // and Start goes straight to the search with what was typed: nothing to fill in again.
+      {
+        const label = `${width}px four at the top`;
+        const { ctx, page, state } = await open(browser, width);
+        await page.goto(`${baseUrl}/epk.html`, { waitUntil: "domcontentloaded" });
+        const start = page.locator("#epkAiStart"); await start.waitFor({ timeout: 15000 });
+        const order = await page.evaluate(() => [...document.getElementById("epkForm").elements].filter(node => /^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName) && node.offsetParent && node.type !== "file").sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left).slice(0, 4).map(node => node.id));
+        assert.deepEqual(order, ["artistName", "hometown", "bookingName", "bookingEmail"], `${label}: the first four boxes (${order})`);
+        const quick = await page.locator("#epkQuick").boundingBox(), ai = await start.boundingBox(), own = await page.locator("#epkOwn").boundingBox();
+        assert.ok(ai.y >= quick.y + quick.height - 1 && ai.y < own.y, `${label}: the AI button is right under the four, above "Already have an EPK?"`);
+        await page.fill("#artistName", "Night Shift"); await page.fill("#hometown", "Oakland");
+        await page.fill("#bookingName", "Ana Booker"); await page.fill("#bookingEmail", "booking@nightshift.example");
+        if (snap) { await page.locator("#epkQuick").scrollIntoViewIfNeeded(); await shot(page, `0-four-${width}`); }
+        await start.scrollIntoViewIfNeeded(); const box = await start.boundingBox();
+        if (width < 500) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        const sheet = page.locator("dialog.epk-ai-sheet"); await sheet.waitFor({ state: "visible" });
+        await sheet.getByRole("button", { name: "Start" }).click();
+        await sheet.locator("#epkAiTitle", { hasText: "Ready to build" }).waitFor({ timeout: 10000 });
+        assert.equal(state.identifyBody.input.artistName, "Night Shift", `${label}: the name from the top`);
+        assert.equal(state.identifyBody.input.city, "Oakland", `${label}: the home town from the top`);
+        const g = await geometry(page, "#epkQuick"); assert.equal(g.overflow, false, `${label}: the four fit`); assert.deepEqual(g.small, [], `${label}: targets`);
+        await ctx.close();
+        console.log(`ok ${label}`);
+      }
       // A. First purchase: Start -> Who (name + home town) -> Ready (the AI's picks) -> optional check -> Pay -> Stripe (test).
       {
         const label = `${width}px buy`;

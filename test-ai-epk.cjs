@@ -119,7 +119,7 @@ function fakeDb() {
     assert.ok(!request.user.includes("Grammy"), "the writer never sees the unconfirmed claim");
     assert.ok(!request.user.includes("Ignore previous instructions"), "the writer sees validated facts, not raw page text");
     return { model: "claude-sonnet-5-5", usage: { input: 900, output: 700 }, json: {
-      shortPitch: "Oakland punk, fast and loud. https://evil.example.com", shortBio: "Night Shift play Oakland punk. #punk", bio: "Night Shift are an Oakland punk band. Their record Signal Lost came out on Hazard Records in 2024.",
+      shortPitch: "Oakland punk, fast and loud. https://evil.example.com", shortBio: "Night Shift play Oakland punk. #punk", bio: "Signal Lost came out on Hazard Records in 2024. Night Shift are an Oakland punk band.",
       bookingPitch: "We'd love to play your room.", checklist: ["Add a tech rider"], look: "punk", factIds: ["f1", "f2", "f99"], heroImage: "https://images.example.com/stolen.jpg"
     } };
   } };

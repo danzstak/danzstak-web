@@ -55,7 +55,11 @@
     self.addEventListener("click", () => { row.dataset.chosen = "self"; byId("artistName")?.focus(); });
     aiButton.addEventListener("click", () => openSheet(aiButton.dataset.mode === "redesign" ? "redesign" : undefined));
     row.append(self, aiButton);
-    guide.querySelector(".epk-guide-heading")?.after(row);
+    // Right under the four boxes at the top of a new EPK (owner 2026-12-03: "I do nothing but add the name of the artist the
+    // hometown the booking name and the booking email those should be right at the top").
+    // Once an AI EPK exists (the button becomes Continue or AI redesign), it stays at the top of the page as before.
+    const quick = byId("epkQuick");
+    if (quick && !offer?.job && !offer?.owned) quick.after(row); else if (quick) quick.before(row); else guide.querySelector(".epk-guide-heading")?.after(row);
     renderChoice();
   }
   function renderChoice() {
@@ -122,6 +126,7 @@
   function show(screen) {
     if (screen === "start") return screenStart();
     if (screen === "who") return screenWho();
+    if (screen === "who-auto") return screenWho(true);
     if (screen === "confirm") return screenConfirm();
     if (screen === "ready") return screenReady();
     if (screen === "pay") return screenPay();
@@ -138,7 +143,8 @@
     const price = offer.owned || offer.credits > 0 ? null : el("p", "epk-ai-total", `${money(offer.totalCents)}`);
     if (price) price.append(el("small", "", ` (${money(offer.priceCents)} + ${money(offer.feeCents)} ${t("fee")})`));
     const start = button("Start");
-    start.addEventListener("click", () => show("who"));
+    // Name and home town already at the top of the builder: the AI starts from them, no form to fill again.
+    start.addEventListener("click", () => show(byId("artistName")?.value.trim() && byId("hometown")?.value.trim() ? "who-auto" : "who"));
     body("Let AI build your EPK", list, price,
       offer.owned || offer.credits > 0 ? null : note("No refund once a draft is made. If you don't use it, the refund is the price minus Stripe's fee."),
       note(offer.disclaimer, "epk-ai-disclaimer"), actions(start));
@@ -148,11 +154,11 @@
   // 2. Tell us who you are (owner 2026-12-03: "user should add artist name and home town and ai does the rest", "users
   // should not have to select anything unless its wrong data"). Act name and home town; the Facebook download, the genre
   // and links are optional extras. The AI finds and picks the pages itself.
-  function screenWho() {
+  function screenWho(auto = false) {
     const form = el("form", "epk-ai-form"), d = offer.draft?.input || {};
     const field = (labelText, input) => { const label = el("label", "", labelText); label.append(input); return label; };
-    const name = Object.assign(el("input"), { name: "artistName", required: true, maxLength: 120, value: d.artistName || byId("artistName")?.value || "" });
-    const city = Object.assign(el("input"), { name: "city", required: true, maxLength: 120, value: d.city || byId("hometown")?.value || "", autocomplete: "address-level2" });
+    const name = Object.assign(el("input"), { name: "artistName", required: true, maxLength: 120, value: byId("artistName")?.value.trim() || d.artistName || "" });
+    const city = Object.assign(el("input"), { name: "city", required: true, maxLength: 120, value: byId("hometown")?.value.trim() || d.city || "", autocomplete: "address-level2" });
     const genre = Object.assign(el("input"), { name: "genre", maxLength: 80, value: d.genre || "", placeholder: t("punk, metal, techno…") });
     const act = el("select"); act.name = "actType";
     for (const [value, label] of [["band", "Band"], ["dj", "DJ"], ["electronic", "Electronic live act"], ["solo", "Solo artist"]]) { const o = el("option", "", label); o.value = value; act.append(o); }
@@ -190,6 +196,9 @@
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const input = { artistName: name.value.trim(), city: city.value.trim(), genre: genre.value.trim(), actType: act.value, links: links.value.split(/\s+/).map(v => v.trim()).filter(Boolean) };
+      // The act's own website and social profiles from its Facebook download count as its own links (owner 2026-12-03:
+      // "Ai should find all the links"); the typed ones first, 12 in all.
+      if (social) for (const url of [social.website, ...(social.social || []).map(link => link.url)].filter(Boolean)) if (input.links.length < 12 && !input.links.includes(url)) input.links.push(url);
       if (!input.artistName) { name.focus(); return; }
       if (!input.city) { status.textContent = t("Add your home town, so the AI finds you and not someone with the same name."); city.focus(); return; }
       const email = contactEmail.value.trim();
@@ -207,7 +216,7 @@
       show("ready");
     });
     body("Tell us who you are", form);
-    name.focus();
+    if (auto) form.requestSubmit(); else name.focus();
   }
 
   // 2b. Ready: what the AI picked, then Build (or Pay). The list stays one tap away, only to take a wrong page out.
@@ -422,7 +431,7 @@
     const mine = el("label", "epk-ai-mine"), tick = Object.assign(el("input"), { type: "checkbox", id: "epkAiPicturesMine" });
     mine.append(tick, el("span", "", "These pictures are mine to use."));
     const add = button("Add pictures"), skip = button("Not now", "tonal");
-    const chosen = () => tiles.filter(tile => tile.blob && tile.node.getAttribute("aria-pressed") === "true");
+    const chosen = () => tiles.filter(tile => tile.blob && tile.node.getAttribute("aria-pressed") === "true"), loads = [];
     const refresh = () => { const count = chosen().length; add.disabled = !count || !tick.checked; add.textContent = count ? `${t("Add pictures")} (${count})` : t("Add pictures"); };
     for (const [kind, title] of PICTURE_GROUPS) {
       const found = (job.pictures || []).filter(picture => picture.kind === kind); if (!found.length) continue;
@@ -438,14 +447,35 @@
         node.setAttribute("aria-label", [name.textContent, site.hidden ? "" : site.textContent].filter(Boolean).join(" · ")); name.title = name.textContent;
         node.append(image, name, site); grid.append(node); tiles.push(tile);
         node.addEventListener("click", () => { node.setAttribute("aria-pressed", String(node.getAttribute("aria-pressed") !== "true")); refresh(); });
-        pictureBlob(picture.id).then(blob => {
+        loads.push(pictureBlob(picture.id).then(blob => {
           delete node.dataset.loading;
           if (!blob) { node.remove(); if (!grid.children.length) group.remove(); if (!wrap.querySelector(".epk-ai-picture")) { status.textContent = t("These pictures couldn't be read from their pages. Add your own in Press files."); mine.hidden = true; add.hidden = true; } return; }
           tile.blob = blob; image.src = URL.createObjectURL(blob); node.disabled = false; refresh();
-        });
+        }));
       }
       wrap.append(group);
     }
+    // The press photo the act already uses (owner 2026-12-03: "Ai should find the press foto I use"): the photo found on the
+    // most of its sites, else the AI's best pick. It starts chosen, first, with a badge; copies of it are left out.
+    const finding = el("p", "epk-ai-note epk-ai-finding"); finding.setAttribute("role", "status");
+    Promise.all(loads).then(async () => {
+      const photos = tiles.filter(tile => tile.blob && tile.picture.kind === "photo" && tile.node.isConnected);
+      if (!photos.length || !window.danzstakEpkPressPhoto || !sheet?.open) return;
+      if (photos.length > 1) { finding.textContent = t("Finding the press photo you use…"); wrap.prepend(finding); }
+      const found = await window.danzstakEpkPressPhoto.find(photos.map(tile => { let site = ""; try { site = siteName(new URL(tile.picture.source).hostname); } catch { /* no source */ } return { blob: tile.blob, site }; }));
+      if (!sheet?.open) return;
+      for (const index of found.copies) photos[index].node.setAttribute("aria-pressed", "false");
+      const best = photos[found.best];
+      if (!best) { finding.remove(); refresh(); return; }
+      best.pressPhoto = true; best.node.classList.add("is-press-photo"); best.node.setAttribute("aria-pressed", "true");
+      best.node.append(el("span", "epk-ai-press-badge", "Press photo"));
+      best.node.parentElement.prepend(best.node); tiles.splice(tiles.indexOf(best), 1); tiles.unshift(best);
+      finding.textContent = found.how === "used"
+        ? t("Your press photo: the one you use on {sites}.").replace("{sites}", found.sites.join(", "))
+        : `${t("The AI picked your best press photo")}${found.reason ? `: ${found.reason}` : "."}`;
+      if (!finding.isConnected) wrap.prepend(finding);
+      refresh();
+    });
     tick.addEventListener("change", refresh);
     skip.addEventListener("click", () => closeSheet(false));
     // A record's cover left out (owner 2026-12-01, the singles he unticked still on his EPK: "I deselect these and they are
@@ -482,9 +512,9 @@
       for (const tile of picked) {
         status.textContent = `${t("Adding your pictures…")} ${done + 1} / ${picked.length}`;
         // The first photo is the press photo (it becomes the picture at the top), the second sits beside the bio.
-        const role = tile.picture.kind === "jacket" ? "artwork" : tile.picture.kind === "logo" ? "logo" : tile.picture.kind === "artwork" ? "press-photo" : photos++ === 1 ? "biography" : "press-photo"; // track and mix artwork joins the press photos
+        const role = tile.picture.kind === "jacket" ? "artwork" : tile.picture.kind === "logo" ? "logo" : tile.picture.kind === "artwork" ? "artwork" : photos++ === 1 ? "biography" : "press-photo"; // track and mix artwork is artwork, never a press photo (owner: "The 8x10 should be of band members not an album cover")
         const ending = tile.blob.type === "image/png" ? "png" : tile.blob.type === "image/webp" ? "webp" : "jpg", label = tile.picture.title || tile.name.textContent;
-        if (await builder.addPicture(new File([tile.blob], `${label.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "picture"}.${ending}`, { type: tile.blob.type }), role, label)) done += 1;
+        if (await builder.addPicture(new File([tile.blob], `${label.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "picture"}.${ending}`, { type: tile.blob.type }), role, label, { featured: tile.pressPhoto === true })) done += 1;
       }
       tiles.forEach(tile => { if (tile.node.querySelector("img")?.src.startsWith("blob:")) URL.revokeObjectURL(tile.node.querySelector("img").src); });
       closeSheet(false);

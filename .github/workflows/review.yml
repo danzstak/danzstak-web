@@ -77,7 +77,7 @@ jobs:
 
   browser-call-media:
     runs-on: windows-latest
-    timeout-minutes: 30 # about 19 minutes of checks now; at 20 the job was cancelled mid-run on 30 Nov (#815, #819)
+    timeout-minutes: 30 # the first half, about 15 minutes; one job of 70 checks hit 30 minutes and was cancelled on 3 Dec (#921)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -154,6 +154,63 @@ jobs:
             '.\browser-checks\mix-post-header.cjs'
             '.\browser-checks\post-share-link.cjs'
             '.\browser-checks\post-video-poster.cjs'
+          )
+      - name: Report the runner's network
+        if: always()
+        shell: pwsh
+        run: .\scripts\ci-network.ps1 -Report
+      - name: Stop local review server
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:DANZSTAK_SERVER_PID) {
+            Stop-Process -Id ([int]$env:DANZSTAK_SERVER_PID) -Force -ErrorAction SilentlyContinue
+          }
+
+  browser-call-media-2:
+    runs-on: windows-latest
+    timeout-minutes: 30 # the second half, about 15 minutes, on its own runner
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install browser test dependency
+        shell: pwsh
+        run: npm install --no-save --ignore-scripts playwright@1.55.0
+      - name: Give the runner enough network ports
+        shell: pwsh
+        # Browsers leave closed connections in TIME_WAIT; the default 16,384 ports ran out mid-job (scripts/ci-network.ps1).
+        run: .\scripts\ci-network.ps1 -Prepare
+      - name: Keep browser checks off the live API
+        shell: pwsh
+        # Unmocked calls fail on the runner instead of reaching api.danzstak.com (scripts/block-live-api.ps1).
+        run: .\scripts\block-live-api.ps1
+      - name: Start local review server
+        shell: pwsh
+        run: |
+          # Node static server (HTTP/1.1 keep-alive, backlog 511, fixed content types), not python -m http.server (directive F0).
+          $process = Start-Process node -ArgumentList '.\scripts\static-server.cjs','8017' -WorkingDirectory $PWD -PassThru -WindowStyle Hidden
+          "DANZSTAK_SERVER_PID=$($process.Id)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          for ($attempt = 0; $attempt -lt 20; $attempt++) {
+            try {
+              Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8017/messages.html' | Out-Null
+              exit 0
+            } catch {
+              Start-Sleep -Milliseconds 250
+            }
+          }
+          throw 'Local review server did not become ready.'
+      - name: Verify calls and Mix portrait media in real browsers (second half)
+        shell: pwsh
+        env:
+          DANZSTAK_LOCAL_URL: http://127.0.0.1:8017
+          DANZSTAK_FEED_ORIGIN: http://127.0.0.1:8017
+          DANZSTAK_PROFILE_ORIGIN: http://127.0.0.1:8017
+          # A failing check prints the browser's failed requests and errors (scripts/check-diagnostics.cjs).
+          NODE_OPTIONS: --require ./scripts/check-diagnostics.cjs
+        run: |
+          .\scripts\run-checks.ps1 -Checks @(
             '.\browser-checks\booking-buy-credits.cjs'
             '.\browser-checks\epk-hero-name.cjs'
             '.\browser-checks\epk-public-look.cjs'
@@ -290,6 +347,7 @@ jobs:
             '.\browser-checks\booking-pipeline-board.cjs'
             '.\browser-checks\booking-route-dates.cjs'
             '.\browser-checks\booking-map-draw.cjs'
+            '.\browser-checks\booking-home.cjs'
             '.\browser-checks\booking-sync.cjs http://127.0.0.1:8132'
             '.\browser-checks\artist-hq.cjs http://127.0.0.1:8132'
             '.\browser-checks\comment-icon-tap.cjs'

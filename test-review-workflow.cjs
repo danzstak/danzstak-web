@@ -79,9 +79,9 @@ assert.ok(fs.existsSync(path.join(root, "test-run-checks.ps1")), "test-run-check
 const text = workflow.join("\n");
 assert.doesNotMatch(text, /Start-Process python|'http\.server'/, "review.yml must serve the site with scripts/static-server.cjs, not python -m http.server");
 const servers = text.match(/Start-Process node -ArgumentList '\.\\scripts\\static-server\.cjs','\d+'/g) || [];
-assert.equal(servers.length, 3, "every browser job starts scripts/static-server.cjs");
+assert.equal(servers.length, 4, "every browser job starts scripts/static-server.cjs");
 const diagnostics = text.match(/NODE_OPTIONS: --require \.\/scripts\/check-diagnostics\.cjs/g) || [];
-assert.equal(diagnostics.length, 3, "every browser-check step loads scripts/check-diagnostics.cjs");
+assert.equal(diagnostics.length, 4, "every browser-check step loads scripts/check-diagnostics.cjs");
 for (const file of ["scripts/static-server.cjs", "scripts/check-diagnostics.cjs"]) assert.ok(fs.existsSync(path.join(root, file)), `${file} is missing`);
 
 // L1 (2026-11-23): browser checks never reach the live API. A page served from 127.0.0.1 that a check didn't fully mock
@@ -89,7 +89,7 @@ for (const file of ["scripts/static-server.cjs", "scripts/check-diagnostics.cjs"
 // catch. Every job that starts a browser blocks the API host before its server and checks start.
 const jobs = text.split(/\n(?=  [\w-]+:\n)/).filter(job => /^  [\w-]+:\n/.test(job));
 const browserJobs = jobs.filter(job => /npm install[^\n]*\bplaywright@/.test(job));
-assert.equal(browserJobs.length, 3, "three review jobs start a browser");
+assert.equal(browserJobs.length, 4, "four review jobs start a browser");
 for (const job of browserJobs) {
   const name = job.match(/^  ([\w-]+):/)[1];
   const block = job.indexOf(".\\scripts\\block-live-api.ps1");
