@@ -168,9 +168,9 @@
       fbPick.disabled = true;
       try {
         social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
-        fbNote.textContent = social ? t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length) : t("No posts or events found. Download your Facebook information in JSON format, then pick the .zip files.");
+        if (social) fbNote.textContent = t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length); // otherwise the reader has said why
         if (social) fbPick.textContent = t("Facebook download added ✓");
-      } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files Facebook sent, in JSON format."); }
+      } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files Facebook sent."); }
       finally { fbPick.disabled = false; }
     });
     const more = el("details", "epk-ai-extra"); more.append(el("summary", "", t("More about you (optional)")), field("Genre", genre), field("Band or DJ", act), field("Your links (one per line)", links));
