@@ -202,12 +202,12 @@
       { id: "plot", q: "Can I add a stage plot and tech rider?", a: [
         "Yes. Upload a PDF or a photo, or build the plot and the input list on the page. DJs get a booth plot. Riders stay private unless you choose to show them." ] },
       { id: "aiEpk", q: "What does \"Let AI build it\" do?", a: [
-        "You give your act name and links. DanzStak finds your public pages and asks \"Is this you?\" so you tick only your own. It then drafts the whole kit from them. Every AI section is marked for you to check before you publish.",
+        "You give your act name and home town. The AI searches the web, decides which pages are really you (not another act with the same name) and writes the whole kit from them. Add your Facebook download too and it also uses your own posts and events. You don't tick anything; every AI section is marked so you can fix anything wrong before you publish.",
         "It includes 3 rewrites, 2 redesigns and one booking email.",
         "It also shows the pictures it found on your pages: record jackets, photos and your logo. Tap any you don't want, tick that they are yours to use, and they go into your kit. You can change them later in Press files.",
         "It digs past the first page: every record, track and mix your pages link to (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) gives its cover or artwork, and every video you tick gives a still.",
-        "It also looks on YouTube and Vimeo for your live sets, videos and channel. Tick the ones that are yours and they fill your EPK's Video section, live sets first.",
-        "There are more pages than fit at first: tap Find more and it looks again, Mixcloud mixes and more stores and streaming sites included.",
+        "It also looks on YouTube and Vimeo for your live sets, videos and channel. The ones that are yours fill your EPK's Video section, live sets first.",
+        "It looks on Mixcloud and many stores and streaming sites too. To take out a wrong page, tap Something wrong? Check the pages before you build.",
         { soon: "It costs $6.30 ($5 + fee). Payments are in testing, so no real money is taken yet." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [

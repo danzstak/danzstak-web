@@ -11,7 +11,7 @@ assert.ok(html.indexOf("assets/epk.js?v=") < html.indexOf("assets/epk-ai.js?v=")
 assert.ok(sw.includes('"/assets/epk-ai.js"') && sw.includes('"/assets/epk-ai.css"'));
 
 // Five screens, in order, and the server routes they use.
-for (const title of ["Let AI build your EPK", "Tell us who you are", "Is this you?", "Pay for your AI EPK", "Building your EPK"]) assert.ok(js.includes(`"${title}"`), title);
+for (const title of ["Let AI build your EPK", "Tell us who you are", "Ready to build", "Pages the AI picked", "Pay for your AI EPK", "Building your EPK"]) assert.ok(js.includes(`"${title}"`), title);
 for (const route of ['"/epk/ai"', '"/epk/ai/identify"', '"/epk/ai/confirm"', '"/epk/ai/build"', '"/epk/ai/step"', '"/epk/ai/review"', '"/tour-manager/ai-epk/checkout"']) assert.ok(js.includes(route), route);
 // Price only when the artist chooses AI and hasn't bought it (owner 2026-11-18); building by hand never shows one.
 assert.match(js, /price\.textContent = redesign \? \(offer\.redesignCredits > 0 \? "" : money\(offer\.totalCents\)\) : offer\.owned \|\| offer\.credits > 0 \? "" : money\(offer\.totalCents\)/);

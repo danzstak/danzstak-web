@@ -196,12 +196,12 @@
       { id: "plot", q: "¿Puedo añadir un plano de escenario y un rider técnico?", a: [
         "Sí. Sube un PDF o una foto, o crea el plano y la lista de entradas en la página. Los DJ tienen un plano de cabina. Los riders son privados a menos que elijas mostrarlos." ] },
       { id: "aiEpk", q: "¿Qué hace \"Que lo haga la IA\"?", a: [
-        "Das el nombre de tu proyecto y tus enlaces. DanzStak encuentra tus páginas públicas y pregunta \"¿Eres tú?\" para que marques solo las tuyas. Después redacta el dosier entero a partir de ellas. Cada sección hecha por la IA queda marcada para que la revises antes de publicar.",
+        "Das el nombre de tu proyecto y tu ciudad. La IA busca en la web, decide qué páginas son realmente tuyas (no de otro proyecto con el mismo nombre) y redacta el dosier entero. Añade también tu descarga de Facebook y usará tus publicaciones y eventos. No tienes que marcar nada; cada sección hecha por la IA queda marcada para que corrijas lo que esté mal antes de publicar.",
         "Incluye 3 reescrituras, 2 rediseños y un correo de contratación.",
         "También muestra las imágenes que encontró en tus páginas: portadas de discos, fotos y tu logo. Toca las que no quieras, confirma que puedes usarlas, y entran en tu dosier. Puedes cambiarlas más tarde en Archivos de prensa.",
         "Va más allá de la primera página: cada disco, tema y mix al que enlazan tus páginas (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) da su portada, y cada video que marques da un fotograma.",
-        "También busca en YouTube y Vimeo tus sets en vivo, videos y canal. Marca los que son tuyos y llenan la sección Video de tu EPK, primero los sets en vivo.",
-        "Hay más páginas de las que caben al principio: toca Buscar más y vuelve a buscar, incluidos los mixes de Mixcloud y más tiendas y sitios de streaming.",
+        "También busca en YouTube y Vimeo tus sets en vivo, videos y canal. Los tuyos llenan la sección Video de tu EPK, primero los sets en vivo.",
+        "También busca en Mixcloud y en muchas tiendas y sitios de streaming. Para quitar una página equivocada, toca ¿Algo no está bien? Revisa las páginas antes de crear.",
         { soon: "Cuesta $6.30 ($5 + comisión). Los pagos están en pruebas, así que todavía no se cobra dinero real." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [

@@ -266,6 +266,17 @@
     button.addEventListener("click", () => picker.click());
     picker.addEventListener("change", () => { const files = [...picker.files]; picker.value = ""; run(files); });
   }
-  window.danzstakEpkFacebook = { apply, run };
+  // For the AI EPK (owner 2026-12-03: "use the social download data to build the epk"): read a download on this device and
+  // give back what the AI may read (the short text and the links found), with progress lines; no sheet, no photos.
+  async function scanDownload(files, onStatus = () => {}) {
+    const saved = status;
+    status = { set textContent(value) { onStatus(value); }, get textContent() { return ""; } };
+    try {
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=3");
+      const { found } = await read(files);
+      return found.length ? core().scan(found) : null;
+    } finally { status = saved; }
+  }
+  window.danzstakEpkFacebook = { apply, run, scanDownload };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
 })();

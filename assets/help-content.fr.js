@@ -196,12 +196,12 @@
       { id: "plot", q: "Puis-je ajouter un plan de scène et un rider technique ?", a: [
         "Oui. Envoie un PDF ou une photo, ou crée le plan et la liste des entrées sur la page. Les DJ ont un plan de cabine. Les riders restent privés sauf si tu choisis de les montrer." ] },
       { id: "aiEpk", q: "Que fait « Laisser l'IA le faire » ?", a: [
-        "Tu donnes le nom de ton projet et tes liens. DanzStak trouve tes pages publiques et demande « C'est toi ? » pour que tu ne coches que les tiennes. Il rédige ensuite tout le dossier à partir d'elles. Chaque section écrite par l'IA est signalée pour que tu la vérifies avant de publier.",
+        "Tu donnes le nom de ton projet et ta ville. L'IA cherche sur le web, décide quelles pages sont vraiment les tiennes (pas celles d'un autre projet du même nom) et rédige tout le dossier. Ajoute aussi ton téléchargement Facebook et elle utilisera tes publications et événements. Tu n'as rien à cocher ; chaque section écrite par l'IA est signalée pour que tu corriges ce qui est faux avant de publier.",
         "Ça comprend 3 réécritures, 2 refontes et un e-mail de booking.",
         "Il montre aussi les images trouvées sur tes pages : pochettes de disques, photos et ton logo. Touche celles que tu ne veux pas, confirme que tu as le droit de les utiliser, et elles entrent dans ton dossier. Tu peux les changer plus tard dans Fichiers presse.",
         "Il creuse au-delà de la première page : chaque disque, morceau et mix vers lequel tes pages pointent (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) donne sa pochette, et chaque vidéo cochée donne une image.",
-        "Il cherche aussi sur YouTube et Vimeo tes live sets, tes vidéos et ta chaîne. Coche celles qui sont à toi et elles remplissent la section Vidéo de ton EPK, les live sets d'abord.",
-        "Il y a plus de pages que ce qui tient au début : touche Trouver plus et il cherche encore, mixes Mixcloud et autres boutiques et sites de streaming compris.",
+        "Il cherche aussi sur YouTube et Vimeo tes live sets, tes vidéos et ta chaîne. Celles qui sont à toi remplissent la section Vidéo de ton EPK, les live sets d'abord.",
+        "Il cherche aussi sur Mixcloud et de nombreuses boutiques et sites de streaming. Pour retirer une page fausse, touche Quelque chose cloche ? Vérifie les pages avant la création.",
         { soon: "Ça coûte 6,30 $ (5 $ + frais). Les paiements sont en test, donc aucun argent réel n'est prélevé pour l'instant." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [

@@ -196,12 +196,12 @@
       { id: "plot", q: "Posso aggiungere stage plot e rider tecnico?", a: [
         "Sì. Carica un PDF o una foto, oppure crea la pianta e la lista ingressi nella pagina. I DJ hanno una pianta della consolle. I rider restano privati, a meno che tu scelga di mostrarli." ] },
       { id: "aiEpk", q: "Cosa fa \"Fallo con l'AI\"?", a: [
-        "Dai il nome del tuo progetto e i tuoi link. DanzStak trova le tue pagine pubbliche e ti chiede \"Sei tu?\" così spunti solo le tue. Poi da quelle prepara una bozza di tutto il kit. Ogni sezione fatta dall'AI è segnata, così la controlli prima di pubblicare.",
+        "Dai il nome del tuo progetto e la tua città. L'AI cerca sul web, decide quali pagine sono davvero tue (non di un altro progetto con lo stesso nome) e scrive tutto il kit. Aggiungi anche il tuo download di Facebook e userà i tuoi post ed eventi. Non devi spuntare niente; ogni sezione fatta dall'AI è segnata, così correggi ciò che è sbagliato prima di pubblicare.",
         "Include 3 riscritture, 2 restyling e un'email di booking.",
         "Ti mostra anche le immagini trovate sulle tue pagine: copertine dei dischi, foto e il tuo logo. Tocca quelle che non vuoi, conferma che puoi usarle, ed entrano nel tuo kit. Puoi cambiarle più tardi in File stampa.",
         "Va oltre la prima pagina: ogni disco, brano e mix a cui rimandano le tue pagine (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) dà la sua copertina, e ogni video che spunti dà un fotogramma.",
-        "Cerca anche su YouTube e Vimeo i tuoi live set, video e canale. Spunta quelli che sono tuoi e riempiono la sezione Video del tuo EPK, prima i live set.",
-        "Ci sono più pagine di quante ne stiano all'inizio: tocca Trova altro e cerca ancora, anche i mix su Mixcloud e altri negozi e siti di streaming.",
+        "Cerca anche su YouTube e Vimeo i tuoi live set, video e canale. Quelli tuoi riempiono la sezione Video del tuo EPK, prima i live set.",
+        "Cerca anche su Mixcloud e su molti negozi e siti di streaming. Per togliere una pagina sbagliata, tocca Qualcosa non va? Controlla le pagine prima della creazione.",
         { soon: "Costa $6.30 ($5 + commissione). I pagamenti sono in fase di test, quindi per ora non viene preso denaro vero." } ] }
     ] },
     { id: "booking", title: "Booking Agent", articles: [

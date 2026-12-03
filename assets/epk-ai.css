@@ -107,3 +107,9 @@
 .epk-ai-picture-name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .epk-ai-picture-site{display:block;font-size:.72rem;font-weight:600;line-height:1.2;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .epk-ai-refill{display:flex;width:100%;min-height:48px;margin:-4px 0 12px;justify-content:center}
+/* Owner 2026-12-03 ("users should not have to select anything unless its wrong data"): checking the AI's pages is a quiet
+   link under Build/Pay, not a step. */
+.epk-ai-check-link{display:block;min-height:44px;margin:4px auto 0;padding:0 8px;border:0;background:none;color:inherit;font:inherit;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:.85}
+.epk-ai-extra{margin:4px 0 8px}
+.epk-ai-extra summary{display:flex;align-items:center;min-height:44px;font-weight:700;cursor:pointer}
+.epk-ai-social{display:grid;gap:6px;justify-items:start;margin:4px 0 4px}
