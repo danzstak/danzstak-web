@@ -50,6 +50,14 @@
       const line = [...(entry.genres || []).slice(0, 2), entry.hometown].filter(Boolean).join(" · "); if (line) { const meta = el("span", "mix-slot__meta", line); meta.dataset.noTranslate = ""; body.append(meta); }
       if (entry.pitch) { const pitch = el("span", "mix-slot__pitch", entry.pitch); pitch.dataset.noTranslate = ""; body.append(pitch); }
       body.append(el("span", "mix-slot__go", say("Open EPK")));
+      // The EPK's own link preview (owner 2026-12-03: "Also need the epk preview when it's in the mix"): the 1200x630 card
+      // Facebook shows, full width over the words, like a shared link; the small picture when the EPK has no card.
+      if (entry.preview) {
+        card.classList.add("has-preview");
+        const frame = el("div", "mix-slot__preview"), image = el("img"); image.src = entry.preview; image.alt = `${entry.name} EPK`; image.loading = "lazy"; image.decoding = "async"; image.width = 1200; image.height = 630;
+        image.addEventListener("error", () => { card.classList.remove("has-preview"); frame.replaceWith(picture(entry.picture, entry.name)); });
+        frame.append(image); card.append(frame, body); return card;
+      }
       card.append(picture(entry.picture, entry.name), body); return card;
     },
     verified(entry) {

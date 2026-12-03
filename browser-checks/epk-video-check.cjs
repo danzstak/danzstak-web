@@ -74,7 +74,7 @@ async function setup(browser, width, kit) {
       const want = ["The Delta=ok", "Electronic Everyday=link", "Old clip=gone", "Mechanical Fungus=link"];
       if (JSON.stringify(rows) !== JSON.stringify(want)) failures.push(`${label} builder: ${JSON.stringify(rows)}`);
       const watch = await page.evaluate(() => [...document.querySelectorAll('#epkPreview [data-epk-section="watch"] .epk-media-card')].map(card => `${card.querySelector("h3").textContent}:${card.querySelector("button.epk-video-face") ? "player" : card.querySelector("a.epk-video-face") ? "link" : "none"}`));
-      if (JSON.stringify(watch) !== JSON.stringify(["The Delta:player", "Electronic Everyday:link", "Mechanical Fungus:link"])) failures.push(`${label} builder preview: ${JSON.stringify(watch)}`);
+      if (JSON.stringify(watch) !== JSON.stringify(["The Delta:player", "Electronic Everyday:link"])) failures.push(`${label} builder preview: ${JSON.stringify(watch)}`);
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) failures.push(`${label}: sideways scroll`);
       if (await page.locator(".epk-video-probe").count()) failures.push(`${label}: a test player was left on the page`);
       if (width === 360 || width === 390) { await page.locator("#videoLinkChecks").scrollIntoViewIfNeeded().catch(() => {}); await page.screenshot({ path: path.join(output, `builder-${width}.png`) }); }
@@ -92,11 +92,13 @@ async function setup(browser, width, kit) {
         { label: "Deleted Vimeo", url: "https://vimeo.com/404404404" }
       ] }));
       await page.goto(`${base}/epk.html?id=eroticon`, { waitUntil: "domcontentloaded" });
+      // A booker sees two videos, one from each site (owner 2026-12-03: "2 videos"), and no "Show all".
+      if (await page.locator('[data-epk-section="watch"] .epk-lean-more').count()) failures.push(`${label} venue: Watch offers "Show all" past its two videos`);
       const cards = () => page.evaluate(() => [...document.querySelectorAll('[data-epk-section="watch"] .epk-media-card')].map(card => { const face = card.querySelector(".epk-video-face"), img = face?.querySelector("img"), f = face?.getBoundingClientRect(), i = img?.getBoundingClientRect(); return { title: card.querySelector("h3").textContent, face: face ? face.tagName : "", picture: Boolean(img && !img.hidden && img.complete && img.naturalWidth > 120), fills: Boolean(f && i && Math.abs(f.width - i.width) < 1 && Math.abs(f.height - i.height) < 1), ratio: f ? +(f.width / f.height).toFixed(2) : 0, inside: Boolean(f && f.left >= card.getBoundingClientRect().left - 0.5 && f.right <= card.getBoundingClientRect().right + 0.5) }; }));
-      await page.waitForFunction(() => { const list = [...document.querySelectorAll('[data-epk-section="watch"] .epk-media-card')]; return list.length === 4 && list.every(card => card.querySelector(".epk-video-face img")?.naturalWidth > 120); }, null, { timeout: 10000 }).catch(() => {});
+      await page.waitForFunction(() => { const list = [...document.querySelectorAll('[data-epk-section="watch"] .epk-media-card')]; return list.length === 2 && list.every(card => card.querySelector(".epk-video-face img")?.naturalWidth > 120); }, null, { timeout: 10000 }).catch(() => {});
       const shown = await cards();
       const titles = shown.map(card => `${card.title}:${card.face}`);
-      if (JSON.stringify(titles) !== JSON.stringify(["The Delta:BUTTON", "Mechanical Fungus:BUTTON", "Electronic Everyday:A", "Vimeo live set:BUTTON"])) failures.push(`${label} venue: removed videos must not show, the rest show as videos ${JSON.stringify(titles)}`);
+      if (JSON.stringify(titles) !== JSON.stringify(["The Delta:BUTTON", "Vimeo live set:BUTTON"])) failures.push(`${label} venue: two videos, one per site, the removed ones never shown ${JSON.stringify(titles)}`);
       for (const card of shown) if (!card.picture || !card.fills || Math.abs(card.ratio - 16 / 9) > 0.03 || !card.inside) failures.push(`${label} venue: ${card.title} doesn't show its picture filling a 16:9 frame ${JSON.stringify(card)}`);
       if (await page.locator('[data-epk-section="watch"] .epk-player-load').count()) failures.push(`${label} venue: a video still offers "Load … player" instead of its picture`);
       if (width === 360 || width === 390) { await page.locator('[data-epk-section="watch"]').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(output, `venue-videos-${width}.png`) }); }
@@ -106,13 +108,25 @@ async function setup(browser, width, kit) {
       await page.waitForSelector('[data-epk-section="watch"] .epk-media-card:nth-child(1) iframe', { timeout: 5000 }).catch(() => {});
       const playing = await page.evaluate(() => { const card = document.querySelector('[data-epk-section="watch"] .epk-media-card'), frame = card.querySelector("iframe"), r = frame?.getBoundingClientRect(); return { src: frame?.src || "", allow: frame?.getAttribute("allow") || "", faceHidden: card.querySelector(".epk-video-face").hidden, ratio: r ? +(r.width / r.height).toFixed(2) : 0, frames: document.querySelectorAll("#epkPreview iframe").length }; });
       if (!/OKVIDEO0001\?.*autoplay=1/.test(playing.src) || !/autoplay/.test(playing.allow) || !playing.faceHidden || Math.abs(playing.ratio - 16 / 9) > 0.03 || playing.frames !== 1) failures.push(`${label} venue: tapping the video didn't play it in place ${JSON.stringify(playing)}`);
-      // The blocked one (player error 150) turns into a link to the video on YouTube, keeping its picture.
-      await tapCentre('[data-epk-section="watch"] .epk-media-card:nth-child(2) .epk-video-face');
-      await page.waitForFunction(() => document.querySelector('[data-epk-section="watch"] .epk-media-card:nth-child(2)')?.dataset.embed === "off", null, { timeout: 8000 }).catch(() => {});
-      const after = await page.evaluate(() => { const card = document.querySelector('[data-epk-section="watch"] .epk-media-card:nth-child(2)'), face = card.querySelector(".epk-video-face"); return { off: card.dataset.embed, frame: Boolean(card.querySelector("iframe")), face: face?.tagName, href: face?.href || "", picture: face?.querySelector("img")?.naturalWidth > 120, note: card.querySelector(".epk-player-note")?.textContent || "", firstStopped: !document.querySelector('[data-epk-section="watch"] .epk-media-card:nth-child(1) iframe') }; });
-      if (after.off !== "off" || after.frame || after.face !== "A" || !/BLOCKED0001/.test(after.href) || !after.picture || !after.note || !after.firstStopped) failures.push(`${label} venue: the failed player didn't turn into the link ${JSON.stringify(after)}`);
-      if (await page.locator(".epk-video-probe, #videoLinkChecks").count()) failures.push(`${label} venue: builder checks ran on a venue's view`);
       if (width === 360 || width === 390) await page.screenshot({ path: path.join(output, `venue-${width}.png`) });
+      if (page.errors.length) failures.push(`${label} venue errors: ${page.errors.join(" | ")}`);
+      await context.close();
+
+      // A saved player that errors once loaded (error 150) turns into the link to the video on YouTube, keeping its picture,
+      // and the video playing beside it stops.
+      ({ context, page } = await setup(browser, width, { artistName: "Eroticon", videoLinks: [
+        { label: "Mechanical Fungus", url: "https://www.youtube.com/watch?v=BLOCKED0001" },
+        { label: "Vimeo live set", url: "https://vimeo.com/76979871" }
+      ] }));
+      await page.goto(`${base}/epk.html?id=eroticon`, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => { const list = [...document.querySelectorAll('[data-epk-section="watch"] .epk-media-card')]; return list.length === 2 && list.every(card => card.querySelector(".epk-video-face img")?.naturalWidth > 120); }, null, { timeout: 10000 }).catch(() => {});
+      await tapCentre('[data-epk-section="watch"] .epk-media-card:nth-child(2) .epk-video-face');
+      await page.waitForSelector('[data-epk-section="watch"] .epk-media-card:nth-child(2) iframe', { timeout: 5000 }).catch(() => {});
+      await tapCentre('[data-epk-section="watch"] .epk-media-card:nth-child(1) .epk-video-face');
+      await page.waitForFunction(() => document.querySelector('[data-epk-section="watch"] .epk-media-card:nth-child(1)')?.dataset.embed === "off", null, { timeout: 8000 }).catch(() => {});
+      const after = await page.evaluate(() => { const card = document.querySelector('[data-epk-section="watch"] .epk-media-card:nth-child(1)'), face = card.querySelector(".epk-video-face"); return { off: card.dataset.embed, frame: Boolean(card.querySelector("iframe")), face: face?.tagName, href: face?.href || "", picture: face?.querySelector("img")?.naturalWidth > 120, note: card.querySelector(".epk-player-note")?.textContent || "", otherStopped: !document.querySelector('[data-epk-section="watch"] .epk-media-card:nth-child(2) iframe') }; });
+      if (after.off !== "off" || after.frame || after.face !== "A" || !/BLOCKED0001/.test(after.href) || !after.picture || !after.note || !after.otherStopped) failures.push(`${label} venue: the failed player didn't turn into the link ${JSON.stringify(after)}`);
+      if (await page.locator(".epk-video-probe, #videoLinkChecks").count()) failures.push(`${label} venue: builder checks ran on a venue's view`);
       if (page.errors.length) failures.push(`${label} venue errors: ${page.errors.join(" | ")}`);
       await context.close();
 

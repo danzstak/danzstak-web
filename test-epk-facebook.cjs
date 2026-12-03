@@ -18,14 +18,24 @@ const files = [
     { timestamp: ts("2026-10-01T10:00:00Z"), data: [{ post: "New EP out now on Sleeping Dragon" }], attachments: [{ data: [{ external_context: { url: "https://eroticon.bandcamp.com/album/latch-on", name: "Latch On" } }] }] },
     { timestamp: ts("2026-09-01T10:00:00Z"), data: [{ post: "Happy birthday mom" }] },
     { timestamp: ts("2026-08-01T10:00:00Z"), data: [{ post: "Live set https://www.youtube.com/watch?v=abc123" }] },
-    { timestamp: ts("2026-07-01T10:00:00Z"), attachments: [{ data: [{ media: { uri: "your_facebook_activity/posts/media/abc/clip.mp4" } }] }] }
+    { timestamp: ts("2026-07-01T10:00:00Z"), attachments: [{ data: [{ media: { uri: "your_facebook_activity/posts/media/abc/clip.mp4" } }] }] },
+    { timestamp: ts("2026-06-01T10:00:00Z"), data: [{ post: "Playing East Cut park, SF" }], attachments: [{ data: [{ media: { uri: "your_facebook_activity/posts/media/abc/eastcut.mp4", description: "Live at East Cut park" } }, { media: { uri: "your_facebook_activity/posts/media/abc/phone.mov" } }] }] }
   ] },
   { kind: "events", data: { your_events_v2: [{ name: "Eroticon live", start_timestamp: ts("2027-03-05T20:00:00Z"), place: { name: "Bimbo's 365", address: "1025 Columbus Ave, SF" } }], event_responses_v2: { events_joined: [{ name: "Someone else's party", start_timestamp: ts("2026-05-01T20:00:00Z") }, { name: "Eroticon live", start_timestamp: ts("2027-03-05T20:00:00Z") }] } } }
 ];
 const scanned = core.scan(files, { today: "2026-12-02" });
 assert.equal(scanned.profile.city, "Città di Castello", "accented letters come back");
 assert.deepEqual(scanned.profile.websites, ["https://eroticon.bandcamp.com/"]);
-assert.equal(scanned.posts, 4, "a post with only a video and no words has nothing for a press kit");
+assert.equal(scanned.posts, 6, "a post with only a video counts (it can be a gig)");
+// Owner 2026-12-03: "videos … at the east cut park and other gigs playing need to extract some of those". MP4/WebM only.
+assert.deepEqual(scanned.videos.map(video => [video.path, video.title, video.date]), [["your_facebook_activity/posts/media/abc/clip.mp4", "", "2026-07-01"], ["your_facebook_activity/posts/media/abc/eastcut.mp4", "Live at East Cut park", "2026-06-01"]], "video files from the posts, newest first, the caption kept; .mov left out");
+assert.match(scanned.digest, /Playing East Cut park, SF \| video: Live at East Cut park/, "the AI is told a post holds a video");
+// "Your videos" (videos_v2) is read as the act's own videos.
+const own = { videos_v2: [{ uri: "your_facebook_activity/posts/media/videos/gig.mp4", creation_timestamp: ts("2025-09-10T22:00:00Z"), description: "Full set at the Kilowatt" }] };
+assert.deepEqual(core.classify("your_facebook_activity/posts/your_videos.json", own), { kind: "videos", source: "videos" });
+const ownScan = core.scan([{ name: "your_facebook_activity/posts/your_videos.json", data: own }]);
+assert.deepEqual(ownScan.videos.map(video => [video.path, video.title]), [["your_facebook_activity/posts/media/videos/gig.mp4", "Full set at the Kilowatt"]]);
+assert.ok(core.isVideo("a/b.MP4") && core.isVideo("a/b.webm") && !core.isVideo("a/b.mov") && !core.isVideo("a/b.jpg"));
 assert.deepEqual(scanned.music.map(link => link.url), ["https://eroticon.bandcamp.com/album/latch-on"], "music links found, the profile's own site not repeated");
 assert.deepEqual(scanned.video.map(link => link.url), ["https://www.youtube.com/watch?v=abc123"]);
 assert.deepEqual(scanned.photos.map(photo => photo.path), ["your_facebook_activity/posts/media/abc/123.jpg"], "photos only (no videos), newest first");
@@ -35,6 +45,9 @@ assert.match(scanned.digest, /Lives in: Città di Castello; from: Seattle/);
 assert.match(scanned.digest, /2027-03-05 \| Eroticon live \| Bimbo's 365/);
 assert.ok(scanned.digest.indexOf("Kilowatt") < scanned.digest.indexOf("Happy birthday"), "music posts come before the rest");
 assert.match(scanned.digest, /https:\/\/tix\.example\/k/, "Facebook's link wrapper is taken off");
+// Owner 2026-12-03 ("Techno or Tekno", the act's own sound system): free-party and sound-system posts are music posts.
+const tekno = core.scan([{ kind: "posts", data: [{ timestamp: ts("2026-01-02T10:00:00Z"), data: [{ post: "Happy new year" }] }, { timestamp: ts("2025-08-01T10:00:00Z"), data: [{ post: "Tekno all night, The Prototype sound system" }] }] }]);
+assert.ok(tekno.digest.indexOf("Tekno all night") < tekno.digest.indexOf("Happy new year"), "tekno and sound-system posts count as music");
 const big = core.scan([{ kind: "posts", data: Array.from({ length: 2000 }, (_, i) => ({ timestamp: ts("2020-01-01T00:00:00Z") + i, data: [{ post: `Gig number ${i} ${"x".repeat(300)}` }] })) }]);
 assert.ok(big.digest.length <= core.DIGEST_MAX && big.postsRead < 2000, "the text sent stays under its limit");
 // Every .json is opened except the private kinds; what each holds is told by its contents (owner: a 2.5 GB download,
@@ -63,7 +76,7 @@ const mixed = core.scan([
 assert.match(mixed.digest, /2026-11-01 \| group in Bay Area Punk \| Flyer for Friday at the Kilowatt/, "a group post says which group");
 assert.match(mixed.digest, /\| page \| Page post: new single Friday/);
 assert.match(mixed.digest, /\| album \| Album "Euro tour 2025" \(1 photos\): Ten cities in two weeks Berlin, SO36/);
-assert.equal(mixed.posts, 7, "the same post in two files counts once");
+assert.equal(mixed.posts, 9, "the same post in two files counts once");
 assert.ok(mixed.photos.some(photo => photo.path.endsWith("Eurotour/1.jpg")), "album photos are offered too");
 assert.equal(core.realLink("http://insecure.example"), "");
 
@@ -96,11 +109,12 @@ assert.equal(core.realLink("http://insecure.example"), "");
   // picks come back cleaned (in range, once each, at most 6 music and 4 videos).
   const pickCalls = [];
   const picker = m.createEpkFacebook({ authenticate: async () => "u1", corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), countToday: async () => 1, today: () => "2026-12-02",
-    llm: { complete: async request => { pickCalls.push(request); return { json: { ...Object.fromEntries(m.IMPORT_SCHEMA.required.map(field => [field, Array.isArray(m.IMPORT_SCHEMA.properties[field]?.items) || m.IMPORT_SCHEMA.properties[field]?.type === "array" ? [] : ""])), notableShows: Array.from({ length: 15 }, (_, i) => `Club ${i}, City - 2020`), pickMusic: [2, 0, 9, 2, -1, 1.5], pickVideo: [0, 0, 7] } }; } } });
+    llm: { complete: async request => { pickCalls.push(request); return { json: { ...Object.fromEntries(m.IMPORT_SCHEMA.required.map(field => [field, Array.isArray(m.IMPORT_SCHEMA.properties[field]?.items) || m.IMPORT_SCHEMA.properties[field]?.type === "array" ? [] : ""])), notableShows: Array.from({ length: 15 }, (_, i) => `Club ${i}, City - 2020`), pickMusic: [2, 0, 9, 2, -1, 1.5], pickVideo: [0, 0, 7], pickFiles: [1, 1, 5, 0] } }; } } });
   const music = [{ url: "https://a.bandcamp.com/album/one", title: "One", date: "2026-01-01" }, { url: "https://on.soundcloud.com/x", title: "" }, { url: "https://a.bandcamp.com/album/two", title: "Two" }];
-  const picked = await picker({ rawPath: "/epk/facebook", requestContext: { http: { method: "POST" } }, headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ digest: scanned.digest, music, video: [{ url: "https://www.youtube.com/watch?v=abc", title: "Live" }] }) });
+  const picked = await picker({ rawPath: "/epk/facebook", requestContext: { http: { method: "POST" } }, headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ digest: scanned.digest, music, video: [{ url: "https://www.youtube.com/watch?v=abc", title: "Live" }], files: [{ title: "Birthday cake", date: "2026-05-01" }, { title: "Live at East Cut park", date: "2026-06-01" }] }) });
   const pickedBody = JSON.parse(picked.body);
-  assert.deepEqual(pickedBody.picks, { music: [2, 0], video: [0] }, "picks in range, once each");
+  assert.deepEqual(pickedBody.picks, { music: [2, 0], video: [0], files: [1, 0] }, "picks in range, once each");
+  assert.match(pickCalls[0].user[0].text, /<videos_posted>[\s\S]*file1 \| 2026-06-01 \| Live at East Cut park/, "video files go by caption and date only");
   assert.equal(pickedBody.kit.notableShows.length, 10, "at most 10 shows");
   assert.match(pickCalls[0].user[0].text, /<links_found>[\s\S]*music0 \| 2026-01-01 \| One \| https:\/\/a\.bandcamp\.com\/album\/one[\s\S]*video0 \| - \| Live/, "the links go in numbered, as data");
   count = m.FACEBOOK_PER_DAY;

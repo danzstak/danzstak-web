@@ -25,6 +25,8 @@ const editorOpen = page => page.evaluate(() => { const panel = document.querySel
   try {
     for (const width of [360, 390]) {
       let { context, page, errors } = await open(browser, width);
+      // CI 2026-12-03: after the fixed wait above, a slow runner had not drawn the name yet (boundingBox null). Wait for it.
+      await page.locator("#profileName").waitFor({ state: "visible", timeout: 15000 });
       const name = await page.locator("#profileName").boundingBox();
       await page.touchscreen.tap(name.x + name.width / 2, name.y + name.height / 2);
       await page.waitForTimeout(400);
