@@ -102,36 +102,45 @@
   }
 
   // No photo at all (owner 2026-12-03: "You can also make the 8x10 from a grab from a video", "Grab a frame and make the
-  // 8x10"): a frame grabbed on this phone from the act's own uploaded video (three tries, the one with the most detail, never
+  // 8x10"): a frame grabbed on this phone from the act's own uploaded video (the one where the action is, never
   // a black frame), else the still picture of its first YouTube video.
   const youtubeId = value => { try { const url = new URL(value); const host = url.hostname.replace(/^(www|m|music)\./, ""); if (host === "youtu.be") return url.pathname.slice(1).split("/")[0]; if (host === "youtube.com" || host === "youtube-nocookie.com") return url.searchParams.get("v") || (url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{6,})/) || [])[1] || ""; } catch {} return ""; };
   function videoStill(videoLinks = []) {
     for (const item of videoLinks) { const id = youtubeId(item?.url || item); if (/^[\w-]{6,20}$/.test(id || "")) return { src: `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`, fallback: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, still: true }; }
     return null;
   }
-  function grabFrame(src, { timeout = 9000 } = {}) {
+  // Where the action is (owner 2026-12-03: "You may have to scan the video where the action is"): nine points across the
+  // whole video; each frame scores for sharp detail (edges) and for movement since the point before, dark or blown-out
+  // frames never count, and the best one is kept.
+  function grabFrame(src, { timeout = 15000, points = 9 } = {}) {
     return new Promise(resolve => {
       const video = document.createElement("video"), canvas = document.createElement("canvas"), probe = document.createElement("canvas");
-      let best = null, bestScore = -1, tries = [], timer;
+      const P = 48; probe.width = P; probe.height = P;
+      let best = null, bestScore = -1, tries = [], previous = null, timer;
       const finish = () => { clearTimeout(timer); video.removeAttribute("src"); video.load(); resolve(best); };
       timer = setTimeout(finish, timeout);
       video.crossOrigin = "anonymous"; video.muted = true; video.playsInline = true; video.preload = "auto";
       video.onerror = finish;
       video.onloadedmetadata = () => {
         const d = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 3;
-        tries = [0.3, 0.5, 0.7].map(f => Math.min(d - 0.05, Math.max(0.1, d * f)));
+        tries = Array.from({ length: points }, (_, i) => Math.min(d - 0.05, Math.max(0.1, d * (0.08 + 0.84 * i / Math.max(1, points - 1)))));
         video.currentTime = tries.shift();
       };
       video.onseeked = () => {
         try {
           const w = video.videoWidth, h = video.videoHeight; if (!w || !h) return finish();
-          probe.width = 32; probe.height = 32; const pc = probe.getContext("2d", { willReadFrequently: true }); pc.drawImage(video, 0, 0, 32, 32);
-          const px = pc.getImageData(0, 0, 32, 32).data, lum = []; for (let i = 0; i < px.length; i += 4) lum.push(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
-          const mean = lum.reduce((a, b) => a + b, 0) / lum.length, sd = Math.sqrt(lum.reduce((a, b) => a + (b - mean) ** 2, 0) / lum.length);
-          if (mean > 18 && mean < 240 && sd > bestScore) {
+          const pc = probe.getContext("2d", { willReadFrequently: true }); pc.drawImage(video, 0, 0, P, P);
+          const px = pc.getImageData(0, 0, P, P).data, lum = new Float32Array(P * P);
+          for (let i = 0; i < lum.length; i++) lum[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+          let sum = 0, edges = 0, moved = 0;
+          for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) { const v = lum[y * P + x]; sum += v; if (x) edges += Math.abs(v - lum[y * P + x - 1]); if (y) edges += Math.abs(v - lum[(y - 1) * P + x]); if (previous) moved += Math.abs(v - previous[y * P + x]); }
+          const mean = sum / lum.length, sharp = edges / lum.length, motion = previous ? moved / lum.length : 0;
+          previous = lum;
+          const score = sharp + 0.5 * motion;
+          if (mean > 24 && mean < 232 && score > bestScore) {
             const scale = Math.min(1, 2000 / Math.max(w, h)); canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
             canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-            best = { src: canvas.toDataURL("image/jpeg", 0.9), fromVideo: true }; bestScore = sd;
+            best = { src: canvas.toDataURL("image/jpeg", 0.9), fromVideo: true, at: video.currentTime }; bestScore = score;
           }
         } catch { return finish(); }
         if (tries.length) video.currentTime = tries.shift(); else finish();

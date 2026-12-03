@@ -131,6 +131,34 @@
     return added;
   }
 
+  const FRAMES_MAX = 4; // the newest videos a frame is grabbed from, offered as photos
+  // A frame from each of the member's own Facebook videos (owner 2026-12-03: "You can grab from one of the Facebook videos
+  // as well"): taken out of the zips, played on this phone only, the frame with the most detail kept (epk-8x10.js
+  // grabFrame). Offered with the photos, so a ticked one becomes a press photo and the 8x10 can use it.
+  const VIDEO_TYPES = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
+  const dataBlob = src => { const [head, body] = src.split(","), bytes = atob(body), out = new Uint8Array(bytes.length); for (let i = 0; i < bytes.length; i++) out[i] = bytes.charCodeAt(i); return new Blob([out], { type: (head.match(/data:([^;]+)/) || [])[1] || "image/jpeg" }); };
+  async function framesFrom(zips, videos) {
+    const grab = window.danzstakEpk8x10?.grabFrame; if (!grab || !videos.length) return [];
+    const wanted = videos.map(video => video.path.replace(/^\.?\//, "")), found = new Map();
+    status.textContent = say("Grabbing a frame from your videos…");
+    for (const file of zips) {
+      if (found.size >= wanted.length) break;
+      await unzip(file, name => core().isVideo(name) && wanted.some(path => name === path || name.endsWith("/" + path)), (name, bytes) => {
+        const path = wanted.find(item => name === item || name.endsWith("/" + item));
+        if (path && !found.has(path)) found.set(path, new Blob([bytes], { type: VIDEO_TYPES[name.split(".").pop().toLowerCase()] || "video/mp4" }));
+      }, () => {});
+    }
+    const frames = [];
+    for (const video of videos) {
+      const blob = found.get(video.path.replace(/^\.?\//, "")); if (!blob) continue;
+      const url = URL.createObjectURL(blob);
+      try { const frame = await grab(url); if (frame?.src) frames.push({ ...video, blob: dataBlob(frame.src), fromVideo: true }); }
+      catch { /* a video this phone can't play gives no frame */ }
+      finally { URL.revokeObjectURL(url); }
+    }
+    return frames;
+  }
+
   // ---- the review sheet ----
   const FIELD_NAMES = {
     shortPitch: "One-line pitch", shortBio: "Short biography", bio: "Full biography", hometown: "Home town", genres: "Genres", lineup: "Line-up",
@@ -186,10 +214,11 @@
     }
     const grid = el("div", "epk-fb-photos"), picks = [];
     if (photos.length) {
-      list.append(el("h3", "", say("Photos from your posts")));
+      list.append(el("h3", "", say(photos.some(photo => photo.fromVideo) ? "Photos and video frames from your posts" : "Photos from your posts")));
       for (const photo of photos) {
         const tile = el("button", "epk-fb-photo"); tile.type = "button"; tile.setAttribute("aria-pressed", "false");
-        tile.setAttribute("aria-label", say("Photo from {date}").replace("{date}", photo.date || ""));
+        tile.setAttribute("aria-label", say(photo.fromVideo ? "Frame from your video, {date}" : "Photo from {date}").replace("{date}", photo.date || ""));
+        if (photo.fromVideo) tile.classList.add("is-frame");
         const img = el("img"); img.alt = ""; img.src = URL.createObjectURL(photo.blob); tile.append(img);
         tile.addEventListener("click", () => tile.setAttribute("aria-pressed", String(tile.getAttribute("aria-pressed") !== "true")));
         grid.append(tile); picks.push({ tile, photo });
@@ -339,7 +368,11 @@
         } else serverError = say(data.error || "We couldn't read your Facebook download. Try again, or fill the builder by hand.");
       } catch { /* offline: links and photos still offered */ }
       const photos = zips.length && scanned.photos.length ? await photosFrom(zips, scanned.photos) : [];
-      sheet(kit, scanned, photos, picks, zips);
+      // A frame from the member's own videos is offered with the photos (owner 2026-12-03): the gigs the AI picked first,
+      // else the newest, at most FRAMES_MAX.
+      const framePool = picks.files?.size ? [...picks.files].map(index => scanned.videos?.[index]).filter(Boolean) : (scanned.videos || []);
+      const frames = zips.length && framePool.length ? await framesFrom(zips, framePool.slice(0, FRAMES_MAX)) : [];
+      sheet(kit, scanned, [...frames, ...photos], picks, zips);
       status.textContent = serverError; // the links and photos are still offered when the AI part couldn't run
     } catch { status.textContent = say("That download couldn't be read. Pick the .zip files Facebook sent."); }
     finally { busy = false; button.disabled = false; }

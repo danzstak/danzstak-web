@@ -124,6 +124,22 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.deepEqual(errors, []);
         console.log("ok frame from an uploaded video");
       } catch (error) { failures.push(`video frame: ${error.message}`); } finally { await ctx.close(); } }
+    // Where the action is (owner: "You may have to scan the video where the action is"): a video that is flat grey except
+    // for 1.0-1.6 s; the grabbed frame comes from inside that burst.
+    { const { ctx, page } = await open(390, "en-US", bare);
+      try {
+        // Byte ranges, as the CDN answers them, so the video can be seeked.
+        const clip = fs.readFileSync(path.join(root, "browser-checks/fixtures/action-360x640.webm"));
+        await page.route("https://dk7kawr758jtd.cloudfront.net/action.webm", route => {
+          const [, a, b] = (route.request().headers().range || "").match(/bytes=(\d+)-(\d*)/) || [];
+          if (a === undefined) return route.fulfill({ status: 200, contentType: "video/webm", headers: { "access-control-allow-origin": "*", "accept-ranges": "bytes" }, body: clip });
+          const start = Number(a), end = b ? Math.min(Number(b), clip.length - 1) : clip.length - 1;
+          return route.fulfill({ status: 206, contentType: "video/webm", headers: { "access-control-allow-origin": "*", "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${clip.length}` }, body: clip.subarray(start, end + 1) });
+        });
+        const at = await page.evaluate(async () => (await window.danzstakEpk8x10.grabFrame("https://dk7kawr758jtd.cloudfront.net/action.webm"))?.at);
+        assert.ok(at >= 1.0 && at <= 1.6, `the frame is where the action is (${at}s)`);
+        console.log(`ok where the action is (${at.toFixed(2)}s)`);
+      } catch (error) { failures.push(`action: ${error.message}`); } finally { await ctx.close(); } }
     // No photo, only a YouTube link: its still picture (the smaller one when there is no large one).
     { const { ctx, page, errors } = await open(390, "en-US", { ...bare, videoLinks: [{ label: "Live", url: "https://www.youtube.com/watch?v=abcDEF12345" }] });
       try {
