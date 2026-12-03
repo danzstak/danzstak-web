@@ -11,7 +11,7 @@
   const byId = id => document.getElementById(id);
   const say = value => window.danzstakTranslate?.(value) || value;
   const core = () => window.danzstakEpkFacebookCore;
-  const JSON_MAX = 64 * 1024 * 1024, JSON_TOTAL = 400 * 1024 * 1024, PHOTO_MAX = 10 * 1024 * 1024;
+  const JSON_MAX = 64 * 1024 * 1024, JSON_TOTAL = 400 * 1024 * 1024, PHOTO_MAX = 10 * 1024 * 1024, VIDEO_MAX = 100 * 1024 * 1024, VIDEOS_ADD = 6;
   let status = null, button = null, busy = false;
 
   function loadScript(src) {
@@ -23,6 +23,7 @@
   // as soon as it is read, so a 2.5 GB download never sits in memory. A file over its limit is skipped, not cut short.
   async function unzip(file, keep, onFile, onBytes = () => {}, limit = name => core().isPhoto(name) ? PHOTO_MAX : JSON_MAX) {
     const lib = await fflate();
+    const waits = []; // onFile may return a promise (an upload): the next piece is read only after it, so one video at a time
     await new Promise((resolve, reject) => {
       const reader = new lib.Unzip(entry => {
         if (!keep(entry.name)) return;
@@ -32,15 +33,16 @@
         entry.ondata = (error, chunk, final) => {
           if (error) return reject(error);
           if (!over) { size += chunk.length; if (size > max) { over = true; chunks.length = 0; } else chunks.push(chunk); }
-          if (final && !over) { const bytes = new Uint8Array(size); let at = 0; for (const part of chunks) { bytes.set(part, at); at += part.length; } chunks.length = 0; onFile(entry.name, bytes); }
+          if (final && !over) { const bytes = new Uint8Array(size); let at = 0; for (const part of chunks) { bytes.set(part, at); at += part.length; } chunks.length = 0; const done = onFile(entry.name, bytes); if (done?.then) waits.push(done); }
         };
         entry.start();
       });
       reader.register(lib.UnzipInflate);
       const stream = file.stream().getReader();
       const pump = () => stream.read().then(({ done, value }) => {
-        try { if (done) { reader.push(new Uint8Array(0), true); resolve(); return; } onBytes(value.length); reader.push(value); } catch (error) { reject(error); return; }
-        setTimeout(pump, 0); // let the screen breathe between pieces
+        try { if (done) { reader.push(new Uint8Array(0), true); Promise.all(waits.splice(0)).then(resolve, reject); return; } onBytes(value.length); reader.push(value); } catch (error) { reject(error); return; }
+        if (waits.length) Promise.all(waits.splice(0)).then(() => setTimeout(pump, 0), reject);
+        else setTimeout(pump, 0); // let the screen breathe between pieces
       }, reject);
       pump();
     });
@@ -84,6 +86,23 @@
     return photos.map(photo => ({ ...photo, blob: blobs.get(photo.path.replace(/^\.?\//, "")) })).filter(photo => photo.blob);
   }
 
+  // The gig videos the member ticked, taken out of the zips and uploaded one at a time as each is read (owner 2026-12-03:
+  // "videos … at the east cut park and other gigs playing need to extract some of those").
+  async function addVideos(zips, videos, onStatus) {
+    const wanted = videos.map(video => ({ ...video, path: video.path.replace(/^\.?\//, "") })), match = name => wanted.find(item => name === item.path || name.endsWith("/" + item.path));
+    let added = 0, tried = 0;
+    for (const file of zips) {
+      if (tried >= wanted.length) break;
+      await unzip(file, name => core().isVideo(name) && Boolean(match(name)), async (name, bytes) => {
+        const video = match(name); tried++;
+        onStatus(say("Adding videos… {n} of {total}").replace("{n}", tried).replace("{total}", wanted.length));
+        const type = /\.webm$/i.test(name) ? "video/webm" : "video/mp4", ending = type === "video/webm" ? "webm" : "mp4";
+        try { if (await window.danzstakEpkBuilder?.addPicture(new File([bytes], `facebook-${video.date || "video"}-${tried}.${ending}`, { type }), "live-video", video.title || say("Live video"))) added++; } catch { /* the rest still go in */ }
+      }, () => {}, () => VIDEO_MAX);
+    }
+    return added;
+  }
+
   // ---- the review sheet ----
   const FIELD_NAMES = {
     shortPitch: "One-line pitch", shortBio: "Short biography", bio: "Full biography", hometown: "Home town", genres: "Genres", lineup: "Line-up",
@@ -95,7 +114,7 @@
 
   // picks: { field: Set of item numbers the AI chose }. A field with picks starts with only those ticked and the rest
   // under "Show N more"; every other field starts all ticked.
-  function sheet(kit, scanned, photos, aiPicks = {}) {
+  function sheet(kit, scanned, photos, aiPicks = {}, zips = []) {
     document.querySelector(".epk-fb-sheet")?.remove();
     const dialog = el("dialog", "epk-fb-sheet"); dialog.setAttribute("aria-labelledby", "epkFbTitle");
     const title = el("h2", "", say("From your Facebook")); title.id = "epkFbTitle";
@@ -149,14 +168,29 @@
       }
       list.append(grid);
     }
+    // Videos from the act's own posts: the AI ticks the gigs (by caption and date); the member can change it, at most 6.
+    const videoTicks = [], videoFiles = zips.length ? (scanned.videos || []) : [];
+    if (videoFiles.length) {
+      const chosen = aiPicks.files || new Set();
+      const heading = el("h3", "", say("Videos from your posts")); list.append(heading);
+      if (chosen.size) list.append(el("p", "hint epk-fb-ai", say("Picked by AI: {n} of {total}").replace("{n}", chosen.size).replace("{total}", videoFiles.length)));
+      const box = el("div", "epk-fb-items epk-fb-videos");
+      videoFiles.forEach((video, index) => {
+        const line = el("label", "epk-fb-item"), pick = el("input"); pick.type = "checkbox"; pick.checked = chosen.has(index); pick.dataset.video = String(index);
+        const text = el("span", "epk-fb-words"); text.append(el("strong", "", video.title || say("Untitled video")), el("small", "", video.date || ""));
+        line.append(pick, text); box.append(line); videoTicks.push(pick);
+        pick.addEventListener("change", () => { if (pick.checked && videoTicks.filter(input => input.checked).length > VIDEOS_ADD) { pick.checked = false; note.textContent = say("Up to {n} videos at a time.").replace("{n}", VIDEOS_ADD); } });
+      });
+      list.append(box);
+    }
     const rights = el("label", "epk-fb-rights"), rightsTick = el("input"); rightsTick.type = "checkbox";
-    rights.append(rightsTick, el("span", "", say("These photos are mine to use (I took them or have the photographer's OK).")));
-    rights.hidden = !photos.length;
+    rights.append(rightsTick, el("span", "", say(videoFiles.length ? "These photos and videos are mine to use (I made them or have the maker's OK)." : "These photos are mine to use (I took them or have the photographer's OK).")));
+    rights.hidden = !photos.length && !videoFiles.length;
     const note = el("p", "epk-fb-note"); note.setAttribute("role", "status");
     const actions = el("div", "epk-fb-actions"), cancel = el("button", "ds-btn-text", say("Cancel")), add = el("button", "ds-btn-go epk-fb-add", say("Add to my EPK"));
     cancel.type = add.type = "button";
     actions.append(cancel, add);
-    if (!rows.length && !photos.length) list.append(el("p", "hint", say("Nothing for a press kit turned up in this download.")));
+    if (!rows.length && !photos.length && !videoFiles.length) list.append(el("p", "hint", say("Nothing for a press kit turned up in this download.")));
     dialog.append(title, lead, list, rights, note, actions);
     document.body.append(dialog);
     const close = () => { dialog.close?.(); dialog.remove(); picks.forEach(({ tile }) => URL.revokeObjectURL(tile.querySelector("img").src)); };
@@ -164,7 +198,8 @@
     dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
     add.addEventListener("click", async () => {
       const chosen = picks.filter(pick => pick.tile.getAttribute("aria-pressed") === "true");
-      if (chosen.length && !rightsTick.checked) { note.textContent = say("Tick that the photos are yours to use, or leave them out."); rightsTick.focus(); return; }
+      const chosenVideos = videoTicks.filter(input => input.checked).map(input => videoFiles[Number(input.dataset.video)]);
+      if ((chosen.length || chosenVideos.length) && !rightsTick.checked) { note.textContent = say(chosenVideos.length ? "Tick that the photos and videos are yours to use, or leave them out." : "Tick that the photos are yours to use, or leave them out."); rightsTick.focus(); return; }
       add.disabled = true;
       const chosenKit = {};
       for (const { tick, items, field } of rows) {
@@ -178,8 +213,10 @@
         const ending = photo.blob.type === "image/png" ? "png" : photo.blob.type === "image/webp" ? "webp" : "jpg";
         try { if (await window.danzstakEpkBuilder?.addPicture(new File([photo.blob], `facebook-${photo.date || "photo"}-${added + 1}.${ending}`, { type: photo.blob.type }), "press-photo", photo.title || "")) added++; } catch { /* the rest still go in */ }
       }
+      let videosAdded = 0;
+      if (chosenVideos.length) { try { videosAdded = await addVideos(zips, chosenVideos, value => { note.textContent = value; }); } catch { /* the rest is in */ } }
       close();
-      status.textContent = filled || added ? say("Added from Facebook: {n} sections, {p} photos. Check them, then Save.").replace("{n}", filled).replace("{p}", added) : say("Your EPK already has all of that.");
+      status.textContent = filled || added || videosAdded ? (videosAdded ? say("Added from Facebook: {n} sections, {p} photos, {v} videos. Check them, then Save.").replace("{v}", videosAdded) : say("Added from Facebook: {n} sections, {p} photos. Check them, then Save.")).replace("{n}", filled).replace("{p}", added) : say("Your EPK already has all of that.");
       if (filled && document.querySelector(".epk-guided") && byId("showAllFields")) byId("showAllFields").click();
     });
     dialog.showModal?.() ?? dialog.setAttribute("open", "");
@@ -212,7 +249,7 @@
     if (busy || !files.length) return;
     busy = true; button.disabled = true;
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=3");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=7");
       status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
       const { found, zips } = await read(files);
       if (!found.length) { status.textContent = say("No posts or events found. Download your Facebook information in JSON format, then pick the .zip files."); return; }
@@ -236,12 +273,13 @@
       let serverError = "";
       const picks = {};
       try {
-        const response = await fetch(`${api}/epk/facebook`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ digest: scanned.digest, music: scanned.music.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), video: scanned.video.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })) }) });
+        const response = await fetch(`${api}/epk/facebook`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ digest: scanned.digest, music: scanned.music.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), video: scanned.video.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), files: (scanned.videos || []).map(video => ({ title: video.title, date: video.date })) }) });
         const data = await response.json().catch(() => ({}));
         // The AI's picks (owner: "so its not so cluttered"): only those links start ticked; links the AI itself adds are its picks too.
         if (response.ok && data.picks) {
           if (kit.musicLinks) picks.musicLinks = new Set(Array.isArray(data.picks.music) ? data.picks.music : []);
           if (kit.videoLinks) picks.videoLinks = new Set(Array.isArray(data.picks.video) ? data.picks.video : []);
+          picks.files = new Set(Array.isArray(data.picks.files) ? data.picks.files : []);
         }
         if (response.ok) for (const [field, value] of Object.entries(data.kit || {})) {
           if (Array.isArray(value) && Array.isArray(kit[field])) { const seen = new Set(kit[field].map(item => item.url)); for (const item of value.filter(item => !seen.has(item.url))) { picks[field]?.add(kit[field].length); kit[field].push(item); } }
@@ -249,7 +287,7 @@
         } else serverError = say(data.error || "We couldn't read your Facebook download. Try again, or fill the builder by hand.");
       } catch { /* offline: links and photos still offered */ }
       const photos = zips.length && scanned.photos.length ? await photosFrom(zips, scanned.photos) : [];
-      sheet(kit, scanned, photos, picks);
+      sheet(kit, scanned, photos, picks, zips);
       status.textContent = serverError; // the links and photos are still offered when the AI part couldn't run
     } catch { status.textContent = say("That download couldn't be read. Pick the .zip files Facebook sent, in JSON format."); }
     finally { busy = false; button.disabled = false; }
@@ -272,7 +310,7 @@
     const saved = status;
     status = { set textContent(value) { onStatus(value); }, get textContent() { return ""; } };
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=3");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=7");
       const { found } = await read(files);
       return found.length ? core().scan(found) : null;
     } finally { status = saved; }

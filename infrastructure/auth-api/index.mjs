@@ -4945,8 +4945,10 @@ const followsService = () => followsInstance ||= createFollows({
   originAllowed: origin => allowedOrigins.has(origin)
 });
 
-const epkMediaRoles = new Set(["press-photo", "logo", "artwork", "press-clipping", "biography", "technical-rider", "hospitality-rider", "stage-plot", "epk-pdf", "other"]);
-const epkMediaPattern = ownerPrefix => new RegExp(`^epk/${ownerPrefix}/[a-f0-9-]{36}\\.(jpg|png|webp|pdf)$`);
+// "live-video": a video file of the act playing (owner 2026-12-03: videos from the Facebook download of a set in the East
+// Cut park and other gigs), mp4 or webm, played in the EPK's Video section.
+const epkMediaRoles = new Set(["press-photo", "logo", "artwork", "press-clipping", "biography", "technical-rider", "hospitality-rider", "stage-plot", "epk-pdf", "live-video", "other"]);
+const epkMediaPattern = ownerPrefix => new RegExp(`^epk/${ownerPrefix}/[a-f0-9-]{36}\\.(jpg|png|webp|pdf|mp4|webm)$`);
 
 const reviewTargetTypes = new Set(["show", "release"]);
 const reviewIdPattern = /^[a-f0-9]{32}$/;
@@ -5076,6 +5078,7 @@ function cleanEpk(data, ownerPrefix = "") {
   return kit.artistName ? kit : null;
 }
 
+const EPK_VIDEO_MAX_BYTES = 100 * 1024 * 1024, EPK_MEDIA_QUOTA_BYTES = 1024 * 1024 * 1024;
 async function validatedEpkMedia(media) {
   let total = 0;
   for (const item of media || []) {
@@ -5083,14 +5086,15 @@ async function validatedEpkMedia(media) {
     try { head = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: item.key })); }
     catch { throw Object.assign(new Error(`Uploaded file not found: ${item.name}`), { statusCode: 422 }); }
     const size = Number(head.ContentLength || 0), contentType = String(head.ContentType || "").toLowerCase();
-    const image = /\.(jpg|png|webp)$/.test(item.key), allowedType = image ? /^image\/(jpeg|png|webp)$/.test(contentType) : contentType === "application/pdf";
-    // Owner 2026-11-16: some riders and press kits are huge; PDFs up to 50 MB.
-    const maximum = image ? 12 * 1024 * 1024 : 50 * 1024 * 1024;
+    const image = /\.(jpg|png|webp)$/.test(item.key), video = /\.(mp4|webm)$/.test(item.key);
+    const allowedType = image ? /^image\/(jpeg|png|webp)$/.test(contentType) : video ? item.role === "live-video" && /^video\/(mp4|webm)$/.test(contentType) : contentType === "application/pdf";
+    // Owner 2026-11-16: some riders and press kits are huge; PDFs up to 50 MB. Live videos up to 100 MB each.
+    const maximum = image ? 12 * 1024 * 1024 : video ? EPK_VIDEO_MAX_BYTES : 50 * 1024 * 1024;
     if (!allowedType || size <= 0 || size > maximum) throw Object.assign(new Error(`${item.name} has an unsupported type or size.`), { statusCode: 422 });
     total += size;
     item.contentType = contentType; item.size = size;
   }
-  if (total > 250 * 1024 * 1024) throw Object.assign(new Error("EPK media exceeds the 250 MB account quota."), { statusCode: 413 });
+  if (total > EPK_MEDIA_QUOTA_BYTES) throw Object.assign(new Error("An EPK's files can add up to 1 GB. Remove some in Press files, then save."), { statusCode: 413 });
   return media;
 }
 

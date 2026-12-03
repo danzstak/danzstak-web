@@ -1,0 +1,14 @@
+"use strict";
+// Live videos in the EPK (owner 2026-12-03: gig videos from the Facebook download, e.g. a set in the East Cut park, and
+// videos of the act's own sound system). A saved "live-video" file plays under Watch, before the video links, named by
+// its caption, and is never listed as a download. 360 and 1280.
+const assert = require("node:assert/strict");
+const fs=require("fs"),path=require("path"),{chromium}=require("playwright");const root=process.cwd(),base="https://review.danzstak.test";
+(async()=>{const b=await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });for(const w of [360,1280]){const p=await b.newPage({viewport:{width:w,height:900}});const errs=[];p.on("pageerror",e=>errs.push(e.message));
+await p.route(base+"/**",r=>{const f=path.join(root,new URL(r.request().url()).pathname);if(!fs.existsSync(f)||fs.statSync(f).isDirectory())return r.fulfill({status:404,body:""});return r.fulfill({status:200,contentType:{".html":"text/html",".js":"text/javascript",".css":"text/css"}[path.extname(f)]||"application/octet-stream",body:fs.readFileSync(f)})});
+const j=b=>({status:200,contentType:"application/json",headers:{"access-control-allow-origin":base,"access-control-allow-credentials":"true"},body:JSON.stringify(b)});
+await p.route("https://api.danzstak.com/**",r=>{const u=new URL(r.request().url()).pathname;if(r.request().method()==="OPTIONS")return r.fulfill({status:204,headers:{"access-control-allow-origin":base,"access-control-allow-credentials":"true","access-control-allow-headers":"content-type"}});if(u==="/auth/session")return r.fulfill(j({authenticated:true,user:{sub:"1"}}));if(u==="/epk")return r.fulfill(j({kit:{artistName:"Eroticon",videoLinks:["Live | https://www.youtube.com/watch?v=abc"],media:[{id:"x",key:"epk/aaaaaaaaaaaaaaaaaaaaaaaa/11111111-1111-4111-8111-111111111111.mp4",name:"Live at East Cut park",role:"live-video",public:true,url:"https://dk7kawr758jtd.cloudfront.net/a.mp4",contentType:"video/mp4"}]},publicId:"",published:false}));return r.fulfill(j({}))});
+await p.route("https://dk7kawr758jtd.cloudfront.net/**",r=>r.fulfill({status:200,contentType:"video/mp4",body:""}));
+await p.goto(base+"/epk.html");await p.waitForFunction(()=>window.danzstakEpkBuilderLoaded===true,null,{timeout:15000});
+const info=await p.evaluate(()=>{const v=document.querySelector(".epk-preview .epk-live-video video");return v?{src:v.src,cap:v.closest("figure").innerText,dl:[...document.querySelectorAll(".epk-preview a[download]")].map(a=>a.textContent).join("|")}:null});
+assert.ok(info, w+"px: a live video in the preview"); assert.equal(info.cap, "Live at East Cut park"); assert.equal(info.dl, "", w+"px: not a download"); assert.deepEqual(errs, []); console.log("ok", w);await p.close()}await b.close()})();
