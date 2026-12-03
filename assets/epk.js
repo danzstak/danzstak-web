@@ -253,8 +253,12 @@
       if (date && !year) { year = date[2]; rest = (rest.slice(0, date.index) + rest.slice(date.index + date[0].length)).replace(/^[,;\s]+/, "").trim(); }
       if (name) parts = [name, ...(rest ? [rest] : [])];
     }
+    // A store or aggregator is never shown as the record's label (owner 2026-12-03: "My music is not a release of band
+    // camp it's sleeping dragon records", "Distrokid is an aggregator").
+    parts = parts.map((part, index) => index ? part.split(/,\s*/).filter(bit => !NOT_LABEL_SITE.test(bit.replace(/^(on|via|through|released on)\s+/i, "").trim())).join(", ") : part).filter(Boolean);
     return { parts: parts.length ? parts : [line], year };
   }
+  const NOT_LABEL_SITE = /^(bandcamp|soundcloud|spotify|apple music|itunes|deezer|tidal|youtube( music)?|amazon( music)?|beatport|traxsource|juno( download)?|mixcloud|audiomack|qobuz|distrokid|tunecore|cd ?baby|amuse|unitedmasters|ditto( music)?|routenote|awal|onerpm|symphonic|believe|emubands|landr|soundrop|spinnup|record ?union|songcast)(\.com)?$/i;
   function rows(items, kind, jackets = [], listen = []) {
     if (!items?.length) return null;
     const ul = document.createElement("ul"); ul.className = "epk-rows"; ul.dataset.kind = kind;
