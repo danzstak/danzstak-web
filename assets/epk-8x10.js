@@ -17,9 +17,18 @@
   const caps = line => line.split(/(\S+@\S+)/).map((bit, i) => i % 2 ? bit : bit.toUpperCase()).join("");
   const soloLine = p => caps(`${p.contact ? `${say("Booking")} - ${p.contact}` : "danzstak.com"} · ${p.act} – ${year()}${p.credit ? ` · © ${p.credit}` : ""}`);
 
+  const squash = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "");
   function parts(kit = {}, pictures = [], heroSource = "", logoSource = "") {
     const own = pictures.find(item => item.role === "biography");
-    const photo = pictures.find(item => item.featured && item.role !== "logo") || pictures.find(item => item.role === "press-photo") || (heroSource ? { src: heroSource } : null);
+    // The 8x10 is a photo of the act, never a record cover (owner 2026-12-03: "The 8x10 should be of band members not an
+    // album cover"). Only press photos and the bio picture count, and never one named after a release or track (track and
+    // mix artwork was once filed as a press photo), nor the same picture as a cover or the logo. The top picture counts
+    // only when it is one of those photos. With none, a frame from the act's own video, else the act's name in big type.
+    const titles = [...(kit.releases || []).map(line => String(line || "").split(/,| - | – |:/)[0]), ...[...(kit.musicLinks || []), ...(kit.videoLinks || [])].map(item => item?.label || item?.title || "")].map(squash).filter(name => name.length >= 4 && name !== squash(kit.artistName));
+    const notPeople = new Set(pictures.filter(item => item.role === "artwork" || item.role === "logo").map(item => item.src));
+    const coverName = item => { const name = squash(`${item.caption || ""} ${item.title || ""} ${String(item.name || "").replace(/\.[a-z0-9]+$/i, "")}`); return name.length >= 4 && titles.some(title => name.includes(title) || title.includes(name)); };
+    const people = pictures.filter(item => ["press-photo", "biography"].includes(item.role) && !notPeople.has(item.src) && !coverName(item));
+    const photo = people.find(item => item.featured && item.role === "press-photo") || people.find(item => item.role === "press-photo") || people.find(item => item.role === "biography") || null;
     // The logo: one the act uploaded or the AI found in their data (filed as Logo), else the logo link in the builder
     // (owner: "If user uploads a logo or you find one in their data use that on the 8x10").
     const logo = pictures.find(item => item.role === "logo") || (logoSource ? { src: logoSource } : null);

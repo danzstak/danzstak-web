@@ -32,6 +32,8 @@ const { pathToFileURL } = require("node:url");
   assert.match(request.user.at(-1).text, /for "Night Shift", which is a band/, "the AI is told the act and its kind");
   assert.match(request.system, /a band: the whole line-up in one frame/); assert.match(request.system, /A DJ or producer: the DJ at the decks/);
   assert.match(request.system, /logo \(the act's name or mark/, "logos are sorted out");
+  assert.match(request.system, /photo \(a real camera photograph[^)]*never a drawing[^)]*3D render/, "a drawing or a render is never a photo of the act (owner: \"a picture of me on here not a drawing\")");
+  assert.match(request.system, /Never a drawing, painting, 3D render/, "a drawing is never the best press photo");
   await call({ photos: four, kind: "dj" }); assert.match(calls[1].user.at(-1).text, /a DJ or producer/);
   await call({ photos: four, kind: "<script>" }); assert.doesNotMatch(calls[2].user.at(-1).text, /script/, "an unknown kind is left out");
 

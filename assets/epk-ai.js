@@ -503,7 +503,7 @@
       for (const tile of picked) {
         status.textContent = `${t("Adding your pictures…")} ${done + 1} / ${picked.length}`;
         // The first photo is the press photo (it becomes the picture at the top), the second sits beside the bio.
-        const role = tile.picture.kind === "jacket" ? "artwork" : tile.picture.kind === "logo" ? "logo" : tile.picture.kind === "artwork" ? "press-photo" : photos++ === 1 ? "biography" : "press-photo"; // track and mix artwork joins the press photos
+        const role = tile.picture.kind === "jacket" ? "artwork" : tile.picture.kind === "logo" ? "logo" : tile.picture.kind === "artwork" ? "artwork" : photos++ === 1 ? "biography" : "press-photo"; // track and mix artwork is artwork, never a press photo (owner: "The 8x10 should be of band members not an album cover")
         const ending = tile.blob.type === "image/png" ? "png" : tile.blob.type === "image/webp" ? "webp" : "jpg", label = tile.picture.title || tile.name.textContent;
         if (await builder.addPicture(new File([tile.blob], `${label.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "picture"}.${ending}`, { type: tile.blob.type }), role, label, { featured: tile.pressPhoto === true })) done += 1;
       }
