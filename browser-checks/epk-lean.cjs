@@ -55,6 +55,11 @@ const kit = {
         if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" });
         return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
       });
+      // The video sites answer here as they would for real videos (no live network in a check): YouTube's and Vimeo's pictures
+      // and Vimeo's title lookup. Without this a runner that can't reach Vimeo drops the Vimeo video as removed.
+      const still = fs.readFileSync(path.join(root, "assets/danzstak-how-it-works-card.jpg"));
+      await page.route(/^https:\/\/(i\.ytimg\.com|i\.vimeocdn\.com)\//, route => route.fulfill({ status: 200, contentType: "image/jpeg", body: still }));
+      await page.route("https://vimeo.com/api/oembed.json**", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ title: "Live at Panorama", thumbnail_url: "https://i.vimeocdn.com/video/123-d_640" }) }));
       await page.route("https://api.danzstak.com/**", route => route.request().url().includes("/epk/public/") ? route.fulfill({ json: { kit, publicId: "abc" }, headers: { "access-control-allow-origin": baseUrl } }) : route.fulfill({ status: 401, json: {} }));
       try {
         await page.goto(`${baseUrl}/epk.html?id=abc`, { waitUntil: "domcontentloaded" });

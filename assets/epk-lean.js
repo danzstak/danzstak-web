@@ -13,15 +13,26 @@
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const listOf = section => [...section.children].filter(child => !/^H[1-6]$/.test(child.tagName) && !child.classList.contains("epk-booker-kicker")).sort((a, b) => b.children.length - a.children.length)[0];
 
+  // Counted again whenever an item leaves the list (a video found removed from YouTube drops out after the page draws),
+  // so the first places are always filled while the rest wait behind "Show all".
   function cap(section, max) {
-    const list = listOf(section); if (!list) return;
-    const items = [...list.children].filter(child => !child.classList.contains("epk-lean-more"));
-    if (items.length <= max + 1) return; // never hide just one
-    items.slice(max).forEach(item => { item.dataset.leanHidden = ""; });
-    const more = el("button", "epk-lean-more", say("Show all {n}").replace("{n}", items.length)); more.type = "button";
-    more.setAttribute("aria-expanded", "false");
-    more.addEventListener("click", () => { items.forEach(item => { delete item.dataset.leanHidden; }); more.remove(); });
-    list.after(more);
+    const list = listOf(section); if (!list || list.dataset.leanCapped) return;
+    list.dataset.leanCapped = "";
+    let open = false, more = null;
+    const count = () => {
+      const items = [...list.children].filter(child => !child.classList.contains("epk-lean-more"));
+      const hide = !open && items.length > max + 1; // never hide just one
+      items.forEach((item, index) => { if (hide && index >= max) item.dataset.leanHidden = ""; else delete item.dataset.leanHidden; });
+      if (hide && !more) {
+        more = el("button", "epk-lean-more", ""); more.type = "button"; more.setAttribute("aria-expanded", "false");
+        more.addEventListener("click", () => { open = true; more.remove(); more = null; count(); });
+        list.after(more);
+      }
+      if (!hide && more) { more.remove(); more = null; }
+      if (more) more.textContent = say("Show all {n}").replace("{n}", items.length);
+    };
+    count();
+    new MutationObserver(records => { if (records.some(record => record.removedNodes.length || record.addedNodes.length)) count(); }).observe(list, { childList: true });
   }
   function contact(kit) {
     const details = kit.publicDetails && typeof kit.publicDetails === "object" ? kit.publicDetails : { bookingEmail: true, bookingPhone: true };

@@ -46,27 +46,41 @@ export function rank(entries, query, limit = EPK_SEARCH_LIMIT) {
   return scored.sort((a, b) => b.score - a.score || b.entry.updatedAt.localeCompare(a.entry.updatedAt) || a.entry.name.localeCompare(b.entry.name)).slice(0, limit).map(item => item.entry);
 }
 
-export function createEpkSearch({ db, QueryCommand, tableName, partition, sign = () => "", shareLink = id => `https://danzstak.com/e/${id}`, clock = Date.now, log = () => {} }) {
+export function createEpkSearch({ db, QueryCommand, tableName, partition, cardPartition = "", sign = () => "", shareLink = id => `https://danzstak.com/e/${id}`, clock = Date.now, log = () => {} }) {
   let cache = null;
   async function entries() {
     if (cache && clock() - cache.at < EPK_SEARCH_TTL_MS) return cache.entries;
     const list = [];
     let startKey;
     do {
-      const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: partition } }, ProjectionExpression: "tourId, #plan, updatedAt, verifiedAt, verifiedUrl", ExpressionAttributeNames: { "#plan": "plan" }, ...(startKey ? { ExclusiveStartKey: startKey } : {}) }));
+      const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: partition } }, ProjectionExpression: "tourId, #plan, updatedAt, verifiedAt, verifiedUrl, ownerId", ExpressionAttributeNames: { "#plan": "plan" }, ...(startKey ? { ExclusiveStartKey: startKey } : {}) }));
       for (const item of page.Items || []) {
         let kit = null; try { kit = JSON.parse(item.plan?.S || "null"); } catch { kit = null; }
         const entry = indexEntry(item.tourId?.S || "", kit, item.updatedAt?.S, Boolean(item.verifiedAt?.S), { at: item.verifiedAt?.S, url: item.verifiedUrl?.S });
+        if (entry) entry.ownerId = item.ownerId?.S || "";
         if (entry && /^[a-z0-9-]{3,64}$/i.test(entry.publicId)) list.push(entry);
       }
       startKey = page.LastEvaluatedKey;
     } while (startKey && list.length < EPK_SEARCH_MAX_RECORDS);
+    // The EPK's own link-preview card (owner 2026-12-03, a Mix EPK card with a letter "E": "Also need the epk preview when
+    // it's in the mix"): the 1200x630 picture Facebook shows, served at /e/<id>/card.jpg while the artist's card is on.
+    if (cardPartition && list.length) {
+      try {
+        const cards = new Map(); let cardKey;
+        do {
+          const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: cardPartition } }, ProjectionExpression: "tourId, ownerId, cardKey, sig", ...(cardKey ? { ExclusiveStartKey: cardKey } : {}) }));
+          for (const item of page.Items || []) if (item.cardKey?.S && /^[a-f0-9]{16,64}$/.test(item.sig?.S || "")) cards.set(item.tourId?.S, { owner: item.ownerId?.S || "", sig: item.sig.S.slice(0, 16) });
+          cardKey = page.LastEvaluatedKey;
+        } while (cardKey && cards.size < EPK_SEARCH_MAX_RECORDS);
+        for (const entry of list) { const card = cards.get(entry.publicId); if (card && card.owner && card.owner === entry.ownerId) entry.cardSig = card.sig; }
+      } catch (error) { log("epk cards unavailable", { reason: error?.name || "Error" }); } // the cards are an extra: Mix still shows the EPK
+    }
     cache = { at: clock(), entries: list };
     return list;
   }
   // For Mix (owner 2026-12-01: a newly published EPK and a newly verified artist take turns in every fifth post): the
   // newest published EPKs and the newest verified acts, with where each act proved it is them.
-  const card = entry => ({ publicId: entry.publicId, name: entry.name, genres: entry.genres, hometown: entry.hometown, pitch: entry.pitch, verified: entry.verified, url: shareLink(entry.publicId), picture: entry.pictureKey ? sign(entry.pictureKey) : entry.pictureUrl || "", updatedAt: entry.updatedAt, verifiedAt: entry.verifiedAt, verifiedUrl: entry.verifiedUrl });
+  const card = entry => ({ publicId: entry.publicId, name: entry.name, genres: entry.genres, hometown: entry.hometown, pitch: entry.pitch, verified: entry.verified, url: shareLink(entry.publicId), picture: entry.pictureKey ? sign(entry.pictureKey) : entry.pictureUrl || "", preview: entry.cardSig ? `${shareLink(entry.publicId)}/card.jpg?v=${entry.cardSig}` : "", updatedAt: entry.updatedAt, verifiedAt: entry.verifiedAt, verifiedUrl: entry.verifiedUrl });
   async function recent(limit = 12) {
     let all;
     try { all = await entries(); } catch (error) { log("mix slots unavailable", { reason: error?.name || "Error" }); return { status: 503, body: { error: "Not available right now.", epks: [], verified: [] } }; }

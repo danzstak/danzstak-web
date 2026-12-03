@@ -32,9 +32,12 @@ const solo = { ...base, artistName: "Eroticon", lineup: [], logoImage: "https://
 const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentType: "image/png", url: "https://media.test/own.png" }] };
 
 (async () => {
-  const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+  const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+  let browser = await launch();
   const failures = [];
   const open = async (width, locale, kit) => {
+    // Edge on the Windows runner has closed itself after several downloads: start it again rather than fail every step after.
+    if (!browser.isConnected()) browser = await launch();
     const ctx = await browser.newContext({ viewport: { width, height: width > 500 ? 900 : 844 }, serviceWorkers: "block", hasTouch: width < 500, isMobile: width < 500, locale, acceptDownloads: true });
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", error => errors.push(error.message));
@@ -101,6 +104,7 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.equal(await page.locator(".epk-8x10__band .epk-8x10__name").textContent(), "Night Shift", "no logo: the name on the band");
         const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.locator(".epk-8x10__download").click()]);
         assert.match(download.suggestedFilename(), /8x10\.jpg$/);
+        assert.ok(fs.statSync(await download.path()).size > 1000, "no pictures: the 8x10 file was saved"); // let the file finish: closing the tab mid-download closes Edge
         assert.deepEqual(errors, []);
         console.log("ok no pictures");
       } catch (error) { failures.push(`no pictures: ${error.message}`); } finally { await ctx.close(); } }

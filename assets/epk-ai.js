@@ -174,9 +174,9 @@
       fbPick.disabled = true;
       try {
         social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
-        fbNote.textContent = social ? t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length) : t("No posts or events found. Download your Facebook information in JSON format, then pick the .zip files.");
+        if (social) fbNote.textContent = t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length); // otherwise the reader has said why
         if (social) fbPick.textContent = t("Facebook download added ✓");
-      } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files Facebook sent, in JSON format."); }
+      } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files Facebook sent."); }
       finally { fbPick.disabled = false; }
     });
     const more = el("details", "epk-ai-extra"); more.append(el("summary", "", t("More about you (optional)")), field("Genre", genre), field("Band or DJ", act), field("Your links (one per line)", links));
@@ -195,8 +195,8 @@
       let typed = false;
       for (const [id, value] of [["bookingName", contactName.value.trim()], ["bookingEmail", email], ["bookingPhone", contactPhone.value.trim()]]) { const box = byId(id); if (box && value && box.value !== value) { box.value = value; typed = true; } }
       if (typed) byId("epkForm")?.dispatchEvent(new Event("input", { bubbles: true }));
-      go.disabled = true; status.textContent = t("Searching the web for you…");
-      const res = await post("/epk/ai/identify", { input, ...(social ? { social: { digest: social.digest, music: social.music.map(link => ({ url: link.url, title: link.title || "" })), video: social.video.map(link => ({ url: link.url, title: link.title || "" })) } } : {}) });
+      go.disabled = true; status.textContent = t("Searching the web and reading the pages…");
+      const res = await post("/epk/ai/identify", { input, ...(social ? { social: { digest: social.digest, music: social.music.map(link => ({ url: link.url, title: link.title || "" })), video: social.video.map(link => ({ url: link.url, title: link.title || "" })), other: (social.other || []).map(link => ({ url: link.url, title: link.title || "" })) } } : {}) });
       go.disabled = false;
       if (!res.ok) { status.textContent = t(res.data.error || "Something went wrong. Try again."); return; }
       offer.draft = res.data.draft; offer.searchNote = res.data.note || "";

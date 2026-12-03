@@ -23,5 +23,5 @@ for (const role of ["technical-rider", "stage-plot", "hospitality-rider"]) asser
 assert.match(html, /<details class="epk-type-instead" id="epkTypeInstead">/);
 assert.match(epk, /const riderSlots = \[\["epk-pdf",""\],\["technical-rider","publicTechnical"\]/); // the artist's own EPK first (owner 2026-12-02)
 assert.match(epk, /application\/pdf" \? 50 \* 1024 \* 1024/);
-assert.match(read("infrastructure/auth-api/index.mjs"), /const maximum = image \? 12 \* 1024 \* 1024 : 50 \* 1024 \* 1024;/);
+assert.match(read("infrastructure/auth-api/index.mjs"), /const maximum = image \? 12 \* 1024 \* 1024 : video \? EPK_VIDEO_MAX_BYTES : 50 \* 1024 \* 1024;/);
 console.log("EPK builder skin checks passed.");

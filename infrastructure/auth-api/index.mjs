@@ -83,6 +83,7 @@ import { createEpkMixes, safeFetchMixcloud } from "./epk-mixes.mjs";
 import { findReleases, safeFetchJson } from "./epk-streaming.mjs";
 import { researchDiscogs, safeFetchDiscogs } from "./epk-discogs.mjs";
 import { createEpkImport, createEpkFacebook, IMPORT_MAX_BYTES } from "./epk-import.mjs";
+import { createEpkBestPhoto } from "./epk-photo.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -4876,7 +4877,7 @@ const albumsService = () => albumsInstance ||= createAlbums({
 // EPK search (owner 2026-11-30: "should say search EPK not people"): published EPKs by act, genre or town. Built on first use.
 let epkSearchInstance = null;
 const epkSearchService = () => epkSearchInstance ||= createEpkSearch({
-  db, QueryCommand, tableName: toursTable, partition: epkPublicPartition,
+  db, QueryCommand, tableName: toursTable, partition: epkPublicPartition, cardPartition: EPK_CARD_PARTITION,
   sign: key => signedMediaUrl(key, 3600), shareLink: id => epkShareLink(id),
   log: (message, details) => console.warn(message, details)
 });
@@ -4921,6 +4922,15 @@ const epkFacebookService = () => async event => {
   await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
   return createEpkFacebook({ authenticate: getAuthenticatedUser, corsHeaders, countToday: countEpkFacebookReads, llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
 };
+async function countEpkBestPhotos(userId) {
+  const day = new Date().toISOString().slice(0, 10);
+  const result = await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: `EPK#BESTPHOTO#${day}` } }, UpdateExpression: "ADD n :one", ExpressionAttributeValues: { ":one": { N: "1" } }, ReturnValues: "UPDATED_NEW" }));
+  return Number(result.Attributes?.n?.N || 0);
+}
+const epkBestPhotoService = () => async event => {
+  await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
+  return createEpkBestPhoto({ authenticate: getAuthenticatedUser, corsHeaders, countToday: countEpkBestPhotos, llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
+};
 const epkMixesService = () => epkMixesInstance ||= createEpkMixes({ fetchJson: safeFetchMixcloud(), findReleases: (() => { const fetchJson = safeFetchJson(), fetchPage = safeFetchPage(); return options => findReleases({ fetchJson, fetchPage }, options); })(), authenticate: getAuthenticatedUser, corsHeaders, log: (message, details) => console.warn(message, details) });
 let epkPlayerInstance;
 const epkPlayerService = () => epkPlayerInstance ||= createEpkPlayer({ fetchPage: safeFetchPage(), corsHeaders, log: (message, details) => console.warn(message, details) });
@@ -4945,8 +4955,10 @@ const followsService = () => followsInstance ||= createFollows({
   originAllowed: origin => allowedOrigins.has(origin)
 });
 
-const epkMediaRoles = new Set(["press-photo", "logo", "artwork", "press-clipping", "biography", "technical-rider", "hospitality-rider", "stage-plot", "epk-pdf", "other"]);
-const epkMediaPattern = ownerPrefix => new RegExp(`^epk/${ownerPrefix}/[a-f0-9-]{36}\\.(jpg|png|webp|pdf)$`);
+// "live-video": a video file of the act playing (owner 2026-12-03: videos from the Facebook download of a set in the East
+// Cut park and other gigs), mp4 or webm, played in the EPK's Video section.
+const epkMediaRoles = new Set(["press-photo", "logo", "artwork", "press-clipping", "biography", "technical-rider", "hospitality-rider", "stage-plot", "epk-pdf", "live-video", "other"]);
+const epkMediaPattern = ownerPrefix => new RegExp(`^epk/${ownerPrefix}/[a-f0-9-]{36}\\.(jpg|png|webp|pdf|mp4|webm)$`);
 
 const reviewTargetTypes = new Set(["show", "release"]);
 const reviewIdPattern = /^[a-f0-9]{32}$/;
@@ -5076,6 +5088,7 @@ function cleanEpk(data, ownerPrefix = "") {
   return kit.artistName ? kit : null;
 }
 
+const EPK_VIDEO_MAX_BYTES = 100 * 1024 * 1024, EPK_MEDIA_QUOTA_BYTES = 1024 * 1024 * 1024;
 async function validatedEpkMedia(media) {
   let total = 0;
   for (const item of media || []) {
@@ -5083,14 +5096,15 @@ async function validatedEpkMedia(media) {
     try { head = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: item.key })); }
     catch { throw Object.assign(new Error(`Uploaded file not found: ${item.name}`), { statusCode: 422 }); }
     const size = Number(head.ContentLength || 0), contentType = String(head.ContentType || "").toLowerCase();
-    const image = /\.(jpg|png|webp)$/.test(item.key), allowedType = image ? /^image\/(jpeg|png|webp)$/.test(contentType) : contentType === "application/pdf";
-    // Owner 2026-11-16: some riders and press kits are huge; PDFs up to 50 MB.
-    const maximum = image ? 12 * 1024 * 1024 : 50 * 1024 * 1024;
+    const image = /\.(jpg|png|webp)$/.test(item.key), video = /\.(mp4|webm)$/.test(item.key);
+    const allowedType = image ? /^image\/(jpeg|png|webp)$/.test(contentType) : video ? item.role === "live-video" && /^video\/(mp4|webm)$/.test(contentType) : contentType === "application/pdf";
+    // Owner 2026-11-16: some riders and press kits are huge; PDFs up to 50 MB. Live videos up to 100 MB each.
+    const maximum = image ? 12 * 1024 * 1024 : video ? EPK_VIDEO_MAX_BYTES : 50 * 1024 * 1024;
     if (!allowedType || size <= 0 || size > maximum) throw Object.assign(new Error(`${item.name} has an unsupported type or size.`), { statusCode: 422 });
     total += size;
     item.contentType = contentType; item.size = size;
   }
-  if (total > 250 * 1024 * 1024) throw Object.assign(new Error("EPK media exceeds the 250 MB account quota."), { statusCode: 413 });
+  if (total > EPK_MEDIA_QUOTA_BYTES) throw Object.assign(new Error("An EPK's files can add up to 1 GB. Remove some in Press files, then save."), { statusCode: 413 });
   return media;
 }
 
@@ -6784,6 +6798,7 @@ async function routeRequest(event) {
     if (path === "/epk/mixes") { const mixes = await epkMixesService()(event); if (mixes) return mixes; }
     if (path === "/epk/import") { const imported = await epkImportService()(event); if (imported) return imported; }
     if (path === "/epk/facebook") { const read = await epkFacebookService()(event); if (read) return read; }
+    if (path === "/epk/best-photo") { const picked = await epkBestPhotoService()(event); if (picked) return picked; }
     if (path === "/epk/player") { const player = await epkPlayerService()(event); if (player) return player; }
     if (path === "/epk/covers" || path === "/epk/covers/picture") { const covers = await epkCoversService()(event); if (covers) return covers; }
     const epkPublicMatch = path.match(/^\/epk\/public\/([a-z0-9-]{3,64})$/i);
