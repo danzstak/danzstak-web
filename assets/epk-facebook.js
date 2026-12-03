@@ -93,7 +93,9 @@
   const lineOf = value => typeof value === "string" ? value : value?.url ? `${value.label || value.title || ""} | ${value.url}` : value?.date ? `${value.date} ${value.venue || value.event || ""}` : value?.quote ? `"${value.quote}" ${value.source}` : JSON.stringify(value);
   function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; }
 
-  function sheet(kit, scanned, photos) {
+  // picks: { field: Set of item numbers the AI chose }. A field with picks starts with only those ticked and the rest
+  // under "Show N more"; every other field starts all ticked.
+  function sheet(kit, scanned, photos, aiPicks = {}) {
     document.querySelector(".epk-fb-sheet")?.remove();
     const dialog = el("dialog", "epk-fb-sheet"); dialog.setAttribute("aria-labelledby", "epkFbTitle");
     const title = el("h2", "", say("From your Facebook")); title.id = "epkFbTitle";
@@ -113,15 +115,23 @@
       row.append(tick, words); group.append(row);
       const items = [];
       if (Array.isArray(value)) {
-        const box = el("div", "epk-fb-items");
+        const box = el("div", "epk-fb-items"), chosen = aiPicks[field], more = el("div", "epk-fb-more"); more.hidden = true;
         values.forEach((item, index) => {
-          const line = el("label", "epk-fb-item"), pick = el("input"); pick.type = "checkbox"; pick.checked = true; pick.dataset.field = field; pick.dataset.index = String(index);
+          const line = el("label", "epk-fb-item"), pick = el("input"); pick.type = "checkbox"; pick.checked = !chosen || chosen.has(index); pick.dataset.field = field; pick.dataset.index = String(index);
           const text = el("span", "epk-fb-words");
           if (item?.url) { text.append(el("strong", "", item.label || item.title || item.url)); text.append(el("small", "", item.url.replace(/^https:\/\/(www\.)?/, "").slice(0, 80))); }
           else text.append(el("span", "", lineOf(item).slice(0, 220)));
-          line.append(pick, text); box.append(line); items.push(pick);
+          if (chosen && !chosen.has(index)) line.dataset.ai = "skipped";
+          line.append(pick, text); (chosen && !chosen.has(index) ? more : box).append(line); items.push(pick);
           pick.addEventListener("change", () => { const on = items.filter(input => input.checked).length; tick.checked = on > 0; tick.indeterminate = on > 0 && on < items.length; });
         });
+        if (more.childElementCount) {
+          const toggle = el("button", "epk-fb-more-btn", say("Show {n} more").replace("{n}", more.childElementCount)); toggle.type = "button"; toggle.setAttribute("aria-expanded", "false");
+          toggle.addEventListener("click", () => { more.hidden = !more.hidden; toggle.setAttribute("aria-expanded", String(!more.hidden)); toggle.textContent = more.hidden ? say("Show {n} more").replace("{n}", more.childElementCount) : say("Show fewer"); });
+          box.append(more, toggle);
+          if (chosen.size) words.append(el("small", "epk-fb-ai", say("Picked by AI: {n} of {total}").replace("{n}", chosen.size).replace("{total}", values.length)));
+        }
+        const on = items.filter(input => input.checked).length; tick.checked = on > 0; tick.indeterminate = on > 0 && on < items.length;
         group.append(box);
         tick.addEventListener("change", () => { items.forEach(input => { input.checked = tick.checked; }); tick.indeterminate = false; });
       }
@@ -202,7 +212,7 @@
     if (busy || !files.length) return;
     busy = true; button.disabled = true;
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=2");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=3");
       status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
       const { found, zips } = await read(files);
       if (!found.length) { status.textContent = say("No posts or events found. Download your Facebook information in JSON format, then pick the .zip files."); return; }
@@ -224,16 +234,22 @@
       if (scanned.video.length) kit.videoLinks = scanned.video.map(link => ({ label: link.title || fromPath(link.url) || site(link.url), url: link.url }));
       status.textContent = say("Picking out your shows, releases and line-up…");
       let serverError = "";
+      const picks = {};
       try {
-        const response = await fetch(`${api}/epk/facebook`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ digest: scanned.digest }) });
+        const response = await fetch(`${api}/epk/facebook`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ digest: scanned.digest, music: scanned.music.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), video: scanned.video.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })) }) });
         const data = await response.json().catch(() => ({}));
+        // The AI's picks (owner: "so its not so cluttered"): only those links start ticked; links the AI itself adds are its picks too.
+        if (response.ok && data.picks) {
+          if (kit.musicLinks) picks.musicLinks = new Set(Array.isArray(data.picks.music) ? data.picks.music : []);
+          if (kit.videoLinks) picks.videoLinks = new Set(Array.isArray(data.picks.video) ? data.picks.video : []);
+        }
         if (response.ok) for (const [field, value] of Object.entries(data.kit || {})) {
-          if (Array.isArray(value) && Array.isArray(kit[field])) { const seen = new Set(kit[field].map(item => item.url)); kit[field].push(...value.filter(item => !seen.has(item.url))); }
+          if (Array.isArray(value) && Array.isArray(kit[field])) { const seen = new Set(kit[field].map(item => item.url)); for (const item of value.filter(item => !seen.has(item.url))) { picks[field]?.add(kit[field].length); kit[field].push(item); } }
           else kit[field] = value;
         } else serverError = say(data.error || "We couldn't read your Facebook download. Try again, or fill the builder by hand.");
       } catch { /* offline: links and photos still offered */ }
       const photos = zips.length && scanned.photos.length ? await photosFrom(zips, scanned.photos) : [];
-      sheet(kit, scanned, photos);
+      sheet(kit, scanned, photos, picks);
       status.textContent = serverError; // the links and photos are still offered when the AI part couldn't run
     } catch { status.textContent = say("That download couldn't be read. Pick the .zip files Facebook sent, in JSON format."); }
     finally { busy = false; button.disabled = false; }

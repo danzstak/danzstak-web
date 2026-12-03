@@ -33,7 +33,7 @@ const zip = Buffer.from(fflate.zipSync({
   "connections/friends/your_friends.json": enc({ friends_v2: [{ name: "A Private Friend", timestamp: ts("2020-01-01T00:00:00Z") }] }),
   "your_activity_across_facebook/groups/renamed_in_2027.json": enc({ group_posts_v2: [{ timestamp: ts("2026-09-10T10:00:00Z"), title: "Night Shift posted in Bay Area Punk", data: [{ post: "Flyer: Friday at Gilman" }] }] })
 }));
-const answer = { kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman, Berkeley - 2025"], releases: ["Van Life, EP, 2026, self-released", "Old-Tape, tape, 2019"], shortBio: "Oakland punk, three people and one van." } };
+const answer = { picks: { music: [1], video: [0] }, kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman, Berkeley - 2025"], releases: ["Van Life, EP, 2026, self-released", "Old-Tape, tape, 2019"], shortBio: "Oakland punk, three people and one van." } };
 
 (async () => {
   const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
@@ -87,6 +87,19 @@ const answer = { kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman
         const musicItems = await dialog.locator('.epk-fb-item input[data-field="musicLinks"]').count();
         assert.equal(musicItems, 2, `${label}: each music link has its own tick`);
         assert.match(await dialog.locator('.epk-fb-item:has(input[data-field="musicLinks"])').allInnerTexts().then(texts => texts.join(" | ")), /Night Drive/, `${label}: a link with no title gets its own name from its address`);
+        // The AI's picks (owner: "can ai pick and chose … so its not so cluttered"): only its pick starts ticked; the other
+        // link waits under "Show 1 more", unticked, and can still be added.
+        const sent2 = JSON.parse(sent[0]);
+        assert.equal(sent2.music.length, 2, `${label}: the links found go to the AI numbered`);
+        assert.equal(await dialog.locator('.epk-fb-items > .epk-fb-item input[data-field="musicLinks"]:checked').count(), 1, `${label}: one link picked by the AI, ticked`);
+        const moreButton = dialog.locator(".epk-fb-more-btn");
+        assert.match(await moreButton.innerText(), locale === "it-IT" ? /Mostra altri 1/ : /Show 1 more/, `${label}: the rest under Show more`);
+        assert.equal(await dialog.locator('.epk-fb-more .epk-fb-item').isVisible(), false, `${label}: hidden until asked`);
+        assert.ok((await moreButton.boundingBox()).height >= 44, `${label}: Show more is 44px`);
+        await moreButton.click();
+        const skipped = dialog.locator('.epk-fb-more .epk-fb-item input');
+        assert.equal(await skipped.isChecked(), false, `${label}: not picked, not ticked`);
+        await skipped.check();
         await dialog.locator('.epk-fb-item:has(input[data-field="videoLinks"]) input').uncheck();
         assert.equal(await dialog.locator('.epk-fb-row input[data-field="videoLinks"]').isChecked(), false, `${label}: no video ticked, so the section's tick clears`);
         await dialog.locator('.epk-fb-item:has-text("Gilman") input').uncheck();

@@ -29,3 +29,8 @@
 .epk-fb-item{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;min-height:44px;padding:8px 0;border-top:1px solid var(--ds-hairline,#eeeeec);cursor:pointer;font-size:14px;line-height:1.35}
 .epk-fb-item input{width:20px;height:20px;margin:2px 0 0;accent-color:#15803d}
 .epk-fb-item strong{font-size:14px;overflow-wrap:anywhere}
+/* The AI's picks (owner 2026-12-02: "so its not so cluttered"): the rest wait under Show N more. */
+.epk-fb-more-btn{min-height:44px;margin:2px 0 4px;padding:0 4px;border:0;background:none;color:inherit;font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer;justify-self:start}
+.epk-fb-more{display:grid}
+.epk-fb-more[hidden]{display:none}
+.epk-fb-words .epk-fb-ai{color:#15803d;font-weight:700}

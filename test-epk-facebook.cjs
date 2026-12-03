@@ -89,7 +89,20 @@ assert.equal(core.realLink("http://insecure.example"), "");
   assert.match(calls[0].system, /Leave out private life/);
   assert.match(calls[0].system, /group \(a post the account made in a group/, "the AI is told what each kind of line is");
   assert.match(calls[0].user[0].text, /<facebook_download>[\s\S]*Kilowatt[\s\S]*<\/facebook_download>/, "the text goes in as data");
-  assert.equal(calls[0].schema, m.IMPORT_SCHEMA, "the same fields as the PDF import");
+  assert.equal(calls[0].schema, m.FACEBOOK_SCHEMA, "the PDF import's fields plus the picks");
+  for (const field of m.IMPORT_SCHEMA.required) assert.ok(m.FACEBOOK_SCHEMA.required.includes(field), field);
+  assert.match(calls[0].system, /not cluttered/, "the AI is asked to keep the kit tight");
+  // Owner 2026-12-02 ("can ai pick and chose … so its not so cluttered"): the links found go to the AI numbered, and its
+  // picks come back cleaned (in range, once each, at most 10 music and 4 videos).
+  const pickCalls = [];
+  const picker = m.createEpkFacebook({ authenticate: async () => "u1", corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), countToday: async () => 1, today: () => "2026-12-02",
+    llm: { complete: async request => { pickCalls.push(request); return { json: { ...Object.fromEntries(m.IMPORT_SCHEMA.required.map(field => [field, Array.isArray(m.IMPORT_SCHEMA.properties[field]?.items) || m.IMPORT_SCHEMA.properties[field]?.type === "array" ? [] : ""])), notableShows: Array.from({ length: 15 }, (_, i) => `Club ${i}, City - 2020`), pickMusic: [2, 0, 9, 2, -1, 1.5], pickVideo: [0, 0, 7] } }; } } });
+  const music = [{ url: "https://a.bandcamp.com/album/one", title: "One", date: "2026-01-01" }, { url: "https://on.soundcloud.com/x", title: "" }, { url: "https://a.bandcamp.com/album/two", title: "Two" }];
+  const picked = await picker({ rawPath: "/epk/facebook", requestContext: { http: { method: "POST" } }, headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ digest: scanned.digest, music, video: [{ url: "https://www.youtube.com/watch?v=abc", title: "Live" }] }) });
+  const pickedBody = JSON.parse(picked.body);
+  assert.deepEqual(pickedBody.picks, { music: [2, 0], video: [0] }, "picks in range, once each");
+  assert.equal(pickedBody.kit.notableShows.length, 10, "at most 10 shows");
+  assert.match(pickCalls[0].user[0].text, /<links_found>[\s\S]*music0 \| 2026-01-01 \| One \| https:\/\/a\.bandcamp\.com\/album\/one[\s\S]*video0 \| - \| Live/, "the links go in numbered, as data");
   count = m.FACEBOOK_PER_DAY;
   assert.equal((await call({ digest: scanned.digest })).statusCode, 429, "3 a day");
   const noAi = m.createEpkFacebook({ authenticate: async () => "u1", corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), countToday: async () => 1, llm: null });
