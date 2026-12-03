@@ -88,23 +88,40 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         assert.match(digest, /Kilowatt/); assert.match(digest, /Night Shift live/);
         assert.doesNotMatch(digest, /private|A Private Friend/i, `${label}: messages and friends are never read`);
         assert.match(digest, /group in Bay Area Punk \| Flyer: Friday at Gilman/, `${label}: a group post is found by what it holds and says which group`);
-        assert.match(await page.locator(".epk-fb-status").innerText().catch(() => ""), /^$|%/, `${label}: progress shows as a percentage`);
+        assert.match(await page.locator(".epk-fb-status").innerText().catch(() => ""), /^$|%|AI/, `${label}: progress shows as a percentage, then what the AI filled`);
         assert.ok(sent[0].length < 70000, `${label}: only the short text is sent, not the zip`);
-        const fields = await dialog.locator(".epk-fb-row input, .epk-fb-item input[data-field]").evaluateAll(list => list.map(input => input.dataset.field));
-        const sections = [...new Set(fields)];
-        assert.deepEqual(sections.sort(), ["musicLinks", "notableShows", "releases", "shortBio", "videoLinks"].sort(), `${label}: what was found (${sections})`);
+        // Owner 2026-12-03 ("Ai should fill that stuff out in build epk"): the AI's picks are in the builder before the sheet
+        // opens; nothing to tick for the words and links. The artist's own words stay; a list keeps its lines and gets new ones.
+        const ids = ["shortPitch", "shortBio", "releases", "notableShows", "musicLinks", "videoLinks"];
+        const now = await page.evaluate(list => Object.fromEntries(list.map(id => [id, document.getElementById(id).value])), ids);
+        assert.equal(now.shortPitch, "Our own pitch.", `${label}: the artist's own words stay`);
+        assert.equal(now.shortBio, answer.kit.shortBio, `${label}: an empty box is filled by itself`);
+        assert.equal(now.releases, "Old Tape, cassette, 2019, self-released\nVan Life, EP, 2026, self-released", `${label}: a list keeps its lines and gets the new one; "Old-Tape" is the same record as "Old Tape" (${JSON.stringify(now.releases)})`);
+        assert.equal(now.notableShows, "Kilowatt, San Francisco - 2026\nGilman, Berkeley - 2025", `${label}: the shows go in`);
+        assert.equal(now.musicLinks, "Night Drive | https://www.beatport.com/release/night-drive/4455667", `${label}: only the AI's music pick goes in, named from its address`);
+        assert.equal(now.musicLinks.split("\n").length, 1, `${label}: only the AI's pick, not every link found (${JSON.stringify(now.musicLinks)})`);
+        assert.match(now.videoLinks, /abc123/, `${label}: the AI's video link goes in`);
+        assert.equal(await dialog.locator(".epk-fb-row, .epk-fb-item input[data-field]").count(), 0, `${label}: no ticks for words and links`);
+        const listed = await dialog.locator(".epk-fb-filled li").allInnerTexts();
+        assert.equal(listed.length, 5, `${label}: the sheet lists what the AI filled (${listed})`);
+        if (locale === "it-IT") assert.match(await dialog.locator(".epk-fb-filled-title").innerText(), /L'AI ha compilato il tuo EPK: 5 sezioni/);
+        else assert.match(await dialog.locator(".epk-fb-filled-title").innerText(), /The AI filled in your EPK: 5 sections/);
+        assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /L'AI ha compilato 5 sezioni/ : /The AI filled 5 sections/);
+        const undo = dialog.locator(".epk-fb-undo"); const undoBox = await undo.boundingBox();
+        assert.ok(undoBox.height >= 44, `${label}: Undo is 44px`);
+        // Undo (tried at 390px) puts every box back as it was.
+        const undone = width === 390;
+        if (undone) {
+          await page.touchscreen.tap(undoBox.x + undoBox.width / 2, undoBox.y + undoBox.height / 2);
+          const back = await page.evaluate(list => Object.fromEntries(list.map(id => [id, document.getElementById(id).value])), ids);
+          assert.deepEqual(back, { shortPitch: "Our own pitch.", shortBio: "", releases: "Old Tape, cassette, 2019, self-released", notableShows: "", musicLinks: "", videoLinks: "" }, `${label}: Undo puts the EPK back (${JSON.stringify(back)})`);
+        }
         assert.equal(await dialog.locator(".epk-fb-photo").count(), 2, `${label}: the post's photo and a frame from the post's video are offered`);
         // Owner 2026-12-03: "You can grab from one of the Facebook videos as well": a frame grabbed on the phone, first.
         assert.equal(await dialog.locator(".epk-fb-photo.is-frame").count(), 1, `${label}: a frame from the Facebook video`);
         assert.equal(await dialog.locator(".epk-fb-photo").first().evaluate(node => node.classList.contains("is-frame")), true, `${label}: the frame comes first`);
         const fits = await dialog.evaluate(node => { const r = node.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 0.5 && document.documentElement.scrollWidth <= innerWidth; });
         assert.ok(fits, `${label}: the sheet is inside the screen`);
-        // Owner 2026-12-02 ("pick out videos to add", "select tracks to add"): every item has its own tick.
-        const musicItems = await dialog.locator('.epk-fb-item input[data-field="musicLinks"]').count();
-        assert.equal(musicItems, 2, `${label}: each music link has its own tick`);
-        assert.match(await dialog.locator('.epk-fb-item:has(input[data-field="musicLinks"])').allInnerTexts().then(texts => texts.join(" | ")), /Night Drive/, `${label}: a link with no title gets its own name from its address`);
-        // The AI's picks (owner: "can ai pick and chose … so its not so cluttered"): only its pick starts ticked; the other
-        // link waits under "Show 1 more", unticked, and can still be added.
         const sent2 = JSON.parse(sent[0]);
         assert.equal(sent2.music.length, 2, `${label}: the links found go to the AI numbered`);
         // Owner 2026-12-03: "videos … at the east cut park and other gigs playing need to extract some of those". Only the
@@ -117,19 +134,6 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         assert.equal(await videoRows.nth(1).locator("input").isChecked(), false, `${label}: the birthday video isn't`);
         assert.match(await videoRows.nth(0).innerText(), /Live at East Cut park/);
         assert.ok((await videoRows.nth(0).boundingBox()).height >= 44, `${label}: a video row is 44px`);
-        assert.equal(await dialog.locator('.epk-fb-items > .epk-fb-item input[data-field="musicLinks"]:checked').count(), 1, `${label}: one link picked by the AI, ticked`);
-        const moreButton = dialog.locator(".epk-fb-more-btn");
-        assert.match(await moreButton.innerText(), locale === "it-IT" ? /Mostra altri 1/ : /Show 1 more/, `${label}: the rest under Show more`);
-        assert.equal(await dialog.locator('.epk-fb-more .epk-fb-item').isVisible(), false, `${label}: hidden until asked`);
-        assert.ok((await moreButton.boundingBox()).height >= 44, `${label}: Show more is 44px`);
-        await moreButton.click();
-        const skipped = dialog.locator('.epk-fb-more .epk-fb-item input');
-        assert.equal(await skipped.isChecked(), false, `${label}: not picked, not ticked`);
-        await skipped.check();
-        await dialog.locator('.epk-fb-item:has(input[data-field="videoLinks"]) input').uncheck();
-        assert.equal(await dialog.locator('.epk-fb-row input[data-field="videoLinks"]').isChecked(), false, `${label}: no video ticked, so the section's tick clears`);
-        await dialog.locator('.epk-fb-item:has-text("Gilman") input').uncheck();
-        assert.equal(await dialog.locator('.epk-fb-row input[data-field="notableShows"]').evaluate(input => input.indeterminate), true, `${label}: part of the shows ticked`);
         // A photo needs the rights tick.
         await dialog.locator(".epk-fb-photo.is-frame").click();
         await dialog.locator(".epk-fb-add").click();
@@ -139,20 +143,15 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         assert.ok(addBox.height >= 44, `${label}: Add is 44px`);
         await add.click();
         await page.waitForFunction(() => !document.querySelector(".epk-fb-sheet"), null, { timeout: 10000 });
-        const values = await page.evaluate(() => Object.fromEntries(["shortPitch", "shortBio", "releases", "notableShows", "musicLinks", "videoLinks"].map(id => [id, document.getElementById(id).value])));
-        assert.equal(values.shortPitch, "Our own pitch.", `${label}: the artist's own words stay`);
-        assert.equal(values.shortBio, answer.kit.shortBio, `${label}: an empty box is filled`);
-        assert.equal(values.releases, "Old Tape, cassette, 2019, self-released\nVan Life, EP, 2026, self-released", `${label}: a list keeps its lines and gets the new one; "Old-Tape" is the same record as "Old Tape" (${JSON.stringify(values.releases)})`);
-        assert.equal(values.notableShows, "Kilowatt, San Francisco - 2026", `${label}: only the ticked show`);
-        assert.match(values.musicLinks, /https:\/\/nightshift\.bandcamp\.com\/album\/van-life/);
-        assert.equal(values.videoLinks, "", `${label}: the unticked video stays out`);
+        const values = await page.evaluate(list => Object.fromEntries(list.map(id => [id, document.getElementById(id).value])), ids);
+        assert.deepEqual(values, undone ? { shortPitch: "Our own pitch.", shortBio: "", releases: "Old Tape, cassette, 2019, self-released", notableShows: "", musicLinks: "", videoLinks: "" } : now, `${label}: adding the photos and videos changes no words`);
         const pictures = await page.evaluate(() => window.__pictures);
         assert.equal(pictures.length, 2, `${label}: the ticked frame and the ticked video are added (${JSON.stringify(pictures)})`); assert.equal(pictures[0].role, "press-photo"); assert.equal(pictures[0].type, "image/jpeg");
         assert.deepEqual([pictures[1].role, pictures[1].type, pictures[1].caption], ["live-video", "video/webm", "Live at East Cut park"], `${label}: the gig video goes in as a live video, named by its caption`);
-        assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /Aggiunto da Facebook/ : /Added from Facebook/);
+        assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /Aggiunt[oi] da Facebook/ : /Added from Facebook/);
         // A second Add of the same download repeats nothing.
         await page.evaluate(() => window.danzstakEpkFacebook.apply({ releases: ["Van Life, EP, 2026, self-released"] }));
-        assert.equal(await page.locator("#releases").inputValue(), values.releases, `${label}: nothing repeated`);
+        if (!undone) assert.equal(await page.locator("#releases").inputValue(), values.releases, `${label}: nothing repeated`);
         // Facebook's default HTML download, picked from a phone that dropped ".zip" from the name, is read too; a part with
         // only photos says to pick every part (owner 2026-12-03: "There are many in that Facebook says non found").
         const html = await page.evaluate(async ([htmlZip, photoZip]) => {
