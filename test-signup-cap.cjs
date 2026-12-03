@@ -29,7 +29,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
 
   // Seeded once from the accounts that already exist; they keep their places without being counted twice.
   let w = world({ existing: 2, cap: 4, created: { old1: "2026-11-01T00:00:00.000Z", new1: "2026-12-02T00:00:00.000Z", new2: "2026-12-02T01:00:00.000Z", new3: "2026-12-02T02:00:00.000Z" } });
-  assert.deepEqual(await w.capRule.status(), { open: true, cap: 4 });
+  assert.deepEqual(await w.capRule.status(), { open: true, cap: 4, left: 2 }, "and says how many places are left");
   assert.equal(w.table.get("signup-seats").count, 2);
   assert.deepEqual(await w.capRule.claim("old1"), { ok: true, existing: true }, "an account from before the limit is let in");
   assert.equal(w.table.get("signup-seats").count, 2, "and not counted again");
@@ -40,7 +40,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.deepEqual(await w.capRule.claim("new3"), { ok: false }, "the place after the last one is refused");
   assert.equal(w.table.get("signup-seats").count, 4, "a refusal takes nothing");
   assert.equal(w.table.has("h(seat:new3)"), false);
-  assert.deepEqual(await w.capRule.status({ fresh: true }), { open: false, cap: 4 });
+  assert.deepEqual(await w.capRule.status({ fresh: true }), { open: false, cap: 4, left: 0 });
   assert.deepEqual(await w.capRule.claim("new1"), { ok: true, existing: true }, "members still get in when it is full");
   assert.deepEqual(await w.capRule.claim("old1"), { ok: true, existing: true });
   assert.equal(w.calls.list, 1, "the directory is counted once");
@@ -72,7 +72,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   await rule.status(); const afterFirst = reads; await rule.status(); await rule.status();
   assert.equal(reads, afterFirst, "no table read while the answer is fresh");
   await rule.claim("a");
-  assert.deepEqual(await rule.status(), { open: false, cap: 2 }, "a place taken shows straight away");
+  assert.deepEqual(await rule.status(), { open: false, cap: 2, left: 0 }, "a place taken shows straight away");
 
   assert.ok(validWaitlistEmail("ana@example.com")); assert.ok(!validWaitlistEmail("ana@")); assert.ok(!validWaitlistEmail("a b@example.com")); assert.ok(!validWaitlistEmail(`${"a".repeat(250)}@example.com`));
   assert.equal(waitlistLanguage("it-IT"), "it"); assert.equal(waitlistLanguage(""), "en"); assert.equal(waitlistLanguage("1x"), "en");

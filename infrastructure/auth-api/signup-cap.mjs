@@ -27,11 +27,11 @@ export function createSignupCap({ getItem, putItem, addOne, removeOne, listAccou
   }
 
   async function status({ fresh = false } = {}) {
-    if (!fresh && cached && now() - cached.at < 30000) return { open: cached.taken < cap, cap };
+    if (!fresh && cached && now() - cached.at < 30000) return { open: cached.taken < cap, cap, left: Math.max(0, cap - cached.taken) };
     try {
       const { taken, seededAt } = await counter();
       cached = { at: now(), taken, seededAt };
-      return { open: taken < cap, cap };
+      return { open: taken < cap, cap, left: Math.max(0, cap - taken) };
     } catch (error) { log("Sign-up places could not be read", error.name || "Error"); return { open: true, cap }; }
   }
 
