@@ -70,7 +70,7 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
       try {
         await page.goto(`${baseUrl}/epk.html`, { waitUntil: "domcontentloaded" });
         await page.waitForFunction(() => window.danzstakEpkBuilderLoaded === true, null, { timeout: 15000 });
-        await page.evaluate(() => { window.__pictures = []; window.danzstakEpkBuilder.addPicture = async (file, role, caption) => { window.__pictures.push({ name: file.name, type: file.type, size: file.size, role, caption }); return true; }; });
+        await page.evaluate(() => { window.__pictures = []; window.danzstakEpkBuilder.addPicture = async (file, role, caption) => { window.__pictures.push({ name: file.name, type: file.type, size: file.size, role, caption }); return true; }; window.__streams = 0; const stream = Blob.prototype.stream; Blob.prototype.stream = function () { window.__streams++; return stream.call(this); }; });
         const button = page.locator("#epkFacebookPick");
         await button.waitFor({ state: "visible", timeout: 5000 });
         if (locale === "it-IT") assert.match(await button.innerText(), /Compila dal mio download di Facebook/);
@@ -81,6 +81,9 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         const dialog = page.locator(".epk-fb-sheet[open]");
         await dialog.waitFor({ state: "visible", timeout: 20000 });
         assert.equal(sent.length, 1, `${label}: one read`);
+        // Owner 2026-12-03 ("Some Facebook guys will have a lot more than 2.5 GB"): the zip is opened by its table of
+        // contents and only the files needed are sliced out; it is never read from start to end.
+        assert.equal(await page.evaluate(() => window.__streams), 0, `${label}: the zip was read whole instead of by its table of contents`);
         const digest = JSON.parse(sent[0]).digest;
         assert.match(digest, /Kilowatt/); assert.match(digest, /Night Shift live/);
         assert.doesNotMatch(digest, /private|A Private Friend/i, `${label}: messages and friends are never read`);

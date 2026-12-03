@@ -21,8 +21,25 @@
 
   // Reads a .zip without holding it: only the files `keep(name)` asks for come out, each handed to onFile(name, bytes)
   // as soon as it is read, so a 2.5 GB download never sits in memory. A file over its limit is skipped, not cut short.
+  const zipIndex = async () => { if (!window.danzstakZipIndex) await loadScript("assets/zip-index.js?v=1"); return window.danzstakZipIndex; };
   async function unzip(file, keep, onFile, onBytes = () => {}, limit = name => core().isPhoto(name) ? PHOTO_MAX : JSON_MAX) {
     const lib = await fflate();
+    // First by the zip's own table of contents (owner 2026-12-03: "Some Facebook guys will have a lot more than 2.5 GB"):
+    // only the files asked for are read, by slicing, so a 10 GB download takes as long as what is kept. A zip whose
+    // table can't be read (split, damaged) is read from the start as before.
+    const index = await zipIndex().catch(() => null), entries = index && await index.open(file);
+    if (entries) {
+      let counted = 0;
+      for (const entry of entries) {
+        if (!keep(entry.name) || entry.originalSize > limit(entry.name)) continue;
+        const bytes = await index.extract(file, entry, lib.inflateSync).catch(() => null);
+        counted += entry.compressedSize; onBytes(entry.compressedSize);
+        if (bytes) await onFile(entry.name, bytes);
+        await new Promise(resolve => setTimeout(resolve, 0)); // let the screen breathe between files
+      }
+      onBytes(Math.max(0, file.size - counted));
+      return;
+    }
     const waits = []; // onFile may return a promise (an upload): the next piece is read only after it, so one video at a time
     await new Promise((resolve, reject) => {
       const reader = new lib.Unzip(entry => {
