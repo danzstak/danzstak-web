@@ -130,3 +130,5 @@
 .epk-quick{margin:0 0 4px;padding:14px;border:1px solid var(--ds-hairline,#c9ccd1);border-radius:16px}
 .epk-quick__lead{margin:0 0 10px;font-weight:700}
 .epk-quick .two{margin:0}
+.epk-quick .epk-quick__show{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-weight:600}
+.epk-quick .epk-quick__show input{width:22px;min-height:22px;margin:0;flex:none}

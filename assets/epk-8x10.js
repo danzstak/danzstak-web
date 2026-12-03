@@ -180,6 +180,14 @@
       finally { download.disabled = false; }
     });
     figure.append(download);
+    // In the builder, a booking email that isn't public is missing from the 8x10 (owner 2026-12-03, his 8x10: "Should have
+    // the email address"): one tap ticks "Show the booking email" so clubs can write to the act. Visitors never see this.
+    const show = document.getElementById("publicBookingEmail");
+    if (!p.own && show && !show.checked && !document.body.classList.contains("public-mode") && /@/.test(kit.bookingEmail || "")) {
+      const add = el("button", "epk-8x10__add-email", say("Put my booking email on the 8x10")); add.type = "button";
+      add.addEventListener("click", () => { show.checked = true; show.dispatchEvent(new Event("change", { bubbles: true })); show.dispatchEvent(new Event("input", { bubbles: true })); });
+      figure.append(add);
+    }
     section.append(figure);
     const about = body.querySelector(':scope > [data-epk-section="about"]'); about ? about.after(section) : body.append(section);
   }
