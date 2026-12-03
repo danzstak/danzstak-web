@@ -49,6 +49,13 @@
 .ds-btn-icon:focus-visible,.ds-btn-primary:focus-visible,.ds-btn-tonal:focus-visible,.ds-btn-text:focus-visible{outline:2px solid var(--ds-btn-focus);outline-offset:2px}
 .ds-btn-icon:disabled,.ds-btn-text:disabled{color:var(--ds-btn-disabled-ink);background:transparent;transform:none;cursor:default}
 .ds-btn-primary:disabled,.ds-btn-tonal:disabled{background:var(--ds-btn-disabled);color:var(--ds-btn-disabled-ink);transform:none;cursor:default}
+/* soft-ui.css greys every button:hover. A kit button keeps its own colour instead: on a phone the hover stays where the finger
+   last tapped, so a green button that opens under it (Draft it with AI -> Use this) looked switched off (owner 2026-12-03). */
+.ds-btn-primary:hover:not(:disabled){background:var(--ds-btn-primary)}
+@media(hover:none){
+  .ds-btn-icon:hover:not(:disabled),.ds-btn-text:hover:not(:disabled){background:transparent}
+  .ds-btn-tonal:hover:not(:disabled){background:var(--ds-btn-tonal)}
+}
 @media(hover:hover){
   .ds-btn-icon:hover:not(:disabled){background:var(--ds-btn-press)}
   .ds-btn-tonal:hover:not(:disabled),.ds-btn-text:hover:not(:disabled){background:var(--ds-btn-tonal-press)}
