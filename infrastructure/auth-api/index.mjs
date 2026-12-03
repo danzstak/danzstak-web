@@ -83,6 +83,7 @@ import { createEpkMixes, safeFetchMixcloud } from "./epk-mixes.mjs";
 import { findReleases, safeFetchJson } from "./epk-streaming.mjs";
 import { researchDiscogs, safeFetchDiscogs } from "./epk-discogs.mjs";
 import { createEpkImport, createEpkFacebook, IMPORT_MAX_BYTES } from "./epk-import.mjs";
+import { createEpkBestPhoto } from "./epk-photo.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -4921,6 +4922,15 @@ const epkFacebookService = () => async event => {
   await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
   return createEpkFacebook({ authenticate: getAuthenticatedUser, corsHeaders, countToday: countEpkFacebookReads, llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
 };
+async function countEpkBestPhotos(userId) {
+  const day = new Date().toISOString().slice(0, 10);
+  const result = await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: `EPK#BESTPHOTO#${day}` } }, UpdateExpression: "ADD n :one", ExpressionAttributeValues: { ":one": { N: "1" } }, ReturnValues: "UPDATED_NEW" }));
+  return Number(result.Attributes?.n?.N || 0);
+}
+const epkBestPhotoService = () => async event => {
+  await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
+  return createEpkBestPhoto({ authenticate: getAuthenticatedUser, corsHeaders, countToday: countEpkBestPhotos, llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
+};
 const epkMixesService = () => epkMixesInstance ||= createEpkMixes({ fetchJson: safeFetchMixcloud(), findReleases: (() => { const fetchJson = safeFetchJson(), fetchPage = safeFetchPage(); return options => findReleases({ fetchJson, fetchPage }, options); })(), authenticate: getAuthenticatedUser, corsHeaders, log: (message, details) => console.warn(message, details) });
 let epkPlayerInstance;
 const epkPlayerService = () => epkPlayerInstance ||= createEpkPlayer({ fetchPage: safeFetchPage(), corsHeaders, log: (message, details) => console.warn(message, details) });
@@ -6780,6 +6790,7 @@ async function routeRequest(event) {
     if (path === "/epk/mixes") { const mixes = await epkMixesService()(event); if (mixes) return mixes; }
     if (path === "/epk/import") { const imported = await epkImportService()(event); if (imported) return imported; }
     if (path === "/epk/facebook") { const read = await epkFacebookService()(event); if (read) return read; }
+    if (path === "/epk/best-photo") { const picked = await epkBestPhotoService()(event); if (picked) return picked; }
     if (path === "/epk/player") { const player = await epkPlayerService()(event); if (player) return player; }
     if (path === "/epk/covers" || path === "/epk/covers/picture") { const covers = await epkCoversService()(event); if (covers) return covers; }
     const epkPublicMatch = path.match(/^\/epk\/public\/([a-z0-9-]{3,64})$/i);

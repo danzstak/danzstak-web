@@ -82,3 +82,9 @@
   .epk-player-load,
   .epk-embeds iframe { display: none !important; }
 }
+
+/* "Pick my best press photo" (owner 2026-12-03). */
+.epk-best-photo { display: grid; gap: 6px; margin: 8px 0 12px; }
+.epk-best-photo[hidden] { display: none; }
+.epk-best-photo__btn { min-height: 44px; justify-self: start; }
+.epk-best-photo__note:empty { display: none; }

@@ -567,6 +567,7 @@
   function renderMediaManager() {
     const listNode = byId("epkMediaList"); if (!listNode) return; listNode.replaceChildren();
     renderRiderSlots();
+    window.danzstakEpkBestPhoto?.refresh();
     if (!epkMedia.length) { listNode.append(text("p", "No files uploaded yet.", "hint")); updateGuide(); return; }
     epkMedia.forEach((item,index) => {
       const row = document.createElement("article"), name = document.createElement("input"), role = document.createElement("select"), publicLabel = document.createElement("label"), publicInput = document.createElement("input"), featuredLabel = document.createElement("label"), featured = document.createElement("input"), up = document.createElement("button"), down = document.createElement("button"), replace = document.createElement("input"), remove = document.createElement("button");
@@ -701,8 +702,10 @@
   window.danzstakEpkProduction?.init?.();
   // A picture the AI build found, added through the same upload as a picture the artist drops in (epk-ai.js). It is shown on
   // the public EPK straight away, because the artist picked it for exactly that.
-  async function addPicture(file, role, name = "") { const item = await uploadEpkFile(file, role); if (!item) return false; if (name) item.name = name.slice(0, 160); item.public = true; epkMedia.push(item); renderMediaManager(); render(kitFromForm(true)); byId("epkForm")?.dispatchEvent(new Event("input", { bubbles:true })); return true; }
-  window.danzstakEpkBuilder = { fill, request, api, addPicture, media: () => epkMedia.slice() };
+  async function addPicture(file, role, name = "", { featured = false } = {}) { const item = await uploadEpkFile(file, role); if (!item) return false; if (name) item.name = name.slice(0, 160); item.public = true; if (featured) epkMedia.forEach(entry => { entry.featured = false; }); item.featured = featured === true; epkMedia.push(item); renderMediaManager(); render(kitFromForm(true)); byId("epkForm")?.dispatchEvent(new Event("input", { bubbles:true })); return true; }
+  // The AI's best press photo becomes the featured (top) picture, public (epk-best-photo.js).
+  function feature(key) { const item = epkMedia.find(entry => entry.key === key); if (!item) return false; epkMedia.forEach(entry => { entry.featured = false; }); item.featured = true; item.public = true; renderMediaManager(); render(kitFromForm(true)); byId("epkForm")?.dispatchEvent(new Event("input", { bubbles:true })); return true; }
+  window.danzstakEpkBuilder = { fill, request, api, addPicture, feature, media: () => epkMedia.slice() };
   setGuidedMode(true);
   const builderLoaded = () => { window.danzstakEpkBuilderLoaded = true; window.dispatchEvent(new CustomEvent("danzstak:epk-builder-loaded")); };
   request(`${api}${library().path("/epk")}`, { credentials:"include", cache:"no-store" }).then(async response => { const data = await response.json().catch(() => ({})); if (response.status === 404 && library().id !== "main") { library().missing(); return; } if (!response.ok) throw new Error(data.error || "Could not load your EPK."); library().show(data); if (data.kit) { fill(data.kit); setGuidedMode(false); } else { render({}); setGuidedMode(true); } useShortLinks(data); showLink(data.publicId, data.published); window.danzstakEpkVersions?.show(data); showPrivateShare(data.privateShared === true); syncCard({ publicId: data.publicId || "", published: data.published === true, privateShared: data.privateShared === true, shareCard: data.shareCard === true, shareCardOff: data.shareCardOff === true, shareCardSig: data.shareCardSig || "", kit: data.kit }); byId("privateShareStatus").textContent = data.privateShared ? "A private review link is active. Replace it to get a new secret or revoke access." : "No private review link is active."; status.textContent = data.kit ? (data.published ? "Published EPK loaded." : "Private draft loaded.") : "Start with the act name. Your draft is private."; window.danzstakEpkVersions?.restoreFromLink(); builderLoaded(); }).catch(error => { render({}); setGuidedMode(true); status.textContent = error.message; builderLoaded(); });
