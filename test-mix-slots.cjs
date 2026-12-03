@@ -31,6 +31,21 @@ class QueryCommand { constructor(input) { this.input = input; } }
   const broken = createEpkSearch({ db: { send: async () => { throw Object.assign(new Error("x"), { name: "ProvisionedThroughputExceededException" }); } }, QueryCommand, tableName: "T", partition: "epk-public" });
   const down = await broken.recent();
   assert.equal(down.status, 503); assert.ok(!JSON.stringify(down.body).includes("Provisioned"), "no AWS detail");
+  // The EPK's own link-preview card (owner 2026-12-03): only when the card is on and belongs to the EPK's owner.
+  const published = [
+    { tourId: { S: "epk-card" }, plan: { S: kit("Card Act") }, updatedAt: { S: "2026-12-02T00:00:00Z" }, ownerId: { S: "u1" } },
+    { tourId: { S: "epk-off" }, plan: { S: kit("Off Act") }, updatedAt: { S: "2026-12-01T00:00:00Z" }, ownerId: { S: "u2" } },
+    { tourId: { S: "epk-other" }, plan: { S: kit("Other Act") }, updatedAt: { S: "2026-11-30T00:00:00Z" }, ownerId: { S: "u3" } }];
+  const cardRows = [
+    { tourId: { S: "epk-card" }, ownerId: { S: "u1" }, cardKey: { S: "users/x/y.jpg" }, sig: { S: "abcdef0123456789abcd" } },
+    { tourId: { S: "epk-off" }, ownerId: { S: "u2" } }, // the artist turned the card off
+    { tourId: { S: "epk-other" }, ownerId: { S: "someone-else" }, cardKey: { S: "users/x/z.jpg" }, sig: { S: "0123456789abcdef" } }];
+  const withCards = createEpkSearch({ db: { send: async command => ({ Items: command.input.ExpressionAttributeValues[":p"].S === "epk-card-partition" ? cardRows : published }) }, QueryCommand, tableName: "Tours", partition: "epk-public", cardPartition: "epk-card-partition" });
+  const previews = Object.fromEntries((await withCards.recent()).body.epks.map(entry => [entry.name, entry.preview]));
+  assert.deepEqual(previews, { "Card Act": "https://danzstak.com/e/epk-card/card.jpg?v=abcdef0123456789", "Off Act": "", "Other Act": "" }, JSON.stringify(previews));
+  const cardsDown = createEpkSearch({ db: { send: async command => { if (command.input.ExpressionAttributeValues[":p"].S === "epk-card-partition") throw new Error("x"); return { Items: published }; } }, QueryCommand, tableName: "Tours", partition: "epk-public", cardPartition: "epk-card-partition" });
+  assert.equal((await cardsDown.recent()).body.epks.length, 3, "without the cards, Mix still shows the EPKs");
+  assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /partition: epkPublicPartition, cardPartition: EPK_CARD_PARTITION/);
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.match(index, /if \(method === "GET" && path === "\/mix\/slots"\) return await mixSlots\(event\);/);
   assert.match(index, /async function mixSlots\(event\)[\s\S]{0,300}allowedOrigins\.has\(event\.headers\?\.origin\)/, "origin-checked");

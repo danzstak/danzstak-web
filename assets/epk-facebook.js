@@ -52,23 +52,34 @@
   // Every file is opened except the private kinds; what each holds is told by its contents (core().classify), so a
   // 2.5 GB download with any folder names works. Progress counts the bytes read across every .zip picked.
   async function read(files) {
-    const found = [], zips = [], total = files.reduce((sum, file) => sum + file.size, 0);
+    const found = [], zips = [], total = files.reduce((sum, file) => sum + file.size, 0), seen = { zips: 0, entries: 0, json: 0, html: 0, photos: 0, other: 0 };
     let done = 0, kept = 0, shown = -1;
     const progress = bytes => { done += bytes; const percent = Math.min(99, Math.floor(done / Math.max(1, total) * 100)); if (percent !== shown) { shown = percent; status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", percent); } };
     const take = (name, bytes) => {
       if (kept + bytes.length > JSON_TOTAL) return;
-      const data = parse(bytes); const what = data && core().classify(name, data);
+      const html = core().wanted(name) === "html";
+      const data = html ? core().fromHtml(new TextDecoder("utf-8").decode(bytes)) : parse(bytes);
+      const what = data && core().classify(name, data);
       if (what) { kept += bytes.length; found.push({ name, ...what, data }); }
     };
+    // What the zips hold, counted (names only, nothing kept), so "nothing found" can say why.
+    const count = name => { seen.entries++; const lower = name.toLowerCase(); if (lower.endsWith(".json")) seen.json++; else if (/\.html?$/.test(lower)) seen.html++; else if (core().isPhoto(lower) || /\.(mp4|mov|gif|heic)$/.test(lower)) seen.photos++; else seen.other++; return Boolean(core().wanted(name)); };
     for (const file of files) {
-      const name = file.name.toLowerCase();
-      if (name.endsWith(".json")) { if (core().wanted(file.name) && file.size <= JSON_MAX) take(file.name, new Uint8Array(await file.arrayBuffer())); progress(file.size); }
-      else if (name.endsWith(".zip")) {
-        zips.push(file);
-        await unzip(file, entry => Boolean(core().wanted(entry)), take, progress);
-      } else progress(file.size);
+      // A phone's file picker can drop the ".zip" from a name: the first bytes say what the file is.
+      const head = new Uint8Array(await file.slice(0, 4).arrayBuffer()), name = file.name.toLowerCase();
+      const isZip = head[0] === 0x50 && head[1] === 0x4b && (head[2] === 3 || head[2] === 5 || head[2] === 7), firstChar = String.fromCharCode(head[0] || 0);
+      if (isZip) { seen.zips++; zips.push(file); await unzip(file, count, take, progress); }
+      else if (name.endsWith(".json") || /^[[{]/.test(firstChar)) { if (file.size <= JSON_MAX) { count(name.endsWith(".json") ? file.name : `${file.name}.json`); take(name.endsWith(".json") ? file.name : "posts/" + file.name + ".json", new Uint8Array(await file.arrayBuffer())); } progress(file.size); }
+      else if (/\.html?$/.test(name)) { count(file.name); if (file.size <= JSON_MAX) take(core().wanted(file.name) ? file.name : `posts/${file.name}`, new Uint8Array(await file.arrayBuffer())); progress(file.size); }
+      else progress(file.size);
     }
-    return { found, zips };
+    return { found, zips, seen };
+  }
+  // Why nothing was found, in one line: not a download, only photos (another part holds the posts), or files with no posts.
+  function nothingFound(seen) {
+    if (!seen.zips && !seen.json && !seen.html) return say("That isn't a Facebook download. Pick the .zip files Facebook sent.");
+    if (!seen.json && !seen.html) return say("This part of your download has only photos and videos ({n} files). Facebook splits big downloads into several .zip files: pick all of them.").replace("{n}", seen.photos);
+    return say("Read {n} files, but none held your posts or events. Pick all the .zip files Facebook sent, and make sure the download includes Posts.").replace("{n}", seen.json + seen.html);
   }
   // The photos the sheet offers, taken out of the zips in a second, quick pass.
   async function photosFrom(zips, photos) {
@@ -249,10 +260,10 @@
     if (busy || !files.length) return;
     busy = true; button.disabled = true;
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=7");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=8");
       status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
-      const { found, zips } = await read(files);
-      if (!found.length) { status.textContent = say("No posts or events found. Download your Facebook information in JSON format, then pick the .zip files."); return; }
+      const { found, zips, seen } = await read(files);
+      if (!found.length) { status.textContent = nothingFound(seen); return; }
       const scanned = core().scan(found);
       // The links found by their own site go in as they are; the AI adds what the posts say.
       const kit = {};
@@ -289,7 +300,7 @@
       const photos = zips.length && scanned.photos.length ? await photosFrom(zips, scanned.photos) : [];
       sheet(kit, scanned, photos, picks, zips);
       status.textContent = serverError; // the links and photos are still offered when the AI part couldn't run
-    } catch { status.textContent = say("That download couldn't be read. Pick the .zip files Facebook sent, in JSON format."); }
+    } catch { status.textContent = say("That download couldn't be read. Pick the .zip files Facebook sent."); }
     finally { busy = false; button.disabled = false; }
   }
 
@@ -299,7 +310,7 @@
     const picker = el("input"); picker.type = "file"; picker.accept = ".zip,.json,application/zip,application/json"; picker.multiple = true; picker.hidden = true; picker.setAttribute("data-no-scale", "");
     button = el("button", "ds-btn-tonal epk-fb-btn", say("Fill from my Facebook download")); button.type = "button"; button.id = "epkFacebookPick";
     status = el("p", "hint epk-fb-status"); status.setAttribute("aria-live", "polite");
-    box.append(el("p", "epk-own__title", say("Bring it from Facebook")), el("p", "hint", say("Download your information from Facebook in JSON format, then pick the .zip files here. This device reads them; only your own posts and events are read by the AI, to find your shows, releases and line-up.")), button, picker, status);
+    box.append(el("p", "epk-own__title", say("Bring it from Facebook")), el("p", "hint", say("Download your information from Facebook (JSON or HTML), then pick all the .zip files here. This device reads them; only your own posts and events are read by the AI, to find your shows, releases and line-up.")), button, picker, status);
     own.after(box);
     button.addEventListener("click", () => picker.click());
     picker.addEventListener("change", () => { const files = [...picker.files]; picker.value = ""; run(files); });
@@ -310,9 +321,10 @@
     const saved = status;
     status = { set textContent(value) { onStatus(value); }, get textContent() { return ""; } };
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=7");
-      const { found } = await read(files);
-      return found.length ? core().scan(found) : null;
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=8");
+      const { found, seen } = await read(files);
+      if (!found.length) { onStatus(nothingFound(seen)); return null; }
+      return core().scan(found);
     } finally { status = saved; }
   }
   window.danzstakEpkFacebook = { apply, run, scanDownload };

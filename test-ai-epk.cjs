@@ -226,6 +226,7 @@ function fakeDb() {
   assert.equal(credits(), 1); assert.equal(sends(), 1);
 
   // ---- 4. the build, one bounded step per call ----
+  fetched.length = 0; // identify opens the pages it found to decide which are the act; the build itself reads only the confirmed ones
   const started = parse(await service(event("POST", "/epk/ai/build", {})));
   assert.equal(started.job.status, "reading");
   assert.equal(credits(), 0, "the build uses the credit");
