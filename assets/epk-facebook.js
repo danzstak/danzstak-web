@@ -163,7 +163,7 @@
   const FIELD_NAMES = {
     shortPitch: "One-line pitch", shortBio: "Short biography", bio: "Full biography", hometown: "Home town", genres: "Genres", lineup: "Line-up",
     releases: "Releases", notableShows: "Notable shows", achievements: "Highlights", pressQuotes: "Press quotes", upcomingShows: "Upcoming shows",
-    musicLinks: "Music links", videoLinks: "Video links", socialLinks: "Social links", fansOf: "For fans of", stats: "Numbers"
+    musicLinks: "Music links", videoLinks: "Video links", socialLinks: "Social links", website: "Official website", fansOf: "For fans of", stats: "Numbers"
   };
   const lineOf = value => typeof value === "string" ? value : value?.url ? `${value.label || value.title || ""} | ${value.url}` : value?.date ? `${value.date} ${value.venue || value.event || ""}` : value?.quote ? `"${value.quote}" ${value.source}` : JSON.stringify(value);
   function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; }
@@ -331,7 +331,7 @@
   // only the lines the AI picked (all of them when it named none); every other section as the AI wrote it. apply() never
   // writes over the artist's words. Returns the sections that changed and an undo that puts every box back as it was.
   function autoFill(kit, picks) {
-    const form = byId("epkForm"), boxes = form ? [...form.querySelectorAll("input[id], textarea[id], select[id]")].filter(node => node.type !== "file" && node.type !== "checkbox" && node.type !== "radio") : [];
+    const form = byId("epkForm"), boxes = form ? [...form.elements].filter(node => node.id && /^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName)).filter(node => node.type !== "file" && node.type !== "checkbox" && node.type !== "radio") : [];
     const before = new Map(boxes.map(node => [node.id, node.value]));
     const chosen = {};
     for (const [field, value] of Object.entries(kit)) {
@@ -368,7 +368,7 @@
     if (busy || !files.length) return;
     busy = true; button.disabled = true;
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=8");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=9");
       status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
       const { found, zips, seen } = await read(files);
       if (!found.length) { status.textContent = nothingFound(seen); return; }
@@ -388,6 +388,10 @@
       const site = url => { const host = new URL(url).hostname.replace(/^(www|on|m)\./, ""); return { "beatport.com": "Beatport", "embed.beatport.com": "Beatport", "music.apple.com": "Apple Music", "youtube.com": "YouTube", "youtu.be": "YouTube", "vimeo.com": "Vimeo", "open.spotify.com": "Spotify", "music.apple.com": "Apple Music", "soundcloud.com": "SoundCloud", "mixcloud.com": "Mixcloud" }[host] || (host.endsWith("bandcamp.com") ? "Bandcamp" : host); };
       if (scanned.music.length) kit.musicLinks = scanned.music.map(link => ({ label: link.title || fromPath(link.url) || site(link.url), url: link.url }));
       if (scanned.video.length) kit.videoLinks = scanned.video.map(link => ({ label: link.title || fromPath(link.url) || site(link.url), url: link.url }));
+      // The act's own social profiles (owner 2026-12-03: "ai should know the social links from the fb download"): Instagram,
+      // TikTok, X, YouTube channel, Linktree… straight into Social links; its own website into Official website when empty.
+      if (scanned.social?.length) kit.socialLinks = scanned.social.map(link => ({ label: link.title, url: link.url }));
+      if (scanned.website && !byId("website")?.value.trim()) kit.website = scanned.website;
       status.textContent = say("Picking out your shows, releases and line-up…");
       let serverError = "", aiRead = false;
       const picks = {};
@@ -437,7 +441,7 @@
     const saved = status;
     status = { set textContent(value) { onStatus(value); }, get textContent() { return ""; } };
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=8");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=9");
       const { found, seen } = await read(files);
       if (!found.length) { onStatus(nothingFound(seen)); return null; }
       return core().scan(found);

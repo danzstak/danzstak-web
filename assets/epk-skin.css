@@ -53,10 +53,10 @@ body.epk-skin:not(.public-mode) .epk-form{background:var(--sk-panel);color:var(-
 body.epk-skin:not(.public-mode) .epk-form section{border-bottom-color:var(--sk-rule)}
 body.epk-skin:not(.public-mode) .epk-form h2{font-family:var(--sk-display);font-weight:900;font-stretch:112%;text-transform:uppercase;font-size:1.5rem;letter-spacing:.01em}
 body.epk-skin:not(.public-mode) .epk-form h3,body.epk-skin:not(.public-mode) .epk-form legend{font-family:var(--sk-mono);font-weight:400;letter-spacing:.1em;text-transform:uppercase;color:var(--sk-accent)}
-body.epk-skin:not(.public-mode) .epk-form label{font-family:var(--sk-mono);font-weight:400;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sk-muted)}
-body.epk-skin:not(.public-mode) .epk-form :is(input:not([type=checkbox]):not([type=file]),textarea,select),body.epk-skin:not(.public-mode) #epkLook{background:var(--sk-field);color:var(--sk-ink);border:1px solid var(--sk-rule);border-radius:0;font-family:Archivo,Arial,sans-serif;font-size:1rem;letter-spacing:0;text-transform:none}
-body.epk-skin:not(.public-mode) .epk-form :is(input,textarea,select)::placeholder{color:#7d7d78}
-body.epk-skin:not(.public-mode) .epk-form :is(input,textarea,select):focus{outline:2px solid var(--sk-accent);outline-offset:0;border-color:var(--sk-accent)}
+body.epk-skin:not(.public-mode) .epk-form label,body.epk-skin:not(.public-mode) .epk-quick label{font-family:var(--sk-mono);font-weight:400;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sk-muted)}
+body.epk-skin:not(.public-mode) .epk-form :is(input:not([type=checkbox]):not([type=file]),textarea,select),body.epk-skin:not(.public-mode) .epk-quick :is(input:not([type=checkbox]):not([type=file]),textarea,select),body.epk-skin:not(.public-mode) #epkLook{background:var(--sk-field);color:var(--sk-ink);border:1px solid var(--sk-rule);border-radius:0;font-family:Archivo,Arial,sans-serif;font-size:1rem;letter-spacing:0;text-transform:none}
+body.epk-skin:not(.public-mode) .epk-form :is(input,textarea,select)::placeholder,body.epk-skin:not(.public-mode) .epk-quick :is(input,textarea,select)::placeholder{color:#7d7d78}
+body.epk-skin:not(.public-mode) .epk-form :is(input,textarea,select):focus,body.epk-skin:not(.public-mode) .epk-quick :is(input,textarea,select):focus{outline:2px solid var(--sk-accent);outline-offset:0;border-color:var(--sk-accent)}
 body.epk-skin:not(.public-mode) .epk-form input[type=checkbox]{accent-color:var(--sk-accent)}
 body.epk-skin:not(.public-mode) .epk-form .epk-public-choice{color:var(--sk-ink)}
 body.epk-skin:not(.public-mode) .hint,body.epk-skin:not(.public-mode) #epkStatus,body.epk-skin:not(.public-mode) .epk-production-empty{color:var(--sk-muted)}

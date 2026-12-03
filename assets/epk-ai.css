@@ -126,3 +126,7 @@
 /* The press photo the act already uses (epk-press-photo.js): a badge on its tile, first in Photos. */
 .epk-ai-press-badge{justify-self:start;max-width:100%;white-space:nowrap;padding:3px 8px;border-radius:999px;background:#ff5a1f;color:#0b0b0c;font:800 12px/1.3 Archivo,system-ui,sans-serif;pointer-events:none}
 .epk-ai-finding{margin:0 0 6px;font-weight:700}
+/* The four boxes at the top of a new EPK (owner 2026-12-03): name, home town, booking contact, booking email. */
+.epk-quick{margin:0 0 4px;padding:14px;border:1px solid var(--ds-hairline,#c9ccd1);border-radius:16px}
+.epk-quick__lead{margin:0 0 10px;font-weight:700}
+.epk-quick .two{margin:0}

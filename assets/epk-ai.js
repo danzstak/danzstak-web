@@ -55,7 +55,11 @@
     self.addEventListener("click", () => { row.dataset.chosen = "self"; byId("artistName")?.focus(); });
     aiButton.addEventListener("click", () => openSheet(aiButton.dataset.mode === "redesign" ? "redesign" : undefined));
     row.append(self, aiButton);
-    guide.querySelector(".epk-guide-heading")?.after(row);
+    // Right under the four boxes at the top of a new EPK (owner 2026-12-03: "I do nothing but add the name of the artist the
+    // hometown the booking name and the booking email those should be right at the top").
+    // Once an AI EPK exists (the button becomes Continue or AI redesign), it stays at the top of the page as before.
+    const quick = byId("epkQuick");
+    if (quick && !offer?.job && !offer?.owned) quick.after(row); else if (quick) quick.before(row); else guide.querySelector(".epk-guide-heading")?.after(row);
     renderChoice();
   }
   function renderChoice() {
@@ -122,6 +126,7 @@
   function show(screen) {
     if (screen === "start") return screenStart();
     if (screen === "who") return screenWho();
+    if (screen === "who-auto") return screenWho(true);
     if (screen === "confirm") return screenConfirm();
     if (screen === "ready") return screenReady();
     if (screen === "pay") return screenPay();
@@ -138,7 +143,8 @@
     const price = offer.owned || offer.credits > 0 ? null : el("p", "epk-ai-total", `${money(offer.totalCents)}`);
     if (price) price.append(el("small", "", ` (${money(offer.priceCents)} + ${money(offer.feeCents)} ${t("fee")})`));
     const start = button("Start");
-    start.addEventListener("click", () => show("who"));
+    // Name and home town already at the top of the builder: the AI starts from them, no form to fill again.
+    start.addEventListener("click", () => show(byId("artistName")?.value.trim() && byId("hometown")?.value.trim() ? "who-auto" : "who"));
     body("Let AI build your EPK", list, price,
       offer.owned || offer.credits > 0 ? null : note("No refund once a draft is made. If you don't use it, the refund is the price minus Stripe's fee."),
       note(offer.disclaimer, "epk-ai-disclaimer"), actions(start));
@@ -148,11 +154,11 @@
   // 2. Tell us who you are (owner 2026-12-03: "user should add artist name and home town and ai does the rest", "users
   // should not have to select anything unless its wrong data"). Act name and home town; the Facebook download, the genre
   // and links are optional extras. The AI finds and picks the pages itself.
-  function screenWho() {
+  function screenWho(auto = false) {
     const form = el("form", "epk-ai-form"), d = offer.draft?.input || {};
     const field = (labelText, input) => { const label = el("label", "", labelText); label.append(input); return label; };
-    const name = Object.assign(el("input"), { name: "artistName", required: true, maxLength: 120, value: d.artistName || byId("artistName")?.value || "" });
-    const city = Object.assign(el("input"), { name: "city", required: true, maxLength: 120, value: d.city || byId("hometown")?.value || "", autocomplete: "address-level2" });
+    const name = Object.assign(el("input"), { name: "artistName", required: true, maxLength: 120, value: byId("artistName")?.value.trim() || d.artistName || "" });
+    const city = Object.assign(el("input"), { name: "city", required: true, maxLength: 120, value: byId("hometown")?.value.trim() || d.city || "", autocomplete: "address-level2" });
     const genre = Object.assign(el("input"), { name: "genre", maxLength: 80, value: d.genre || "", placeholder: t("punk, metal, techno…") });
     const act = el("select"); act.name = "actType";
     for (const [value, label] of [["band", "Band"], ["dj", "DJ"], ["electronic", "Electronic live act"], ["solo", "Solo artist"]]) { const o = el("option", "", label); o.value = value; act.append(o); }
@@ -190,6 +196,9 @@
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const input = { artistName: name.value.trim(), city: city.value.trim(), genre: genre.value.trim(), actType: act.value, links: links.value.split(/\s+/).map(v => v.trim()).filter(Boolean) };
+      // The act's own website and social profiles from its Facebook download count as its own links (owner 2026-12-03:
+      // "Ai should find all the links"); the typed ones first, 12 in all.
+      if (social) for (const url of [social.website, ...(social.social || []).map(link => link.url)].filter(Boolean)) if (input.links.length < 12 && !input.links.includes(url)) input.links.push(url);
       if (!input.artistName) { name.focus(); return; }
       if (!input.city) { status.textContent = t("Add your home town, so the AI finds you and not someone with the same name."); city.focus(); return; }
       const email = contactEmail.value.trim();
@@ -207,7 +216,7 @@
       show("ready");
     });
     body("Tell us who you are", form);
-    name.focus();
+    if (auto) form.requestSubmit(); else name.focus();
   }
 
   // 2b. Ready: what the AI picked, then Build (or Pay). The list stays one tap away, only to take a wrong page out.

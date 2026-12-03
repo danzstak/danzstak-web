@@ -53,6 +53,17 @@ const { pathToFileURL } = require("node:url");
   const meta = "Eroticon is an electronic act based in San Francisco. This press kit is built from what the artist has supplied and what is on record. Further details such as live history, collaborators and press quotes are left out until they can be confirmed and added. The first album came out in 2019.";
   assert.equal(ai.dropMetaSentences(meta), "Eroticon is an electronic act based in San Francisco. The first album came out in 2019.");
   assert.equal(ai.validateWriting({ shortPitch: "x", shortBio: "Techno from Seattle.", bio: meta, bookingPitch: "p", checklist: [], look: "techno", factIds: [] }, []).bio, "Eroticon is an electronic act based in San Francisco. The first album came out in 2019.");
+  // The wow factor (owner 2026-12-03: "The EPK needs to give the booking agent the wow factor", "The bio and such need to be
+  // better than a human. There are many popping up that do just that for free"): generic phrases and the "X is a band from"
+  // opener every free generator writes send the draft back to the writer; a strong opener with proof does not.
+  {
+    const weak = ai.writingIssues({ shortPitch: "Fast punk.", shortBio: "Night Shift is a punk band from Oakland. They play fast.", bio: "Hailing from Oakland, the band puts on an electrifying show." }, "Night Shift");
+    assert.ok(weak.some(issue => /tired phrases.*hailing from.*electrifying/.test(issue)), weak.join(" | "));
+    assert.ok(weak.some(issue => /Don't open the short bio/.test(issue)), weak.join(" | "));
+    const strong = ai.writingIssues({ shortPitch: "Three chords, sold-out rooms.", shortBio: "Twelve years, four records on Sleeping Dragon and a Gilman sell-out in March. Live, the pit never stops.", bio: "Eroticon is the longest-running techno act in Seattle. The first record came out in 1996." }, "Night Shift");
+    assert.deepEqual(strong, [], strong.join(" | "));
+    assert.ok(ai.CLICHES.includes("would love the opportunity"));
+  }
   assert.match(ai.WRITING_CRAFT, /Never write about the press kit itself/);
   assert.match(ai.WRITING_CRAFT, /home town at the top: name it at most once/, "the town is shown once at the top of the page (owner 2026-12-01)");
   // The profile bio is tidied too.
