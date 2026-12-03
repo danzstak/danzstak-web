@@ -72,6 +72,10 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.match(info.foot, /Ana Rossi · book@nightshift\.example/, `${label}: the booking contact (${info.foot})`);
         assert.doesNotMatch(info.foot, /555/, `${label}: never a phone number, even a public one (owner: "No phone numbers")`);
         assert.equal(info.after, "about", `${label}: the 8x10 follows About`);
+        // No picture twice (owner: "No duplicates in songs or images or videos"): the top picture, the About picture and
+        // Press photos never repeat one another.
+        const shown = await page.evaluate(() => [String(getComputedStyle(document.querySelector(".epk-hero")).backgroundImage.match(/url\("?([^")]+)/)?.[1] || ""), ...[...document.querySelectorAll(".epk-bio-photo, .epk-photos img")].map(img => img.src)].filter(Boolean));
+        assert.equal(new Set(shown).size, shown.length, `${label}: a picture shows twice (${shown})`);
         const button = section.locator(".epk-8x10__download");
         if (locale === "it-IT") { assert.match(await button.innerText(), /Scarica l'8x10/); assert.match(info.foot, /Booking/); }
         const box = await button.boundingBox(); assert.ok(box.height >= 44, `${label}: Download is ${box.height}px`);
