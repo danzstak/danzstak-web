@@ -4,12 +4,14 @@
 // player on a tap). Reads only api.mixcloud.com, through the same public-address guard as the AI EPK's page reader.
 import { lookup } from "node:dns/promises";
 import { safePublicUrl } from "./link-preview.mjs";
+import { decodeHtml } from "./ai-epk.mjs";
 
 export const MIXCLOUD_API = "https://api.mixcloud.com";
 export const MIXES_MAX = 20;
 const NOT_ACCOUNTS = /^(discover|upload|select|live|categories|tag|search|about|pro|creators|dashboard|settings|player|widget|uploads|favorites|listens|playlists|followers|following|stream|reposts|hosts|stats)$/i;
 const squash = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "");
-const clip = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+// Names arrive HTML-coded from some sites ("She&#39;s A Goddess"); they are shown and matched as plain words.
+const clip = (value, max) => decodeHtml(String(value ?? "")).replace(/\s+/g, " ").trim().slice(0, max);
 
 // "https://www.mixcloud.com/eroticon/" or ".../eroticon/some-show/" → "eroticon".
 export function mixcloudAccount(value) {

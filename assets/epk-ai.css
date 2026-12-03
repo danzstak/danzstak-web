@@ -115,3 +115,7 @@
 .epk-ai-social{display:grid;gap:6px;justify-items:start;margin:4px 0 4px}
 .epk-ai-contact{display:grid;gap:10px;margin:4px 0 8px;padding:0;border:0}
 .epk-ai-contact legend{padding:0;margin:0 0 4px;font-weight:800}
+/* The Facebook download's photos, videos and links, offered again on the draft when the files were lost on a reload. */
+.epk-ai-facebook{display:grid;gap:8px;margin:0 0 12px;padding:12px;border:1px solid var(--ds-line,#c9ccd1);border-radius:16px}
+.epk-ai-facebook p{margin:0}
+.epk-ai-facebook button{min-height:44px;justify-self:start;max-width:100%;white-space:normal}

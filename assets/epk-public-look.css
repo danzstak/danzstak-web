@@ -300,3 +300,12 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
 .epk-preview[data-look] .epk-photos figure{overflow:visible;border:0;background:none}
 .epk-preview[data-look] .epk-photos img{border:1px solid color-mix(in srgb,var(--epk-ink) 24%,transparent);border-radius:var(--epk-radius)}
 .epk-preview[data-look] .epk-photos .epk-photo-download{position:static;display:flex;justify-content:center;width:100%;margin-top:6px;box-sizing:border-box}
+/* Listen: a track's own jacket on its tile (owner 2026-12-03: "6 links to tracks here with the preview of the track jackets"). */
+.epk-preview[data-look] .epk-media-card.is-link.has-jacket{grid-template-rows:auto auto auto;padding:0 0 10px;overflow:hidden}
+.epk-preview[data-look] .epk-media-card.has-jacket>.epk-media-jacket{grid-column:1/-1;grid-row:1;display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.epk-preview[data-look] .epk-media-card.has-jacket>.epk-provider-mark{grid-row:2;margin-left:10px}
+.epk-preview[data-look] .epk-media-card.has-jacket>.epk-media-actions{grid-row:1;align-self:end;margin:0 8px 8px 0}
+.epk-preview[data-look] .epk-media-card.has-jacket>.epk-provider-mark+.epk-media-copy{grid-row:2;grid-column:2/-1;padding:0 10px 0 0}
+.epk-listen-more{margin-top:12px}
+.epk-listen-more-title{margin:0 0 6px;font-family:var(--epk-detail,monospace);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.epk-preview[data-look] .epk-media-card.has-jacket[data-player-active="true"]>.epk-media-jacket{display:none}

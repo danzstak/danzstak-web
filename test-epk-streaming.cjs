@@ -25,6 +25,8 @@ const { pathToFileURL } = require("node:url");
   assert.deepEqual(s.deezerArtistsFrom(deezerSearch, "Eroticon"), ["49795762"], "exact name only");
   assert.deepEqual(s.appleArtistsFrom(appleSearch, "Eroticon"), ["1745166383"]);
   assert.deepEqual(s.deezerReleasesFrom(deezerAlbums).map(r => [r.title, r.year, r.format]), [["Latch-On", "2021", "ep"]], "safe links only");
+  // Owner 2026-12-03, Listen tiles reading "She&#39;s A…": coded names are decoded before they are shown or matched.
+  assert.equal(s.deezerReleasesFrom({ data: [{ title: "She&#39;s A Goddess &amp; Really It&#x27;s Like That", link: "https://www.deezer.com/album/9" }] })[0].title, "She's A Goddess & Really It's Like That", "coded names decoded");
   assert.deepEqual(s.appleReleasesFrom(appleAlbums).map(r => [r.title, r.url, r.year, r.format]), [["Scorpio", "https://music.apple.com/us/album/scorpio-ep/222", "2022", "ep"], ["She's a Goddess (feat. Patti X)", "https://music.apple.com/us/album/shes-a-goddess/333", "2023", "single"]], "Apple's ' - EP' and ' - Single' go from the name, its tracking query from the address");
   assert.match(s.appleReleasesFrom(appleAlbums)[0].picture, /600x600bb\.jpg$/, "a bigger Apple cover");
 

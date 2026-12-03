@@ -36,7 +36,7 @@ async function open(browser, width) {
   await page.locator(".epk-embeds .epk-media-card").first().waitFor();
   return { context, page, errors };
 }
-const links = page => page.$$eval("[data-epk-section='listen'] .epk-media-card", cards => cards.map(card => { const r = card.getBoundingClientRect(); return { provider: card.querySelector(".epk-provider").textContent, title: card.querySelector("h3").textContent, address: card.querySelector(".epk-media-address")?.textContent || "", top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) }; }));
+const links = page => page.evaluate(() => document.querySelectorAll(".epk-lean-more").forEach(button => button.click())).then(() => page.$$eval("[data-epk-section='listen'] .epk-media-card", cards => cards.map(card => { const r = card.getBoundingClientRect(); return { provider: card.querySelector(".epk-provider").textContent, title: card.querySelector("h3").textContent, address: card.querySelector(".epk-media-address")?.textContent || "", top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) }; })));
 
 (async () => {
   const browser = await launch();
@@ -44,7 +44,11 @@ const links = page => page.$$eval("[data-epk-section='listen'] .epk-media-card",
     // What every reader sees: own titles, real site names, no repeats.
     const { context, page, errors } = await open(browser, 1280);
     const list = await links(page);
-    assert.deepEqual(list.map(item => [item.provider, item.title]), [["Bandcamp", "Bandcamp"], ["Bandcamp", "Latch On"], ["Discogs", "Eroticon"], ["SoundCloud", "SoundCloud"], ["Apple Music", "Latch-On"], ["Apple Music", "SpermBot"], ["Beatport", "Eroticon"], ["Spotify", "Eroticon"], ["Deezer", "Eroticon"]], "own titles (never a site's page number: owner 2026-12-01 \"these numbers are not the names\"), real site names, the repeated address once; two tracks whose addresses differ only after ? are both kept");
+    // Tiles are the links that play (owner 2026-12-03: "6 links to tracks here"), one per site and one per song ("Latch-On" on
+    // Apple Music is the same song as Bandcamp's "Latch On", so it is a line); artist pages and Discogs are lines under More music.
+    assert.deepEqual(list.map(item => [item.provider, item.title]), [["Bandcamp", "Latch On"], ["Apple Music", "SpermBot"]], "own titles (never a site's page number: owner 2026-12-01 \"these numbers are not the names\"), the repeated address once; two tracks whose addresses differ only after ? are both kept");
+    const more = (await page.$$eval("[data-epk-section='listen'] .epk-listen-more a", nodes => nodes.map(node => node.textContent.trim().toLowerCase())));
+    assert.deepEqual(more.map(text => text.replace(/\s+/g, " ")), ["bandcamp", "discogs", "soundcloud", "latch-on · apple music", "beatport", "spotify", "deezer"], `More music: ${JSON.stringify(more)}`);
     const genres = (await page.textContent(".epk-hero-meta")).toLowerCase().match(/electronic/g) || [];
     assert.equal(genres.length, 1, "a genre listed twice");
 
@@ -59,7 +63,7 @@ const links = page => page.$$eval("[data-epk-section='listen'] .epk-media-card",
     const paper = await links(page);
     assert.equal(paper[0].top, paper[1].top, "printed links are not two across");
     assert.ok(paper.every(item => item.address && !/^https?:/.test(item.address)), "every printed link shows its short address");
-    assert.equal(paper[1].address, "eroticon.bandcamp.com/album/latch-on");
+    assert.equal(paper[0].address, "eroticon.bandcamp.com/album/latch-on");
     const pdf = await page.pdf({ format: "Letter" });
     assert.ok(pdf.length > 10000, "the PDF prints");
     assert.deepEqual(errors, []);
@@ -71,7 +75,7 @@ const links = page => page.$$eval("[data-epk-section='listen'] .epk-media-card",
       assert.equal(tiles[0].top, tiles[1].top, `${width}px: links are not side by side (${JSON.stringify(tiles)})`);
       assert.ok(tiles.every(item => item.height >= 56 && item.height <= 110), `${width}px: tiles are not small (${tiles.map(item => item.height)})`);
       assert.equal(await phone.page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}px: the page scrolls sideways`);
-      const hit = await phone.page.evaluate(() => { const card = document.querySelectorAll("[data-epk-section='listen'] .epk-media-card")[1]; card.scrollIntoView({ block: "center" }); const r = card.getBoundingClientRect(), node = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return node?.closest("a")?.href || ""; });
+      const hit = await phone.page.evaluate(() => { const card = document.querySelectorAll("[data-epk-section='listen'] .epk-media-card")[0]; card.scrollIntoView({ block: "center" }); const r = card.getBoundingClientRect(), node = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return node?.closest("a")?.href || ""; });
       assert.equal(hit, "https://eroticon.bandcamp.com/album/latch-on", `${width}px: a tap on the tile's centre misses its link`);
       if (process.env.DANZSTAK_CAPTURE_DIR) await phone.page.locator(".epk-embeds").first().screenshot({ path: path.join(process.env.DANZSTAK_CAPTURE_DIR, `epk-links-${width}.png`) });
       assert.deepEqual(phone.errors, []);

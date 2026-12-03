@@ -93,7 +93,10 @@
   // Once, after the builder has filled its fields: only when there are releases and fewer covers than releases.
   function autoRun() {
     if (autoRan) return; autoRan = true;
-    if (releaseNames().length > jackets().length && links().length) run(false);
+    // Also when a Listen track has no jacket yet (owner 2026-12-03: "6 links to tracks here with the preview of the track jackets").
+    const listenNames = (field("musicLinks")?.value || "").split("\n").map(line => line.split("|")[0].trim()).filter(Boolean).slice(0, 6);
+    const bare = listenNames.filter(name => !jackets().some(have => same(have, name)));
+    if ((releaseNames().length > jackets().length || bare.length) && links().length) run(false);
   }
   const start = () => { mount(); setTimeout(autoRun, 1500); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true }); else start();
