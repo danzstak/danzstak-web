@@ -25,15 +25,25 @@ const zip = Buffer.from(fflate.zipSync({
     { timestamp: ts("2026-11-20T20:00:00Z"), data: [{ post: "Tonight at the Kilowatt!" }], attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/kilowatt.jpg", title: "Kilowatt" } }] }] },
     { timestamp: ts("2026-10-01T10:00:00Z"), data: [{ post: "New EP out https://nightshift.bandcamp.com/album/van-life" }] },
     { timestamp: ts("2026-09-20T10:00:00Z"), data: [{ post: "On Beatport now https://www.beatport.com/release/night-drive/4455667" }] },
-    { timestamp: ts("2026-08-01T10:00:00Z"), data: [{ post: "Live set https://www.youtube.com/watch?v=abc123" }] }
+    { timestamp: ts("2026-08-01T10:00:00Z"), data: [{ post: "Live set https://www.youtube.com/watch?v=abc123" }] },
+    { timestamp: ts("2026-07-12T22:00:00Z"), data: [{ post: "East Cut park, SF" }], attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/eastcut.mp4", description: "Live at East Cut park" } }] }] },
+    { timestamp: ts("2026-05-01T10:00:00Z"), attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/cake.mp4", description: "Birthday cake" } }] }] }
   ]),
+  "your_activity_across_facebook/posts/media/a/eastcut.mp4": new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50]),
+  "your_activity_across_facebook/posts/media/a/cake.mp4": new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50, 1]),
   "your_activity_across_facebook/events/your_events.json": enc({ your_events_v2: [{ name: "Night Shift live", start_timestamp: ts("2027-03-05T20:00:00Z"), place: { name: "Bimbo's 365" } }] }),
   "your_activity_across_facebook/posts/media/a/kilowatt.jpg": new Uint8Array(jpeg),
   "messages/inbox/someone/message_1.json": enc({ messages: [{ content: "private" }] }),
   "connections/friends/your_friends.json": enc({ friends_v2: [{ name: "A Private Friend", timestamp: ts("2020-01-01T00:00:00Z") }] }),
   "your_activity_across_facebook/groups/renamed_in_2027.json": enc({ group_posts_v2: [{ timestamp: ts("2026-09-10T10:00:00Z"), title: "Night Shift posted in Bay Area Punk", data: [{ post: "Flyer: Friday at Gilman" }] }] })
 }));
-const answer = { picks: { music: [1], video: [0] }, kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman, Berkeley - 2025"], releases: ["Van Life, EP, 2026, self-released", "Old-Tape, tape, 2019"], shortBio: "Oakland punk, three people and one van." } };
+// Facebook's default format: HTML pages, a date line after each post, links wrapped in l.facebook.com.
+const htmlZip = Buffer.from(fflate.zipSync({
+  "your_facebook_activity/posts/your_posts__check_ins__photos_and_videos_1.html": new TextEncoder().encode(`<html><head><title>Your posts</title><style>.x{}</style></head><body><div class="_a6-g"><div class="_2pin"><div>Tonight at the Kilowatt &amp; friends!</div></div><div class="_a72d">Nov 20, 2026 8:00:00 pm</div></div><div class="_a6-g"><div class="_2pin"><div>New EP out <a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fnightshift.bandcamp.com%2Falbum%2Fvan-life&amp;h=AT0">nightshift.bandcamp.com</a></div></div><div class="_a72d">Oct 01, 2026 10:00:00 am</div></div></body></html>`),
+  "your_facebook_activity/messages/inbox/someone/message_1.html": new TextEncoder().encode("<html><body><div>private words</div><div>Jan 01, 2026 1:00:00 pm</div></body></html>")
+}));
+const photoZip = Buffer.from(fflate.zipSync({ "your_facebook_activity/posts/media/a/one.jpg": new Uint8Array(jpeg), "your_facebook_activity/posts/media/a/two.jpg": new Uint8Array(jpeg) }));
+const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman, Berkeley - 2025"], releases: ["Van Life, EP, 2026, self-released", "Old-Tape, tape, 2019"], shortBio: "Oakland punk, three people and one van." } };
 
 (async () => {
   const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
@@ -60,7 +70,7 @@ const answer = { picks: { music: [1], video: [0] }, kit: { notableShows: ["Kilow
       try {
         await page.goto(`${baseUrl}/epk.html`, { waitUntil: "domcontentloaded" });
         await page.waitForFunction(() => window.danzstakEpkBuilderLoaded === true, null, { timeout: 15000 });
-        await page.evaluate(() => { window.__pictures = []; window.danzstakEpkBuilder.addPicture = async (file, role) => { window.__pictures.push({ name: file.name, type: file.type, size: file.size, role }); return true; }; });
+        await page.evaluate(() => { window.__pictures = []; window.danzstakEpkBuilder.addPicture = async (file, role, caption) => { window.__pictures.push({ name: file.name, type: file.type, size: file.size, role, caption }); return true; }; });
         const button = page.locator("#epkFacebookPick");
         await button.waitFor({ state: "visible", timeout: 5000 });
         if (locale === "it-IT") assert.match(await button.innerText(), /Compila dal mio download di Facebook/);
@@ -77,7 +87,7 @@ const answer = { picks: { music: [1], video: [0] }, kit: { notableShows: ["Kilow
         assert.match(digest, /group in Bay Area Punk \| Flyer: Friday at Gilman/, `${label}: a group post is found by what it holds and says which group`);
         assert.match(await page.locator(".epk-fb-status").innerText().catch(() => ""), /^$|%/, `${label}: progress shows as a percentage`);
         assert.ok(sent[0].length < 70000, `${label}: only the short text is sent, not the zip`);
-        const fields = await dialog.locator(".epk-fb-row input, .epk-fb-item input").evaluateAll(list => list.map(input => input.dataset.field));
+        const fields = await dialog.locator(".epk-fb-row input, .epk-fb-item input[data-field]").evaluateAll(list => list.map(input => input.dataset.field));
         const sections = [...new Set(fields)];
         assert.deepEqual(sections.sort(), ["musicLinks", "notableShows", "releases", "shortBio", "videoLinks"].sort(), `${label}: what was found (${sections})`);
         assert.equal(await dialog.locator(".epk-fb-photo").count(), 1, `${label}: the post's photo is offered`);
@@ -91,6 +101,16 @@ const answer = { picks: { music: [1], video: [0] }, kit: { notableShows: ["Kilow
         // link waits under "Show 1 more", unticked, and can still be added.
         const sent2 = JSON.parse(sent[0]);
         assert.equal(sent2.music.length, 2, `${label}: the links found go to the AI numbered`);
+        // Owner 2026-12-03: "videos … at the east cut park and other gigs playing need to extract some of those". Only the
+        // caption and date go to the AI; the AI's gig is ticked, the birthday video isn't; the files stay on the device.
+        assert.deepEqual(sent2.files, [{ title: "Live at East Cut park", date: "2026-07-12" }, { title: "Birthday cake", date: "2026-05-01" }], `${label}: video captions and dates sent`);
+        assert.doesNotMatch(sent[0], /\.mp4/, `${label}: no video file name or bytes sent`);
+        const videoRows = dialog.locator(".epk-fb-videos .epk-fb-item");
+        assert.equal(await videoRows.count(), 2, `${label}: both videos listed`);
+        assert.equal(await videoRows.nth(0).locator("input").isChecked(), true, `${label}: the AI's gig is ticked`);
+        assert.equal(await videoRows.nth(1).locator("input").isChecked(), false, `${label}: the birthday video isn't`);
+        assert.match(await videoRows.nth(0).innerText(), /Live at East Cut park/);
+        assert.ok((await videoRows.nth(0).boundingBox()).height >= 44, `${label}: a video row is 44px`);
         assert.equal(await dialog.locator('.epk-fb-items > .epk-fb-item input[data-field="musicLinks"]:checked').count(), 1, `${label}: one link picked by the AI, ticked`);
         const moreButton = dialog.locator(".epk-fb-more-btn");
         assert.match(await moreButton.innerText(), locale === "it-IT" ? /Mostra altri 1/ : /Show 1 more/, `${label}: the rest under Show more`);
@@ -107,7 +127,7 @@ const answer = { picks: { music: [1], video: [0] }, kit: { notableShows: ["Kilow
         // A photo needs the rights tick.
         await dialog.locator(".epk-fb-photo").click();
         await dialog.locator(".epk-fb-add").click();
-        assert.match(await dialog.locator(".epk-fb-note").innerText(), locale === "it-IT" ? /Spunta che le foto/ : /Tick that the photos are yours/);
+        assert.match(await dialog.locator(".epk-fb-note").innerText(), locale === "it-IT" ? /Spunta che foto e video/ : /Tick that the photos and videos are yours/);
         await dialog.locator(".epk-fb-rights input").check();
         const add = dialog.locator(".epk-fb-add"), addBox = await add.boundingBox();
         assert.ok(addBox.height >= 44, `${label}: Add is 44px`);
@@ -121,11 +141,27 @@ const answer = { picks: { music: [1], video: [0] }, kit: { notableShows: ["Kilow
         assert.match(values.musicLinks, /https:\/\/nightshift\.bandcamp\.com\/album\/van-life/);
         assert.equal(values.videoLinks, "", `${label}: the unticked video stays out`);
         const pictures = await page.evaluate(() => window.__pictures);
-        assert.equal(pictures.length, 1, `${label}: the ticked photo is added`); assert.equal(pictures[0].role, "press-photo"); assert.equal(pictures[0].type, "image/jpeg");
+        assert.equal(pictures.length, 2, `${label}: the ticked photo and the ticked video are added (${JSON.stringify(pictures)})`); assert.equal(pictures[0].role, "press-photo"); assert.equal(pictures[0].type, "image/jpeg");
+        assert.deepEqual([pictures[1].role, pictures[1].type, pictures[1].caption], ["live-video", "video/mp4", "Live at East Cut park"], `${label}: the gig video goes in as a live video, named by its caption`);
         assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /Aggiunto da Facebook/ : /Added from Facebook/);
         // A second Add of the same download repeats nothing.
         await page.evaluate(() => window.danzstakEpkFacebook.apply({ releases: ["Van Life, EP, 2026, self-released"] }));
         assert.equal(await page.locator("#releases").inputValue(), values.releases, `${label}: nothing repeated`);
+        // Facebook's default HTML download, picked from a phone that dropped ".zip" from the name, is read too; a part with
+        // only photos says to pick every part (owner 2026-12-03: "There are many in that Facebook says non found").
+        const html = await page.evaluate(async ([htmlZip, photoZip]) => {
+          const file = (b64, name) => new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name, { type: "application/octet-stream" });
+          const lines = [];
+          const read = await window.danzstakEpkFacebook.scanDownload([file(htmlZip, "facebook-nightshift-2026-12-03")], line => lines.push(line));
+          const photosOnly = []; const none = await window.danzstakEpkFacebook.scanDownload([file(photoZip, "facebook-nightshift-part-3.zip")], line => photosOnly.push(line));
+          return { posts: read?.posts || 0, music: (read?.music || []).map(link => link.url), digest: read?.digest || "", none, why: photosOnly.pop() || "" };
+        }, [htmlZip.toString("base64"), photoZip.toString("base64")]);
+        assert.equal(html.posts, 2, `${label}: the HTML download's posts are read (${JSON.stringify(html)})`);
+        assert.deepEqual(html.music, ["https://nightshift.bandcamp.com/album/van-life"], `${label}: a Facebook-wrapped link comes out as the real address`);
+        assert.match(html.digest, /2026-11-20 \| timeline \| Tonight at the Kilowatt & friends!/);
+        assert.doesNotMatch(html.digest, /private words/, `${label}: HTML messages are never read`);
+        assert.equal(html.none, null);
+        assert.match(html.why, locale === "it-IT" ? /solo foto e video \(2 file\)/ : /only photos and videos \(2 files\)/, `${label}: says why nothing was found`);
         assert.deepEqual(errors, [], `${label}: page errors`);
         console.log(`ok ${label}`);
       } catch (error) { failures.push(`${label}: ${error.message.split("\n")[0]}`); }
