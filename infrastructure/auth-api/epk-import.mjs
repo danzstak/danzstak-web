@@ -119,7 +119,7 @@ export const FACEBOOK_SYSTEM = [
 // Owner 2026-12-02 ("can ai pick and chose what from the facebook download goes in the epk so its not so cluttered"): the
 // links and videos found on the phone go to the AI as a numbered list, and it picks the few that show the act best. The
 // sheet ticks only those; the rest stay one tap away. Its own lists are kept short the same way.
-export const FACEBOOK_PICKS = { music: 10, video: 4, files: 6 };
+export const FACEBOOK_PICKS = { music: 6, video: 4, files: 6 };
 export const FACEBOOK_SCHEMA = {
   ...IMPORT_SCHEMA,
   required: [...IMPORT_SCHEMA.required, "pickMusic", "pickVideo", "pickFiles"],
@@ -127,7 +127,7 @@ export const FACEBOOK_SCHEMA = {
 };
 const FACEBOOK_PICK_RULES = [
   "Keep the press kit tight, not cluttered: at most 10 notableShows (the biggest rooms, festivals and supports first), at most 6 achievements, releases only the act's own records, each once.",
-  `pickMusic: the numbers of at most ${FACEBOOK_PICKS.music} entries from LINKS FOUND (music) that best show the act: its own releases and mixes, newest and most complete first; each record once (prefer the release's own page on Bandcamp or a streaming service over a short link, an embed or a store search); never someone else's track, a playlist of other artists or a link that says nothing.`,
+  `pickMusic: the numbers of at most ${FACEBOOK_PICKS.music} entries from LINKS FOUND (music) that best show the act: its own releases and mixes, newest and most complete first; each record once and each from a different site, so no two picks share a song or a site (owner: "No more than 6 links to tracks and they should all be from different platforms and different songs"); prefer the release's own page on Bandcamp or a streaming service over a short link, an embed or a store search; never someone else's track, a playlist of other artists or a link that says nothing.`,
   `pickVideo: the numbers of at most ${FACEBOOK_PICKS.video} entries from LINKS FOUND (video): live sets and the act's own music videos first, each once; never someone else's video. Empty when none is the act's own.`,
   `pickFiles: the numbers of at most ${FACEBOOK_PICKS.files} entries from VIDEOS POSTED (the act's own video files, by caption and date) that show the act playing live: gigs, sets, DJing (a DJ set at a party, a club, on the radio or streamed from home), festivals, in-stores, rehearsals of the act's music, or the act's own sound system or rig (built, set up or playing; many DJs and crews run their own system, and bookers want to see it); or the act making its music (a studio session, a track being built on a sequencer, synth or live-coding tool such as Orca; owner 2026-12-03: "a lot of videos of me making the song"); a caption that is only a song's name, the act's name, its system or its tool counts as the act's; the best and newest first, one per gig; never a video that isn't the act's music or gear (pets, family, travel, other people's sets). Empty when none is a gig or the act's system.`
 ].join(" ");

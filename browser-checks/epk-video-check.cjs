@@ -92,6 +92,12 @@ async function setup(browser, width, kit) {
         { label: "Deleted Vimeo", url: "https://vimeo.com/404404404" }
       ] }));
       await page.goto(`${base}/epk.html?id=eroticon`, { waitUntil: "domcontentloaded" });
+      // A booker sees two videos first (owner 2026-12-03: "2 videos"); "Show all" opens the rest, which this check then plays.
+      const showAll = page.locator('[data-epk-section="watch"] .epk-lean-more');
+      await showAll.waitFor({ timeout: 10000 }).catch(() => failures.push(`${label} venue: Watch doesn't start with two videos and "Show all"`));
+      const firstShown = await page.locator('[data-epk-section="watch"] .epk-media-card:not([data-lean-hidden])').count();
+      if (firstShown !== 2) failures.push(`${label} venue: ${firstShown} videos shown before "Show all", not 2`);
+      if (await showAll.count()) await showAll.click();
       const cards = () => page.evaluate(() => [...document.querySelectorAll('[data-epk-section="watch"] .epk-media-card')].map(card => { const face = card.querySelector(".epk-video-face"), img = face?.querySelector("img"), f = face?.getBoundingClientRect(), i = img?.getBoundingClientRect(); return { title: card.querySelector("h3").textContent, face: face ? face.tagName : "", picture: Boolean(img && !img.hidden && img.complete && img.naturalWidth > 120), fills: Boolean(f && i && Math.abs(f.width - i.width) < 1 && Math.abs(f.height - i.height) < 1), ratio: f ? +(f.width / f.height).toFixed(2) : 0, inside: Boolean(f && f.left >= card.getBoundingClientRect().left - 0.5 && f.right <= card.getBoundingClientRect().right + 0.5) }; }));
       await page.waitForFunction(() => { const list = [...document.querySelectorAll('[data-epk-section="watch"] .epk-media-card')]; return list.length === 4 && list.every(card => card.querySelector(".epk-video-face img")?.naturalWidth > 120); }, null, { timeout: 10000 }).catch(() => {});
       const shown = await cards();
