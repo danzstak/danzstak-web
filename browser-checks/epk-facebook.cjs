@@ -37,6 +37,12 @@ const zip = Buffer.from(fflate.zipSync({
   "connections/friends/your_friends.json": enc({ friends_v2: [{ name: "A Private Friend", timestamp: ts("2020-01-01T00:00:00Z") }] }),
   "your_activity_across_facebook/groups/renamed_in_2027.json": enc({ group_posts_v2: [{ timestamp: ts("2026-09-10T10:00:00Z"), title: "Night Shift posted in Bay Area Punk", data: [{ post: "Flyer: Friday at Gilman" }] }] })
 }));
+// Facebook's default format: HTML pages, a date line after each post, links wrapped in l.facebook.com.
+const htmlZip = Buffer.from(fflate.zipSync({
+  "your_facebook_activity/posts/your_posts__check_ins__photos_and_videos_1.html": new TextEncoder().encode(`<html><head><title>Your posts</title><style>.x{}</style></head><body><div class="_a6-g"><div class="_2pin"><div>Tonight at the Kilowatt &amp; friends!</div></div><div class="_a72d">Nov 20, 2026 8:00:00 pm</div></div><div class="_a6-g"><div class="_2pin"><div>New EP out <a href="https://l.facebook.com/l.php?u=https%3A%2F%2Fnightshift.bandcamp.com%2Falbum%2Fvan-life&amp;h=AT0">nightshift.bandcamp.com</a></div></div><div class="_a72d">Oct 01, 2026 10:00:00 am</div></div></body></html>`),
+  "your_facebook_activity/messages/inbox/someone/message_1.html": new TextEncoder().encode("<html><body><div>private words</div><div>Jan 01, 2026 1:00:00 pm</div></body></html>")
+}));
+const photoZip = Buffer.from(fflate.zipSync({ "your_facebook_activity/posts/media/a/one.jpg": new Uint8Array(jpeg), "your_facebook_activity/posts/media/a/two.jpg": new Uint8Array(jpeg) }));
 const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableShows: ["Kilowatt, San Francisco - 2026", "Gilman, Berkeley - 2025"], releases: ["Van Life, EP, 2026, self-released", "Old-Tape, tape, 2019"], shortBio: "Oakland punk, three people and one van." } };
 
 (async () => {
@@ -144,6 +150,21 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         // A second Add of the same download repeats nothing.
         await page.evaluate(() => window.danzstakEpkFacebook.apply({ releases: ["Van Life, EP, 2026, self-released"] }));
         assert.equal(await page.locator("#releases").inputValue(), values.releases, `${label}: nothing repeated`);
+        // Facebook's default HTML download, picked from a phone that dropped ".zip" from the name, is read too; a part with
+        // only photos says to pick every part (owner 2026-12-03: "There are many in that Facebook says non found").
+        const html = await page.evaluate(async ([htmlZip, photoZip]) => {
+          const file = (b64, name) => new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name, { type: "application/octet-stream" });
+          const lines = [];
+          const read = await window.danzstakEpkFacebook.scanDownload([file(htmlZip, "facebook-nightshift-2026-12-03")], line => lines.push(line));
+          const photosOnly = []; const none = await window.danzstakEpkFacebook.scanDownload([file(photoZip, "facebook-nightshift-part-3.zip")], line => photosOnly.push(line));
+          return { posts: read?.posts || 0, music: (read?.music || []).map(link => link.url), digest: read?.digest || "", none, why: photosOnly.pop() || "" };
+        }, [htmlZip.toString("base64"), photoZip.toString("base64")]);
+        assert.equal(html.posts, 2, `${label}: the HTML download's posts are read (${JSON.stringify(html)})`);
+        assert.deepEqual(html.music, ["https://nightshift.bandcamp.com/album/van-life"], `${label}: a Facebook-wrapped link comes out as the real address`);
+        assert.match(html.digest, /2026-11-20 \| timeline \| Tonight at the Kilowatt & friends!/);
+        assert.doesNotMatch(html.digest, /private words/, `${label}: HTML messages are never read`);
+        assert.equal(html.none, null);
+        assert.match(html.why, locale === "it-IT" ? /solo foto e video \(2 file\)/ : /only photos and videos \(2 files\)/, `${label}: says why nothing was found`);
         assert.deepEqual(errors, [], `${label}: page errors`);
         console.log(`ok ${label}`);
       } catch (error) { failures.push(`${label}: ${error.message.split("\n")[0]}`); }

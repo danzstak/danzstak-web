@@ -1,0 +1,16 @@
+/* A lean EPK made to get booked (owner 2026-12-03). assets/epk-lean.js */
+.epk-preview [data-lean-hidden] { display: none !important; } /* wins over each look's grid and flex rules */
+.epk-lean-more { display: block; min-height: 44px; margin: 8px 0 0; padding: 0 16px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; opacity: .85; }
+.epk-lean-book { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin: 12px 0 4px; padding: 0 24px; border-radius: 999px; font-weight: 800; }
+.epk-venue { margin: 24px 0; border-top: 1px solid currentColor; border-bottom: 1px solid currentColor; }
+.epk-venue > summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; font-weight: 800; letter-spacing: .02em; list-style: none; }
+.epk-venue > summary::-webkit-details-marker { display: none; }
+.epk-venue > summary::after { content: "+"; margin-left: auto; font-size: 22px; line-height: 1; }
+.epk-venue[open] > summary::after { content: "–"; }
+.epk-lean-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; justify-content: center; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(11, 11, 12, .92), rgba(11, 11, 12, .6)); backdrop-filter: blur(8px); }
+.epk-lean-bar[hidden] { display: none; }
+.epk-lean-bar .epk-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; width: min(100%, 420px); border-radius: 999px; font-weight: 800; text-decoration: none; background: #f2f1ec; color: #0b0b0c; }
+@media print { .epk-lean-more, .epk-lean-bar, .epk-lean-book { display: none !important; } .epk-venue > summary::after { content: none; } }
+/* The line-up on one line ("Ana guitar · Bo bass · Cy drums"), not one row a member. */
+.epk-preview [data-epk-section="lineup"] .epk-rows { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.epk-preview [data-epk-section="lineup"] .epk-rows > li { display: inline-flex; align-items: baseline; gap: 6px; padding: 0; border: 0; min-height: 0; }
