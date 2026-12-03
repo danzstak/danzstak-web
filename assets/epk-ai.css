@@ -115,3 +115,7 @@
 .epk-ai-social{display:grid;gap:6px;justify-items:start;margin:4px 0 4px}
 .epk-ai-contact{display:grid;gap:10px;margin:4px 0 8px;padding:0;border:0}
 .epk-ai-contact legend{padding:0;margin:0 0 4px;font-weight:800}
+/* What the AI took from the member's Facebook download (Write it with AI on the profile). */
+.profile-ai-picked{margin:6px 0 0;padding:10px 12px;border-radius:12px;background:var(--ds-surface-2,#f4f4f2)}
+.profile-ai-picked .epk-ai-note{margin:0 0 4px;font-weight:800}
+.profile-ai-picked ul{margin:0;padding-left:18px;display:grid;gap:2px;line-height:1.4;overflow-wrap:anywhere}

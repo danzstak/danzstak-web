@@ -144,16 +144,41 @@
     const city = Object.assign(el("input"), { name: "city", maxLength: 80, value: editor?.elements.location?.value || "" });
     const oneLine = Object.assign(el("input"), { name: "oneLine", maxLength: 200 });
     const links = Object.assign(el("textarea"), { name: "links", rows: 3, value: editor?.elements.website?.value ? (window.danzstakNormalizeUserUrl?.(editor.elements.website.value) || "") : "", placeholder: "https://" });
+    // Their own Facebook download (owner 2026-12-03): read on this device; the AI picks what fits a profile from it.
+    let social = null;
+    const fb = el("div", "epk-ai-social"), fbPick = button("Add my Facebook download", "tonal"), fbNote = el("p", "epk-ai-note");
+    const fbInput = Object.assign(el("input"), { type: "file", accept: ".zip,.json,application/zip,application/json", multiple: true, hidden: true });
+    fbNote.textContent = t("Optional. The AI picks what fits your profile from your own posts and events, and leaves your private life out. Read on this device; the download is never uploaded.");
+    fb.append(fbPick, fbInput, fbNote);
+    fbPick.addEventListener("click", () => fbInput.click());
+    fbInput.addEventListener("change", async () => {
+      const files = [...fbInput.files]; fbInput.value = "";
+      if (!files.length) return;
+      fbPick.disabled = true;
+      try {
+        // The reader and its progress lines' translations load only when a download is picked.
+        const load = src => new Promise((done, fail) => { const s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = fail; document.head.append(s); });
+        if (!window.danzstakEpkFacebook?.scanDownload) await Promise.all([load("assets/epk-facebook.js?v=10"), document.querySelector('script[src*="i18n-music.js"]') ? null : load("assets/i18n-music.js?v=68").catch(() => {})]);
+        social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
+        if (social) {
+          fbNote.textContent = t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length);
+          fbPick.textContent = t("Facebook download added ✓");
+          if (!city.value.trim()) city.value = social.profile?.city || social.profile?.hometown || "";
+        }
+      } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files Facebook sent."); }
+      finally { fbPick.disabled = false; }
+    });
     const status = statusLine(), go = button("Draft it with AI", "primary", "submit");
     const left = note(`${state.draftsLeftToday} ${t(state.draftsLeftToday === 1 ? "draft left today" : "drafts left today")}`);
-    form.append(field("What do you do?", role), field("Scene or genres", genres), field("City", city), field("One line about you", oneLine), field("Your links (one per line)", links),
-      note("Your answers and your EPK text are sent to our AI provider to write the draft. They are never used to train AI."), left, status, actions(go));
+    form.append(fb, field("What do you do?", role), field("Scene or genres", genres), field("City", city), field("One line about you", oneLine), field("Your links (one per line)", links),
+      note("Your answers, your EPK text and what's read from your Facebook download are sent to our AI provider to write the draft. They are never used to train AI."), left, status, actions(go));
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const answers = { role: role.value, genres: genres.value.trim(), city: city.value.trim(), oneLine: oneLine.value.trim(), links: links.value.split(/\s+/).filter(Boolean) };
-      if (!answers.role && !answers.oneLine) { status.textContent = t("Tell us what you do, or one line about you."); role.focus(); return; }
+      if (!answers.role && !answers.oneLine && !social) { status.textContent = t("Tell us what you do, or one line about you, or add your Facebook download."); role.focus(); return; }
       go.disabled = true; status.textContent = t("Writing your profile…");
-      const res = await post("/profile/ai/draft", { answers });
+      const asLinks = list => list.map(link => ({ url: link.url, title: link.title || "" }));
+      const res = await post("/profile/ai/draft", { answers, ...(social ? { social: { digest: social.digest, music: asLinks(social.music), video: asLinks(social.video), other: asLinks(social.other || []) } } : {}) });
       go.disabled = false;
       if (res.status === 402) { state.owned = false; renderRow(); return screenStart(); }
       if (!res.ok) { status.textContent = t(res.data.error || "Something went wrong. Try again."); if (Number.isInteger(res.data.draftsLeftToday)) state.draftsLeftToday = res.data.draftsLeftToday; return; }
@@ -177,11 +202,17 @@
       }
       list.lastChild.append(handles);
     }
+    // What the AI took from the Facebook download, so the member sees what it picked.
+    let fromFacebook = null;
+    if (Array.isArray(d.picked) && d.picked.length) {
+      fromFacebook = el("div", "profile-ai-picked"); fromFacebook.append(el("p", "epk-ai-note", "Picked from your Facebook download"));
+      const ul = el("ul"); for (const item of d.picked) ul.append(Object.assign(el("li"), { textContent: item })); fromFacebook.append(ul);
+    }
     const use = button("Use this"), again = button("Redraft", "text");
     again.disabled = state.draftsLeftToday < 1;
     again.addEventListener("click", screenAsk);
     use.addEventListener("click", () => { fill(d, picked); closeSheet(false); });
-    body("Your AI draft", note("Check every word. Nothing is saved until you tap Save."), note(state.disclaimer, "epk-ai-disclaimer"), list, actions(again, use));
+    body("Your AI draft", note("Check every word. Nothing is saved until you tap Save."), note(state.disclaimer, "epk-ai-disclaimer"), fromFacebook, list, actions(again, use));
     use.focus();
   }
 
