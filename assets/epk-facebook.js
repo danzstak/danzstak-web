@@ -227,11 +227,16 @@
       // The AI sorts the photos (owner 2026-12-03: "find a users best picture for the press foto", "Logo images and many
       // others will be in the Facebook data"): the best press photo gets a badge and becomes the EPK's top picture, the
       // next two photos, the first logo and the record covers start chosen; each goes in its own slot on Add.
+      // Until the AI answers, or when it can't (one photo, an error), the first three photos start chosen, so Add never adds
+      // nothing (owner 2026-12-03: "doesn't add anything from Facebook to it").
+      const startFirst = () => picks.slice(0, 3).forEach(({ tile }) => tile.setAttribute("aria-pressed", "true"));
+      startFirst();
       if (photos.length >= 2 && window.danzstakEpkBestPhoto) {
         const sorting = el("p", "hint epk-fb-sorting", say("The AI is picking your best press photo…")); sorting.setAttribute("role", "status"); grid.before(sorting);
         window.danzstakEpkBestPhoto.rank(photos.map(photo => photo.blob)).then(answer => {
           if (!dialog.isConnected) return;
           if (answer.error) { sorting.textContent = answer.error; return; }
+          picks.forEach(({ tile }) => tile.setAttribute("aria-pressed", "false"));
           const LABELS = { photo: "Photo", logo: "Logo", cover: "Record cover", flyer: "Flyer", press: "Press", other: "Other" };
           let logos = 0, covers = 0;
           picks.forEach(({ tile, photo }, index) => {
