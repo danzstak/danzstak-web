@@ -123,6 +123,27 @@
     addEventListener("popstate", () => light(nav));
   }
 
+  // Back never leaves the app from a musician's tool (owner 2026-12-03, on the EPK builder: "When I ... hit the back button on
+  // the phone it takes me out of the app it needs to take me back"). When the page was not opened from another DanzStak page
+  // (the app reopened on it, or Stripe sent the artist back after paying), the history gets one step under it that goes to
+  // the page's tab (Music HQ for the EPK builder). Public pages (a shared EPK, a shop) keep the browser's own Back.
+  function ownTool() {
+    const query = new URLSearchParams(location.search);
+    return ({ "epk.html": !query.has("id"), "booking.html": true, "booking-selections.html": true, "record-stores.html": true, "store.html": query.get("manage") === "1" })[page()] === true;
+  }
+  function guardBack() {
+    const tab = TABS.find(item => item.id === PAGE_TABS[page()]); if (!tab || !ownTool()) return;
+    addEventListener("popstate", event => { if (event.state?.dsBackBase) location.replace(event.state.dsBackBase); });
+    if (history.state?.dsBackTop) return; // already guarded (a reload)
+    let fromHere = false; try { fromHere = new URL(document.referrer).origin === location.origin; } catch { /* no referrer */ }
+    if (fromHere) return;
+    try {
+      history.replaceState({ ...(history.state || {}), dsBackBase: tab.href }, "");
+      history.pushState({ dsBackTop: true }, "", location.href);
+    } catch { /* history unavailable: the browser's own Back */ }
+  }
+  guardBack();
+
   window.danzstakAppTabs = { TABS, PAGE_TABS, FEED_SCREENS, tabFor };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => void mount(), { once: true });
   else void mount();
