@@ -2,9 +2,11 @@
 
 Owner 2026-12-03 (planning session): "make an ai named sigmund that knows more about the music industry than all of us", "this ai should be able to do all the tasks on danzstak.com", "sigmund should becomes the bands manager", "an irving azoff or jonathon daniel type", "to the right of the search have a ask sigmund music related", "make sigmund worth paying for".
 
-**When:** after doors open (23 Dec) and after row PRIVATE flips the repo to private. The current plan (CLAUDE.md "▶ CURRENT PLAN") stays first; Sigmund does not take time from blocks A and B. Sigmund's instructions and playbooks are DanzStak's own know-how, so they go into the repo only once it is private. Until then this file holds the build plan only.
+**When (owner 3 Dec: "set it back and still test. we can open later but still test everything before doors"):** doors open moves later with no fixed date. Sigmund part 1 is built **before** doors open, after OPS part 1, and doors open only after everything (Sigmund included) passes the sweeps and is graded A.
 
-**The full specs** (features, instructions, playbooks, database, admin, pricing, character, master plan) are written in the owner's Claude project "Danzstak" (`claude/sigmund-*.md`, `claude/playbooks/`, `claude/tasks/ask-sigmund-header-button.md`). The planning session copies them into `docs/tasks/51-sigmund/` when the repo is private and part 1 starts.
+**Know-how stays out of this public repo.** Sigmund's instructions (prompt modules) and playbooks are DanzStak's own know-how. They are never committed here: the Auth API reads them at run time from a private S3 object (`danzstak-sigmund-private`, server-side encryption, read only by the Auth API role through a new `DanzStakSigmundPromptRead` policy; the owner uploads them in CloudShell). The repo holds only the code that loads them, a short public fallback prompt ("Sigmund is being set up") and the tests. This also lets the planning session tune Sigmund without a deploy. When row PRIVATE flips the repo, nothing has to move.
+
+**The full specs** (features, instructions, playbooks, database, admin, pricing, character, master plan) are written in the owner's Claude project "Danzstak" (`claude/sigmund-*.md`, `claude/playbooks/`, `claude/tasks/ask-sigmund-header-button.md`). The build spec for each part goes in `docs/tasks/51-sigmund/` (code and behaviour only); the instructions and playbooks themselves go to the private store.
 
 ## What Sigmund is
 - One AI with his own name and face (from the owner's clip; blue, ginger mustache, top hat with a gear). Never presents as another AI; the engine underneath (Bedrock, behind the existing `llm` adapter) can be swapped.
@@ -20,7 +22,7 @@ Owner 2026-12-03 (planning session): "make an ai named sigmund that knows more a
 
 ## Parts (one PR each, in order)
 1. **Ask Sigmund in the header.** Right of "Search posts and users": a pill with Sigmund's face and "Ask Sigmund" (orange outline, the header's orange); on phones his face as a round button beside the bell. Opens a side panel (desktop) or full-screen sheet (phone) with "Ask Sigmund about music…" and four starter questions for the member's role. Signed out: the button shows a "Sign up free to ask Sigmund" teaser. Feature flag `sigmund_enabled`.
-   - Server: `POST /sigmund/chat` (streaming), engine through the existing adapter, tools `help.search` and web search (Brave, as the AI EPK) with sources, per-member rate limit and daily cost cap, metadata-only logs. Smoke check for the new route.
+   - Server: `POST /sigmund/chat` (streaming), instructions loaded from the private store (cached 10 minutes; fallback prompt if missing), engine through the existing adapter, tools `help.search` and web search (Brave, as the AI EPK) with sources, per-member rate limit and daily cost cap, metadata-only logs. Smoke check for the new route.
    - Checks: header at 320–1920px with no overlap; panel opens/closes (Esc, ✕, swipe down); off-topic gets the redirect; rate limit; it/fr/es labels; the language sweep stays at zero.
 2. **Approval cards + tool layer** over the existing API: each site action is one tool tagged free or confirm; tools run with the member's own session. Test suite v1 (identity, honesty, approval rules, music-only, prompt injection).
 3. **Intake chat → first Game Plan** on Music HQ; basic manager (band workspace, members and roles, weekly report, decision log, reminders).
