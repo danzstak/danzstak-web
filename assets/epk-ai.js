@@ -419,7 +419,7 @@
     const mine = el("label", "epk-ai-mine"), tick = Object.assign(el("input"), { type: "checkbox", id: "epkAiPicturesMine" });
     mine.append(tick, el("span", "", "These pictures are mine to use."));
     const add = button("Add pictures"), skip = button("Not now", "tonal");
-    const chosen = () => tiles.filter(tile => tile.blob && tile.node.getAttribute("aria-pressed") === "true");
+    const chosen = () => tiles.filter(tile => tile.blob && tile.node.getAttribute("aria-pressed") === "true"), loads = [];
     const refresh = () => { const count = chosen().length; add.disabled = !count || !tick.checked; add.textContent = count ? `${t("Add pictures")} (${count})` : t("Add pictures"); };
     for (const [kind, title] of PICTURE_GROUPS) {
       const found = (job.pictures || []).filter(picture => picture.kind === kind); if (!found.length) continue;
@@ -435,14 +435,35 @@
         node.setAttribute("aria-label", [name.textContent, site.hidden ? "" : site.textContent].filter(Boolean).join(" · ")); name.title = name.textContent;
         node.append(image, name, site); grid.append(node); tiles.push(tile);
         node.addEventListener("click", () => { node.setAttribute("aria-pressed", String(node.getAttribute("aria-pressed") !== "true")); refresh(); });
-        pictureBlob(picture.id).then(blob => {
+        loads.push(pictureBlob(picture.id).then(blob => {
           delete node.dataset.loading;
           if (!blob) { node.remove(); if (!grid.children.length) group.remove(); if (!wrap.querySelector(".epk-ai-picture")) { status.textContent = t("These pictures couldn't be read from their pages. Add your own in Press files."); mine.hidden = true; add.hidden = true; } return; }
           tile.blob = blob; image.src = URL.createObjectURL(blob); node.disabled = false; refresh();
-        });
+        }));
       }
       wrap.append(group);
     }
+    // The press photo the act already uses (owner 2026-12-03: "Ai should find the press foto I use"): the photo found on the
+    // most of its sites, else the AI's best pick. It starts chosen, first, with a badge; copies of it are left out.
+    const finding = el("p", "epk-ai-note epk-ai-finding"); finding.setAttribute("role", "status");
+    Promise.all(loads).then(async () => {
+      const photos = tiles.filter(tile => tile.blob && tile.picture.kind === "photo" && tile.node.isConnected);
+      if (!photos.length || !window.danzstakEpkPressPhoto || !sheet?.open) return;
+      if (photos.length > 1) { finding.textContent = t("Finding the press photo you use…"); wrap.prepend(finding); }
+      const found = await window.danzstakEpkPressPhoto.find(photos.map(tile => { let site = ""; try { site = siteName(new URL(tile.picture.source).hostname); } catch { /* no source */ } return { blob: tile.blob, site }; }));
+      if (!sheet?.open) return;
+      for (const index of found.copies) photos[index].node.setAttribute("aria-pressed", "false");
+      const best = photos[found.best];
+      if (!best) { finding.remove(); refresh(); return; }
+      best.pressPhoto = true; best.node.classList.add("is-press-photo"); best.node.setAttribute("aria-pressed", "true");
+      best.node.append(el("span", "epk-ai-press-badge", "Press photo"));
+      best.node.parentElement.prepend(best.node); tiles.splice(tiles.indexOf(best), 1); tiles.unshift(best);
+      finding.textContent = found.how === "used"
+        ? t("Your press photo: the one you use on {sites}.").replace("{sites}", found.sites.join(", "))
+        : `${t("The AI picked your best press photo")}${found.reason ? `: ${found.reason}` : "."}`;
+      if (!finding.isConnected) wrap.prepend(finding);
+      refresh();
+    });
     tick.addEventListener("change", refresh);
     skip.addEventListener("click", () => closeSheet(false));
     // A record's cover left out (owner 2026-12-01, the singles he unticked still on his EPK: "I deselect these and they are
@@ -481,7 +502,7 @@
         // The first photo is the press photo (it becomes the picture at the top), the second sits beside the bio.
         const role = tile.picture.kind === "jacket" ? "artwork" : tile.picture.kind === "logo" ? "logo" : tile.picture.kind === "artwork" ? "press-photo" : photos++ === 1 ? "biography" : "press-photo"; // track and mix artwork joins the press photos
         const ending = tile.blob.type === "image/png" ? "png" : tile.blob.type === "image/webp" ? "webp" : "jpg", label = tile.picture.title || tile.name.textContent;
-        if (await builder.addPicture(new File([tile.blob], `${label.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "picture"}.${ending}`, { type: tile.blob.type }), role, label)) done += 1;
+        if (await builder.addPicture(new File([tile.blob], `${label.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "picture"}.${ending}`, { type: tile.blob.type }), role, label, { featured: tile.pressPhoto === true })) done += 1;
       }
       tiles.forEach(tile => { if (tile.node.querySelector("img")?.src.startsWith("blob:")) URL.revokeObjectURL(tile.node.querySelector("img").src); });
       closeSheet(false);

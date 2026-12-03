@@ -4,6 +4,9 @@
  const t=window.danzstakTranslations||(window.danzstakTranslations={en:{}});
  const add={
 "it": {
+"Finding the press photo you use…": "Cerco la foto stampa che usi…",
+"Press photo": "Foto stampa",
+"Your press photo: the one you use on {sites}.": "La tua foto stampa: quella che usi su {sites}.",
 // Booking venue card (LANG: every word on the card in the member language)
 "Expected crowd — artist supplied (optional)": "Pubblico previsto, stimato dall'artista (facoltativo)",
 "Set or performance details (optional)": "Dettagli del set o dell'esibizione (facoltativo)",
@@ -1845,6 +1848,10 @@
 "Next leg": "Prossima tappa"
 },
 "fr": {
+"Finding the press photo you use…": "Je cherche la photo de presse que tu utilises…",
+"Press photo": "Photo de presse",
+"Your press photo: the one you use on {sites}.": "Ta photo de presse : celle que tu utilises sur {sites}.",
+"The AI picked your best press photo": "L'IA a choisi ta meilleure photo de presse",
 // Booking venue card (LANG: every word on the card in the member language)
 "Expected crowd — artist supplied (optional)": "Public attendu, estimé par l'artiste (facultatif)",
 "Set or performance details (optional)": "Détails du set ou de la prestation (facultatif)",
@@ -3669,6 +3676,10 @@
 "Next leg": "Étape suivante"
 },
 "es": {
+"Finding the press photo you use…": "Buscando la foto de prensa que usas…",
+"Press photo": "Foto de prensa",
+"Your press photo: the one you use on {sites}.": "Tu foto de prensa: la que usas en {sites}.",
+"The AI picked your best press photo": "La IA eligió tu mejor foto de prensa",
 // Booking venue card (LANG: every word on the card in the member language)
 "Expected crowd — artist supplied (optional)": "Público previsto, según el artista (opcional)",
 "Set or performance details (optional)": "Detalles del set o la actuación (opcional)",
