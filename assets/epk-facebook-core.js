@@ -32,6 +32,9 @@
     try { const parsed = new URL(url); if (/(^|\.)facebook\.com$/i.test(parsed.hostname) && parsed.pathname === "/l.php") return https(parsed.searchParams.get("u")); } catch { /* as it is */ }
     return url;
   }
+  // Hosts that are never a page about the act: social sites (they refuse automated reads), shorteners, shops and maps.
+  const NOT_PAGES = /(^|\.)(facebook\.com|fb\.me|fb\.com|instagram\.com|twitter\.com|x\.com|tiktok\.com|threads\.net|whatsapp\.com|messenger\.com|bit\.ly|t\.co|goo\.gl|tinyurl\.com|ow\.ly|google\.[a-z.]+|maps\.app\.goo\.gl|amazon\.[a-z.]+|ebay\.[a-z.]+|paypal\.com|gofundme\.com)$/i;
+  const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
   const kindOf = url => { try { const host = new URL(url).hostname.replace(/^www\./, ""); return MUSIC_HOSTS.test(host) ? "music" : VIDEO_HOSTS.test(host) ? "video" : ""; } catch { return ""; } };
   const linksIn = value => (fix(value).match(/https:\/\/[^\s"'<>)\]]+/g) || []).map(realLink).filter(Boolean);
 
@@ -114,14 +117,16 @@
     posts.sort((a, b) => b.date.localeCompare(a.date));
     events.sort((a, b) => b.date.localeCompare(a.date));
 
-    // Links found by their own site: music to Listen, video to Video, each once.
-    const music = [], video = [], seen = new Set();
+    // Links found by their own site: music to Listen, video to Video, each once. Every other outside link (an article, a
+    // venue's page, a label's site) goes to the AI EPK, which opens it and decides whether it is about the act (owner 2026-12-03).
+    const music = [], video = [], other = [], seen = new Set();
     for (const url of profile.websites) seen.add(url);
     for (const post of posts) for (const link of post.links) {
       if (seen.has(link.url)) continue; seen.add(link.url);
       const kind = kindOf(link.url);
       if (kind === "music" && music.length < 40) music.push({ ...link, date: post.date });
       if (kind === "video" && video.length < 20) video.push({ ...link, date: post.date });
+      if (!kind && other.length < 40 && !NOT_PAGES.test(hostOf(link.url)) && (MUSIC_WORDS.test(post.text) || MUSIC_WORDS.test(link.title || ""))) other.push({ ...link, date: post.date });
     }
     // Photos from the member's own posts, newest first, to offer as press photos (they choose; nothing is added unasked).
     const photos = [], seenPhotos = new Set();
@@ -142,7 +147,7 @@
       if (digest.length + line.length > DIGEST_MAX) break;
       digest += line; used++;
     }
-    return { profile, posts: posts.length, postsRead: used, events, music, video, photos, digest };
+    return { profile, posts: posts.length, postsRead: used, events, music, video, other, photos, digest };
   }
   return { scan, wanted, classify, postList, isPhoto, realLink, kindOf, fix, DIGEST_MAX, PHOTOS_MAX };
 });
