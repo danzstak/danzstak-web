@@ -14,7 +14,7 @@ assert.match(html, /id="showEpkQr"[^>]*>QR code</);
 assert.match(html, /<dialog id="epkQrDialog"[^>]*aria-labelledby="epkQrTitle"/);
 assert.match(html, /id="epkQrImage"[^>]*alt="QR code for this EPK link"/);
 assert.match(html, /id="downloadEpkQr"[^>]*download=/);
-assert.match(html, /assets\/epk\.css\?v=15/);
+assert.match(html, /assets\/epk\.css\?v=16/);
 assert.match(html, /assets\/epk\.js\?v=73/);
 assert.match(client, /new URL\("https:\/\/danzstak\.com\/epk\.html"\)/);
 assert.match(client, /\/epk\/qr[^\n]*method:"POST"/);
