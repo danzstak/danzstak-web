@@ -17,10 +17,12 @@
   const caps = line => line.split(/(\S+@\S+)/).map((bit, i) => i % 2 ? bit : bit.toUpperCase()).join("");
   const soloLine = p => caps(`${p.contact ? `${say("Booking")} - ${p.contact}` : "danzstak.com"} · ${p.act} – ${year()}${p.credit ? ` · © ${p.credit}` : ""}`);
 
-  function parts(kit = {}, pictures = [], heroSource = "") {
+  function parts(kit = {}, pictures = [], heroSource = "", logoSource = "") {
     const own = pictures.find(item => item.role === "biography");
     const photo = pictures.find(item => item.featured && item.role !== "logo") || pictures.find(item => item.role === "press-photo") || (heroSource ? { src: heroSource } : null);
-    const logo = pictures.find(item => item.role === "logo");
+    // The logo: one the act uploaded or the AI found in their data (filed as Logo), else the logo link in the builder
+    // (owner: "If user uploads a logo or you find one in their data use that on the 8x10").
+    const logo = pictures.find(item => item.role === "logo") || (logoSource ? { src: logoSource } : null);
     // The booking contact, as on the old prints ("Booking: …"), only what the artist made public.
     const details = kit.publicDetails && typeof kit.publicDetails === "object" ? kit.publicDetails : { bookingEmail: true, bookingPhone: true };
     // Never a phone number (owner: "No phone numbers"): the booking name and email only.
@@ -99,10 +101,10 @@
     return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
   }
 
-  function render(kit, preview, { pictures = [], heroSource = "" } = {}) {
+  function render(kit, preview, { pictures = [], heroSource = "", logoSource = "" } = {}) {
     const body = preview?.querySelector(".epk-body"); if (!body) return;
     body.querySelector(':scope > [data-epk-section="8x10"]')?.remove();
-    const p = parts(kit, pictures, heroSource), section = el("section", "epk-8x10"); section.dataset.epkSection = "8x10";
+    const p = parts(kit, pictures, heroSource, logoSource), section = el("section", "epk-8x10"); section.dataset.epkSection = "8x10";
     section.append(el("h2", "", "8x10"));
     const figure = el("figure", "epk-8x10__figure");
     if (p.own) { const img = el("img", "epk-8x10__own"); img.src = p.own.src; img.alt = `${p.act} 8x10`; img.loading = "lazy"; figure.append(img); }

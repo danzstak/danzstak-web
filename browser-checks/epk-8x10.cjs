@@ -27,7 +27,7 @@ const made = { ...base, media: [
   { name: "Best", role: "press-photo", contentType: "image/png", url: "https://media.test/best.png", featured: true },
   { name: "Logo", role: "logo", contentType: "image/png", url: "https://media.test/logo.png" }] };
 const bare = { ...base, media: [] };
-const solo = { ...base, artistName: "Eroticon", lineup: [], bookingName: "St. Clair Artist Mgt.", bookingEmail: "djeroticon@example.com", media: [{ name: "Best", role: "press-photo", contentType: "image/png", url: "https://media.test/best.png", featured: true }] };
+const solo = { ...base, artistName: "Eroticon", lineup: [], logoImage: "https://media.test/linked-logo.png", bookingName: "St. Clair Artist Mgt.", bookingEmail: "djeroticon@example.com", media: [{ name: "Best", role: "press-photo", contentType: "image/png", url: "https://media.test/best.png", featured: true }] };
 const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentType: "image/png", url: "https://media.test/own.png" }] };
 
 (async () => {
@@ -100,10 +100,11 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
     // A solo act or DJ: the tall print (owner's own old Eroticon 8x10), name in serif capitals, one booking line.
     for (const width of [320, 390, 1280]) { const { ctx, page, errors } = await open(width, "en-US", solo);
       try {
-        const info = await page.locator(".epk-8x10__sheet").evaluate(node => { const r = node.getBoundingClientRect(), title = node.querySelector(".epk-8x10__title"); return { ratio: r.width / r.height, right: r.right, solo: node.classList.contains("is-solo"), title: title?.textContent, serif: /Georgia|Times|serif/.test(getComputedStyle(title).fontFamily), line: node.querySelector(".epk-8x10__line")?.textContent, band: node.querySelectorAll(".epk-8x10__band").length }; });
+        const info = await page.locator(".epk-8x10__sheet").evaluate(node => { const r = node.getBoundingClientRect(), title = node.querySelector(".epk-8x10__title"); return { ratio: r.width / r.height, right: r.right, solo: node.classList.contains("is-solo"), line: node.querySelector(".epk-8x10__line")?.textContent, band: node.querySelectorAll(".epk-8x10__band").length }; });
         assert.ok(info.solo && Math.abs(info.ratio - 0.8) < 0.02, `${width}px solo: a tall 4:5 print (${info.ratio})`);
         assert.ok(info.right <= width + 0.5, `${width}px solo: inside the screen`);
-        assert.equal(info.title, "Eroticon"); assert.ok(info.serif, "serif name"); assert.equal(info.band, 0, "no members band");
+        assert.equal(info.band, 0, "no members band");
+        assert.match(await page.locator(".epk-8x10__caption .epk-8x10__logo").getAttribute("src"), /linked-logo\.png/, `${width}px solo: the logo link from the builder is on the print`);
         assert.match(info.line, /^BOOKING - ST\. CLAIR ARTIST MGT\. · djeroticon@example\.com · EROTICON – \d{4}$/, `${width}px solo: one booking line in capitals, the email as typed (${info.line})`);
         const button = page.locator(".epk-8x10__download"); await button.scrollIntoViewIfNeeded();
         const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), button.click()]);
@@ -114,6 +115,14 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.deepEqual(errors, []);
         console.log(`ok solo ${width}px`);
       } catch (error) { failures.push(`solo ${width}: ${error.message}`); } finally { await ctx.close(); } }
+    // No logo at all: the name in serif capitals, as on the owner's old print.
+    { const { ctx, page } = await open(390, "en-US", { ...solo, logoImage: "" });
+      try {
+        const title = page.locator(".epk-8x10__caption .epk-8x10__title");
+        assert.equal(await title.textContent(), "Eroticon");
+        assert.match(await title.evaluate(node => getComputedStyle(node).fontFamily), /Georgia|Times|serif/);
+        console.log("ok solo without a logo");
+      } catch (error) { failures.push(`solo no logo: ${error.message}`); } finally { await ctx.close(); } }
     // The act's own 8x10 is shown as it is.
     { const { ctx, page } = await open(390, "en-US", own);
       try {
