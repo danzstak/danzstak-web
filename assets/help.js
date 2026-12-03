@@ -18,7 +18,7 @@
     if (code === "en" || all()[code]) return Promise.resolve(all()[code] || all().en);
     return new Promise(resolve => {
       const script = document.createElement("script");
-      script.src = `assets/help-content.${code}.js?v=12`;
+      script.src = `assets/help-content.${code}.js?v=13`;
       script.onload = () => resolve(all()[code] || all().en);
       script.onerror = () => resolve(all().en);
       document.head.append(script);
