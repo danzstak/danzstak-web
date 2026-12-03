@@ -310,16 +310,29 @@ function robotsAllows(robots, path) {
   }
   return allowed;
 }
+// Every HTML code back to its character: named ones, &#39; and &#x27;, and a page that coded them twice ("She&amp;#39;s")
+// (owner 2026-12-03, a cover named "She&#39;s A Goddess" listed beside "She's A Goddess").
+const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201d", ldquo: "\u201c", ndash: "\u2013", mdash: "\u2014", hellip: "\u2026", eacute: "\u00e9", egrave: "\u00e8", agrave: "\u00e0", ograve: "\u00f2", ugrave: "\u00f9", igrave: "\u00ec", ntilde: "\u00f1", uuml: "\u00fc", ouml: "\u00f6", auml: "\u00e4", ccedil: "\u00e7", szlig: "\u00df" };
+export function decodeHtml(value) {
+  let out = String(value ?? "");
+  for (let round = 0; round < 3 && /&(#x?[0-9a-f]+|[a-z][a-z0-9]*);/i.test(out); round++) {
+    out = out.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (all, code) => {
+      if (code[0] === "#") { const n = code[1] === "x" || code[1] === "X" ? parseInt(code.slice(2), 16) : Number(code.slice(1)); return Number.isInteger(n) && n > 0 && n < 0x110000 && !(n >= 0xd800 && n < 0xe000) ? String.fromCodePoint(n) : ""; }
+      return NAMED_ENTITIES[code.toLowerCase()] ?? all;
+    });
+  }
+  return out;
+}
 export function htmlToText(html) {
   const source = String(html || "");
-  const title = text((source.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "", 200);
+  const title = text(decodeHtml((source.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || ""), 200);
   const body = source
     .replace(/<head[\s\S]*?<\/head>/i, " ")
     .replace(/<(script|style|noscript|svg|template|iframe|title)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr)[^>]*>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ").replace(/&[^;\s]{1,12};/g, entity => decodeHtml(entity))
     .replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
   return { title, text: body };
 }
@@ -370,7 +383,7 @@ export function recordLinks(html, pageUrl) {
 export function videoStill(url) {
   try { const u = new URL(url), host = u.hostname.replace(/^www\.|^m\./, ""); const id = host === "youtu.be" ? u.pathname.split("/")[1] : host === "youtube.com" ? (u.searchParams.get("v") || (u.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]+)/) || [])[1]) : ""; return /^[\w-]{6,20}$/.test(id || "") ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : ""; } catch { return ""; }
 }
-const decodeAttr = value => String(value || "").replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+const decodeAttr = value => decodeHtml(value);
 const attrOf = (tag, name) => decodeAttr((tag.match(new RegExp(`\\s${name}\\s*=\\s*"([^"]*)"`, "i")) || tag.match(new RegExp(`\\s${name}\\s*=\\s*'([^']*)'`, "i")) || [])[1] || "").trim();
 function pictureUrl(raw, base) {
   try { const url = new URL(decodeAttr(raw), base); return url.protocol === "https:" && url.href.length <= 600 ? url.href : ""; } catch { return ""; }
@@ -401,7 +414,7 @@ export function pagePictures(html, pageUrl) {
   const meta = name => { for (const tag of source.match(/<meta\b[^>]*>/gi) || []) if ([attrOf(tag, "property"), attrOf(tag, "name")].includes(name)) return attrOf(tag, "content"); return ""; };
   const release = /bandcamp\.com$/i.test(page.hostname) ? /^\/(album|track)\//.test(page.pathname) : /discogs\.com$/i.test(page.hostname) ? /\/(release|master)\//.test(page.pathname) : /^music\.(album|song)$/i.test(meta("og:type"));
   // "Signal Path, by The Night Circuit" and "Signal Path | The Night Circuit" both name the record first.
-  const pageTitle = text(meta("og:title") || (source.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "", 200).replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+).*$/i, "");
+  const pageTitle = text(meta("og:title") || decodeHtml((source.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || ""), 200).replace(/\s*(?:,\s+by\s+|\s+\|\s+|\s+[-–—]\s+).*$/i, "");
   add(meta("og:image") || meta("twitter:image"), release ? "jacket" : "photo", pageTitle); // every picture carries a name the artist can read (owner 2026-12-01)
   if (/bandcamp\.com$/i.test(page.hostname)) {
     for (const item of source.match(/<li\b[^>]*music-grid-item[\s\S]*?<\/li>/gi) || []) {
