@@ -119,6 +119,10 @@ const geometry = (page, root) => page.evaluate(root => ({
         await sheet.locator("input[name=artistName]").fill("Night Shift");
         await sheet.locator("input[name=city]").fill("Oakland");
         // Owner 2026-12-03: act name and home town; genre and links are optional extras under "More about you".
+        // The booking contact (owner 2026-12-03): typed here, it goes straight into the EPK's Booking boxes.
+        await sheet.locator("input[name=bookingName]").fill("Ana Booker");
+        await sheet.locator("input[name=bookingEmail]").fill("booking@nightshift.example");
+        await sheet.locator("input[name=bookingPhone]").fill("+1 510 555 0100");
         await sheet.locator(".epk-ai-extra summary").click();
         await sheet.locator("input[name=genre]").fill("punk");
         await sheet.locator("textarea[name=links]").fill("https://nightshift.bandcamp.com");
@@ -129,6 +133,7 @@ const geometry = (page, root) => page.evaluate(root => ({
         await sheet.getByRole("button", { name: "Build it for me" }).click();
         // No "Is this you?": the AI picked the pages; the member only checks if something looks wrong.
         await sheet.locator("#epkAiTitle", { hasText: "Ready to build" }).waitFor();
+        assert.deepEqual(await page.evaluate(() => ["bookingName", "bookingEmail", "bookingPhone"].map(id => document.getElementById(id).value)), ["Ana Booker", "booking@nightshift.example", "+1 510 555 0100"], `${label}: the booking contact is in the EPK's Booking boxes`);
         assert.equal(state.identifyBody.input.city, "Oakland", `${label}: the home town goes with the name`);
         assert.match(await sheet.textContent(), /The AI picked 3 pages and videos that are you/, `${label}: what the AI picked, said plainly`);
         assert.equal(await sheet.locator(".epk-ai-found").count(), 0, `${label}: nothing to tick before paying`);

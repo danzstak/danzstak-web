@@ -154,6 +154,12 @@
     const act = el("select"); act.name = "actType";
     for (const [value, label] of [["band", "Band"], ["dj", "DJ"], ["electronic", "Electronic live act"], ["solo", "Solo artist"]]) { const o = el("option", "", label); o.value = value; act.append(o); }
     act.value = d.actType || byId("actType")?.value || "band";
+    // Booking contact (owner 2026-12-03: "add the artist name hometown booking contact name phone, email and then ai does
+    // the rest"): the one thing the AI can't find for you. It goes straight into the EPK's Booking boxes.
+    const contactName = Object.assign(el("input"), { name: "bookingName", maxLength: 120, autocomplete: "name", value: byId("bookingName")?.value || "" });
+    const contactEmail = Object.assign(el("input"), { name: "bookingEmail", type: "email", maxLength: 254, autocomplete: "email", inputMode: "email", value: byId("bookingEmail")?.value || "" });
+    const contactPhone = Object.assign(el("input"), { name: "bookingPhone", type: "tel", maxLength: 40, autocomplete: "tel", inputMode: "tel", value: byId("bookingPhone")?.value || "" });
+    const contact = el("fieldset", "epk-ai-contact"); contact.append(el("legend", "", "Booking contact"), field("Name", contactName), field("Email", contactEmail), field("Phone", contactPhone));
     const links = Object.assign(el("textarea"), { name: "links", rows: 3, value: (d.links || []).join("\n"), placeholder: "https://yourband.bandcamp.com" });
     // The member's own Facebook download (optional): read on this device; only a short text and the links go to the AI.
     let social = null;
@@ -175,7 +181,7 @@
     });
     const more = el("details", "epk-ai-extra"); more.append(el("summary", "", t("More about you (optional)")), field("Genre", genre), field("Band or DJ", act), field("Your links (one per line)", links));
     const status = statusLine(), go = button("Build it for me", "primary", "submit");
-    form.append(field("Act name", name), field("Home town", city), fb, more,
+    form.append(field("Act name", name), field("Home town", city), contact, fb, more,
       note("The AI searches the web for you, decides which pages are really you, and writes the EPK. You only fix what's wrong."),
       note("Your name, home town and public information about you are sent to our AI provider to write the draft. They are never used to train AI."), status, actions(go));
     form.addEventListener("submit", async event => {
@@ -183,6 +189,12 @@
       const input = { artistName: name.value.trim(), city: city.value.trim(), genre: genre.value.trim(), actType: act.value, links: links.value.split(/\s+/).map(v => v.trim()).filter(Boolean) };
       if (!input.artistName) { name.focus(); return; }
       if (!input.city) { status.textContent = t("Add your home town, so the AI finds you and not someone with the same name."); city.focus(); return; }
+      const email = contactEmail.value.trim();
+      if (email && !/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(email)) { status.textContent = t("Check the booking email."); contactEmail.focus(); return; }
+      // Into the EPK's own Booking boxes now (the AI never writes these); saved with the EPK.
+      let typed = false;
+      for (const [id, value] of [["bookingName", contactName.value.trim()], ["bookingEmail", email], ["bookingPhone", contactPhone.value.trim()]]) { const box = byId(id); if (box && value && box.value !== value) { box.value = value; typed = true; } }
+      if (typed) byId("epkForm")?.dispatchEvent(new Event("input", { bubbles: true }));
       go.disabled = true; status.textContent = t("Searching the web for you…");
       const res = await post("/epk/ai/identify", { input, ...(social ? { social: { digest: social.digest, music: social.music.map(link => ({ url: link.url, title: link.title || "" })), video: social.video.map(link => ({ url: link.url, title: link.title || "" })) } } : {}) });
       go.disabled = false;
