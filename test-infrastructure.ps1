@@ -399,7 +399,8 @@ foreach ($pushCapability in @(
 }
 foreach ($pushFanout in @(
   "async function callPushTargets(recipientEmail,excludedDeviceId=''){const [items,devices]=await Promise.all([queryAll({TableName:process.env.PUSH_SUBSCRIPTIONS_TABLE",
-  "async function notifyCall(recipientEmail,senderEmail,senderMemberId,mode,callId){const preferences=await pushPreferences(recipientEmail,'callAlerts');if(!preferences.enabled)return 0;const [targets,profile]=await Promise.all([callPushTargets(recipientEmail),publicProfile(senderEmail)]",
+  "async function notifyCall(recipientEmail,senderEmail,senderMemberId,mode,callId){const preferences=await pushPreferences(recipientEmail,'callAlerts');if(!preferences.enabled){console.log('call ring',JSON.stringify({alerts:false,targets:0,delivered:0}));return 0;}const [targets,profile]=await Promise.all([callPushTargets(recipientEmail),publicProfile(senderEmail)]",
+  "console.log('call ring',JSON.stringify({alerts:true,targets:targets.length,delivered:count,quiet}));return count;}",
   "async function notifyCallResolved(recipientEmail,callId,answeredByDeviceId){const targets=await callPushTargets(recipientEmail,answeredByDeviceId)",
   "async function notifyMessage(recipientEmail,senderEmail,senderMemberId){const preferences=await pushPreferences(recipientEmail,'messageAlerts');if(!preferences.enabled)return;",
   "if(chat?.muted?.BOOL===true)return;const [items,profile]=await Promise.all([queryAll({TableName:process.env.PUSH_SUBSCRIPTIONS_TABLE",
