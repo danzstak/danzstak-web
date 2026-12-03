@@ -20,7 +20,7 @@ const ts = iso => Math.floor(Date.parse(iso) / 1000);
 const jpeg = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAACAAIBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//aAAgBAQAAAAE//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oACAEBAAAAEH//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/EH//2Q==", "base64");
 const enc = value => new TextEncoder().encode(JSON.stringify(value));
 const zip = Buffer.from(fflate.zipSync({
-  "personal_information/profile_information/profile_information.json": enc({ profile_v2: { name: { full_name: "Night Shift" }, intro_bio: { text: "Oakland punk" }, current_city: { name: "Oakland" } } }),
+  "personal_information/profile_information/profile_information.json": enc({ profile_v2: { name: { full_name: "Night Shift" }, intro_bio: { text: "Oakland punk" }, current_city: { name: "Oakland" }, websites: [{ address: "https://www.instagram.com/nightshift_oak/" }, { address: "https://nightshift.example.com" }] } }),
   "your_activity_across_facebook/posts/your_posts__check_ins__photos_and_videos_1.json": enc([
     { timestamp: ts("2026-11-20T20:00:00Z"), data: [{ post: "Tonight at the Kilowatt!" }], attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/kilowatt.jpg", title: "Kilowatt" } }] }] },
     { timestamp: ts("2026-10-01T10:00:00Z"), data: [{ post: "New EP out https://nightshift.bandcamp.com/album/van-life" }] },
@@ -101,12 +101,15 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         assert.equal(now.musicLinks, "Night Drive | https://www.beatport.com/release/night-drive/4455667", `${label}: only the AI's music pick goes in, named from its address`);
         assert.equal(now.musicLinks.split("\n").length, 1, `${label}: only the AI's pick, not every link found (${JSON.stringify(now.musicLinks)})`);
         assert.match(now.videoLinks, /abc123/, `${label}: the AI's video link goes in`);
+        // Owner 2026-12-03 ("ai should know the social links from the fb download"): the profile's own Instagram and website.
+        assert.equal(await page.inputValue("#socialLinks"), "Instagram | https://instagram.com/nightshift_oak", `${label}: the act's Instagram in Social links`);
+        assert.equal(await page.inputValue("#website"), "https://nightshift.example.com/", `${label}: the act's own site is the official website`);
         assert.equal(await dialog.locator(".epk-fb-row, .epk-fb-item input[data-field]").count(), 0, `${label}: no ticks for words and links`);
         const listed = await dialog.locator(".epk-fb-filled li").allInnerTexts();
-        assert.equal(listed.length, 5, `${label}: the sheet lists what the AI filled (${listed})`);
-        if (locale === "it-IT") assert.match(await dialog.locator(".epk-fb-filled-title").innerText(), /L'AI ha compilato il tuo EPK: 5 sezioni/);
-        else assert.match(await dialog.locator(".epk-fb-filled-title").innerText(), /The AI filled in your EPK: 5 sections/);
-        assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /L'AI ha compilato 5 sezioni/ : /The AI filled 5 sections/);
+        assert.equal(listed.length, 7, `${label}: the sheet lists what the AI filled (${listed})`);
+        if (locale === "it-IT") assert.match(await dialog.locator(".epk-fb-filled-title").innerText(), /L'AI ha compilato il tuo EPK: 7 sezioni/);
+        else assert.match(await dialog.locator(".epk-fb-filled-title").innerText(), /The AI filled in your EPK: 7 sections/);
+        assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /L'AI ha compilato 7 sezioni/ : /The AI filled 7 sections/);
         const undo = dialog.locator(".epk-fb-undo"); const undoBox = await undo.boundingBox();
         assert.ok(undoBox.height >= 44, `${label}: Undo is 44px`);
         // Undo (tried at 390px) puts every box back as it was.
@@ -115,6 +118,7 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
           await page.touchscreen.tap(undoBox.x + undoBox.width / 2, undoBox.y + undoBox.height / 2);
           const back = await page.evaluate(list => Object.fromEntries(list.map(id => [id, document.getElementById(id).value])), ids);
           assert.deepEqual(back, { shortPitch: "Our own pitch.", shortBio: "", releases: "Old Tape, cassette, 2019, self-released", notableShows: "", musicLinks: "", videoLinks: "" }, `${label}: Undo puts the EPK back (${JSON.stringify(back)})`);
+          assert.deepEqual([await page.inputValue("#socialLinks"), await page.inputValue("#website")], ["", ""], `${label}: Undo takes the social links and website out too`);
         }
         assert.equal(await dialog.locator(".epk-fb-photo").count(), 2, `${label}: the post's photo and a frame from the post's video are offered`);
         // Owner 2026-12-03: "You can grab from one of the Facebook videos as well": a frame grabbed on the phone, first.

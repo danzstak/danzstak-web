@@ -196,6 +196,9 @@
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const input = { artistName: name.value.trim(), city: city.value.trim(), genre: genre.value.trim(), actType: act.value, links: links.value.split(/\s+/).map(v => v.trim()).filter(Boolean) };
+      // The act's own website and social profiles from its Facebook download count as its own links (owner 2026-12-03:
+      // "Ai should find all the links"); the typed ones first, 12 in all.
+      if (social) for (const url of [social.website, ...(social.social || []).map(link => link.url)].filter(Boolean)) if (input.links.length < 12 && !input.links.includes(url)) input.links.push(url);
       if (!input.artistName) { name.focus(); return; }
       if (!input.city) { status.textContent = t("Add your home town, so the AI finds you and not someone with the same name."); city.focus(); return; }
       const email = contactEmail.value.trim();

@@ -37,6 +37,32 @@
   const NOT_PAGES = /(^|\.)(facebook\.com|fb\.me|fb\.com|instagram\.com|twitter\.com|x\.com|tiktok\.com|threads\.net|whatsapp\.com|messenger\.com|bit\.ly|t\.co|goo\.gl|tinyurl\.com|ow\.ly|google\.[a-z.]+|maps\.app\.goo\.gl|amazon\.[a-z.]+|ebay\.[a-z.]+|paypal\.com|gofundme\.com)$/i;
   const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
   const kindOf = url => { try { const host = new URL(url).hostname.replace(/^www\./, ""); return MUSIC_HOSTS.test(host) ? "music" : VIDEO_HOSTS.test(host) ? "video" : ""; } catch { return ""; } };
+  // The act's own profile on a social site (owner 2026-12-03: "ai should know the social links from the fb download", "Ai
+  // should find all the links"): a profile or page address, never a single post, story or share link. Returns
+  // { url, site, handle } or null.
+  const SOCIAL = [
+    [/^instagram\.com$/i, "Instagram", /^\/([A-Za-z0-9._]{2,30})\/?$/, /^(p|reel|reels|stories|explore|accounts|direct|tv)$/i],
+    [/^tiktok\.com$/i, "TikTok", /^\/@([A-Za-z0-9._]{2,30})\/?$/, null],
+    [/^(x|twitter)\.com$/i, "X", /^\/([A-Za-z0-9_]{1,15})\/?$/, /^(home|intent|share|search|hashtag|i|status|settings|explore|login)$/i],
+    [/^threads\.(net|com)$/i, "Threads", /^\/@([A-Za-z0-9._]{2,30})\/?$/, null],
+    [/^(m\.)?facebook\.com$/i, "Facebook", /^\/([A-Za-z0-9.]{3,60})\/?$/, /^(groups|events|photo|photos|watch|story\.php|permalink\.php|sharer|share|hashtag|reel|videos|l\.php|login|marketplace|gaming|profile\.php)$/i],
+    [/^youtube\.com$/i, "YouTube", /^\/(@[A-Za-z0-9._-]{2,40}|channel\/[A-Za-z0-9_-]{10,40}|c\/[A-Za-z0-9._-]{2,60}|user\/[A-Za-z0-9._-]{2,60})\/?$/, null],
+    [/^linktr\.ee$/i, "Linktree", /^\/([A-Za-z0-9._]{2,40})\/?$/, null],
+    [/^bandsintown\.com$/i, "Bandsintown", /^\/(?:[a-z]{2}\/)?a\/([0-9]+[A-Za-z0-9-]*)\/?$/, null]
+  ];
+  function socialProfile(value) {
+    let url; try { url = new URL(realLink(value)); } catch { return null; }
+    const host = url.hostname.replace(/^www\./, "");
+    for (const [hostPattern, site, pathPattern, notHandle] of SOCIAL) {
+      if (!hostPattern.test(host)) continue;
+      const found = url.pathname.match(pathPattern); if (!found) return null;
+      const handle = found[1].replace(/^@/, "");
+      if (notHandle && notHandle.test(handle)) return null;
+      return { url: `https://${host === "twitter.com" ? "x.com" : host.replace(/^m\./, "")}${url.pathname.replace(/\/$/, "")}`, site, handle };
+    }
+    return null;
+  }
+  const squashName = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/^(the|dj)\s+/, "").replace(/[^a-z0-9]/g, "");
   const linksIn = value => (fix(value).match(/https:\/\/[^\s"'<>)\]]+/g) || []).map(realLink).filter(Boolean);
 
   // A Facebook download is thousands of files whose names change between years (owner 2026-12-02, a 2.5 GB download:
@@ -164,14 +190,34 @@
 
     // Links found by their own site: music to Listen, video to Video, each once. Every other outside link (an article, a
     // venue's page, a label's site) goes to the AI EPK, which opens it and decides whether it is about the act (owner 2026-12-03).
-    const music = [], video = [], other = [], seen = new Set();
-    for (const url of profile.websites) seen.add(url);
+    const music = [], video = [], other = [], social = [], seen = new Set();
+    // The profile's own Websites first: they are the act's own, so each goes where it belongs (music, video, social, or the
+    // official website).
+    let website = "";
+    const socialSeen = new Map(), addSocial = (found, own, date = "") => { if (!found) return; const key = found.url.toLowerCase(); const had = socialSeen.get(key); if (had) { had.count++; had.own ||= own; return; } socialSeen.set(key, { url: found.url, title: found.site, handle: found.handle, own, count: 1, date }); };
+    for (const url of profile.websites) {
+      seen.add(url);
+      const kind = kindOf(url), found = socialProfile(url);
+      if (found) addSocial(found, true);
+      else if (kind === "music") music.push({ url, title: "", date: "", own: true });
+      else if (kind === "video") video.push({ url, title: "", date: "", own: true });
+      else if (!website && !NOT_PAGES.test(hostOf(url))) website = url;
+    }
     for (const post of posts) for (const link of post.links) {
-      if (seen.has(link.url)) continue; seen.add(link.url);
+      if (seen.has(link.url)) { const again = socialProfile(link.url); if (again) addSocial(again, false); continue; }
+      seen.add(link.url);
+      const found = socialProfile(link.url); if (found) { addSocial(found, false, post.date); continue; }
       const kind = kindOf(link.url);
       if (kind === "music" && music.length < 40) music.push({ ...link, date: post.date });
       if (kind === "video" && video.length < 20) video.push({ ...link, date: post.date });
       if (!kind && other.length < 40 && !NOT_PAGES.test(hostOf(link.url)) && (MUSIC_WORDS.test(post.text) || MUSIC_WORDS.test(link.title || ""))) other.push({ ...link, date: post.date });
+    }
+    // Social profiles: the profile's own, any whose handle is the act's name, and any the act posted twice or more (a friend's
+    // Instagram in one post is not the act's). Own first, then by how often they were posted.
+    const actKey = squashName(profile.name);
+    for (const entry of [...socialSeen.values()].sort((a, b) => Number(b.own) - Number(a.own) || b.count - a.count)) {
+      const named = actKey.length >= 3 && (squashName(entry.handle).includes(actKey) || actKey.includes(squashName(entry.handle)) && squashName(entry.handle).length >= 4);
+      if ((entry.own || named || entry.count >= 2) && social.length < 12) social.push({ url: entry.url, title: entry.title, date: entry.date, own: entry.own });
     }
     // Photos from the member's own posts, newest first, to offer as press photos (they choose; nothing is added unasked).
     const photos = [], seenPhotos = new Set();
@@ -195,7 +241,7 @@
       if (digest.length + line.length > DIGEST_MAX) break;
       digest += line; used++;
     }
-    return { profile, posts: posts.length, postsRead: used, events, music, video, other, photos, videos, digest };
+    return { profile, posts: posts.length, postsRead: used, events, music, video, other, social, website, photos, videos, digest };
   }
-  return { scan, wanted, classify, postList, isPhoto, isVideo, realLink, kindOf, fix, fromHtml, DIGEST_MAX, PHOTOS_MAX, VIDEOS_MAX };
+  return { scan, wanted, classify, postList, isPhoto, isVideo, realLink, kindOf, socialProfile, fix, fromHtml, DIGEST_MAX, PHOTOS_MAX, VIDEOS_MAX };
 });
