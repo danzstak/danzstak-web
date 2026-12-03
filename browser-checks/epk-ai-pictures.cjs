@@ -12,7 +12,7 @@ const assert = require("node:assert/strict"), zlib = require("node:zlib"), fs = 
 const { chromium } = require("playwright");
 const baseUrl = "https://review.danzstak.test", root = process.cwd();
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
-const png = (w, h, rgb) => { const chunk = (type, data) => { const length = Buffer.alloc(4); length.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type), data]), crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(body)); return Buffer.concat([length, body, crc]); }, head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2; const row = Buffer.alloc(1 + w * 3); for (let x = 0; x < w; x++) { row[1 + x * 3] = rgb[0]; row[2 + x * 3] = rgb[1] * (1 - 0.4 * x / w); row[3 + x * 3] = rgb[2]; } return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(Buffer.concat(Array.from({ length: h }, () => row)))), chunk("IEND", Buffer.alloc(0))]); };
+const png = (w, h, rgb, rising = false) => { const chunk = (type, data) => { const length = Buffer.alloc(4); length.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type), data]), crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(body)); return Buffer.concat([length, body, crc]); }, head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2; const row = Buffer.alloc(1 + w * 3); for (let x = 0; x < w; x++) { row[1 + x * 3] = rgb[0]; row[2 + x * 3] = rgb[1] * (rising ? 0.6 + 0.4 * x / w : 1 - 0.4 * x / w); row[3 + x * 3] = rgb[2]; } return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(Buffer.concat(Array.from({ length: h }, () => row)))), chunk("IEND", Buffer.alloc(0))]); };
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const SOURCE = "https://nightshift.bandcamp.com";
 const pictures = [
@@ -29,7 +29,9 @@ const draft = {
   aiFields: ["shortPitch", "shortBio", "releases"], sources: { shortPitch: [SOURCE], shortBio: [SOURCE], releases: [SOURCE] }, checklist: [], look: "punk", bookingPitch: "", quotesNeedPermission: false
 };
 
-async function open(browser, width, language) {
+// Two different photos look different (the light falls the other way on photo 3), so neither is a copy of the other.
+const rising = id => id === 3 || id === 6;
+async function open(browser, width, language, { list = pictures } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 860 }, serviceWorkers: "block", hasTouch: width < 760, isMobile: width < 760, locale: language });
   const page = await context.newPage(), state = { errors: [], asked: [], uploads: [], outside: [] };
   page.on("pageerror", error => state.errors.push(error.message));
@@ -49,12 +51,14 @@ async function open(browser, width, language) {
     if (p === "/auth/session" || p === "/auth/refresh") return json({ authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111", name: "Night Shift", username: "nightshift" } });
     if (p === "/profiles") return json({ profile: { isOwner: true, name: "Night Shift", handle: "nightshift" } });
     if (p === "/epk" && method === "GET") return json({ kit: { artistName: "Night Shift", hometown: "Oakland", look: "punk" }, publicId: "", published: false });
-    if (p === "/epk/ai" && method === "GET") return json({ available: true, searchAvailable: true, priceCents: 500, feeCents: 130, totalCents: 630, rewritesIncluded: 3, disclaimer: "AI drafts can be wrong.", comingSoon: "", owned: true, credits: 0, redesignCredits: 0, draft: null, review: { pending: draft.aiFields }, job: { id: "job-pictures", status: "draft_ready", progress: ["Your draft is ready. Check every section before you publish."], alsoFound: [], draft, pictures, rewritesLeft: 3 } });
+    if (p === "/epk/ai" && method === "GET") return json({ available: true, searchAvailable: true, priceCents: 500, feeCents: 130, totalCents: 630, rewritesIncluded: 3, disclaimer: "AI drafts can be wrong.", comingSoon: "", owned: true, credits: 0, redesignCredits: 0, draft: null, review: { pending: draft.aiFields }, job: { id: "job-pictures", status: "draft_ready", progress: ["Your draft is ready. Check every section before you publish."], alsoFound: [], draft, pictures: list, rewritesLeft: 3 } });
+    // The AI's pick when no photo is used on two sites (epk-best-photo.js): the first photo, with its reason.
+    if (p === "/epk/best-photo" && method === "POST") { state.bestPhoto = (state.bestPhoto || 0) + 1; return json({ ranked: [0, 1], kinds: ["photo", "photo"], reason: "the whole band, faces clear" }); }
     const wanted = p.match(/^\/epk\/ai\/picture\/(\d+)$/);
     if (wanted && method === "GET") {
       state.asked.push(Number(wanted[1]));
       if (Number(wanted[1]) === 5) return json({ error: "That picture couldn't be read from its page." }, 502);
-      return route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }, body: Number(wanted[1]) === 4 ? png(300, 100, tint[4]) : png(240, 240, tint[Number(wanted[1])]) });
+      return route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }, body: Number(wanted[1]) === 4 ? png(300, 100, tint[4]) : Number(wanted[1]) === 6 ? png(480, 480, tint[3], true) : png(240, 240, tint[Number(wanted[1])], rising(Number(wanted[1]))) });
     }
     if (p === "/stories" && method === "POST") {
       if (body.action === "discard") return json({});
@@ -89,6 +93,10 @@ const centre = async (page, locator, touch) => { await locator.scrollIntoViewIfN
       assert.ok(named.some(tile => tile.name === "Signal Lost"), `${label}: a cover is named after its record`);
       const groups = await sheet.locator(".epk-ai-picture-group").evaluateAll(nodes => nodes.map(node => [node.dataset.kind, node.querySelectorAll(".epk-ai-picture").length]));
       assert.deepEqual(groups, [["jacket", 2], ["photo", 2], ["logo", 1]], `${label}: grouped as jackets, photos, logo; the unreadable picture is gone`);
+      // No photo is on two sites here, so the AI picks the press photo: a badge on it, first in Photos.
+      await sheet.locator(".epk-ai-press-badge").waitFor({ timeout: 10000 });
+      assert.equal(await sheet.locator('.epk-ai-picture-group[data-kind="photo"] .epk-ai-picture').first().locator(".epk-ai-press-badge").count(), 1, `${label}: the press photo is first, with its badge`);
+      assert.match(await sheet.locator(".epk-ai-finding").textContent(), language === "it" ? /./ : /The AI picked your best press photo: the whole band, faces clear/, `${label}: says why`);
       const layout = await page.evaluate(() => { const sheet = document.querySelector(".epk-ai-sheet").getBoundingClientRect(); return { over: document.documentElement.scrollWidth - innerWidth, inside: [...document.querySelectorAll(".epk-ai-picture")].every(tile => { const box = tile.getBoundingClientRect(); return box.left >= sheet.left - 1 && box.right <= sheet.right + 1 && box.width >= 44 && box.height >= 44; }), srcs: [...document.querySelectorAll(".epk-ai-picture img")].every(image => image.src.startsWith("blob:")) }; });
       assert.ok(layout.over <= 0 && layout.inside && layout.srcs, `${label}: tiles fit the sheet, are tappable and show the fetched copy (${JSON.stringify(layout)})`);
       if (language === "it") {
@@ -124,6 +132,32 @@ const centre = async (page, locator, touch) => { await locator.scrollIntoViewIfN
       assert.ok(lowJacket[1][2] > lowJacket[1][0] && lowJacket[0][0] > lowJacket[0][2], `${label}: each release wears its own jacket (Signal Lost yellow, Low blue): ${JSON.stringify(lowJacket)}`);
       assert.ok(await page.locator("#epkPreview .epk-bio-photo").count() === 1 && await page.locator("#epkPreview .epk-hero .epk-logo").count() === 1 && await page.locator("#epkPreview .epk-hero.has-image").count() === 1, `${label}: bio picture, logo and the picture at the top are on the draft`);
       assert.match(await page.locator("#epkStatus").textContent(), language === "it" ? /pronta|bozza/i : /ready with its pictures/, `${label}: the page says the draft is ready to check and save`);
+      assert.deepEqual(state.errors, [], `${label}: no page errors`);
+      await context.close();
+    }
+    // The press photo the act already uses (owner 2026-12-03: "Ai should find the press foto I use"): the same picture on
+    // Bandcamp and Spotify wins over the AI's pick, the sharper copy goes in once, first, as the picture at the top.
+    for (const width of [360, 390, 1280]) {
+      const list = [...pictures, { id: 6, kind: "photo", title: "", source: "https://open.spotify.com/artist/nightshift" }];
+      const { page, context, state } = await open(browser, width, "en", { list }), touch = width < 760, label = `used on two sites ${width}px`;
+      const sheet = page.locator(".epk-ai-sheet");
+      await sheet.waitFor({ state: "visible", timeout: 20000 });
+      await centre(page, sheet.locator(".epk-ai-actions button:not([hidden])").first(), touch);
+      await sheet.locator(".epk-ai-press-badge").waitFor({ timeout: 15000 });
+      const photos = await sheet.locator('.epk-ai-picture-group[data-kind="photo"] .epk-ai-picture').evaluateAll(nodes => nodes.map(node => [node.querySelector(".epk-ai-picture-site")?.textContent, node.getAttribute("aria-pressed"), Boolean(node.querySelector(".epk-ai-press-badge")), node.querySelector("img").naturalWidth]));
+      assert.deepEqual(photos[0], ["Spotify", "true", true, 480], `${label}: the sharper copy is first, chosen, with the badge (${JSON.stringify(photos)})`);
+      assert.equal(photos.filter(photo => photo[3] === 240 && photo[1] === "false").length, 1, `${label}: its smaller copy from Bandcamp is left out`);
+      assert.match(await sheet.locator(".epk-ai-finding").textContent(), /Your press photo: the one you use on (Spotify, Bandcamp|Bandcamp, Spotify)\./);
+      assert.equal(state.bestPhoto || 0, 0, `${label}: the AI isn't asked when the act's own sites agree`);
+      const badge = await sheet.locator(".epk-ai-press-badge").boundingBox(), tile = await sheet.locator(".epk-ai-picture.is-press-photo img").boundingBox();
+      assert.ok(badge.x >= tile.x - 1 && badge.x + badge.width <= tile.x + tile.width + 1 && badge.y >= tile.y + tile.height, `${label}: the badge sits under the photo, clear of its tick`);
+      if (process.env.DANZSTAK_SCREENSHOTS && [360, 390].includes(width)) { const out = path.join(root, "docs/screenshots/epk-ai-pictures"); fs.mkdirSync(out, { recursive: true }); await page.screenshot({ path: path.join(out, `press-photo-${width}.png`) }); }
+      await centre(page, sheet.locator("#epkAiPicturesMine"), touch);
+      await centre(page, sheet.locator(".epk-ai-actions button").last(), touch);
+      await sheet.waitFor({ state: "hidden", timeout: 20000 });
+      assert.equal(state.uploads.length, 5, `${label}: five pictures, the copy left out`);
+      const featured = await page.evaluate(() => window.danzstakEpkBuilder.media().filter(item => item.featured).map(item => item.role));
+      assert.deepEqual(featured, ["press-photo"], `${label}: the press photo is the picture at the top`);
       assert.deepEqual(state.errors, [], `${label}: no page errors`);
       await context.close();
     }
@@ -163,5 +197,5 @@ const centre = async (page, locator, touch) => { await locator.scrollIntoViewIfN
       await context.close();
     }
   } finally { await browser.close(); }
-  console.log("AI EPK pictures: ok (320/360/390/430/1280px, en + it: tiles from DanzStak's own route, nothing added before the tick, centre taps, each picture filed as what it is and shown, jackets on their own releases, Not now adds nothing)");
+  console.log("AI EPK pictures: ok (320/360/390/430/1280px, en + it: tiles from DanzStak's own route, nothing added before the tick, centre taps, each picture filed as what it is and shown, jackets on their own releases, Not now adds nothing; the press photo the act uses on two sites goes first and on top, else the AI's pick)");
 })().catch(error => { console.error(error); process.exit(1); });
