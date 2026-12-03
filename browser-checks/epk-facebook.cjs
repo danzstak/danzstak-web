@@ -125,7 +125,8 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         await dialog.locator('.epk-fb-item:has-text("Gilman") input').uncheck();
         assert.equal(await dialog.locator('.epk-fb-row input[data-field="notableShows"]').evaluate(input => input.indeterminate), true, `${label}: part of the shows ticked`);
         // A photo needs the rights tick.
-        await dialog.locator(".epk-fb-photo").click();
+        // One photo, so the AI doesn't sort it: it starts chosen (owner 2026-12-03: "doesn't add anything from Facebook to it").
+        assert.equal(await dialog.locator(".epk-fb-photo").getAttribute("aria-pressed"), "true", `${label}: the photo starts chosen`);
         await dialog.locator(".epk-fb-add").click();
         assert.match(await dialog.locator(".epk-fb-note").innerText(), locale === "it-IT" ? /Spunta che foto e video/ : /Tick that the photos and videos are yours/);
         await dialog.locator(".epk-fb-rights input").check();
