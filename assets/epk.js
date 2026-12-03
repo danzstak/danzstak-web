@@ -438,7 +438,32 @@
     if (!live || !links) return live || links;
     const wrap = document.createElement("div"); wrap.append(live, links); return wrap;
   }
-  function mediaLinks(items, act = "") {
+  // Listen (owner 2026-12-03, his EPK with Discogs pages among the tracks: "Should have 6 links to tracks here with the
+  // preview of the track jackets"; "2 videos 6 tracks"): the first six links that play, single tracks and records before
+  // artist pages, each with its Record jacket when one carries its name; every other music link is a short line below.
+  const LISTEN_MAX = 6;
+  const squashName = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "");
+  const isRecord = item => { try { const parts = new URL(item.url).pathname.split("/").filter(Boolean); return parts.length >= 2 || /\/(album|track|release)s?\//.test(new URL(item.url).pathname); } catch { return false; } };
+  function listen(items, act = "", jackets = []) {
+    if (!items?.length) return null;
+    const seenAddress = new Set();
+    items = items.filter(item => { const key = shortAddress(item.url || "").toLowerCase().replace(/\/+$/, ""); if (!key || seenAddress.has(key)) return false; seenAddress.add(key); return true; });
+    const playable = items.filter(item => /^https:\/\//i.test(item.url || "") && providerSource(item));
+    const tracks = [...playable.filter(isRecord), ...playable.filter(item => !isRecord(item))].slice(0, LISTEN_MAX);
+    const rest = items.filter(item => !tracks.includes(item));
+    const grid = tracks.length ? mediaLinks(tracks, act, jackets) : null;
+    // A line says what it is: the site for an artist page ("Beatport", not "Eroticon"), else the title and its site.
+    const lineLabel = item => { const site = providerName(item.url), title = linkTitle(item, site, act); return !title || squashName(title) === squashName(site) || squashName(title) === squashName(act) ? site : `${title} · ${site}`; };
+    const more = rest.length ? links(rest.map(item => ({ ...item, label: lineLabel(item) }))) : null;
+    if (more) { more.classList.add("epk-listen-more"); more.prepend(text("p", "More music", "epk-listen-more-title")); }
+    if (!grid || !more) return grid || more;
+    const wrap = document.createElement("div"); wrap.append(grid, more); return wrap;
+  }
+  function jacketFor(jackets, title) {
+    const key = squashName(title); if (key.length < 3) return null;
+    return jackets.find(jacket => { const name = squashName(jacket.name); return name && (name === key || name.includes(key) || key.includes(name)); }) || null;
+  }
+  function mediaLinks(items, act = "", jackets = []) {
     if (!items?.length) return null;
     const wrap = document.createElement("div");
     wrap.className = "epk-embeds";
@@ -476,6 +501,8 @@
       }
       actions.append(link);
       card.classList.add("is-link"); link.setAttribute("aria-label", `${say(`Open on ${provider}`)}: ${linkTitle(item, provider, act)}`);
+      const jacket = jacketFor(jackets, linkTitle(item, provider, act));
+      if (jacket) { const art = document.createElement("img"); art.className = "epk-media-jacket"; art.src = jacket.src; art.alt = ""; art.loading = "lazy"; card.classList.add("has-jacket"); card.append(art); }
       card.append(mark, copy, actions);
       wrap.append(card);
     });
@@ -521,7 +548,7 @@
     if (tickerBits.length >= 2) { const run = document.createElement("div"); for (let lap = 0; lap < 2; lap++) for (let n = 0; n < 4; n++) tickerBits.forEach(bit => run.append(text("span", bit), text("i", "\u2605"))); ticker.append(run); }
     preview.append(hero, ...(ticker.firstChild ? [ticker] : []), body); requestAnimationFrame(() => window.danzstakEpkHeroTone?.watch(hero, heroSource)); { /* What the act has to show, counted from the kit itself (never typed in, never rounded up). */ const counts = [["Releases", kit.releases], ["Shows", kit.notableShows], ["Press", kit.pressQuotes], ["Videos", kit.videoLinks]].filter(([, list]) => list?.length); if (counts.length >= 2) { const strip = document.createElement("dl"); strip.className = "epk-stats"; counts.forEach(([label, list]) => { const cell = document.createElement("div"), number = text("dd", String(list.length)); number.dataset.noTranslate = ""; cell.append(number, text("dt", label)); strip.append(cell); }); body.append(strip); } }
     if (kit.shortPitch) body.append(pitchLine(kit.shortPitch));
-    { const words = kit.shortBio || kit.bio ? text("p", kit.shortBio || kit.bio) : null; if (words && bioPhoto) { const wrap = document.createElement("div"), photo = document.createElement("img"); wrap.className = "epk-about"; photo.className = "epk-bio-photo"; photo.src = bioPhoto.src; photo.alt = `${kit.artistName || "Artist"} portrait`; photo.loading = "lazy"; wrap.append(photo, words); section("About", wrap); } else section("About", words); } if (kit.shortBio && kit.bio) { const more = document.createElement("details"); more.className = "epk-more"; more.append(text("summary", "Read the full biography"), text("p", kit.bio)); body.querySelector('section[data-epk-section="about"]')?.append(more); } section("Lineup", rows(kit.lineup, "lineup")); section("Releases", rows(kit.releases, "release", jackets, kit.musicLinks)); section("Listen", mediaLinks(kit.musicLinks, kit.artistName)); section("Watch", watch(kit)); section("Follow", links(kit.socialLinks)); section("Notable shows", rows(kit.notableShows, "show")); section("Achievements", rows(kit.achievements, "achievement"));
+    { const words = kit.shortBio || kit.bio ? text("p", kit.shortBio || kit.bio) : null; if (words && bioPhoto) { const wrap = document.createElement("div"), photo = document.createElement("img"); wrap.className = "epk-about"; photo.className = "epk-bio-photo"; photo.src = bioPhoto.src; photo.alt = `${kit.artistName || "Artist"} portrait`; photo.loading = "lazy"; wrap.append(photo, words); section("About", wrap); } else section("About", words); } if (kit.shortBio && kit.bio) { const more = document.createElement("details"); more.className = "epk-more"; more.append(text("summary", "Read the full biography"), text("p", kit.bio)); body.querySelector('section[data-epk-section="about"]')?.append(more); } section("Lineup", rows(kit.lineup, "lineup")); section("Releases", rows(kit.releases, "release", jackets, kit.musicLinks)); section("Listen", listen(kit.musicLinks, kit.artistName, jackets)); section("Watch", watch(kit)); section("Follow", links(kit.socialLinks)); section("Notable shows", rows(kit.notableShows, "show")); section("Achievements", rows(kit.achievements, "achievement"));
     if (kit.pressQuotes?.length) { const wrap = document.createElement("div"); kit.pressQuotes.forEach(item => { const q = document.createElement("blockquote"), cite = text("cite", `— ${item.source}`); q.className = "quote"; q.append(text("p", `“${item.quote}”`), " ", cite); if (/^https:\/\//i.test(item.url || "")) { const a = text("a", "Source", "epk-quote-source"); a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer"; q.append(" ", a); } wrap.append(q); }); section("Press", wrap); }
     if (pressPhotos.length) { const wrap = document.createElement("div"); wrap.className = "epk-photos"; pressPhotos.forEach(item => { const figure = document.createElement("figure"), image = document.createElement("img"); image.src = item.src; image.alt = item.name || `${kit.artistName || "Artist"} press photo`; image.loading = "lazy"; image.decoding = "async"; figure.append(image); if (item.url) { const link = text("a", "Download", "epk-photo-download"); link.href = item.downloadUrl || item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("download", ""); link.setAttribute("aria-label", `${item.name || "Press photo"} — download`); figure.append(link); } wrap.append(figure); }); section("Press photos", wrap); }
     const publicMedia = (kit.media || []).filter(item => item.url && item.role !== "epk-pdf" /* shown at the top as the full press kit */ && item.role !== "live-video" /* plays under Watch */ && !(item.contentType?.startsWith("image/") && (["press-photo","artwork"].includes(item.role) || item.url === bioPhoto?.url))); /* pictures already on the page above are not listed twice */ if (publicMedia.length) { const wrap = document.createElement("div"); wrap.className = "epk-downloads"; publicMedia.forEach(item => { const named = { logo: "Logo", "technical-rider": "Technical rider", "hospitality-rider": "Hospitality rider", "stage-plot": "Stage plot", "press-clipping": "Press clipping", biography: "Biography" }[item.role]; /* what it is, not its file name (owner 2026-12-01: "T1 whitout background.png — download") */ const link = text("a", named || (item.contentType?.startsWith("image/") ? "Picture" : String(item.name || "").replace(/\.[a-z0-9]{2,5}$/i, ""))); /* a picture never shows its file name; a document keeps its own name (a "One sheet") */ link.append(text("span", "Download", "epk-download-word")); link.href = item.downloadUrl || item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("download", ""); if (item.contentType?.startsWith("image/")) { const image = document.createElement("img"); image.src = item.url; image.alt = ""; image.loading = "lazy"; link.prepend(image); } wrap.append(link); }); section("Press materials", wrap); }
