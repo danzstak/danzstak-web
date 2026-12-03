@@ -58,5 +58,32 @@ const { pathToFileURL } = require("node:url");
   // The profile bio is tidied too.
   const profile = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/ai-profile.mjs")).href);
   assert.equal(profile.validateProfileDraft({ bio: "Punk drummer drummer from Turin", location: "", work: "", website: "", handles: [] }, []).bio, "Punk drummer from Turin");
+  // Record labels (owner 2026-12-03: "When ai writes the bio make sure you mention some record labels they are on").
+  const facts = [
+    { kind: "release", title: "Latch On", label: "Sleeping Dragon Records" }, { kind: "release", title: "Eroticon 6", label: "Sleeping Dragon Records" },
+    { kind: "label", title: "Ghost Signal (2)" }, { kind: "release", title: "Demo", label: "Self-released" }, { kind: "release", title: "Tape", label: "Not On Label" }, { kind: "show", title: "Kilowatt", label: "" }];
+  assert.deepEqual(ai.labelsFrom(facts), ["Sleeping Dragon Records", "Ghost Signal"], "each label once, the most-named first, Discogs' (2) dropped, no self-release");
+  const labels = ai.labelsFrom(facts);
+  assert.ok(ai.writingIssues({ shortBio: "Punk from Seattle.", bio: "Since 1988 the band has played every room in town." }, "Eroticon", labels).some(issue => /record labels.*Sleeping Dragon Records, Ghost Signal/.test(issue)), "a bio with no label goes back to the writer");
+  assert.ok(ai.writingIssues({ shortBio: "Punk.", bio: "Vinyl on Sleeping Dragon Records since 1996, and later Ghost Signal." }, "Eroticon", labels).every(issue => !/record labels/.test(issue)), "a bio naming the labels passes");
+  assert.ok(ai.writingIssues({ shortBio: "Punk.", bio: "Vinyl on Sleeping Dragon Records since 1996." }, "Eroticon", labels).some(issue => /record labels/.test(issue)), "with two labels known, naming one is not enough");
+  assert.ok(ai.writingIssues({ shortBio: "Punk.", bio: "Just the band." }, "Eroticon", []).every(issue => !/record labels/.test(issue)), "no labels known: nothing asked (never a guess)");
+  assert.match(source, /Record labels \(owner 2026-12-03[\s\S]{0,400}never a guess/, "the writer is told to name the labels, only real ones");
+  assert.match(source, /Record labels the act released on \(name them in the bio\)/, "the labels found are handed to the writer");
+  // A store, streaming site or aggregator is never the label (owner 2026-12-03: "My music is not a release of band camp
+  // it's sleeping dragon records", "Distrokid is an aggregator").
+  for (const site of ["Bandcamp", "bandcamp.com", "Spotify", "SoundCloud", "DistroKid", "TuneCore", "CD Baby", "Amuse", "Apple Music"]) assert.equal(ai.isLabelName(site), false, `${site} is not a label`);
+  assert.equal(ai.isLabelName("Sleeping Dragon Records"), true);
+  assert.equal(ai.isLabelName("Records"), true, "a real name is kept");
+  const found = ai.validateFacts({ facts: [
+    { kind: "release", title: "Latch On", label: "Bandcamp", text: "", year: "2021", outlet: "", date: "", quote: "", city: "", role: "", email: "", url: "", sourceUrl: "https://eroticon.bandcamp.com/album/latch-on" },
+    { kind: "label", title: "DistroKid", text: "", year: "", label: "", outlet: "", date: "", quote: "", city: "", role: "", email: "", url: "", sourceUrl: "https://eroticon.bandcamp.com/album/latch-on" },
+    { kind: "label", title: "Sleeping Dragon Records", text: "Seattle", year: "", label: "", outlet: "", date: "", quote: "", city: "", role: "", email: "", url: "", sourceUrl: "https://eroticon.bandcamp.com/album/latch-on" }] }, ["https://eroticon.bandcamp.com/album/latch-on"]);
+  assert.equal(found.find(fact => fact.kind === "release").label, "", "Bandcamp is dropped as a release's label");
+  assert.deepEqual(ai.labelsFrom(found), ["Sleeping Dragon Records"], "DistroKid is no label; Sleeping Dragon Records is");
+  const imp = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/epk-import.mjs")).href);
+  assert.equal(imp.dropSiteLabel("Latch On, 12-inch EP, 2021, Bandcamp"), "Latch On, 12-inch EP, 2021");
+  assert.equal(imp.dropSiteLabel("Eroticon 6, LP, 1996, via DistroKid"), "Eroticon 6, LP, 1996");
+  assert.equal(imp.dropSiteLabel("Eroticon 6, LP, 1996, Sleeping Dragon Records"), "Eroticon 6, LP, 1996, Sleeping Dragon Records");
   console.log("ai writing craft: ok");
 })().catch(error => { console.error(error); process.exit(1); });

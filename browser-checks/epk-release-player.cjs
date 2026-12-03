@@ -77,7 +77,7 @@ function accentCentre(buffer) {
     // with commas ("Latch-On, 12-inch EP, 14 January 2021, Sleeping Dragon Records SDR010; remixes by …") and Listen has
     // only the act's own Bandcamp. The row's name must be the record's name with the year apart, and a record that is on
     // that Bandcamp (as an album or a track) gets a play button; one that isn't gets none.
-    const commaKit = { ...kit, releases: ["Latch-On, 12-inch EP, 14 January 2021, Sleeping Dragon Records SDR010; remixes by DJ Noradrenalin, AXKAN, Oliver Kucera; mastered by Mark Pistel at Room 5, San Francisco", "Camino Diablo, EP, 20 January 2022, Sleeping Dragon Records CAT012; Satans Angel plus remixes by Maksim, Blixaboy and ReBert", "Never Online, 12-inch, 1996, vinyl only; never released digitally"], musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/" }] };
+    const commaKit = { ...kit, releases: ["Latch-On, 12-inch EP, 14 January 2021, Sleeping Dragon Records SDR010; remixes by DJ Noradrenalin, AXKAN, Oliver Kucera; mastered by Mark Pistel at Room 5, San Francisco", "Camino Diablo, EP, via DistroKid, 20 January 2022, Sleeping Dragon Records CAT012; Satans Angel plus remixes by Maksim, Blixaboy and ReBert", "Never Online, 12-inch, 1996, vinyl only; never released digitally, Bandcamp"], musicLinks: [{ label: "Bandcamp", url: "https://eroticon.bandcamp.com/" }] };
     for (const width of [320, 390]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", hasTouch: true, isMobile: true });
       const page = await context.newPage(), label = `${width}px commas`, asked = [];
@@ -93,6 +93,9 @@ function accentCentre(buffer) {
       fail(JSON.stringify(rows.map(r => r.name)) === JSON.stringify(["Latch-On", "Camino Diablo", "Never Online"]), `the row's name is not the record's name: ${JSON.stringify(rows.map(r => r.name))}`);
       fail(rows[0]?.year === "2021" && rows[1]?.year === "2022" && rows[2]?.year === "1996", `years not set apart: ${JSON.stringify(rows.map(r => r.year))}`);
       fail(/^12-inch EP\s*,?\s*Sleeping Dragon Records SDR010; remixes/.test(rows[0]?.meta || ""), `details lost: ${rows[0]?.meta}`);
+      // A store or aggregator is never shown as the label (owner: "My music is not a release of band camp it's sleeping dragon records", "Distrokid is an aggregator").
+      fail(rows.every(r => !/bandcamp|distrokid/i.test(r.meta)), `a store or aggregator shown as a label: ${JSON.stringify(rows.map(r => r.meta))}`);
+      fail(/Sleeping Dragon Records CAT012/.test(rows[1]?.meta || ""), `the real label is kept: ${rows[1]?.meta}`);
       fail(rows[0]?.play && rows[1]?.play && !rows[2]?.play, `play buttons: ${JSON.stringify(rows.map(r => r.play))}`);
       fail(asked.every(u => /^https:\/\/eroticon\.bandcamp\.com\/(album|track)\/(latch-on|camino-diablo|never-online)$/.test(u)), `asked for other pages: ${asked.join(", ")}`);
       if (rows[1]?.play) {
