@@ -4876,7 +4876,7 @@ const albumsService = () => albumsInstance ||= createAlbums({
 // EPK search (owner 2026-11-30: "should say search EPK not people"): published EPKs by act, genre or town. Built on first use.
 let epkSearchInstance = null;
 const epkSearchService = () => epkSearchInstance ||= createEpkSearch({
-  db, QueryCommand, tableName: toursTable, partition: epkPublicPartition,
+  db, QueryCommand, tableName: toursTable, partition: epkPublicPartition, cardPartition: EPK_CARD_PARTITION,
   sign: key => signedMediaUrl(key, 3600), shareLink: id => epkShareLink(id),
   log: (message, details) => console.warn(message, details)
 });
