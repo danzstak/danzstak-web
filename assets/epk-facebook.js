@@ -331,7 +331,7 @@
   // only the lines the AI picked (all of them when it named none); every other section as the AI wrote it. apply() never
   // writes over the artist's words. Returns the sections that changed and an undo that puts every box back as it was.
   function autoFill(kit, picks) {
-    const form = byId("epkForm"), boxes = form ? [...form.querySelectorAll("input[id], textarea[id], select[id]")].filter(node => node.type !== "file" && node.type !== "checkbox" && node.type !== "radio") : [];
+    const form = byId("epkForm"), boxes = form ? [...form.elements].filter(node => node.id && /^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName)).filter(node => node.type !== "file" && node.type !== "checkbox" && node.type !== "radio") : [];
     const before = new Map(boxes.map(node => [node.id, node.value]));
     const chosen = {};
     for (const [field, value] of Object.entries(kit)) {

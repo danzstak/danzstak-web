@@ -65,6 +65,7 @@ const kit = {
         await page.goto(`${baseUrl}/epk.html?id=abc`, { waitUntil: "domcontentloaded" });
         const book = page.locator(".epk-lean-book");
         await book.waitFor({ state: "visible", timeout: 15000 });
+        assert.ok(await page.locator("#epkQuick").isHidden(), `${label}: visitors never see the builder's four boxes`);
         const height = await page.evaluate(() => Math.round(document.querySelector(".epk-preview").getBoundingClientRect().height));
         if (width < 500) assert.ok(height < 5400, `${label}: the EPK is ${height}px tall (7,287 before; the short "More music" lines under Listen add about 100px)`);
         const tops = await page.$$eval(".epk-numbers > div", cells => cells.map(cell => Math.round(cell.getBoundingClientRect().top)));
