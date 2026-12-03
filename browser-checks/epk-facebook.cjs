@@ -25,8 +25,10 @@ const zip = Buffer.from(fflate.zipSync({
     { timestamp: ts("2026-11-20T20:00:00Z"), data: [{ post: "Tonight at the Kilowatt!" }], attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/kilowatt.jpg", title: "Kilowatt" } }] }] },
     { timestamp: ts("2026-10-01T10:00:00Z"), data: [{ post: "New EP out https://nightshift.bandcamp.com/album/van-life" }] },
     { timestamp: ts("2026-09-20T10:00:00Z"), data: [{ post: "On Beatport now https://www.beatport.com/release/night-drive/4455667" }] },
-    { timestamp: ts("2026-08-01T10:00:00Z"), data: [{ post: "Live set https://www.youtube.com/watch?v=abc123" }] }
+    { timestamp: ts("2026-08-01T10:00:00Z"), data: [{ post: "Live set https://www.youtube.com/watch?v=abc123" }] },
+    { timestamp: ts("2026-07-01T10:00:00Z"), attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/live.webm" } }] }] }
   ]),
+  "your_activity_across_facebook/posts/media/a/live.webm": new Uint8Array(fs.readFileSync(path.join(__dirname, "fixtures/full-360x640.webm"))),
   "your_activity_across_facebook/events/your_events.json": enc({ your_events_v2: [{ name: "Night Shift live", start_timestamp: ts("2027-03-05T20:00:00Z"), place: { name: "Bimbo's 365" } }] }),
   "your_activity_across_facebook/posts/media/a/kilowatt.jpg": new Uint8Array(jpeg),
   "messages/inbox/someone/message_1.json": enc({ messages: [{ content: "private" }] }),
@@ -80,7 +82,10 @@ const answer = { picks: { music: [1], video: [0] }, kit: { notableShows: ["Kilow
         const fields = await dialog.locator(".epk-fb-row input, .epk-fb-item input").evaluateAll(list => list.map(input => input.dataset.field));
         const sections = [...new Set(fields)];
         assert.deepEqual(sections.sort(), ["musicLinks", "notableShows", "releases", "shortBio", "videoLinks"].sort(), `${label}: what was found (${sections})`);
-        assert.equal(await dialog.locator(".epk-fb-photo").count(), 1, `${label}: the post's photo is offered`);
+        assert.equal(await dialog.locator(".epk-fb-photo").count(), 2, `${label}: the post's photo and a frame from the post's video are offered`);
+        // Owner 2026-12-03: "You can grab from one of the Facebook videos as well": a frame grabbed on the phone, first.
+        assert.equal(await dialog.locator(".epk-fb-photo.is-frame").count(), 1, `${label}: a frame from the Facebook video`);
+        assert.equal(await dialog.locator(".epk-fb-photo").first().evaluate(node => node.classList.contains("is-frame")), true, `${label}: the frame comes first`);
         const fits = await dialog.evaluate(node => { const r = node.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 0.5 && document.documentElement.scrollWidth <= innerWidth; });
         assert.ok(fits, `${label}: the sheet is inside the screen`);
         // Owner 2026-12-02 ("pick out videos to add", "select tracks to add"): every item has its own tick.
@@ -105,7 +110,7 @@ const answer = { picks: { music: [1], video: [0] }, kit: { notableShows: ["Kilow
         await dialog.locator('.epk-fb-item:has-text("Gilman") input').uncheck();
         assert.equal(await dialog.locator('.epk-fb-row input[data-field="notableShows"]').evaluate(input => input.indeterminate), true, `${label}: part of the shows ticked`);
         // A photo needs the rights tick.
-        await dialog.locator(".epk-fb-photo").click();
+        await dialog.locator(".epk-fb-photo.is-frame").click();
         await dialog.locator(".epk-fb-add").click();
         assert.match(await dialog.locator(".epk-fb-note").innerText(), locale === "it-IT" ? /Spunta che le foto/ : /Tick that the photos are yours/);
         await dialog.locator(".epk-fb-rights input").check();
@@ -121,7 +126,7 @@ const answer = { picks: { music: [1], video: [0] }, kit: { notableShows: ["Kilow
         assert.match(values.musicLinks, /https:\/\/nightshift\.bandcamp\.com\/album\/van-life/);
         assert.equal(values.videoLinks, "", `${label}: the unticked video stays out`);
         const pictures = await page.evaluate(() => window.__pictures);
-        assert.equal(pictures.length, 1, `${label}: the ticked photo is added`); assert.equal(pictures[0].role, "press-photo"); assert.equal(pictures[0].type, "image/jpeg");
+        assert.equal(pictures.length, 1, `${label}: the ticked frame is added as a press photo`); assert.equal(pictures[0].role, "press-photo"); assert.equal(pictures[0].type, "image/jpeg");
         assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /Aggiunto da Facebook/ : /Added from Facebook/);
         // A second Add of the same download repeats nothing.
         await page.evaluate(() => window.danzstakEpkFacebook.apply({ releases: ["Van Life, EP, 2026, self-released"] }));

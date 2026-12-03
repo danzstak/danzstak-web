@@ -25,7 +25,17 @@ const files = [
 const scanned = core.scan(files, { today: "2026-12-02" });
 assert.equal(scanned.profile.city, "Città di Castello", "accented letters come back");
 assert.deepEqual(scanned.profile.websites, ["https://eroticon.bandcamp.com/"]);
-assert.equal(scanned.posts, 4, "a post with only a video and no words has nothing for a press kit");
+assert.equal(scanned.posts, 5, "a post with only a video counts: a frame from it can be a press photo");
+// A frame from the member's own Facebook videos (owner 2026-12-03: "You can grab from one of the Facebook videos as well").
+assert.deepEqual(scanned.videos.map(video => [video.path, video.date]), [["your_facebook_activity/posts/media/abc/clip.mp4", "2026-07-01"]], "the post's own video is offered for a frame");
+{ const own = core.scan([{ name: "your_facebook_activity/posts/your_videos.json", data: { videos_v2: [
+    { uri: "your_facebook_activity/posts/media/v/old.mp4", creation_timestamp: ts("2024-01-01T10:00:00Z"), description: "Old show" },
+    { uri: "your_facebook_activity/posts/media/v/new.mov", creation_timestamp: ts("2026-11-01T10:00:00Z") },
+    { uri: "https://video.example/remote.mp4", creation_timestamp: ts("2026-11-02T10:00:00Z") },
+    ...Array.from({ length: 6 }, (_, i) => ({ uri: `your_facebook_activity/posts/media/v/${i}.mp4`, creation_timestamp: ts("2020-01-01T10:00:00Z") }))] } }]);
+  assert.equal(own.videos[0].path, "your_facebook_activity/posts/media/v/new.mov", "your_videos.json is read, newest first");
+  assert.equal(own.videos.length, core.VIDEOS_MAX, "at most a few videos are played on the phone");
+  assert.ok(own.videos.every(video => !/^https?:/.test(video.path)), "only files in the download, never a web address"); }
 assert.deepEqual(scanned.music.map(link => link.url), ["https://eroticon.bandcamp.com/album/latch-on"], "music links found, the profile's own site not repeated");
 assert.deepEqual(scanned.video.map(link => link.url), ["https://www.youtube.com/watch?v=abc123"]);
 assert.deepEqual(scanned.photos.map(photo => photo.path), ["your_facebook_activity/posts/media/abc/123.jpg"], "photos only (no videos), newest first");
@@ -63,7 +73,7 @@ const mixed = core.scan([
 assert.match(mixed.digest, /2026-11-01 \| group in Bay Area Punk \| Flyer for Friday at the Kilowatt/, "a group post says which group");
 assert.match(mixed.digest, /\| page \| Page post: new single Friday/);
 assert.match(mixed.digest, /\| album \| Album "Euro tour 2025" \(1 photos\): Ten cities in two weeks Berlin, SO36/);
-assert.equal(mixed.posts, 7, "the same post in two files counts once");
+assert.equal(mixed.posts, 8, "the same post in two files counts once (the video-only post counts too)");
 assert.ok(mixed.photos.some(photo => photo.path.endsWith("Eurotour/1.jpg")), "album photos are offered too");
 assert.equal(core.realLink("http://insecure.example"), "");
 

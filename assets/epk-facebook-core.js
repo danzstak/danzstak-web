@@ -11,6 +11,7 @@
   "use strict";
   const DIGEST_MAX = 60000; // characters of posts and events sent to the AI
   const PHOTOS_MAX = 36;
+  const VIDEOS_MAX = 4; // the member's own Facebook videos to grab a frame from (owner 2026-12-03: "grab from one of the Facebook videos")
   const MUSIC_HOSTS = /(^|\.)(bandcamp\.com|soundcloud\.com|mixcloud\.com|open\.spotify\.com|spotify\.com|music\.apple\.com|deezer\.com|tidal\.com|beatport\.com|discogs\.com|audiomack\.com|traxsource\.com|junodownload\.com)$/i;
   const VIDEO_HOSTS = /(^|\.)(youtube\.com|youtu\.be|vimeo\.com)$/i;
   const MUSIC_WORDS = /\b(show|gig|tour|live|tonight|festival|club|venue|stage|set|dj|album|ep|lp|single|release|vinyl|record|label|remix|track|mix|radio|interview|band|lineup|line-up|support|headlin\w*|sold out|tickets?|studio|mastered|pressing|concerto|serata|concert|soirée|gira|tournée)\b/i;
@@ -50,6 +51,7 @@
     if (data.profile_v2 || (data.profile && typeof data.profile === "object" && (data.profile.name || data.profile.intro_bio))) return { kind: "profile", source: "profile" };
     if (["your_events_v2", "event_responses_v2", "events_invited_v2", "your_events", "event_responses"].some(key => key in data)) return { kind: "events", source: "events" };
     if (Array.isArray(data.photos) && (data.name || data.description) && data.photos.some(photo => photo?.uri)) return { kind: "album", source: clip(data.name, 120) || "album" };
+    { const list = data.videos_v2 || data.videos; if (Array.isArray(list) && list.some(video => isVideo(video?.uri))) return { kind: "videos", source: "videos" }; }
     const list = postList(data);
     if (!list.length) return null;
     const source = /group/.test(path) || "group_posts_v2" in data ? "group" : /(^|\/)pages?\//.test(path) || /page/.test(path.split("/").pop()) ? "page" : "timeline";
@@ -63,10 +65,11 @@
     return [];
   }
   const isPhoto = name => /\.(jpe?g|png|webp)$/i.test(String(name || ""));
+  const isVideo = name => /\.(mp4|m4v|mov|webm)$/i.test(String(name || ""));
 
   // files: [{ name, kind, data }] (data = parsed JSON). Returns what the review sheet shows and the AI reads.
   function scan(files, { today = new Date().toISOString().slice(0, 10) } = {}) {
-    const profile = { name: "", bio: "", city: "", hometown: "", websites: [] }, posts = [], events = [], seenEvents = new Set(), seenPosts = new Set();
+    const profile = { name: "", bio: "", city: "", hometown: "", websites: [] }, posts = [], events = [], seenEvents = new Set(), seenPosts = new Set(), videoFiles = [];
     for (const file of files) {
       const { data } = file, { kind, source } = file.kind ? { kind: file.kind, source: file.source || file.kind } : classify(file.name, data) || {};
       if (kind === "profile") {
@@ -83,16 +86,19 @@
           const date = day(post.timestamp || post.creation_timestamp);
           // "Night Shift posted in Bay Area Punk": where a post went says what it is (a gig flyer in a scene group).
           const where = source === "group" ? clip((String(post.title || "").match(/\b(?:posted|shared|wrote|added)\b.*?\bin\s+(.+)$/i) || [])[1] || "", 120) : "";
-          const links = [], photos = [];
+          const links = [], photos = [], videos = [];
           for (const attachment of Array.isArray(post.attachments) ? post.attachments : []) for (const part of Array.isArray(attachment?.data) ? attachment.data : []) {
             const outside = realLink(part?.external_context?.url || part?.external_context?.link); if (outside) links.push({ url: outside, title: clip(part.external_context.name || part.external_context.source, 160) });
             const uri = String(part?.media?.uri || ""); if (uri && !/^https?:/i.test(uri) && isPhoto(uri)) photos.push({ path: uri, title: clip(part.media.title || part.media.description, 160) });
+            if (uri && !/^https?:/i.test(uri) && isVideo(uri)) videos.push({ path: uri, title: clip(part.media.title || part.media.description, 160) });
           }
           for (const url of linksIn(words)) if (!links.some(link => link.url === url)) links.push({ url, title: "" });
-          if (!words && !links.length && !photos.length) continue;
+          if (!words && !links.length && !photos.length && !videos.length) continue;
           const key = `${date}|${words.slice(0, 120)}`; if (seenPosts.has(key)) continue; seenPosts.add(key); // the same post in two files counts once
-          posts.push({ date, text: words, links, photos, source, where });
+          posts.push({ date, text: words, links, photos, videos, source, where });
         }
+      } else if (kind === "videos") {
+        for (const video of data.videos_v2 || data.videos || []) { const uri = String(video?.uri || ""); if (uri && !/^https?:/i.test(uri) && isVideo(uri)) videoFiles.push({ path: uri, title: clip(video.title || video.description, 160), date: day(video.creation_timestamp) }); }
       } else if (kind === "album") {
         // A photo album: its own name and each photo's caption say what the pictures are (a tour, a show, a session).
         const photos = [];
@@ -126,6 +132,9 @@
     // Photos from the member's own posts, newest first, to offer as press photos (they choose; nothing is added unasked).
     const photos = [], seenPhotos = new Set();
     for (const post of posts) for (const photo of post.photos) if (!seenPhotos.has(photo.path) && photos.length < PHOTOS_MAX) { seenPhotos.add(photo.path); photos.push({ ...photo, date: post.date }); }
+    // The member's own videos, newest first: the browser grabs a frame from each to offer as a photo.
+    const videoSeen = new Set(), videos = [...posts.flatMap(post => (post.videos || []).map(video => ({ ...video, date: post.date }))), ...videoFiles]
+      .sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).filter(video => !videoSeen.has(video.path) && videoSeen.add(video.path)).slice(0, VIDEOS_MAX);
 
     // The text the AI reads: the profile, every event, then music posts first and the rest by date, to the limit.
     const lines = [];
@@ -142,7 +151,7 @@
       if (digest.length + line.length > DIGEST_MAX) break;
       digest += line; used++;
     }
-    return { profile, posts: posts.length, postsRead: used, events, music, video, photos, digest };
+    return { profile, posts: posts.length, postsRead: used, events, music, video, photos, videos, digest };
   }
-  return { scan, wanted, classify, postList, isPhoto, realLink, kindOf, fix, DIGEST_MAX, PHOTOS_MAX };
+  return { scan, wanted, classify, postList, isPhoto, isVideo, realLink, kindOf, fix, DIGEST_MAX, PHOTOS_MAX, VIDEOS_MAX };
 });
