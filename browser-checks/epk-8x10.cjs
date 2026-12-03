@@ -31,9 +31,12 @@ const solo = { ...base, artistName: "Eroticon", lineup: [], logoImage: "https://
 const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentType: "image/png", url: "https://media.test/own.png" }] };
 
 (async () => {
-  const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+  const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+  let browser = await launch();
   const failures = [];
   const open = async (width, locale, kit) => {
+    // Edge on the Windows runner has closed itself after several downloads: start it again rather than fail every step after.
+    if (!browser.isConnected()) browser = await launch();
     const ctx = await browser.newContext({ viewport: { width, height: width > 500 ? 900 : 844 }, serviceWorkers: "block", hasTouch: width < 500, isMobile: width < 500, locale, acceptDownloads: true });
     const page = await ctx.newPage(), errors = [];
     page.on("pageerror", error => errors.push(error.message));
