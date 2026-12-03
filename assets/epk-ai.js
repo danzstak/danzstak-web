@@ -195,8 +195,8 @@
       let typed = false;
       for (const [id, value] of [["bookingName", contactName.value.trim()], ["bookingEmail", email], ["bookingPhone", contactPhone.value.trim()]]) { const box = byId(id); if (box && value && box.value !== value) { box.value = value; typed = true; } }
       if (typed) byId("epkForm")?.dispatchEvent(new Event("input", { bubbles: true }));
-      go.disabled = true; status.textContent = t("Searching the web for you…");
-      const res = await post("/epk/ai/identify", { input, ...(social ? { social: { digest: social.digest, music: social.music.map(link => ({ url: link.url, title: link.title || "" })), video: social.video.map(link => ({ url: link.url, title: link.title || "" })) } } : {}) });
+      go.disabled = true; status.textContent = t("Searching the web and reading the pages…");
+      const res = await post("/epk/ai/identify", { input, ...(social ? { social: { digest: social.digest, music: social.music.map(link => ({ url: link.url, title: link.title || "" })), video: social.video.map(link => ({ url: link.url, title: link.title || "" })), other: (social.other || []).map(link => ({ url: link.url, title: link.title || "" })) } } : {}) });
       go.disabled = false;
       if (!res.ok) { status.textContent = t(res.data.error || "Something went wrong. Try again."); return; }
       offer.draft = res.data.draft; offer.searchNote = res.data.note || "";
