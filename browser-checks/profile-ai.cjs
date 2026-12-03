@@ -33,7 +33,7 @@ async function open(browser, width, { available = true, owned = false } = {}) {
     if (p === "/profiles" && method === "POST") { state.saves += 1; return route.fulfill(json({ profile: {} })); }
     if (p === "/profiles") return route.fulfill(json({ profile: { memberId: "11111111-1111-4111-8111-111111111111", isOwner: true, cloudProfile: true, name: "Night Shift", handle: "nightshift_temp", bio: "", location: "", work: "", website: "" } }));
     if (p === "/profile/ai") return route.fulfill(json({ available, comingSoon: available ? "" : "AI coming soon", owned: state.owned ?? owned, priceCents: 500, feeCents: 130, totalCents: 630, disclaimer: DISCLAIMER, draftsLeftToday: 5 }));
-    if (p === "/profile/ai/draft") return route.fulfill(json({ draft: DRAFT, draftsLeftToday: 4 }));
+    if (p === "/profile/ai/draft") return route.fulfill(json({ draft: state.draft || DRAFT, draftsLeftToday: 4 }));
     if (p === "/tour-manager/ai-epk/checkout") return route.fulfill(json({ checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_profile", totalCents: 630, testMode: true }));
     return route.fulfill(json({}));
   });
@@ -126,6 +126,47 @@ const geometry = (page, root) => page.evaluate(root => ({
         assert.deepEqual(state.errors, [], `${label}: page errors`);
         await ctx.close();
       }
+      // F. Owner 2026-12-03 ("Ai should be able to import the data from Facebook when a user chooses ai profile", "Ai should
+      // pick and chose what comes from the Facebook json into danzstak"): the Facebook download alone is enough. It is read
+      // on this device (friends never), the city comes from it, the AI gets the text and links, and the draft says what it picked.
+      {
+        const label = `${width}px Facebook`;
+        const { ctx, page, state } = await open(browser, width, { owned: true });
+        state.draft = { ...DRAFT, picked: ["Current city: Oakland", "Guitar in Night Shift"] };
+        await (await openEditor(page)).click();
+        const sheet = page.locator("dialog.profile-ai-sheet");
+        await sheet.waitFor({ state: "visible" });
+        const pick = sheet.getByRole("button", { name: "Add my Facebook download" });
+        const box = await pick.boundingBox();
+        assert.ok(box.height >= 44, `${label}: the Facebook button is 44px tall`);
+        const chooser = page.waitForEvent("filechooser");
+        if (width < 760) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        const enc = value => Buffer.from(JSON.stringify(value));
+        const ts = iso => Math.floor(Date.parse(iso) / 1000);
+        await (await chooser).setFiles([
+          { name: "profile_information.json", mimeType: "application/json", buffer: enc({ profile_v2: { name: { full_name: "Night Shift" }, intro_bio: { text: "Oakland punk" }, current_city: { name: "Oakland" }, websites: [{ address: "https://nightshift.bandcamp.com" }] } }) },
+          { name: "your_posts__check_ins__photos_and_videos_1.json", mimeType: "application/json", buffer: enc([{ timestamp: ts("2026-11-20T20:00:00Z"), data: [{ post: "New EP out, punk show tonight" }], attachments: [{ data: [{ external_context: { url: "https://nightshift.bandcamp.com/album/van-life" } }] }] }]) },
+          { name: "your_friends.json", mimeType: "application/json", buffer: enc({ friends_v2: [{ name: "A Private Friend", timestamp: ts("2020-01-01T00:00:00Z") }] }) }
+        ]);
+        await sheet.getByRole("button", { name: "Facebook download added ✓" }).waitFor({ timeout: 15000 });
+        assert.equal(await sheet.locator("input[name=city]").inputValue(), "Oakland", `${label}: the city comes from the download`);
+        await sheet.getByRole("button", { name: "Draft it with AI" }).click();
+        await sheet.locator(".profile-ai-draft").waitFor();
+        const sent = state.bodies["/profile/ai/draft"];
+        assert.equal(sent.answers.role, "", `${label}: no question had to be answered`);
+        assert.match(sent.social.digest, /Name: Night Shift/);
+        assert.doesNotMatch(sent.social.digest, /A Private Friend/, `${label}: friends are never read`);
+        assert.ok(sent.social.music.some(link => link.url === "https://nightshift.bandcamp.com/album/van-life"), `${label}: links from posts go to the AI`);
+        assert.match(await sheet.locator(".profile-ai-picked").textContent(), /Picked from your Facebook download.*Current city: Oakland.*Guitar in Night Shift/s);
+        const g = await geometry(page, "dialog.profile-ai-sheet"); assert.equal(g.overflow, false); assert.deepEqual(g.small, [], `${label}: targets`);
+        // The finger is still where Draft it with AI was: Use this, now under it, stays green (no sticky grey hover).
+        await page.waitForTimeout(400);
+        const use = await sheet.getByRole("button", { name: "Use this" }).evaluate(b => [getComputedStyle(b).backgroundColor, getComputedStyle(b).getPropertyValue("--ds-btn-primary")]);
+        assert.notEqual(use[0], "rgb(228, 230, 235)", `${label}: Use this is not greyed by the hover`);
+        if (snap) await shot(page, `6-facebook-${width}`);
+        assert.deepEqual(state.errors, [], `${label}: page errors`);
+        await ctx.close();
+      }
       // C. Without the key: AI coming soon, nothing opens. D. Back closes the sheet.
       if ([360, 1366].includes(width)) {
         const closed = await open(browser, width, { available: false });
@@ -167,5 +208,5 @@ const geometry = (page, root) => page.evaluate(root => ({
       }
     }
   } finally { await browser.close(); }
-  console.log(`Write it with AI browser checks passed (${widths.join(", ")}px): one row under the title with $6.30 until bought, purchase sheet with refund rule and disclaimer, Stripe test checkout (kind=profile), quick questions, draft with @username ideas, Use this fills the editor without saving, coming soon, Back.`);
+  console.log(`Write it with AI browser checks passed (${widths.join(", ")}px): one row under the title with $6.30 until bought, purchase sheet with refund rule and disclaimer, Stripe test checkout (kind=profile), quick questions, draft with @username ideas, Use this fills the editor without saving, the Facebook download alone (read here, picks shown), coming soon, Back.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

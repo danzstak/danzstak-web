@@ -115,6 +115,14 @@
 .epk-ai-social{display:grid;gap:6px;justify-items:start;margin:4px 0 4px}
 .epk-ai-contact{display:grid;gap:10px;margin:4px 0 8px;padding:0;border:0}
 .epk-ai-contact legend{padding:0;margin:0 0 4px;font-weight:800}
+/* The Facebook download's photos, videos and links, offered again on the draft when the files were lost on a reload. */
+.epk-ai-facebook{display:grid;gap:8px;margin:0 0 12px;padding:12px;border:1px solid var(--ds-line,#c9ccd1);border-radius:16px}
+.epk-ai-facebook p{margin:0}
+.epk-ai-facebook button{min-height:44px;justify-self:start;max-width:100%;white-space:normal}
+/* What the AI took from the member's Facebook download (Write it with AI on the profile). */
+.profile-ai-picked{margin:6px 0 0;padding:10px 12px;border-radius:12px;background:var(--ds-surface-2,#f4f4f2)}
+.profile-ai-picked .epk-ai-note{margin:0 0 4px;font-weight:800}
+.profile-ai-picked ul{margin:0;padding-left:18px;display:grid;gap:2px;line-height:1.4;overflow-wrap:anywhere}
 /* The press photo the act already uses (epk-press-photo.js): a badge on its tile, first in Photos. */
 .epk-ai-press-badge{justify-self:start;max-width:100%;white-space:nowrap;padding:3px 8px;border-radius:999px;background:#ff5a1f;color:#0b0b0c;font:800 12px/1.3 Archivo,system-ui,sans-serif;pointer-events:none}
 .epk-ai-finding{margin:0 0 6px;font-weight:700}

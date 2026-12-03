@@ -14,6 +14,8 @@
   const el = (tag, className = "", textValue = "") => { const node = document.createElement(tag); if (className) node.className = className; if (textValue) node.textContent = t(textValue); return node; };
   const button = (label, kind = "primary", type = "button") => { const node = el("button", `ds-btn-${kind}`, label); node.type = type; return node; };
   const LIST_FIELDS = ["lineup", "releases", "notableShows", "achievements"], LINK_FIELDS = ["musicLinks", "videoLinks", "socialLinks"];
+  // The Facebook download the artist gave the AI screen, kept in memory for the draft (never uploaded, never stored).
+  let socialFiles = null, facebookPending = false; const SOCIAL_KEY = "danzstak_ai_epk_facebook";
   // The booker sections (assets/epk-booker.js) live in their own boxes: the kit's field → the builder's input.
   const INPUT_IDS = { stats: "bookerStats" };
   const inputFor = field => byId(INPUT_IDS[field] || field);
@@ -98,6 +100,7 @@
     sheet.close();
     if (!fromHistory && pushed) history.back();
     pushed = false;
+    if (facebookPending) { facebookPending = false; offerFacebook(); }
     byId("epkAiStart")?.focus();
   }
   function firstScreen() {
@@ -175,7 +178,7 @@
       try {
         social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
         if (social) fbNote.textContent = t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length); // otherwise the reader has said why
-        if (social) fbPick.textContent = t("Facebook download added ✓");
+        if (social) { fbPick.textContent = t("Facebook download added ✓"); socialFiles = files; try { localStorage.setItem(SOCIAL_KEY, "1"); } catch {} }
       } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files Facebook sent."); }
       finally { fbPick.disabled = false; }
     });
@@ -527,8 +530,25 @@
     input.value = next;
     return true;
   }
+  // Owner 2026-12-03: "It goes through the Facebook download but doesn't add anything from Facebook to it". The AI reads
+  // only the download's words; its photos, gig videos and links go in through the Facebook sheet, which opens by itself on
+  // the draft with the AI's picks ticked (best press photo, videos, links). When the files are gone (the page reloaded
+  // after paying), one button picks the download again.
+  function offerFacebook() {
+    let wanted = !!socialFiles; try { wanted = wanted || localStorage.getItem(SOCIAL_KEY) === "1"; localStorage.removeItem(SOCIAL_KEY); } catch {}
+    const facebook = window.danzstakEpkFacebook; if (!wanted || !facebook?.run) return;
+    if (socialFiles) { const files = socialFiles; socialFiles = null; setTimeout(() => facebook.run(files), 0); return; }
+    const guide = byId("epkGuide"); if (!guide || guide.querySelector(".epk-ai-facebook")) return;
+    const card = el("div", "epk-ai-facebook"), pick = button("Add photos and videos from my Facebook download", "primary");
+    const input = Object.assign(el("input"), { type: "file", accept: ".zip,.json,.html,application/zip,application/json", multiple: true, hidden: true });
+    card.append(el("p", "", "The AI read your Facebook posts. Pick the download again to add its photos, gig videos and links."), pick, input);
+    pick.addEventListener("click", () => input.click());
+    input.addEventListener("change", () => { const files = [...input.files]; input.value = ""; if (files.length) { card.remove(); facebook.run(files); } });
+    guide.prepend(card);
+  }
   function applyDraft(job) {
     const draft = job?.draft; if (!draft) return;
+    if (job.kind !== "redesign") facebookPending = true; // offered once the AI's sheet (draft, then pictures) has closed
     const filled = [];
     const redesign = job.kind === "redesign";
     for (const field of draft.aiFields) if (setField(field, draft.kit[field], redesign && ["shortPitch", "shortBio", "bio"].includes(field))) filled.push(field);
