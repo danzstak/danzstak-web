@@ -1,0 +1,25 @@
+/* The 8x10 promo print (assets/epk-8x10.js): white sheet, black-and-white photo, black band with logo and names. Fixed
+   colours on purpose: a print looks the same in every EPK look. */
+.epk-8x10__figure { margin: 0; display: grid; gap: 10px; justify-items: start; }
+.epk-8x10__sheet { width: 100%; aspect-ratio: 5 / 4; background: #fff; color: #111; padding: 3% 3% 0; box-sizing: border-box; display: grid; grid-template-rows: 1fr auto auto; box-shadow: 0 2px 14px rgb(0 0 0 / .28); container-type: inline-size; }
+.epk-8x10__photo { position: relative; min-height: 0; overflow: hidden; background: #111; }
+.epk-8x10__photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 33%; filter: grayscale(1) contrast(1.15); display: block; }
+.epk-8x10__photo.is-type { display: grid; place-items: center; }
+.epk-8x10__big { color: #fff; font-weight: 900; font-size: clamp(22px, 11cqi, 96px); text-transform: uppercase; text-align: center; line-height: .95; padding: 0 6%; overflow-wrap: anywhere; }
+.epk-8x10__band { background: #0b0b0c; color: #fff; display: flex; align-items: center; gap: 4cqi; padding: 2.2cqi 3cqi; min-height: 12cqi; }
+.epk-8x10__band .epk-8x10__logo { height: 9cqi; max-width: 34%; object-fit: contain; flex: none; background: #fff; border-radius: 50%; padding: .8cqi 2.6cqi; }
+.epk-8x10__name { font-weight: 900; font-size: clamp(13px, 4.4cqi, 36px); text-transform: uppercase; letter-spacing: .02em; flex: none; max-width: 40%; overflow-wrap: anywhere; line-height: 1; }
+.epk-8x10__names { list-style: none; margin: 0; padding: 0; display: flex; flex: 1; justify-content: space-around; gap: 2cqi; flex-wrap: wrap; }
+.epk-8x10__names li { font-weight: 700; font-size: clamp(9px, 2.3cqi, 19px); white-space: nowrap; }
+.epk-8x10__foot { display: flex; justify-content: space-between; gap: 3cqi; padding: 1.4cqi 0; font-size: clamp(8px, 1.8cqi, 14px); color: #222; }
+.epk-8x10__foot span { min-width: 0; overflow-wrap: anywhere; }
+.epk-8x10__contact { text-align: right; }
+.epk-8x10__own { width: 100%; height: auto; display: block; }
+.epk-8x10__download { min-height: 44px; padding: 0 18px; border-radius: 999px; font-weight: 800; }
+@media print { .epk-8x10__download { display: none; } .epk-8x10 { break-inside: avoid; } }
+/* The tall solo print (owner's own Eroticon 8x10): photo to the edges, serif capitals, one small booking line. */
+.epk-8x10__sheet.is-solo { aspect-ratio: 4 / 5; padding: 0; grid-template-rows: 1fr auto; max-width: 560px; }
+.epk-8x10__caption { display: grid; justify-items: center; gap: 1.2cqi; padding: 3cqi 4cqi 3.4cqi; text-align: center; }
+.epk-8x10__title { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(22px, 10cqi, 72px); line-height: 1; text-transform: uppercase; letter-spacing: .02em; color: #0b0b0c; overflow-wrap: anywhere; }
+.epk-8x10__caption .epk-8x10__logo { width: 86%; max-width: 86%; height: 22cqi; max-height: 22cqi; object-fit: contain; }
+.epk-8x10__line { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(8px, 2.1cqi, 14px); letter-spacing: .02em; color: #111; overflow-wrap: anywhere; }

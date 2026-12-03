@@ -1,8 +1,10 @@
 "use strict";
 // Owner 2026-12-01: "it still not pulling up any mixcloud mixes", "and spotify as well", "should find all these to select". Under Music links in the builder at 320/360/390/430/1280px,
 // English and Italian, this fails unless: the builder asks DanzStak (never Mixcloud itself) once by itself, with the
-// act's name and links; each mix shows by its own name, all chosen; a centre tap leaves one out; Add puts the chosen
-// one in Music links as "Name | Mixcloud page"; the preview's Listen tile for it plays in Mixcloud's own player on a tap.
+// act's name and links; each mix shows by its own name, coded names decoded ("She&#39;s" reads "She's"); nothing starts
+// chosen (owner 2026-12-03: "when I only select five it adds all these songs"); a centre tap chooses; a seventh is refused;
+// Add puts only the chosen in Music links as "Name | page" and adds their covers as Record jackets named after the record
+// ("it doesn't add their covers"); the preview's Listen tile plays in Mixcloud's own player on a tap.
 const assert = require("node:assert/strict"), zlib = require("node:zlib"), fs = require("node:fs"), path = require("node:path");
 const { chromium } = require("playwright");
 const baseUrl = "https://review.danzstak.test", root = process.cwd();
@@ -16,11 +18,15 @@ const releases = [
 ];
 const mixes = [
   { title: "Live at Panorama Bar", url: "https://www.mixcloud.com/eroticon/live-at-panorama-bar/", picture: "https://thumbnailer.mixcloud.com/s/1.jpg", created: "2019-05-01T00:00:00Z", seconds: 3600 },
-  { title: "Warehouse 1996", url: "https://www.mixcloud.com/eroticon/warehouse-1996/", picture: "", created: "", seconds: 0 }
+  { title: "Warehouse 1996", url: "https://www.mixcloud.com/eroticon/warehouse-1996/", picture: "", created: "", seconds: 0 },
+  { title: "She&#39;s A Goddess", url: "https://www.mixcloud.com/eroticon/shes-a-goddess/", picture: "", created: "", seconds: 0 },
+  ...[4, 5, 6, 7].map(n => ({ title: `Night ${n}`, url: `https://www.mixcloud.com/eroticon/night-${n}/`, picture: "", created: "", seconds: 0 }))
 ];
+const tint = { "thumbnailer.mixcloud.com": [200, 90, 60] };
 async function open(browser, width, language) {
   const context = await browser.newContext({ viewport: { width, height: 860 }, serviceWorkers: "block", hasTouch: width < 760, isMobile: width < 760, locale: language });
   const page = await context.newPage(), state = { errors: [], finds: [], pictures: [], uploads: [], outside: [], frames: [] };
+  page.on("request", request => { if (request.url().startsWith("https://api.danzstak.com/epk/covers/picture")) state.pictures.push(new URL(request.url()).searchParams.get("u")); });
   page.on("pageerror", error => state.errors.push(error.message));
   page.on("request", request => { const host = new URL(request.url()).hostname; if (/(^|\.)(mixcloud\.com|api\.mixcloud\.com)$/.test(host) && !/^(thumbnailer|player-widget)\.mixcloud\.com$/.test(host)) state.outside.push(request.url()); });
   await page.route(/https:\/\/thumbnailer\.mixcloud\.com\/.*/, route => route.fulfill({ status: 200, contentType: "image/png", body: png(120, 120, [200, 90, 60]) }));
@@ -42,7 +48,7 @@ async function open(browser, width, language) {
     if (p === "/epk" && method === "GET") return json({ kit, publicId: "", published: false });
     if (p === "/epk/mixes" && method === "POST") { state.finds.push(body); return json({ accounts: [{ url: "https://www.mixcloud.com/eroticon/", username: "eroticon", name: "Eroticon" }], mixes, releases, note: "" }); }
     if (p === "/epk/covers" && method === "POST") return json({ covers: [] });
-    if (p === "/epk/covers/picture") { const u = url.searchParams.get("u"); state.pictures.push(u); return route.fulfill({ status: 200, contentType: "image/png", headers, body: png(240, 240, tint[new URL(u).hostname]) }); }
+    if (p === "/epk/covers/picture") { const u = url.searchParams.get("u"); return route.fulfill({ status: 200, contentType: "image/png", headers, body: png(240, 240, tint[new URL(u).hostname]) }); }
     if (p === "/stories" && method === "POST") {
       if (body.action === "discard") return json({});
       const id = `0000000${state.uploads.length}-1111-4111-8111-111111111111`.slice(-36);
@@ -66,7 +72,7 @@ async function centreTap(page, selector, index = 0) {
 (async () => {
   const browser = await launch();
   try {
-    for (const [language, words] of [["en-US", { find: "Find my music", add: "Add to Music links", done: "Added to Music links. Save to keep them. (2)" }], ["it-IT", { find: "Trova la mia musica", add: "Aggiungi ai link musicali", done: "Aggiunti ai link musicali. Salva per tenerli. (2)" }]]) {
+    for (const [language, words] of [["en-US", { find: "Find my music", add: "Add to Music links", done: "Added 2 songs and 2 covers. Save to keep them.", limit: "Up to 6 songs" }], ["it-IT", { find: "Trova la mia musica", add: "Aggiungi ai link musicali", done: "Aggiunti 2 brani e 2 copertine. Salva per tenerli.", limit: "Fino a 6 brani" }]]) {
       for (const width of language === "en-US" ? [320, 360, 390, 430, 1280] : [390]) {
         const tag = `${language} ${width}px`, { page, context, state } = await open(browser, width, language.slice(0, 2));
         await page.locator(".epk-mixes-row").first().waitFor({ state: "attached", timeout: 15000 });
@@ -76,17 +82,30 @@ async function centreTap(page, selector, index = 0) {
         assert.equal((await page.textContent(".epk-mixes-find")).trim(), words.find, `${tag}: button in the member's language`);
         await page.locator(".epk-mixes-row").first().scrollIntoViewIfNeeded();
         const rows = await page.$$eval(".epk-mixes-row", nodes => nodes.map(node => [node.querySelector("strong").textContent, node.getAttribute("aria-pressed"), Math.round(node.getBoundingClientRect().height)]));
-        assert.deepEqual(rows.map(row => row.slice(0, 2)), [["Live at Panorama Bar", "true"], ["Warehouse 1996", "true"], ["Latch-On", "true"], ["Latch-On", "false"]], `${tag}: each by its own name; a record on two sites chosen once`);
+        assert.deepEqual(rows.map(row => row.slice(0, 2)), [["Live at Panorama Bar", "false"], ["Warehouse 1996", "false"], ["She's A Goddess", "false"], ["Night 4", "false"], ["Night 5", "false"], ["Night 6", "false"], ["Night 7", "false"], ["Latch-On", "false"], ["Latch-On", "false"]], `${tag}: each by its own decoded name, nothing chosen`);
+        assert.equal(await page.isDisabled(".epk-mixes-add"), true, `${tag}: Add waits for a choice`);
         assert.deepEqual(await page.$$eval(".epk-mixes-group h4", nodes => nodes.map(node => node.textContent)), ["Mixcloud", "Spotify", "Deezer"], `${tag}: grouped by site`);
         assert.ok(await page.$$eval(".epk-mixes-row", nodes => nodes.every(node => getComputedStyle(node).textTransform !== "uppercase")), `${tag}: the builder skin turns the rows into capital labels`);
         assert.ok(rows.every(row => row[2] >= 44), `${tag}: rows 44px or taller`);
         if (process.env.DANZSTAK_CAPTURE_DIR && width === 390) await page.locator(".epk-mixes").screenshot({ path: path.join(process.env.DANZSTAK_CAPTURE_DIR, `epk-mixes-list-${language}.png`) });
-        await centreTap(page, ".epk-mixes-row", 1);
+        if (width === 390) {
+          // Six is the limit: the seventh tap is refused with a note, and leaving one out makes room.
+          for (const index of [1, 2, 3, 4, 5, 6]) await centreTap(page, ".epk-mixes-row", index);
+          await centreTap(page, ".epk-mixes-row", 0);
+          assert.equal(await page.getAttribute(".epk-mixes-row >> nth=0", "aria-pressed"), "false", `${tag}: a seventh song is refused`);
+          assert.ok((await page.textContent(".epk-mixes-note")).startsWith(words.limit), `${tag}: the limit is said: ${await page.textContent(".epk-mixes-note")}`);
+          for (const index of [1, 2, 3, 4, 5, 6]) await centreTap(page, ".epk-mixes-row", index);
+        }
+        await centreTap(page, ".epk-mixes-row", 0);
+        await centreTap(page, ".epk-mixes-row", 7);
         assert.match(await page.textContent(".epk-mixes-add"), new RegExp(`${words.add} \\(2\\)`));
         await centreTap(page, ".epk-mixes-add");
         await page.waitForFunction(text => document.querySelector(".epk-mixes-status")?.textContent === text, words.done, { timeout: 8000 });
         const lines = (await page.inputValue("#musicLinks")).split("\n");
         assert.deepEqual(lines, ["Bandcamp | https://eroticon.bandcamp.com/", "Live at Panorama Bar | https://www.mixcloud.com/eroticon/live-at-panorama-bar/", "Latch-On | https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy"], `${tag}: Music links ${JSON.stringify(lines)}`);
+        assert.deepEqual(state.pictures.sort(), ["https://thumbnailer.mixcloud.com/s/1.jpg", "https://thumbnailer.mixcloud.com/s/2.jpg"], `${tag}: the chosen records' covers, fetched through DanzStak`);
+        const added = await page.evaluate(() => window.danzstakEpkBuilder.media().map(item => [item.role || item.kind, item.name]));
+        assert.deepEqual(added, [["artwork", "Live at Panorama Bar"], ["artwork", "Latch-On"]], `${tag}: covers filed as Record jackets named after their record ${JSON.stringify(added)}`);
         assert.deepEqual(state.outside, [], `${tag}: the browser never calls Mixcloud's API ${JSON.stringify(state.outside)}`);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${tag}: sideways scroll`);
         if (width >= 760) {
@@ -103,5 +122,5 @@ async function centreTap(page, selector, index = 0) {
       }
     }
   } finally { await browser.close(); }
-  console.log("EPK mixes: looked up once by itself through DanzStak with the act's name and links, each mix by its own name and chosen, a centre tap leaves one out, Add puts it in Music links, the Listen tile plays in Mixcloud's own player (320-1280px, en + it).");
+  console.log("EPK mixes: looked up once by itself through DanzStak with the act's name and links, each mix by its own decoded name, nothing chosen until tapped, six at most, Add puts only the chosen in Music links with their covers as Record jackets, the Listen tile plays in Mixcloud's own player (320-1280px, en + it).");
 })().catch(error => { console.error(error); process.exit(1); });

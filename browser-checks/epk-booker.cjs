@@ -68,9 +68,12 @@ async function centreTap44(page, locator, label) {
       assert.equal(order[0], "epk-numbers", `${width}: the numbers come first (${order.join(",")})`);
       assert.deepEqual(await page.$$eval(".epk-numbers dd", nodes => nodes.map(node => node.textContent)), ["650+", "14", "1.2M"]);
       assert.equal(await page.locator(".epk-preview .epk-stats").count(), 0, `${width}: the counted strip gives way`);
-      const about = order.indexOf("about"), booking = order.indexOf("what-youre-booking"), dates = order.indexOf("upcoming-shows"), book = order.indexOf("booking");
-      assert.ok(about >= 0 && booking === about + 1, `${width}: What you're booking right after About (${order.join(",")})`);
-      assert.ok(dates > booking && book > dates, `${width}: dates then Book (${order.join(",")})`);
+      // A booker's order (owner 2026-12-03: "make them so bands can get booked on gigs"): the pitch, a Book button, the
+      // music, the dates, what you're booking, then About; the booking contact last.
+      const about = order.indexOf("about"), booking = order.indexOf("what-youre-booking"), dates = order.indexOf("upcoming-shows"), book = order.indexOf("booking"), listen = order.indexOf("listen"), button = order.indexOf("epk-cta epk-lean-book");
+      assert.ok(button === order.indexOf("lead") + 1, `${width}: Book right under the pitch (${order.join(",")})`);
+      assert.ok(button < listen && listen < dates && dates < booking && booking === about - 1, `${width}: music, dates, What you're booking, then About (${order.join(",")})`);
+      assert.equal(book, order.length - 1, `${width}: the booking contact last (${order.join(",")})`);
       assert.match(await page.locator('[data-epk-section="about"] .epk-fans').innerText(), /Wolf Alice · Fontaines D\.C\./);
       assert.equal(await page.locator(".epk-format").count(), 2);
       assert.match(await page.locator(".epk-cities").innerText(), /Leeds · Glasgow · Berlin/);
