@@ -6,7 +6,8 @@
 //   the members' names, the act and year and "Booking: name · email · phone" under it; a 5:4 sheet inside the screen;
 // - Download 8x10 (44px, centre tap) gives a 3000 x 2400 JPEG;
 // - an EPK with no pictures still gets one (the act's name on the photo); an act that filed its own Bio picture shows it;
-// - a contact the artist didn't make public is not printed; Italian labels.
+// - a contact the artist didn't make public is not printed; Italian labels;
+// - no photo: a frame grabbed from the act's own video, else its YouTube still picture.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -45,8 +46,10 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
       if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" });
       return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
     });
+    await page.route("https://dk7kawr758jtd.cloudfront.net/**", route => route.fulfill({ status: 200, contentType: "video/webm", headers: { "access-control-allow-origin": "*" }, body: fs.readFileSync(path.join(root, "browser-checks/fixtures/full-360x640.webm")) }));
     await page.route("https://media.test/**", route => route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: /logo/.test(route.request().url()) ? png(300, 100, [240, 240, 240]) : png(800, 600, [200, 60, 140]) }));
     await page.route("https://api.danzstak.com/**", route => route.request().url().includes("/epk/public/") ? route.fulfill({ json: { kit, publicId: "abc" }, headers: { "access-control-allow-origin": baseUrl } }) : route.fulfill({ status: 401, json: {} }));
+    await page.route("https://i.ytimg.com/**", route => route.fulfill({ status: /maxres/.test(route.request().url()) ? 404 : 200, contentType: "image/png", body: /maxres/.test(route.request().url()) ? png(120, 90, [128, 128, 128]) : png(480, 360, [90, 140, 60]) }));
     await page.goto(`${baseUrl}/epk.html?id=abc`, { waitUntil: "domcontentloaded" });
     await page.locator('[data-epk-section="8x10"]').waitFor({ state: "attached", timeout: 15000 });
     return { ctx, page, errors };
@@ -105,6 +108,31 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.deepEqual(errors, []);
         console.log("ok no pictures");
       } catch (error) { failures.push(`no pictures: ${error.message}`); } finally { await ctx.close(); } }
+    // No photo, but a video (owner 2026-12-03: "You can also make the 8x10 from a grab from a video", "Grab a frame and make
+    // the 8x10"): a frame grabbed from the act's own uploaded video, and it downloads as the 8x10.
+    { const { ctx, page, errors } = await open(390, "en-US", { ...bare, media: [{ name: "Live", role: "video", contentType: "video/webm", url: "https://dk7kawr758jtd.cloudfront.net/epk/live.webm" }] });
+      try {
+        const img = page.locator(".epk-8x10__photo img");
+        await img.waitFor({ state: "attached", timeout: 12000 });
+        assert.match(await img.getAttribute("src"), /^data:image\/jpeg/, "a frame grabbed from the video");
+        assert.equal(await page.locator(".epk-8x10__photo.is-type").count(), 0, "not the type print");
+        const button = page.locator(".epk-8x10__download"); await button.scrollIntoViewIfNeeded();
+        const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), button.click()]);
+        const bytes = fs.readFileSync(await download.path());
+        const size = await page.evaluate(async b64 => { const i = new Image(); i.src = `data:image/jpeg;base64,${b64}`; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, bytes.toString("base64"));
+        assert.deepEqual(size, [3000, 2400], "the grabbed frame downloads as the 8x10");
+        assert.deepEqual(errors, []);
+        console.log("ok frame from an uploaded video");
+      } catch (error) { failures.push(`video frame: ${error.message}`); } finally { await ctx.close(); } }
+    // No photo, only a YouTube link: its still picture (the smaller one when there is no large one).
+    { const { ctx, page, errors } = await open(390, "en-US", { ...bare, videoLinks: [{ label: "Live", url: "https://www.youtube.com/watch?v=abcDEF12345" }] });
+      try {
+        const img = page.locator(".epk-8x10__photo img"); await img.scrollIntoViewIfNeeded();
+        await page.waitForFunction(() => /hqdefault/.test(document.querySelector(".epk-8x10__photo img")?.src || ""), null, { timeout: 8000 });
+        assert.match(await img.getAttribute("src"), /i\.ytimg\.com\/vi\/abcDEF12345\/hqdefault\.jpg/);
+        assert.deepEqual(errors, []);
+        console.log("ok still from a YouTube video");
+      } catch (error) { failures.push(`youtube still: ${error.message}`); } finally { await ctx.close(); } }
     // A solo act or DJ: the tall print (owner's own old Eroticon 8x10), name in serif capitals, one booking line.
     for (const width of [320, 390, 1280]) { const { ctx, page, errors } = await open(width, "en-US", solo);
       try {

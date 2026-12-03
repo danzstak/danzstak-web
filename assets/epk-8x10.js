@@ -36,7 +36,7 @@
   function soloSheet(p) {
     const wrap = el("div", "epk-8x10__sheet is-solo");
     const frame = el("div", p.photo ? "epk-8x10__photo" : "epk-8x10__photo is-type");
-    if (p.photo) { const img = el("img"); img.src = p.photo.src; img.alt = `${p.act} 8x10`; img.loading = "lazy"; img.decoding = "async"; img.crossOrigin = "anonymous"; frame.append(img); }
+    if (p.photo) { const img = el("img"); img.src = p.photo.src; img.alt = `${p.act} 8x10`; img.loading = "lazy"; img.decoding = "async"; if (!p.photo.still) img.crossOrigin = "anonymous"; frame.append(img); }
     else frame.append(el("span", "epk-8x10__big", p.act));
     const caption = el("div", "epk-8x10__caption");
     if (p.logo) { const logo = el("img", "epk-8x10__logo"); logo.src = p.logo.src; logo.alt = `${p.act} logo`; logo.crossOrigin = "anonymous"; caption.append(logo); }
@@ -50,7 +50,7 @@
     if (p.solo) return soloSheet(p);
     const wrap = el("div", "epk-8x10__sheet");
     const frame = el("div", p.photo ? "epk-8x10__photo" : "epk-8x10__photo is-type");
-    if (p.photo) { const img = el("img"); img.src = p.photo.src; img.alt = `${p.act} 8x10`; img.loading = "lazy"; img.decoding = "async"; img.crossOrigin = "anonymous"; frame.append(img); }
+    if (p.photo) { const img = el("img"); img.src = p.photo.src; img.alt = `${p.act} 8x10`; img.loading = "lazy"; img.decoding = "async"; if (!p.photo.still) img.crossOrigin = "anonymous"; frame.append(img); }
     else frame.append(el("span", "epk-8x10__big", p.act));
     const band = el("div", "epk-8x10__band");
     if (p.logo) { const logo = el("img", "epk-8x10__logo"); logo.src = p.logo.src; logo.alt = `${p.act} logo`; logo.crossOrigin = "anonymous"; band.append(logo); }
@@ -101,14 +101,58 @@
     return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
   }
 
-  function render(kit, preview, { pictures = [], heroSource = "", logoSource = "" } = {}) {
+  // No photo at all (owner 2026-12-03: "You can also make the 8x10 from a grab from a video", "Grab a frame and make the
+  // 8x10"): a frame grabbed on this phone from the act's own uploaded video (three tries, the one with the most detail, never
+  // a black frame), else the still picture of its first YouTube video.
+  const youtubeId = value => { try { const url = new URL(value); const host = url.hostname.replace(/^(www|m|music)\./, ""); if (host === "youtu.be") return url.pathname.slice(1).split("/")[0]; if (host === "youtube.com" || host === "youtube-nocookie.com") return url.searchParams.get("v") || (url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{6,})/) || [])[1] || ""; } catch {} return ""; };
+  function videoStill(videoLinks = []) {
+    for (const item of videoLinks) { const id = youtubeId(item?.url || item); if (/^[\w-]{6,20}$/.test(id || "")) return { src: `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`, fallback: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, still: true }; }
+    return null;
+  }
+  function grabFrame(src, { timeout = 9000 } = {}) {
+    return new Promise(resolve => {
+      const video = document.createElement("video"), canvas = document.createElement("canvas"), probe = document.createElement("canvas");
+      let best = null, bestScore = -1, tries = [], timer;
+      const finish = () => { clearTimeout(timer); video.removeAttribute("src"); video.load(); resolve(best); };
+      timer = setTimeout(finish, timeout);
+      video.crossOrigin = "anonymous"; video.muted = true; video.playsInline = true; video.preload = "auto";
+      video.onerror = finish;
+      video.onloadedmetadata = () => {
+        const d = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 3;
+        tries = [0.3, 0.5, 0.7].map(f => Math.min(d - 0.05, Math.max(0.1, d * f)));
+        video.currentTime = tries.shift();
+      };
+      video.onseeked = () => {
+        try {
+          const w = video.videoWidth, h = video.videoHeight; if (!w || !h) return finish();
+          probe.width = 32; probe.height = 32; const pc = probe.getContext("2d", { willReadFrequently: true }); pc.drawImage(video, 0, 0, 32, 32);
+          const px = pc.getImageData(0, 0, 32, 32).data, lum = []; for (let i = 0; i < px.length; i += 4) lum.push(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+          const mean = lum.reduce((a, b) => a + b, 0) / lum.length, sd = Math.sqrt(lum.reduce((a, b) => a + (b - mean) ** 2, 0) / lum.length);
+          if (mean > 18 && mean < 240 && sd > bestScore) {
+            const scale = Math.min(1, 2000 / Math.max(w, h)); canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+            canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+            best = { src: canvas.toDataURL("image/jpeg", 0.9), fromVideo: true }; bestScore = sd;
+          }
+        } catch { return finish(); }
+        if (tries.length) video.currentTime = tries.shift(); else finish();
+      };
+      video.src = src;
+    });
+  }
+
+  function render(kit, preview, { pictures = [], heroSource = "", logoSource = "", videos = [] } = {}) {
     const body = preview?.querySelector(".epk-body"); if (!body) return;
     body.querySelector(':scope > [data-epk-section="8x10"]')?.remove();
     const p = parts(kit, pictures, heroSource, logoSource), section = el("section", "epk-8x10"); section.dataset.epkSection = "8x10";
+    const ownVideo = !p.own && !p.photo && videos.find(src => /^(https:\/\/|blob:)/i.test(src || ""));
+    if (!p.own && !p.photo && !ownVideo) p.photo = videoStill(kit.videoLinks);
     section.append(el("h2", "", "8x10"));
     const figure = el("figure", "epk-8x10__figure");
     if (p.own) { const img = el("img", "epk-8x10__own"); img.src = p.own.src; img.alt = `${p.act} 8x10`; img.loading = "lazy"; figure.append(img); }
     else figure.append(sheet(p));
+    // A YouTube video without a large still picture: its smaller one.
+    const still = figure.querySelector(".epk-8x10__photo img"); if (still && p.photo?.fallback) { const smaller = () => { if (p.photo.src !== p.photo.fallback) { p.photo.src = p.photo.fallback; still.src = p.photo.fallback; } }; still.addEventListener("load", () => { if (still.naturalWidth <= 120) smaller(); }); still.addEventListener("error", smaller); }
+    if (ownVideo) grabFrame(ownVideo).then(frame => { if (!frame || !section.isConnected) return; p.photo = frame; figure.querySelector(".epk-8x10__sheet")?.replaceWith(sheet(p)); });
     const download = el("button", "epk-8x10__download", say("Download 8x10")); download.type = "button";
     download.addEventListener("click", async () => {
       if (p.own) { const a = el("a"); a.href = p.own.downloadUrl || p.own.src; a.download = ""; a.target = "_blank"; a.rel = "noopener"; a.click(); return; }
@@ -121,5 +165,5 @@
     section.append(figure);
     const about = body.querySelector(':scope > [data-epk-section="about"]'); about ? about.after(section) : body.append(section);
   }
-  window.danzstakEpk8x10 = { render, parts, members, draw };
+  window.danzstakEpk8x10 = { render, parts, members, draw, grabFrame, videoStill };
 })();
