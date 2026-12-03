@@ -62,13 +62,13 @@
   const loaded = src => new Promise((resolve, reject) => { const img = new Image(); img.crossOrigin = "anonymous"; img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
   // The same print on a canvas, 3000 x 2400. A picture another site won't share (no CORS) can't be drawn: the page prints.
   async function drawSolo(p) {
-    const W = 2400, H = 3000, capH = 560, canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+    const W = 2400, H = 3000, capH = p.logo ? 760 : 560, canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
     const c = canvas.getContext("2d"), serif = "Georgia, 'Times New Roman', serif", font = getComputedStyle(document.body).fontFamily || "sans-serif", photoH = H - capH;
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); c.fillStyle = "#111"; c.fillRect(0, 0, W, photoH);
     if (p.photo) { const img = await loaded(p.photo.src), scale = Math.max(W / img.naturalWidth, photoH / img.naturalHeight), w = img.naturalWidth * scale, h = img.naturalHeight * scale; c.save(); c.beginPath(); c.rect(0, 0, W, photoH); c.clip(); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, (W - w) / 2, (photoH - h) / 3, w, h); c.restore(); }
     else { c.fillStyle = "#fff"; c.font = `900 ${Math.min(380, W / Math.max(4, p.act.length) * 1.6)}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(p.act.toUpperCase(), W / 2, photoH / 2, W - 200); }
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#0b0b0c";
-    if (p.logo) { const logo = await loaded(p.logo.src), h = 260, w = Math.min(W - 400, logo.naturalWidth * h / logo.naturalHeight); c.drawImage(logo, (W - w) / 2, photoH + 70, w, w * logo.naturalHeight / logo.naturalWidth); }
+    if (p.logo) { const logo = await loaded(p.logo.src), fit = Math.min((W - 300) / logo.naturalWidth, 560 / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit; c.drawImage(logo, (W - w) / 2, photoH + 20 + (560 - h) / 2, w, h); }
     else { c.font = `400 230px ${serif}`; c.fillText(p.act.toUpperCase(), W / 2, photoH + 220, W - 200); }
     c.font = `400 50px ${serif}`; c.fillText(soloLine(p), W / 2, H - 120, W - 160);
     return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
@@ -87,7 +87,10 @@
     } else { c.fillStyle = "#fff"; c.font = `900 ${Math.min(420, inner / Math.max(4, p.act.length) * 1.6)}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(p.act, W / 2, M + photoH / 2, inner - 120); }
     const bandY = M + photoH; c.fillStyle = "#0b0b0c"; c.fillRect(M, bandY, inner, bandH);
     let x = M + 70; c.textBaseline = "middle"; c.textAlign = "left";
-    if (p.logo) { const logo = await loaded(p.logo.src), h = bandH - 110, w = Math.min(900, logo.naturalWidth * h / logo.naturalHeight); c.drawImage(logo, x, bandY + (bandH - h) / 2, w, w * logo.naturalHeight / logo.naturalWidth > h ? h : w * logo.naturalHeight / logo.naturalWidth); x += w + 90; }
+    if (p.logo) { // on a white oval, as on the Candlebox print, so a logo on white never shows as a box
+      const logo = await loaded(p.logo.src), fit = Math.min(860 / logo.naturalWidth, (bandH - 130) / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit, ow = w + 120, oh = bandH - 70;
+      c.fillStyle = "#fff"; c.beginPath(); c.ellipse(x + ow / 2, bandY + bandH / 2, ow / 2, oh / 2, 0, 0, Math.PI * 2); c.fill();
+      c.drawImage(logo, x + 60, bandY + (bandH - h) / 2, w, h); x += ow + 90; }
     else { c.fillStyle = "#fff"; c.font = `900 120px ${font}`; c.fillText(p.act, x, bandY + bandH / 2, 1100); x += Math.min(1100, c.measureText(p.act).width) + 110; }
     if (p.names.length) { const room = (M + inner - 60 - x) / p.names.length; c.fillStyle = "#fff"; c.font = `700 ${Math.min(64, room / 6)}px ${font}`; c.textAlign = "center"; p.names.forEach((name, i) => c.fillText(name, x + room * (i + 0.5), bandY + bandH / 2, room - 30)); }
     c.fillStyle = "#222"; c.font = `500 50px ${font}`; c.textAlign = "left"; c.fillText(`${p.act} – ${year()}${p.credit ? ` · © ${p.credit}` : ""}`, M, H - footH / 2, inner * 0.4);
