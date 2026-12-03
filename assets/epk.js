@@ -814,11 +814,11 @@
   for (const [role, publicField] of riderSlots) document.querySelector(`[data-rider-slot="${role}"] input[type=file]`)?.addEventListener("change", event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) uploadRider(role, publicField, file); });
   const mediaInput = byId("epkMediaInput"), dropZone = byId("epkDropZone"); mediaInput.addEventListener("change", () => uploadFiles([...mediaInput.files])); for (const eventName of ["dragenter","dragover"]) dropZone.addEventListener(eventName, event => { event.preventDefault(); dropZone.classList.add("is-dragging"); }); for (const eventName of ["dragleave","drop"]) dropZone.addEventListener(eventName, event => { event.preventDefault(); dropZone.classList.remove("is-dragging"); }); dropZone.addEventListener("drop", event => uploadFiles([...event.dataTransfer.files]));
   window.danzstakEpkVideoCheck?.onChange(() => render(kitFromForm(true)));
-  form.addEventListener("change", event => { if (["hometown", "hometownCity"].includes(event.target.id)) askTownLook();
+  document.addEventListener("change", event => { if (event.target?.form !== form && !form.contains(event.target)) return; if (["hometown", "hometownCity"].includes(event.target.id)) askTownLook();
     if (event.target.name === "hometownMode") { updateHometownControls(); askTownLook(); render(kitFromForm(true)); if (event.target.value === "city") byId("hometownCity")?.focus(); } });
-  form.addEventListener("input", event => { if (["hometown", "hometownCity"].includes(event.target.id)) { updateHometownControls(); askTownLook(); } });
+  document.addEventListener("input", event => { if (event.target?.form !== form && !form.contains(event.target)) return; if (["hometown", "hometownCity"].includes(event.target.id)) { updateHometownControls(); askTownLook(); } });
   updateHometownControls();
-  form.addEventListener("input", event => { if (!event.target.closest(".epk-media-item")) render(kitFromForm(true)); updateGuide(); });
+  document.addEventListener("input", event => { if (event.target?.form !== form && !form.contains(event.target)) return; if (!event.target.closest(".epk-media-item")) render(kitFromForm(true)); updateGuide(); });
   form.addEventListener("epkproductionchange", () => render(kitFromForm(true)));
   byId("epkLook").addEventListener("change", () => render(kitFromForm(true)));
   byId("guideBack").addEventListener("click", () => setGuideStep(currentGuideStep - 1, true));
