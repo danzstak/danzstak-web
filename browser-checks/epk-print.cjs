@@ -44,10 +44,11 @@ const links = page => page.evaluate(() => document.querySelectorAll(".epk-lean-m
     // What every reader sees: own titles, real site names, no repeats.
     const { context, page, errors } = await open(browser, 1280);
     const list = await links(page);
-    // Tiles are the links that play (owner 2026-12-03: "6 links to tracks here"); artist pages and Discogs are lines under More music.
-    assert.deepEqual(list.map(item => [item.provider, item.title]), [["Bandcamp", "Latch On"], ["Apple Music", "Latch-On"], ["Apple Music", "SpermBot"]], "own titles (never a site's page number: owner 2026-12-01 \"these numbers are not the names\"), the repeated address once; two tracks whose addresses differ only after ? are both kept");
+    // Tiles are the links that play (owner 2026-12-03: "6 links to tracks here"), one per site and one per song ("Latch-On" on
+    // Apple Music is the same song as Bandcamp's "Latch On", so it is a line); artist pages and Discogs are lines under More music.
+    assert.deepEqual(list.map(item => [item.provider, item.title]), [["Bandcamp", "Latch On"], ["Apple Music", "SpermBot"]], "own titles (never a site's page number: owner 2026-12-01 \"these numbers are not the names\"), the repeated address once; two tracks whose addresses differ only after ? are both kept");
     const more = (await page.$$eval("[data-epk-section='listen'] .epk-listen-more a", nodes => nodes.map(node => node.textContent.trim().toLowerCase())));
-    assert.deepEqual(more.map(text => text.replace(/\s+/g, " ")), ["bandcamp", "discogs", "soundcloud", "beatport", "spotify", "deezer"], `More music: ${JSON.stringify(more)}`);
+    assert.deepEqual(more.map(text => text.replace(/\s+/g, " ")), ["bandcamp", "discogs", "soundcloud", "latch-on · apple music", "beatport", "spotify", "deezer"], `More music: ${JSON.stringify(more)}`);
     const genres = (await page.textContent(".epk-hero-meta")).toLowerCase().match(/electronic/g) || [];
     assert.equal(genres.length, 1, "a genre listed twice");
 

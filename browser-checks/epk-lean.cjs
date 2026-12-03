@@ -66,7 +66,7 @@ const kit = {
         const book = page.locator(".epk-lean-book");
         await book.waitFor({ state: "visible", timeout: 15000 });
         const height = await page.evaluate(() => Math.round(document.querySelector(".epk-preview").getBoundingClientRect().height));
-        if (width < 500) assert.ok(height < 5200, `${label}: the EPK is ${height}px tall (7,287 before)`);
+        if (width < 500) assert.ok(height < 5400, `${label}: the EPK is ${height}px tall (7,287 before; the short "More music" lines under Listen add about 100px)`);
         const tops = await page.$$eval(".epk-numbers > div", cells => cells.map(cell => Math.round(cell.getBoundingClientRect().top)));
         assert.ok(tops.length === 3 && new Set(tops).size === 1, `${label}: the numbers on one row (${tops})`);
         const order = await page.$$eval(".epk-preview .epk-body > *", nodes => nodes.map(node => node.dataset.epkSection || node.className));
