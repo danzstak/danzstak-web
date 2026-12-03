@@ -65,6 +65,8 @@ const rgbOf = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
       await page.route("https://api.danzstak.com/**", route => route.request().url().includes("/epk/public/") ? route.fulfill({ json: { kit: kit(look) } }) : route.fulfill({ status: 401, json: {} }));
       await page.goto(`${baseUrl}/epk.html?id=visual-${look}`, { waitUntil: "networkidle" });
       await page.locator(".epk-contact .epk-cta").first().waitFor({ state: "visible" });
+      // Long lists show their best few with "Show all" (owner 2026-12-03, a lean EPK): open them all, as a reader would.
+      await page.evaluate(() => { document.querySelectorAll(".epk-lean-more").forEach(button => button.click()); document.querySelectorAll("details.epk-venue").forEach(fold => { fold.open = true; }); });
       // Pictures further down load as they come into view: walk the page once, as a reader would.
       await page.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 500) { scrollTo(0, y); await new Promise(done => setTimeout(done, 40)); } scrollTo(0, 0); });
       await page.waitForFunction(() => [...document.querySelectorAll("#epkPreview img")].every(image => image.complete), null, { timeout: 10000 });

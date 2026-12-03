@@ -253,8 +253,12 @@
       if (date && !year) { year = date[2]; rest = (rest.slice(0, date.index) + rest.slice(date.index + date[0].length)).replace(/^[,;\s]+/, "").trim(); }
       if (name) parts = [name, ...(rest ? [rest] : [])];
     }
+    // A store or aggregator is never shown as the record's label (owner 2026-12-03: "My music is not a release of band
+    // camp it's sleeping dragon records", "Distrokid is an aggregator").
+    parts = parts.map((part, index) => index ? part.split(/,\s*/).filter(bit => !NOT_LABEL_SITE.test(bit.replace(/^(on|via|through|released on)\s+/i, "").trim())).join(", ") : part).filter(Boolean);
     return { parts: parts.length ? parts : [line], year };
   }
+  const NOT_LABEL_SITE = /^(bandcamp|soundcloud|spotify|apple music|itunes|deezer|tidal|youtube( music)?|amazon( music)?|beatport|traxsource|juno( download)?|mixcloud|audiomack|qobuz|distrokid|tunecore|cd ?baby|amuse|unitedmasters|ditto( music)?|routenote|awal|onerpm|symphonic|believe|emubands|landr|soundrop|spinnup|record ?union|songcast)(\.com)?$/i;
   function rows(items, kind, jackets = [], listen = []) {
     if (!items?.length) return null;
     const ul = document.createElement("ul"); ul.className = "epk-rows"; ul.dataset.kind = kind;
@@ -418,6 +422,28 @@
     } catch {}
     return label || provider;
   }
+  // Listen shows at most 6 tracks, each on a different site and each a different song (owner 2026-12-03: "No more than 6
+  // links to tracks and they should all be from different platforms and different songs"). The first link of each site
+  // and song wins; the full list stays in the EPK for the release players. A song is its name without the act, the
+  // version ("Radio Edit", "Original Mix") or "feat." credits; the act's own page on a site is not a song.
+  const LISTEN_MAX = 6;
+  function songKey(item, provider, act) {
+    const name = linkTitle(item, provider, act).toLowerCase(), who = String(act || "").toLowerCase().trim();
+    let key = name.replace(/[([][^)\]]*[)\]]/g, " ").replace(/\b(feat|ft|featuring)\b.*$/, " ").replace(/\b(radio|club|extended|original|dub|vinyl|vocal|instrumental)\s+(edit|mix|version)\b/g, " ");
+    if (who) key = key.split(who).join(" ");
+    key = key.replace(/[^\p{L}\p{N}]+/gu, " ").replace(/^\s*(by|-)\s*/, "").trim();
+    return key || "the act's page";
+  }
+  // Real tracks first; the act's own page on a site (or a site's front page) only fills a place no track took.
+  function listenPicks(items = [], act = "") {
+    const sites = new Set(), songs = new Set(), chosen = new Set();
+    const list = items.filter(item => /^https:\/\//i.test(item?.url || "")).map(item => { const provider = providerName(item.url), song = songKey(item, provider, act); return { item, site: provider.toLowerCase(), song, page: song === "the act's page" || song === provider.toLowerCase() }; });
+    for (const pass of [false, true]) for (const entry of list) {
+      if (chosen.size >= LISTEN_MAX || entry.page !== pass || sites.has(entry.site) || (!entry.page && songs.has(entry.song))) continue;
+      sites.add(entry.site); songs.add(entry.song); chosen.add(entry);
+    }
+    return list.filter(entry => chosen.has(entry)).map(entry => entry.item);
+  }
   // The act's own live videos first (files it uploaded, e.g. from its Facebook download), then its video links.
   function liveVideos(kit) {
     const items = (kit.media || []).filter(item => item.role === "live-video" && /^(https:|blob:)/.test(item.url || item.previewUrl || ""));
@@ -433,8 +459,32 @@
     });
     return grid;
   }
+  // Watch shows at most 2 videos (owner 2026-12-03: "we're only asking for six for audio and two for video", "No
+  // duplicates in songs or images or videos", "Or platforms for that matter as well"): never the same video twice (a
+  // YouTube link written as youtu.be, watch?v= or embed/ is one video), each on a different site; a second from the same
+  // site only when the act has videos on one site alone.
+  const WATCH_MAX = 2;
+  function videoKey(url) {
+    try {
+      const u = new URL(url), host = u.hostname.replace(/^(www|m|music)\./, "");
+      if (host === "youtu.be") return `youtube:${u.pathname.slice(1)}`;
+      if (host === "youtube.com") return `youtube:${u.searchParams.get("v") || u.pathname.split("/").filter(Boolean).pop()}`;
+      return `${host}${u.pathname.replace(/\/$/, "")}`.toLowerCase();
+    } catch { return ""; }
+  }
+  function watchPicks(items = []) {
+    const seen = new Set(), list = items.filter(item => /^https:\/\//i.test(item?.url || "")).filter(item => { const key = videoKey(item.url); if (!key || seen.has(key)) return false; seen.add(key); return true; });
+    const sites = new Set(), chosen = new Set();
+    for (const item of list) { const site = providerName(item.url); if (chosen.size < WATCH_MAX && !sites.has(site)) { sites.add(site); chosen.add(item); } }
+    for (const item of list) if (chosen.size < WATCH_MAX && sites.size === 1) chosen.add(item);
+    return list.filter(item => chosen.has(item));
+  }
+  // Watch: the act's own uploaded videos first, then links, 2 in all (WATCH_MAX).
   function watch(kit) {
-    const live = liveVideos(kit), links = mediaLinks(kit.videoLinks, kit.artistName);
+    const live = liveVideos(kit), uploaded = live ? live.children.length : 0;
+    if (live) [...live.children].slice(WATCH_MAX).forEach(node => node.remove());
+    const picks = uploaded < WATCH_MAX ? watchPicks(kit.videoLinks).slice(0, WATCH_MAX - uploaded) : [];
+    const links = mediaLinks(picks, kit.artistName);
     if (!live || !links) return live || links;
     const wrap = document.createElement("div"); wrap.append(live, links); return wrap;
   }
@@ -521,13 +571,16 @@
     if (tickerBits.length >= 2) { const run = document.createElement("div"); for (let lap = 0; lap < 2; lap++) for (let n = 0; n < 4; n++) tickerBits.forEach(bit => run.append(text("span", bit), text("i", "\u2605"))); ticker.append(run); }
     preview.append(hero, ...(ticker.firstChild ? [ticker] : []), body); requestAnimationFrame(() => window.danzstakEpkHeroTone?.watch(hero, heroSource)); { /* What the act has to show, counted from the kit itself (never typed in, never rounded up). */ const counts = [["Releases", kit.releases], ["Shows", kit.notableShows], ["Press", kit.pressQuotes], ["Videos", kit.videoLinks]].filter(([, list]) => list?.length); if (counts.length >= 2) { const strip = document.createElement("dl"); strip.className = "epk-stats"; counts.forEach(([label, list]) => { const cell = document.createElement("div"), number = text("dd", String(list.length)); number.dataset.noTranslate = ""; cell.append(number, text("dt", label)); strip.append(cell); }); body.append(strip); } }
     if (kit.shortPitch) body.append(pitchLine(kit.shortPitch));
-    { const words = kit.shortBio || kit.bio ? text("p", kit.shortBio || kit.bio) : null; if (words && bioPhoto) { const wrap = document.createElement("div"), photo = document.createElement("img"); wrap.className = "epk-about"; photo.className = "epk-bio-photo"; photo.src = bioPhoto.src; photo.alt = `${kit.artistName || "Artist"} portrait`; photo.loading = "lazy"; wrap.append(photo, words); section("About", wrap); } else section("About", words); } if (kit.shortBio && kit.bio) { const more = document.createElement("details"); more.className = "epk-more"; more.append(text("summary", "Read the full biography"), text("p", kit.bio)); body.querySelector('section[data-epk-section="about"]')?.append(more); } section("Lineup", rows(kit.lineup, "lineup")); section("Releases", rows(kit.releases, "release", jackets, kit.musicLinks)); section("Listen", mediaLinks(kit.musicLinks, kit.artistName)); section("Watch", watch(kit)); section("Follow", links(kit.socialLinks)); section("Notable shows", rows(kit.notableShows, "show")); section("Achievements", rows(kit.achievements, "achievement"));
+    { const words = kit.shortBio || kit.bio ? text("p", kit.shortBio || kit.bio) : null; if (words && bioPhoto) { const wrap = document.createElement("div"), photo = document.createElement("img"); wrap.className = "epk-about"; photo.className = "epk-bio-photo"; photo.src = bioPhoto.src; photo.alt = `${kit.artistName || "Artist"} portrait`; photo.loading = "lazy"; wrap.append(photo, words); section("About", wrap); } else section("About", words); } if (kit.shortBio && kit.bio) { const more = document.createElement("details"); more.className = "epk-more"; more.append(text("summary", "Read the full biography"), text("p", kit.bio)); body.querySelector('section[data-epk-section="about"]')?.append(more); } section("Lineup", rows(kit.lineup, "lineup")); section("Releases", rows(kit.releases, "release", jackets, kit.musicLinks)); section("Listen", mediaLinks(listenPicks(kit.musicLinks, kit.artistName), kit.artistName)); section("Watch", watch(kit)); section("Follow", links(kit.socialLinks)); section("Notable shows", rows(kit.notableShows, "show")); section("Achievements", rows(kit.achievements, "achievement"));
     if (kit.pressQuotes?.length) { const wrap = document.createElement("div"); kit.pressQuotes.forEach(item => { const q = document.createElement("blockquote"), cite = text("cite", `— ${item.source}`); q.className = "quote"; q.append(text("p", `“${item.quote}”`), " ", cite); if (/^https:\/\//i.test(item.url || "")) { const a = text("a", "Source", "epk-quote-source"); a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer"; q.append(" ", a); } wrap.append(q); }); section("Press", wrap); }
-    if (pressPhotos.length) { const wrap = document.createElement("div"); wrap.className = "epk-photos"; pressPhotos.forEach(item => { const figure = document.createElement("figure"), image = document.createElement("img"); image.src = item.src; image.alt = item.name || `${kit.artistName || "Artist"} press photo`; image.loading = "lazy"; image.decoding = "async"; figure.append(image); if (item.url) { const link = text("a", "Download", "epk-photo-download"); link.href = item.downloadUrl || item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("download", ""); link.setAttribute("aria-label", `${item.name || "Press photo"} — download`); figure.append(link); } wrap.append(figure); }); section("Press photos", wrap); }
+    /* No picture twice (owner: "No duplicates in … images"): Press photos leaves out the top picture, the About picture and repeats. */ const shownPhotos = new Set([heroSource, bioPhoto?.src].filter(Boolean)), photoList = pressPhotos.filter(item => !shownPhotos.has(item.src) && shownPhotos.add(item.src)); if (photoList.length) { const wrap = document.createElement("div"); wrap.className = "epk-photos"; photoList.forEach(item => { const figure = document.createElement("figure"), image = document.createElement("img"); image.src = item.src; image.alt = item.name || `${kit.artistName || "Artist"} press photo`; image.loading = "lazy"; image.decoding = "async"; figure.append(image); if (item.url) { const link = text("a", "Download", "epk-photo-download"); link.href = item.downloadUrl || item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("download", ""); link.setAttribute("aria-label", `${item.name || "Press photo"} — download`); figure.append(link); } wrap.append(figure); }); section("Press photos", wrap); }
     const publicMedia = (kit.media || []).filter(item => item.url && item.role !== "epk-pdf" /* shown at the top as the full press kit */ && item.role !== "live-video" /* plays under Watch */ && !(item.contentType?.startsWith("image/") && (["press-photo","artwork"].includes(item.role) || item.url === bioPhoto?.url))); /* pictures already on the page above are not listed twice */ if (publicMedia.length) { const wrap = document.createElement("div"); wrap.className = "epk-downloads"; publicMedia.forEach(item => { const named = { logo: "Logo", "technical-rider": "Technical rider", "hospitality-rider": "Hospitality rider", "stage-plot": "Stage plot", "press-clipping": "Press clipping", biography: "Biography" }[item.role]; /* what it is, not its file name (owner 2026-12-01: "T1 whitout background.png — download") */ const link = text("a", named || (item.contentType?.startsWith("image/") ? "Picture" : String(item.name || "").replace(/\.[a-z0-9]{2,5}$/i, ""))); /* a picture never shows its file name; a document keeps its own name (a "One sheet") */ link.append(text("span", "Download", "epk-download-word")); link.href = item.downloadUrl || item.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.setAttribute("download", ""); if (item.contentType?.startsWith("image/")) { const image = document.createElement("img"); image.src = item.url; image.alt = ""; image.loading = "lazy"; link.prepend(image); } wrap.append(link); }); section("Press materials", wrap); }
     section("Stage", kit.stageRequirements ? text("p", kit.stageRequirements) : null); if (publicDetails.technical) section(["dj","electronic"].includes(kit.actType) ? "Booth plot and input list" : "Stage plot and input list", window.danzstakEpkProduction?.renderPublic?.(kit.production, kit.actType)); section("Technical", publicDetails.technical && kit.techRequirements ? text("p", kit.techRequirements, "epk-production-note") : null); section("Hospitality", publicDetails.hospitality && kit.hospitalityRequirements ? text("p", kit.hospitalityRequirements) : null);
     const publicEmail = publicDetails.bookingEmail ? kit.bookingEmail : "", publicPhone = publicDetails.bookingPhone ? kit.bookingPhone : "", contactBits = [kit.bookingName, publicEmail, publicPhone].filter(Boolean); if (contactBits.length || kit.website) { const wrap = document.createElement("div"); wrap.className = "epk-contact"; if (kit.bookingName) wrap.append(text("p", kit.bookingName)); if (publicEmail) { const a = text("a", `Email ${kit.bookingName || "booking contact"}`, "epk-cta"); a.href = `mailto:${publicEmail}`; wrap.append(a); } if (publicPhone) { const phone = text("a", publicPhone, "epk-cta epk-cta--ghost"); if (/^\+?[0-9 ()-]{7,24}$/.test(publicPhone)) phone.href = `tel:${publicPhone.replace(/[^+\d]/g, "")}`; wrap.append(phone); } if (/^https:\/\//i.test(kit.website || "")) { const a = text("a", "Official website", "epk-cta epk-cta--ghost"); a.href = kit.website; a.target = "_blank"; a.rel = "noopener noreferrer"; wrap.append(a); } section("Booking", wrap); }
     window.danzstakEpkBooker?.render(kit, preview); // what a booker reads first (assets/epk-booker.js)
+    window.danzstakEpk8x10?.render(kit, preview, { pictures, heroSource, logoSource, videos: (kit.media || []).filter(item => item.contentType?.startsWith("video/")).map(item => imageSource(item.url || item.previewUrl)).filter(Boolean) }); // every EPK's 8x10 promo print (assets/epk-8x10.js)
+    window.danzstakEpkStinger?.play(kit, preview, { id: new URLSearchParams(location.search).get("id") || kit.artistName || "epk", logo: logoSource, photos: [heroSource, bioPhoto?.src, ...pressPhotos.map(item => item.src)] }); // the bumper on AI-assisted EPKs (assets/epk-stinger.js)
+    window.danzstakEpkLean?.apply(kit, preview); // a booker's order, short lists, tech folded, a Book button (assets/epk-lean.js)
   }
   const releasePreview = item => { if (/^blob:/i.test(item?.previewUrl || "")) URL.revokeObjectURL(item.previewUrl); };
   function fillHometownSkin(kit = {}) {
