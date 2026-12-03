@@ -93,7 +93,7 @@ assert.equal(core.realLink("http://insecure.example"), "");
   for (const field of m.IMPORT_SCHEMA.required) assert.ok(m.FACEBOOK_SCHEMA.required.includes(field), field);
   assert.match(calls[0].system, /not cluttered/, "the AI is asked to keep the kit tight");
   // Owner 2026-12-02 ("can ai pick and chose … so its not so cluttered"): the links found go to the AI numbered, and its
-  // picks come back cleaned (in range, once each, at most 10 music and 4 videos).
+  // picks come back cleaned (in range, once each, at most 6 music and 4 videos).
   const pickCalls = [];
   const picker = m.createEpkFacebook({ authenticate: async () => "u1", corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), countToday: async () => 1, today: () => "2026-12-02",
     llm: { complete: async request => { pickCalls.push(request); return { json: { ...Object.fromEntries(m.IMPORT_SCHEMA.required.map(field => [field, Array.isArray(m.IMPORT_SCHEMA.properties[field]?.items) || m.IMPORT_SCHEMA.properties[field]?.type === "array" ? [] : ""])), notableShows: Array.from({ length: 15 }, (_, i) => `Club ${i}, City - 2020`), pickMusic: [2, 0, 9, 2, -1, 1.5], pickVideo: [0, 0, 7] } }; } } });

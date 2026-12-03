@@ -16,7 +16,18 @@ const N = (make, n) => Array.from({ length: n }, (_, i) => make(i));
 const kit = {
   artistName: "Night Shift", hometown: "Oakland", actType: "band", genres: ["punk", "hardcore"], shortPitch: "Oakland punk: loud, fast and always on time", shortBio: "Three people, one van, 400 shows since 2014.", bio: "Long bio. ".repeat(80),
   lineup: ["Ana - guitar", "Bo - bass", "Cy - drums"], releases: N(i => `Record ${i}, LP, ${2010 + i}, Label`, 12), notableShows: N(i => `Club ${i}, City - ${2015 + i}`, 15), achievements: N(i => `Highlight ${i}`, 6),
-  musicLinks: N(i => ({ label: `Track ${i}`, url: `https://nightshift.bandcamp.com/track/t${i}` }), 10), videoLinks: N(i => ({ label: `Live ${i}`, url: `https://www.youtube.com/watch?v=abc${i}` }), 6), socialLinks: [{ label: "Instagram", url: "https://instagram.com/x" }],
+  musicLinks: [
+    { label: "Night Drive", url: "https://nightshift.bandcamp.com/track/night-drive" },
+    { label: "Latch On", url: "https://nightshift.bandcamp.com/track/latch-on" }, // same site
+    { label: "Night Drive (Radio Edit)", url: "https://soundcloud.com/nightshift/night-drive-radio-edit" }, // same song
+    { label: "Latch On", url: "https://soundcloud.com/nightshift/latch-on" },
+    { label: "Ghost Signal", url: "https://open.spotify.com/track/1" },
+    { label: "Night Shift - Night Drive (Original Mix)", url: "https://www.beatport.com/track/night-drive/1" }, // same song
+    { label: "Live at Kilowatt", url: "https://www.mixcloud.com/nightshift/live-at-kilowatt/" },
+    { label: "Ultraviolet", url: "https://www.deezer.com/track/2" },
+    { label: "Static Bloom", url: "https://tidal.com/browse/track/3" },
+    { label: "Afterglow", url: "https://music.apple.com/us/album/afterglow/4" } // a 7th
+  ], videoLinks: N(i => ({ label: `Live ${i}`, url: `https://www.youtube.com/watch?v=abc${i}` }), 6), socialLinks: [{ label: "Instagram", url: "https://instagram.com/x" }],
   pressQuotes: N(i => ({ quote: `Quote number ${i} is very good.`, source: `Mag ${i}` }), 6), stageRequirements: "Backline: full kit.", techRequirements: "3 vocal mics. ".repeat(20), hospitalityRequirements: "Water. ".repeat(20),
   bookingName: "Ana", bookingEmail: "book@nightshift.example", bookingPhone: "+1 510 555 0100", website: "https://nightshift.example",
   stats: [{ value: "400+", label: "shows" }, { value: "12", label: "countries" }, { value: "2.5M", label: "streams" }], fansOf: ["Bikini Kill", "Fugazi"],
@@ -55,14 +66,18 @@ const kit = {
         const href = await book.getAttribute("href");
         assert.match(href, /^mailto:book@nightshift\.example\?subject=/); assert.match(await book.innerText(), locale === "it-IT" ? /Prenota Night Shift/ : /Book Night Shift/);
         // Short lists.
-        assert.equal(await page.locator('[data-epk-section="listen"] .epk-media-card:visible').count(), 3, `${label}: three tracks first`);
+        // Owner 2026-12-03: "No more than 6 links to tracks and they should all be from different platforms and different songs".
+        const tracks = await page.locator('[data-epk-section="listen"] .epk-media-card').evaluateAll(cards => cards.map(card => ({ site: card.dataset.provider, song: card.querySelector("h3")?.textContent.trim() })));
+        assert.deepEqual(tracks.map(track => track.song), ["Night Drive", "Latch On", "Ghost Signal", "Live at Kilowatt", "Ultraviolet", "Static Bloom"], `${label}: six tracks, one per site and song (${JSON.stringify(tracks)})`);
+        assert.equal(new Set(tracks.map(track => track.site)).size, 6, `${label}: six different sites`);
+        assert.equal(await page.locator('[data-epk-section="listen"] .epk-lean-more').count(), 0, `${label}: no Show all on Listen`);
         assert.equal(await page.locator('[data-epk-section="watch"] .epk-media-card:visible').count(), 2, `${label}: two videos first`);
         assert.equal(await page.locator('[data-epk-section="notable-shows"] li:visible').count(), 6, `${label}: six shows first`);
-        const more = page.locator('[data-epk-section="listen"] .epk-lean-more');
-        assert.match(await more.innerText(), locale === "it-IT" ? /Mostra tutti \(10\)/ : /Show all 10/);
+        const more = page.locator('[data-epk-section="watch"] .epk-lean-more');
+        assert.match(await more.innerText(), locale === "it-IT" ? /Mostra tutti \(6\)/ : /Show all 6/);
         await more.scrollIntoViewIfNeeded(); const moreBox = await more.boundingBox(); assert.ok(moreBox.height >= 44, `${label}: Show all is 44px`);
         if (width < 500) await page.touchscreen.tap(moreBox.x + moreBox.width / 2, moreBox.y + moreBox.height / 2); else await page.mouse.click(moreBox.x + moreBox.width / 2, moreBox.y + moreBox.height / 2);
-        assert.equal(await page.locator('[data-epk-section="listen"] .epk-media-card:visible').count(), 10, `${label}: Show all opens all`);
+        assert.equal(await page.locator('[data-epk-section="watch"] .epk-media-card:visible').count(), 6, `${label}: Show all opens all`);
         // Tech and riders folded.
         const fold = page.locator("details.epk-venue");
         assert.equal(await fold.evaluate(node => node.open), false, `${label}: tech and riders closed`);
@@ -71,6 +86,7 @@ const kit = {
         if (locale === "it-IT") assert.match(await fold.locator("summary").innerText(), /Tecnica e rider/);
         // The Book bar: shown once Book has scrolled away, gone at the booking contact.
         const bar = page.locator(".epk-lean-bar");
+        await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200);
         assert.equal(await bar.isVisible(), false, `${label}: no bar while Book is on screen`);
         await page.evaluate(() => scrollTo(0, document.querySelector(".epk-lean-book").getBoundingClientRect().bottom + scrollY + 120)); // Book just gone
         // On a computer the booking card stays pinned beside the page, so it is always on screen and no bar is needed.

@@ -9,7 +9,7 @@
   // A booker's order: who and why, the music, the live show, where they played, what press says; then the rest.
   const ORDER = ["listen", "watch", "upcoming-shows", "notable-shows", "press", "what-youre-booking", "about", "lineup", "releases", "achievements", "top-cities", "follow", "press-photos"];
   const VENUE = ["stage", "stage-plot-and-input-list", "booth-plot-and-input-list", "technical", "hospitality", "downloads", "press-materials"];
-  const CAPS = { listen: 3, watch: 2, "notable-shows": 6, press: 2, releases: 4, achievements: 3, "press-photos": 3, "upcoming-shows": 4, lineup: 8 };
+  const CAPS = { watch: 2, "notable-shows": 6, press: 2, releases: 4, achievements: 3, "press-photos": 3, "upcoming-shows": 4, lineup: 8 };
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const listOf = section => [...section.children].filter(child => !/^H[1-6]$/.test(child.tagName) && !child.classList.contains("epk-booker-kicker")).sort((a, b) => b.children.length - a.children.length)[0];
 
