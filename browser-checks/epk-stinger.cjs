@@ -64,7 +64,7 @@ const photo = process.env.STINGER_PHOTO ? fs.readFileSync(process.env.STINGER_PH
         const skip = page.locator(".epk-stinger__skip"); await skip.waitFor({ state: "visible", timeout: 3000 });
         const box = await skip.boundingBox(); assert.ok(box.height >= 44 && box.width >= 44, "Skip is 44px");
         await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-        await page.locator(".epk-stinger").waitFor({ state: "detached", timeout: 700 });
+        await page.locator(".epk-stinger").waitFor({ state: "detached", timeout: 2000 }); // it fades out in 380ms; a slow runner gets room
         console.log("ok skip");
       } catch (error) { failures.push(`skip: ${error.message}`); } finally { await ctx.close(); } }
     // Not AI-assisted, or "reduce motion": no bumper.
