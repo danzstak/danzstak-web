@@ -26,10 +26,10 @@ const zip = Buffer.from(fflate.zipSync({
     { timestamp: ts("2026-10-01T10:00:00Z"), data: [{ post: "New EP out https://nightshift.bandcamp.com/album/van-life" }] },
     { timestamp: ts("2026-09-20T10:00:00Z"), data: [{ post: "On Beatport now https://www.beatport.com/release/night-drive/4455667" }] },
     { timestamp: ts("2026-08-01T10:00:00Z"), data: [{ post: "Live set https://www.youtube.com/watch?v=abc123" }] },
-    { timestamp: ts("2026-07-12T22:00:00Z"), data: [{ post: "East Cut park, SF" }], attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/eastcut.mp4", description: "Live at East Cut park" } }] }] },
+    { timestamp: ts("2026-07-12T22:00:00Z"), data: [{ post: "East Cut park, SF" }], attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/eastcut.webm", description: "Live at East Cut park" } }] }] },
     { timestamp: ts("2026-05-01T10:00:00Z"), attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/cake.mp4", description: "Birthday cake" } }] }] }
   ]),
-  "your_activity_across_facebook/posts/media/a/eastcut.mp4": new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50]),
+  "your_activity_across_facebook/posts/media/a/eastcut.webm": new Uint8Array(fs.readFileSync(path.join(__dirname, "fixtures/full-360x640.webm"))), // a real video, so a frame can be grabbed from it
   "your_activity_across_facebook/posts/media/a/cake.mp4": new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50, 1]),
   "your_activity_across_facebook/events/your_events.json": enc({ your_events_v2: [{ name: "Night Shift live", start_timestamp: ts("2027-03-05T20:00:00Z"), place: { name: "Bimbo's 365" } }] }),
   "your_activity_across_facebook/posts/media/a/kilowatt.jpg": new Uint8Array(jpeg),
@@ -93,7 +93,10 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         const fields = await dialog.locator(".epk-fb-row input, .epk-fb-item input[data-field]").evaluateAll(list => list.map(input => input.dataset.field));
         const sections = [...new Set(fields)];
         assert.deepEqual(sections.sort(), ["musicLinks", "notableShows", "releases", "shortBio", "videoLinks"].sort(), `${label}: what was found (${sections})`);
-        assert.equal(await dialog.locator(".epk-fb-photo").count(), 1, `${label}: the post's photo is offered`);
+        assert.equal(await dialog.locator(".epk-fb-photo").count(), 2, `${label}: the post's photo and a frame from the post's video are offered`);
+        // Owner 2026-12-03: "You can grab from one of the Facebook videos as well": a frame grabbed on the phone, first.
+        assert.equal(await dialog.locator(".epk-fb-photo.is-frame").count(), 1, `${label}: a frame from the Facebook video`);
+        assert.equal(await dialog.locator(".epk-fb-photo").first().evaluate(node => node.classList.contains("is-frame")), true, `${label}: the frame comes first`);
         const fits = await dialog.evaluate(node => { const r = node.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 0.5 && document.documentElement.scrollWidth <= innerWidth; });
         assert.ok(fits, `${label}: the sheet is inside the screen`);
         // Owner 2026-12-02 ("pick out videos to add", "select tracks to add"): every item has its own tick.
@@ -107,7 +110,7 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         // Owner 2026-12-03: "videos … at the east cut park and other gigs playing need to extract some of those". Only the
         // caption and date go to the AI; the AI's gig is ticked, the birthday video isn't; the files stay on the device.
         assert.deepEqual(sent2.files, [{ title: "Live at East Cut park", date: "2026-07-12" }, { title: "Birthday cake", date: "2026-05-01" }], `${label}: video captions and dates sent`);
-        assert.doesNotMatch(sent[0], /\.mp4/, `${label}: no video file name or bytes sent`);
+        assert.doesNotMatch(sent[0], /\.(mp4|webm)/, `${label}: no video file name or bytes sent`);
         const videoRows = dialog.locator(".epk-fb-videos .epk-fb-item");
         assert.equal(await videoRows.count(), 2, `${label}: both videos listed`);
         assert.equal(await videoRows.nth(0).locator("input").isChecked(), true, `${label}: the AI's gig is ticked`);
@@ -128,7 +131,7 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         await dialog.locator('.epk-fb-item:has-text("Gilman") input').uncheck();
         assert.equal(await dialog.locator('.epk-fb-row input[data-field="notableShows"]').evaluate(input => input.indeterminate), true, `${label}: part of the shows ticked`);
         // A photo needs the rights tick.
-        await dialog.locator(".epk-fb-photo").click();
+        await dialog.locator(".epk-fb-photo.is-frame").click();
         await dialog.locator(".epk-fb-add").click();
         assert.match(await dialog.locator(".epk-fb-note").innerText(), locale === "it-IT" ? /Spunta che foto e video/ : /Tick that the photos and videos are yours/);
         await dialog.locator(".epk-fb-rights input").check();
@@ -144,8 +147,8 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         assert.match(values.musicLinks, /https:\/\/nightshift\.bandcamp\.com\/album\/van-life/);
         assert.equal(values.videoLinks, "", `${label}: the unticked video stays out`);
         const pictures = await page.evaluate(() => window.__pictures);
-        assert.equal(pictures.length, 2, `${label}: the ticked photo and the ticked video are added (${JSON.stringify(pictures)})`); assert.equal(pictures[0].role, "press-photo"); assert.equal(pictures[0].type, "image/jpeg");
-        assert.deepEqual([pictures[1].role, pictures[1].type, pictures[1].caption], ["live-video", "video/mp4", "Live at East Cut park"], `${label}: the gig video goes in as a live video, named by its caption`);
+        assert.equal(pictures.length, 2, `${label}: the ticked frame and the ticked video are added (${JSON.stringify(pictures)})`); assert.equal(pictures[0].role, "press-photo"); assert.equal(pictures[0].type, "image/jpeg");
+        assert.deepEqual([pictures[1].role, pictures[1].type, pictures[1].caption], ["live-video", "video/webm", "Live at East Cut park"], `${label}: the gig video goes in as a live video, named by its caption`);
         assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /Aggiunto da Facebook/ : /Added from Facebook/);
         // A second Add of the same download repeats nothing.
         await page.evaluate(() => window.danzstakEpkFacebook.apply({ releases: ["Van Life, EP, 2026, self-released"] }));
