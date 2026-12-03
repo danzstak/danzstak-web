@@ -183,8 +183,8 @@
       const input = { artistName: name.value.trim(), city: city.value.trim(), genre: genre.value.trim(), actType: act.value, links: links.value.split(/\s+/).map(v => v.trim()).filter(Boolean) };
       if (!input.artistName) { name.focus(); return; }
       if (!input.city) { status.textContent = t("Add your home town, so the AI finds you and not someone with the same name."); city.focus(); return; }
-      go.disabled = true; status.textContent = t("Searching the web for you…");
-      const res = await post("/epk/ai/identify", { input, ...(social ? { social: { digest: social.digest, music: social.music.map(link => ({ url: link.url, title: link.title || "" })), video: social.video.map(link => ({ url: link.url, title: link.title || "" })) } } : {}) });
+      go.disabled = true; status.textContent = t("Searching the web and reading the pages…");
+      const res = await post("/epk/ai/identify", { input, ...(social ? { social: { digest: social.digest, music: social.music.map(link => ({ url: link.url, title: link.title || "" })), video: social.video.map(link => ({ url: link.url, title: link.title || "" })), other: (social.other || []).map(link => ({ url: link.url, title: link.title || "" })) } } : {}) });
       go.disabled = false;
       if (!res.ok) { status.textContent = t(res.data.error || "Something went wrong. Try again."); return; }
       offer.draft = res.data.draft; offer.searchNote = res.data.note || "";

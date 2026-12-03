@@ -113,6 +113,7 @@ function fakeDb() {
   const extra = Array.from({ length: 14 }, (_, n) => `https://page${n}.example.com/eroticon`);
   const ticked = parse(await svc(event("POST", "/epk/ai/confirm", { urls: two.draft.candidates.map(item => item.url), add: extra.slice(0, 6) }))).draft.confirmed;
   assert.ok(ticked.length > ai.DEFAULT_BUDGET.maxConfirmed, `more than ${ai.DEFAULT_BUDGET.maxConfirmed} pages can be ticked (${ticked.length} of ${two.draft.candidates.length} + 6)`);
+  read.length = 0; // identify opened pages to decide which are the act; count only what the build reads
   let job = parse(await svc(event("POST", "/epk/ai/build", {}))).job;
   for (let n = 0; n < 20 && !["draft_ready", "failed"].includes(job.status); n++) job = parse(await svc(event("POST", "/epk/ai/step", {}))).job;
   assert.equal(job.status, "draft_ready", JSON.stringify(job.error || ""));
