@@ -108,6 +108,19 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.deepEqual(errors, []);
         console.log("ok no pictures");
       } catch (error) { failures.push(`no pictures: ${error.message}`); } finally { await ctx.close(); } }
+    // A cover is never the 8x10 (owner 2026-12-03: "The 8x10 should be of band members not an album cover", "There should
+    // be a picture of me on here not a drawing"): a featured press photo named after a release, and track artwork, are left
+    // out; the photo of the act is used.
+    { const { ctx, page, errors } = await open(390, "en-US", { ...base, releases: ["More Machine Than Human, 12-inch EP, 2024"], media: [
+        { name: "More Machine Than Human.jpg", role: "press-photo", contentType: "image/png", url: "https://media.test/cover.png", featured: true },
+        { name: "Track art", role: "artwork", contentType: "image/png", url: "https://media.test/art.png" },
+        { name: "Band live", role: "press-photo", contentType: "image/png", url: "https://media.test/band.png" }] });
+      try {
+        const img = page.locator(".epk-8x10__photo img"); await img.waitFor({ state: "attached", timeout: 8000 });
+        assert.match(await img.getAttribute("src"), /band\.png/, "the band's photo, not the cover");
+        assert.deepEqual(errors, []);
+        console.log("ok cover left out");
+      } catch (error) { failures.push(`cover left out: ${error.message}`); } finally { await ctx.close(); } }
     // No photo, but a video (owner 2026-12-03: "You can also make the 8x10 from a grab from a video", "Grab a frame and make
     // the 8x10"): a frame grabbed from the act's own uploaded video, and it downloads as the 8x10.
     { const { ctx, page, errors } = await open(390, "en-US", { ...bare, media: [{ name: "Live", role: "video", contentType: "video/webm", url: "https://dk7kawr758jtd.cloudfront.net/epk/live.webm" }] });
