@@ -10,8 +10,11 @@ const root = process.cwd(), base = "https://review.danzstak.test";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json" };
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const png = (w, h) => { const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const b = Buffer.concat([Buffer.from(t), d]), c = Buffer.alloc(4); c.writeUInt32BE(zlib.crc32(b)); return Buffer.concat([l, b, c]); }, head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2; const row = Buffer.alloc(1 + w * 3, 120); row[0] = 0; return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(Buffer.concat(Array.from({ length: h }, () => row)))), chunk("IEND", Buffer.alloc(0))]); };
-const sizes = { wide: [800, 250], pano: [1200, 200], tall: [250, 800], logo: [450, 450] };
-const kit = look => ({ artistName: "Night Shift", hometown: "", genres: ["Techno"], look, actType: "electronic", shortPitch: "Loud.", media: [
+const sizes = { wide: [800, 250], pano: [1200, 200], tall: [250, 800], logo: [450, 450], hero: [1200, 800], bio: [600, 800] };
+const kit = look => ({ artistName: "Night Shift", hometown: "", genres: ["Techno"], look, actType: "electronic", shortPitch: "Loud.", shortBio: "Two decks.",
+  // Its own top picture and Bio picture, so the three press photos aren't left out as repeats (no picture shows twice).
+  heroImage: "https://media.test/hero.png", media: [
+  { name: "Bio", role: "biography", public: true, contentType: "image/png", url: "https://media.test/bio.png" },
   { name: "Wide", role: "press-photo", public: true, contentType: "image/png", url: "https://media.test/wide.png" },
   { name: "Pano", role: "press-photo", public: true, contentType: "image/png", url: "https://media.test/pano.png" },
   { name: "Tall", role: "press-photo", public: true, contentType: "image/png", url: "https://media.test/tall.png" },

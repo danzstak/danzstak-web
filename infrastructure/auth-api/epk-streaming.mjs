@@ -5,11 +5,13 @@
 // Every read goes through the public-address guard, to these hosts only.
 import { lookup } from "node:dns/promises";
 import { safePublicUrl } from "./link-preview.mjs";
+import { decodeHtml } from "./ai-epk.mjs";
 
 export const STREAMING_JSON_HOSTS = Object.freeze(["api.mixcloud.com", "api.deezer.com", "itunes.apple.com", "open.spotify.com", "soundcloud.com"]);
 export const STREAMING_MAX = 40;
 const squash = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "");
-const clip = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+// Names arrive HTML-coded from some sites ("She&#39;s A Goddess"); they are shown and matched as plain words.
+const clip = (value, max) => decodeHtml(String(value ?? "")).replace(/\s+/g, " ").trim().slice(0, max);
 const httpsOnly = value => { try { const url = new URL(String(value || "")); return url.protocol === "https:" ? url.href : ""; } catch { return ""; } };
 const yearOf = value => (String(value || "").match(/\b(19|20)\d{2}\b/) || [""])[0];
 
