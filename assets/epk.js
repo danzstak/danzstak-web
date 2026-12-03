@@ -438,8 +438,11 @@
   function listenPicks(items = [], act = "") {
     const sites = new Set(), songs = new Set(), chosen = new Set();
     const list = items.filter(item => /^https:\/\//i.test(item?.url || "")).map(item => { const provider = providerName(item.url), song = songKey(item, provider, act); return { item, site: provider.toLowerCase(), song, page: song === "the act's page" || song === provider.toLowerCase() }; });
-    for (const pass of [false, true]) for (const entry of list) {
-      if (chosen.size >= LISTEN_MAX || entry.page !== pass || sites.has(entry.site) || (!entry.page && songs.has(entry.song))) continue;
+    // Songs from different sites first; then more songs from a site already used, so an act whose music is all on one
+    // site still gets six tracks (owner: "6 tracks"); artist pages last, one per site. A song is never shown twice.
+    for (const pass of ["new site", "song", "page"]) for (const entry of list) {
+      if (chosen.size >= LISTEN_MAX || chosen.has(entry) || entry.page !== (pass === "page")) continue;
+      if ((pass !== "song" && sites.has(entry.site)) || (!entry.page && songs.has(entry.song))) continue;
       sites.add(entry.site); songs.add(entry.song); chosen.add(entry);
     }
     return list.filter(entry => chosen.has(entry)).map(entry => entry.item);
