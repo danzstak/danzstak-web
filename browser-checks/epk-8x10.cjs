@@ -188,6 +188,29 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.match(await title.evaluate(node => getComputedStyle(node).fontFamily), /Georgia|Times|serif/);
         console.log("ok solo without a logo");
       } catch (error) { failures.push(`solo no logo: ${error.message}`); } finally { await ctx.close(); } }
+    // In the builder, an email the artist hasn't made public (owner 2026-12-03, his 8x10 with no email: "Should have the
+    // email address"): one tap on "Put my booking email on the 8x10" ticks the public box and the email prints.
+    for (const width of [320, 390]) { const { ctx, page, errors } = await open(width, "en-US", { ...solo, publicDetails: { bookingEmail: false, bookingPhone: false } });
+      try {
+        await page.evaluate(kit => {
+          document.body.classList.remove("public-mode");
+          document.getElementById("publicBookingEmail")?.remove();
+          const box = document.createElement("input"); box.type = "checkbox"; box.id = "publicBookingEmail"; document.body.append(box);
+          const host = document.createElement("div"); host.innerHTML = '<div class="epk-body"></div>'; document.body.append(host);
+          const draw = () => { window.danzstakEpk8x10.render({ ...kit, publicDetails: { bookingEmail: box.checked } }, host, { pictures: [{ src: "https://media.test/best.png", role: "press-photo", featured: true }] }); };
+          box.addEventListener("change", draw); draw(); host.id = "builderHost";
+        }, { ...solo, publicDetails: { bookingEmail: false } });
+        const host = page.locator("#builderHost");
+        assert.doesNotMatch(await host.locator(".epk-8x10__line").textContent(), /@/, `${width}px: not public, not printed`);
+        const add = host.locator(".epk-8x10__add-email"); await add.scrollIntoViewIfNeeded();
+        const box = await add.boundingBox(); assert.ok(box && box.height >= 44, `${width}px: the button is 44px`);
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        assert.match(await host.locator(".epk-8x10__line").textContent(), /djeroticon@example\.com/, `${width}px: the email is on the 8x10 after the tap`);
+        assert.equal(await host.locator(".epk-8x10__add-email").count(), 0, `${width}px: the button goes once the email shows`);
+        assert.equal(await page.locator('[data-epk-section="8x10"] .epk-8x10__add-email').count(), 0, "never on the public EPK");
+        assert.deepEqual(errors, []);
+        console.log(`ok add email ${width}px`);
+      } catch (error) { failures.push(`add email ${width}: ${error.message}`); } finally { await ctx.close(); } }
     // The act's own 8x10 is shown as it is.
     { const { ctx, page } = await open(390, "en-US", own);
       try {
