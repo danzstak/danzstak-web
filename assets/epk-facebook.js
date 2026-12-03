@@ -178,6 +178,29 @@
         grid.append(tile); picks.push({ tile, photo });
       }
       list.append(grid);
+      // The AI sorts the photos (owner 2026-12-03: "find a users best picture for the press foto", "Logo images and many
+      // others will be in the Facebook data"): the best press photo gets a badge and becomes the EPK's top picture, the
+      // next two photos, the first logo and the record covers start chosen; each goes in its own slot on Add.
+      if (photos.length >= 2 && window.danzstakEpkBestPhoto) {
+        const sorting = el("p", "hint epk-fb-sorting", say("The AI is picking your best press photo…")); sorting.setAttribute("role", "status"); grid.before(sorting);
+        window.danzstakEpkBestPhoto.rank(photos.map(photo => photo.blob)).then(answer => {
+          if (!dialog.isConnected) return;
+          if (answer.error) { sorting.textContent = answer.error; return; }
+          const LABELS = { photo: "Photo", logo: "Logo", cover: "Record cover", flyer: "Flyer", press: "Press", other: "Other" };
+          let logos = 0, covers = 0;
+          picks.forEach(({ tile, photo }, index) => {
+            const kind = answer.kinds?.[index] || ""; photo.kind = kind; tile.dataset.kind = kind;
+            if (kind && LABELS[kind]) tile.append(el("span", "epk-fb-kind", say(LABELS[kind])));
+            const start = answer.ranked.slice(0, 3).includes(index) || (kind === "logo" && logos++ < 1) || (kind === "cover" && covers++ < 6);
+            if (start) tile.setAttribute("aria-pressed", "true");
+          });
+          if (answer.best >= 0) {
+            const best = picks[answer.best]; best.photo.best = true; best.tile.classList.add("is-best");
+            best.tile.append(el("span", "epk-fb-best", say("Best press photo")));
+            sorting.textContent = say("The AI picked your best press photo") + (answer.reason ? `: ${answer.reason}` : ".");
+          } else sorting.textContent = say("None of these reads as a press photo. Add a sharp photo of the act.");
+        });
+      }
     }
     // Videos from the act's own posts: the AI ticks the gigs (by caption and date); the member can change it, at most 6.
     const videoTicks = [], videoFiles = zips.length ? (scanned.videos || []) : [];
@@ -222,7 +245,8 @@
       for (const { photo } of chosen) {
         note.textContent = say("Adding photos… {n} of {total}").replace("{n}", added + 1).replace("{total}", chosen.length);
         const ending = photo.blob.type === "image/png" ? "png" : photo.blob.type === "image/webp" ? "webp" : "jpg";
-        try { if (await window.danzstakEpkBuilder?.addPicture(new File([photo.blob], `facebook-${photo.date || "photo"}-${added + 1}.${ending}`, { type: photo.blob.type }), "press-photo", photo.title || "")) added++; } catch { /* the rest still go in */ }
+        const role = { logo: "logo", cover: "artwork", press: "press-clipping", flyer: "other", other: "other" }[photo.kind] || "press-photo";
+        try { if (await window.danzstakEpkBuilder?.addPicture(new File([photo.blob], `facebook-${photo.date || "photo"}-${added + 1}.${ending}`, { type: photo.blob.type }), role, photo.title || "", { featured: photo.best === true })) added++; } catch { /* the rest still go in */ }
       }
       let videosAdded = 0;
       if (chosenVideos.length) { try { videosAdded = await addVideos(zips, chosenVideos, value => { note.textContent = value; }); } catch { /* the rest is in */ } }

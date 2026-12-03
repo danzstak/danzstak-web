@@ -142,6 +142,7 @@ jobs:
             '.\browser-checks\screenshot-trim.cjs'
             '.\browser-checks\comment-replies.cjs'
             '.\browser-checks\epk-facebook.cjs'
+            '.\browser-checks\epk-best-photo.cjs'
             '.\browser-checks\epk-live-video.cjs'
             '.\browser-checks\danzstak-looks.cjs'
             '.\browser-checks\video-crop.cjs'
