@@ -13,6 +13,9 @@
   // "Ana Rossi - vocals", "Bo (drums)", "Kim, bass" -> the name only; at most 6, as on the prints.
   const members = lineup => (Array.isArray(lineup) ? lineup : []).map(line => String(line).split(/\s+[-–—|:]\s+|\s*[,(]/)[0].trim()).filter(name => name && name.length <= 40).slice(0, 6);
   const year = () => new Date().getFullYear();
+  // As on the old prints: capitals, but an email stays as it is typed.
+  const caps = line => line.split(/(\S+@\S+)/).map((bit, i) => i % 2 ? bit : bit.toUpperCase()).join("");
+  const soloLine = p => caps(`${p.contact ? `${say("Booking")} - ${p.contact}` : "danzstak.com"} · ${p.act} – ${year()}${p.credit ? ` · © ${p.credit}` : ""}`);
 
   function parts(kit = {}, pictures = [], heroSource = "") {
     const own = pictures.find(item => item.role === "biography");
@@ -21,10 +24,27 @@
     // The booking contact, as on the old prints ("Booking: …"), only what the artist made public.
     const details = kit.publicDetails && typeof kit.publicDetails === "object" ? kit.publicDetails : { bookingEmail: true, bookingPhone: true };
     const contact = [kit.bookingName, details.bookingEmail && /@/.test(kit.bookingEmail || "") ? kit.bookingEmail : "", details.bookingPhone ? kit.bookingPhone : ""].map(bit => String(bit || "").trim()).filter(Boolean).join(" · ").slice(0, 120);
-    return { own, photo, logo, act: kit.artistName || say("Your act"), names: members(kit.lineup), credit: String(photo?.credit || "").slice(0, 60), contact };
+    const names = members(kit.lineup);
+    // A solo act or a DJ gets the tall print (owner's own old 8x10, Eroticon): photo to the edges, the name big in serif
+    // capitals on white, one small line with booking and contact. Two or more members get the band print.
+    return { own, photo, logo, act: kit.artistName || say("Your act"), names, solo: names.length < 2, credit: String(photo?.credit || "").slice(0, 60), contact };
   }
 
+  function soloSheet(p) {
+    const wrap = el("div", "epk-8x10__sheet is-solo");
+    const frame = el("div", p.photo ? "epk-8x10__photo" : "epk-8x10__photo is-type");
+    if (p.photo) { const img = el("img"); img.src = p.photo.src; img.alt = `${p.act} 8x10`; img.loading = "lazy"; img.decoding = "async"; img.crossOrigin = "anonymous"; frame.append(img); }
+    else frame.append(el("span", "epk-8x10__big", p.act));
+    const caption = el("div", "epk-8x10__caption");
+    if (p.logo) { const logo = el("img", "epk-8x10__logo"); logo.src = p.logo.src; logo.alt = `${p.act} logo`; logo.crossOrigin = "anonymous"; caption.append(logo); }
+    else caption.append(el("strong", "epk-8x10__title", p.act));
+    caption.append(el("p", "epk-8x10__line epk-8x10__contact", soloLine(p)));
+    caption.dataset.noTranslate = ""; wrap.dataset.noTranslate = "";
+    wrap.append(frame, caption);
+    return wrap;
+  }
   function sheet(p) {
+    if (p.solo) return soloSheet(p);
     const wrap = el("div", "epk-8x10__sheet");
     const frame = el("div", p.photo ? "epk-8x10__photo" : "epk-8x10__photo is-type");
     if (p.photo) { const img = el("img"); img.src = p.photo.src; img.alt = `${p.act} 8x10`; img.loading = "lazy"; img.decoding = "async"; img.crossOrigin = "anonymous"; frame.append(img); }
@@ -41,7 +61,20 @@
 
   const loaded = src => new Promise((resolve, reject) => { const img = new Image(); img.crossOrigin = "anonymous"; img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
   // The same print on a canvas, 3000 x 2400. A picture another site won't share (no CORS) can't be drawn: the page prints.
+  async function drawSolo(p) {
+    const W = 2400, H = 3000, capH = 560, canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+    const c = canvas.getContext("2d"), serif = "Georgia, 'Times New Roman', serif", font = getComputedStyle(document.body).fontFamily || "sans-serif", photoH = H - capH;
+    c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); c.fillStyle = "#111"; c.fillRect(0, 0, W, photoH);
+    if (p.photo) { const img = await loaded(p.photo.src), scale = Math.max(W / img.naturalWidth, photoH / img.naturalHeight), w = img.naturalWidth * scale, h = img.naturalHeight * scale; c.save(); c.beginPath(); c.rect(0, 0, W, photoH); c.clip(); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, (W - w) / 2, (photoH - h) / 3, w, h); c.restore(); }
+    else { c.fillStyle = "#fff"; c.font = `900 ${Math.min(380, W / Math.max(4, p.act.length) * 1.6)}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(p.act.toUpperCase(), W / 2, photoH / 2, W - 200); }
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#0b0b0c";
+    if (p.logo) { const logo = await loaded(p.logo.src), h = 260, w = Math.min(W - 400, logo.naturalWidth * h / logo.naturalHeight); c.drawImage(logo, (W - w) / 2, photoH + 70, w, w * logo.naturalHeight / logo.naturalWidth); }
+    else { c.font = `400 230px ${serif}`; c.fillText(p.act.toUpperCase(), W / 2, photoH + 220, W - 200); }
+    c.font = `400 50px ${serif}`; c.fillText(soloLine(p), W / 2, H - 120, W - 160);
+    return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+  }
   async function draw(p) {
+    if (p.solo) return drawSolo(p);
     const W = 3000, H = 2400, M = 90, bandH = 330, footH = 120, canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
     const c = canvas.getContext("2d"), font = getComputedStyle(document.body).fontFamily || "sans-serif";
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);

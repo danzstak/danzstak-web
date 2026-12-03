@@ -17,3 +17,9 @@
 .epk-8x10__own { width: 100%; height: auto; display: block; }
 .epk-8x10__download { min-height: 44px; padding: 0 18px; border-radius: 999px; font-weight: 800; }
 @media print { .epk-8x10__download { display: none; } .epk-8x10 { break-inside: avoid; } }
+/* The tall solo print (owner's own Eroticon 8x10): photo to the edges, serif capitals, one small booking line. */
+.epk-8x10__sheet.is-solo { aspect-ratio: 4 / 5; padding: 0; grid-template-rows: 1fr auto; max-width: 560px; }
+.epk-8x10__caption { display: grid; justify-items: center; gap: 1.2cqi; padding: 3cqi 4cqi 3.4cqi; text-align: center; }
+.epk-8x10__title { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(22px, 10cqi, 72px); line-height: 1; text-transform: uppercase; letter-spacing: .02em; color: #0b0b0c; overflow-wrap: anywhere; }
+.epk-8x10__caption .epk-8x10__logo { max-height: 14cqi; max-width: 70%; }
+.epk-8x10__line { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(8px, 2.1cqi, 14px); letter-spacing: .02em; color: #111; overflow-wrap: anywhere; }

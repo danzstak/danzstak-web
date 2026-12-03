@@ -26,7 +26,8 @@ const made = { ...base, media: [
   { name: "Press 1", role: "press-photo", contentType: "image/png", url: "https://media.test/first.png" },
   { name: "Best", role: "press-photo", contentType: "image/png", url: "https://media.test/best.png", featured: true },
   { name: "Logo", role: "logo", contentType: "image/png", url: "https://media.test/logo.png" }] };
-const bare = { ...base, lineup: [], media: [] };
+const bare = { ...base, media: [] };
+const solo = { ...base, artistName: "Eroticon", lineup: [], bookingName: "St. Clair Artist Mgt.", bookingEmail: "djeroticon@example.com", media: [{ name: "Best", role: "press-photo", contentType: "image/png", url: "https://media.test/best.png", featured: true }] };
 const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentType: "image/png", url: "https://media.test/own.png" }] };
 
 (async () => {
@@ -96,6 +97,23 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.deepEqual(errors, []);
         console.log("ok no pictures");
       } catch (error) { failures.push(`no pictures: ${error.message}`); } finally { await ctx.close(); } }
+    // A solo act or DJ: the tall print (owner's own old Eroticon 8x10), name in serif capitals, one booking line.
+    for (const width of [320, 390, 1280]) { const { ctx, page, errors } = await open(width, "en-US", solo);
+      try {
+        const info = await page.locator(".epk-8x10__sheet").evaluate(node => { const r = node.getBoundingClientRect(), title = node.querySelector(".epk-8x10__title"); return { ratio: r.width / r.height, right: r.right, solo: node.classList.contains("is-solo"), title: title?.textContent, serif: /Georgia|Times|serif/.test(getComputedStyle(title).fontFamily), line: node.querySelector(".epk-8x10__line")?.textContent, band: node.querySelectorAll(".epk-8x10__band").length }; });
+        assert.ok(info.solo && Math.abs(info.ratio - 0.8) < 0.02, `${width}px solo: a tall 4:5 print (${info.ratio})`);
+        assert.ok(info.right <= width + 0.5, `${width}px solo: inside the screen`);
+        assert.equal(info.title, "Eroticon"); assert.ok(info.serif, "serif name"); assert.equal(info.band, 0, "no members band");
+        assert.match(info.line, /^BOOKING - ST\. CLAIR ARTIST MGT\. · djeroticon@example\.com · EROTICON – \d{4}$/, `${width}px solo: one booking line in capitals, the email as typed (${info.line})`);
+        const button = page.locator(".epk-8x10__download"); await button.scrollIntoViewIfNeeded();
+        const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), button.click()]);
+        const bytes = fs.readFileSync(await download.path());
+        const size = await page.evaluate(async b64 => { const img = new Image(); img.src = `data:image/jpeg;base64,${b64}`; await img.decode(); return [img.naturalWidth, img.naturalHeight]; }, bytes.toString("base64"));
+        assert.deepEqual(size, [2400, 3000], `${width}px solo: 8 x 10 inches tall at 300 dpi`);
+        if (width === 390) await page.locator('[data-epk-section="8x10"]').screenshot({ path: path.join(root, "docs/screenshots/epk-8x10-solo-390.png") });
+        assert.deepEqual(errors, []);
+        console.log(`ok solo ${width}px`);
+      } catch (error) { failures.push(`solo ${width}: ${error.message}`); } finally { await ctx.close(); } }
     // The act's own 8x10 is shown as it is.
     { const { ctx, page } = await open(390, "en-US", own);
       try {
