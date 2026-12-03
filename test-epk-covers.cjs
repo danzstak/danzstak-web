@@ -53,6 +53,17 @@ const { pathToFileURL } = require("node:url");
   // Titles: the platform's words go, a real "by" in a record's name stays.
   const stand = c.createEpkCovers({ fetchPage: async url => ({ ok: true, url, title: "", pictures: ai.pagePictures(html("Stand by Me", "https://i.scdn.co/image/x"), url) }), fetchPicture, authenticate: async () => "u", corsHeaders });
   assert.equal(parse(await stand(event("POST", "/epk/covers", { links: ["https://open.spotify.com/album/s"] }))).covers[0].title, "Stand by Me");
+  // The owner's case (2026-12-03): one song on two sites, one page coding its apostrophe ("She&#39;s", even twice) and with
+  // only a <title>; it is listed once, with the real apostrophe.
+  const goddess = {
+    "https://eroticon.bandcamp.com/track/shes-a-goddess-featuring-patti-x": html("She&#39;s A Goddess (Featuring Patti-X), by Eroticon", "https://f4.bcbits.com/img/a1_10.jpg"),
+    "https://open.spotify.com/track/4goddess": `<html><head><meta property="og:image" content="https://i.scdn.co/image/goddess"><title>She&amp;#39;s A Goddess (Featuring Patti-X) - song by Eroticon | Spotify</title></head><body>x</body></html>`
+  };
+  const two = c.createEpkCovers({ fetchPage: async url => { const page = goddess[url]; return { ok: true, url, title: ai.htmlToText(page).title, pictures: ai.pagePictures(page, url) }; }, fetchPicture, authenticate: async () => "u", corsHeaders });
+  const once = parse(await two(event("POST", "/epk/covers", { links: Object.keys(goddess) }))).covers;
+  assert.deepEqual(once.map(cover => cover.title), ["She's A Goddess (Featuring Patti-X)"], JSON.stringify(once));
+  assert.equal(ai.decodeHtml("Caf&eacute; &amp;amp; &#x1F3B5; &rsquo;"), "Café & 🎵 \u2019");
+  assert.equal(c.recordKey("She’s a Goddess"), c.recordKey("She's A Goddess"));
   // The picture route: only the music sites' own picture servers.
   const ok = await svc(event("GET", "/epk/covers/picture", null, { u: found.covers[0].url }));
   assert.equal(ok.statusCode, 200); assert.equal(ok.isBase64Encoded, true); assert.equal(ok.headers["content-type"], "image/jpeg"); assert.equal(ok.headers["x-content-type-options"], "nosniff");
