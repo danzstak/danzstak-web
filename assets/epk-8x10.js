@@ -1,0 +1,125 @@
+"use strict";
+// The 8x10 (owner 2026-12-03: "And try and put the best bio picture", "They were called 8x10 bio picture", "If users don't
+// have their bio pictures make one for them", "Every epk should have one", with two classic promo prints as the model).
+// Every EPK gets one. An act that filed its own Bio picture shows that one. Otherwise DanzStak makes the classic promo
+// print from the EPK itself: the best photo (the featured one, else the first press photo, else the top picture) in black
+// and white on a white sheet, a black band with the logo (or the name) and the members' names, and under it "Act – year"
+// and the booking name and email, never a phone (owner: "With the artists name and contact", "No phone numbers"). The best photo is the one marked Featured, which
+// the AI's "Pick my best press photo" sets (owner: "Find the users best fotos and make one").
+// It is drawn in the page (crisp at any width) and, on Download, on a 3000 x 2400 canvas (10 x 8 inches at 300 dpi).
+(() => {
+  const say = value => window.danzstakTranslate?.(value) || value;
+  const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  // "Ana Rossi - vocals", "Bo (drums)", "Kim, bass" -> the name only; at most 6, as on the prints.
+  const members = lineup => (Array.isArray(lineup) ? lineup : []).map(line => String(line).split(/\s+[-–—|:]\s+|\s*[,(]/)[0].trim()).filter(name => name && name.length <= 40).slice(0, 6);
+  const year = () => new Date().getFullYear();
+  // As on the old prints: capitals, but an email stays as it is typed.
+  const caps = line => line.split(/(\S+@\S+)/).map((bit, i) => i % 2 ? bit : bit.toUpperCase()).join("");
+  const soloLine = p => caps(`${p.contact ? `${say("Booking")} - ${p.contact}` : "danzstak.com"} · ${p.act} – ${year()}${p.credit ? ` · © ${p.credit}` : ""}`);
+
+  function parts(kit = {}, pictures = [], heroSource = "", logoSource = "") {
+    const own = pictures.find(item => item.role === "biography");
+    const photo = pictures.find(item => item.featured && item.role !== "logo") || pictures.find(item => item.role === "press-photo") || (heroSource ? { src: heroSource } : null);
+    // The logo: one the act uploaded or the AI found in their data (filed as Logo), else the logo link in the builder
+    // (owner: "If user uploads a logo or you find one in their data use that on the 8x10").
+    const logo = pictures.find(item => item.role === "logo") || (logoSource ? { src: logoSource } : null);
+    // The booking contact, as on the old prints ("Booking: …"), only what the artist made public.
+    const details = kit.publicDetails && typeof kit.publicDetails === "object" ? kit.publicDetails : { bookingEmail: true, bookingPhone: true };
+    // Never a phone number (owner: "No phone numbers"): the booking name and email only.
+    const contact = [kit.bookingName, details.bookingEmail && /@/.test(kit.bookingEmail || "") ? kit.bookingEmail : ""].map(bit => String(bit || "").trim()).filter(Boolean).join(" · ").slice(0, 120);
+    const names = members(kit.lineup);
+    // A solo act or a DJ gets the tall print (owner's own old 8x10, Eroticon): photo to the edges, the name big in serif
+    // capitals on white, one small line with booking and contact. Two or more members get the band print.
+    return { own, photo, logo, act: kit.artistName || say("Your act"), names, solo: names.length < 2, credit: String(photo?.credit || "").slice(0, 60), contact };
+  }
+
+  function soloSheet(p) {
+    const wrap = el("div", "epk-8x10__sheet is-solo");
+    const frame = el("div", p.photo ? "epk-8x10__photo" : "epk-8x10__photo is-type");
+    if (p.photo) { const img = el("img"); img.src = p.photo.src; img.alt = `${p.act} 8x10`; img.loading = "lazy"; img.decoding = "async"; img.crossOrigin = "anonymous"; frame.append(img); }
+    else frame.append(el("span", "epk-8x10__big", p.act));
+    const caption = el("div", "epk-8x10__caption");
+    if (p.logo) { const logo = el("img", "epk-8x10__logo"); logo.src = p.logo.src; logo.alt = `${p.act} logo`; logo.crossOrigin = "anonymous"; caption.append(logo); }
+    else caption.append(el("strong", "epk-8x10__title", p.act));
+    caption.append(el("p", "epk-8x10__line epk-8x10__contact", soloLine(p)));
+    caption.dataset.noTranslate = ""; wrap.dataset.noTranslate = "";
+    wrap.append(frame, caption);
+    return wrap;
+  }
+  function sheet(p) {
+    if (p.solo) return soloSheet(p);
+    const wrap = el("div", "epk-8x10__sheet");
+    const frame = el("div", p.photo ? "epk-8x10__photo" : "epk-8x10__photo is-type");
+    if (p.photo) { const img = el("img"); img.src = p.photo.src; img.alt = `${p.act} 8x10`; img.loading = "lazy"; img.decoding = "async"; img.crossOrigin = "anonymous"; frame.append(img); }
+    else frame.append(el("span", "epk-8x10__big", p.act));
+    const band = el("div", "epk-8x10__band");
+    if (p.logo) { const logo = el("img", "epk-8x10__logo"); logo.src = p.logo.src; logo.alt = `${p.act} logo`; logo.crossOrigin = "anonymous"; band.append(logo); }
+    else band.append(el("strong", "epk-8x10__name", p.act));
+    if (p.names.length) { const list = el("ul", "epk-8x10__names"); p.names.forEach(name => list.append(el("li", "", name))); band.append(list); }
+    const foot = el("div", "epk-8x10__foot"); foot.append(el("span", "", `${p.act} – ${year()}${p.credit ? ` · © ${p.credit}` : ""}`), el("span", "epk-8x10__contact", p.contact ? `${say("Booking")}: ${p.contact}` : "danzstak.com"));
+    [wrap, band, foot].forEach(node => { node.dataset.noTranslate = ""; });
+    wrap.append(frame, band, foot);
+    return wrap;
+  }
+
+  const loaded = src => new Promise((resolve, reject) => { const img = new Image(); img.crossOrigin = "anonymous"; img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
+  // The same print on a canvas, 3000 x 2400. A picture another site won't share (no CORS) can't be drawn: the page prints.
+  async function drawSolo(p) {
+    const W = 2400, H = 3000, capH = p.logo ? 760 : 560, canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+    const c = canvas.getContext("2d"), serif = "Georgia, 'Times New Roman', serif", font = getComputedStyle(document.body).fontFamily || "sans-serif", photoH = H - capH;
+    c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); c.fillStyle = "#111"; c.fillRect(0, 0, W, photoH);
+    if (p.photo) { const img = await loaded(p.photo.src), scale = Math.max(W / img.naturalWidth, photoH / img.naturalHeight), w = img.naturalWidth * scale, h = img.naturalHeight * scale; c.save(); c.beginPath(); c.rect(0, 0, W, photoH); c.clip(); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, (W - w) / 2, (photoH - h) / 3, w, h); c.restore(); }
+    else { c.fillStyle = "#fff"; c.font = `900 ${Math.min(380, W / Math.max(4, p.act.length) * 1.6)}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(p.act.toUpperCase(), W / 2, photoH / 2, W - 200); }
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#0b0b0c";
+    if (p.logo) { const logo = await loaded(p.logo.src), fit = Math.min((W - 300) / logo.naturalWidth, 560 / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit; c.drawImage(logo, (W - w) / 2, photoH + 20 + (560 - h) / 2, w, h); }
+    else { c.font = `400 230px ${serif}`; c.fillText(p.act.toUpperCase(), W / 2, photoH + 220, W - 200); }
+    c.font = `400 50px ${serif}`; c.fillText(soloLine(p), W / 2, H - 120, W - 160);
+    return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+  }
+  async function draw(p) {
+    if (p.solo) return drawSolo(p);
+    const W = 3000, H = 2400, M = 90, bandH = 330, footH = 120, canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+    const c = canvas.getContext("2d"), font = getComputedStyle(document.body).fontFamily || "sans-serif";
+    c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+    const photoH = H - M - bandH - footH, inner = W - 2 * M;
+    c.fillStyle = "#111"; c.fillRect(M, M, inner, photoH);
+    if (p.photo) {
+      const img = await loaded(p.photo.src), scale = Math.max(inner / img.naturalWidth, photoH / img.naturalHeight);
+      const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+      c.save(); c.beginPath(); c.rect(M, M, inner, photoH); c.clip(); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, M + (inner - w) / 2, M + (photoH - h) / 3, w, h); c.restore();
+    } else { c.fillStyle = "#fff"; c.font = `900 ${Math.min(420, inner / Math.max(4, p.act.length) * 1.6)}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(p.act, W / 2, M + photoH / 2, inner - 120); }
+    const bandY = M + photoH; c.fillStyle = "#0b0b0c"; c.fillRect(M, bandY, inner, bandH);
+    let x = M + 70; c.textBaseline = "middle"; c.textAlign = "left";
+    if (p.logo) { // on a white oval, as on the Candlebox print, so a logo on white never shows as a box
+      const logo = await loaded(p.logo.src), fit = Math.min(860 / logo.naturalWidth, (bandH - 130) / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit, ow = w + 120, oh = bandH - 70;
+      c.fillStyle = "#fff"; c.beginPath(); c.ellipse(x + ow / 2, bandY + bandH / 2, ow / 2, oh / 2, 0, 0, Math.PI * 2); c.fill();
+      c.drawImage(logo, x + 60, bandY + (bandH - h) / 2, w, h); x += ow + 90; }
+    else { c.fillStyle = "#fff"; c.font = `900 120px ${font}`; c.fillText(p.act, x, bandY + bandH / 2, 1100); x += Math.min(1100, c.measureText(p.act).width) + 110; }
+    if (p.names.length) { const room = (M + inner - 60 - x) / p.names.length; c.fillStyle = "#fff"; c.font = `700 ${Math.min(64, room / 6)}px ${font}`; c.textAlign = "center"; p.names.forEach((name, i) => c.fillText(name, x + room * (i + 0.5), bandY + bandH / 2, room - 30)); }
+    c.fillStyle = "#222"; c.font = `500 50px ${font}`; c.textAlign = "left"; c.fillText(`${p.act} – ${year()}${p.credit ? ` · © ${p.credit}` : ""}`, M, H - footH / 2, inner * 0.4);
+    c.textAlign = "right"; c.fillText(p.contact ? `${say("Booking")}: ${p.contact}` : "danzstak.com", W - M, H - footH / 2, inner * 0.58);
+    return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+  }
+
+  function render(kit, preview, { pictures = [], heroSource = "", logoSource = "" } = {}) {
+    const body = preview?.querySelector(".epk-body"); if (!body) return;
+    body.querySelector(':scope > [data-epk-section="8x10"]')?.remove();
+    const p = parts(kit, pictures, heroSource, logoSource), section = el("section", "epk-8x10"); section.dataset.epkSection = "8x10";
+    section.append(el("h2", "", "8x10"));
+    const figure = el("figure", "epk-8x10__figure");
+    if (p.own) { const img = el("img", "epk-8x10__own"); img.src = p.own.src; img.alt = `${p.act} 8x10`; img.loading = "lazy"; figure.append(img); }
+    else figure.append(sheet(p));
+    const download = el("button", "epk-8x10__download", say("Download 8x10")); download.type = "button";
+    download.addEventListener("click", async () => {
+      if (p.own) { const a = el("a"); a.href = p.own.downloadUrl || p.own.src; a.download = ""; a.target = "_blank"; a.rel = "noopener"; a.click(); return; }
+      download.disabled = true;
+      try { const blob = await draw(p); const a = el("a"); a.href = URL.createObjectURL(blob); a.download = `${p.act.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "act"}-8x10.jpg`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
+      catch { window.print(); }
+      finally { download.disabled = false; }
+    });
+    figure.append(download);
+    section.append(figure);
+    const about = body.querySelector(':scope > [data-epk-section="about"]'); about ? about.after(section) : body.append(section);
+  }
+  window.danzstakEpk8x10 = { render, parts, members, draw };
+})();

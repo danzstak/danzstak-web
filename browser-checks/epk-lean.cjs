@@ -27,7 +27,13 @@ const kit = {
     { label: "Ultraviolet", url: "https://www.deezer.com/track/2" },
     { label: "Static Bloom", url: "https://tidal.com/browse/track/3" },
     { label: "Afterglow", url: "https://music.apple.com/us/album/afterglow/4" } // a 7th
-  ], videoLinks: N(i => ({ label: `Live ${i}`, url: `https://www.youtube.com/watch?v=abc${i}` }), 6), socialLinks: [{ label: "Instagram", url: "https://instagram.com/x" }],
+  ], videoLinks: [
+    { label: "Live 0", url: "https://www.youtube.com/watch?v=abc0" },
+    { label: "Live 0 again", url: "https://youtu.be/abc0" }, // the same video
+    { label: "Live 1", url: "https://www.youtube.com/watch?v=abc1" }, // same site
+    { label: "Live at Panorama", url: "https://vimeo.com/123" },
+    { label: "Live 2", url: "https://www.youtube.com/watch?v=abc2" }
+  ], socialLinks: [{ label: "Instagram", url: "https://instagram.com/x" }],
   pressQuotes: N(i => ({ quote: `Quote number ${i} is very good.`, source: `Mag ${i}` }), 6), stageRequirements: "Backline: full kit.", techRequirements: "3 vocal mics. ".repeat(20), hospitalityRequirements: "Water. ".repeat(20),
   bookingName: "Ana", bookingEmail: "book@nightshift.example", bookingPhone: "+1 510 555 0100", website: "https://nightshift.example",
   stats: [{ value: "400+", label: "shows" }, { value: "12", label: "countries" }, { value: "2.5M", label: "streams" }], fansOf: ["Bikini Kill", "Fugazi"],
@@ -71,13 +77,16 @@ const kit = {
         assert.deepEqual(tracks.map(track => track.song), ["Night Drive", "Latch On", "Ghost Signal", "Live at Kilowatt", "Ultraviolet", "Static Bloom"], `${label}: six tracks, one per site and song (${JSON.stringify(tracks)})`);
         assert.equal(new Set(tracks.map(track => track.site)).size, 6, `${label}: six different sites`);
         assert.equal(await page.locator('[data-epk-section="listen"] .epk-lean-more').count(), 0, `${label}: no Show all on Listen`);
-        assert.equal(await page.locator('[data-epk-section="watch"] .epk-media-card:visible').count(), 2, `${label}: two videos first`);
+        // Two videos, never the same one twice, each on a different site (owner: "two for video", "No duplicates").
+        const videos = await page.locator('[data-epk-section="watch"] .epk-media-card').evaluateAll(cards => cards.map(card => card.querySelector("h3")?.textContent.trim()));
+        assert.deepEqual(videos, ["Live 0", "Live at Panorama"], `${label}: two videos, one per site (${videos})`);
+        assert.equal(await page.locator('[data-epk-section="watch"] .epk-lean-more').count(), 0, `${label}: no Show all on Watch`);
         assert.equal(await page.locator('[data-epk-section="notable-shows"] li:visible').count(), 6, `${label}: six shows first`);
-        const more = page.locator('[data-epk-section="watch"] .epk-lean-more');
-        assert.match(await more.innerText(), locale === "it-IT" ? /Mostra tutti \(6\)/ : /Show all 6/);
+        const more = page.locator('[data-epk-section="notable-shows"] .epk-lean-more');
+        assert.match(await more.innerText(), locale === "it-IT" ? /Mostra tutti \(15\)/ : /Show all 15/);
         await more.scrollIntoViewIfNeeded(); const moreBox = await more.boundingBox(); assert.ok(moreBox.height >= 44, `${label}: Show all is 44px`);
         if (width < 500) await page.touchscreen.tap(moreBox.x + moreBox.width / 2, moreBox.y + moreBox.height / 2); else await page.mouse.click(moreBox.x + moreBox.width / 2, moreBox.y + moreBox.height / 2);
-        assert.equal(await page.locator('[data-epk-section="watch"] .epk-media-card:visible').count(), 6, `${label}: Show all opens all`);
+        assert.equal(await page.locator('[data-epk-section="notable-shows"] li:visible').count(), 15, `${label}: Show all opens all`);
         // Tech and riders folded.
         const fold = page.locator("details.epk-venue");
         assert.equal(await fold.evaluate(node => node.open), false, `${label}: tech and riders closed`);
