@@ -36,7 +36,7 @@ async function open(browser, width) {
   await page.locator(".epk-embeds .epk-media-card").first().waitFor();
   return { context, page, errors };
 }
-const links = page => page.$$eval("[data-epk-section='listen'] .epk-media-card", cards => cards.map(card => { const r = card.getBoundingClientRect(); return { provider: card.querySelector(".epk-provider").textContent, title: card.querySelector("h3").textContent, address: card.querySelector(".epk-media-address")?.textContent || "", top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) }; }));
+const links = page => page.evaluate(() => document.querySelectorAll(".epk-lean-more").forEach(button => button.click())).then(() => page.$$eval("[data-epk-section='listen'] .epk-media-card", cards => cards.map(card => { const r = card.getBoundingClientRect(); return { provider: card.querySelector(".epk-provider").textContent, title: card.querySelector("h3").textContent, address: card.querySelector(".epk-media-address")?.textContent || "", top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) }; })));
 
 (async () => {
   const browser = await launch();
