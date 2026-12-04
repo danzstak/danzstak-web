@@ -181,6 +181,8 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         assert.doesNotMatch(html.digest, /private words/, `${label}: HTML messages are never read`);
         assert.equal(html.none, null);
         assert.match(html.why, locale === "it-IT" ? /solo foto e video \(2 file\)/ : /only photos and videos \(2 files\)/, `${label}: says why nothing was found`);
+        assert.match(html.why, /your_facebook_activity\/posts/, `${label}: names the folders in the part (${html.why})`);
+        assert.match(html.why, locale === "it-IT" ? /file \.zip più piccolo/ : /smallest \.zip/, `${label}: says where the posts usually are`);
         // Owner 2026-12-04, his personal account's part held only photos and videos: "show how many files but I can't
         // select any". The part's photos are offered to tick and add; picking the part with the posts on the next tap
         // reads both parts together.

@@ -70,7 +70,7 @@
   // Every file is opened except the private kinds; what each holds is told by its contents (core().classify), so a
   // 2.5 GB download with any folder names works. Progress counts the bytes read across every .zip picked.
   async function read(files) {
-    const found = [], zips = [], total = files.reduce((sum, file) => sum + file.size, 0), seen = { zips: 0, entries: 0, json: 0, html: 0, photos: 0, other: 0 };
+    const found = [], zips = [], total = files.reduce((sum, file) => sum + file.size, 0), seen = { zips: 0, entries: 0, json: 0, html: 0, photos: 0, other: 0, folders: new Set() };
     let done = 0, kept = 0, shown = -1;
     const progress = bytes => { done += bytes; const percent = Math.min(99, Math.floor(done / Math.max(1, total) * 100)); if (percent !== shown) { shown = percent; status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", percent); } };
     const take = (name, bytes) => {
@@ -83,7 +83,7 @@
     // What the zips hold, counted (names only, nothing kept), so "nothing found" can say why.
     // The photo and video names are kept too (names only, up to MEDIA_NAMES), so a part with only media can still offer them.
     const media = [];
-    const count = name => { seen.entries++; const lower = name.toLowerCase(); if (lower.endsWith(".json")) seen.json++; else if (/\.html?$/.test(lower)) seen.html++; else if (core().isPhoto(lower) || /\.(mp4|m4v|mov|webm|gif|heic)$/.test(lower)) { seen.photos++; if (media.length < MEDIA_NAMES && !core().wanted(name) && (core().isPhoto(lower) || core().isVideo(lower))) media.push(name); } else seen.other++; return Boolean(core().wanted(name)); };
+    const count = name => { seen.entries++; if (seen.folders.size < 4 && name.includes("/")) seen.folders.add(name.split("/").slice(0, 2).filter(part => !/\.\w+$/.test(part)).join("/")); const lower = name.toLowerCase(); if (lower.endsWith(".json")) seen.json++; else if (/\.html?$/.test(lower)) seen.html++; else if (core().isPhoto(lower) || /\.(mp4|m4v|mov|webm|gif|heic)$/.test(lower)) { seen.photos++; if (media.length < MEDIA_NAMES && !core().wanted(name) && (core().isPhoto(lower) || core().isVideo(lower))) media.push(name); } else seen.other++; return Boolean(core().wanted(name)); };
     for (const file of files) {
       // A phone's file picker can drop the ".zip" from a name: the first bytes say what the file is.
       const head = new Uint8Array(await file.slice(0, 4).arrayBuffer()), name = file.name.toLowerCase();
@@ -96,9 +96,12 @@
     return { found, zips, seen, media };
   }
   // Why nothing was found, in one line: not a download, only photos (another part holds the posts), or files with no posts.
+  // Which part was picked, so the member (and anyone helping) can tell the parts apart: its top folders, and where the
+  // posts usually are (owner 2026-12-04, the same "only photos and videos" line twice: "Not working").
+  const partNote = seen => " " + say("Folders in it: {folders}. Your posts and events are usually in the smallest .zip file of the download.").replace("{folders}", [...seen.folders].filter(Boolean).join(", ") || "-");
   function nothingFound(seen) {
     if (!seen.zips && !seen.json && !seen.html) return say("That isn't a Facebook download. Pick the .zip files Facebook sent.");
-    if (!seen.json && !seen.html) return say("This part of your download has only photos and videos ({n} files). Facebook splits big downloads into several .zip files: pick all of them.").replace("{n}", seen.photos);
+    if (!seen.json && !seen.html) return say("This part of your download has only photos and videos ({n} files). Facebook splits big downloads into several .zip files: pick all of them.").replace("{n}", seen.photos) + partNote(seen);
     return say("Read {n} files, but none held your posts or events. Pick all the .zip files Facebook sent, and make sure the download includes Posts.").replace("{n}", seen.json + seen.html);
   }
   // A part with only photos and videos (owner 2026-12-04, his personal account: "show how many files but I can't select
@@ -413,7 +416,7 @@
         const photos = await photosFrom(zips, chosen.photos), frames = await framesFrom(zips, chosen.videos);
         if (!photos.length && !frames.length) { status.textContent = nothingFound(seen); return; }
         sheet({}, { posts: 0, events: [], videos: [], photos: [] }, [...frames, ...photos], {}, zips, null, seen.photos);
-        status.textContent = say("This part of your download has only photos and videos ({n} files). Tick the ones that are yours, then pick the part with your posts too, to fill in the words.").replace("{n}", seen.photos);
+        status.textContent = say("This part of your download has only photos and videos ({n} files). Tick the ones that are yours, then pick the part with your posts too, to fill in the words.").replace("{n}", seen.photos) + partNote(seen);
         return;
       }
       carried = [];
