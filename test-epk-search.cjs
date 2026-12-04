@@ -39,6 +39,10 @@ const { pathToFileURL } = require("node:url");
   const s2 = await import(require("node:url").pathToFileURL(require("node:path").join(__dirname, "infrastructure/auth-api/epk-search.mjs")).href);
   assert.equal(s2.indexEntry("x", { artistName: "A", media: [{ role: "artwork", public: true, contentType: "image/jpeg", key: "k/j.jpg" }] }).pictureKey, "k/j.jpg", "a record jacket when nothing else");
   assert.equal(s2.indexEntry("x", { artistName: "A", heroImage: "https://img.example/hero.jpg", media: [{ role: "press-photo", public: false, contentType: "image/jpeg", key: "k/p.jpg" }] }).pictureUrl, "https://img.example/hero.jpg", "the typed picture link when no public picture");
+  // The Mix poster (owner 2026-12-04, "You can do better"): a real photo of the act, never a logo or a cover; the logo apart.
+  { const e = s2.indexEntry("x", { artistName: "A", media: [{ role: "logo", featured: true, public: true, contentType: "image/png", key: "k/l.png" }, { role: "artwork", public: true, contentType: "image/jpeg", key: "k/a.jpg" }, { role: "press-photo", public: true, contentType: "image/jpeg", key: "k/p.jpg" }, { role: "biography", public: false, contentType: "image/jpeg", key: "k/b.jpg" }] });
+    assert.deepEqual([e.photoKey, e.logoKey], ["k/p.jpg", "k/l.png"], "the poster photo is the press photo, the logo apart"); }
+  assert.equal(s2.indexEntry("x", { artistName: "A", media: [{ role: "artwork", featured: true, public: true, contentType: "image/jpeg", key: "k/a.jpg" }] }).photoKey, "", "a cover is never the poster photo");
   assert.equal(s2.indexEntry("x", { artistName: "A", heroImage: "javascript:alert(1)" }).pictureUrl, "", "https links only");
   assert.equal(s2.indexEntry("x", { artistName: "A", heroImage: "https://img.example/hero.jpg", media: [{ role: "logo", public: true, contentType: "image/png", key: "k/l.png" }] }).pictureUrl, "", "an uploaded public picture comes first");
   assert.equal(one.verified, true);

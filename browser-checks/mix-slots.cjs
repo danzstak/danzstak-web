@@ -13,11 +13,16 @@ const ownerId = "11111111-1111-4111-8111-111111111111";
 const json = body => ({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }, body: JSON.stringify(body) });
 const posts = Array.from({ length: 12 }, (_, i) => ({ postId: `33333333-3333-4333-8333-3333333333${String(i + 10)}`, userId: "22222222-2222-4222-8222-222222222222", authorName: "Night Shift", content: `Post number ${i + 1}.`, createdAt: new Date(Date.UTC(2026, 10, 30, 12 - i)).toISOString(), audience: "public", isOwner: false, viewCount: 1 }));
 const products = ["Latch-On 12-inch", "Tour shirt", "Eroticon 6 LP", "Patch"].map((title, i) => ({ id: `prod${i}`, title, shopName: "Eroticon shop", priceCents: 1500 + i * 1000, imageUrl: "", available: true }));
-const epks = ["Night Circuit", "Ghost Rider", "Low Ceiling"].map((name, i) => ({ publicId: `epk-${i}`, name, genres: ["Techno"], hometown: "Oakland", pitch: "Loud.", verified: false, url: `https://danzstak.com/e/epk-${i}`, picture: "",
-  // The EPK's own link-preview card (owner 2026-12-03); the first one's card is gone (404), so it falls back to the small picture.
-  preview: i > 0 ? `${baseUrl}/assets/danzstak-share-card.jpg` : `${baseUrl}/assets/missing-card-${i}.jpg` }));
+// Owner 2026-12-04 ("You can do better"): a new EPK is a poster. Night Circuit has a photo and a logo; Ghost Rider only its
+// link-preview card; Low Ceiling's photo is gone (404), so its preview card shows; Dead Air has only a logo.
+const epks = [
+  { name: "Night Circuit", photo: `${baseUrl}/assets/danzstak-how-it-works-card.jpg`, logo: `${baseUrl}/assets/danzstak-logo.png`, preview: `${baseUrl}/assets/danzstak-share-card.jpg`, pitch: "Night Circuit: loud techno from Oakland." },
+  { name: "Ghost Rider", preview: `${baseUrl}/assets/danzstak-share-card.jpg` },
+  { name: "Low Ceiling", photo: `${baseUrl}/assets/missing-photo.jpg`, preview: `${baseUrl}/assets/danzstak-share-card.jpg` },
+  { name: "Dead Air", logo: `${baseUrl}/assets/danzstak-logo.png` }
+].map((epk, i) => ({ publicId: `epk-${i}`, genres: ["Techno"], hometown: "Oakland", pitch: "Loud.", verified: false, url: `https://danzstak.com/e/epk-${i}`, picture: "", photo: "", logo: "", preview: "", ...epk }));
 const verified = [{ publicId: "epk-v", name: "Eroticon", genres: ["Electronic"], hometown: "San Francisco", verified: true, verifiedAt: "2026-12-01T00:00:00Z", verifiedUrl: "https://soundcloud.com/eroticon", url: "https://danzstak.com/e/epk-v", picture: "" }];
-const order = page => page.evaluate(() => [...document.querySelectorAll("#feed > .mix-slot-row")].map(row => { const card = row.querySelector(".mix-slot"); return `${card.className.match(/mix-slot--(\w+)/)[1]}:${card.querySelector(".mix-slot__title").textContent}`; }));
+const order = page => page.evaluate(() => [...document.querySelectorAll("#feed > .mix-slot-row")].map(row => { const card = row.querySelector(".mix-slot"); return `${card.className.match(/mix-slot--(\w+)/)[1]}:${card.dataset.name || card.querySelector(".mix-slot__title").textContent}`; }));
 
 (async () => {
   const browser = await launch(), failures = [];
@@ -60,17 +65,26 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
       fail(/^product\.html\?id=prod\d$/.test(spot.href), `the Bazaar card opens its item (${spot.href})`);
       const shown = await page.evaluate(async () => {
         const list = [...document.querySelectorAll(".mix-slot--epk")];
-        for (const card of list) { card.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => setTimeout(done, 250)); }
-        return list.map(card => { const frame = card.querySelector(".mix-slot__preview"), image = frame?.querySelector("img"), r = card.getBoundingClientRect(), f = frame?.getBoundingClientRect();
-          return { name: card.querySelector(".mix-slot__title")?.textContent, preview: Boolean(frame), loaded: Boolean(image?.complete && image.naturalWidth), cardW: Math.round(r.width), w: Math.round(f?.width || 0), h: Math.round(f?.height || 0), small: Boolean(card.querySelector(".mix-slot__picture")) }; });
+        for (const card of list) { card.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => setTimeout(done, 300)); }
+        return list.map(card => { const poster = card.querySelector(".mix-epk__poster"), image = poster?.querySelector(":scope > img"), logo = card.querySelector(".mix-epk__logo"), go = card.querySelector(".mix-epk__go"), r = card.getBoundingClientRect(), p = poster.getBoundingClientRect(), g = go.getBoundingClientRect();
+          go.scrollIntoView({ block: "center", behavior: "instant" }); const gb = go.getBoundingClientRect(), hit = document.elementFromPoint(gb.left + gb.width / 2, gb.top + gb.height / 2);
+          const wide = [...card.querySelectorAll("*")].some(node => { const b = node.getBoundingClientRect(); return b.width && (b.left < r.left - 1 || b.right > r.right + 1); });
+          return { name: card.dataset.name, kind: (poster.className.match(/is-(\w+)/) || [])[1], loaded: Boolean(image?.complete && image.naturalWidth), logo: Boolean(logo?.complete && logo.naturalWidth), nameShown: Boolean(card.querySelector(".mix-epk__words .mix-epk__name")), cardW: Math.round(r.width), w: Math.round(p.width), h: Math.round(p.height), goH: Math.round(g.height), goBg: getComputedStyle(go).backgroundColor, tap: hit?.closest("a") === card, pitch: card.querySelector(".mix-epk__pitch")?.textContent || "", sticker: Boolean(poster.querySelector(".mix-epk__sticker")), wide }; });
       });
+      const ratio = { photo: width > 700 ? 11 / 16 : 5 / 4, preview: 630 / 1200, logo: 11 / 16, name: 11 / 16 };
+      const expect = { "Night Circuit": "photo", "Ghost Rider": "preview", "Low Ceiling": "preview", "Dead Air": "logo" };
       for (const item of shown) {
-        if (item.name === "Night Circuit") fail(!item.preview && item.small, `an EPK whose card is gone shows the small picture: ${JSON.stringify(item)}`);
-        else fail(item.preview && item.loaded && item.w === item.cardW && Math.abs(item.h - item.w * 630 / 1200) <= 2, `an EPK shows its own preview card, full width at 1200:630: ${JSON.stringify(item)}`);
+        fail(item.kind === expect[item.name], `${item.name} is a ${expect[item.name]} poster: ${JSON.stringify(item)}`);
+        fail(item.w === item.cardW && Math.abs(item.h - item.w * ratio[item.kind]) <= 2, `${item.name}: the poster is full width at its shape: ${JSON.stringify(item)}`);
+        fail(item.sticker && item.goH >= 44 && item.goBg === "rgb(21, 128, 61)" && item.tap && !item.wide, `${item.name}: sticker, a green 44px Open EPK that opens the EPK, nothing wider than the card: ${JSON.stringify(item)}`);
+        if (item.kind !== "logo") fail(item.loaded, `${item.name}: its picture loads: ${JSON.stringify(item)}`);
+        if (item.kind === "preview") fail(!item.nameShown && !item.logo, `${item.name}: the preview card already carries the name, so it isn't said twice: ${JSON.stringify(item)}`);
+        if (item.name === "Night Circuit") fail(item.logo && !item.nameShown && item.pitch === "Loud techno from Oakland.", `the photo poster carries the logo, and the pitch drops the act's name in front: ${JSON.stringify(item)}`);
+        if (item.name === "Dead Air") fail(item.logo, `the logo poster shows the logo: ${JSON.stringify(item)}`);
       }
       fail(shown.length > 0, "an EPK card is shown");
       fail(errors.length === 0, `page errors: ${errors.join(" | ")}`);
-      if (process.env.DANZSTAK_SCREENSHOTS && width === 390) { const out = path.resolve("docs/screenshots/mix-slots"); fs.mkdirSync(out, { recursive: true }); await page.locator(".mix-slot-row").first().screenshot({ path: path.join(out, "slot-390.png") }); await page.locator(".mix-slot--verified").first().screenshot({ path: path.join(out, "verified-390.png") }); }
+      if (process.env.DANZSTAK_SCREENSHOTS && width === 390) { const out = path.resolve("docs/screenshots/mix-slots"); fs.mkdirSync(out, { recursive: true }); await page.locator(".mix-slot-row").first().screenshot({ path: path.join(out, "slot-390.png") }); await page.locator(".mix-slot--verified").first().screenshot({ path: path.join(out, "verified-390.png") }); for (const card of await page.locator(".mix-slot--epk").all()) { await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: path.join(out, `epk-${(await card.getAttribute("data-name")).toLowerCase().replace(/\W+/g, "-")}-390.png`) }); } }
       await context.close();
       // A new visit, a new order.
       if (width === 390) {
