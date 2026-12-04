@@ -81,7 +81,9 @@
       if (what) { kept += bytes.length; found.push({ name, ...what, data }); }
     };
     // What the zips hold, counted (names only, nothing kept), so "nothing found" can say why.
-    const count = name => { seen.entries++; const lower = name.toLowerCase(); if (lower.endsWith(".json")) seen.json++; else if (/\.html?$/.test(lower)) seen.html++; else if (core().isPhoto(lower) || /\.(mp4|mov|gif|heic)$/.test(lower)) seen.photos++; else seen.other++; return Boolean(core().wanted(name)); };
+    // The photo and video names are kept too (names only, up to MEDIA_NAMES), so a part with only media can still offer them.
+    const media = [];
+    const count = name => { seen.entries++; const lower = name.toLowerCase(); if (lower.endsWith(".json")) seen.json++; else if (/\.html?$/.test(lower)) seen.html++; else if (core().isPhoto(lower) || /\.(mp4|m4v|mov|webm|gif|heic)$/.test(lower)) { seen.photos++; if (media.length < MEDIA_NAMES && !core().wanted(name) && (core().isPhoto(lower) || core().isVideo(lower))) media.push(name); } else seen.other++; return Boolean(core().wanted(name)); };
     for (const file of files) {
       // A phone's file picker can drop the ".zip" from a name: the first bytes say what the file is.
       const head = new Uint8Array(await file.slice(0, 4).arrayBuffer()), name = file.name.toLowerCase();
@@ -91,7 +93,7 @@
       else if (/\.html?$/.test(name)) { count(file.name); if (file.size <= JSON_MAX) take(core().wanted(file.name) ? file.name : `posts/${file.name}`, new Uint8Array(await file.arrayBuffer())); progress(file.size); }
       else progress(file.size);
     }
-    return { found, zips, seen };
+    return { found, zips, seen, media };
   }
   // Why nothing was found, in one line: not a download, only photos (another part holds the posts), or files with no posts.
   function nothingFound(seen) {
@@ -99,6 +101,28 @@
     if (!seen.json && !seen.html) return say("This part of your download has only photos and videos ({n} files). Facebook splits big downloads into several .zip files: pick all of them.").replace("{n}", seen.photos);
     return say("Read {n} files, but none held your posts or events. Pick all the .zip files Facebook sent, and make sure the download includes Posts.").replace("{n}", seen.json + seen.html);
   }
+  // A part with only photos and videos (owner 2026-12-04, his personal account: "show how many files but I can't select
+  // any"): its photos are offered to tick all the same. Profile and cover pictures first, then albums whose name sounds
+  // like music (gig, live, band, DJ…), then the rest spread evenly across the part so it isn't one day's photos; a few
+  // videos give a frame each. The AI then sorts them for the best press photo as with any download.
+  const MEDIA_NAMES = 50000, MEDIA_PHOTOS = 24;
+  const MUSIC_FOLDER = /(gig|show|live|band|dj|concert|tour|festival|studio|music|musica|musique|rave|tekno|techno|punk|metal|club|stage|sound ?system|record|vinyl|press|flyer|logo)/i;
+  function spread(list, n) { if (list.length <= n) return list.slice(); const out = []; for (let i = 0; i < n; i++) out.push(list[Math.floor(i * list.length / n)]); return out; }
+  function mediaPick(names) {
+    const photos = names.filter(name => core().isPhoto(name)), videos = names.filter(name => core().isVideo(name));
+    const folder = name => name.split("/").slice(0, -1).join("/");
+    const first = photos.filter(name => /profile_?pictures|cover_?photos/i.test(folder(name)));
+    const music = photos.filter(name => !first.includes(name) && MUSIC_FOLDER.test(folder(name).split("/").pop() || ""));
+    const rest = photos.filter(name => !first.includes(name) && !music.includes(name));
+    const chosen = [...spread(first, 6), ...spread(music, 12)];
+    chosen.push(...spread(rest, Math.max(0, MEDIA_PHOTOS - chosen.length)));
+    return { photos: chosen.slice(0, MEDIA_PHOTOS).map(path => ({ path, title: "" })), videos: spread(videos, FRAMES_MAX).map(path => ({ path, title: "" })) };
+  }
+  // Parts picked on separate taps add up (a phone's picker may take one file at a time): a part with no posts is kept
+  // here until one with posts comes, for this page only.
+  let carried = [];
+  const sameFile = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+
   // The photos the sheet offers, taken out of the zips in a second, quick pass.
   async function photosFrom(zips, photos) {
     const wanted = photos.map(photo => photo.path.replace(/^\.?\//, "")), blobs = new Map(), total = zips.reduce((sum, file) => sum + file.size, 0);
@@ -173,11 +197,11 @@
   // under "Show N more"; every other field starts all ticked.
   // filled (owner 2026-12-03: "Ai should fill that stuff out in build epk"): the AI's picks are already in the builder, so the
   // sheet says what went in, with Undo, and asks only about photos and videos (they need the member's word that they're theirs).
-  function sheet(kit, scanned, photos, aiPicks = {}, zips = [], filled = null) {
+  function sheet(kit, scanned, photos, aiPicks = {}, zips = [], filled = null, mediaOnly = 0) {
     document.querySelector(".epk-fb-sheet")?.remove();
     const dialog = el("dialog", "epk-fb-sheet"); dialog.setAttribute("aria-labelledby", "epkFbTitle");
     const title = el("h2", "", say("From your Facebook")); title.id = "epkFbTitle";
-    const lead = el("p", "hint", say(filled ? "{posts} posts and {events} events read on this device." : "{posts} posts and {events} events read on this device. Tick what goes in your EPK.").replace("{posts}", scanned.posts).replace("{events}", scanned.events.length));
+    const lead = el("p", "hint", mediaOnly ? say("This part of your download has only photos and videos ({n} files). Here are {shown} of them: tick the ones that are yours to use. Pick the part with your posts too, to fill in the words.").replace("{n}", mediaOnly).replace("{shown}", photos.length) : say(filled ? "{posts} posts and {events} events read on this device." : "{posts} posts and {events} events read on this device. Tick what goes in your EPK.").replace("{posts}", scanned.posts).replace("{events}", scanned.events.length));
     const list = el("div", "epk-fb-list");
     // Owner 2026-12-02 ("need a way to pick out videos to add and a way to not add all the tracks put select tracks"): a list
     // section shows every item with its own tick (all ticked to start); the section's tick turns them all on or off.
@@ -380,8 +404,19 @@
     try {
       if (!core()) await loadScript("assets/epk-facebook-core.js?v=10");
       status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
-      const { found, zips, seen } = await read(files);
-      if (!found.length) { status.textContent = nothingFound(seen); return; }
+      const all = [...carried, ...files.filter(file => !carried.some(kept => sameFile(kept, file)))];
+      const { found, zips, seen, media } = await read(all);
+      if (!found.length) {
+        if (!zips.length || !media.length) { status.textContent = nothingFound(seen); return; }
+        carried = all;
+        const chosen = mediaPick(media);
+        const photos = await photosFrom(zips, chosen.photos), frames = await framesFrom(zips, chosen.videos);
+        if (!photos.length && !frames.length) { status.textContent = nothingFound(seen); return; }
+        sheet({}, { posts: 0, events: [], videos: [], photos: [] }, [...frames, ...photos], {}, zips, null, seen.photos);
+        status.textContent = say("This part of your download has only photos and videos ({n} files). Tick the ones that are yours, then pick the part with your posts too, to fill in the words.").replace("{n}", seen.photos);
+        return;
+      }
+      carried = [];
       const scanned = core().scan(found, { actName: byId("artistName")?.value.trim() || "" });
       // The links found by their own site go in as they are; the AI adds what the posts say.
       const kit = {};
