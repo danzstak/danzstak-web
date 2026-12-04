@@ -10,7 +10,7 @@ const profileEditor = fs.readFileSync("assets/profile-editor.js", "utf8");
 const profileCss = fs.readFileSync("assets/profile-editor.css", "utf8");
 
 assert.match(html, /id="pivotButton" class="ds-app-bar-icon ds-app-bar-pivot" type="button" data-pivot-trigger data-icon="refresh" aria-label="Pivot your data"/, "Mix header must expose a named Pivot icon (directive F15j)");
-assert.match(html, /assets\/facebook-import\.js\?v=343/);
+assert.match(html, /assets\/facebook-import\.js\?v=344/);
 assert.match(html, /assets\/pivot\.js\?v=6/);
 assert.match(html, /assets\/pivot\.css\?v=3/);
 assert.match(html, /assets\/danzstak-original-feed\.css\?v=38/);
@@ -31,7 +31,7 @@ assert.match(source, /Your imported content is trackable inside DanzStak/);
 assert.match(source, /DanzStak tracks content, not people/);
 assert.match(source, /Independent screenshots or copies uploaded to another platform may not be traceable or removable/);
 assert.match(source, /Nothing imports automatically/);
-assert.match(worker, /danzstak-shell-v1230/);
+assert.match(worker, /danzstak-shell-v1234/);
 assert.match(worker, /\/assets\/pivot\.js/);
 assert.match(worker, /\/assets\/pivot\.css/);
 assert.match(profile, /assets\/pivot\.css\?v=3/);
