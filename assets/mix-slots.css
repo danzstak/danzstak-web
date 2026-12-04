@@ -23,7 +23,26 @@
 .mix-slot__picture.is-empty{display:grid;place-items:center;background:radial-gradient(circle at 70% 30%,#ff5a1f,#7c2d12 60%,#0b0b0c)}
 .mix-slot__picture.is-empty::after{content:attr(data-initial);font-size:44px;font-weight:900;color:#fff;text-shadow:3px 3px 0 #0b0b0c}
 .mix-slot--verified .mix-slot__picture.is-empty{background:radial-gradient(circle at 70% 30%,#22c55e,#14532d 60%,#0b0b0c)}
-/* An EPK's own link-preview card, full width over its words (owner 2026-12-03) */
-.mix-slot.has-preview{display:block;min-height:0}
-.mix-slot__preview{margin:0 0 12px;aspect-ratio:1200/630;overflow:hidden;border-radius:12px;background:#0b0b0c}
-.mix-slot__preview img{display:block;width:100%;height:100%;object-fit:cover}
+/* A new EPK as a poster (owner 2026-12-04: "You can do better"): the act's photo full width, a tilted sticker, the logo or
+   the name large over the photo, genres and town in mono; the pitch and one green Open EPK button under it. */
+.mix-epk{display:block;min-height:0}
+.mix-epk__poster{position:relative;overflow:hidden;border-radius:14px;background:radial-gradient(circle at 75% 20%,#ff5a1f 0,#7c2d12 42%,#0b0b0c 78%);color:#fff;isolation:isolate}
+.mix-epk__poster.is-photo{aspect-ratio:4/5}
+.mix-epk__poster.is-preview{aspect-ratio:1200/630;background:#0b0b0c}
+.mix-epk__poster.is-logo,.mix-epk__poster.is-name{aspect-ratio:16/11}
+.mix-epk__poster>img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.mix-epk__poster.is-photo::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(11,11,12,0) 45%,rgba(11,11,12,.55) 70%,rgba(11,11,12,.92) 100%);pointer-events:none}
+.mix-epk__sticker{position:absolute;top:14px;left:14px;z-index:2;padding:6px 10px 5px;background:#ff5a1f;color:#0b0b0c;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-4deg);box-shadow:3px 3px 0 #0b0b0c}
+.mix-epk__words{position:absolute;left:0;right:0;bottom:0;z-index:1;display:grid;gap:8px;padding:18px 18px 20px}
+.mix-epk__poster.is-logo .mix-epk__words,.mix-epk__poster.is-name .mix-epk__words{top:0;align-content:center;justify-items:center;text-align:center}
+.mix-epk__name{display:block;overflow-wrap:anywhere;white-space:normal;font-family:Archivo,system-ui,sans-serif;font-size:clamp(32px,10vw,56px);font-weight:900;font-stretch:115%;line-height:.95;letter-spacing:-.01em;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.mix-epk__logo{display:block;max-width:72%;max-height:110px;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 2px 12px rgba(0,0,0,.5))}
+.mix-epk__poster.is-logo .mix-epk__logo{max-height:46%}
+.mix-epk__meta{display:block;overflow:hidden;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;text-overflow:ellipsis;white-space:nowrap;color:#ffd5c2}
+.mix-epk__foot{display:grid;gap:10px;justify-items:start;padding:14px 2px 2px}
+.mix-epk__foot .mix-epk__meta{color:#c2410c}
+.mix-epk__pitch{margin:0;font-size:16px;line-height:1.4;-webkit-line-clamp:3}
+.mix-epk__go{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 20px;border-radius:999px;background:var(--ds-btn-go,#15803d);color:#fff;font-size:15px;font-weight:800}
+.mix-epk__go::after{content:"›";font-size:20px;line-height:1}
+@media (min-width:701px){.mix-epk__poster.is-photo{aspect-ratio:16/11}}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .mix-epk__foot .mix-epk__meta{color:#ff8a5c}}
