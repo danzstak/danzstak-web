@@ -77,6 +77,36 @@ Owner, 2026-11-20: "look at Shawn Finkelstein and Shmuel Finkelstein for tradema
   networks) refuse automated reads; the AI then uses their public search snippets as leads and confirms them
   elsewhere, never quoting a page it couldn't read.
 
+## 1b. One artist, many names: the label roster counts as the artist's work
+Owner, 2026-12-03, about his own label Sleeping Dragon Records: "these are me with some of my friends on some of
+them", "but i am in all them". An artist's own label can be one person under many act names. The AI must link every
+one of those names to the artist, so a booker sees one artist with a whole catalogue, not a dozen small acts.
+- **Find the names from the label, not only from aliases.** When the artist runs a label (Discogs label page, the
+  label credit on Deezer/Apple/Spotify, the distributor's artist list the artist uploads), every act on it is a
+  candidate "other name". Show them grouped on "Is this you?" under the label, one tick each: "You", "You with a
+  friend" (name the friend), or "Not me". Never assume; never ask a question screen (section 0).
+- **Credits decide.** A release whose writer/composer credit is the artist's legal name (Deezer, Apple, the
+  rights societies of section 1a) is the artist's work whatever act name is on it.
+- **Collaborations keep the friend's name**: "Shunting Caps (with Mark Pistel)". The friend's own career is never
+  merged into the artist's.
+- **The EPK shows it** as "Also records as": each name, solo or with whom, its releases and years, all counted in
+  the catalogue totals and the "how long the act has been going" line.
+- **Search inside the music catalogues by label**, not the general web: plain web search for these names returns
+  adult sites ("Eroticon"), exercise bands ("Resistance 28") and tech companies ("Proxima"). Spotify's
+  `label:"<label>"` search, Deezer and Apple artist pages, and Discogs `/labels/{id}/releases` find them.
+
+**Eroticon's names (owner-confirmed 2026-12-03; use as the fixture).** Label: Sleeping Dragon Records (Discogs
+label 32633). Writer/composer credits: Shawn Finkelstein, Shmuel Finkelstein. Shawn is in every act:
+- Solo: Eroticon, Cybor-Punx, Cybor-Rebels, Techie Boy, Resistance 28, Proxima Syndicate.
+- With Eric Veenstra: ELI N, Wave X X, JATURE, Compy Boy.
+- With Mark Pistel: Shunting Caps.
+- With DJ Hempie: Marc Hammer.
+- **Not his:** Curtis Bay appears on the same artist list but is another person's project. Never link it to Eroticon.
+- Found on 3 Dec: Deezer artist 49795762 lists 15 Eroticon singles on Sleeping Dragon Records (Dec 2023 to Jul
+  2025); Spotify has More Machine Than Human (2018); Apple Music has Spermbot EP (2019); Discogs has the vinyl
+  (6, 1996; It's All Good, SDR 007, 1997; More Machine Than Human, SDR-LP 008, 2018; SpermBot, SDR009; Latch-On).
+  Last.fm lists EROTICON, Techie Boy, JATURE, Proxima Syndicate and Shunting Caps as similar artists.
+
 ## 2a. The whole touring history
 Owner, 2026-11-20: "I have been around the world many times from music. And nobody knows."
 - An EPK's job is to make that known. The AI builds a **past shows** list from every source, for every name:
@@ -174,6 +204,10 @@ Fixtures are recorded page/API responses. No live network calls run in CI.
       Pressing;
     - SpermBot says "GZ Media Paris".
   - **Collaborators:** remixers are listed per release, and Patti X is credited on She's a Goddess.
+  - **Other names (section 1b):** the draft's "Also records as" lists all 12 names above, solo or with whom, and
+    counts their releases in the catalogue; Curtis Bay is never linked; a recorded plain web search for "Eroticon"
+    that returns adult pages and one for "Resistance 28" that returns exercise bands give no candidate from those
+    pages.
   - **Not included:**
     - no "add streaming links" item;
     - no dollar figure anywhere;
