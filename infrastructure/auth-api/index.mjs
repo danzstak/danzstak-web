@@ -1022,8 +1022,9 @@ const signupCap = createSignupCap({
 // GET /signup/status: whether a place is free (the landing page asks before it offers Sign Up).
 async function signupStatus(event) {
   const headers = corsHeaders(event.headers?.origin);
-  const { open } = await signupCap.status();
-  return { statusCode: 200, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify({ open }) };
+  const { open, left } = await signupCap.status();
+  // How many places are left, so the landing page can say so (owner 2026-12-03: "do what it takes to get users").
+  return { statusCode: 200, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify(Number.isFinite(left) ? { open, left } : { open }) };
 }
 
 // POST /waitlist { email }: one record per address, kept only to write once when places open.

@@ -31,7 +31,7 @@ async function open(browser, { width, height, lang = "en-US", placesOpen, query 
     const request = route.request(), pathname = new URL(request.url()).pathname;
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (pathname === "/auth/session") return route.fulfill({ status: 401, contentType: "application/json", headers: cors, body: JSON.stringify({ authenticated: false }) });
-    if (pathname === "/signup/status") return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ open: placesOpen }) });
+    if (pathname === "/signup/status") return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(placesOpen ? { open: true, left: 219 } : { open: false, left: 0 }) });
     if (pathname === "/waitlist") { joined.push(request.postDataJSON()); return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ joined: true }) }); }
     return route.fulfill({ status: 404, contentType: "application/json", headers: cors, body: "{}" });
   });
@@ -55,6 +55,11 @@ async function open(browser, { width, height, lang = "en-US", placesOpen, query 
             await page.waitForTimeout(600);
             assert.ok(await page.locator("#waitlist").isHidden(), "no waitlist while places are left");
             assert.ok(await page.locator("#signupBtn").isVisible() && await page.locator("#legalConsent").isVisible(), "Sign Up and the agreement show");
+            // How many places are left, right above Sign Up (owner 2026-12-03: "do what it takes to get users").
+            await page.waitForSelector("#signupPlaces:not([hidden])", { timeout: 8000 });
+            assert.equal((await page.locator("#signupPlaces").textContent()).trim(), "219 of 250 places left. Sign up free.");
+            const [p, b] = [await page.locator("#signupPlaces").boundingBox(), await page.locator("#signupBtn").boundingBox()];
+            assert.ok(p.y + p.height <= b.y + 1, "the count sits above Sign Up");
           } else {
             await page.waitForSelector("#waitlist:not([hidden])", { timeout: 8000 });
             assert.ok(await page.locator("#signupBtn").isHidden() && await page.locator("#legalConsent").isHidden(), "Sign Up gives way to the waitlist");
@@ -63,6 +68,7 @@ async function open(browser, { width, height, lang = "en-US", placesOpen, query 
             if (scene === "italian") {
               await page.waitForFunction(() => document.getElementById("waitlistTitle").textContent.trim() !== "Testing is full", null, { timeout: 8000 });
               const text = await page.locator("#waitlist").innerText();
+              assert.ok(await page.locator("#signupPlaces").isHidden(), "no places count when full");
               for (const english of ["Testing is full", "Join the waitlist", "Already a member", "Every place"]) assert.ok(!text.includes(english), `no English "${english}" for an Italian visitor`);
             } else assert.equal(title, "Testing is full");
             // A wrong address stays on the page.

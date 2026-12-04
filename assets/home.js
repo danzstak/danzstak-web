@@ -78,7 +78,15 @@ async function checkPlaces(params) {
   if (params.get("signup") === "full") { showWaitlist(); return; }
   try {
     const response = await homeFetch("/signup/status", { method: "GET", cache: "no-store" }, 6000);
-    if (response.ok && (await response.json()).open === false) showWaitlist();
+    const places = response.ok ? await response.json() : null;
+    if (places?.open === false) { showWaitlist(); return; }
+    // Say how many places are left while there are some (owner 2026-12-03: "do what it takes to get users").
+    const left = Number(places?.left), shown = document.getElementById("signupPlaces");
+    if (shown && Number.isInteger(left) && left > 0 && left <= 250 && !signupBtn.hidden) {
+      const say = value => window.danzstakTranslate?.(value) || value;
+      shown.textContent = say(left === 1 ? "Last place of 250 left. Sign up free." : "{n} of 250 places left. Sign up free.").replace("{n}", left);
+      shown.hidden = false;
+    }
   } catch { /* Unknown: leave Sign Up as it is; the server checks again. */ }
 }
 
