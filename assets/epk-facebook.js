@@ -256,7 +256,7 @@
           let logos = 0, covers = 0;
           picks.forEach(({ tile, photo }, index) => {
             const kind = answer.kinds?.[index] || ""; photo.kind = kind; tile.dataset.kind = kind;
-            if (kind && LABELS[kind]) tile.append(el("span", "epk-fb-kind", say(LABELS[kind])));
+            if (kind && kind !== "other" && LABELS[kind]) tile.append(el("span", "epk-fb-kind", say(LABELS[kind])));
             const start = answer.ranked.slice(0, 3).includes(index) || (kind === "logo" && logos++ < 1) || (kind === "cover" && covers++ < 6);
             if (start) tile.setAttribute("aria-pressed", "true");
           });
@@ -378,7 +378,7 @@
     if (busy || !files.length) return;
     busy = true; button.disabled = true;
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=10");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=11");
       status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
       const { found, zips, seen } = await read(files);
       if (!found.length) { status.textContent = nothingFound(seen); return; }
@@ -458,7 +458,7 @@
     const saved = status;
     status = { set textContent(value) { onStatus(value); }, get textContent() { return ""; } };
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=10");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=11");
       const { found, seen } = await read(files);
       if (!found.length) { onStatus(nothingFound(seen)); return null; }
       return core().scan(found, { actName });

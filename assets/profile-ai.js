@@ -158,7 +158,7 @@
       try {
         // The reader and its progress lines' translations load only when a download is picked.
         const load = src => new Promise((done, fail) => { const s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = fail; document.head.append(s); });
-        if (!window.danzstakEpkFacebook?.scanDownload) await Promise.all([load("assets/epk-facebook.js?v=20"), document.querySelector('script[src*="i18n-music.js"]') ? null : load("assets/i18n-music.js?v=68").catch(() => {})]);
+        if (!window.danzstakEpkFacebook?.scanDownload) await Promise.all([load("assets/epk-facebook.js?v=22"), document.querySelector('script[src*="i18n-music.js"]') ? null : load("assets/i18n-music.js?v=68").catch(() => {})]);
         social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
         if (social) {
           fbNote.textContent = t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length);

@@ -220,19 +220,14 @@
       const handle = squashName(entry.handle), named = nameKeys.some(key => handle.includes(key) || key.includes(handle) && handle.length >= 4);
       if ((entry.own || named || entry.count >= 2) && social.length < 12) social.push({ url: entry.url, title: entry.title, date: entry.date, own: entry.own });
     }
-    // Photos from the member's own posts, newest first, to offer as press photos (they choose; nothing is added unasked).
-    const photos = [], seenPhotos = new Set();
-    for (const post of posts) for (const photo of post.photos) if (!seenPhotos.has(photo.path) && photos.length < PHOTOS_MAX) { seenPhotos.add(photo.path); photos.push({ ...photo, date: post.date }); }
-    // Video files from the act's own posts, newest first: the AI picks the gigs by caption and date; the files stay here.
-    const videos = [], seenVideos = new Set();
-    for (const post of posts) for (const video of post.videos || []) if (!seenVideos.has(video.path) && videos.length < VIDEOS_MAX) { seenVideos.add(video.path); videos.push({ ...video, title: video.title || "", date: post.date }); }
-
     // The text the AI reads: the profile, every event, then music posts first and the rest by date, to the limit.
     // The act's name from the builder (owner 2026-12-04: a Page account read fine, a person's own account gave nothing):
     // a person's own account is named after the person and is mostly their life, so the posts that name the act
     // are read first and the AI is told which act it is reading for.
     const act = clip(actName, 120), actKey = squashName(act);
-    const namesAct = post => actKey.length >= 3 && squashName([post.text, post.where, ...(post.videos || []).map(video => video.title), ...post.links.map(link => `${link.url} ${link.title}`)].join(" ")).includes(actKey);
+    // The act is the account itself (a Page, or a person who performs under their own name): every post is the act's.
+    const ownAccount = actKey.length >= 3 && squashName(profile.name) === actKey;
+    const namesAct = post => ownAccount || actKey.length >= 3 && squashName([post.text, post.where, ...(post.videos || []).map(video => video.title), ...post.links.map(link => `${link.url} ${link.title}`)].join(" ")).includes(actKey);
     const lines = [];
     if (act) lines.push(`Act: ${act}`);
     if (profile.name) lines.push(`Account name: ${profile.name}`);
@@ -245,6 +240,21 @@
     const rank = post => namesAct(post) ? 0 : musical(post) ? 1 : 2;
     const ranked = [0, 1, 2].flatMap(tier => posts.filter(post => rank(post) === tier));
     const actPosts = posts.filter(namesAct).length;
+    // Photos and video files from the member's own posts, offered as press photos and live videos (they choose; nothing is
+    // added unasked). Posts that name the act first, then music posts; when either holds media, the rest of a person's life
+    // is left out (owner 2026-12-04: "only the other project's files": a personal account's newest posts were another project's promos).
+    // A video alone doesn't make a post about music here (a promo video is a video too): its words or a music link must,
+    // or it has no words at all (a bare clip posted by itself). Newest first within the posts kept.
+    const hasMedia = post => post.photos.length || post.videos?.length;
+    const wordless = post => !post.text.trim() && !(post.videos || []).some(video => video.title) && !post.photos.some(photo => photo.title);
+    const aboutMusic = post => MUSIC_WORDS.test([post.text, ...(post.videos || []).map(video => video.title), ...post.photos.map(photo => photo.title)].join(" ")) || post.links.some(link => kindOf(link.url)) || wordless(post);
+    const mediaPosts = posts.some(post => namesAct(post) && hasMedia(post)) ? posts.filter(namesAct)
+      : posts.some(post => aboutMusic(post) && hasMedia(post)) ? posts.filter(aboutMusic) : posts;
+    const photos = [], seenPhotos = new Set();
+    for (const post of mediaPosts) for (const photo of post.photos) if (!seenPhotos.has(photo.path) && photos.length < PHOTOS_MAX) { seenPhotos.add(photo.path); photos.push({ ...photo, date: post.date }); }
+    // The AI picks the gigs among the videos by caption and date; the files stay here.
+    const videos = [], seenVideos = new Set();
+    for (const post of mediaPosts) for (const video of post.videos || []) if (!seenVideos.has(video.path) && videos.length < VIDEOS_MAX) { seenVideos.add(video.path); videos.push({ ...video, title: video.title || "", date: post.date }); }
     lines.push("", `POSTS (newest first; ${act ? `posts that name ${act} first, then ` : ""}music posts, then the rest). Each line says where it was posted: timeline = the account's own timeline, page = a Facebook Page the account runs, group = a post the account made in a group (named after 'in'), album = a photo album.`);
     let digest = lines.join("\n"), used = 0;
     for (const post of ranked) {
