@@ -154,7 +154,7 @@ const geometry = (page, root) => page.evaluate(root => ({
         await sheet.locator(".profile-ai-draft").waitFor();
         const sent = state.bodies["/profile/ai/draft"];
         assert.equal(sent.answers.role, "", `${label}: no question had to be answered`);
-        assert.match(sent.social.digest, /Name: Night Shift/);
+        assert.match(sent.social.digest, /Account name: Night Shift/);
         assert.doesNotMatch(sent.social.digest, /A Private Friend/, `${label}: friends are never read`);
         assert.ok(sent.social.music.some(link => link.url === "https://nightshift.bandcamp.com/album/van-life"), `${label}: links from posts go to the AI`);
         assert.match(await sheet.locator(".profile-ai-picked").textContent(), /Picked from your Facebook download.*Current city: Oakland.*Guitar in Night Shift/s);

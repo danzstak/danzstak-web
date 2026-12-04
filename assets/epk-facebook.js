@@ -378,11 +378,11 @@
     if (busy || !files.length) return;
     busy = true; button.disabled = true;
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=9");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=10");
       status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
       const { found, zips, seen } = await read(files);
       if (!found.length) { status.textContent = nothingFound(seen); return; }
-      const scanned = core().scan(found);
+      const scanned = core().scan(found, { actName: byId("artistName")?.value.trim() || "" });
       // The links found by their own site go in as they are; the AI adds what the posts say.
       const kit = {};
       // A link with no title gets its own name from its address ("beatport.com/release/latch-on/123" → "Latch On"),
@@ -420,6 +420,12 @@
           else kit[field] = value;
         } else serverError = say(data.error || "We couldn't read your Facebook download. Try again, or fill the builder by hand.");
         aiProblem = serverError;
+        // The AI found nothing at all: say what was read and for which act, never an empty sheet with no word why
+        // (owner 2026-12-04: "nothing shows from the fb download").
+        const actName = byId("artistName")?.value.trim() || "";
+        if (response.ok && !Object.keys(data.kit || {}).length) aiProblem = (actName && scanned.posts && !scanned.actPosts
+          ? say("The AI read {posts} posts and none of them name {act}. Check the act name at the top, or pick every .zip file Facebook sent.")
+          : say("The AI read {posts} posts and found no shows, releases or line-up in them. Pick every .zip file Facebook sent, or fill the builder by hand.")).replace("{posts}", scanned.postsRead || scanned.posts).replace("{act}", actName);
       } catch { /* offline: links and photos still offered */ }
       const photos = zips.length && scanned.photos.length ? await photosFrom(zips, scanned.photos) : [];
       // A frame from the member's own videos is offered with the photos (owner 2026-12-03): the gigs the AI picked first,
@@ -429,7 +435,7 @@
       const filled = aiRead ? autoFill(kit, picks) : null;
       sheet(kit, scanned, [...frames, ...photos], picks, zips, filled);
       // the links and photos are still offered when the AI part couldn't run
-      status.textContent = serverError || (filled?.fields.length ? say("The AI filled {n} sections from Facebook. Check them, then Save.").replace("{n}", filled.fields.length) : "");
+      status.textContent = aiProblem || (filled?.fields.length ? say("The AI filled {n} sections from Facebook. Check them, then Save.").replace("{n}", filled.fields.length) : "");
       if (filled?.fields.length && document.querySelector(".epk-guided") && byId("showAllFields")) byId("showAllFields").click();
     } catch { status.textContent = say("That download couldn't be read. Pick the .zip files Facebook sent."); }
     finally { busy = false; button.disabled = false; }
@@ -448,14 +454,14 @@
   }
   // For the AI EPK (owner 2026-12-03: "use the social download data to build the epk"): read a download on this device and
   // give back what the AI may read (the short text and the links found), with progress lines; no sheet, no photos.
-  async function scanDownload(files, onStatus = () => {}) {
+  async function scanDownload(files, onStatus = () => {}, { actName = "" } = {}) {
     const saved = status;
     status = { set textContent(value) { onStatus(value); }, get textContent() { return ""; } };
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=9");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=10");
       const { found, seen } = await read(files);
       if (!found.length) { onStatus(nothingFound(seen)); return null; }
-      return core().scan(found);
+      return core().scan(found, { actName });
     } finally { status = saved; }
   }
   window.danzstakEpkFacebook = { apply, run, scanDownload };

@@ -130,7 +130,7 @@
   const isVideo = name => /\.(mp4|webm)$/i.test(String(name || ""));
 
   // files: [{ name, kind, data }] (data = parsed JSON). Returns what the review sheet shows and the AI reads.
-  function scan(files, { today = new Date().toISOString().slice(0, 10) } = {}) {
+  function scan(files, { today = new Date().toISOString().slice(0, 10), actName = "" } = {}) {
     const profile = { name: "", bio: "", city: "", hometown: "", websites: [] }, posts = [], events = [], seenEvents = new Set(), seenPosts = new Set();
     for (const file of files) {
       const { data } = file, { kind, source } = file.kind ? { kind: file.kind, source: file.source || file.kind } : classify(file.name, data) || {};
@@ -214,9 +214,10 @@
     }
     // Social profiles: the profile's own, any whose handle is the act's name, and any the act posted twice or more (a friend's
     // Instagram in one post is not the act's). Own first, then by how often they were posted.
-    const actKey = squashName(profile.name);
+    // The act's name from the builder counts as well as the account's (a person's account, an act's Instagram).
+    const nameKeys = [squashName(actName), squashName(profile.name)].filter(key => key.length >= 3);
     for (const entry of [...socialSeen.values()].sort((a, b) => Number(b.own) - Number(a.own) || b.count - a.count)) {
-      const named = actKey.length >= 3 && (squashName(entry.handle).includes(actKey) || actKey.includes(squashName(entry.handle)) && squashName(entry.handle).length >= 4);
+      const handle = squashName(entry.handle), named = nameKeys.some(key => handle.includes(key) || key.includes(handle) && handle.length >= 4);
       if ((entry.own || named || entry.count >= 2) && social.length < 12) social.push({ url: entry.url, title: entry.title, date: entry.date, own: entry.own });
     }
     // Photos from the member's own posts, newest first, to offer as press photos (they choose; nothing is added unasked).
@@ -227,21 +228,31 @@
     for (const post of posts) for (const video of post.videos || []) if (!seenVideos.has(video.path) && videos.length < VIDEOS_MAX) { seenVideos.add(video.path); videos.push({ ...video, title: video.title || "", date: post.date }); }
 
     // The text the AI reads: the profile, every event, then music posts first and the rest by date, to the limit.
+    // The act's name from the builder (owner 2026-12-04: a Page account read fine, a person's own account gave nothing):
+    // a person's own account is named after the person and is mostly their life, so the posts that name the act
+    // are read first and the AI is told which act it is reading for.
+    const act = clip(actName, 120), actKey = squashName(act);
+    const namesAct = post => actKey.length >= 3 && squashName([post.text, post.where, ...(post.videos || []).map(video => video.title), ...post.links.map(link => `${link.url} ${link.title}`)].join(" ")).includes(actKey);
     const lines = [];
-    if (profile.name) lines.push(`Name: ${profile.name}`);
+    if (act) lines.push(`Act: ${act}`);
+    if (profile.name) lines.push(`Account name: ${profile.name}`);
+    if (act && profile.name && squashName(profile.name) !== actKey) lines.push(`The account's name is not the act's: this can be the personal account of a person behind ${act}.`);
     if (profile.bio) lines.push(`About: ${profile.bio}`);
     if (profile.city || profile.hometown) lines.push(`Lives in: ${profile.city || "-"}; from: ${profile.hometown || "-"}`);
     if (profile.websites.length) lines.push(`Websites: ${profile.websites.join(" ")}`);
     if (events.length) { lines.push("", "EVENTS (hosted or going):"); for (const event of events.slice(0, 300)) lines.push(`${event.date} | ${event.name}${event.place ? ` | ${event.place}` : ""}${event.address ? `, ${event.address}` : ""}${event.hosted ? " | hosted" : ""}`); }
-    const ranked = [...posts.filter(post => MUSIC_WORDS.test(post.text) || post.links.some(link => kindOf(link.url))), ...posts.filter(post => !(MUSIC_WORDS.test(post.text) || post.links.some(link => kindOf(link.url))))];
-    lines.push("", "POSTS (newest first, music posts first). Each line says where it was posted: timeline = the account's own timeline, page = a Facebook Page the account runs, group = a post the account made in a group (named after 'in'), album = a photo album.");
+    const musical = post => MUSIC_WORDS.test(post.text) || post.links.some(link => kindOf(link.url)) || (post.videos || []).length > 0;
+    const rank = post => namesAct(post) ? 0 : musical(post) ? 1 : 2;
+    const ranked = [0, 1, 2].flatMap(tier => posts.filter(post => rank(post) === tier));
+    const actPosts = posts.filter(namesAct).length;
+    lines.push("", `POSTS (newest first; ${act ? `posts that name ${act} first, then ` : ""}music posts, then the rest). Each line says where it was posted: timeline = the account's own timeline, page = a Facebook Page the account runs, group = a post the account made in a group (named after 'in'), album = a photo album.`);
     let digest = lines.join("\n"), used = 0;
     for (const post of ranked) {
       const line = `\n${post.date} | ${post.source}${post.where ? ` in ${post.where}` : ""} | ${post.text.slice(0, 600)}${post.videos?.length ? ` | video: ${post.videos[0].title || "untitled"}` : ""}${post.links.length ? ` | links: ${post.links.slice(0, 3).map(link => link.url).join(" ")}` : ""}`;
       if (digest.length + line.length > DIGEST_MAX) break;
       digest += line; used++;
     }
-    return { profile, posts: posts.length, postsRead: used, events, music, video, other, social, website, photos, videos, digest };
+    return { profile, posts: posts.length, postsRead: used, actPosts, events, music, video, other, social, website, photos, videos, digest };
   }
   return { scan, wanted, classify, postList, isPhoto, isVideo, realLink, kindOf, socialProfile, fix, fromHtml, DIGEST_MAX, PHOTOS_MAX, VIDEOS_MAX };
 });
