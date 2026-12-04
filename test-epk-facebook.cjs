@@ -104,6 +104,8 @@ assert.ok(tekno.digest.indexOf("Tekno all night") < tekno.digest.indexOf("Happy 
   assert.deepEqual(read.videos.map(video => video.path), ["posts/media/act/eastcut.mp4"], "only the act's videos are offered");
   const music = core.scan([{ kind: "posts", data: [...promos, { timestamp: ts("2019-05-01T10:00:00Z"), data: [{ post: "Techno all night at the club" }], attachments: media("posts/media/gig/1.jpg", "") }] }], { actName: "Eroticon" });
   assert.deepEqual(music.photos.map(photo => photo.path), ["posts/media/gig/1.jpg"], "no post names the act: music posts by their words, never promos");
+  const art = core.scan([{ kind: "posts", data: [...promos, { timestamp: ts("2019-05-02T10:00:00Z"), data: [{ post: "New logo!" }], attachments: media("posts/media/art/logo.jpg", "") }, { timestamp: ts("2019-05-01T10:00:00Z"), data: [{ post: "Friday flyer" }], attachments: media("posts/media/art/flyer.jpg", "") }, { timestamp: ts("2019-04-01T10:00:00Z"), data: [{ post: "My dog at the beach" }], attachments: media("posts/media/art/dog.jpg", "") }] }], { actName: "Eroticon" });
+  assert.deepEqual(art.photos.map(photo => photo.path), ["posts/media/art/logo.jpg", "posts/media/art/flyer.jpg"], "a logo or a flyer is the act's art; a dog photo is not");
   const own = core.scan([{ kind: "profile", data: { profile_v2: { name: { full_name: "Eroticon" } } } }, { kind: "posts", data: promos.slice(0, 4) }], { actName: "Eroticon" });
   assert.equal(own.actPosts, 4, "the act's own account: every post is the act's");
 }

@@ -378,7 +378,7 @@
     if (busy || !files.length) return;
     busy = true; button.disabled = true;
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=11");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=12");
       status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
       const { found, zips, seen } = await read(files);
       if (!found.length) { status.textContent = nothingFound(seen); return; }
@@ -458,7 +458,7 @@
     const saved = status;
     status = { set textContent(value) { onStatus(value); }, get textContent() { return ""; } };
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=11");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=12");
       const { found, seen } = await read(files);
       if (!found.length) { onStatus(nothingFound(seen)); return null; }
       return core().scan(found, { actName });

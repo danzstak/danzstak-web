@@ -14,7 +14,7 @@
   const VIDEOS_MAX = 40; // video files from the act's own posts offered to the AI (by caption and date) for the EPK's live videos
   const MUSIC_HOSTS = /(^|\.)(bandcamp\.com|soundcloud\.com|mixcloud\.com|open\.spotify\.com|spotify\.com|music\.apple\.com|deezer\.com|tidal\.com|beatport\.com|discogs\.com|audiomack\.com|traxsource\.com|junodownload\.com)$/i;
   const VIDEO_HOSTS = /(^|\.)(youtube\.com|youtu\.be|vimeo\.com)$/i;
-  const MUSIC_WORDS = /\b(show|gig|tour|live|tonight|festival|club|venue|stage|set|dj|album|ep|lp|single|release|vinyl|record|label|remix|track|mix|radio|interview|band|lineup|line-up|support|headlin\w*|sold out|tickets?|studio|mastered|pressing|concerto|serata|concert|soirée|gira|tournée|techno|tekno|rave|free ?party|teknival|sound ?system|soundsystem|rig|prototype)\b/i;
+  const MUSIC_WORDS = /\b(show|gig|tour|live|tonight|festival|club|venue|stage|set|dj|album|ep|lp|single|release|vinyl|record|label|remix|track|mix|radio|interview|band|lineup|line-up|support|headlin\w*|sold out|tickets?|studio|mastered|pressing|concerto|serata|concert|soirée|gira|tournée|techno|tekno|rave|free ?party|teknival|sound ?system|soundsystem|rig|prototype|logo|flyers?|posters?|artwork|merch|cover art|press (?:photo|shot|kit)|photo ?shoot|locandina|affiche|cartel)\b/i;
 
   // Facebook writes accented letters as one byte per character ("CittÃ "); turn them back into the real letters.
   function fix(value) {
