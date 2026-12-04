@@ -411,8 +411,10 @@
   // 2026-12-01: "these numbers are not the names of the tracks"): it is skipped, and an artist page with no name in its
   // address is the act's own page there, so it carries the act's name.
   const pageId = part => /^\d+$/.test(part) || /^[a-z]{2}(?:-[a-z]{2})?$/i.test(part) || (/^[A-Za-z0-9]{16,}$/.test(part) && /\d/.test(part) && /[A-Z]/.test(part) && /[a-z]/.test(part));
+  const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  const unescapeHtml = value => { let out = String(value || ""); for (let i = 0; i < 2; i++) out = out.replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (all, code) => { if (code[0] === "#") { const n = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : Number(code.slice(1)); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : all; } return NAMED[code.toLowerCase()] ?? all; }); return out; };
   function linkTitle(item, provider, act = "") {
-    const label = String(item.label || "").trim();
+    const label = unescapeHtml(item.label).trim();
     if (label && label.toLowerCase() !== provider.toLowerCase()) return label;
     try {
       const url = new URL(item.url), parts = url.pathname.split("/").filter(Boolean);
@@ -494,6 +496,7 @@
   // Listen (owner 2026-12-03, his EPK with Discogs pages among the tracks: "Should have 6 links to tracks here with the
   // preview of the track jackets"; "2 videos 6 tracks"): at most six links that play (one per site and song), single tracks and records before
   // artist pages, each with its Record jacket when one carries its name; every other music link is a short line below.
+  const MORE_MAX = 4;
   const squashName = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "");
   const isRecord = item => { try { const parts = new URL(item.url).pathname.split("/").filter(Boolean); return parts.length >= 2 || /\/(album|track|release)s?\//.test(new URL(item.url).pathname); } catch { return false; } };
   function listen(items, act = "", jackets = []) {
@@ -505,10 +508,12 @@
     const tracks = listenPicks([...playable.filter(isRecord), ...playable.filter(item => !isRecord(item))], act);
     const rest = items.filter(item => !tracks.includes(item));
     const grid = tracks.length ? mediaLinks(tracks, act, jackets) : null;
-    // A line says what it is: the site for an artist page ("Beatport", not "Eroticon"), else the title and its site.
-    const lineLabel = item => { const site = providerName(item.url), title = linkTitle(item, site, act); return !title || squashName(title) === squashName(site) || squashName(title) === squashName(act) ? site : `${title} · ${site}`; };
-    const more = rest.length ? links(rest.map(item => ({ ...item, label: lineLabel(item) }))) : null;
-    if (more) { more.classList.add("epk-listen-more"); more.prepend(text("p", "More music", "epk-listen-more-title")); }
+    // Under the tiles only the act's own pages, one per site, at most 4 (owner 2026-12-03, a long list of single tracks under
+    // More music: "Still it's adding tons of music links way to many"). Extra tracks stay in the builder, not on the EPK.
+    const artistPage = item => { try { const parts = new URL(item.url).pathname.split("/").filter(Boolean); return parts.length <= 1 || parts.some(part => /^artists?$/i.test(part)); } catch { return false; } };
+    const sites = new Set(), pages = rest.filter(item => /^https:\/\//i.test(item.url || "") && artistPage(item)).filter(item => { const site = providerName(item.url); if (sites.has(site) || sites.size >= MORE_MAX) return false; sites.add(site); return true; });
+    const more = pages.length ? links(pages.map(item => ({ ...item, label: providerName(item.url) }))) : null;
+    if (more) { more.classList.add("epk-listen-more"); more.prepend(text("p", "Also on", "epk-listen-more-title")); }
     if (!grid || !more) return grid || more;
     const wrap = document.createElement("div"); wrap.append(grid, more); return wrap;
   }
