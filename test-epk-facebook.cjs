@@ -74,6 +74,23 @@ assert.match(scanned.digest, /https:\/\/tix\.example\/k/, "Facebook's link wrapp
 }
 const tekno = core.scan([{ kind: "posts", data: [{ timestamp: ts("2026-01-02T10:00:00Z"), data: [{ post: "Happy new year" }] }, { timestamp: ts("2025-08-01T10:00:00Z"), data: [{ post: "Tekno all night, The Prototype sound system" }] }] }]);
 assert.ok(tekno.digest.indexOf("Tekno all night") < tekno.digest.indexOf("Happy new year"), "tekno and sound-system posts count as music");
+// A person's own account (owner 2026-12-04: a Page account read fine, a person's own account gave nothing):
+// named after the person, mostly their life, with words like "live" and "record" everywhere. The posts that name the act
+// are read first, the AI is told which act it reads for, and the act's Instagram counts as its own from one post.
+{
+  const life = Array.from({ length: 400 }, (_, i) => ({ timestamp: ts("2026-11-01T00:00:00Z") - i * 3600, data: [{ post: `Live from the kitchen, new record for the longest nap ${i} ${"z".repeat(200)}` }] }));
+  const eroticon = { timestamp: ts("2019-05-01T10:00:00Z"), data: [{ post: "Eroticon at the Kilowatt with The Prototype" }] };
+  const insta = { timestamp: ts("2018-05-01T10:00:00Z"), data: [{ post: "follow https://www.instagram.com/eroticon_official" }] };
+  const personal = [{ kind: "profile", data: { profile_v2: { name: { full_name: "Shawn Finkelstein" } } } }, { kind: "posts", data: [...life, eroticon, insta] }];
+  const read = core.scan(personal, { actName: "Eroticon" });
+  assert.match(read.digest, /^Act: Eroticon\nAccount name: Shawn Finkelstein\nThe account's name is not the act's/, "the AI is told which act it reads for");
+  const at = read.digest.indexOf("Eroticon at the Kilowatt");
+  assert.ok(at > 0 && at < read.digest.indexOf("Live from the kitchen"), "posts that name the act come before the person's life");
+  assert.equal(read.actPosts, 2, "posts naming the act are counted (the sheet says when none do)");
+  assert.ok(read.social.some(link => /instagram\.com\/eroticon_official/.test(link.url)), "the act's Instagram is its own from one post");
+  const unnamed = core.scan(personal);
+  assert.ok(!/^Act:/.test(unnamed.digest) && /^Account name: Shawn Finkelstein/.test(unnamed.digest), "no act name: only the account's");
+}
 const big = core.scan([{ kind: "posts", data: Array.from({ length: 2000 }, (_, i) => ({ timestamp: ts("2020-01-01T00:00:00Z") + i, data: [{ post: `Gig number ${i} ${"x".repeat(300)}` }] })) }]);
 assert.ok(big.digest.length <= core.DIGEST_MAX && big.postsRead < 2000, "the text sent stays under its limit");
 // Every .json is opened except the private kinds; what each holds is told by its contents (owner: a 2.5 GB download,
@@ -108,6 +125,7 @@ assert.equal(core.realLink("http://insecure.example"), "");
 
 (async () => {
   const m = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/epk-import.mjs")).href);
+  assert.match(m.FACEBOOK_SYSTEM, /personal account of a person behind the act[\s\S]*Never take the account's name as the act's name/, "the AI reads a person's account for the act named on the first line");
   const calls = [];
   let count = 0;
   const llm = { complete: async request => { calls.push(request); return { json: { artistName: "Eroticon", hometown: "Seattle", genres: ["punk"], shortPitch: "", shortBio: "Seattle punk since 1988.", bio: "", lineup: [], releases: ["Latch On, EP, 2026, Sleeping Dragon"], notableShows: ["Kilowatt, San Francisco - 2026"], achievements: [], pressQuotes: [], stats: [], fansOf: [], liveFacts: [], formats: [], upcomingShows: [{ date: "2027-03-05", event: "Eroticon live", venue: "Bimbo's 365", city: "San Francisco", time: "", tickets: "" }, { date: "2020-01-01", event: "old", venue: "x", city: "y", time: "", tickets: "" }], teamContacts: [], availableFor: [], bookingName: "", bookingEmail: "", links: [], techRequirements: "", hospitalityRequirements: "" } }; } };

@@ -52,7 +52,7 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
     for (const [width, locale] of [[320, "en-US"], [390, "it-IT"], [430, "en-US"], [1280, "en-US"]]) {
       const label = `${width}px ${locale}`;
       const ctx = await browser.newContext({ viewport: { width, height: width > 500 ? 900 : 860 }, serviceWorkers: "block", hasTouch: width < 500, isMobile: width < 500, locale });
-      const page = await ctx.newPage(), errors = [], sent = []; let limited = false;
+      const page = await ctx.newPage(), errors = [], sent = []; let limited = false, empty = false;
       page.on("pageerror", error => errors.push(error.message));
       await page.route(`${baseUrl}/**`, route => {
         const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname));
@@ -64,7 +64,7 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS" } });
         if (p === "/auth/session") return route.fulfill(json({ authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111" } }));
         if (p === "/epk") return route.fulfill(json({ kit: { artistName: "Night Shift", releases: ["Old Tape, cassette, 2019, self-released"], shortPitch: "Our own pitch." }, publicId: "", published: false }));
-        if (p === "/epk/facebook") { sent.push(request.postData() || ""); return limited ? route.fulfill({ status: 429, contentType: "application/json", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }, body: JSON.stringify({ error: "You can read your Facebook download 10 times a day. Try again tomorrow." }) }) : route.fulfill(json(answer)); }
+        if (p === "/epk/facebook") { sent.push(request.postData() || ""); return limited ? route.fulfill({ status: 429, contentType: "application/json", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }, body: JSON.stringify({ error: "You can read your Facebook download 10 times a day. Try again tomorrow." }) }) : route.fulfill(json(empty ? { kit: {}, fields: [], picks: { music: [], video: [], files: [] } } : answer)); }
         return route.fulfill(json({}));
       });
       try {
@@ -181,6 +181,22 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         assert.doesNotMatch(html.digest, /private words/, `${label}: HTML messages are never read`);
         assert.equal(html.none, null);
         assert.match(html.why, locale === "it-IT" ? /solo foto e video \(2 file\)/ : /only photos and videos \(2 files\)/, `${label}: says why nothing was found`);
+        // Owner 2026-12-04, a Page account read fine, a person's own account gave nothing: the AI is told the
+        // act's name, and when it finds nothing the sheet says what it read and for which act.
+        assert.match(JSON.parse(sent[0] || "{}").digest || "", /^Act: Night Shift\n/, `${label}: the AI is told which act it reads for`);
+        if (width === 390) {
+          empty = true;
+          await page.locator("#artistName").fill("Eroticon");
+          const again = page.locator("#epkFacebookPick"); await again.scrollIntoViewIfNeeded();
+          const [chooser3] = await Promise.all([page.waitForEvent("filechooser"), again.click()]);
+          await chooser3.setFiles({ name: "facebook-nightshift-2026-12-02.zip", mimeType: "application/zip", buffer: zip });
+          const sheet3 = page.locator(".epk-fb-sheet[open]"); await sheet3.waitFor({ state: "visible", timeout: 20000 });
+          assert.match(await sheet3.locator(".epk-fb-problem").innerText(), locale === "it-IT" ? /nessuno nomina Eroticon/ : /none of them name Eroticon/, `${label}: the sheet says no post names the act`);
+          await sheet3.locator(".epk-fb-sheet__close, [data-close], button[aria-label]").first().click().catch(() => {});
+          await page.evaluate(() => document.querySelector(".epk-fb-sheet")?.remove());
+          await page.locator("#artistName").fill("Night Shift");
+          empty = false;
+        }
         // Owner 2026-12-03, "still nothing shows from the fb download": the day's reads were used up and nothing said so.
         // A refused AI read is the first thing the sheet says, and stays in the line under the button.
         if (width === 1280) {

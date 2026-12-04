@@ -182,7 +182,7 @@
       if (!files.length || !window.danzstakEpkFacebook?.scanDownload) return;
       fbPick.disabled = true;
       try {
-        social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
+        social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; }, { actName: name.value.trim() });
         if (social) fbNote.textContent = t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length); // otherwise the reader has said why
         if (social) { fbPick.textContent = t("Facebook download added ✓"); socialFiles = files; try { localStorage.setItem(SOCIAL_KEY, "1"); } catch {} }
       } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files Facebook sent."); }
