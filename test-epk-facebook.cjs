@@ -91,6 +91,24 @@ assert.ok(tekno.digest.indexOf("Tekno all night") < tekno.digest.indexOf("Happy 
   const unnamed = core.scan(personal);
   assert.ok(!/^Act:/.test(unnamed.digest) && /^Account name: Shawn Finkelstein/.test(unnamed.digest), "no act name: only the account's");
 }
+// A person's newest posts are another project's promos, each with a photo or a video (owner 2026-12-04: "Only SFScoop
+// files"): the sheet offers only the media from posts that name the act; a video alone doesn't make a post about music.
+{
+  const media = (uri, title) => [{ data: [{ media: { uri, title } }] }];
+  const promos = Array.from({ length: 50 }, (_, i) => ({ timestamp: ts("2026-11-01T00:00:00Z") - i * 3600, data: [{ post: `Social networking done right, here comes Sigmund ${i}` }], attachments: media(`posts/media/promo/${i}.${i % 2 ? "mp4" : "jpg"}`, `Here comes Sigmund ${i}`) }));
+  const gig = { timestamp: ts("2019-05-01T10:00:00Z"), data: [{ post: "Eroticon at East Cut park" }], attachments: media("posts/media/act/eastcut.mp4", "Eroticon at East Cut") };
+  const shot = { timestamp: ts("2019-04-01T10:00:00Z"), data: [{ post: "Eroticon press shot" }], attachments: media("posts/media/act/press.jpg", "") };
+  const personal = [{ kind: "profile", data: { profile_v2: { name: { full_name: "Shawn Finkelstein" } } } }, { kind: "posts", data: [...promos, gig, shot] }];
+  const read = core.scan(personal, { actName: "Eroticon" });
+  assert.deepEqual(read.photos.map(photo => photo.path), ["posts/media/act/press.jpg"], "only the act's photos are offered");
+  assert.deepEqual(read.videos.map(video => video.path), ["posts/media/act/eastcut.mp4"], "only the act's videos are offered");
+  const music = core.scan([{ kind: "posts", data: [...promos, { timestamp: ts("2019-05-01T10:00:00Z"), data: [{ post: "Techno all night at the club" }], attachments: media("posts/media/gig/1.jpg", "") }] }], { actName: "Eroticon" });
+  assert.deepEqual(music.photos.map(photo => photo.path), ["posts/media/gig/1.jpg"], "no post names the act: music posts by their words, never promos");
+  const art = core.scan([{ kind: "posts", data: [...promos, { timestamp: ts("2019-05-02T10:00:00Z"), data: [{ post: "New logo!" }], attachments: media("posts/media/art/logo.jpg", "") }, { timestamp: ts("2019-05-01T10:00:00Z"), data: [{ post: "Friday flyer" }], attachments: media("posts/media/art/flyer.jpg", "") }, { timestamp: ts("2019-04-01T10:00:00Z"), data: [{ post: "My dog at the beach" }], attachments: media("posts/media/art/dog.jpg", "") }] }], { actName: "Eroticon" });
+  assert.deepEqual(art.photos.map(photo => photo.path), ["posts/media/art/logo.jpg", "posts/media/art/flyer.jpg"], "a logo or a flyer is the act's art; a dog photo is not");
+  const own = core.scan([{ kind: "profile", data: { profile_v2: { name: { full_name: "Eroticon" } } } }, { kind: "posts", data: promos.slice(0, 4) }], { actName: "Eroticon" });
+  assert.equal(own.actPosts, 4, "the act's own account: every post is the act's");
+}
 const big = core.scan([{ kind: "posts", data: Array.from({ length: 2000 }, (_, i) => ({ timestamp: ts("2020-01-01T00:00:00Z") + i, data: [{ post: `Gig number ${i} ${"x".repeat(300)}` }] })) }]);
 assert.ok(big.digest.length <= core.DIGEST_MAX && big.postsRead < 2000, "the text sent stays under its limit");
 // Every .json is opened except the private kinds; what each holds is told by its contents (owner: a 2.5 GB download,
