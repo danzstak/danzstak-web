@@ -43,22 +43,34 @@
       body.append(el("span", "mix-slot__price", window.DanzStakFees?.allInShort(product.priceCents) || `$${(product.priceCents / 100).toFixed(2)}`));
       card.append(picture(product.imageUrl, product.title), body); return card;
     },
+    // Owner 2026-12-04, the card showing a drawn record with the name under it again: "You can do better". A poster: the
+    // act's own photo full width (4:5) with a tilted NEW EPK sticker, the logo or the name large over it, genres and town
+    // in mono; the pitch under it without the act's name in front, and one green Open EPK button. No photo: the EPK's own
+    // link-preview card (it carries the name, so it isn't said twice); else the logo or the name on a dark poster.
     epk(entry) {
-      const card = el("a", "mix-slot mix-slot--epk"); card.href = entry.url;
-      const body = el("div", "mix-slot__body"), name = el("strong", "mix-slot__title", entry.name); name.dataset.noTranslate = "";
-      body.append(el("span", "mix-slot__kicker", say("New EPK")), name);
-      const line = [...(entry.genres || []).slice(0, 2), entry.hometown].filter(Boolean).join(" · "); if (line) { const meta = el("span", "mix-slot__meta", line); meta.dataset.noTranslate = ""; body.append(meta); }
-      if (entry.pitch) { const pitch = el("span", "mix-slot__pitch", entry.pitch); pitch.dataset.noTranslate = ""; body.append(pitch); }
-      body.append(el("span", "mix-slot__go", say("Open EPK")));
-      // The EPK's own link preview (owner 2026-12-03: "Also need the epk preview when it's in the mix"): the 1200x630 card
-      // Facebook shows, full width over the words, like a shared link; the small picture when the EPK has no card.
-      if (entry.preview) {
-        card.classList.add("has-preview");
-        const frame = el("div", "mix-slot__preview"), image = el("img"); image.src = entry.preview; image.alt = `${entry.name} EPK`; image.loading = "lazy"; image.decoding = "async"; image.width = 1200; image.height = 630;
-        image.addEventListener("error", () => { card.classList.remove("has-preview"); frame.replaceWith(picture(entry.picture, entry.name)); });
-        frame.append(image); card.append(frame, body); return card;
-      }
-      card.append(picture(entry.picture, entry.name), body); return card;
+      const card = el("a", "mix-slot mix-slot--epk mix-epk"); card.href = entry.url; card.dataset.name = entry.name; card.setAttribute("aria-label", `${entry.name} · ${say("New EPK")}`);
+      const poster = el("div", "mix-epk__poster"), sticker = el("span", "mix-epk__sticker", say("New EPK"));
+      const name = el("strong", "mix-slot__title mix-epk__name", entry.name); name.dataset.noTranslate = "";
+      const line = [...(entry.genres || []).slice(0, 2), entry.hometown].filter(Boolean).join(" · "), meta = el("span", "mix-epk__meta", line); meta.dataset.noTranslate = "";
+      const words = el("div", "mix-epk__words");
+      const dress = kind => {
+        poster.className = `mix-epk__poster is-${kind}`; poster.replaceChildren(); words.replaceChildren();
+        const image = src => { const img = el("img"); img.src = src; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer"; return img; };
+        if (kind === "photo") { const img = image(entry.photo); img.addEventListener("error", () => dress(entry.preview ? "preview" : entry.logo ? "logo" : "name")); poster.append(img); }
+        if (kind === "preview") { const img = image(entry.preview); img.width = 1200; img.height = 630; img.addEventListener("error", () => dress(entry.logo ? "logo" : "name")); poster.append(img); }
+        const logo = entry.logo && kind !== "preview" ? image(entry.logo) : null;
+        if (logo) { logo.className = "mix-epk__logo"; logo.alt = entry.name; logo.addEventListener("error", () => { logo.remove(); words.prepend(name); }); }
+        poster.append(sticker);
+        if (kind !== "preview") { words.append(logo || name); if (line) words.append(meta); poster.append(words); }
+        card.classList.toggle("has-preview", kind === "preview");
+      };
+      dress(entry.photo ? "photo" : entry.preview ? "preview" : entry.logo ? "logo" : "name");
+      const foot = el("div", "mix-epk__foot");
+      if (entry.preview && !entry.photo && line) foot.append(meta.cloneNode(true));
+      const pitchText = String(entry.pitch || "").replace(new RegExp(`^${String(entry.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[:–—-]\\s*`, "i"), "").replace(/^./, letter => letter.toUpperCase());
+      if (pitchText) { const pitch = el("p", "mix-slot__pitch mix-epk__pitch", pitchText); pitch.dataset.noTranslate = ""; foot.append(pitch); }
+      foot.append(el("span", "mix-epk__go", say("Open EPK")));
+      card.append(poster, foot); return card;
     },
     verified(entry) {
       const card = el("a", "mix-slot mix-slot--verified"); card.href = entry.url;

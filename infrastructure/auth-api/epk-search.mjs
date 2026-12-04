@@ -19,9 +19,13 @@ export function indexEntry(publicId, kit, updatedAt = "", verified = false, proo
   // like the bazaar item". Any public picture the EPK has: its logo, the featured one, a press photo, a record jacket,
   // then the picture link the artist typed (https only).
   const picture = media.find(item => item.role === "logo") || media.find(item => item.featured) || media.find(item => item.role === "press-photo") || media.find(item => item.role === "artwork") || media.find(item => item.role === "biography") || null;
+  // Owner 2026-12-04, a Mix EPK card showing a drawn record: "You can do better". The Mix poster leads with a real photo
+  // of the act (the featured one, a press photo, the bio picture; never a logo or a cover), and lays the logo over it.
+  const photo = media.find(item => item.featured && item.role !== "logo" && item.role !== "artwork") || media.find(item => item.role === "press-photo") || media.find(item => item.role === "biography") || null;
+  const logo = media.find(item => item.role === "logo") || null;
   const linked = [kit.heroImage, kit.logoImage].map(value => String(value || "").trim()).find(value => /^https:\/\/[^\s"'<>]{4,600}$/i.test(value)) || "";
   const name = clean(kit.artistName, 120), hometown = clean(kit.hometown, 80);
-  return { publicId, name, genres, hometown, pitch: clean(kit.shortPitch, 140), pictureKey: picture?.key || "", pictureUrl: picture ? "" : linked, updatedAt: String(updatedAt || ""), verified: Boolean(verified), verifiedAt: verified ? String(proof.at || "") : "", verifiedUrl: verified && /^https:\/\//.test(proof.url || "") ? String(proof.url).slice(0, 600) : "",
+  return { publicId, name, genres, hometown, pitch: clean(kit.shortPitch, 140), pictureKey: picture?.key || "", pictureUrl: picture ? "" : linked, photoKey: photo?.key || "", logoKey: logo?.key || "", updatedAt: String(updatedAt || ""), verified: Boolean(verified), verifiedAt: verified ? String(proof.at || "") : "", verifiedUrl: verified && /^https:\/\//.test(proof.url || "") ? String(proof.url).slice(0, 600) : "",
     words: { name: searchText(name), rest: searchText([...genres, hometown].join(" ")) } };
 }
 
@@ -80,7 +84,7 @@ export function createEpkSearch({ db, QueryCommand, tableName, partition, cardPa
   }
   // For Mix (owner 2026-12-01: a newly published EPK and a newly verified artist take turns in every fifth post): the
   // newest published EPKs and the newest verified acts, with where each act proved it is them.
-  const card = entry => ({ publicId: entry.publicId, name: entry.name, genres: entry.genres, hometown: entry.hometown, pitch: entry.pitch, verified: entry.verified, url: shareLink(entry.publicId), picture: entry.pictureKey ? sign(entry.pictureKey) : entry.pictureUrl || "", preview: entry.cardSig ? `${shareLink(entry.publicId)}/card.jpg?v=${entry.cardSig}` : "", updatedAt: entry.updatedAt, verifiedAt: entry.verifiedAt, verifiedUrl: entry.verifiedUrl });
+  const card = entry => ({ publicId: entry.publicId, name: entry.name, genres: entry.genres, hometown: entry.hometown, pitch: entry.pitch, verified: entry.verified, url: shareLink(entry.publicId), picture: entry.pictureKey ? sign(entry.pictureKey) : entry.pictureUrl || "", photo: entry.photoKey ? sign(entry.photoKey) : "", logo: entry.logoKey ? sign(entry.logoKey) : "", preview: entry.cardSig ? `${shareLink(entry.publicId)}/card.jpg?v=${entry.cardSig}` : "", updatedAt: entry.updatedAt, verifiedAt: entry.verifiedAt, verifiedUrl: entry.verifiedUrl });
   async function recent(limit = 12) {
     let all;
     try { all = await entries(); } catch (error) { log("mix slots unavailable", { reason: error?.name || "Error" }); return { status: 503, body: { error: "Not available right now.", epks: [], verified: [] } }; }
