@@ -4919,9 +4919,13 @@ async function countEpkFacebookReads(userId) {
   const result = await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: `EPK#FACEBOOK#${day}` } }, UpdateExpression: "ADD n :one", ExpressionAttributeValues: { ":one": { N: "1" } }, ReturnValues: "UPDATED_NEW" }));
   return Number(result.Attributes?.n?.N || 0);
 }
+async function uncountEpkFacebookReads(userId) {
+  const day = new Date().toISOString().slice(0, 10);
+  await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: `EPK#FACEBOOK#${day}` } }, UpdateExpression: "ADD n :minus", ConditionExpression: "n > :zero", ExpressionAttributeValues: { ":minus": { N: "-1" }, ":zero": { N: "0" } } }));
+}
 const epkFacebookService = () => async event => {
   await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
-  return createEpkFacebook({ authenticate: getAuthenticatedUser, corsHeaders, countToday: countEpkFacebookReads, llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
+  return createEpkFacebook({ authenticate: getAuthenticatedUser, corsHeaders, countToday: countEpkFacebookReads, uncountToday: uncountEpkFacebookReads, llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
 };
 async function countEpkBestPhotos(userId) {
   const day = new Date().toISOString().slice(0, 10);
