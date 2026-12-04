@@ -17,6 +17,7 @@
 .epk-fb-photo[aria-pressed="true"]::after{content:"✓";position:absolute;top:4px;right:4px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#15803d;color:#fff;font-weight:800;font-size:13px}
 .epk-fb-rights{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start;margin:10px 0;font-size:14px;line-height:1.4}
 .epk-fb-rights input{width:22px;height:22px;margin:0;accent-color:#15803d}
+.epk-fb-problem{margin:4px 0 8px;padding:10px 12px;border-left:3px solid #ff5a1f;font-size:14px;font-weight:600}
 .epk-fb-note{min-height:1.2em;margin:4px 0;font-size:14px}
 .epk-fb-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;position:sticky;bottom:-16px;padding:10px 0 4px;background:var(--ds-surface,#fff)}
 .epk-fb-actions button{min-height:44px;padding:0 18px;border-radius:999px;font:inherit;font-weight:800;cursor:pointer}

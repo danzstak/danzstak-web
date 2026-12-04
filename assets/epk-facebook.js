@@ -13,6 +13,7 @@
   const core = () => window.danzstakEpkFacebookCore;
   const JSON_MAX = 64 * 1024 * 1024, JSON_TOTAL = 400 * 1024 * 1024, PHOTO_MAX = 10 * 1024 * 1024, VIDEO_MAX = 100 * 1024 * 1024, VIDEOS_ADD = 6;
   let status = null, button = null, busy = false;
+  let aiProblem = ""; // the AI part's refusal, if any, for the sheet and the last line
 
   function loadScript(src) {
     return new Promise((resolve, reject) => { const script = document.createElement("script"); script.src = src; script.onload = resolve; script.onerror = reject; document.head.append(script); });
@@ -292,7 +293,11 @@
     cancel.type = add.type = "button";
     actions.append(cancel, add);
     if (!filled && !rows.length && !photos.length && !videoFiles.length) list.append(el("p", "hint", say("Nothing for a press kit turned up in this download.")));
-    dialog.append(title, lead, list, rights, note, actions);
+    // The AI's refusal (owner 2026-12-03, "still nothing shows from the fb download": the day's reads were used up and the
+    // sheet never said so) is the first thing the sheet says.
+    const problem = aiProblem ? el("p", "epk-fb-problem", aiProblem) : null;
+    if (problem) problem.setAttribute("role", "alert");
+    dialog.append(...[title, lead, problem, list, rights, note, actions].filter(Boolean));
     document.body.append(dialog);
     const close = () => { dialog.close?.(); dialog.remove(); picks.forEach(({ tile }) => URL.revokeObjectURL(tile.querySelector("img").src)); };
     cancel.addEventListener("click", close);
@@ -318,7 +323,12 @@
       let videosAdded = 0;
       if (chosenVideos.length) { try { videosAdded = await addVideos(zips, chosenVideos, value => { note.textContent = value; }); } catch { /* the rest is in */ } }
       close();
-      status.textContent = sections || added || videosAdded ? (videosAdded ? say("Added from Facebook: {n} sections, {p} photos, {v} videos. Check them, then Save.").replace("{v}", videosAdded) : say("Added from Facebook: {n} sections, {p} photos. Check them, then Save.")).replace("{n}", sections).replace("{p}", added) : say("Your EPK already has all of that.");
+      // Never silent (owner 2026-12-03: "Add from Facebook download added nothing"): what didn't go in says why, and the
+      // public EPK changes only after Publish.
+      const missed = chosen.length - added + chosenVideos.length - videosAdded, why = (byId("epkUploadStatus")?.textContent || "").trim();
+      const done = sections || added || videosAdded ? (videosAdded ? say("Added from Facebook: {n} sections, {p} photos, {v} videos. Check them, then Save.").replace("{v}", videosAdded) : say("Added from Facebook: {n} sections, {p} photos. Check them, then Save.")).replace("{n}", sections).replace("{p}", added) : missed ? "" : say("Your EPK already has all of that.");
+      const failed = missed ? `${say("{n} photos or videos could not be added.").replace("{n}", missed)}${why ? ` ${why}` : ""}` : "";
+      status.textContent = [aiProblem, done === say("Your EPK already has all of that.") && aiProblem ? "" : done, failed, sections || added || videosAdded ? say("Publish to update your public EPK.") : ""].filter(Boolean).join(" ");
       if (sections && document.querySelector(".epk-guided") && byId("showAllFields")) byId("showAllFields").click();
     });
     dialog.showModal?.() ?? dialog.setAttribute("open", "");
@@ -393,7 +403,7 @@
       if (scanned.social?.length) kit.socialLinks = scanned.social.map(link => ({ label: link.title, url: link.url }));
       if (scanned.website && !byId("website")?.value.trim()) kit.website = scanned.website;
       status.textContent = say("Picking out your shows, releases and line-up…");
-      let serverError = "", aiRead = false;
+      let serverError = "", aiRead = false; aiProblem = "";
       const picks = {};
       try {
         const response = await fetch(`${api}/epk/facebook`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ digest: scanned.digest, music: scanned.music.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), video: scanned.video.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), files: (scanned.videos || []).map(video => ({ title: video.title, date: video.date })) }) });
@@ -409,6 +419,7 @@
           if (Array.isArray(value) && Array.isArray(kit[field])) { const seen = new Set(kit[field].map(item => item.url)); for (const item of value.filter(item => !seen.has(item.url))) { picks[field]?.add(kit[field].length); kit[field].push(item); } }
           else kit[field] = value;
         } else serverError = say(data.error || "We couldn't read your Facebook download. Try again, or fill the builder by hand.");
+        aiProblem = serverError;
       } catch { /* offline: links and photos still offered */ }
       const photos = zips.length && scanned.photos.length ? await photosFrom(zips, scanned.photos) : [];
       // A frame from the member's own videos is offered with the photos (owner 2026-12-03): the gigs the AI picked first,

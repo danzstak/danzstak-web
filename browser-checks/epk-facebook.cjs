@@ -52,7 +52,7 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
     for (const [width, locale] of [[320, "en-US"], [390, "it-IT"], [430, "en-US"], [1280, "en-US"]]) {
       const label = `${width}px ${locale}`;
       const ctx = await browser.newContext({ viewport: { width, height: width > 500 ? 900 : 860 }, serviceWorkers: "block", hasTouch: width < 500, isMobile: width < 500, locale });
-      const page = await ctx.newPage(), errors = [], sent = [];
+      const page = await ctx.newPage(), errors = [], sent = []; let limited = false;
       page.on("pageerror", error => errors.push(error.message));
       await page.route(`${baseUrl}/**`, route => {
         const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname));
@@ -64,13 +64,13 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS" } });
         if (p === "/auth/session") return route.fulfill(json({ authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111" } }));
         if (p === "/epk") return route.fulfill(json({ kit: { artistName: "Night Shift", releases: ["Old Tape, cassette, 2019, self-released"], shortPitch: "Our own pitch." }, publicId: "", published: false }));
-        if (p === "/epk/facebook") { sent.push(request.postData() || ""); return route.fulfill(json(answer)); }
+        if (p === "/epk/facebook") { sent.push(request.postData() || ""); return limited ? route.fulfill({ status: 429, contentType: "application/json", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }, body: JSON.stringify({ error: "You can read your Facebook download 10 times a day. Try again tomorrow." }) }) : route.fulfill(json(answer)); }
         return route.fulfill(json({}));
       });
       try {
         await page.goto(`${baseUrl}/epk.html`, { waitUntil: "domcontentloaded" });
         await page.waitForFunction(() => window.danzstakEpkBuilderLoaded === true, null, { timeout: 15000 });
-        await page.evaluate(() => { window.__pictures = []; window.danzstakEpkBuilder.addPicture = async (file, role, caption) => { window.__pictures.push({ name: file.name, type: file.type, size: file.size, role, caption }); return true; }; window.__streams = 0; const stream = Blob.prototype.stream; Blob.prototype.stream = function () { window.__streams++; return stream.call(this); }; });
+        await page.evaluate(() => { window.__pictures = []; window.danzstakEpkBuilder.addPicture = async (file, role, caption) => { if (window.__refuse) { document.getElementById("epkUploadStatus").textContent = "An EPK holds up to 150 files."; return false; } window.__pictures.push({ name: file.name, type: file.type, size: file.size, role, caption }); return true; }; window.__streams = 0; const stream = Blob.prototype.stream; Blob.prototype.stream = function () { window.__streams++; return stream.call(this); }; });
         const button = page.locator("#epkFacebookPick");
         await button.waitFor({ state: "visible", timeout: 5000 });
         if (locale === "it-IT") assert.match(await button.innerText(), /Compila dal mio download di Facebook/);
@@ -145,8 +145,18 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         await dialog.locator(".epk-fb-rights input").check();
         const add = dialog.locator(".epk-fb-add"), addBox = await add.boundingBox();
         assert.ok(addBox.height >= 44, `${label}: Add is 44px`);
+        // Owner 2026-12-03, "Add from Facebook download added nothing": a refused upload says so and why (tried at 320px).
+        const refused = width === 320;
+        if (refused) await page.evaluate(() => { window.__refuse = true; });
         await add.click();
         await page.waitForFunction(() => !document.querySelector(".epk-fb-sheet"), null, { timeout: 10000 });
+        if (refused) {
+          const said = await page.locator(".epk-fb-status").innerText();
+          assert.match(said, locale === "it-IT" ? /2 foto o video non sono stati aggiunti\. An EPK holds up to 150 files\./ : /2 photos or videos could not be added\. An EPK holds up to 150 files\./, `${label}: a refused upload says so (${said})`);
+          assert.doesNotMatch(said, /already has all of that|ha già tutto/, `${label}: never "already has all of that" when uploads failed`);
+          console.log(`ok ${label} (refused upload)`); continue;
+        }
+        assert.match(await page.locator(".epk-fb-status").innerText(), locale === "it-IT" ? /Pubblica per aggiornare il tuo EPK pubblico/ : /Publish to update your public EPK/, `${label}: says Publish updates the public EPK`);
         const values = await page.evaluate(list => Object.fromEntries(list.map(id => [id, document.getElementById(id).value])), ids);
         assert.deepEqual(values, undone ? { shortPitch: "Our own pitch.", shortBio: "", releases: "Old Tape, cassette, 2019, self-released", notableShows: "", musicLinks: "", videoLinks: "" } : now, `${label}: adding the photos and videos changes no words`);
         const pictures = await page.evaluate(() => window.__pictures);
@@ -171,10 +181,23 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         assert.doesNotMatch(html.digest, /private words/, `${label}: HTML messages are never read`);
         assert.equal(html.none, null);
         assert.match(html.why, locale === "it-IT" ? /solo foto e video \(2 file\)/ : /only photos and videos \(2 files\)/, `${label}: says why nothing was found`);
+        // Owner 2026-12-03, "still nothing shows from the fb download": the day's reads were used up and nothing said so.
+        // A refused AI read is the first thing the sheet says, and stays in the line under the button.
+        if (width === 1280) {
+          limited = true;
+          const again = page.locator("#epkFacebookPick"); await again.scrollIntoViewIfNeeded();
+          const [chooser2] = await Promise.all([page.waitForEvent("filechooser"), again.click()]);
+          await chooser2.setFiles({ name: "facebook-nightshift-2026-12-02.zip", mimeType: "application/zip", buffer: zip });
+          const sheet2 = page.locator(".epk-fb-sheet[open]"); await sheet2.waitFor({ state: "visible", timeout: 20000 });
+          assert.match(await sheet2.locator(".epk-fb-problem").innerText(), /10 times a day/, `${label}: the sheet says the AI was refused`);
+          if (await sheet2.locator(".epk-fb-rights input").isVisible()) await sheet2.locator(".epk-fb-rights input").check();
+          await sheet2.locator(".epk-fb-add").click();
+          await page.waitForFunction(() => !document.querySelector(".epk-fb-sheet"), null, { timeout: 10000 });
+          assert.match(await page.locator(".epk-fb-status").innerText(), /10 times a day/, `${label}: the refusal stays in the status line`);
+        }
         assert.deepEqual(errors, [], `${label}: page errors`);
         console.log(`ok ${label}`);
-      } catch (error) { failures.push(`${label}: ${error.message.split("\n")[0]}`); }
-      await ctx.close();
+      } catch (error) { failures.push(`${label}: ${error.message.split("\n")[0]}`); } finally { await ctx.close(); }
     }
   } finally { await browser.close(); }
   if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
