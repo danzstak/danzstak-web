@@ -181,6 +181,35 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
         assert.doesNotMatch(html.digest, /private words/, `${label}: HTML messages are never read`);
         assert.equal(html.none, null);
         assert.match(html.why, locale === "it-IT" ? /solo foto e video \(2 file\)/ : /only photos and videos \(2 files\)/, `${label}: says why nothing was found`);
+        assert.match(html.why, /your_facebook_activity\/posts/, `${label}: names the folders in the part (${html.why})`);
+        assert.match(html.why, locale === "it-IT" ? /file \.zip più piccolo/ : /smallest \.zip/, `${label}: says where the posts usually are`);
+        // Owner 2026-12-04, his personal account's part held only photos and videos: "show how many files but I can't
+        // select any". The part's photos are offered to tick and add; picking the part with the posts on the next tap
+        // reads both parts together.
+        if (width === 390 || width === 430) {
+          const before = (await page.evaluate(() => window.__pictures.length));
+          const pick = page.locator("#epkFacebookPick"); await pick.scrollIntoViewIfNeeded();
+          const [chooserM] = await Promise.all([page.waitForEvent("filechooser"), pick.click()]);
+          await chooserM.setFiles({ name: "facebook-shawn-part-2.zip", mimeType: "application/zip", buffer: photoZip });
+          const sheetM = page.locator(".epk-fb-sheet[open]"); await sheetM.waitFor({ state: "visible", timeout: 20000 });
+          assert.equal(await sheetM.locator(".epk-fb-photo").count(), 2, `${label}: a photos-only part offers its photos`);
+          assert.match(await sheetM.locator(".hint").first().innerText(), locale === "it-IT" ? /solo foto e video \(2 file\)/ : /only photos and videos \(2 files\)/, `${label}: the sheet says the part has only photos`);
+          const tile = sheetM.locator(".epk-fb-photo").first(), tbox = await tile.boundingBox();
+          assert.ok(tbox && tbox.x >= 0 && tbox.x + tbox.width <= width, `${label}: the photo is inside the screen`);
+          await page.waitForFunction(() => !/picking|scegliendo/i.test(document.querySelector(".epk-fb-sorting")?.textContent || ""), null, { timeout: 10000 });
+          if (await tile.getAttribute("aria-pressed") !== "true") await tile.click();
+          await sheetM.locator(".epk-fb-rights input").check();
+          await sheetM.locator(".epk-fb-add").click();
+          await page.waitForFunction(() => !document.querySelector(".epk-fb-sheet"), null, { timeout: 10000 });
+          const added = await page.evaluate(n => window.__pictures.slice(n), before);
+          assert.ok(added.length >= 1 && added.every(item => item.role === "press-photo" && item.type === "image/jpeg"), `${label}: the ticked photo is added (${JSON.stringify(added)})`);
+          const sentBefore = sent.length;
+          const [chooserP] = await Promise.all([page.waitForEvent("filechooser"), pick.click()]);
+          await chooserP.setFiles({ name: "facebook-shawn-part-1.zip", mimeType: "application/zip", buffer: zip });
+          const sheetP = page.locator(".epk-fb-sheet[open]"); await sheetP.waitFor({ state: "visible", timeout: 20000 });
+          assert.equal(sent.length, sentBefore + 1, `${label}: the part with posts goes to the AI`);
+          await page.evaluate(() => document.querySelector(".epk-fb-sheet")?.remove());
+        }
         // Owner 2026-12-04, a Page account read fine, a person's own account gave nothing: the AI is told the
         // act's name, and when it finds nothing the sheet says what it read and for which act.
         assert.match(JSON.parse(sent[0] || "{}").digest || "", /^Act: Night Shift\n/, `${label}: the AI is told which act it reads for`);
