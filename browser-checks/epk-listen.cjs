@@ -3,7 +3,9 @@
 // preview of the track jackets"; "2 videos 6 tracks". A public EPK at 320/390/430/1280px fails this check unless Listen
 // shows six playing tiles at most (records before artist pages), a track with a Record jacket of its name shows that
 // jacket with its play button still 44px and tappable at its centre, and every other music link (Discogs, the seventh
-// track) is a short line under "More music"; no sideways scroll.
+// track) is a short line under "More music"; no sideways scroll. Then (owner 2026-12-03: "Still it's adding tons of music links
+// way to many"): under the tiles only the act's own pages, one per site, at most 4 ("Also on"); extra tracks and release
+// pages are not listed; a name written with HTML codes ("It&#39;s") reads as text.
 const assert = require("node:assert/strict"), zlib = require("node:zlib"), fs = require("node:fs"), path = require("node:path");
 const { chromium } = require("playwright");
 const baseUrl = "https://review.danzstak.test", root = process.cwd();
@@ -14,7 +16,7 @@ const sc = name => ({ label: name, url: `https://soundcloud.com/eroticon/${name.
 const kit = { artistName: "Eroticon", hometown: "San Francisco", genres: ["Techno"], look: "techno", actType: "electronic", shortBio: "Eroticon plays techno.", bookingName: "Booking", bookingEmail: "booking@example.com",
   media: [{ id: "j1", key: "epk/o/j1.png", name: "Dog of Hades", role: "artwork", public: true, contentType: "image/png", url: "https://media.danzstak.test/dog.png" }],
   musicLinks: [{ label: "Eroticon – More Machine Than Human", url: "https://www.discogs.com/release/123-Eroticon-More-Machine-Than-Human" }, { label: "Eroticon", url: "https://www.discogs.com/artist/456-Eroticon" }, { label: "SoundCloud", url: "https://soundcloud.com/eroticon" },
-    sc("Crossing the River"), sc("Dog of Hades"), sc("Some Guys"), sc("Super Size"), sc("She's A Goddess"), sc("Really It's Like That"), sc("Seventh Track")] };
+    sc("Crossing the River"), sc("Dog of Hades"), sc("Some Guys"), sc("Super Size"), sc("She's A Goddess"), sc("Really It&#39;s Like That"), sc("Seventh Track")] };
 
 (async () => {
   const browser = await launch(), failures = [];
@@ -36,7 +38,8 @@ const kit = { artistName: "Eroticon", hometown: "San Francisco", genres: ["Techn
       fail(!tiles.some(title => /Machine|^Eroticon$/.test(title)), `Discogs pages or the artist page are tiles: ${JSON.stringify(tiles)}`);
       fail(tiles[0] === "Crossing the River", `records first, in the artist's order: ${JSON.stringify(tiles)}`);
       const more = await section.locator(".epk-listen-more a").allInnerTexts();
-      fail(more.length === 4 && more.some(text => /Machine.*Discogs/i.test(text)) && more.some(text => /^Discogs$/i.test(text)) && more.some(text => /Seventh/i.test(text)), `More music: ${JSON.stringify(more)}`);
+      fail(JSON.stringify(more.map(t => t.toLowerCase())) === JSON.stringify(["discogs", "soundcloud"]), `Also on: only the act's own pages, by site: ${JSON.stringify(more)}`);
+      fail(!(await section.innerText()).includes("&#39;"), "a name shows HTML codes");
       const jacket = await section.locator(".epk-media-card.has-jacket").evaluateAll(cards => cards.map(card => { const img = card.querySelector(".epk-media-jacket"), r = img.getBoundingClientRect(); return { title: card.querySelector("h3").textContent, loaded: img.complete && img.naturalWidth > 0, square: Math.abs(r.width - r.height) < 2, width: r.width }; }));
       fail(jacket.length === 1 && jacket[0].title === "Dog of Hades" && jacket[0].loaded && jacket[0].square, `the jacket on its track: ${JSON.stringify(jacket)}`);
       if (process.env.DANZSTAK_CAPTURE_DIR) await section.screenshot({ path: path.join(process.env.DANZSTAK_CAPTURE_DIR, `epk-listen-${width}.png`) });
@@ -56,5 +59,5 @@ const kit = { artistName: "Eroticon", hometown: "San Francisco", genres: ["Techn
     }
   } finally { await browser.close(); }
   assert.deepEqual(failures, []);
-  console.log("EPK Listen: six playing tiles (records first), a track's jacket on its tile with its play button tappable, every other music link under More music (320/390/430/1280px).");
+  console.log("EPK Listen: six playing tiles (records first), a track's jacket on its tile with its play button tappable, only the act's own pages under Also on (320/390/430/1280px).");
 })().catch(error => { console.error(error); process.exit(1); });
