@@ -185,8 +185,14 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.fill("#opsMemberSearch", "");
         await centreTap(page, ".ops-member__give");
         await page.waitForSelector('#opsGive:not([hidden]) .ops-product__has', { timeout: 5000 });
+        assert.equal(await page.inputValue("#opsQty"), "1", "an AI EPK starts at 1");
         await centreTap(page, '.ops-product:has(input[value="translationMinutes"])');
-        await page.fill("#opsQty", "30");
+        assert.equal(await page.inputValue("#opsQty"), "30", "translation starts at 30 minutes, what a gift code gives (owner 6 Dec: 1 meant one minute)");
+        assert.equal(await page.locator("#opsQtyLabel").textContent(), italian ? "Minuti" : "Minutes", "the box says minutes");
+        await centreTap(page, "#opsQtyPlus");
+        assert.equal(await page.inputValue("#opsQty"), "60", "+ adds 30 minutes");
+        await centreTap(page, "#opsQtyMinus");
+        assert.equal(await page.inputValue("#opsQty"), "30", "− takes 30 off");
         await centreTap(page, "#opsGiveSend");
         assert.equal(await page.locator("#opsGiveStatus").textContent(), italian ? "Aggiungi un motivo." : "Add a reason.", "a reason is needed");
         assert.equal(calls.gifts.length, 0, "nothing sent without a reason");
