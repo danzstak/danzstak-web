@@ -56,7 +56,7 @@
 .profile-page .profile-post-comment::before{content:"💬";margin-right:6px;font-size:15px}
 .profile-page .profile-post-share::before{content:"↗";margin-right:6px;color:#121418;font-size:18px;font-weight:900}
 .profile-page .profile-comments{padding-top:8px;border-top:1px solid #ced0d4}
-.profile-page .profile-comment-list{display:grid;gap:8px}
+.profile-page .profile-comment-list{display:grid;gap:6px}
 .profile-page .profile-comment{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:start;gap:8px;min-width:0}
 .profile-page .profile-comment-reply{grid-template-columns:24px minmax(0,1fr);margin-left:40px}
 .profile-page .profile-comment-avatar{display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#121418;color:#fff;font-size:12px;font-weight:850;text-decoration:none}
@@ -64,10 +64,15 @@
 .profile-page .profile-comment-avatar-reply{width:24px;height:24px}
 .profile-page .profile-comment-avatar img{width:100%;height:100%;object-fit:cover}
 .profile-page .profile-comment-content-wrap{min-width:0}
-.profile-page .profile-comment-bubble{display:inline-block;max-width:100%;padding:12px;border-radius:18px;background:#f0f2f5;color:#050505;overflow-wrap:anywhere}
+.profile-page .profile-comment-bubble{display:inline-block;max-width:100%;padding:9px 12px;border-radius:18px;background:#f0f2f5;color:#050505;overflow-wrap:anywhere}
 .profile-page .profile-comment-author{display:block;color:#050505;font-size:13px;font-weight:750;text-decoration:none}
 .profile-page .profile-comment-bubble p{margin:2px 0 0!important;font-size:14px;line-height:1.35;white-space:pre-wrap}
 .profile-page .profile-comment-actions{display:flex;align-items:center;gap:10px;min-height:24px;padding:4px 4px 0;font-size:12px}
+/* Owner 6 Dec: "Make the space tighter between comments and replies scoot the dates up a bit". The 38px Reply and Delete
+   icons made each row 42px tall and pushed the date 14px under the bubble; they keep their tap area but take 24px of row. */
+.profile-page .profile-comment-actions{padding-top:2px;flex-wrap:nowrap}
+.profile-page .profile-comment-actions time{flex:none;white-space:nowrap}
+.profile-page .profile-comment-actions .ds-icon-button{margin-block:-7px}
 .profile-page .profile-comment-actions button{min-height:24px;padding:0;border:0;background:transparent;color:#65676b;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
 .profile-page .profile-comment-actions button:is(:hover,:focus-visible){color:#121418;text-decoration:underline}
 .profile-page .profile-comment-actions button.is-active{color:#121418}
