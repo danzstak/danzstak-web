@@ -50,3 +50,6 @@
 .epk-fb-filled-title{font-weight:800}
 .epk-fb-filled ul{margin:0;padding-left:18px;display:grid;gap:2px}
 .epk-fb-undo{justify-self:start;min-height:44px}
+.epk-fb-make-best{display:block;min-height:44px;margin:10px 0 4px;width:100%}
+.epk-fb-make-best:disabled{opacity:.5}
+.epk-fb-kind.is-profile{background:#15803d}

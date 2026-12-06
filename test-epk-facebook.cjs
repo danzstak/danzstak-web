@@ -108,6 +108,19 @@ assert.ok(tekno.digest.indexOf("Tekno all night") < tekno.digest.indexOf("Happy 
   assert.deepEqual(art.photos.map(photo => photo.path), ["posts/media/art/logo.jpg", "posts/media/art/flyer.jpg"], "a logo or a flyer is the act's art; a dog photo is not");
   const own = core.scan([{ kind: "profile", data: { profile_v2: { name: { full_name: "Eroticon" } } } }, { kind: "posts", data: promos.slice(0, 4) }], { actName: "Eroticon" });
   assert.equal(own.actPosts, 4, "the act's own account: every post is the act's");
+  // Owner 2026-12-06: "It's not offer many videos to choose from and … the best picture is not me". The member's own
+  // profile pictures come first (newest first), cover photos next; music posts' videos join the act's own.
+  const set = { timestamp: ts("2018-06-01T10:00:00Z"), data: [{ post: "DJ set at the warehouse" }], attachments: media("posts/media/music/set.mp4", "DJ set") };
+  const album = (name, files) => ({ name: "your_facebook_activity/posts/album/1.json", data: { name, photos: files.map(([uri, at]) => ({ uri, creation_timestamp: ts(at) })) } });
+  const withMe = core.scan([...personal, { kind: "posts", data: [set] },
+    album("Profile pictures", [["photos/profile/old.jpg", "2015-01-01T00:00:00Z"], ["photos/profile/new.jpg", "2025-01-01T00:00:00Z"]]),
+    album("Cover photos", [["photos/cover/1.jpg", "2020-01-01T00:00:00Z"]]),
+    album("Holiday 2024", [["photos/holiday/1.jpg", "2024-08-01T00:00:00Z"]])], { actName: "Eroticon" });
+  assert.deepEqual(withMe.photos.map(photo => photo.path), ["photos/profile/new.jpg", "photos/profile/old.jpg", "photos/cover/1.jpg", "posts/media/act/press.jpg"], "profile pictures first, newest first, then cover photos, then the act's posts; a holiday album and promos left out");
+  assert.deepEqual(withMe.photos.slice(0, 3).map(photo => photo.role), ["profile", "profile", "cover"], "each is flagged");
+  assert.deepEqual(withMe.videos.map(video => video.path), ["posts/media/act/eastcut.mp4", "posts/media/music/set.mp4"], "the act's videos and music posts' videos, never promos");
+  const italian = core.scan([album("Immagini del profilo", [["photos/it/1.jpg", "2025-01-01T00:00:00Z"]])], { actName: "Eroticon" });
+  assert.equal(italian.photos[0]?.role, "profile", "Facebook's Italian album name counts too");
 }
 const big = core.scan([{ kind: "posts", data: Array.from({ length: 2000 }, (_, i) => ({ timestamp: ts("2020-01-01T00:00:00Z") + i, data: [{ post: `Gig number ${i} ${"x".repeat(300)}` }] })) }]);
 assert.ok(big.digest.length <= core.DIGEST_MAX && big.postsRead < 2000, "the text sent stays under its limit");

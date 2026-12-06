@@ -121,9 +121,10 @@ const answer = { picks: { music: [1], video: [0], files: [0] }, kit: { notableSh
           assert.deepEqual([await page.inputValue("#socialLinks"), await page.inputValue("#website")], ["", ""], `${label}: Undo takes the social links and website out too`);
         }
         assert.equal(await dialog.locator(".epk-fb-photo").count(), 2, `${label}: the post's photo and a frame from the post's video are offered`);
-        // Owner 2026-12-03: "You can grab from one of the Facebook videos as well": a frame grabbed on the phone, first.
+        // Owner 2026-12-03: "You can grab from one of the Facebook videos as well": a frame grabbed on the phone. Owner 2026-12-06
+        // ("the images are just post video"): real photos first, frames after them.
         assert.equal(await dialog.locator(".epk-fb-photo.is-frame").count(), 1, `${label}: a frame from the Facebook video`);
-        assert.equal(await dialog.locator(".epk-fb-photo").first().evaluate(node => node.classList.contains("is-frame")), true, `${label}: the frame comes first`);
+        assert.equal(await dialog.locator(".epk-fb-photo").last().evaluate(node => node.classList.contains("is-frame")), true, `${label}: the frame comes after the photo`);
         const fits = await dialog.evaluate(node => { const r = node.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 0.5 && document.documentElement.scrollWidth <= innerWidth; });
         assert.ok(fits, `${label}: the sheet is inside the screen`);
         const sent2 = JSON.parse(sent[0]);
