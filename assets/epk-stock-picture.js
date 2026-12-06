@@ -59,19 +59,28 @@
     const answer = !ask ? Promise.resolve("") : fetch(`${api}/epk/${ask[0]}?u=${encodeURIComponent(url)}`, { credentials: "omit" }).then(r => r.ok ? r.json() : null).then(d => ask[1].test(d?.picture || "") ? d.picture : "").catch(() => "");
     art.set(url, answer); return answer;
   }
-  async function listenArt(preview) {
+  // A tile whose site has only its stock picture (owner 2026-12-06: his SoundCloud tracks have no cover and his account
+  // no avatar, "still not all images") takes one of the act's own EPK photos instead: press photos, then the About
+  // picture, each used once, never a stock graphic.
+  async function listenArt(preview, ownPhotos = []) {
     const cards = [...preview.querySelectorAll('section[data-epk-section="listen"] .epk-media-card.is-link:not(.has-jacket):not(.epk-video-card)')];
-    await Promise.all(cards.map(async card => {
-      const href = card.querySelector(".epk-media-actions a[href]")?.href || "", src = href && await artFor(href);
-      if (!src || card.classList.contains("has-jacket") || !card.isConnected) return;
+    const put = (card, src) => {
       const image = document.createElement("img"); image.className = "epk-media-jacket"; image.src = src; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
       image.addEventListener("error", () => { image.remove(); card.classList.remove("has-jacket"); }, { once: true });
       card.classList.add("has-jacket"); card.prepend(image);
+    };
+    const bare = [];
+    await Promise.all(cards.map(async card => {
+      const href = card.querySelector(".epk-media-actions a[href]")?.href || "", src = href && await artFor(href);
+      if (!card.isConnected || card.classList.contains("has-jacket")) return;
+      if (src) put(card, src); else bare.push(card);
     }));
+    const used = new Set([...preview.querySelectorAll('section[data-epk-section="listen"] .epk-media-jacket')].map(image => image.getAttribute("src")));
+    const spare = [...new Set(ownPhotos)].filter(src => src && !used.has(src));
+    cards.filter(card => bare.includes(card) && !card.classList.contains("has-jacket")).forEach(card => { const src = spare.shift(); if (src) put(card, src); });
   }
   async function apply(kit, preview) {
     if (!kit || !preview) return;
-    listenArt(preview);
     // Press photos: a stock graphic goes; the section goes when nothing is left.
     const grid = preview.querySelector(".epk-photos");
     const photos = grid ? [...grid.querySelectorAll("figure img")] : [];
@@ -79,6 +88,12 @@
     const good = photos.filter((image, i) => !flags[i]);
     photos.forEach((image, i) => { if (flags[i]) image.closest("figure")?.remove(); });
     if (grid && !grid.querySelector("figure")) grid.closest("section")?.remove();
+    await fixAbout(kit, preview, good);
+    // Listen tiles last, so they can take a photo the page kept.
+    const aboutNow = preview.querySelector(".epk-about .epk-bio-photo");
+    await listenArt(preview, [...good.map(image => image.currentSrc || image.src), ...(aboutNow && aboutNow.dataset.stockReplaced !== "soundcloud" ? [aboutNow.currentSrc || aboutNow.src] : [])]);
+  }
+  async function fixAbout(kit, preview, good) {
     const about = preview.querySelector(".epk-about .epk-bio-photo");
     if (!about || !await isFlat(about.currentSrc || about.src)) return;
     const own = await soundcloudPicture(kit);
