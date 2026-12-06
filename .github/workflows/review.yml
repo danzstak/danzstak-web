@@ -237,6 +237,7 @@ jobs:
             '.\browser-checks\profile-first.cjs'
             '.\browser-checks\help-page.cjs'
             '.\browser-checks\ops-page.cjs'
+            '.\browser-checks\redeem-code.cjs'
             '.\browser-checks\signup-waitlist.cjs'
             '.\browser-checks\photo-frame.cjs'
             '.\browser-checks\profile-post-layout.cjs'

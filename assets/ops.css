@@ -127,3 +127,25 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-wait__status:empty{display:none}
 .ds .ops-wait__done-title{margin:var(--ds-space-24) var(--ds-space-16) var(--ds-space-8)}
 @media (max-width:359px){.ds .ops-wait{grid-template-columns:1fr}.ds .ops-wait__actions{justify-content:flex-start}}
+/* Gift codes (F24): the make form, the batch just made (shown once), and every code with its state. */
+.ds .ops-codes__make{margin:var(--ds-space-12) var(--ds-space-16) 0;padding:var(--ds-space-12);border:1px solid var(--ds-hairline);border-radius:16px;background:var(--ds-surface)}
+.ds .ops-codes__make .ops-give__row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:var(--ds-space-12)}
+.ds .ops-codes__new{margin:var(--ds-space-16) var(--ds-space-16) 0;padding:var(--ds-space-12);border:2px solid var(--ds-btn-go);border-radius:16px;background:var(--ds-surface)}
+.ds .ops-codes__note{margin:0 0 var(--ds-space-8);font-size:13px;line-height:18px;color:var(--ds-muted)}
+.ds .ops-codes__list{margin:0;padding:0 0 0 22px;font:700 15px/28px var(--ds-font-mono);color:var(--ds-ink);overflow-wrap:anywhere}
+.ds .ops-codes__share{display:flex;flex-wrap:wrap;gap:8px;margin-top:var(--ds-space-12)}
+.ds .ops-codes__share .ops-codes__copy{flex:1 1 140px;min-height:44px;border-radius:999px}
+.ds .ops-code{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px var(--ds-space-16);border-top:1px solid var(--ds-hairline)}
+.ds .ops-code:first-child{border-top:0}
+.ds .ops-code__text{display:grid;min-width:0}
+.ds .ops-code__name{font-weight:700;overflow-wrap:anywhere}
+.ds .ops-code__tail{font-family:var(--ds-font-mono);font-weight:400;color:var(--ds-muted)}
+.ds .ops-code__meta{font-size:13px;line-height:18px;color:var(--ds-muted);overflow-wrap:anywhere}
+.ds .ops-code__state{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--ds-hairline);font:400 11px/16px var(--ds-font-mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.ds .ops-code__state--unused{border-color:var(--ds-btn-go);color:var(--ds-btn-go)}
+.ds .ops-code__cancel{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ds-hairline);background:var(--ds-surface);color:var(--ds-ink);font:700 13px/1 var(--ds-font);white-space:nowrap;cursor:pointer}
+.ds .ops-code__cancel.is-armed,.ds .ops-code__cancel.is-armed:hover{border-color:var(--ds-danger);background:var(--ds-danger);color:#fff}
+.ds .ops-code__end{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+.ds .ops-code__status{grid-column:1/-1;margin:0;font-size:13px;line-height:18px}
+.ds .ops-code__status:empty{display:none}
+@media (max-width:359px){.ds .ops-code{grid-template-columns:1fr}.ds .ops-code__end{justify-content:flex-start}}
