@@ -145,6 +145,8 @@
   let leaveArmed = 0;
   function guardBack() {
     if (!PAGE_TABS[page()] && page() !== "") return;
+    // SYNC has its own Back (sync-app.js: an open chat closes first, then Mix; its own app keeps its Back).
+    if (page() === "messages.html" || location.pathname.startsWith("/sync/")) return;
     const app = installed();
     if (!app && !ownTool()) return;
     const base = baseFor();
