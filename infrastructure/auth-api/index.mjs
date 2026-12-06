@@ -5078,7 +5078,8 @@ function cleanEpk(data, ownerPrefix = "") {
     upcomingShows: list(data.upcomingShows, 20, item => {
       if (!item || typeof item !== "object" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date || "")) return null;
       const day = new Date(`${item.date}T12:00:00Z`); if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== item.date) return null;
-      const show = { date: item.date, event: text(item.event, 120), venue: text(item.venue, 120), city: text(item.city, 120), time: text(item.time, 20), tickets: https(item.tickets) };
+      const real = (value, max) => { const clean = text(value, max); return /^(<[^<>]{0,40}>|unknown|n\/a|none|null|undefined)$/i.test(clean) ? "" : clean; }; // never "<UNKNOWN>" on a show (owner 2026-12-06)
+      const show = { date: item.date, event: real(item.event, 120), venue: real(item.venue, 120), city: real(item.city, 120), time: real(item.time, 20), tickets: https(item.tickets) };
       return show.event || show.venue ? show : null;
     }),
     openDates: text(data.openDates, 240), replyTime: text(data.replyTime, 60), availableFor: list(data.availableFor, 8, item => text(item, 120)),

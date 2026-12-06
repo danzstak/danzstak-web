@@ -63,7 +63,10 @@ export function shortFigure(value) {
 const FACT_KINDS = ["release", "show", "press", "achievement", "genre", "member", "hometown", "stat", "upcoming", "fansof", "live", "contact", "label", "city"];
 
 // ---------- small helpers ----------
-const text = (value, max = 500) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+// A model's stand-in for a missing value ("<UNKNOWN>", "N/A") is no value (owner 2026-12-06, his EPK's shows reading
+// "<UNKNOWN> · <UNKNOWN>"): it comes out empty, so the field is left out instead of printed.
+export const PLACEHOLDER = /^(<[^<>]{0,40}>|unknown|n\/a|none|null|undefined|not (stated|given|known|specified|available))$/i;
+const text = (value, max = 500) => { if (typeof value !== "string") return ""; const clean = value.replace(/\s+/g, " ").trim(); return PLACEHOLDER.test(clean) ? "" : clean.slice(0, max); };
 const words = value => text(value, 2000).split(/\s+/).filter(Boolean).length;
 const stripUrls = value => String(value || "").replace(/https?:\/\/\S+/gi, "").replace(/\s{2,}/g, " ").trim();
 function normalUrl(raw) {

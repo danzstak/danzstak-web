@@ -1,7 +1,7 @@
 // The act's own picture from SoundCloud, in place of SoundCloud's stock logo (owner 2026-12-06, with his EPK's About
 // showing SoundCloud's grey cloud: "Needs the preview from SoundCloud for the placeholder", "all pages are gonna need the
 // previews"). GET /epk/preview?u=<a SoundCloud account, track or set> → { picture: "https://i1.sndcdn.com/…" } or
-// { picture: null }. Public (venues read EPKs signed out). It only ever asks SoundCloud's public oEmbed card, through the
+// { picture: null }. Mixcloud accounts and shows too (their picture from api.mixcloud.com). Public (venues read EPKs signed out). It only ever asks SoundCloud's public oEmbed card, through the
 // guarded JSON reader (public addresses, size and time limits), and keeps each answer a day. SoundCloud's stock pictures
 // (its logo, its grey cloud, the default avatar) are never returned: only an account's avatar, a track's artwork or a
 // profile's banner, served from SoundCloud's own picture server.
@@ -26,6 +26,21 @@ export function realSoundcloudPicture(value) {
     return `https://${url.hostname.toLowerCase()}${url.pathname.replace(/-(large|t\d+x\d+|crop|small|badge|tiny|mini|original)\.(jpg|jpeg|png)$/i, url.pathname.startsWith("/visuals-") ? "-$1.$2" : "-t500x500.$2")}`;
   } catch { return ""; }
 }
+// A Mixcloud account or show (owner 2026-12-06, his Mixcloud Listen tile with no picture): its picture from Mixcloud's
+// own public API (api.mixcloud.com), served by Mixcloud's picture server.
+export function mixcloudLink(value) {
+  try {
+    const url = new URL(String(value || ""));
+    if (url.protocol !== "https:" || url.username || url.password || !/^(www\.|m\.)?mixcloud\.com$/i.test(url.hostname)) return "";
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (!parts.length || parts.length > 2 || !parts.every(part => /^[A-Za-z0-9_%-]{1,120}$/.test(part))) return "";
+    if (/^(discover|search|upload|select|live|categories|dashboard|settings|about)$/i.test(parts[0])) return "";
+    return `https://www.mixcloud.com/${parts.join("/")}/`;
+  } catch { return ""; }
+}
+export function realMixcloudPicture(value) {
+  try { const url = new URL(String(value || "")); return url.protocol === "https:" && /^thumbnailer\.mixcloud\.com$/i.test(url.hostname) && !/default|placeholder/i.test(url.pathname) ? url.href : ""; } catch { return ""; }
+}
 export const PREVIEW_CACHE_MS = 24 * 60 * 60 * 1000, PREVIEW_MISS_MS = 10 * 60 * 1000, PREVIEW_CACHE_MAX = 500;
 
 export function createEpkPreview({ fetchJson, corsHeaders, clock = () => Date.now(), log = () => {} }) {
@@ -35,12 +50,12 @@ export function createEpkPreview({ fetchJson, corsHeaders, clock = () => Date.no
     const method = event.requestContext?.http?.method || event.httpMethod, path = event.rawPath || event.path || "";
     if (path !== "/epk/preview") return null;
     if (method !== "GET") return reply(event, 405, { error: "Not allowed." });
-    const url = soundcloudLink(event.queryStringParameters?.u);
-    if (!url) return reply(event, 400, { error: "That isn't a SoundCloud page." });
+    const mix = mixcloudLink(event.queryStringParameters?.u), url = mix || soundcloudLink(event.queryStringParameters?.u);
+    if (!url) return reply(event, 400, { error: "That isn't a SoundCloud or Mixcloud page." });
     const known = cache.get(url);
     if (known && known.until > clock()) return reply(event, 200, { picture: known.picture }, known.picture ? 86400 : 600);
-    const card = await fetchJson(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url)}`).catch(() => null);
-    const picture = realSoundcloudPicture(card?.thumbnail_url) || null;
+    const card = mix ? await fetchJson(`https://api.mixcloud.com${new URL(url).pathname}`).catch(() => null) : await fetchJson(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url)}`).catch(() => null);
+    const shown = card?.pictures || {}, picture = (mix ? [shown.extra_large, shown.large, shown["640wx640h"], shown.medium].map(realMixcloudPicture).find(Boolean) : realSoundcloudPicture(card?.thumbnail_url)) || null;
     if (!picture) log("epk preview not found", { reason: card ? "stock_picture" : "no_card" });
     if (cache.size >= PREVIEW_CACHE_MAX) cache.delete(cache.keys().next().value);
     cache.set(url, { picture, until: clock() + (picture ? PREVIEW_CACHE_MS : PREVIEW_MISS_MS) });

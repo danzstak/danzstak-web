@@ -19,9 +19,15 @@ const { pathToFileURL } = require("node:url");
   assert.equal(mod.realSoundcloudPicture("https://i1.sndcdn.com/artworks-999-xyz-t300x300.png"), "https://i1.sndcdn.com/artworks-999-xyz-t500x500.png");
   assert.equal(mod.realSoundcloudPicture("https://i1.sndcdn.com/visuals-000123-abc-original.jpg"), "https://i1.sndcdn.com/visuals-000123-abc-original.jpg", "a banner keeps its own size");
   for (const stock of ["https://soundcloud.com/images/fb_placeholder.png", "https://a-v2.sndcdn.com/assets/images/sc-icons/fluid-b4e7a64b8b.png", "https://a1.sndcdn.com/images/default_avatar_large.png", "https://i1.sndcdn.com/avatars-default_avatar-large.jpg", "http://i1.sndcdn.com/avatars-1-large.jpg", "https://i1.sndcdn.com.evil.com/avatars-1-large.jpg", "https://evil.com/avatars-1-large.jpg", ""]) assert.equal(mod.realSoundcloudPicture(stock), "", stock);
+  // Mixcloud accounts and shows, their picture from Mixcloud's picture server only.
+  assert.equal(mod.mixcloudLink("https://www.mixcloud.com/eroticon/noonsesh-14/"), "https://www.mixcloud.com/eroticon/noonsesh-14/");
+  assert.equal(mod.mixcloudLink("https://mixcloud.com/eroticon"), "https://www.mixcloud.com/eroticon/");
+  for (const bad of ["http://www.mixcloud.com/eroticon/", "https://www.mixcloud.com/discover/techno/", "https://mixcloud.com.evil.com/x/", "https://www.mixcloud.com/a/b/c/"]) assert.equal(mod.mixcloudLink(bad), "", bad);
+  assert.equal(mod.realMixcloudPicture("https://thumbnailer.mixcloud.com/unsafe/600x600/extaudio/a/b/c.jpg"), "https://thumbnailer.mixcloud.com/unsafe/600x600/extaudio/a/b/c.jpg");
+  assert.equal(mod.realMixcloudPicture("https://evil.com/unsafe/600x600/a.jpg"), "");
   // The route.
   let reads = 0, now = 0; const asked = [];
-  const handler = mod.createEpkPreview({ fetchJson: async url => { reads++; asked.push(url); return url.includes("noavatar") ? { thumbnail_url: "https://soundcloud.com/images/fb_placeholder.png" } : url.includes("down") ? null : { thumbnail_url: "https://i1.sndcdn.com/avatars-000123-abc-large.jpg" }; }, corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), clock: () => now });
+  const handler = mod.createEpkPreview({ fetchJson: async url => { reads++; asked.push(url); return url.startsWith("https://api.mixcloud.com/") ? { pictures: { large: "https://thumbnailer.mixcloud.com/unsafe/600x600/extaudio/a.jpg" } } : url.includes("noavatar") ? { thumbnail_url: "https://soundcloud.com/images/fb_placeholder.png" } : url.includes("down") ? null : { thumbnail_url: "https://i1.sndcdn.com/avatars-000123-abc-large.jpg" }; }, corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), clock: () => now });
   const call = (u, method = "GET") => handler({ rawPath: "/epk/preview", requestContext: { http: { method } }, headers: { origin: "https://danzstak.com" }, queryStringParameters: u === undefined ? {} : { u } });
   assert.equal(await handler({ rawPath: "/epk/player", requestContext: { http: { method: "GET" } }, headers: {} }), null, "other paths pass through");
   let res = await call(); assert.equal(res.statusCode, 400); assert.ok(JSON.parse(res.body).error, "signed out, no address: our own 400 with an error (deploy smoke check)");
@@ -32,6 +38,8 @@ const { pathToFileURL } = require("node:url");
   await call("https://soundcloud.com/eroticon/"); assert.equal(reads, 1, "the same page is asked once a day at most");
   now += 25 * 3600 * 1000; await call("https://soundcloud.com/eroticon"); assert.equal(reads, 2, "asked again after a day");
   res = await call("https://soundcloud.com/noavatar"); assert.equal(JSON.parse(res.body).picture, null, "SoundCloud's stock picture is never returned"); assert.match(res.headers["cache-control"], /max-age=600/);
+  res = await call("https://www.mixcloud.com/eroticon/noonsesh-14/"); assert.equal(JSON.parse(res.body).picture, "https://thumbnailer.mixcloud.com/unsafe/600x600/extaudio/a.jpg", "a Mixcloud show's own picture");
+  assert.equal(asked.at(-1), "https://api.mixcloud.com/eroticon/noonsesh-14/", "Mixcloud's own public API");
   res = await call("https://soundcloud.com/down"); assert.equal(res.statusCode, 200); assert.equal(JSON.parse(res.body).picture, null);
   // The AI EPK's picture reader: no stock picture from any site; a SoundCloud page gives its avatar and track artwork.
   const page = `<meta property="og:image" content="https://soundcloud.com/images/fb_placeholder.png"><meta property="og:title" content="Eroticon"><script>window.__sc_hydration = [{"avatar_url":"https:\\u002F\\u002Fi1.sndcdn.com\\u002Favatars-000123-abc-large.jpg","username":"eroticon"},{"artwork_url":"https://i1.sndcdn.com/artworks-999-xyz-large.jpg","id":1,"title":"Latch On"}]</script>`;
@@ -39,6 +47,14 @@ const { pathToFileURL } = require("node:url");
   assert.deepEqual(found.map(p => [p.url, p.kind, p.title]), [["https://i1.sndcdn.com/avatars-000123-abc-t500x500.jpg", "photo", "Eroticon"], ["https://i1.sndcdn.com/artworks-999-xyz-t500x500.jpg", "artwork", "Latch On"]], "the act's own avatar and artwork, never SoundCloud's logo");
   assert.deepEqual(ai.pagePictures('<meta property="og:image" content="https://example.com/assets/default-avatar.png">', "https://example.com/act").map(p => p.url), [], "another site's default avatar is dropped too");
   assert.deepEqual(ai.pagePictures('<meta property="og:image" content="https://example.com/img/act-live.jpg">', "https://example.com/act").map(p => p.url), ["https://example.com/img/act-live.jpg"], "a real picture stays");
+  // A Bandcamp record's cover from the player route, from Bandcamp's own picture server only.
+  const player = await import(pathToFileURL(path.resolve("infrastructure/auth-api/epk-player.mjs")).href);
+  const playerRoute = player.createEpkPlayer({ fetchPage: async () => ({ ok: true, player: { type: "album", id: 42 }, pictures: [{ url: "https://evil.com/img/x.jpg" }, { url: "https://f4.bcbits.com/img/a123_10.jpg" }] }), corsHeaders: () => ({}) });
+  const played = JSON.parse((await playerRoute({ rawPath: "/epk/player", requestContext: { http: { method: "GET" } }, headers: {}, queryStringParameters: { u: "https://eroticon.bandcamp.com/album/latch-on" } })).body);
+  assert.deepEqual(played, { player: { type: "album", id: 42 }, picture: "https://f4.bcbits.com/img/a123_10.jpg" }, "the record's cover with its player");
+  // A model's stand-in for a missing value is no value.
+  for (const stand of ["<UNKNOWN>", "unknown", "N/A", " <venue> "]) assert.equal(ai.cleanText(stand), "", stand);
+  assert.equal(ai.cleanText("Conor Byrne Pub/Co-op"), "Conor Byrne Pub/Co-op");
   // The browser's flat-picture test: a stock logo (one ground colour plus white) against a photo.
   global.window = {}; require("./assets/epk-stock-picture.js"); const stock = global.window.danzstakEpkStock;
   const pixels = fill => { const data = new Uint8ClampedArray(32 * 32 * 4); for (let i = 0; i < 32 * 32; i++) { const [r, g, b] = fill(i); data.set([r, g, b, 255], i * 4); } return data; };
@@ -58,6 +74,7 @@ const { pathToFileURL } = require("node:url");
   assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /"GET \/epk\/preview"/);
   assert.match(fs.readFileSync("scripts/deploy-smoke.cjs", "utf8"), /"\/epk\/preview"/);
   assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /path === "\/epk\/preview"/);
+  assert.match(fs.readFileSync("assets/epk-booker.js", "utf8"), /unknown\|n\\\/a/, "the page never shows a stand-in on a show");
   const i18n = fs.readFileSync("assets/i18n-music.js", "utf8"); assert.equal((i18n.match(/"Picture from SoundCloud":/g) || []).length, 3, "it, fr, es");
   console.log("test-epk-preview: all checks passed");
 })().catch(error => { console.error(error); process.exit(1); });

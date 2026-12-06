@@ -5,17 +5,19 @@
 // - with a SoundCloud link: the About picture becomes the act's own SoundCloud picture (GET /epk/preview), with
 //   "Picture from SoundCloud" under it (44px, links to the act's page; Italian "Foto da SoundCloud"), at 320/390/430/1280;
 // - without one: another press photo takes its place; with none, the words stand alone, full width;
-// - the stock press photo leaves the Press photos grid; a real photo stays; nothing wider than the screen.
+// - the stock press photo leaves the Press photos grid; a real photo stays; nothing wider than the screen;
+// - Listen tiles with no jacket show their own SoundCloud, Bandcamp or Mixcloud picture; no "<UNKNOWN>" on a show.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
 const baseUrl = "https://review.danzstak.test", root = process.cwd();
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
-const PHOTO = `${baseUrl}/assets/shop/eroticon/cap.jpg`, SC_PICTURE = "https://i1.sndcdn.com/avatars-000123-abc-t500x500.jpg";
+const PHOTO = `${baseUrl}/assets/shop/eroticon/cap.jpg`, SC_PICTURE = "https://i1.sndcdn.com/avatars-000123-abc-t500x500.jpg", SC_TRACK = "https://i1.sndcdn.com/artworks-000999-dog-t500x500.jpg", BC_PICTURE = "https://f4.bcbits.com/img/a123_10.jpg", MC_PICTURE = "https://thumbnailer.mixcloud.com/unsafe/600x600/extaudio/a.jpg";
 const kit = ({ soundcloud, otherPhoto }) => ({
   artistName: "Night Shift", hometown: "Oakland", actType: "band", genres: ["techno"], look: "techno", shortPitch: "Oakland techno", shortBio: "Three people, one van, 400 shows since 2014.",
-  musicLinks: [{ label: "Night Drive", url: "https://nightshift.bandcamp.com/track/night-drive" }],
+  musicLinks: [{ label: "Night Drive", url: "https://nightshift.bandcamp.com/track/night-drive" }, ...(soundcloud ? [{ label: "Dog of Hades", url: "https://soundcloud.com/nightshift/dog-of-hades" }] : []), { label: "Noonsesh 14", url: "https://www.mixcloud.com/nightshift/noonsesh-14/" }],
+  upcomingShows: [{ date: "2099-01-23", event: "Night Shift live", venue: "<UNKNOWN>", city: "<UNKNOWN>" }, { date: "2099-02-01", event: "", venue: "<UNKNOWN>", city: "N/A" }],
   socialLinks: [{ label: "Instagram", url: "https://instagram.com/nightshift" }, ...(soundcloud ? [{ label: "SoundCloud", url: "https://soundcloud.com/nightshift" }] : [])],
   media: [
     { role: "biography", url: `${baseUrl}/stock-cloud.png`, contentType: "image/png", name: "SoundCloud" },
@@ -51,11 +53,13 @@ const kit = ({ soundcloud, otherPhoto }) => ({
       if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" });
       return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
     });
+    await page.route(/^https:\/\/(f4\.bcbits\.com|thumbnailer\.mixcloud\.com)\//, route => route.fulfill({ status: 200, contentType: "image/jpeg", body: fs.readFileSync(path.join(root, "assets/shop/eroticon/latch-on.jpg")) }));
     await page.route("https://i1.sndcdn.com/**", route => route.fulfill({ status: 200, contentType: "image/jpeg", body: fs.readFileSync(path.join(root, "assets/shop/eroticon/latch-on.jpg")) }));
     await page.route("https://api.danzstak.com/**", route => {
       const url = route.request().url(), headers = { "access-control-allow-origin": baseUrl };
       if (url.includes("/epk/public/")) return route.fulfill({ json: { kit: kit(test), publicId: "abc" }, headers });
-      if (url.includes("/epk/preview")) { asked.push(new URL(url).searchParams.get("u")); return route.fulfill({ json: { picture: test.scDown ? null : SC_PICTURE }, headers }); }
+      if (url.includes("/epk/preview")) { const u = new URL(url).searchParams.get("u"); asked.push(u); return route.fulfill({ json: { picture: test.scDown ? null : /mixcloud/.test(u) ? MC_PICTURE : /dog-of-hades/.test(u) ? SC_TRACK : SC_PICTURE }, headers }); }
+      if (url.includes("/epk/player")) return route.fulfill({ json: { player: null, picture: test.scDown ? null : BC_PICTURE }, headers });
       return route.fulfill({ status: 401, json: {} });
     });
     try {
@@ -73,13 +77,17 @@ const kit = ({ soundcloud, otherPhoto }) => ({
       assert.ok(!state.grid.some(src => /stock-cloud/.test(src)), `${label}: the stock press photo left the grid (${state.grid})`);
       if (test.expect === "soundcloud") {
         assert.equal(state.src, SC_PICTURE, `${label}: the About picture is the act's own SoundCloud picture`);
-        assert.equal(asked[0], "https://soundcloud.com/nightshift", `${label}: asked for the act's SoundCloud page`);
+        assert.ok(asked.includes("https://soundcloud.com/nightshift"), `${label}: asked for the act's SoundCloud page`);
         assert.ok(state.credit?.visible, `${label}: says where the picture came from`);
         assert.equal(state.credit.text, test.locale === "it-IT" ? "Foto da SoundCloud" : "Picture from SoundCloud", `${label}: in the member's language`);
         assert.equal(state.credit.href, "https://soundcloud.com/nightshift", `${label}: the credit opens the act's SoundCloud`);
         assert.ok(state.credit.height >= 44, `${label}: the credit is 44px (${state.credit.height})`);
         await page.waitForFunction(() => { const p = document.querySelector(".epk-bio-photo"); return p.complete && p.naturalWidth > 0; }, null, { timeout: 5000 });
         assert.ok(state.grid.includes(PHOTO), `${label}: the real press photo stays`);
+        // Listen tiles with no jacket get their own art from SoundCloud, Bandcamp and Mixcloud (owner: "images missing").
+        await page.waitForFunction(() => document.querySelectorAll('section[data-epk-section="listen"] .epk-media-jacket').length >= 3, null, { timeout: 8000 });
+        const tiles = await page.evaluate(() => [...document.querySelectorAll('section[data-epk-section="listen"] .epk-media-card')].map(card => { const art = card.querySelector(".epk-media-jacket"), box = art?.getBoundingClientRect(); return [card.querySelector("h3")?.textContent, art?.getAttribute("src") || "", box ? Math.round(box.width) : 0, card.getBoundingClientRect().width]; }));
+        for (const [name, src] of [["Night Drive", BC_PICTURE], ["Dog of Hades", SC_TRACK], ["Noonsesh 14", MC_PICTURE]]) { const tile = tiles.find(row => row[0] === name); assert.equal(tile?.[1], src, `${label}: ${name} shows its own picture (${JSON.stringify(tiles)})`); assert.ok(tile[2] >= tile[3] - 4, `${label}: ${name}'s picture fills its tile`); }
       } else if (test.expect === "press-photo") {
         assert.equal(state.src, PHOTO, `${label}: another press photo takes the stock picture's place`);
         assert.equal(state.credit, null, `${label}: no SoundCloud credit`);
@@ -87,6 +95,10 @@ const kit = ({ soundcloud, otherPhoto }) => ({
         assert.equal(state.src, "", `${label}: no picture rather than a stock one`);
         assert.ok(state.wordsWidth >= state.wrapWidth - 2, `${label}: the words take the full width (${state.wordsWidth}/${state.wrapWidth})`);
       }
+      // No stand-in ("<UNKNOWN>", "N/A") is printed on a show; a show with nothing left but its date is left out.
+      const showText = await page.evaluate(() => document.querySelector('section[data-epk-section="upcoming-shows"]')?.innerText || "");
+      assert.doesNotMatch(showText, /unknown|N\/A/i, `${label}: no stand-in on a show`);
+      assert.equal(await page.locator(".epk-date").count(), 1, `${label}: the show with only a date is left out`);
       assert.deepEqual(errors, [], `${label}: no page errors`);
       if ([390, 1280].includes(test.width) && test.expect === "soundcloud") await page.locator(".epk-preview section[data-epk-section='about']").screenshot({ path: path.join(process.env.TMPDIR || "/tmp", `epk-stock-picture-${test.width}.png`) });
       console.log(`ok ${label}`);

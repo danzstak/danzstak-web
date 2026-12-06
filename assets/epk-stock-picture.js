@@ -48,8 +48,30 @@
     return null;
   }
   const say = value => window.danzstakTranslate?.(value) || value;
+  // Listen tiles with no record jacket (owner 2026-12-06, his SoundCloud and Bandcamp tiles bare: "images missing"): the
+  // track's own artwork from SoundCloud (GET /epk/preview) or the record's cover from Bandcamp (GET /epk/player), served by
+  // those sites' own picture servers. A tile whose site gives none stays as it is.
+  const art = new Map();
+  function artFor(url) {
+    if (art.has(url)) return art.get(url);
+    let host = ""; try { host = new URL(url).hostname; } catch { return Promise.resolve(""); }
+    const ask = /^(www\.|m\.)?soundcloud\.com$/i.test(host) ? ["preview", /^https:\/\/i\d\.sndcdn\.com\//] : /^(www\.|m\.)?mixcloud\.com$/i.test(host) ? ["preview", /^https:\/\/thumbnailer\.mixcloud\.com\//] : /(^|\.)bandcamp\.com$/i.test(host) && /^\/(album|track)\//i.test(new URL(url).pathname) ? ["player", /^https:\/\/f\d+\.bcbits\.com\//] : null;
+    const answer = !ask ? Promise.resolve("") : fetch(`${api}/epk/${ask[0]}?u=${encodeURIComponent(url)}`, { credentials: "omit" }).then(r => r.ok ? r.json() : null).then(d => ask[1].test(d?.picture || "") ? d.picture : "").catch(() => "");
+    art.set(url, answer); return answer;
+  }
+  async function listenArt(preview) {
+    const cards = [...preview.querySelectorAll('section[data-epk-section="listen"] .epk-media-card.is-link:not(.has-jacket):not(.epk-video-card)')];
+    await Promise.all(cards.map(async card => {
+      const href = card.querySelector(".epk-media-actions a[href]")?.href || "", src = href && await artFor(href);
+      if (!src || card.classList.contains("has-jacket") || !card.isConnected) return;
+      const image = document.createElement("img"); image.className = "epk-media-jacket"; image.src = src; image.alt = ""; image.loading = "lazy"; image.decoding = "async";
+      image.addEventListener("error", () => { image.remove(); card.classList.remove("has-jacket"); }, { once: true });
+      card.classList.add("has-jacket"); card.prepend(image);
+    }));
+  }
   async function apply(kit, preview) {
     if (!kit || !preview) return;
+    listenArt(preview);
     // Press photos: a stock graphic goes; the section goes when nothing is left.
     const grid = preview.querySelector(".epk-photos");
     const photos = grid ? [...grid.querySelectorAll("figure img")] : [];
@@ -69,5 +91,5 @@
     if (other) { about.src = other.currentSrc || other.src; about.dataset.stockReplaced = "press-photo"; return; }
     const wrap = about.closest(".epk-about"); about.remove(); wrap?.classList.add("is-words-only");
   }
-  window.danzstakEpkStock = { apply, isFlat, flatPixels, soundcloudLinks };
+  window.danzstakEpkStock = { apply, isFlat, flatPixels, soundcloudLinks, listenArt };
 })();

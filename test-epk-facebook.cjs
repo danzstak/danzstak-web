@@ -216,5 +216,18 @@ assert.equal(core.realLink("http://insecure.example"), "");
   assert.match(fs.readFileSync("service-worker.js", "utf8"), /"\/assets\/epk-facebook\.js"/);
   const page = fs.readFileSync("assets/epk-facebook.js", "utf8");
   assert.doesNotMatch(page, /fetch\([^)]*\b(zip|file)\b/, "the download itself is never uploaded");
+  // Other people's events never reach the AI as the act's shows (owner 2026-12-06: "not my gigs"): only hosted events and
+  // events whose name names the act.
+  {
+    const stamp = day => Math.floor(Date.parse(`${day}T20:00:00Z`) / 1000);
+    const events = core.scan([
+      { name: "your_facebook_activity/events/your_events.json", data: { your_events_v2: [{ name: "Eroticon live at the warehouse", start_timestamp: stamp("2027-01-10") }] } },
+      { name: "your_facebook_activity/events/event_invitations.json", data: { events_invited_v2: [{ name: "Split tape album release: The Medicines", start_timestamp: stamp("2027-01-23") }, { name: "Diabolical Echoes w/ Eroticon", start_timestamp: stamp("2027-02-02") }] } },
+      { name: "your_facebook_activity/events/your_event_responses.json", data: { event_responses_v2: { events_joined: [{ name: "Black Nite Crash at Conor Byrne", start_timestamp: stamp("2027-01-31"), place: { name: "Conor Byrne Pub/Co-op" } }] } } }
+    ], { actName: "Eroticon", today: "2026-12-06" });
+    assert.match(events.digest, /Eroticon live at the warehouse/, "a hosted event goes to the AI");
+    assert.match(events.digest, /Diabolical Echoes w\/ Eroticon/, "an invitation that names the act goes too");
+    assert.doesNotMatch(events.digest, /Split tape|Black Nite Crash|Conor Byrne/, "other people's shows the account was invited to or going to never do");
+  }
   console.log("EPK from Facebook tests passed");
 })().catch(error => { console.error(error); process.exit(1); });
