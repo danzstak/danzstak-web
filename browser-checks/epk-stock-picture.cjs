@@ -38,7 +38,8 @@ const kit = ({ soundcloud, otherPhoto }) => ({
     ...[[320, "en-US"], [390, "it-IT"], [430, "en-US"], [1280, "en-US"]].map(([width, locale]) => ({ width, locale, soundcloud: true, otherPhoto: true, expect: "soundcloud" })),
     { width: 390, locale: "en-US", soundcloud: false, otherPhoto: true, expect: "press-photo" },
     { width: 390, locale: "en-US", soundcloud: false, otherPhoto: false, expect: "words" },
-    { width: 390, locale: "en-US", soundcloud: true, otherPhoto: false, scDown: true, expect: "words" }
+    { width: 390, locale: "en-US", soundcloud: true, otherPhoto: false, scDown: true, expect: "words" },
+    { width: 390, locale: "en-US", soundcloud: true, otherPhoto: true, scDown: true, expect: "press-photo", ownArt: true }
   ];
   for (const test of cases) {
     const label = `${test.expect} ${test.width}px ${test.locale}${test.scDown ? " (SoundCloud has no picture)" : ""}`;
@@ -91,6 +92,12 @@ const kit = ({ soundcloud, otherPhoto }) => ({
       } else if (test.expect === "press-photo") {
         assert.equal(state.src, PHOTO, `${label}: another press photo takes the stock picture's place`);
         assert.equal(state.credit, null, `${label}: no SoundCloud credit`);
+        if (test.ownArt) {
+          // The sites have only stock pictures (owner: "still not all images"): a bare tile takes the act's own photo, once.
+          await page.waitForFunction(() => document.querySelector('section[data-epk-section="listen"] .epk-media-jacket'), null, { timeout: 8000 });
+          const srcs = await page.evaluate(() => [...document.querySelectorAll('section[data-epk-section="listen"] .epk-media-jacket')].map(image => image.getAttribute("src")));
+          assert.deepEqual(srcs, [PHOTO], `${label}: one bare tile wears the act's own press photo, no picture twice (${srcs})`);
+        }
       } else {
         assert.equal(state.src, "", `${label}: no picture rather than a stock one`);
         assert.ok(state.wordsWidth >= state.wrapWidth - 2, `${label}: the words take the full width (${state.wordsWidth}/${state.wrapWidth})`);
