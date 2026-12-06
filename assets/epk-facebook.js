@@ -255,6 +255,15 @@
       list.append(group); rows.push({ tick, items, field });
     }
     const grid = el("div", "epk-fb-photos"), picks = [];
+    // Owner 2026-12-06: "the best picture is not me". The member can make any photo the press photo: tap it, then this.
+    let lastTapped = null;
+    const makeBest = el("button", "ds-btn ds-btn-secondary epk-fb-make-best", say("Make the last photo I tapped my press photo")); makeBest.type = "button"; makeBest.disabled = true;
+    const setBest = pick => {
+      picks.forEach(({ tile, photo }) => { photo.best = false; tile.classList.remove("is-best"); tile.querySelector(".epk-fb-best")?.remove(); });
+      pick.photo.best = true; pick.tile.classList.add("is-best"); pick.tile.setAttribute("aria-pressed", "true");
+      pick.tile.append(el("span", "epk-fb-best", say("Best press photo")));
+    };
+    makeBest.addEventListener("click", () => { if (lastTapped) setBest(lastTapped); });
     if (photos.length) {
       list.append(el("h3", "", say(photos.some(photo => photo.fromVideo) ? "Photos and video frames from your posts" : "Photos from your posts")));
       for (const photo of photos) {
@@ -262,10 +271,11 @@
         tile.setAttribute("aria-label", say(photo.fromVideo ? "Frame from your video, {date}" : "Photo from {date}").replace("{date}", photo.date || ""));
         if (photo.fromVideo) tile.classList.add("is-frame");
         const img = el("img"); img.alt = ""; img.src = URL.createObjectURL(photo.blob); tile.append(img);
-        tile.addEventListener("click", () => tile.setAttribute("aria-pressed", String(tile.getAttribute("aria-pressed") !== "true")));
+        if (photo.role === "profile") tile.append(el("span", "epk-fb-kind is-profile", say("Profile picture")));
+        tile.addEventListener("click", () => { tile.setAttribute("aria-pressed", String(tile.getAttribute("aria-pressed") !== "true")); lastTapped = picks.find(item => item.tile === tile) || lastTapped; makeBest.disabled = false; });
         grid.append(tile); picks.push({ tile, photo });
       }
-      list.append(grid);
+      list.append(grid, makeBest);
       // The AI sorts the photos (owner 2026-12-03: "find a users best picture for the press foto", "Logo images and many
       // others will be in the Facebook data"): the best press photo gets a badge and becomes the EPK's top picture, the
       // next two photos, the first logo and the record covers start chosen; each goes in its own slot on Add.
@@ -283,14 +293,17 @@
           let logos = 0, covers = 0;
           picks.forEach(({ tile, photo }, index) => {
             const kind = answer.kinds?.[index] || ""; photo.kind = kind; tile.dataset.kind = kind;
-            if (kind && kind !== "other" && LABELS[kind]) tile.append(el("span", "epk-fb-kind", say(LABELS[kind])));
+            if (kind && kind !== "other" && LABELS[kind] && !(kind === "photo" && photo.role === "profile")) tile.append(el("span", "epk-fb-kind", say(LABELS[kind])));
             const start = answer.ranked.slice(0, 3).includes(index) || (kind === "logo" && logos++ < 1) || (kind === "cover" && covers++ < 6);
             if (start) tile.setAttribute("aria-pressed", "true");
           });
-          if (answer.best >= 0) {
-            const best = picks[answer.best]; best.photo.best = true; best.tile.classList.add("is-best");
-            best.tile.append(el("span", "epk-fb-best", say("Best press photo")));
-            sorting.textContent = say("The AI picked your best press photo") + (answer.reason ? `: ${answer.reason}` : ".");
+          // A profile picture the AI reads as a photo of the act is the member themselves: it wins over a better-lit stranger.
+          const portrait = (answer.ranked || []).find(index => picks[index]?.photo.role === "profile" && (answer.kinds?.[index] || "photo") === "photo");
+          const bestIndex = portrait ?? answer.best;
+          if (picks.some(({ photo }) => photo.best)) sorting.remove(); // the member already chose
+          else if (bestIndex >= 0 && picks[bestIndex]) {
+            setBest(picks[bestIndex]);
+            sorting.textContent = say("The AI picked your best press photo") + (answer.reason && bestIndex === answer.best ? `: ${answer.reason}` : ".");
           } else sorting.textContent = say("None of these reads as a press photo. Add a sharp photo of the act.");
         });
       }
@@ -405,7 +418,7 @@
     if (busy || !files.length) return;
     busy = true; button.disabled = true;
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=12");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=13");
       status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
       const all = [...carried, ...files.filter(file => !carried.some(kept => sameFile(kept, file)))];
       const { found, zips, seen, media } = await read(all);
@@ -415,7 +428,7 @@
         const chosen = mediaPick(media);
         const photos = await photosFrom(zips, chosen.photos), frames = await framesFrom(zips, chosen.videos);
         if (!photos.length && !frames.length) { status.textContent = nothingFound(seen); return; }
-        sheet({}, { posts: 0, events: [], videos: [], photos: [] }, [...frames, ...photos], {}, zips, null, seen.photos);
+        sheet({}, { posts: 0, events: [], videos: [], photos: [] }, [...photos, ...frames], {}, zips, null, seen.photos);
         status.textContent = say("This part of your download has only photos and videos ({n} files). Tick the ones that are yours, then pick the part with your posts too, to fill in the words.").replace("{n}", seen.photos) + partNote(seen);
         return;
       }
@@ -471,7 +484,7 @@
       const framePool = picks.files?.size ? [...picks.files].map(index => scanned.videos?.[index]).filter(Boolean) : (scanned.videos || []);
       const frames = zips.length && framePool.length ? await framesFrom(zips, framePool.slice(0, FRAMES_MAX)) : [];
       const filled = aiRead ? autoFill(kit, picks) : null;
-      sheet(kit, scanned, [...frames, ...photos], picks, zips, filled);
+      sheet(kit, scanned, [...photos, ...frames], picks, zips, filled);
       // the links and photos are still offered when the AI part couldn't run
       status.textContent = aiProblem || (filled?.fields.length ? say("The AI filled {n} sections from Facebook. Check them, then Save.").replace("{n}", filled.fields.length) : "");
       if (filled?.fields.length && document.querySelector(".epk-guided") && byId("showAllFields")) byId("showAllFields").click();
@@ -496,7 +509,7 @@
     const saved = status;
     status = { set textContent(value) { onStatus(value); }, get textContent() { return ""; } };
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=12");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=13");
       const { found, seen } = await read(files);
       if (!found.length) { onStatus(nothingFound(seen)); return null; }
       return core().scan(found, { actName });

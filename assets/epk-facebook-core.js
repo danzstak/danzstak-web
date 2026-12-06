@@ -125,6 +125,8 @@
     for (const value of Object.values(data)) if (looksLikePosts(value)) return value;
     return [];
   }
+  const PORTRAIT_ALBUM = /^(profile pictures|profile photos|immagini del profilo|foto del profilo|photos de profil|fotos del perfil)$/i;
+  const COVER_ALBUM = /^(cover photos|foto di copertina|immagini di copertina|photos de couverture|fotos de portada)$/i;
   const isPhoto = name => /\.(jpe?g|png|webp)$/i.test(String(name || ""));
   // Owner 2026-12-03: "videos … playing … need to extract some of those". Only MP4 and WebM (what the EPK can play).
   const isVideo = name => /\.(mp4|webm)$/i.test(String(name || ""));
@@ -170,10 +172,13 @@
       } else if (kind === "album") {
         // A photo album: its own name and each photo's caption say what the pictures are (a tour, a show, a session).
         const photos = [];
-        for (const photo of data.photos) { const uri = String(photo?.uri || ""); if (uri && !/^https?:/i.test(uri) && isPhoto(uri)) photos.push({ path: uri, title: clip(photo.title || photo.description, 160) || source }); }
+        // The member's own profile pictures and cover photos (owner 2026-12-06: "the best picture is not me"): flagged, so
+        // they are offered first. Facebook names these albums in the member's language.
+        const albumName = clip(data.name, 120) || source, role = PORTRAIT_ALBUM.test(albumName) ? "profile" : COVER_ALBUM.test(albumName) ? "cover" : "";
+        for (const photo of data.photos) { const uri = String(photo?.uri || ""); if (uri && !/^https?:/i.test(uri) && isPhoto(uri)) photos.push({ path: uri, title: clip(photo.title || photo.description, 160) || source, ...(role ? { role, date: day(photo.creation_timestamp) } : {}) }); }
         const words = [clip(data.description, 600), ...data.photos.map(photo => clip(photo?.description, 200)).filter(Boolean).slice(0, 10)].filter(Boolean).join(" ");
         const date = day(data.last_modified_timestamp || data.photos[0]?.creation_timestamp);
-        if (photos.length || words) posts.push({ date, text: `Album "${source}" (${data.photos.length} photos)${words ? `: ${words}` : ""}`, links: linksIn(words).map(url => ({ url, title: "" })), photos, videos: [], source: "album", where: "" });
+        if (photos.length || words) posts.push({ date, text: `Album "${source}" (${data.photos.length} photos)${words ? `: ${words}` : ""}`, links: linksIn(words).map(url => ({ url, title: "" })), photos, videos: [], source: "album", where: "", album: role });
       } else if (kind === "events") {
         const groups = [data?.your_events_v2, data?.event_responses_v2?.events_joined, data?.events_invited_v2, data?.your_events, data?.event_responses?.events_joined].filter(Array.isArray);
         const hosted = Array.isArray(data?.your_events_v2) || Array.isArray(data?.your_events);
@@ -247,10 +252,19 @@
     // or it has no words at all (a bare clip posted by itself). Newest first within the posts kept.
     const hasMedia = post => post.photos.length || post.videos?.length;
     const wordless = post => !post.text.trim() && !(post.videos || []).some(video => video.title) && !post.photos.some(photo => photo.title);
-    const aboutMusic = post => MUSIC_WORDS.test([post.text, ...(post.videos || []).map(video => video.title), ...post.photos.map(photo => photo.title)].join(" ")) || post.links.some(link => kindOf(link.url)) || wordless(post);
-    const mediaPosts = posts.some(post => namesAct(post) && hasMedia(post)) ? posts.filter(namesAct)
-      : posts.some(post => aboutMusic(post) && hasMedia(post)) ? posts.filter(aboutMusic) : posts;
+    // An album's line starts with the word "Album": only its name and captions say whether it is about music.
+    const aboutMusic = post => MUSIC_WORDS.test([post.source === "album" ? post.text.replace(/^Album /, "") : post.text, ...(post.videos || []).map(video => video.title), ...post.photos.map(photo => photo.title)].join(" ")) || post.links.some(link => kindOf(link.url)) || wordless(post);
+    // Owner 2026-12-06: "It's not offer many videos to choose from": posts that name the act, then music posts, both kept
+    // (the act's name alone left a person's account with a handful); the rest of their life only when neither has media.
+    const ownAlbum = post => post.source === "album" && post.album;
+    const actMedia = posts.filter(post => !ownAlbum(post) && namesAct(post)), musicMedia = posts.filter(post => !ownAlbum(post) && !namesAct(post) && aboutMusic(post));
+    const mediaPosts = [...actMedia, ...musicMedia].some(hasMedia) ? [...actMedia, ...musicMedia] : posts.filter(post => !ownAlbum(post));
     const photos = [], seenPhotos = new Set();
+    // Profile pictures first (newest first, 8 at most: the person behind the act, who a press photo is usually of), then
+    // cover photos (3), then the posts' photos.
+    const portraits = posts.filter(ownAlbum).flatMap(post => post.photos).sort((a, b) => (a.role === b.role ? 0 : a.role === "profile" ? -1 : 1) || String(b.date || "").localeCompare(String(a.date || "")));
+    const roleCount = { profile: 0, cover: 0 };
+    for (const photo of portraits) if (!seenPhotos.has(photo.path) && roleCount[photo.role] < (photo.role === "profile" ? 8 : 3)) { roleCount[photo.role]++; seenPhotos.add(photo.path); photos.push(photo); }
     for (const post of mediaPosts) for (const photo of post.photos) if (!seenPhotos.has(photo.path) && photos.length < PHOTOS_MAX) { seenPhotos.add(photo.path); photos.push({ ...photo, date: post.date }); }
     // The AI picks the gigs among the videos by caption and date; the files stay here.
     const videos = [], seenVideos = new Set();
