@@ -8275,3 +8275,9 @@
  const pats={"it":[["{} purchased","{0} acquistati"],["{} sent","{0} inviati"],["{} sending","{0} in invio"]],"fr":[["{} purchased","{0} achetés"],["{} sent","{0} envoyés"],["{} sending","{0} en cours d'envoi"]],"es":[["{} purchased","{0} comprados"],["{} sent","{0} enviados"],["{} sending","{0} enviándose"]]};
  for(const [lang,list] of Object.entries(pats))(p[lang]||(p[lang]=[])).push(...list);
 })();
+// The phone's Back on Mix in the installed app (owner 2026-12-06).
+(() => {
+ const t=window.danzstakTranslations||(window.danzstakTranslations={en:{}});
+ const add={"it":{"Press back again to leave DanzStak":"Premi di nuovo Indietro per uscire da DanzStak"},"fr":{"Press back again to leave DanzStak":"Appuie encore sur Retour pour quitter DanzStak"},"es":{"Press back again to leave DanzStak":"Pulsa Atrás otra vez para salir de DanzStak"}};
+ for(const [lang,words] of Object.entries(add))Object.assign(t[lang]||(t[lang]={}),words);
+})();
