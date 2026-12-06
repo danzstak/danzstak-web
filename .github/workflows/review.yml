@@ -229,6 +229,7 @@ jobs:
             '.\browser-checks\epk-ai-facebook.cjs'
             '.\browser-checks\epk-booker.cjs'
             '.\browser-checks\epk-lean.cjs'
+            '.\browser-checks\epk-chapters.cjs'
             '.\browser-checks\epk-8x10.cjs'
             '.\browser-checks\epk-stinger.cjs'
             '.\browser-checks\epk-import.cjs'
