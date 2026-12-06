@@ -1430,6 +1430,8 @@
 "We couldn't look at your photos just now. Try again.": "Non siamo riusciti a guardare le tue foto ora. Riprova.",
 "The AI is picking your best press photo…": "L'AI sta scegliendo la tua foto stampa migliore…",
 "The AI picked your best press photo": "L'AI ha scelto la tua foto stampa migliore",
+"Profile picture": "Immagine del profilo",
+"Make the last photo I tapped my press photo": "Usa l'ultima foto che ho toccato come foto stampa",
 "Best press photo": "Foto stampa migliore",
 "Logo": "Logo",
 "Record cover": "Copertina",
@@ -1901,6 +1903,9 @@
 "Press photo": "Photo de presse",
 "Your press photo: the one you use on {sites}.": "Ta photo de presse : celle que tu utilises sur {sites}.",
 "The AI picked your best press photo": "L'IA a choisi ta meilleure photo de presse",
+"Best press photo": "Meilleure photo de presse",
+"Profile picture": "Photo de profil",
+"Make the last photo I tapped my press photo": "Utiliser la dernière photo touchée comme photo de presse",
 // Booking venue card (LANG: every word on the card in the member language)
 "Expected crowd — artist supplied (optional)": "Public attendu, estimé par l'artiste (facultatif)",
 "Set or performance details (optional)": "Détails du set ou de la prestation (facultatif)",
@@ -3778,6 +3783,9 @@
 "Press photo": "Foto de prensa",
 "Your press photo: the one you use on {sites}.": "Tu foto de prensa: la que usas en {sites}.",
 "The AI picked your best press photo": "La IA eligió tu mejor foto de prensa",
+"Best press photo": "Mejor foto de prensa",
+"Profile picture": "Foto de perfil",
+"Make the last photo I tapped my press photo": "Usar la última foto que toqué como foto de prensa",
 // Booking venue card (LANG: every word on the card in the member language)
 "Expected crowd — artist supplied (optional)": "Público previsto, según el artista (opcional)",
 "Set or performance details (optional)": "Detalles del set o la actuación (opcional)",

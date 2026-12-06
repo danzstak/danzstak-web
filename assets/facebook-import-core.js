@@ -1,6 +1,6 @@
 "use strict";
 (function(root){
-  const MAX_ARCHIVE=200*1024*1024,MAX_EXPANDED=400*1024*1024,MAX_FILES=12000,MAX_JSON=16*1024*1024;
+  const MAX_ARCHIVE=500*1024*1024,MAX_EXPANDED=1000*1024*1024,MAX_FILES=12000,MAX_JSON=16*1024*1024;
   function pathOf(value){const path=String(value||"").replace(/\\/g,"/").replace(/^\.\//,"");if(!path||path.startsWith("/")||path.includes(":")||path.includes("\0")||path.split("/").includes(".."))return "";return path;}
   function text(value){if(typeof value!=="string")return "";try{if(/[\u00c2-\u00f4]/.test(value)&&[...value].every(c=>c.charCodeAt(0)<=255))return new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from([...value],c=>c.charCodeAt(0)));}catch{}return value;}
   const str=(value,max)=>text(value).trim().slice(0,max);
@@ -8,7 +8,7 @@
   function mediaType(name){const ext=name.split('.').pop().toLowerCase();return {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime'}[ext]||'';}
   function normalize(entries){
     const items=[],profile={},warnings={unsupported:0,missingMedia:0,invalidDate:0,tooLong:0},files=new Map(),seen=new Set();let documents=0;
-    for(const entry of entries){const name=pathOf(entry.name);if(name)files.set(name,entry.bytes);}
+    for(const entry of entries){const name=pathOf(entry.name);if(name&&!files.has(name))files.set(name,entry.bytes);}
     for(const [name,bytes] of files){
       if(!name.toLowerCase().endsWith('.json'))continue;
       const filename=name.split('/').pop();const postsFile=/^(?:posts(?:_\d+)?|your_posts[^/]*)\.json$/i.test(filename),profileFile=/^profile(?:_information)?(?:_\d+)?\.json$/i.test(filename);
@@ -37,15 +37,18 @@
         const sharedSource=sharedSources.find(source=>source.url)||null;
         if(!raw.trim()&&!media.length&&!sharedSource){warnings.unsupported++;continue;}
         const paths=media.length?media:[''];
-        for(const mediaPath of paths){const content=raw.trim()||(mediaType(mediaPath).startsWith('video/')?'Imported video':sharedSource?.title||'Imported photo');const localIdentity=JSON.stringify([originalCreatedAt,content,mediaPath,sharedSource?.url||""]);if(seen.has(localIdentity))continue;seen.add(localIdentity);const identity=JSON.stringify([originalCreatedAt,content,mediaPath?mediaType(mediaPath):"",sharedSource?.url||""]);items.push({content,originalCreatedAt,mediaPath,mediaType:mediaPath?mediaType(mediaPath):'',identity,sourceFile:name,sharedSource,missingMedia:missingMedia&&!mediaPath});if(items.length>2000)throw Error('This export contains more than 2,000 posts or attachments. Export a smaller date range.');}
+        for(const mediaPath of paths){const content=raw.trim()||(mediaType(mediaPath).startsWith('video/')?'Imported video':sharedSource?.title||'Imported photo');const localIdentity=JSON.stringify([originalCreatedAt,content,mediaPath,sharedSource?.url||""]);if(seen.has(localIdentity))continue;seen.add(localIdentity);const identity=JSON.stringify([originalCreatedAt,content,mediaPath?mediaType(mediaPath):"",sharedSource?.url||""]);items.push({content,originalCreatedAt,mediaPath,mediaType:mediaPath?mediaType(mediaPath):'',identity,sourceFile:name,sharedSource,missingMedia:missingMedia&&!mediaPath});if(items.length>20000)throw Error('This export contains more than 20,000 posts or attachments. Export a smaller date range.');}
       }
     }
     const needed=new Set(items.map(item=>item.mediaPath).filter(Boolean));const media=[...needed].map(name=>({name,type:mediaType(name),bytes:files.get(name)}));
     return {items,profile:Object.fromEntries(Object.entries(profile).filter(([,v])=>v)),media,warnings,documents};
   }
   function readArchive(buffer,name){
-    if(buffer.byteLength>MAX_ARCHIVE)throw Error('Choose an export smaller than 200 MB. You can export a shorter date range.');
+    if(buffer.byteLength>MAX_ARCHIVE)throw Error('Choose an export of 500 MB or less. You can export a shorter date range.');
     let entries;
+    // A phone's file picker can drop the ".zip" or ".json" from a name: the first bytes say what the file is.
+    const head=new Uint8Array(buffer,0,Math.min(4,buffer.byteLength)),lower=String(name).toLowerCase();
+    if(!lower.endsWith('.zip')&&!lower.endsWith('.json')){if(head[0]===0x50&&head[1]===0x4b)name=name+'.zip';else if(head[0]===0x7b||head[0]===0x5b)name=name+'.json';}
     if(String(name).toLowerCase().endsWith('.json'))entries=[{name:String(name).split(/[\\/]/).pop(),bytes:new Uint8Array(buffer)}];
     else if(String(name).toLowerCase().endsWith('.zip')){
       let total=0,count=0;
