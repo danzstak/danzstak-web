@@ -1,0 +1,31 @@
+/* The EPK in chapters (owner 2026-12-06, with Def Nettle's EPK: "make the epk more like this"): every section is its own
+   colour band in the look's colours, edge to edge on a phone and a rounded panel beside the booking card on a computer,
+   with a big heading. Four tones from the look itself (ground, an accent wash, an ink wash, a lighter accent wash), so
+   every look, home town and season keeps its own colours and the text keeps its contrast. Paper prints plain. */
+.epk-preview.epk-chapters[data-look] .epk-body{--chap-pad:clamp(20px,4vw,44px)}
+.epk-preview.epk-chapters[data-look] .epk-body>section[data-chapter]{position:relative;margin:0 calc(-1 * var(--chap-pad));padding:clamp(24px,5vw,56px) var(--chap-pad);border-bottom:0}
+.epk-preview.epk-chapters[data-look] .epk-body>section[data-chapter]::after{display:none}
+.epk-preview.epk-chapters[data-look] .epk-body>section[data-chapter="0"]{background:var(--epk-ground)}
+.epk-preview.epk-chapters[data-look] .epk-body>section[data-chapter="1"]{background:linear-gradient(165deg,color-mix(in srgb,var(--epk-accent) 34%,var(--epk-ground)),color-mix(in srgb,var(--epk-accent) 10%,var(--epk-ground)))}
+.epk-preview.epk-chapters[data-look] .epk-body>section[data-chapter="2"]{background:color-mix(in srgb,var(--epk-ink) 7%,var(--epk-ground))}
+.epk-preview.epk-chapters[data-look] .epk-body>section[data-chapter="3"]{background:linear-gradient(200deg,color-mix(in srgb,var(--epk-accent) 22%,var(--epk-ground)),var(--epk-ground) 75%)}
+/* The heading: the chapter's title, big and spaced, in the look's own display face. */
+.epk-preview.epk-chapters[data-look] .epk-body>section[data-chapter]>h2{max-width:100%;margin:0 0 clamp(18px,3vw,28px);font-size:clamp(2rem,8vw,3.4rem);line-height:1;letter-spacing:.04em;overflow-wrap:break-word;hyphens:manual}
+.epk-preview.epk-chapters[data-look] .epk-body>section[data-chapter]>h2::after{display:none}
+/* The members: cards, name over role. */
+.epk-preview.epk-chapters[data-look] .epk-rows[data-kind="lineup"]{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.epk-preview.epk-chapters[data-look] .epk-rows[data-kind="lineup"] li{display:block;min-height:0;padding:16px;border:1px solid color-mix(in srgb,var(--epk-ink) 20%,transparent);border-radius:var(--epk-radius,12px);background:color-mix(in srgb,var(--epk-ground) 70%,transparent)}
+.epk-preview.epk-chapters[data-look] .epk-rows[data-kind="lineup"] strong{display:block;font-family:var(--epk-display);font-size:1.15rem;line-height:1.15}
+/* The socials: big type, one per line. */
+.epk-preview.epk-chapters[data-look] [data-epk-section="follow"] .link-list{display:grid;gap:2px}
+.epk-preview.epk-chapters[data-look] [data-epk-section="follow"] .link-list a{justify-content:flex-start;min-height:44px;padding:4px 0;border:0;background:none;font-family:var(--epk-display);font-size:clamp(1.6rem,7vw,2.8rem);font-weight:800;letter-spacing:.04em;line-height:1.1;color:var(--epk-ink)}
+.epk-preview.epk-chapters[data-look] [data-epk-section="follow"] .link-list a:is(:hover,:focus-visible){color:var(--epk-accent);background:none}
+/* A computer: the bands sit beside the booking card as rounded panels. */
+@container (min-width:1000px){
+  body.public-mode .epk-preview.epk-chapters[data-look] .epk-body>section[data-chapter]{margin:0 0 18px;padding:40px;border-radius:calc(var(--epk-radius,12px) + 6px)}
+}
+@media print{
+  .epk-preview.epk-chapters[data-look] .epk-body>section[data-chapter]{margin:0;padding:0 0 14px;background:none!important}
+  .epk-preview.epk-chapters[data-look] .epk-body>section[data-chapter]>h2{font-size:1.4rem}
+  .epk-preview.epk-chapters[data-look] [data-epk-section="follow"] .link-list a{font-size:1rem}
+}
