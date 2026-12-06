@@ -132,7 +132,10 @@
       if (listen) listen.append(line);
     }
     // 5. Upcoming dates (past ones drop off by themselves), with tickets and a calendar file.
-    const shows = (kit.upcomingShows || []).filter(item => item.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
+    // A stand-in a model wrote for a missing detail ("<UNKNOWN>", "N/A") is never shown (owner 2026-12-06: his shows read
+    // "<UNKNOWN> · <UNKNOWN>"); a show left with no event and no venue is left out.
+    const real = value => /^(<[^<>]{0,40}>|unknown|n\/a|none|null|undefined)$/i.test(String(value || "").trim()) ? "" : value;
+    const shows = (kit.upcomingShows || []).map(item => ({ ...item, event: real(item.event), venue: real(item.venue), city: real(item.city), time: real(item.time) })).filter(item => item.date >= today() && (item.event || item.venue)).sort((a, b) => a.date.localeCompare(b.date));
     if (shows.length || kit.openDates) {
       const wrap = newSection("upcoming-shows", "Upcoming shows", "On the road");
       if (kit.openDates) wrap.append(el("p", "epk-booker-lead", kit.openDates));

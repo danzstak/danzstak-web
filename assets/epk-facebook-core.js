@@ -240,7 +240,10 @@
     if (profile.bio) lines.push(`About: ${profile.bio}`);
     if (profile.city || profile.hometown) lines.push(`Lives in: ${profile.city || "-"}; from: ${profile.hometown || "-"}`);
     if (profile.websites.length) lines.push(`Websites: ${profile.websites.join(" ")}`);
-    if (events.length) { lines.push("", "EVENTS (hosted or going):"); for (const event of events.slice(0, 300)) lines.push(`${event.date} | ${event.name}${event.place ? ` | ${event.place}` : ""}${event.address ? `, ${event.address}` : ""}${event.hosted ? " | hosted" : ""}`); }
+    // Events: the ones the account hosted, and others only when their name names the act (owner 2026-12-06, his EPK listing
+    // other bands' shows he was invited to or going to: "not my gigs"). Going to a show is not playing it.
+    const ownEvents = events.filter(event => event.hosted || (actKey.length >= 3 && squashName(event.name).includes(actKey)));
+    if (ownEvents.length) { lines.push("", `EVENTS the account hosted, or whose name names ${act || "the act"} (shows the act plays):`); for (const event of ownEvents.slice(0, 300)) lines.push(`${event.date} | ${event.name}${event.place ? ` | ${event.place}` : ""}${event.address ? `, ${event.address}` : ""}${event.hosted ? " | hosted" : ""}`); }
     const musical = post => MUSIC_WORDS.test(post.text) || post.links.some(link => kindOf(link.url)) || (post.videos || []).length > 0;
     const rank = post => namesAct(post) ? 0 : musical(post) ? 1 : 2;
     const ranked = [0, 1, 2].flatMap(tier => posts.filter(post => rank(post) === tier));
