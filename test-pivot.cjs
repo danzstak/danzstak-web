@@ -10,7 +10,7 @@ const profileEditor = fs.readFileSync("assets/profile-editor.js", "utf8");
 const profileCss = fs.readFileSync("assets/profile-editor.css", "utf8");
 
 assert.match(html, /id="pivotButton" class="ds-app-bar-icon ds-app-bar-pivot" type="button" data-pivot-trigger data-icon="refresh" aria-label="Pivot your data"/, "Mix header must expose a named Pivot icon (directive F15j)");
-assert.match(html, /assets\/facebook-import\.js\?v=343/);
+assert.match(html, /assets\/facebook-import\.js\?v=344/);
 assert.match(html, /assets\/pivot\.js\?v=6/);
 assert.match(html, /assets\/pivot\.css\?v=3/);
 assert.match(html, /assets\/danzstak-original-feed\.css\?v=38/);
