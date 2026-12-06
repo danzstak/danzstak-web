@@ -1,6 +1,8 @@
 /* Owner dashboard (ops.html). Kit tokens only, so Day and Night and every DanzStak look follow. */
 .ops-page{margin:0;background:var(--ds-canvas)}
-.ds .ops-tabs{display:flex;gap:8px;margin:var(--ds-space-8) var(--ds-space-16) 0}
+.ds .ops-tabs{display:flex;gap:8px;margin:var(--ds-space-8) 0 0;padding:0 var(--ds-space-16) 2px;overflow-x:auto;scrollbar-width:none}
+.ds .ops-tabs::-webkit-scrollbar{display:none}
+.ds .ops-tab{flex:none}
 .ds .ops-tab{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ds-hairline);background:var(--ds-surface);color:var(--ds-ink);font:700 var(--ds-text-15)/1 var(--ds-font);cursor:pointer}
 .ds .ops-tab[aria-selected="true"]{background:var(--ds-ink);color:var(--ds-surface);border-color:var(--ds-ink)}
 .ds .ops-health{display:flex;flex-wrap:wrap;gap:8px;margin:var(--ds-space-12) var(--ds-space-16) 0}
@@ -92,3 +94,22 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-log__item:first-child{border-top:0}
 .ds .ops-log__what{font-weight:700;overflow-wrap:anywhere}
 .ds .ops-log__meta{font-size:13px;line-height:18px;color:var(--ds-muted);overflow-wrap:anywhere}
+/* Reports queue */
+.ds .ops-tab__badge{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--ds-danger);color:#fff;font:700 11px/1 var(--ds-font-mono)}
+.ds .ops-tab__badge[hidden]{display:none}
+.ds .ops-report{display:grid;gap:8px;padding:12px var(--ds-space-16);border-top:1px solid var(--ds-hairline)}
+.ds .ops-report:first-child{border-top:0}
+.ds .ops-report.is-overdue{box-shadow:inset 4px 0 0 var(--ds-danger)}
+.ds .ops-report.is-closed{opacity:.7}
+.ds .ops-report__head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;line-height:18px;color:var(--ds-muted)}
+.ds .ops-report__reason{display:inline-flex;align-items:center;padding:0 8px;border-radius:999px;background:var(--ds-ink);color:var(--ds-surface);font:700 11px/20px var(--ds-font-mono);letter-spacing:.04em;text-transform:uppercase}
+.ds .ops-report.is-overdue .ops-report__reason{background:var(--ds-danger);color:#fff}
+.ds .ops-report__post{text-decoration:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px;border-radius:12px;background:var(--ds-surface-subtle);color:var(--ds-ink);overflow-wrap:anywhere}
+.ds .ops-report__post img{width:72px;height:72px;object-fit:cover;border-radius:8px}
+.ds .ops-report__words{margin:0;font-size:14px;line-height:20px;color:var(--ds-ink);overflow-wrap:anywhere}
+.ds .ops-report__words.is-quiet{color:var(--ds-muted)}
+.ds .ops-report__actions{display:flex;flex-wrap:wrap;gap:8px}
+.ds .ops-report__actions button{min-height:44px;padding:0 16px;border-radius:999px;font:700 14px/1 var(--ds-font);cursor:pointer}
+.ds .ops-report__close{border:1px solid var(--ds-hairline);background:var(--ds-surface);color:var(--ds-ink)}
+.ds .ops-report__actions .ops-report__down,.ds .ops-report__actions .ops-report__down:hover,.ds .ops-report__actions .ops-report__down:focus{border:0;background:var(--ds-danger);color:#fff;opacity:1}
+.ds .ops-report__status{min-height:20px;margin:0;font-size:13px;line-height:18px}

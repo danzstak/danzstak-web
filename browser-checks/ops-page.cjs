@@ -41,6 +41,11 @@ const MEMBERS = [
   { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift With A Very Long Band Name Indeed", handle: "nightshift", joined: "2026-12-01T10:00:00.000Z", active: true },
   ...Array.from({ length: 12 }, (_, index) => ({ id: `4444444${index.toString(16)}-4444-4444-8444-444444444444`.slice(0, 36), name: `Member ${index + 1}`, handle: `member${index + 1}`, joined: "2026-11-20T10:00:00.000Z", active: true, paused: index === 0 }))
 ];
+const REPORTS = { open: 2, reports: [
+  { id: "aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaaaa", status: "open", overdue: true, reason: "spam", details: "Fake tickets, a scam", at: "2026-12-04T10:00:00.000Z", target: { type: "post", postId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", text: "Cheap tickets for every show this weekend, DM me now and pay by gift card before they're gone", mediaType: "image", mediaUrl: "", reports: 2 }, author: { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift", handle: "nightshift" } },
+  { id: "aaaaaaa4-aaaa-4aaa-8aaa-aaaaaaaaaaaa", status: "open", overdue: false, reason: "other", details: "This Tribe is all ads", at: "2026-12-06T10:00:00.000Z", target: { type: "tribe", groupId: "default-1" }, author: null },
+  { id: "aaaaaaa5-aaaa-4aaa-8aaa-aaaaaaaaaaaa", status: "closed", outcome: "taken_down", overdue: false, reason: "harassment", details: "", at: "2026-12-01T10:00:00.000Z", target: { type: "post", postId: "c", text: "", reports: 0 }, author: { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift", handle: "nightshift" } }
+] };
 const BALANCES = { aiEpk: 0, aiRedesign: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10 };
 
 async function centreTap(page, selector) {
@@ -56,7 +61,7 @@ async function centreTap(page, selector) {
 async function open(browser, { width, height, lang, scheme, who, file = "ops.html", touch = width < 900 }) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: lang, colorScheme: scheme, serviceWorkers: "block" });
   await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
-  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [], actions: [] };
+  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [], actions: [], reports: [] };
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
@@ -74,6 +79,8 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ done: body.action, paused: body.action === "pause", ...(body.action === "signout" ? { devices: 2 } : {}) }) });
       }
       if (url.pathname === "/ops/log" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ entries: [{ action: "pause", reason: "spam", note: "Fake tickets", at: "2026-12-06T19:00:00.000Z", account: { id: MEMBERS[0].id, name: MEMBERS[0].name, handle: "nightshift" }, by: "Owner" }, { action: "give_credits", product: "aiEpk", quantity: 1, reason: "", note: "Tester", at: "2026-12-06T18:00:00.000Z", account: { id: MEMBERS[1].id, name: "Member 1", handle: "member1" }, by: "Owner" }] }) });
+      if (url.pathname === "/ops/reports" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(REPORTS) });
+      if (url.pathname === "/ops/report" && who === "owner") { const body = JSON.parse(route.request().postData() || "{}"); calls.reports.push(body); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ done: body.action, closed: 2 }) }); }
       if (url.pathname === "/ops/me") return route.fulfill(who ? { status: 200, headers: cors, body: JSON.stringify({ owner: who === "owner" }) } : { status: 401, headers: cors, body: "{}" });
       if (file !== "ops.html") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
       return route.fulfill({ status: 401, headers: cors, body: '{"error":"Authentication required."}' });
@@ -207,6 +214,32 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         assert.match(log[0], italian ? /Truffa|Spam/ : /Spam/);
         assert.match(log[1], italian ? /Dati 1 × EPK con AI a Member 1/ : /Gave 1 × AI EPK to Member 1/);
         if (width < 900) await page.screenshot({ path: path.join(output, `log-${italian ? "it" : "en"}-${scheme}-${width}.png`) });
+
+        // Reports: the open count on the tab, overdue first in red, Close and a two-tap Take down.
+        assert.equal(await page.locator("#opsReportBadge").textContent(), "2", "the tab shows how many reports are open");
+        await centreTap(page, "#opsTabReports");
+        await page.waitForSelector(".ops-report", { timeout: 5000 });
+        assert.ok(await page.locator("#opsLog").isHidden(), "the Log hides while Reports shows");
+        assert.equal(await page.locator(".ops-report").count(), 3);
+        assert.ok(await page.locator(".ops-report").first().evaluate(node => node.classList.contains("is-overdue")), "a report waiting over a day is marked");
+        assert.match(await page.locator(".ops-report").first().innerText(), italian ? /In attesa da più di un giorno/ : /Waiting over a day/);
+        assert.equal(await page.locator(".ops-report").nth(1).locator(".ops-report__down").count(), 0, "a Tribe report has no Take down here");
+        assert.equal(await page.locator(".ops-report").nth(2).locator("button").count(), 0, "a closed report has no buttons");
+        const queue = await page.evaluate(() => { const view = document.documentElement.clientWidth; return { overflow: document.documentElement.scrollWidth - view, buttons: [...document.querySelectorAll(".ops-report__actions button")].every(button => { const box = button.getBoundingClientRect(); return box.height >= 44 && box.right <= view + 0.5; }) }; });
+        assert.ok(queue.overflow <= 0, "nothing overflows sideways");
+        assert.ok(queue.buttons, "report buttons are 44px and inside the screen");
+        const down = page.locator(".ops-report").first().locator(".ops-report__down");
+        await centreTap(page, ".ops-report:first-child .ops-report__down");
+        assert.equal(calls.reports.length, 0, "the first tap only asks to confirm");
+        assert.equal(await down.textContent(), italian ? "Tocca di nuovo per rimuoverlo ovunque" : "Tap again to take it down everywhere");
+        if (width < 900) await page.screenshot({ path: path.join(output, `reports-${italian ? "it" : "en"}-${scheme}-${width}.png`) });
+        await centreTap(page, ".ops-report:first-child .ops-report__down");
+        await page.waitForFunction(() => /author|autore|auteur|autor/i.test(document.querySelector(".ops-report:first-child .ops-report__status")?.textContent || ""));
+        assert.deepEqual([calls.reports[0].action, calls.reports[0].reportId], ["takedown", REPORTS.reports[0].id]);
+        await page.waitForTimeout(1300);
+        await centreTap(page, ".ops-report:nth-child(2) .ops-report__close");
+        await page.waitForFunction(() => /Closed\.|Chiusa\./.test(document.body.innerText));
+        assert.equal(calls.reports[1].action, "close");
         await centreTap(page, "#opsTabWatch");
         assert.deepEqual(errors, [], "no page errors");
       } catch (error) { failures.push(`${name}: ${error.message}`); }

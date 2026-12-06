@@ -6,11 +6,12 @@ const source = readFileSync(join(__dirname, 'infrastructure/auth-api/index.mjs')
 const code = source.slice(source.indexOf('async function reportPost(event)'), source.indexOf('async function deleteComment(event)'));
 const writes = [];
 let authenticated = true, existingGroup = true;
+const queue = [];
 const context = vm.createContext({ ops: { bump: async () => {}, active: async () => {} },  corsHeaders: () => ({}), allowedOrigins: new Set(['https://danzstak.com']),
   getAuthenticatedUser: async () => authenticated ? 'reporter-1' : null, parseJsonBody: event => JSON.parse(event.body),
   groupExists: async () => existingGroup, postForEngagement: async () => ({ post: { userId: { S: 'another-user' } } }),
-  accountForSub: async () => 'reporter@example.com', randomUUID: () => 'report-1', reportsTable: 'DANZSTAK-Reports',
-  PutItemCommand: class { constructor(input) { this.input = input; } }, db: { send: async command => writes.push(command.input) } });
+  accountForSub: async () => 'reporter@example.com', randomUUID: () => 'report-1', reportsTable: 'DANZSTAK-Reports', toursTable: 'DANZSTAK-Tours',
+  PutItemCommand: class { constructor(input) { this.input = input; } }, db: { send: async command => (command.input.TableName === 'DANZSTAK-Reports' ? writes : queue).push(command.input) } });
 vm.runInContext(code, context);
 const report = async (body, origin = 'https://danzstak.com') => { context.event = { headers: { origin }, body: JSON.stringify(body) }; return vm.runInContext('reportPost(event)', context); };
 (async () => {
@@ -26,5 +27,6 @@ const report = async (body, origin = 'https://danzstak.com') => { context.event 
   assert.equal(writes[0].Item.status.S, 'open'); assert.equal(writes[0].Item.postId, undefined);
   assert.equal((await report({ postId: 'post-1', reason: 'spam', details: '' })).statusCode, 201);
   assert.equal(writes[1].Item.postId.S, 'post-1', 'existing post reports still work');
+  assert.deepEqual(queue.map(item => [item.TableName, item.Item.userId.S, item.Item.status.S]), [['DANZSTAK-Tours', 'ops-reports', 'open'], ['DANZSTAK-Tours', 'ops-reports', 'open']], 'each report also joins the owner\'s reports queue');
   console.log('Group report checks passed: authorization, validation, durable storage, and existing post reports.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

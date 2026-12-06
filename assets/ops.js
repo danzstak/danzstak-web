@@ -16,6 +16,8 @@
     es: { "Log": "Registro", "Account": "Cuenta", "Account actions": "Acciones de la cuenta", "Action": "Acción", "Note (optional)": "Nota (opcional)", "Pause account": "Pausar la cuenta", "Resume account": "Reactivar la cuenta", "Sign out everywhere": "Cerrar sesión en todas partes", "Remove from DanzStak": "Quitar de DanzStak", "Can read and download their data; can't post, message or sell.": "Puede leer y descargar sus datos; no puede publicar, escribir mensajes ni vender.", "Lifts the pause.": "Quita la pausa.", "Ends every signed-in device.": "Cierra la sesión en todos los dispositivos.", "After Delete my account ships": "Cuando llegue Eliminar mi cuenta", "Spam": "Spam", "Harassment": "Acoso", "Scam": "Estafa", "Impersonation": "Suplantación", "Copyright": "Derechos de autor", "Under 13": "Menor de 13 años", "They asked": "Lo pidió", "Other": "Otro", "Pick a reason.": "Elige un motivo.", "Working…": "En curso…", "Paused.": "En pausa.", "Resumed.": "Reactivada.", "Signed out of {n} devices.": "Sesión cerrada en {n} dispositivos.", "Already done.": "Ya hecho.", "Sign in again to do this.": "Vuelve a iniciar sesión para hacerlo.", "Sign in again": "Iniciar sesión de nuevo", "This account is paused since {date}.": "Esta cuenta está en pausa desde el {date}.", "This account is active.": "Esta cuenta está activa.", "That's your own account.": "Es tu propia cuenta.", "An owner account can't be paused or signed out from here.": "Una cuenta propietaria no se puede pausar ni cerrar desde aquí.", "{n} entries": "{n} entradas", "Nothing in the log yet.": "Aún no hay nada en el registro.", "Paused {name}": "{name} en pausa", "Resumed {name}": "{name} reactivada", "Signed out {name} everywhere": "Sesión de {name} cerrada en todas partes", "Gave {n} × {product} to {name}": "{n} × {product} dados a {name}", "by {name}": "por {name}" }
   };
   for (const [code, words] of Object.entries(MORE)) Object.assign(WORDS[code], words);
+  const REPORT_WORDS = {"it": {"Reports": "Segnalazioni", "{n} open": "{n} aperte", "No reports. All quiet.": "Nessuna segnalazione. Tutto tranquillo.", "Close": "Chiudi", "Close report": "Chiudi segnalazione", "Take down": "Rimuovi", "Tap again to take it down everywhere": "Tocca di nuovo per rimuoverlo ovunque", "Closed.": "Chiusa.", "Taken down. The author was told why.": "Rimosso. L'autore è stato avvisato del motivo.", "Reported {n} times": "Segnalato {n} volte", "Waiting over a day": "In attesa da più di un giorno", "Tribe": "Tribe", "Post": "Post", "The post is already gone.": "Il post non c'è più.", "Photo": "Foto", "Video": "Video", "No words": "Nessun testo", "Hate speech": "Incitamento all'odio", "Violence": "Violenza", "Taken down": "Rimosso", "Closed": "Chiusa", "by {name}": "da {name}", "Took down a post by {name}": "Rimosso un post di {name}", "Closed a report on {name}": "Chiusa una segnalazione su {name}", "Closed a report": "Chiusa una segnalazione", "Open the Tribe": "Apri la Tribe", "Reporter said:": "Chi l'ha segnalato ha scritto:"}, "fr": {"Reports": "Signalements", "{n} open": "{n} ouverts", "No reports. All quiet.": "Aucun signalement. Tout est calme.", "Close": "Fermer", "Close report": "Classer", "Take down": "Retirer", "Tap again to take it down everywhere": "Touche encore pour le retirer partout", "Closed.": "Classé.", "Taken down. The author was told why.": "Retiré. L'auteur a été prévenu du motif.", "Reported {n} times": "Signalé {n} fois", "Waiting over a day": "En attente depuis plus d'un jour", "Tribe": "Tribe", "Post": "Publication", "The post is already gone.": "La publication n'existe plus.", "Photo": "Photo", "Video": "Vidéo", "No words": "Pas de texte", "Hate speech": "Discours de haine", "Violence": "Violence", "Taken down": "Retiré", "Closed": "Classé", "by {name}": "par {name}", "Took down a post by {name}": "Publication de {name} retirée", "Closed a report on {name}": "Signalement sur {name} classé", "Closed a report": "Signalement classé", "Open the Tribe": "Ouvrir la Tribe", "Reporter said:": "La personne qui signale a écrit :"}, "es": {"Reports": "Denuncias", "{n} open": "{n} abiertas", "No reports. All quiet.": "No hay denuncias. Todo tranquilo.", "Close": "Cerrar", "Close report": "Cerrar denuncia", "Take down": "Retirar", "Tap again to take it down everywhere": "Toca otra vez para retirarlo en todas partes", "Closed.": "Cerrada.", "Taken down. The author was told why.": "Retirado. Se avisó al autor del motivo.", "Reported {n} times": "Denunciado {n} veces", "Waiting over a day": "Esperando más de un día", "Tribe": "Tribe", "Post": "Publicación", "The post is already gone.": "La publicación ya no existe.", "Photo": "Foto", "Video": "Vídeo", "No words": "Sin texto", "Hate speech": "Discurso de odio", "Violence": "Violencia", "Taken down": "Retirado", "Closed": "Cerrada", "by {name}": "por {name}", "Took down a post by {name}": "Publicación de {name} retirada", "Closed a report on {name}": "Denuncia sobre {name} cerrada", "Closed a report": "Denuncia cerrada", "Open the Tribe": "Abrir la Tribe", "Reporter said:": "Quien denunció escribió:"}};
+  for (const [code, words] of Object.entries(REPORT_WORDS)) Object.assign(WORDS[code], { ...words, "Close": WORDS[code]["Close"] || words["Close"], "by {name}": WORDS[code]["by {name}"] || words["by {name}"] });
   function language() {
     let saved = "";
     try { saved = localStorage.getItem("danzstak_language") || ""; } catch {}
@@ -34,6 +36,7 @@
     byId("opsTabWatch").textContent = t("Watch");
     byId("opsTabMembers").textContent = t("Members");
     byId("opsTabLog").textContent = t("Log");
+    byId("opsTabReports").firstChild.textContent = t("Reports");
     byId("opsActTitle").textContent = t("Account");
     byId("opsActClose").setAttribute("aria-label", t("Close"));
     byId("opsActLegend").textContent = t("Action");
@@ -188,6 +191,7 @@
       if (response.status === 403 || response.status === 404) return message(t("Not found"), t("This page doesn't exist."), link("feed.html", t("Back to Mix")));
       if (!response.ok) throw new Error("summary");
       render(await response.json());
+      api("/ops/reports").then(reply => reply.ok ? reply.json() : null).then(data => { if (data) reportBadge(data.open || 0); }).catch(() => {});
     } catch {
       const again = el("button", "ds-btn ds-btn--go", t("Try again"));
       again.type = "button";
@@ -274,6 +278,8 @@
     byId("opsTabWatch").setAttribute("aria-selected", String(watch));
     byId("opsTabMembers").setAttribute("aria-selected", String(name === "members"));
     byId("opsTabLog").setAttribute("aria-selected", String(name === "log"));
+    byId("opsTabReports").setAttribute("aria-selected", String(name === "reports"));
+    byId("opsReports").hidden = name !== "reports";
     byId("opsBody").hidden = !watch;
     byId("opsUpdated").hidden = !watch;
     byId("opsMembers").hidden = name !== "members";
@@ -281,6 +287,7 @@
     byId("opsRefresh").hidden = !watch;
     if (name === "members" && !members) loadMembers();
     if (name === "log") loadLog();
+    if (name === "reports") loadReports();
   }
 
   // A stale sign-in: the server asks for a fresh one, which comes back to this page.
@@ -364,13 +371,90 @@
     finally { acting = false; byId("opsActSend").disabled = false; }
   }
 
+  // Reports queue (spec 49 part 3): waiting over a day first, in red; Close or Take down (a second tap confirms).
+  const REPORT_REASONS = { copyright: "Copyright", hate_speech: "Hate speech", harassment: "Harassment", violence: "Violence", spam: "Spam", other: "Other" };
+  function reportRow(report) {
+    const item = el("li", `ops-report${report.overdue ? " is-overdue" : ""}${report.status !== "open" ? " is-closed" : ""}`);
+    const head = el("div", "ops-report__head");
+    head.append(el("span", "ops-report__reason", t(REPORT_REASONS[report.reason] || "Other")));
+    const who = report.author ? (report.author.name || (report.author.handle ? `@${report.author.handle}` : "")) : "";
+    const when = report.at ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(report.at)) : "";
+    head.append([t(report.target?.type === "tribe" ? "Tribe" : "Post"), who, when, report.overdue ? t("Waiting over a day") : "", report.target?.reports > 1 ? t("Reported {n} times", { n: number(report.target.reports) }) : "", report.status !== "open" ? t(report.outcome === "taken_down" ? "Taken down" : "Closed") : ""].filter(Boolean).join(" · "));
+    item.append(head);
+    if (report.target?.type === "post" && report.status === "open") {
+      const post = el(report.author?.id ? "a" : "div", "ops-report__post");
+      if (report.author?.id) post.href = `profile.html?member=${encodeURIComponent(report.author.id)}`;
+      const words = el("p", `ops-report__words${report.target.text ? "" : " is-quiet"}`, report.target.gone ? t("The post is already gone.") : report.target.text || t(report.target.mediaType === "video" ? "Video" : report.target.mediaUrl ? "Photo" : "No words"));
+      post.append(words);
+      if (report.target.mediaUrl) { const image = el("img"); image.src = report.target.mediaUrl; image.alt = t(report.target.mediaType === "video" ? "Video" : "Photo"); image.loading = "lazy"; post.append(image); }
+      item.append(post);
+    }
+    if (report.target?.type === "tribe" && report.target.groupId) { const open = el("a", "ops-reauth", t("Open the Tribe")); open.href = "feed.html?view=groups#groups"; item.append(open); }
+    if (report.details) item.append(el("p", "ops-report__words", `${t("Reporter said:")} ${report.details}`));
+    if (report.status === "open") {
+      const actions = el("div", "ops-report__actions"), status = el("p", "ops-report__status");
+      status.setAttribute("aria-live", "polite");
+      const close = el("button", "ds-btn ops-report__close", t("Close report"));
+      close.type = "button";
+      close.addEventListener("click", () => reportAction(report, "close", status, actions));
+      actions.append(close);
+      if (report.target?.type === "post" && !report.target.gone) {
+        const down = el("button", "ds-btn ops-report__down", t("Take down"));
+        down.type = "button";
+        let armed = false;
+        down.addEventListener("click", () => {
+          if (!armed) { armed = true; down.textContent = t("Tap again to take it down everywhere"); return; }
+          reportAction(report, "takedown", status, actions);
+        });
+        actions.append(down);
+      }
+      item.append(actions, status);
+    }
+    return item;
+  }
+  let reportBusy = false;
+  async function reportAction(report, action, status, actions) {
+    if (reportBusy) return;
+    reportBusy = true;
+    actions.querySelectorAll("button").forEach(button => { button.disabled = true; });
+    status.textContent = t("Working…");
+    try {
+      const response = await api("/ops/report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reportId: report.id, action, requestId: crypto.randomUUID() }) });
+      const data = await response.json().catch(() => ({}));
+      if (data.reauthenticationRequired) return askReauth(status);
+      if (!response.ok) { status.textContent = t(data.error || "That didn't save. Try again."); return; }
+      status.textContent = t(action === "takedown" ? "Taken down. The author was told why." : "Closed.");
+      actions.remove();
+      setTimeout(loadReports, 1200);
+    } catch { status.textContent = t("That didn't save. Try again."); }
+    finally { reportBusy = false; actions.querySelectorAll("button").forEach(button => { button.disabled = false; }); }
+  }
+  function reportBadge(open) {
+    const badge = byId("opsReportBadge");
+    badge.hidden = !open;
+    badge.textContent = open ? number(open) : "";
+    byId("opsTabReports").setAttribute("aria-label", open ? `${t("Reports")}: ${t("{n} open", { n: number(open) })}` : t("Reports"));
+  }
+  async function loadReports() {
+    byId("opsReportCount").textContent = t("Searching…");
+    try {
+      const response = await api("/ops/reports");
+      if (!response.ok) throw new Error("reports");
+      const data = await response.json(), reports = data.reports || [];
+      byId("opsReportList").replaceChildren(...reports.map(reportRow));
+      byId("opsReportCount").textContent = data.open ? t("{n} open", { n: number(data.open) }) : t("No reports. All quiet.");
+      reportBadge(data.open || 0);
+    } catch { byId("opsReportCount").textContent = t("Couldn't load. Try again."); }
+  }
+
   // The admin log, newest first.
   const LOG_PRODUCTS = Object.fromEntries(PRODUCTS.map(([key, label]) => [key, label]));
   function logLine(entry) {
     const name = entry.account?.name || (entry.account?.handle ? `@${entry.account.handle}` : "--");
     const what = entry.action === "give_credits" ? t("Gave {n} × {product} to {name}", { n: number(entry.quantity), product: t(LOG_PRODUCTS[entry.product] || entry.product), name })
+      : entry.action === "take_down" ? t("Took down a post by {name}", { name }) : entry.action === "close_report" ? (entry.account?.id ? t("Closed a report on {name}", { name }) : t("Closed a report"))
       : entry.action === "pause" ? t("Paused {name}", { name }) : entry.action === "resume" ? t("Resumed {name}", { name }) : entry.action === "signout" ? t("Signed out {name} everywhere", { name }) : entry.action;
-    const reason = REASONS.find(([key]) => key === entry.reason)?.[1];
+    const reason = REASONS.find(([key]) => key === entry.reason)?.[1] || REPORT_REASONS[entry.reason];
     const when = entry.at ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(entry.at)) : "";
     const item = el("li", "ops-log__item");
     item.append(el("span", "ops-log__what", what), el("span", "ops-log__meta", [when, entry.by ? t("by {name}", { name: entry.by }) : "", reason ? t(reason) : "", entry.note].filter(Boolean).join(" · ")));
@@ -454,6 +538,7 @@
   byId("opsTabWatch").addEventListener("click", () => selectTab("watch"));
   byId("opsTabMembers").addEventListener("click", () => selectTab("members"));
   byId("opsTabLog").addEventListener("click", () => selectTab("log"));
+  byId("opsTabReports").addEventListener("click", () => selectTab("reports"));
   byId("opsActClose").addEventListener("click", closeAct);
   byId("opsAct").addEventListener("click", event => { if (event.target === byId("opsAct")) closeAct(); });
   byId("opsActSend").addEventListener("click", act);
@@ -467,5 +552,6 @@
   byId("opsGiveSend").addEventListener("click", give);
   if (location.hash === "#members") selectTab("members");
   if (location.hash === "#log") selectTab("log");
+  if (location.hash === "#reports") selectTab("reports");
   load();
 })();
