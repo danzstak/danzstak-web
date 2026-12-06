@@ -27,6 +27,16 @@ const zip = Buffer.from(fflate.zipSync({
   "your_activity_across_facebook/posts/media/a/live.jpg": new Uint8Array(jpeg),
   "your_activity_across_facebook/posts/media/a/flyer.jpg": new Uint8Array(jpeg)
 }));
+// Owner 2026-12-06: "the best picture is not me". A person's own profile pictures come first and the AI's pick goes to
+// the highest-ranked one that is a photo; the member can still make any photo the press photo (tap it, then the button).
+const meZip = Buffer.from(fflate.zipSync({
+  "your_activity_across_facebook/posts/your_posts_1.json": enc([
+    { timestamp: ts("2026-11-10T20:00:00Z"), data: [{ post: "Live at the Kilowatt" }], attachments: [{ data: [{ media: { uri: "your_activity_across_facebook/posts/media/a/live.jpg" } }] }] }
+  ]),
+  "your_activity_across_facebook/posts/album/0.json": enc({ name: "Profile pictures", photos: [{ uri: "your_activity_across_facebook/posts/media/Profilepictures/me.jpg", creation_timestamp: ts("2025-05-01T00:00:00Z") }] }),
+  "your_activity_across_facebook/posts/media/Profilepictures/me.jpg": new Uint8Array(jpeg),
+  "your_activity_across_facebook/posts/media/a/live.jpg": new Uint8Array(jpeg)
+}));
 const media = [1, 2].map(n => ({ id: `p${n}`, key: `epk/aaaaaaaaaaaaaaaaaaaaaaaa/0000000${n}-1111-4111-8111-111111111111.jpg`, name: `photo-${n}.jpg`, role: "press-photo", public: true, featured: false, contentType: "image/jpeg", url: `https://dk7kawr758jtd.cloudfront.net/p${n}.jpg` }));
 
 (async () => {
@@ -88,6 +98,31 @@ const media = [1, 2].map(n => ({ id: `p${n}`, key: `epk/aaaaaaaaaaaaaaaaaaaaaaaa
         await dialog.locator(".epk-fb-add").click();
         await page.waitForFunction(() => !document.querySelector(".epk-fb-sheet"), null, { timeout: 10000 });
         assert.deepEqual(await page.evaluate(() => window.__pictures), [{ role: "logo", featured: false }, { role: "press-photo", featured: true }], `${label}: the logo goes in as a logo, the best photo as the featured press photo`);
+
+        // Profile pictures: offered first, labelled, and the AI's pick moves to the member's own picture.
+        rankAnswer = { best: 1, ranked: [1, 0], reason: "Sharp.", kinds: ["photo", "photo"] };
+        await page.evaluate(() => { window.__pictures = []; });
+        const [chooser2] = await Promise.all([page.waitForEvent("filechooser"), pick.click()]);
+        await chooser2.setFiles({ name: "facebook.zip", mimeType: "application/zip", buffer: meZip });
+        await dialog.waitFor({ state: "visible", timeout: 20000 });
+        await dialog.locator(".epk-fb-best").waitFor({ state: "visible", timeout: 10000 });
+        const mine = await dialog.locator(".epk-fb-photo").evaluateAll(list => list.map(tile => ({ best: tile.classList.contains("is-best"), label: tile.querySelector(".epk-fb-kind")?.textContent || "" })));
+        assert.deepEqual(mine.map(tile => tile.best), [true, false], `${label}: the profile picture is the press photo: ${JSON.stringify(mine)}`);
+        assert.equal(mine[0].label, locale === "it-IT" ? "Immagine del profilo" : "Profile picture", `${label}: labelled`);
+        // The member picks the live photo instead: tap it (centre), then the button.
+        const live = dialog.locator(".epk-fb-photo").nth(1); await live.evaluate(node => node.scrollIntoView({ block: "center" }));
+        const liveBox = await live.boundingBox();
+        if (width < 500) await page.touchscreen.tap(liveBox.x + liveBox.width / 2, liveBox.y + liveBox.height / 2); else await page.mouse.click(liveBox.x + liveBox.width / 2, liveBox.y + liveBox.height / 2);
+        const make = dialog.locator(".epk-fb-make-best"); await make.evaluate(node => node.scrollIntoView({ block: "center" }));
+        const makeBox = await make.boundingBox(); assert.ok(makeBox.height >= 44, `${label}: the button is ${makeBox.height}px`);
+        if (locale === "it-IT") assert.match(await make.innerText(), /foto stampa/);
+        if (width < 500) await page.touchscreen.tap(makeBox.x + makeBox.width / 2, makeBox.y + makeBox.height / 2); else await page.mouse.click(makeBox.x + makeBox.width / 2, makeBox.y + makeBox.height / 2);
+        assert.deepEqual(await dialog.locator(".epk-fb-photo").evaluateAll(list => list.map(tile => [tile.classList.contains("is-best"), tile.getAttribute("aria-pressed")])), [[false, "true"], [true, "true"]], `${label}: the tapped photo is now the press photo`);
+        assert.equal(await dialog.locator(".epk-fb-best").count(), 1, `${label}: one badge`);
+        await dialog.locator(".epk-fb-rights input").check();
+        await dialog.locator(".epk-fb-add").click();
+        await page.waitForFunction(() => !document.querySelector(".epk-fb-sheet"), null, { timeout: 10000 });
+        assert.deepEqual(await page.evaluate(() => window.__pictures), [{ role: "press-photo", featured: false }, { role: "press-photo", featured: true }], `${label}: the member's choice is the featured photo`);
         assert.deepEqual(errors, [], `${label}: page errors`);
         console.log(`ok ${label}`);
       } catch (error) { failures.push(`${label}: ${error.message.split("\n")[0]}`); }
