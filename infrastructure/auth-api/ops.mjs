@@ -41,6 +41,17 @@ export const ACTION_REASONS = Object.freeze(["spam", "harassment", "scam", "impe
 export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 export const RESTRICTION_PREFIX = "restrict#";
 export const LOG_LIMIT = 100;
+// Reports queue (spec 49 part 3): open reports, the ones waiting over a day first (oldest at the top), then the other
+// open ones newest first, then the last closed ones. Close (nothing wrong) or Take down (the post goes through Delete
+// everywhere, the author is told why in their language and can ask for one review by replying).
+export const REPORT_OVERDUE_MS = 24 * 60 * 60 * 1000;
+export const REPORT_ACTIONS = Object.freeze(["close", "takedown"]);
+export function orderReports(reports, nowMs) {
+  const open = reports.filter(report => report.status === "open"), closed = reports.filter(report => report.status !== "open");
+  const overdue = open.filter(report => nowMs - Date.parse(report.createdAt) > REPORT_OVERDUE_MS).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const recent = open.filter(report => !overdue.includes(report)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return [...overdue.map(report => ({ ...report, overdue: true })), ...recent, ...closed.sort((a, b) => String(b.closedAt || b.createdAt).localeCompare(String(a.closedAt || a.createdAt))).slice(0, 30)];
+}
 const ACCOUNT_ID = /^[a-f0-9-]{36}$/;
 const REQUEST_ID = /^[a-f0-9-]{36}$/;
 const OWNER_CACHE_MS = 5 * 60 * 1000;
@@ -88,6 +99,7 @@ export function createOps({
   authenticate, ownerSubs, corsHeaders, allowedOrigins,
   getDay, addToDay, markActive, places, waitlist, epksPublished, lambdaHealth, emailHealth, githubRuns,
   findAccount = async () => null, listMembers = async () => [], accountExists = async () => false, balances = async () => null, giveCredits = async () => { throw new Error("not wired"); },
+  listReports = async () => [], postPreview = async () => null, closeReports = async () => { throw new Error("not wired"); }, takeDown = async () => { throw new Error("not wired"); },
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   sha256, clock = Date.now, log = () => {}
 }) {
@@ -145,8 +157,8 @@ export function createOps({
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log"]);
-  const POSTS = new Set(["/ops/credits", "/ops/action"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report"]);
+  const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report"]);
   const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
     if (!ROUTES.has(path)) return null;
@@ -178,6 +190,25 @@ export function createOps({
       return reply(200, { account: { id: account.userId, name: String(account.name || ""), handle: String(account.handle || ""), joined: String(account.joined || ""), paused: held?.status === "paused", pausedAt: held?.status === "paused" ? String(held.at || "") : "" }, balances: await settle(() => balances(account.userId)), products: Object.fromEntries(Object.entries(GIFT_PRODUCTS).map(([key, spec]) => [key, { max: spec.max }])), reasons: ACTION_REASONS });
     }
 
+    // The reports queue: what was reported, why, the reporter's words, and the post itself so the owner can judge.
+    if (path === "/ops/reports") {
+      const [reports, members] = await Promise.all([listReports(), settle(listMembers, [])]);
+      const names = new Map((members || []).map(member => [member.userId, member]));
+      const ordered = orderReports(reports.filter(report => report && ACCOUNT_ID.test(report.reportId || "") && typeof report.createdAt === "string"), clock());
+      const perPost = new Map();
+      for (const report of reports) if (report?.status === "open" && report.postId) perPost.set(report.postId, (perPost.get(report.postId) || 0) + 1);
+      const previews = new Map(await Promise.all([...new Set(ordered.filter(report => report.status === "open" && report.postId).map(report => report.postId))].map(async postId => [postId, await settle(() => postPreview(postId))])));
+      const out = ordered.map(report => {
+        const author = names.get(report.reportedUserId) || {}, preview = report.postId && report.status === "open" ? previews.get(report.postId) : null;
+        return {
+          id: report.reportId, status: report.status, outcome: String(report.outcome || ""), overdue: report.overdue === true, reason: String(report.reason || ""), details: String(report.details || "").slice(0, 500), at: report.createdAt,
+          target: report.targetType === "group" ? { type: "tribe", groupId: String(report.groupId || "") } : { type: "post", postId: String(report.postId || ""), gone: report.status === "open" && !preview, text: String(preview?.text || "").slice(0, 300), mediaType: String(preview?.mediaType || ""), mediaUrl: String(preview?.mediaUrl || ""), reports: perPost.get(report.postId) || 0 },
+          author: report.reportedUserId && ACCOUNT_ID.test(report.reportedUserId) ? { id: report.reportedUserId, name: String(author.name || ""), handle: String(author.handle || "") } : null
+        };
+      });
+      return reply(200, { reports: out, open: out.filter(report => report.status === "open").length });
+    }
+
     // The admin log, newest first: what was done, to whom (name and @username only), by whom, why, when.
     if (path === "/ops/log") {
       const [lines, members] = await Promise.all([readLog(), settle(listMembers, [])]);
@@ -196,6 +227,7 @@ export function createOps({
     // Every admin action asks for a fresh sign-in when the last one is older than 15 minutes.
     if (!(Number(session.authenticatedAt) > nowSeconds() - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
     if (path === "/ops/action") return await memberAction(body, session, reply);
+    if (path === "/ops/report") return await reportAction(body, session, reply);
     const plan = giftPlan(body.product, body.quantity);
     if (!plan) return reply(400, { error: "Choose a product and how many." });
     const accountId = String(body.accountId || ""), requestId = String(body.requestId || ""), note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);
@@ -231,6 +263,32 @@ export function createOps({
     }
     const held = await settle(() => restriction(accountId));
     return reply(200, { done: action, paused: held?.status === "paused", ...(action === "signout" ? { devices: Number(entry.devices) || 0 } : {}) });
+  }
+
+  async function reportAction(body, session, reply) {
+    const action = String(body.action || ""), reportId = String(body.reportId || ""), requestId = String(body.requestId || "");
+    const note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);
+    if (!REPORT_ACTIONS.includes(action) || !ACCOUNT_ID.test(reportId) || !REQUEST_ID.test(requestId)) return reply(400, { error: "Bad request." });
+    const reports = await listReports(), report = reports.find(item => item.reportId === reportId);
+    if (!report) return reply(404, { error: "Report not found." });
+    if (report.status !== "open") return reply(409, { error: "Already done." });
+    const at = new Date(clock()).toISOString();
+    // Every open report on the same post closes together, so one take-down clears the queue for that post.
+    const together = report.postId ? reports.filter(item => item.status === "open" && item.postId === report.postId) : [report];
+    const entry = { action: action === "takedown" ? "take_down" : "close_report", accountId: ACCOUNT_ID.test(report.reportedUserId || "") ? report.reportedUserId : "", reason: String(report.reason || "other"), note, by: session.userId, requestId, at, reportIds: together.map(item => item.reportId), postId: String(report.postId || "") };
+    try {
+      if (action === "takedown") {
+        if (!report.postId) return reply(400, { error: "Only a post can be taken down here." });
+        const result = await takeDown({ ...entry, reports: together });
+        if (result?.gone !== true) return reply(503, { error: "The post is still being removed. Try again." });
+      }
+      await closeReports({ ...entry, reports: together, outcome: action === "takedown" ? "taken_down" : "closed" });
+    } catch (error) {
+      if (error?.name === "TransactionCanceledException" || error?.name === "ConditionalCheckFailedException") return reply(409, { error: "Already done." });
+      log("Report action could not be saved", error?.name || "Error");
+      return reply(503, { error: "That didn't save. Try again." });
+    }
+    return reply(200, { done: action, closed: together.length });
   }
 
   return { handle, bump, active, isOwner };

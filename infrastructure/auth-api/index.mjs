@@ -64,7 +64,7 @@ import { createMarketplace } from "./marketplace.mjs";
 import { createTicketing } from "./ticketing.mjs";
 import { createPayouts } from "./payouts.mjs";
 import { createTicketOrders } from "./ticket-orders.mjs";
-import { memberLanguage, signInAlertEmail, ticketEmailWords, ticketWhen, cognitoLanguage } from "./member-emails.mjs";
+import { memberLanguage, signInAlertEmail, takeDownEmail, ticketEmailWords, ticketWhen, cognitoLanguage } from "./member-emails.mjs";
 import { createPersonalPhoneService } from "./personal-phone-service.mjs";
 import { createTwilioVerifyClient, twilioCredentialsFromEnv, twilioCredentialsFromSecret, verifyLocale } from "./personal-phone-twilio.mjs";
 import { createPersonalPhoneDynamoAdapter } from "./personal-phone-dynamodb.mjs";
@@ -1187,8 +1187,49 @@ const opsMemberActions = {
   }
 };
 
+const opsReports = {
+  async listReports() {
+    const rows = []; let start;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: "ops-reports" } }, ...(start ? { ExclusiveStartKey: start } : {}) }));
+      for (const item of page.Items || []) rows.push({ key: item.tourId.S, reportId: item.reportId?.S, status: item.status?.S || "open", outcome: item.outcome?.S, reason: item.reason?.S, details: item.details?.S, targetType: item.targetType?.S, postId: item.postId?.S, groupId: item.groupId?.S, reportedUserId: item.reportedUserId?.S, createdAt: item.createdAt?.S, closedAt: item.closedAt?.S });
+      start = page.LastEvaluatedKey;
+    } while (start && rows.length < 2000);
+    return rows;
+  },
+  async postPreview(postId) {
+    if (!/^[a-f0-9-]{36}$/.test(String(postId || ""))) return null;
+    const found = (await db.send(new GetItemCommand({ TableName: postsTable, Key: { postId: { S: postId } }, ConsistentRead: true }))).Item;
+    if (!found) return null;
+    const picture = found.mediaType?.S === "video" ? found.posterKey?.S : found.mediaKey?.S;
+    return { text: String(found.content?.S || ""), mediaType: found.mediaType?.S || "", mediaUrl: picture ? signedMediaUrl(picture, 3600) : "" };
+  },
+  async closeReports({ reports, outcome, at, ...entry }) {
+    const items = reports.slice(0, 20).map(report => ({ Update: { TableName: toursTable, Key: { userId: { S: "ops-reports" }, tourId: { S: report.key } }, UpdateExpression: "SET #status = :closed, outcome = :outcome, closedAt = :at", ConditionExpression: "#status = :open", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":closed": { S: "closed" }, ":open": { S: "open" }, ":outcome": { S: outcome }, ":at": { S: at } } } }));
+    items.push(opsLogLine({ ...entry, at }, { reportIds: { SS: reports.slice(0, 20).map(report => report.reportId) }, ...(entry.postId ? { postId: { S: entry.postId } } : {}) }));
+    await db.send(new TransactWriteItemsCommand({ TransactItems: items }));
+    for (const report of reports.slice(0, 20)) await db.send(new UpdateItemCommand({ TableName: reportsTable, Key: { reportId: { S: report.reportId } }, UpdateExpression: "SET #status = :closed, outcome = :outcome, closedAt = :at", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":closed": { S: "closed" }, ":outcome": { S: outcome }, ":at": { S: at } } })).catch(error => console.error("Report row could not be closed", { errorName: error?.name || "Error" }));
+  },
+  // The post goes through Delete everywhere as its author; then the author is told why, in their language.
+  async takeDown({ postId, reason }) {
+    const found = (await db.send(new GetItemCommand({ TableName: postsTable, Key: { postId: { S: postId } }, ConsistentRead: true }))).Item;
+    if (!found) return { gone: true };
+    const authorId = found.userId?.S || "", excerpt = found.content?.S || "", authorEmail = found.userEmail?.S || "";
+    const result = await deleteSecurePost({ headers: {} }, { authorId, postId });
+    if (JSON.parse(result.body || "{}").deleted !== true) return { gone: false };
+    if (authorEmail) {
+      try {
+        const notice = takeDownEmail(memberLanguage({ saved: await savedLanguage(authorEmail) }), reason, excerpt);
+        await ses.send(new SendEmailCommand({ FromEmailAddress: "DanzStak Support <support@danzstak.com>", Destination: { ToAddresses: [authorEmail] }, Content: { Simple: { Subject: { Data: notice.subject, Charset: "UTF-8" }, Body: { Text: { Data: notice.text, Charset: "UTF-8" } } } } }));
+      } catch (error) { console.error("Take-down notice could not be sent", { errorName: error?.name || "Error" }); }
+    }
+    return { gone: true };
+  }
+};
+
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
   restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
   async ownerSubs() {
     const subs = []; let token;
@@ -2714,6 +2755,8 @@ async function reportPost(event) {
     },
     ConditionExpression: "attribute_not_exists(reportId)"
   }));
+  // A row for the owner's reports queue (spec 49 part 3), so the admin page never scans the reports table.
+  await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: "ops-reports" }, tourId: { S: `${createdAt}#${reportId}` }, reportId: { S: reportId }, status: { S: "open" }, reason: { S: reason }, details: { S: details }, createdAt: { S: createdAt }, ...(groupReport ? { targetType: { S: "group" }, groupId: { S: groupId } } : { targetType: { S: "post" }, postId: { S: postId }, reportedUserId: { S: reportedUserId } }) } })).catch(error => console.error("Report queue row could not be written", { errorName: error?.name || "Error" }));
   await ops.bump({ reports: 1 });
   return { statusCode: 201, headers, body: JSON.stringify({ report: { reportId, status: "open", createdAt } }) };
 }
@@ -3102,12 +3145,13 @@ async function createSecurePost(event) {
 }
 
 // LOG OUT
-async function deleteSecurePost(event) {
+// takeDown (the owner's reports queue, spec 49 part 3) runs the same Delete everywhere as the post's own author would.
+async function deleteSecurePost(event, takeDown = null) {
   const headers = corsHeaders(event.headers?.origin);
-  if (!allowedOrigins.has(event.headers?.origin) && !/^Bearer\s+[a-f0-9]{64}$/i.test(event.headers?.authorization || event.headers?.Authorization || "")) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
-  const userId = await getAuthenticatedUser(event);
+  if (!takeDown && !allowedOrigins.has(event.headers?.origin) && !/^Bearer\s+[a-f0-9]{64}$/i.test(event.headers?.authorization || event.headers?.Authorization || "")) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
+  const userId = takeDown ? takeDown.authorId : await getAuthenticatedUser(event);
   if (!userId) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
-  const postId = String(event.pathParameters?.postId || "");
+  const postId = String(takeDown ? takeDown.postId : event.pathParameters?.postId || "");
   if (!/^[a-f0-9-]{36}$/.test(postId)) return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid post." }) };
   const found = await db.send(new GetItemCommand({ TableName: postsTable, Key: { postId: { S: postId } }, ConsistentRead: true }));
   if (!found.Item) return { statusCode: 404, headers, body: JSON.stringify({ error: "Post not found." }) };
@@ -3124,7 +3168,7 @@ async function deleteSecurePost(event) {
     }));
     return { statusCode: 200, headers, body: JSON.stringify({ deleted: false, removedFromProfile: true }) };
   }
-  const request = parseJsonBody(event) || {};
+  const request = takeDown ? {} : parseJsonBody(event) || {};
   const mode = request.mode === "remove_here" ? "remove_here" : "delete_everywhere";
   const isShare = Boolean(found.Item.sharedPostId?.S);
   const shares = isShare ? [] : await scanAll({

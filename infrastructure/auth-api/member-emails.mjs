@@ -94,3 +94,19 @@ export function ticketWhen(startsAt, timeZone, language) {
     catch { return ""; }
   }
 }
+
+// A post the owner took down after a report (spec 49 part 3). It says why, quotes the start of the post, and lets the
+// member ask for one review by replying (replies reach the support mailbox).
+const TAKE_DOWN = {
+  en: { subject: "We took down one of your posts", line: "We took down one of your posts on DanzStak after it was reported.", why: "Reason: {reason}", post: "It started: \"{excerpt}\"", review: "If you think we got this wrong, reply to this email once and we'll look at it again.", reasons: { copyright: "copyright", hate_speech: "hate speech", harassment: "harassment", violence: "violence", spam: "spam", other: "it broke DanzStak's rules" } },
+  it: { subject: "Abbiamo rimosso un tuo post", line: "Abbiamo rimosso un tuo post su DanzStak dopo una segnalazione.", why: "Motivo: {reason}", post: "Iniziava così: \"{excerpt}\"", review: "Se pensi che abbiamo sbagliato, rispondi una volta a questa email e lo esamineremo di nuovo.", reasons: { copyright: "copyright", hate_speech: "incitamento all'odio", harassment: "molestie", violence: "violenza", spam: "spam", other: "violava le regole di DanzStak" } },
+  fr: { subject: "Nous avons retiré une de tes publications", line: "Nous avons retiré une de tes publications sur DanzStak après un signalement.", why: "Motif : {reason}", post: "Elle commençait ainsi : \"{excerpt}\"", review: "Si tu penses que nous nous sommes trompés, réponds une fois à cet e-mail et nous l'examinerons à nouveau.", reasons: { copyright: "droit d'auteur", hate_speech: "discours de haine", harassment: "harcèlement", violence: "violence", spam: "spam", other: "elle enfreignait les règles de DanzStak" } },
+  es: { subject: "Hemos retirado una de tus publicaciones", line: "Hemos retirado una de tus publicaciones en DanzStak después de una denuncia.", why: "Motivo: {reason}", post: "Empezaba así: \"{excerpt}\"", review: "Si crees que nos equivocamos, responde una vez a este correo y la revisaremos de nuevo.", reasons: { copyright: "derechos de autor", hate_speech: "discurso de odio", harassment: "acoso", violence: "violencia", spam: "spam", other: "incumplía las normas de DanzStak" } }
+};
+export function takeDownEmail(language, reason, excerpt) {
+  const words = TAKE_DOWN[language] || TAKE_DOWN.en, cut = String(excerpt || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const lines = [words.line, words.why.replace("{reason}", words.reasons[reason] || words.reasons.other)];
+  if (cut) lines.push(words.post.replace("{excerpt}", cut));
+  lines.push(words.review);
+  return { subject: words.subject, text: lines.join("\n\n") };
+}
