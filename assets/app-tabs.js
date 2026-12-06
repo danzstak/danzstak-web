@@ -127,18 +127,45 @@
   // the phone it takes me out of the app it needs to take me back"). When the page was not opened from another DanzStak page
   // (the app reopened on it, or Stripe sent the artist back after paying), the history gets one step under it that goes to
   // the page's tab (Music HQ for the EPK builder). Public pages (a shared EPK, a shop) keep the browser's own Back.
+  // Owner 2026-12-06: "make so the back button on the phone does not exit out of the app. the back button should act as the
+  // back on a computer". In the installed app every page does the same: opened on its own, Back goes to its tab (a Mix screen
+  // to Mix); on Mix itself, the first Back says "Press back again to leave DanzStak" and only a second one leaves.
+  // In a browser tab a visitor who came from another site keeps the browser's Back to that site.
   function ownTool() {
     const query = new URLSearchParams(location.search);
     return ({ "epk.html": !query.has("id"), "booking.html": true, "booking-selections.html": true, "record-stores.html": true, "store.html": query.get("manage") === "1" })[page()] === true;
   }
+  const installed = () => { try { return matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true; } catch { return false; } };
+  const MIX = TABS[0].href;
+  const atMix = () => onFeed() && tabFor(location.href) === "mix" && !location.hash.startsWith("#post-");
+  function baseFor() {
+    if (onFeed()) return atMix() ? "" : MIX;
+    return TABS.find(item => item.id === PAGE_TABS[page()])?.href || "";
+  }
+  let leaveArmed = 0;
   function guardBack() {
-    const tab = TABS.find(item => item.id === PAGE_TABS[page()]); if (!tab || !ownTool()) return;
-    addEventListener("popstate", event => { if (event.state?.dsBackBase) location.replace(event.state.dsBackBase); });
-    if (history.state?.dsBackTop) return; // already guarded (a reload)
+    if (!PAGE_TABS[page()] && page() !== "") return;
+    const app = installed();
+    if (!app && !ownTool()) return;
+    const base = baseFor();
+    if (!base && !app) return;
+    addEventListener("popstate", event => {
+      if (event.state?.dsBackBase) { try { sessionStorage.setItem("dsBackFresh", "1"); } catch { /* private mode */ } location.replace(event.state.dsBackBase); return; }
+      if (!event.state?.dsBackLeave) return;
+      if (Date.now() - leaveArmed < 2500) { history.back(); return; } // the second Back leaves the app
+      leaveArmed = Date.now();
+      try { history.pushState({ dsBackTop: true }, "", location.href); } catch { /* history unavailable */ }
+      window.danzstakShowFeedback?.(t("Press back again to leave DanzStak"), { timeout: 2500 });
+    });
+    let reload = false; try { reload = performance.getEntriesByType("navigation")[0]?.type === "reload"; } catch { /* old browser */ }
+    if (history.state?.dsBackTop || reload) return; // already guarded (a reload; some pages rewrite the state, e.g. profile's #posts)
     let fromHere = false; try { fromHere = new URL(document.referrer).origin === location.origin; } catch { /* no referrer */ }
-    if (fromHere) return;
+    // Nothing of DanzStak's under this page: the app was opened here, or another site (Stripe) sent the member back.
+    // A page reached through that step (location.replace) counts as opened here too.
+    let fresh = false; try { fresh = sessionStorage.getItem("dsBackFresh") === "1"; sessionStorage.removeItem("dsBackFresh"); } catch { /* private mode */ }
+    if (fromHere && history.length > 1 && !fresh) return;
     try {
-      history.replaceState({ ...(history.state || {}), dsBackBase: tab.href }, "");
+      history.replaceState({ ...(history.state || {}), ...(base ? { dsBackBase: base } : { dsBackLeave: true }) }, "");
       history.pushState({ dsBackTop: true }, "", location.href);
     } catch { /* history unavailable: the browser's own Back */ }
   }
