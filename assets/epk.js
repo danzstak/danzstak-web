@@ -616,6 +616,7 @@
     window.danzstakEpk8x10?.render(kit, preview, { pictures, heroSource, logoSource, videos: (kit.media || []).filter(item => item.contentType?.startsWith("video/")).map(item => imageSource(item.url || item.previewUrl)).filter(Boolean) }); // every EPK's 8x10 promo print (assets/epk-8x10.js)
     window.danzstakEpkStinger?.play(kit, preview, { id: new URLSearchParams(location.search).get("id") || kit.artistName || "epk", logo: logoSource, photos: [heroSource, bioPhoto?.src, ...pressPhotos.map(item => item.src)] }); // the bumper on AI-assisted EPKs (assets/epk-stinger.js)
     window.danzstakEpkLean?.apply(kit, preview); // a booker's order, short lists, tech folded, a Book button (assets/epk-lean.js)
+    window.danzstakEpkChapters?.apply(kit, preview); // each section its own colour band, "Meet <act>" (assets/epk-chapters.js)
   }
   const releasePreview = item => { if (/^blob:/i.test(item?.previewUrl || "")) URL.revokeObjectURL(item.previewUrl); };
   function fillHometownSkin(kit = {}) {
