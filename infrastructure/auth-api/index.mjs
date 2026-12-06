@@ -24,7 +24,8 @@ import {
 } from "@aws-sdk/client-dynamodb";
 import {
   CognitoIdentityProviderClient,
-  ListUsersCommand
+  ListUsersCommand,
+  ListUsersInGroupCommand
 } from "@aws-sdk/client-cognito-identity-provider";
 import { S3Client, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
@@ -52,6 +53,7 @@ import { createArtistVerification, kitArtistName } from "./artist-verification.m
 import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
+import { createOps, OPS_GROUP } from "./ops.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
 import { EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
@@ -1028,6 +1030,85 @@ async function signupStatus(event) {
   return { statusCode: 200, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify(Number.isFinite(left) ? { open, left } : { open }) };
 }
 
+// Owner dashboard (ops.mjs). Daily counts live in the sessions table, one record a day, removed after 120 days.
+const opsNumber = value => value?.N !== undefined ? Number(value.N) : null;
+let opsCloudWatch = null;
+const cloudWatch = region => (opsCloudWatch ||= {})[region] ||= (() => {
+  const { CloudWatchClient, GetMetricDataCommand } = createRequire(import.meta.url)("@aws-sdk/client-cloudwatch");
+  return { client: new CloudWatchClient({ region, maxAttempts: 2 }), Command: GetMetricDataCommand };
+})();
+async function opsMetrics(region, queries) {
+  const { client, Command } = cloudWatch(region), end = new Date(), start = new Date(end.getTime() - 86400000);
+  const result = await client.send(new Command({ StartTime: start, EndTime: end, MetricDataQueries: queries.map(({ id, namespace, name, dimensions = [], stat }) => ({ Id: id, ReturnData: true, MetricStat: { Metric: { Namespace: namespace, MetricName: name, Dimensions: dimensions }, Period: 86400, Stat: stat } })) }));
+  return Object.fromEntries((result.MetricDataResults || []).map(item => [item.Id, item.Values?.length ? Number(item.Values[0]) : 0]));
+}
+const lambdaQueries = (prefix, functionName) => [["Errors", "Sum"], ["Invocations", "Sum"], ["Throttles", "Sum"], ["Duration", "p95"]].map(([name, stat]) => ({ id: `${prefix}${name.toLowerCase()}`, namespace: "AWS/Lambda", name, stat, dimensions: [{ Name: "FunctionName", Value: functionName }] }));
+async function opsGithubRun(workflow) {
+  const response = await fetch(`https://api.github.com/repos/danzstak/danzstak-web/actions/workflows/${workflow}/runs?per_page=1&branch=main`, { headers: { accept: "application/vnd.github+json", "user-agent": "DanzStak-ops" }, signal: AbortSignal.timeout(4000) });
+  if (!response.ok) throw Object.assign(new Error("GitHub runs unavailable"), { name: "GitHubUnavailable" });
+  const run = (await response.json()).workflow_runs?.[0];
+  return run ? { number: Number(run.run_number) || null, status: String(run.status || ""), conclusion: String(run.conclusion || ""), at: String(run.updated_at || ""), url: /^https:\/\/github\.com\//.test(run.html_url || "") ? run.html_url : "" } : null;
+}
+const ops = createOps({
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  async ownerSubs() {
+    const subs = []; let token;
+    do {
+      const result = await cognito.send(new ListUsersInGroupCommand({ UserPoolId: userPoolId, GroupName: OPS_GROUP, Limit: 60, ...(token ? { NextToken: token } : {}) }));
+      for (const user of result.Users || []) { const sub = user.Attributes?.find(attribute => attribute.Name === "sub")?.Value; if (sub) subs.push(sub); }
+      token = result.NextToken;
+    } while (token);
+    return subs;
+  },
+  corsHeaders, allowedOrigins, sha256,
+  async getDay(id) {
+    const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: id } } }));
+    if (!found.Item) return null;
+    return { ...Object.fromEntries(Object.entries(found.Item).filter(([, value]) => value.N !== undefined).map(([name, value]) => [name, Number(value.N)])), activeCount: found.Item.activeSet?.SS?.length || 0 };
+  },
+  async addToDay(id, counts, expiresAt) {
+    const names = Object.keys(counts);
+    await db.send(new UpdateItemCommand({
+      TableName: tableName, Key: { sessionId: { S: id } },
+      UpdateExpression: `SET #type = :type, expiresAt = if_not_exists(expiresAt, :expires) ADD ${names.map((name, index) => `#f${index} :v${index}`).join(", ")}`,
+      ExpressionAttributeNames: { "#type": "type", ...Object.fromEntries(names.map((name, index) => [`#f${index}`, name])) },
+      ExpressionAttributeValues: { ":type": { S: "ops_day" }, ":expires": { N: String(expiresAt) }, ...Object.fromEntries(names.map((name, index) => [`:v${index}`, { N: String(counts[name]) }])) }
+    }));
+  },
+  async markActive(id, hash, expiresAt) {
+    await db.send(new UpdateItemCommand({
+      TableName: tableName, Key: { sessionId: { S: id } },
+      UpdateExpression: "SET #type = :type, expiresAt = if_not_exists(expiresAt, :expires) ADD activeSet :hash",
+      ExpressionAttributeNames: { "#type": "type" },
+      ExpressionAttributeValues: { ":type": { S: "ops_day" }, ":expires": { N: String(expiresAt) }, ":hash": { SS: [hash] } }
+    }));
+  },
+  async places() { const status = await signupCap.status({ fresh: true }); return Number.isFinite(status.left) ? { taken: status.cap - status.left, cap: status.cap } : null; },
+  async waitlist() { const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: `${SEAT_COUNTER_ID}-waitlist` } } })); return opsNumber(found.Item?.count) ?? 0; },
+  async epksPublished() {
+    let total = 0, start;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: "epk-public" } }, Select: "COUNT", ...(start ? { ExclusiveStartKey: start } : {}) }));
+      total += page.Count || 0; start = page.LastEvaluatedKey;
+    } while (start);
+    return total;
+  },
+  async lambdaHealth() {
+    const values = await opsMetrics("us-west-1", [...lambdaQueries("a", "DANZSTAK-Auth-API"), ...lambdaQueries("s", "DANZSTAK-Call-Signaling")]);
+    const pick = prefix => ({ errors: values[`${prefix}errors`] ?? null, invocations: values[`${prefix}invocations`] ?? null, throttles: values[`${prefix}throttles`] ?? null, p95Ms: values[`${prefix}duration`] ? Math.round(values[`${prefix}duration`]) : null });
+    return { authApi: pick("a"), callSignaling: pick("s") };
+  },
+  async emailHealth() {
+    const values = await opsMetrics("us-east-1", [{ id: "bounce", namespace: "AWS/SES", name: "Reputation.BounceRate", stat: "Maximum" }, { id: "complaint", namespace: "AWS/SES", name: "Reputation.ComplaintRate", stat: "Maximum" }, { id: "sent", namespace: "AWS/SES", name: "Send", stat: "Sum" }]);
+    return { sent24h: values.sent ?? null, bounceRate: values.bounce ?? null, complaintRate: values.complaint ?? null };
+  },
+  async githubRuns() {
+    const [deploy, liveCheck] = await Promise.all([opsGithubRun("deploy.yml").catch(() => null), opsGithubRun("live-check.yml").catch(() => null)]);
+    return { deploy, liveCheck };
+  },
+  log: (message, detail) => console.error(message, { errorName: detail })
+});
+
 // POST /waitlist { email }: one record per address, kept only to write once when places open.
 async function joinWaitlist(event) {
   const headers = corsHeaders(event.headers?.origin);
@@ -1251,7 +1332,10 @@ async function completeLogin(event) {
   }
 
   // A new account takes one of the places; when none is left the sign-in ends on the waitlist screen.
-  if (!(await signupCap.claim(user.sub)).ok) return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]);
+  const seat = await signupCap.claim(user.sub);
+  if (!seat.ok) return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]);
+  if (seat.existing === false) await ops.bump({ signups: 1 });
+  await ops.active(user.sub);
 
   let acceptedLegal = null;
   if (pending.legalAcceptanceId?.S) {
@@ -2034,6 +2118,7 @@ async function checkSession(event) {
   const session = await getAuthenticatedSession(event), userId = session?.userId || null;
   const email = userId ? await accountForSub(userId) : "";
   const renewed = userId ? await renewSession(event, session) : null;
+  if (userId) await ops.active(userId);
 
   return {
     statusCode: userId ? 200 : 401,
@@ -2487,6 +2572,7 @@ async function reportPost(event) {
     },
     ConditionExpression: "attribute_not_exists(reportId)"
   }));
+  await ops.bump({ reports: 1 });
   return { statusCode: 201, headers, body: JSON.stringify({ report: { reportId, status: "open", createdAt } }) };
 }
 
@@ -2849,6 +2935,7 @@ async function createSecurePost(event) {
     if (dailies) await db.send(new UpdateItemCommand({ TableName: settingsTable, Key: { userEmail: { S: userEmail } }, UpdateExpression: "SET dailyTakeUpdatedAt = :updated ADD dailyTakeCount :count", ExpressionAttributeValues: { ":count": { N: String(dailies) }, ":updated": { S: createdAt } } })).catch(error => console.error("Daily take count could not be updated", { postId, error: error.name }));
   }
 
+  if (!facebookImport) await ops.bump({ posts: 1, photos: mediaType === "image" ? 1 + moreMediaKeys.length : 0, videos: mediaType === "video" ? 1 : 0, dailies: daily ? 1 + moreMediaKeys.length : 0, roll: reel ? 1 : 0 });
   return {
     statusCode: 201,
     headers,
@@ -5506,6 +5593,7 @@ async function epkWorkspace(event, method) {
     ...(shareHash ? [{ Put: { TableName: toursTable, Item: { userId: { S: epkSharePartition }, tourId: { S: publicId }, name: { S: `${kit.artistName} private EPK` }, plan: { S: plan }, shareHash: { S: shareHash }, ownerId: { S: userId }, epkTourId: ownerKey.tourId, updatedAt: { S: nowIso } } } }] : [])
   ] }));
   const cleanup = await cleanupEpkMediaObjects(ownerKey, ownerPrefix, pendingMediaCleanup, [...retained, ...usedElsewhere]);
+  if (publish && !wasPublished) await ops.bump({ epks: 1 });
   const publishedAt = publish ? nowIso : publishedNow ? existing.Item?.publishedAt?.S || "" : "";
   const draftChanged = action === "draft" && wasPublished && Boolean(publishedPlan) && publishedPlan !== plan;
   return reply(200, { epkId, label, publicId, published: publishedNow, publishedAt, draftChanged, updatedAt: nowIso, cleanupPending: cleanup.pending, shareUrl: epkShareLink(publicId) });
@@ -6545,8 +6633,10 @@ async function sendPersonalPhoneCode(event) {
     const purpose = body.purpose === "sync_device" ? "sync_device" : "account_trust";
     const locale = verifyLocale(Array.isArray(body.languages) ? body.languages.slice(0, 8).map(value => String(value).slice(0, 35)) : String(body.locale || "").slice(0, 35));
     const result = await service.send({ userId, countryCode: String(body.countryCode || "").slice(0, 8), localNumber: String(body.localNumber || "").slice(0, 40), requestKey, purpose, locale, deviceChallengeId:String(body.deviceChallengeId || "").slice(0,80), deviceChallenge:String(body.deviceChallenge || "").slice(0,100) });
+    await ops.bump({ smsSent: 1 });
     return { statusCode: 202, headers, body: JSON.stringify(result) };
   } catch (error) {
+    if (Number(error?.statusCode || 0) >= 500 || !error?.statusCode) await ops.bump({ smsFailed: 1 });
     if (Number(error?.statusCode || 0) >= 500 || !error?.statusCode) console.error("Phone send failed", { errorName: error?.name || "Error", errorMessage: error?.message || "" });
     const mapped = publicError(error, { fallback: "Couldn't send the code right now. Try again in a minute.", code: "send_try_again" });
     return { statusCode: mapped.statusCode, headers, body: JSON.stringify({ error: mapped.error, code: mapped.code }) };
@@ -6649,6 +6739,7 @@ async function routeRequest(event) {
       return await completeLogin(event);
     }
 
+    if (path === "/ops/summary" || path === "/ops/me") return await ops.handle(event, method, path);
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);
     if (method === "GET" && path === "/auth/session") {

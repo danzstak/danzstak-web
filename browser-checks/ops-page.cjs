@@ -1,0 +1,158 @@
+"use strict";
+// Owner dashboard, part 1: Watch (spec 49). Opens ops.html at 320/360/390/430 (touch) and 1280, in Day and Night,
+// English and Italian, with the API answered by fixtures, and checks:
+// - the owner sees the health strip and every section; tiles sit inside the screen, two or more across, 44px chips;
+// - an unknown number shows "--" (never 0), a counted one its number, with ▲/▼ against last week;
+// - nothing overflows sideways, Refresh reloads on a centre tap, and the page holds no email or phone number;
+// - a member who isn't the owner meets "Not found" and no numbers; a signed-out visitor meets "Sign in";
+// - Mix's Menu shows the Admin row only when /ops/me says owner.
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+const base = "https://review.danzstak.test";
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const output = path.resolve("docs/screenshots/ops");
+const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+
+const days = Array.from({ length: 14 }, (_, index) => new Date(Date.parse("2026-12-06T12:00:00Z") - (13 - index) * 86400000).toISOString().slice(0, 10));
+const sum = values => values.some(v => v !== null) ? values.reduce((a, b) => a + (b || 0), 0) : null;
+// The same rules as ops.mjs summarise(): a week with no counts is unknown; last week only when all seven days were counted.
+const counted = (series) => ({ today: series[13], week: sum(series.slice(7)), prevWeek: series.slice(0, 7).every(v => v !== null) ? sum(series.slice(0, 7)) : null, series });
+const none = Array(14).fill(null);
+const SUMMARY = {
+  generatedAt: "2026-12-06T18:30:00Z", days,
+  doors: { taken: 31, cap: 250, waitlist: 4 },
+  totals: { epksPublished: 9, syncDevices: null, tribes: null, events: null, listings: null },
+  counts: {
+    signups: counted([null, null, null, null, null, null, 0, 1, 0, 2, 0, 1, 0, 3]),
+    posts: counted([3, 5, 2, 6, 4, 3, 4, 6, 3, 8, 2, 5, 7, 12]),
+    photos: counted([null, null, null, null, null, null, 2, 3, 1, 4, 1, 2, 3, 6]),
+    videos: counted([null, null, null, null, null, null, 0, 1, 0, 1, 0, 0, 1, 2]),
+    dailies: counted(none), roll: counted(none), epks: counted(none), smsSent: counted(none), smsFailed: counted(none), reports: counted(none)
+  },
+  active: { today: 14, busiestDayThisWeek: 17, series: [null, null, null, null, null, null, 9, 11, 8, 17, 10, 12, 13, 14] },
+  money: null,
+  health: { lambda: { authApi: { errors: 2, invocations: 1800, throttles: 0, p95Ms: 420 }, callSignaling: { errors: 0, invocations: 600, throttles: 0, p95Ms: 120 } }, mail: { sent24h: 612, bounceRate: 0.002, complaintRate: 0 }, deploy: { number: 64, status: "completed", conclusion: "success", at: "2026-12-06T10:00:00Z", url: "https://github.com/danzstak/danzstak-web/actions/runs/1" }, liveCheck: null }
+};
+
+async function centreTap(page, selector) {
+  const target = page.locator(selector).first();
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  assert.ok(box && box.width >= 44 && box.height >= 44, `${selector} is at least 44px`);
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  assert.ok(await page.evaluate(([px, py, sel]) => Boolean(document.elementFromPoint(px, py)?.closest(sel)), [x, y, selector]), `the centre of ${selector} reaches it`);
+  if (page.viewportSize().width < 900) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+}
+
+async function open(browser, { width, height, lang, scheme, who, file = "ops.html", touch = width < 900 }) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: lang, colorScheme: scheme, serviceWorkers: "block" });
+  await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
+  const page = await context.newPage(), errors = [], calls = { summary: 0 };
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "api.danzstak.com") {
+      const cors = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "content-type": "application/json" };
+      if (url.pathname === "/ops/summary") { calls.summary += 1; return route.fulfill(who === "owner" ? { status: 200, headers: cors, body: JSON.stringify(SUMMARY) } : who === "member" ? { status: 403, headers: cors, body: '{"error":"Not found"}' } : { status: 401, headers: cors, body: '{"error":"Authentication required."}' }); }
+      if (url.pathname === "/ops/me") return route.fulfill(who ? { status: 200, headers: cors, body: JSON.stringify({ owner: who === "owner" }) } : { status: 401, headers: cors, body: "{}" });
+      if (file !== "ops.html") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
+      return route.fulfill({ status: 401, headers: cors, body: '{"error":"Authentication required."}' });
+    }
+    if (url.origin !== base) return route.abort();
+    const local = path.join(process.cwd(), decodeURIComponent(url.pathname));
+    if (!local.startsWith(process.cwd()) || !fs.existsSync(local) || fs.statSync(local).isDirectory()) return route.fulfill({ status: 404, body: "" });
+    return route.fulfill({ status: 200, contentType: types[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
+  });
+  await page.goto(`${base}/${file}`, { waitUntil: "domcontentloaded" });
+  return { context, page, errors, calls };
+}
+
+(async () => {
+  fs.mkdirSync(output, { recursive: true });
+  const browser = await launch();
+  const failures = [];
+  try {
+    for (const lang of ["en-US", "it-IT"]) for (const scheme of ["light", "dark"]) for (const [width, height] of [[320, 700], [360, 800], [390, 844], [430, 932], [1280, 900]]) {
+      const name = `owner ${lang} ${scheme} ${width}px`, italian = lang === "it-IT";
+      const { context, page, errors, calls } = await open(browser, { width, height, lang, scheme, who: "owner" });
+      try {
+        await page.waitForSelector(".ops-health .ops-chip", { timeout: 15000 });
+        await page.evaluate(() => document.fonts?.ready);
+        assert.equal(await page.locator("#opsTitle").textContent(), italian ? "Amministrazione" : "Admin");
+        assert.equal(await page.locator(".ops-section").count(), 6, "Doors, People, Content, SYNC, Money, Reports");
+        const layout = await page.evaluate(() => {
+          const view = document.documentElement.clientWidth;
+          const tiles = [...document.querySelectorAll(".ops-tile")].map(node => node.getBoundingClientRect());
+          const firstRow = tiles.filter(box => Math.abs(box.top - tiles[0].top) < 1).length;
+          const chips = [...document.querySelectorAll(".ops-chip")].map(node => node.getBoundingClientRect());
+          return { overflow: document.documentElement.scrollWidth - view, outside: tiles.filter(box => box.left < 0 || box.right > view + 0.5).length, firstRow, chipsLow: chips.filter(box => box.height < 44).length, chipsOut: chips.filter(box => box.left < 0 || box.right > view + 0.5).length };
+        });
+        assert.ok(layout.overflow <= 0, `nothing overflows sideways (${layout.overflow}px)`);
+        assert.equal(layout.outside, 0, "every tile inside the screen");
+        assert.ok(layout.firstRow >= 2, `tiles two or more across (got ${layout.firstRow})`);
+        assert.equal(layout.chipsLow, 0, "health chips are 44px tall");
+        assert.equal(layout.chipsOut, 0, "health chips inside the screen");
+        const tiles = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".ops-tile")].map(node => [node.querySelector(".ops-tile__label").textContent, { value: node.querySelector(".ops-tile__value").textContent, change: node.querySelector(".ops-change")?.textContent || "", spark: Boolean(node.querySelector(".ops-spark polyline")) }])));
+        const label = (en, it) => italian ? it : en;
+        assert.equal(tiles[label("Places taken", "Posti presi")].value, "31");
+        assert.equal(tiles[label("SYNC devices", "Dispositivi SYNC")].value, "--", "an unmeasured number is --, never 0");
+        assert.equal(tiles[label("Calls", "Chiamate")].value, "--");
+        assert.equal(tiles[label("Posts", "Post")].value, "12");
+        assert.match(tiles[label("Posts", "Post")].change, /^▲ \d+%$/, "posts compared with last week");
+        assert.ok(tiles[label("Posts", "Post")].spark, "posts have a 14-day line");
+        assert.equal(tiles[label("Codes texted", "Codici inviati")].value, "--", "no counts yet: --");
+        assert.equal(tiles[label("Codes texted", "Codici inviati")].spark, false, "and no line drawn from nothing");
+        assert.equal(tiles[label("Photos", "Foto")].change, "", "a part week is never compared");
+        assert.equal(await page.evaluate(() => [...document.querySelectorAll(".ops-tile")].filter(node => node.querySelector(".is-unknown") && /\d/.test(node.querySelector(".ops-tile__sub")?.textContent || "")).length), 0, "an unknown tile never shows a week's number");
+        const chips = await page.locator(".ops-chip").allTextContents();
+        assert.ok(chips.some(text => /#64/.test(text)), "the last deploy shows its run");
+        assert.ok(await page.locator(".ops-chip--unknown").count() >= 1, "the live check nobody read is grey --");
+        const text = await page.locator("body").innerText();
+        assert.ok(!/@[a-z]|\+\d{6,}/i.test(text), "no email or phone number on the page");
+        if (italian) assert.ok(!/\b(Places taken|Waitlist|Posts reported|Errors)\b/.test(text), "Italian page has no English labels");
+        const before = calls.summary;
+        await centreTap(page, "#opsRefresh");
+        await page.waitForFunction(n => document.querySelector("#opsMain").getAttribute("aria-busy") === "false", before);
+        assert.ok(calls.summary > before, "Refresh loads again");
+        await page.screenshot({ path: path.join(output, `watch-${italian ? "it" : "en"}-${scheme}-${width}.png`), fullPage: true });
+        assert.deepEqual(errors, [], "no page errors");
+      } catch (error) { failures.push(`${name}: ${error.message}`); }
+      await context.close();
+    }
+
+    for (const who of ["member", null]) for (const width of [360, 1280]) {
+      const name = `${who || "signed out"} ${width}px`;
+      const { context, page, errors } = await open(browser, { width, height: 800, lang: "en-US", scheme: "light", who });
+      try {
+        await page.waitForSelector(".ops-message", { timeout: 15000 });
+        assert.equal(await page.locator(".ops-tile").count(), 0, "no numbers");
+        assert.equal(await page.locator(".ops-message__title").textContent(), who ? "Not found" : "Sign in");
+        assert.ok(await page.locator("#opsRefresh").isHidden(), "nothing to refresh");
+        const action = page.locator(".ops-message a").first();
+        assert.equal(await action.getAttribute("href"), who ? "feed.html" : "https://api.danzstak.com/auth/login?next=%2Fops.html");
+        const box = await action.boundingBox();
+        assert.ok(box.height >= 44, "the way out is 44px");
+        assert.deepEqual(errors, []);
+      } catch (error) { failures.push(`${name}: ${error.message}`); }
+      await context.close();
+    }
+
+    // Mix's Menu: the Admin row only for the owner.
+    for (const who of ["owner", "member"]) {
+      const { context, page } = await open(browser, { width: 390, height: 844, lang: "en-US", scheme: "light", who, file: "feed.html?view=feed" });
+      try {
+        await page.waitForFunction(() => window.danzstakIcons || document.readyState === "complete", null, { timeout: 15000 });
+        if (who === "owner") await page.waitForFunction(() => document.getElementById("menuAdminLink")?.hidden === false, null, { timeout: 10000 });
+        else await page.waitForTimeout(1500);
+        assert.equal(await page.evaluate(() => document.getElementById("menuAdminLink").hidden), who !== "owner", `Admin row ${who === "owner" ? "shown" : "hidden"} for the ${who}`);
+        assert.equal(await page.locator("#menuAdminLink").getAttribute("href"), "ops.html");
+      } catch (error) { failures.push(`menu ${who}: ${error.message}`); }
+      await context.close();
+    }
+  } finally { await browser.close(); }
+  if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
+  console.log("PASS browser-checks/ops-page.cjs");
+})();

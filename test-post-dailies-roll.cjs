@@ -20,7 +20,7 @@ class TransactWriteItemsCommand extends Command {}
 
 function sandbox({ storiesFail = false } = {}) {
   const sent = [];
-  const context = vm.createContext({
+  const context = vm.createContext({ ops: { bump: async () => {}, active: async () => {} }, 
     Buffer, Date, Math, JSON, String, Number, Boolean, Array, Object, Promise, console: { error() {}, warn() {}, log() {} },
     corsHeaders: () => ({}), allowedOrigins: new Set(["https://danzstak.com"]), getAuthenticatedUser: async () => "artist-sub",
     accountForSub: async () => email, postForEngagement: async () => ({}), requireGroupMember: async () => ({}),
