@@ -68,8 +68,11 @@ const kit = {
       assert.ok(epkGeometry.targets.every(height => height >= 44), `${width}px EPK handoff targets must be 44px: ${JSON.stringify(epkGeometry.targets)}`);
       await page.locator("#epkBookingHandoff").screenshot({ path:path.join(output, `epk-handoff-${width}.png`) });
 
-      await page.locator('#epkBookingHandoff a[href="booking-selections.html?from=epk"]').click();
-      await page.waitForURL(url => url.pathname.endsWith("/booking-selections.html") && !url.searchParams.has("from"));
+      // The hand-off names the EPK being edited (owner 6 Dec), here the original: ?from=epk&epk=main.
+      const handoff = page.locator('#epkBookingHandoff a[href^="booking-selections.html?from=epk"]');
+      assert.equal(await handoff.getAttribute("href"), "booking-selections.html?from=epk&epk=main", `${width}px the hand-off names the EPK`);
+      await handoff.click();
+      await page.waitForURL(url => url.pathname.endsWith("/booking-selections.html") && !url.searchParams.has("from") && !url.searchParams.has("epk"));
       await page.locator("#bookingAccountStatus").filter({ hasText:"Published EPK and act details saved" }).waitFor();
       const state = await page.evaluate(() => ({
         name:document.getElementById("pitchArtist").value,
