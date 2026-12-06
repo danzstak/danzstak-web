@@ -8,14 +8,16 @@ const { chromium } = require("playwright");
 const baseUrl = "https://review.danzstak.test", root = process.cwd();
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
-async function open(browser, width) {
+async function open(browser, width, { installed = false, realFeed = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: "block", hasTouch: true, isMobile: true });
+  // The installed app (display-mode: standalone), where the phone's Back used to close DanzStak.
+  if (installed) await context.addInitScript(() => { const real = window.matchMedia.bind(window); window.matchMedia = query => /display-mode:\s*standalone/.test(query) ? { matches: true, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : real(query); });
   const page = await context.newPage(), errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.route(`${baseUrl}/**`, route => {
     const url = new URL(route.request().url()), name = url.pathname.split("/").pop();
     // Stand-ins that say where Back landed (the real pages need the whole API).
-    if (name === "feed.html") return route.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><title>Mix</title><p id="landed">${url.search}</p><a id="go" href="epk.html">EPK</a>` });
+    if (name === "feed.html" && !realFeed) return route.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><title>Mix</title><p id="landed">${url.search}</p><a id="go" href="epk.html">EPK</a>` });
     if (name === "bazaar.html") return route.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><title>Bazaar</title><p id="landed">bazaar</p>` });
     if (url.hostname === "outside.test") return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>Outside</title><p id='landed'>outside</p>" });
     const file = path.join(root, decodeURIComponent(url.pathname));
@@ -68,7 +70,39 @@ const landed = page => page.waitForSelector("#landed", { timeout: 10000 }).then(
         assert.equal(await landed(page), "outside", `${width}px: a public EPK's Back was taken over`);
         await context.close();
       }
+      // Installed app (owner 2026-12-06: "the back button should act as the back on a computer"): any page opened on its own
+      // goes Back to its tab, never out of DanzStak.
+      for (const [start, expected] of [["profile.html", "?view=feed&menu=1"], ["product.html?id=x", "bazaar"]]) {
+        const { context, page } = await open(browser, width, { installed: true });
+        await page.goto(`${baseUrl}/${start}`, { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(() => history.length >= 3, null, { timeout: 10000 }); // the step under it (profile rewrites the state to #posts)
+        await page.waitForTimeout(500);
+        await page.goBack();
+        assert.equal(await landed(page), expected, `${width}px installed ${start}: Back left DanzStak`);
+        await context.close();
+      }
+      // Installed app on Mix: the first Back stays and says so; the second one leaves.
+      {
+        const { context, page } = await open(browser, width, { installed: true, realFeed: true });
+        await page.goto("https://outside.test/"); await page.goto(`${baseUrl}/feed.html?view=feed`, { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(() => history.state?.dsBackTop === true, null, { timeout: 10000 });
+        await page.goBack(); await page.waitForTimeout(400);
+        assert.match(page.url(), /feed\.html/, `${width}px installed Mix: the first Back left DanzStak`);
+        assert.match(await page.evaluate(() => document.body.innerText), /Press back again to leave DanzStak/, `${width}px installed Mix: no word that the next Back leaves`);
+        await page.goBack();
+        assert.equal(await landed(page), "outside", `${width}px installed Mix: the second Back stayed`);
+        await context.close();
+      }
+      // In a browser tab Mix keeps the browser's Back (a visitor from another site goes back there at once).
+      {
+        const { context, page } = await open(browser, width, { realFeed: true });
+        await page.goto("https://outside.test/"); await page.goto(`${baseUrl}/feed.html?view=feed`, { waitUntil: "domcontentloaded" });
+        await page.waitForTimeout(800);
+        await page.goBack();
+        assert.equal(await landed(page), "outside", `${width}px browser tab Mix: Back was taken over`);
+        await context.close();
+      }
     }
   } finally { await browser.close(); }
-  console.log("Back to HQ: the EPK builder, Booking and My shop opened cold go Back to their tab inside DanzStak; from Mix Back is unchanged; a public EPK keeps the browser's Back (360/390px).");
+  console.log("Back to HQ: the EPK builder, Booking and My shop opened cold go Back to their tab inside DanzStak; from Mix Back is unchanged; a public EPK keeps the browser's Back; in the installed app every page goes Back inside DanzStak and Mix asks for a second Back to leave (360/390px).");
 })().catch(error => { console.error(error); process.exit(1); });
