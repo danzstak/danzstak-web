@@ -858,7 +858,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     const creditItem = await giveOwedRedesigns(userId, storedCredits);
     const jobId = activeItem?.jobId?.S || "", job = jobId ? json(await read(userId, AI_EPK_KEYS.job(jobId))) : null;
     // Owner 2026-11-18: once bought, the paywall is gone for good (the page never shows the price again).
-    return { draft: json(draftItem), credits: Number(creditItem?.builds?.N || 0), redesignCredits: Number(creditItem?.redesigns?.N || 0), owned: Number(creditItem?.purchasedBuilds?.N || 0) > 0, job, jobId, review: json(reviewItem) };
+    return { draft: json(draftItem), credits: Number(creditItem?.builds?.N || 0), redesignCredits: Number(creditItem?.redesigns?.N || 0), owned: Number(creditItem?.purchasedBuilds?.N || 0) + Number(creditItem?.giftedBuilds?.N || 0) > 0, job, jobId, review: json(reviewItem) };
   }
   const publicJob = job => job && {
     id: job.id, artistName: job.input?.artistName || "", status: job.status, progress: job.progress || [], error: job.error || "", restored: job.restored === true, alsoFound: job.alsoFound || [],
@@ -1305,7 +1305,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     if (!llm) return { ok: false, error: "AI builder coming soon" };
     if (kind === "redesign") {
       const credits = await read(userId, AI_EPK_KEYS.credits);
-      if (!(Number(credits?.purchasedBuilds?.N || 0) > 0)) return { ok: false, error: "The AI redesign is for an EPK the AI already built." };
+      if (!(Number(credits?.purchasedBuilds?.N || 0) + Number(credits?.giftedBuilds?.N || 0) > 0)) return { ok: false, error: "The AI redesign is for an EPK the AI already built." };
     }
     const draft = json(await read(userId, AI_EPK_KEYS.draft));
     if (!draft?.input || (!draft.confirmed?.length && !draft.input.city)) return { ok: false, error: "Tell us who you are and confirm your pages first." };

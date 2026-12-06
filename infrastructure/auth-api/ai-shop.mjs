@@ -85,7 +85,8 @@ export function createAiShop({ db, commands, authenticate, corsHeaders, tableNam
   const parse = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } };
   const day = () => new Date(clock()).toISOString().slice(0, 10);
   const n = (item, field) => Number(item?.[field]?.N || 0);
-  const bought = item => Math.max(0, n(item, "purchased") - n(item, "refunded"));
+  // gifted: given by the owner from the admin page (ops.mjs), never refunded.
+  const bought = item => Math.max(0, n(item, "purchased") + n(item, "gifted") - n(item, "refunded"));
   const listingsLeft = item => Math.max(0, bought(item) * AI_SHOP_LISTINGS_PER_PURCHASE - n(item, "listingsUsed"));
   const update = (userId, tourId, expression, values, condition) => db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, tourId), UpdateExpression: expression, ExpressionAttributeValues: values, ...(condition ? { ConditionExpression: condition } : {}) }));
 

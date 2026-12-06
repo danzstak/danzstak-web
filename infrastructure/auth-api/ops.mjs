@@ -12,6 +12,27 @@ export const OPS_GROUP = "danzstak-owner";
 export const OPS_DAYS = 14;
 export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports"]);
 export const OPS_DAY_PREFIX = "ops#day#";
+
+// Give credits (owner 2026-12-06: "i should be able to give accounts credits for the products", "to give minutes of
+// translation and other credits"). Each product adds to the same balance a purchase does, in its own gifted* field, so
+// refunds (which only ever look at purchased*) can never pay back a gift, and the owed-redesigns rule is untouched.
+// An AI EPK given here comes with what a bought one comes with: 2 AI redesigns and 1 booking email.
+export const BOOKING_CREDITS_SLOT = "TOUR_MANAGER#BOOKING_EMAIL_CREDITS";
+export const GIFT_PRODUCTS = Object.freeze({
+  aiEpk: { max: 10, updates: q => [{ slot: "AI_EPK#CREDITS", add: { builds: q, giftedBuilds: q, redesigns: 2 * q, giftedRedesigns: 2 * q } }, { slot: BOOKING_CREDITS_SLOT, add: { credits: q, giftedCredits: q } }] },
+  aiRedesign: { max: 10, updates: q => [{ slot: "AI_EPK#CREDITS", add: { redesigns: q, giftedRedesigns: q } }] },
+  aiProfile: { max: 1, updates: q => [{ slot: "AI_PROFILE#CREDITS", add: { gifted: q } }] },
+  aiShop: { max: 10, updates: q => [{ slot: "AI_SHOP#CREDITS", add: { gifted: q } }] },
+  bookingEmails: { max: 100, updates: q => [{ slot: BOOKING_CREDITS_SLOT, add: { credits: q, giftedCredits: q } }], ledger: true },
+  translationMinutes: { max: 600, updates: q => [{ partition: "call-translate#", slot: "trial", add: { giftedMinutes: q } }] }
+});
+export function giftPlan(product, quantity) {
+  const spec = GIFT_PRODUCTS[product], q = Number(quantity);
+  if (!spec || !Number.isInteger(q) || q < 1 || q > spec.max) return null;
+  return { product, quantity: q, updates: spec.updates(q), ledger: Boolean(spec.ledger) };
+}
+const ACCOUNT_ID = /^[a-f0-9-]{36}$/;
+const REQUEST_ID = /^[a-f0-9-]{36}$/;
 const OWNER_CACHE_MS = 5 * 60 * 1000;
 const HEALTH_CACHE_MS = 2 * 60 * 1000;
 const GITHUB_CACHE_MS = 10 * 60 * 1000;
@@ -56,6 +77,7 @@ export function activeOf(days, records) {
 export function createOps({
   authenticate, ownerSubs, corsHeaders, allowedOrigins,
   getDay, addToDay, markActive, places, waitlist, epksPublished, lambdaHealth, emailHealth, githubRuns,
+  findAccount = async () => null, listMembers = async () => [], accountExists = async () => false, balances = async () => null, giveCredits = async () => { throw new Error("not wired"); },
   sha256, clock = Date.now, log = () => {}
 }) {
   let owners = null, ownersAt = 0, health = null, healthAt = 0, github = null, githubAt = 0;
@@ -112,18 +134,53 @@ export function createOps({
     };
   }
 
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members"]);
   async function handle(event, method, path) {
-    if (path !== "/ops/summary" && path !== "/ops/me") return null;
+    if (!ROUTES.has(path)) return null;
     const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store" };
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
-    if (method !== "GET") return reply(405, { error: "Method not allowed." });
+    if (method !== (path === "/ops/credits" ? "POST" : "GET")) return reply(405, { error: "Method not allowed." });
     const session = await authenticate(event);
     if (!session?.userId) return reply(401, { error: "Authentication required." });
     if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Not found" });
     const owner = await isOwner(session.userId);
     if (path === "/ops/me") return reply(200, { owner });
     if (!owner) return reply(403, { error: "Not found" });
-    return reply(200, await summary());
+    if (path === "/ops/summary") return reply(200, await summary());
+
+    // Every member: name, @username, joined, newest first. No email, phone or anything private.
+    if (path === "/ops/members") {
+      const members = (await listMembers()).filter(member => ACCOUNT_ID.test(member.userId || "")).map(member => ({ id: member.userId, name: String(member.name || "").slice(0, 80), handle: String(member.handle || "").slice(0, 40), joined: String(member.joined || ""), active: member.active !== false }));
+      members.sort((a, b) => b.joined.localeCompare(a.joined));
+      return reply(200, { members, total: members.length });
+    }
+
+    // Find an account by email or @username. Only what the owner needs to be sure it's the right person.
+    if (path === "/ops/account") {
+      const query = String(event.queryStringParameters?.q || "").trim().slice(0, 254);
+      if (query.replace(/^@/, "").length < 2) return reply(400, { error: "Type an email or @username." });
+      const account = await findAccount(query);
+      if (!account || !ACCOUNT_ID.test(account.userId || "")) return reply(404, { error: "No account found." });
+      return reply(200, { account: { id: account.userId, name: String(account.name || ""), handle: String(account.handle || ""), joined: String(account.joined || "") }, balances: await settle(() => balances(account.userId)), products: Object.fromEntries(Object.entries(GIFT_PRODUCTS).map(([key, spec]) => [key, { max: spec.max }])) });
+    }
+
+    // Give credits: one product, a whole number up to its limit, a reason. Each request id is used once, so a double
+    // tap never gives twice, and every gift is written to the admin log with who gave it.
+    let body = {};
+    try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return reply(400, { error: "Bad request." }); }
+    const plan = giftPlan(body.product, body.quantity);
+    if (!plan) return reply(400, { error: "Choose a product and how many." });
+    const accountId = String(body.accountId || ""), requestId = String(body.requestId || ""), note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);
+    if (!ACCOUNT_ID.test(accountId) || !REQUEST_ID.test(requestId)) return reply(400, { error: "Bad request." });
+    if (!note) return reply(400, { error: "Add a reason." });
+    if (!await accountExists(accountId)) return reply(404, { error: "No account found." });
+    try { await giveCredits({ accountId, plan, note, by: session.userId, requestId, at: new Date(clock()).toISOString() }); }
+    catch (error) {
+      if (error?.name === "TransactionCanceledException" || error?.name === "ConditionalCheckFailedException") return reply(409, { error: "Already given." });
+      log("Credits could not be given", error?.name || "Error");
+      return reply(503, { error: "That didn't save. Try again." });
+    }
+    return reply(200, { given: { product: plan.product, quantity: plan.quantity }, balances: await settle(() => balances(accountId)) });
   }
 
   return { handle, bump, active, isOwner };

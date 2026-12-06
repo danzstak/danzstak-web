@@ -37,6 +37,12 @@ const SUMMARY = {
   health: { lambda: { authApi: { errors: 2, invocations: 1800, throttles: 0, p95Ms: 420 }, callSignaling: { errors: 0, invocations: 600, throttles: 0, p95Ms: 120 } }, mail: { sent24h: 612, bounceRate: 0.002, complaintRate: 0 }, deploy: { number: 64, status: "completed", conclusion: "success", at: "2026-12-06T10:00:00Z", url: "https://github.com/danzstak/danzstak-web/actions/runs/1" }, liveCheck: null }
 };
 
+const MEMBERS = [
+  { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift With A Very Long Band Name Indeed", handle: "nightshift", joined: "2026-12-01T10:00:00.000Z", active: true },
+  ...Array.from({ length: 12 }, (_, index) => ({ id: `4444444${index.toString(16)}-4444-4444-8444-444444444444`.slice(0, 36), name: `Member ${index + 1}`, handle: `member${index + 1}`, joined: "2026-11-20T10:00:00.000Z", active: true }))
+];
+const BALANCES = { aiEpk: 0, aiRedesign: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10 };
+
 async function centreTap(page, selector) {
   const target = page.locator(selector).first();
   await target.scrollIntoViewIfNeeded();
@@ -50,13 +56,16 @@ async function centreTap(page, selector) {
 async function open(browser, { width, height, lang, scheme, who, file = "ops.html", touch = width < 900 }) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: lang, colorScheme: scheme, serviceWorkers: "block" });
   await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
-  const page = await context.newPage(), errors = [], calls = { summary: 0 };
+  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [] };
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
     if (url.hostname === "api.danzstak.com") {
       const cors = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "content-type": "application/json" };
       if (url.pathname === "/ops/summary") { calls.summary += 1; return route.fulfill(who === "owner" ? { status: 200, headers: cors, body: JSON.stringify(SUMMARY) } : who === "member" ? { status: 403, headers: cors, body: '{"error":"Not found"}' } : { status: 401, headers: cors, body: '{"error":"Authentication required."}' }); }
+      if (url.pathname === "/ops/members" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ members: MEMBERS, total: MEMBERS.length }) });
+      if (url.pathname === "/ops/account" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ account: MEMBERS[0], balances: BALANCES, products: { aiEpk: { max: 10 }, aiRedesign: { max: 10 }, aiProfile: { max: 1 }, aiShop: { max: 10 }, bookingEmails: { max: 100 }, translationMinutes: { max: 600 } } }) });
+      if (url.pathname === "/ops/credits" && who === "owner") { calls.gifts.push(JSON.parse(route.request().postData() || "{}")); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ given: { product: "translationMinutes", quantity: 30 }, balances: { ...BALANCES, translationMinutes: 40 } }) }); }
       if (url.pathname === "/ops/me") return route.fulfill(who ? { status: 200, headers: cors, body: JSON.stringify({ owner: who === "owner" }) } : { status: 401, headers: cors, body: "{}" });
       if (file !== "ops.html") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
       return route.fulfill({ status: 401, headers: cors, body: '{"error":"Authentication required."}' });
@@ -118,6 +127,42 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.waitForFunction(n => document.querySelector("#opsMain").getAttribute("aria-busy") === "false", before);
         assert.ok(calls.summary > before, "Refresh loads again");
         await page.screenshot({ path: path.join(output, `watch-${italian ? "it" : "en"}-${scheme}-${width}.png`), fullPage: true });
+
+        // Members: every member listed, the name opens the profile, Give credits sends what was picked.
+        await centreTap(page, "#opsTabMembers");
+        await page.waitForSelector(".ops-member", { timeout: 5000 });
+        assert.equal(await page.locator(".ops-member").count(), MEMBERS.length, "every member listed");
+        assert.ok(await page.locator("#opsBody").isHidden(), "Watch hides while Members shows");
+        assert.equal(await page.locator(".ops-member__link").first().getAttribute("href"), `profile.html?member=${MEMBERS[0].id}`, "the name opens the member's profile");
+        const rows = await page.evaluate(() => {
+          const view = document.documentElement.clientWidth;
+          return [...document.querySelectorAll(".ops-member")].map(row => { const link = row.querySelector(".ops-member__link").getBoundingClientRect(), give = row.querySelector(".ops-member__give").getBoundingClientRect(); return { inside: give.right <= view + 0.5 && link.left >= 0, apart: link.right <= give.left + 0.5, tall: link.height >= 44 && give.height >= 44 }; });
+        });
+        assert.ok(rows.every(row => row.inside && row.apart && row.tall), "each row: the name and Give credits side by side, 44px, inside the screen");
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "no sideways scroll with a long name");
+        await page.fill("#opsMemberSearch", "member1");
+        assert.equal(await page.locator(".ops-member").count(), 4, "typing narrows the list (member1, member10-12)");
+        await page.fill("#opsMemberSearch", "");
+        await centreTap(page, ".ops-member__give");
+        await page.waitForSelector('#opsGive:not([hidden]) .ops-product__has', { timeout: 5000 });
+        await centreTap(page, '.ops-product:has(input[value="translationMinutes"])');
+        await page.fill("#opsQty", "30");
+        await centreTap(page, "#opsGiveSend");
+        assert.equal(await page.locator("#opsGiveStatus").textContent(), italian ? "Aggiungi un motivo." : "Add a reason.", "a reason is needed");
+        assert.equal(calls.gifts.length, 0, "nothing sent without a reason");
+        await page.fill("#opsNote", "Tester");
+        const sheet = await page.evaluate(() => { const box = document.querySelector(".ops-give__sheet").getBoundingClientRect(); return box.left >= 0 && box.right <= document.documentElement.clientWidth + 0.5 && box.bottom <= innerHeight + 0.5; });
+        assert.ok(sheet, "the sheet sits inside the screen");
+        await centreTap(page, "#opsGiveSend");
+        await page.waitForFunction(() => /30/.test(document.querySelector("#opsGiveStatus").textContent));
+        assert.equal(calls.gifts.length, 1);
+        assert.deepEqual([calls.gifts[0].accountId, calls.gifts[0].product, calls.gifts[0].quantity, calls.gifts[0].note], [MEMBERS[0].id, "translationMinutes", 30, "Tester"], "it sends the member, product, amount and reason");
+        assert.match(calls.gifts[0].requestId, /^[a-f0-9-]{36}$/, "with a request id, so a double tap gives once");
+        assert.match(await page.locator('.ops-product:has(input[value="translationMinutes"]) .ops-product__has').textContent(), /40/, "the new balance shows");
+        if (width < 900) await page.screenshot({ path: path.join(output, `give-${italian ? "it" : "en"}-${scheme}-${width}.png`) });
+        await centreTap(page, "#opsGiveClose");
+        assert.ok(await page.locator("#opsGive").isHidden(), "Close shuts the sheet");
+        await centreTap(page, "#opsTabWatch");
         assert.deepEqual(errors, [], "no page errors");
       } catch (error) { failures.push(`${name}: ${error.message}`); }
       await context.close();

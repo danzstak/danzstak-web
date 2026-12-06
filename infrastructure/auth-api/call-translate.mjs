@@ -20,7 +20,10 @@ import { createHash, createHmac } from "node:crypto";
 export const FREE_TRIAL_MINUTES = 10;
 export const FREE_CHARACTERS_PER_DAY = 200000; // about an hour of fast speech, partial captions included
 export const STREAMS_PER_DAY = 120;
-const PARTITION = "call-translate#";
+export const TRANSLATE_PARTITION = "call-translate#";
+const PARTITION = TRANSLATE_PARTITION;
+// Minutes the owner gave an account (ops.mjs Give credits) sit on the same trial item as giftedMinutes; they add to the 10.
+export const TRANSLATE_TRIAL_SLOT = "trial";
 const MAX_TEXTS = 4, MAX_TEXT = 500;
 
 // Languages both Amazon Transcribe streaming and Amazon Translate handle. Owner 2026-11-17: Italian, French, German and
@@ -82,16 +85,17 @@ export function createCallTranslate({ db, commands, tableName, authenticate, cor
   const { UpdateItemCommand, GetItemCommand } = commands;
   const day = () => new Date(clock()).toISOString().slice(0, 10);
   // The trial minutes sit on one item per account that never expires; the daily abuse caps on one item per day.
-  const TRIAL = "trial";
+  const TRIAL = TRANSLATE_TRIAL_SLOT;
   const key = (userId, slot = day()) => ({ userId: { S: `${PARTITION}${userId}` }, tourId: { S: slot } });
   const expires = () => String(Math.floor(clock() / 1000) + 2 * 86400);
   const ready = () => { const creds = credentials(); return Boolean(creds.accessKeyId && creds.secretAccessKey && typeof translate === "function"); };
 
-  async function minutesUsed(userId) {
+  // { used, cap }: the 10 free minutes plus any the owner gave this account.
+  async function allowance(userId) {
     const item = (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, TRIAL), ConsistentRead: true }))).Item || {};
-    return Number(item.minutes?.N || 0);
+    return { used: Number(item.minutes?.N || 0), cap: FREE_TRIAL_MINUTES + Math.max(0, Number(item.giftedMinutes?.N || 0)) };
   }
-  const minutesLeft = used => Math.max(0, FREE_TRIAL_MINUTES - used);
+  const minutesLeft = ({ used, cap }) => Math.max(0, cap - used);
   // Adds to a counter unless it would pass the cap; false when that allowance is used up. Trial minutes never expire.
   async function spend(userId, field, amount, cap) {
     const trial = field === "minutes";
@@ -115,27 +119,27 @@ export function createCallTranslate({ db, commands, tableName, authenticate, cor
     if (method === "POST") { try { body = JSON.parse(event.body || "{}") || {}; } catch { return reply(400, { error: "Bad request." }); } }
     try {
       if (method === "GET" && path === "/call-translate") {
-        const used = await minutesUsed(userId);
-        return reply(200, { available: true, languages: LANGUAGES.map(({ code, label, rtl }) => ({ code, label, rtl: rtl === true })), minutesLeft: minutesLeft(used), freeTrialMinutes: FREE_TRIAL_MINUTES });
+        const minutes = await allowance(userId);
+        return reply(200, { available: true, languages: LANGUAGES.map(({ code, label, rtl }) => ({ code, label, rtl: rtl === true })), minutesLeft: minutesLeft(minutes), freeTrialMinutes: FREE_TRIAL_MINUTES });
       }
       if (method === "POST" && path === "/call-translate/stream") {
         const language = languageOf(body.language);
         if (!language) return reply(400, { error: "Choose a language for live translation.", code: "language" });
-        const used = await minutesUsed(userId);
-        if (used >= FREE_TRIAL_MINUTES) return reply(429, { error: "Your free translation minutes are used up.", code: "minutes" });
+        const minutes = await allowance(userId);
+        if (!minutesLeft(minutes)) return reply(429, { error: "Your free translation minutes are used up.", code: "minutes" });
         if (!await spend(userId, "streams", 1, STREAMS_PER_DAY)) return reply(429, { error: "Live translation has reached today's limit. Try again tomorrow.", code: "daily" });
-        return reply(200, { url: transcribeStreamUrl({ region: streamingRegion(region), credentials: credentials(), language, now: new Date(clock()) }), language: language.code, sampleRate: 16000, minutesLeft: minutesLeft(used) });
+        return reply(200, { url: transcribeStreamUrl({ region: streamingRegion(region), credentials: credentials(), language, now: new Date(clock()) }), language: language.code, sampleRate: 16000, minutesLeft: minutesLeft(minutes) });
       }
       if (method === "POST" && path === "/call-translate/minute") {
-        if (!await spend(userId, "minutes", 1, FREE_TRIAL_MINUTES)) return reply(429, { error: "Your free translation minutes are used up.", code: "minutes", minutesLeft: 0 });
-        return reply(200, { minutesLeft: minutesLeft(await minutesUsed(userId)) });
+        if (!await spend(userId, "minutes", 1, (await allowance(userId)).cap)) return reply(429, { error: "Your free translation minutes are used up.", code: "minutes", minutesLeft: 0 });
+        return reply(200, { minutesLeft: minutesLeft(await allowance(userId)) });
       }
       if (method === "POST" && path === "/call-translate/text") {
         const from = languageOf(body.from), to = languageOf(body.to);
         const texts = Array.isArray(body.texts) ? body.texts.slice(0, MAX_TEXTS).map(text => String(text || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, MAX_TEXT)) : [];
         if (!from || !to || !texts.length || texts.some(text => !text)) return reply(400, { error: "Bad request." });
         if (from.code === to.code) return reply(200, { texts });
-        if (await minutesUsed(userId) >= FREE_TRIAL_MINUTES) return reply(429, { error: "Your free translation minutes are used up.", code: "minutes" });
+        if (!minutesLeft(await allowance(userId))) return reply(429, { error: "Your free translation minutes are used up.", code: "minutes" });
         const characters = texts.reduce((sum, text) => sum + text.length, 0);
         if (!await spend(userId, "characters", characters, FREE_CHARACTERS_PER_DAY)) return reply(429, { error: "Live translation has reached today's limit. Try again tomorrow.", code: "daily" });
         const out = await Promise.all(texts.map(text => translate({ text, from: from.code, to: to.code })));

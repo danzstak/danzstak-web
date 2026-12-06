@@ -60,7 +60,8 @@ export function createAiProfile({ db, commands, authenticate, corsHeaders, table
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
   const parse = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } };
   const day = () => new Date(clock()).toISOString().slice(0, 10);
-  const owned = item => Number(item?.purchased?.N || 0) - Number(item?.refunded?.N || 0) > 0;
+  // gifted: given by the owner from the admin page (ops.mjs), never refunded.
+  const owned = item => Number(item?.purchased?.N || 0) + Number(item?.gifted?.N || 0) - Number(item?.refunded?.N || 0) > 0;
 
   async function getState(event, userId) {
     const [credits, usage] = await Promise.all([read(userId, AI_PROFILE_KEYS.credits), read(userId, AI_PROFILE_KEYS.usage(day()))]);
