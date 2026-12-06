@@ -126,6 +126,10 @@
   }
 
   // Health: one row of chips, each green, amber or red, with its number. Unknown readings are grey "--".
+  const ALARM_WORDS = {"it": {"Alarms": "Allarmi", "All quiet": "Tutto tranquillo", "{n} going off": "{n} attivi", "Going off: {list}": "Attivi: {list}", "Server errors over 1%": "Errori del server oltre l'1%", "Auth API errors": "Errori dell'Auth API", "Call-signaling errors": "Errori della segnalazione chiamate", "Functions held back": "Funzioni rallentate", "Texts failing": "SMS che non partono", "Sign-up surge": "Ondata di iscrizioni", "Every place is taken": "Tutti i posti sono presi", "Mail complaints": "Reclami sulle email", "Mail bounces high": "Troppe email respinte"}, "fr": {"Alarms": "Alarmes", "All quiet": "Tout est calme", "{n} going off": "{n} déclenchées", "Going off: {list}": "Déclenchées : {list}", "Server errors over 1%": "Erreurs serveur au-dessus de 1 %", "Auth API errors": "Erreurs de l'Auth API", "Call-signaling errors": "Erreurs de la signalisation d'appels", "Functions held back": "Fonctions freinées", "Texts failing": "SMS qui échouent", "Sign-up surge": "Vague d'inscriptions", "Every place is taken": "Toutes les places sont prises", "Mail complaints": "Plaintes sur les e-mails", "Mail bounces high": "Trop d'e-mails rejetés"}, "es": {"Alarms": "Alarmas", "All quiet": "Todo tranquilo", "{n} going off": "{n} activas", "Going off: {list}": "Activas: {list}", "Server errors over 1%": "Errores del servidor por encima del 1 %", "Auth API errors": "Errores de la Auth API", "Call-signaling errors": "Errores de la señalización de llamadas", "Functions held back": "Funciones frenadas", "Texts failing": "SMS que fallan", "Sign-up surge": "Oleada de registros", "Every place is taken": "Todas las plazas están ocupadas", "Mail complaints": "Quejas sobre los correos", "Mail bounces high": "Demasiados correos rebotados"}};
+  for (const [code, list] of Object.entries(ALARM_WORDS)) for (const [key, value] of Object.entries(list)) if (!WORDS[code][key]) WORDS[code][key] = value;
+  // The alarms set up by infrastructure/monitoring (spec 49 part 5), in plain words.
+  const ALARM_LABELS = { "DanzStak-Api-5xx-Rate": "Server errors over 1%", "DanzStak-AuthApi-Errors": "Auth API errors", "DanzStak-CallSignaling-Errors": "Call-signaling errors", "DanzStak-Lambda-Throttles": "Functions held back", "DanzStak-Sms-Failures": "Texts failing", "DanzStak-Signup-Surge": "Sign-up surge", "DanzStak-Doors-Full": "Every place is taken", "DanzStak-Mail-Complaints": "Mail complaints", "DanzStak-Mail-Bounces": "Mail bounces high" };
   function chip(label, value, level, href) {
     const node = el(href ? "a" : "span", `ops-chip ops-chip--${level}`);
     if (href) { node.href = href; node.target = "_blank"; node.rel = "noopener"; }
@@ -142,7 +146,9 @@
     const pct = value => value === null || value === undefined ? "--" : `${(value * 100).toFixed(2)}%`;
     const strip = el("div", "ops-health");
     strip.setAttribute("role", "list");
+    const alarms = health?.alarms, firing = alarms?.firing || [];
     const items = [
+      chip(t("Alarms"), !alarms || !alarms.total ? "--" : firing.length ? t("{n} going off", { n: number(firing.length) }) : t("All quiet"), !alarms || !alarms.total ? "unknown" : firing.length ? "red" : "green"),
       chip(t("Errors (24 h)"), number(errors), errors === null ? "unknown" : rate > 0.01 ? "red" : errors > 0 ? "amber" : "green"),
       chip(t("Slowest 5% (24 h)"), p95 === null ? "--" : `${number(p95)} ms`, p95 === null ? "unknown" : p95 > 6000 ? "red" : p95 > 3000 ? "amber" : "green"),
       chip(t("Mail bounces"), pct(mail?.bounceRate ?? null), mail?.bounceRate == null ? "unknown" : mail.bounceRate >= 0.05 ? "red" : mail.bounceRate >= 0.02 ? "amber" : "green"),
@@ -152,6 +158,11 @@
     ];
     for (const item of items) item.setAttribute("role", "listitem");
     strip.append(...items);
+    if (firing.length) {
+      const line = el("p", "ops-alarm-line", t("Going off: {list}", { list: firing.map(name => t(ALARM_LABELS[name] || name.replace(/^DanzStak-/, ""))).join(", ") }));
+      line.setAttribute("role", "alert");
+      strip.append(line);
+    }
     return strip;
   }
 

@@ -1054,9 +1054,19 @@ async function signupStatus(event) {
 const opsNumber = value => value?.N !== undefined ? Number(value.N) : null;
 let opsCloudWatch = null;
 const cloudWatch = region => (opsCloudWatch ||= {})[region] ||= (() => {
-  const { CloudWatchClient, GetMetricDataCommand } = createRequire(import.meta.url)("@aws-sdk/client-cloudwatch");
-  return { client: new CloudWatchClient({ region, maxAttempts: 2 }), Command: GetMetricDataCommand };
+  const { CloudWatchClient, GetMetricDataCommand, DescribeAlarmsCommand } = createRequire(import.meta.url)("@aws-sdk/client-cloudwatch");
+  return { client: new CloudWatchClient({ region, maxAttempts: 2 }), Command: GetMetricDataCommand, Describe: DescribeAlarmsCommand };
 })();
+// The alarms from infrastructure/monitoring (spec 49 part 5): the app's in us-west-1, the mail ones in us-east-1 (SES).
+async function opsAlarms() {
+  const all = [];
+  for (const region of ["us-west-1", "us-east-1"]) {
+    const { client, Describe } = cloudWatch(region);
+    const result = await client.send(new Describe({ AlarmNamePrefix: "DanzStak-", AlarmTypes: ["MetricAlarm"], MaxRecords: 100 }));
+    for (const alarm of result.MetricAlarms || []) all.push({ name: alarm.AlarmName, state: alarm.StateValue });
+  }
+  return all;
+}
 async function opsMetrics(region, queries) {
   const { client, Command } = cloudWatch(region), end = new Date(), start = new Date(end.getTime() - 86400000);
   const result = await client.send(new Command({ StartTime: start, EndTime: end, MetricDataQueries: queries.map(({ id, namespace, name, dimensions = [], stat }) => ({ Id: id, ReturnData: true, MetricStat: { Metric: { Namespace: namespace, MetricName: name, Dimensions: dimensions }, Period: 86400, Stat: stat } })) }));
@@ -1345,7 +1355,7 @@ const giftRedeem = createGiftRedeem({
 
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
-  makeCodes: opsCodes.makeCodes, listCodes: opsCodes.listCodes, cancelCode: opsCodes.cancelCode,
+  makeCodes: opsCodes.makeCodes, listCodes: opsCodes.listCodes, cancelCode: opsCodes.cancelCode, readAlarms: opsAlarms,
   readWaitlist: opsWaitlist.readWaitlist, letIn: opsWaitlist.letIn, removeFromWaitlist: opsWaitlist.removeFromWaitlist,
   listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
   restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
@@ -1634,7 +1644,7 @@ async function completeLogin(event) {
 
   // A new account takes one of the places; when none is left the sign-in ends on the waitlist screen.
   const seat = await signupCap.claim(user.sub, pending.passCode?.S || "");
-  if (!seat.ok) return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]);
+  if (!seat.ok) { ops.metric({ signupsRefused: 1 }); return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]); }
   if (seat.existing === false) await ops.bump({ signups: 1 });
   await ops.active(user.sub);
 

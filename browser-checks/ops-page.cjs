@@ -34,7 +34,7 @@ const SUMMARY = {
   },
   active: { today: 14, busiestDayThisWeek: 17, series: [null, null, null, null, null, null, 9, 11, 8, 17, 10, 12, 13, 14] },
   money: null,
-  health: { lambda: { authApi: { errors: 2, invocations: 1800, throttles: 0, p95Ms: 420 }, callSignaling: { errors: 0, invocations: 600, throttles: 0, p95Ms: 120 } }, mail: { sent24h: 612, bounceRate: 0.002, complaintRate: 0 }, deploy: { number: 64, status: "completed", conclusion: "success", at: "2026-12-06T10:00:00Z", url: "https://github.com/danzstak/danzstak-web/actions/runs/1" }, liveCheck: null }
+  health: { lambda: { authApi: { errors: 2, invocations: 1800, throttles: 0, p95Ms: 420 }, callSignaling: { errors: 0, invocations: 600, throttles: 0, p95Ms: 120 } }, mail: { sent24h: 612, bounceRate: 0.002, complaintRate: 0 }, deploy: { number: 64, status: "completed", conclusion: "success", at: "2026-12-06T10:00:00Z", url: "https://github.com/danzstak/danzstak-web/actions/runs/1" }, liveCheck: null, alarms: { total: 9, firing: ["DanzStak-Api-5xx-Rate", "DanzStak-Sms-Failures"] } }
 };
 
 const MEMBERS = [
@@ -152,6 +152,10 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         assert.equal(await page.evaluate(() => [...document.querySelectorAll(".ops-tile")].filter(node => node.querySelector(".is-unknown") && /\d/.test(node.querySelector(".ops-tile__sub")?.textContent || "")).length), 0, "an unknown tile never shows a week's number");
         const chips = await page.locator(".ops-chip").allTextContents();
         assert.ok(chips.some(text => /#64/.test(text)), "the last deploy shows its run");
+        // Alarms (spec 49 part 5): the first chip, red while any go off, with their names in plain words.
+        assert.match(chips[0], italian ? /Allarmi.*2 attivi/ : /Alarms.*2 going off/);
+        assert.ok(await page.locator(".ops-chip--red").first().evaluate(node => /Allarmi|Alarms/.test(node.textContent)));
+        assert.equal(await page.locator(".ops-alarm-line").textContent(), italian ? "Attivi: Errori del server oltre l'1%, SMS che non partono" : "Going off: Server errors over 1%, Texts failing");
         assert.ok(await page.locator(".ops-chip--unknown").count() >= 1, "the live check nobody read is grey --");
         const text = await page.locator("body").innerText();
         assert.ok(!/@[a-z]|\+\d{6,}/i.test(text), "no email or phone number on the page");
