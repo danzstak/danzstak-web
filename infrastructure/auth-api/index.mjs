@@ -79,6 +79,7 @@ import { createEpkSearch } from "./epk-search.mjs";
 import { createEpkCovers } from "./epk-covers.mjs";
 import { budgetRooms } from "./budget-rooms.mjs";
 import { createEpkPlayer } from "./epk-player.mjs";
+import { createEpkPreview } from "./epk-preview.mjs";
 import { createEpkMixes, safeFetchMixcloud } from "./epk-mixes.mjs";
 import { findReleases, safeFetchJson } from "./epk-streaming.mjs";
 import { researchDiscogs, safeFetchDiscogs } from "./epk-discogs.mjs";
@@ -4939,6 +4940,8 @@ const epkBestPhotoService = () => async event => {
 const epkMixesService = () => epkMixesInstance ||= createEpkMixes({ fetchJson: safeFetchMixcloud(), findReleases: (() => { const fetchJson = safeFetchJson(), fetchPage = safeFetchPage(); return options => findReleases({ fetchJson, fetchPage }, options); })(), authenticate: getAuthenticatedUser, corsHeaders, log: (message, details) => console.warn(message, details) });
 let epkPlayerInstance;
 const epkPlayerService = () => epkPlayerInstance ||= createEpkPlayer({ fetchPage: safeFetchPage(), corsHeaders, log: (message, details) => console.warn(message, details) });
+let epkPreviewInstance;
+const epkPreviewService = () => epkPreviewInstance ||= createEpkPreview({ fetchJson: safeFetchJson(), corsHeaders, log: (message, details) => console.warn(message, details) });
 async function searchEpks(event) {
   const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "public, max-age=60" };
   if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
@@ -6805,6 +6808,7 @@ async function routeRequest(event) {
     if (path === "/epk/facebook") { const read = await epkFacebookService()(event); if (read) return read; }
     if (path === "/epk/best-photo") { const picked = await epkBestPhotoService()(event); if (picked) return picked; }
     if (path === "/epk/player") { const player = await epkPlayerService()(event); if (player) return player; }
+    if (path === "/epk/preview") { const preview = await epkPreviewService()(event); if (preview) return preview; }
     if (path === "/epk/covers" || path === "/epk/covers/picture") { const covers = await epkCoversService()(event); if (covers) return covers; }
     const epkPublicMatch = path.match(/^\/epk\/public\/([a-z0-9-]{3,64})$/i);
     if (method === "GET" && epkPublicMatch) return await publicEpk(event, epkPublicMatch[1]);

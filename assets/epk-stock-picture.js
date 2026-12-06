@@ -1,0 +1,73 @@
+// No site's stock picture on an EPK (owner 2026-12-06, his About showing SoundCloud's grey cloud: "Needs the preview from
+// SoundCloud for the placeholder", "all pages are gonna need the previews"). Earlier AI builds could save a site's own
+// logo (SoundCloud shows its cloud when an act has no avatar) as the act's picture, and a saved file no longer says where
+// it came from, so the page looks at the picture itself: a "photo" that is one flat colour plus white is a stock graphic,
+// not a photo of the act. In its place the About picture becomes the act's own picture from its SoundCloud (its avatar,
+// else a track's artwork, read by GET /epk/preview), else another press photo, else the words stand alone. Every EPK.
+(() => {
+  const api = "https://api.danzstak.com";
+  // A photo has its colours spread over many shades; a stock logo sits in two or three: a mid-tone ground (SoundCloud's
+  // grey-blue, a default avatar's grey) holding most of it, and a white shape on it. A solid fill, or a dark stage photo
+  // (black with a few white lights), is not a site's stock picture and stays.
+  function flatPixels(data) {
+    const bins = new Map(); let total = 0;
+    for (let i = 0; i < data.length; i += 4) { if (data[i + 3] < 200) continue; total++; const key = (data[i] >> 5) * 64 + (data[i + 1] >> 5) * 8 + (data[i + 2] >> 5); bins.set(key, (bins.get(key) || 0) + 1); }
+    if (total < 100) return false;
+    const ranked = [...bins.entries()].sort((a, b) => b[1] - a[1]), share = n => n / total;
+    const channels = key => [key >> 6, (key >> 3) & 7, key & 7], white = key => channels(key).every(c => c >= 7);
+    const [ground, groundCount] = ranked[0], brightest = Math.max(...channels(ground));
+    if (share(ranked.slice(0, 3).reduce((sum, [, n]) => sum + n, 0)) < 0.9) return false; // many shades: a photo
+    if (share(groundCount) < 0.4 || white(ground) || brightest < 3) return false; // no mid-tone ground: a dark photo, a white page
+    return ranked.slice(1, 3).some(([key, n]) => white(key) && share(n) >= 0.04); // and a white shape on it
+  }
+  const checked = new Map();
+  function isFlat(src) {
+    if (!src || /^data:image\/svg/i.test(src)) return Promise.resolve(false);
+    if (checked.has(src)) return checked.get(src);
+    const answer = new Promise(resolve => {
+      const image = new Image(); image.crossOrigin = "anonymous"; image.decoding = "async";
+      image.onload = () => { try { const canvas = document.createElement("canvas"); canvas.width = canvas.height = 32; const context = canvas.getContext("2d", { willReadFrequently: true }); context.drawImage(image, 0, 0, 32, 32); resolve(flatPixels(context.getImageData(0, 0, 32, 32).data)); } catch { resolve(false); } }; // a picture that can't be read stays
+      image.onerror = () => resolve(false);
+      image.src = src;
+    });
+    checked.set(src, answer); return answer;
+  }
+  // The act's SoundCloud pages, its own account first (an avatar is a portrait), then its tracks and sets.
+  function soundcloudLinks(kit) {
+    const all = [...(kit.socialLinks || []), ...(kit.musicLinks || [])].map(item => typeof item === "string" ? item : item?.url).concat(kit.website || "");
+    const pages = all.filter(url => { try { return /^(www\.|m\.)?soundcloud\.com$/i.test(new URL(url).hostname); } catch { return false; } });
+    const depth = url => new URL(url).pathname.split("/").filter(Boolean).length;
+    return [...new Set(pages)].sort((a, b) => depth(a) - depth(b)).slice(0, 4);
+  }
+  const previews = new Map();
+  async function soundcloudPicture(kit) {
+    for (const link of soundcloudLinks(kit)) {
+      if (!previews.has(link)) previews.set(link, fetch(`${api}/epk/preview?u=${encodeURIComponent(link)}`, { credentials: "omit" }).then(r => r.ok ? r.json() : null).then(d => /^https:\/\/i\d\.sndcdn\.com\//.test(d?.picture || "") ? { src: d.picture, page: link } : null).catch(() => null));
+      const found = await previews.get(link); if (found) return found;
+    }
+    return null;
+  }
+  const say = value => window.danzstakTranslate?.(value) || value;
+  async function apply(kit, preview) {
+    if (!kit || !preview) return;
+    // Press photos: a stock graphic goes; the section goes when nothing is left.
+    const grid = preview.querySelector(".epk-photos");
+    const photos = grid ? [...grid.querySelectorAll("figure img")] : [];
+    const flags = await Promise.all(photos.map(image => isFlat(image.currentSrc || image.src)));
+    const good = photos.filter((image, i) => !flags[i]);
+    photos.forEach((image, i) => { if (flags[i]) image.closest("figure")?.remove(); });
+    if (grid && !grid.querySelector("figure")) grid.closest("section")?.remove();
+    const about = preview.querySelector(".epk-about .epk-bio-photo");
+    if (!about || !await isFlat(about.currentSrc || about.src)) return;
+    const own = await soundcloudPicture(kit);
+    if (own) {
+      about.src = own.src; about.dataset.stockReplaced = "soundcloud";
+      const credit = document.createElement("a"); credit.className = "epk-picture-credit"; credit.href = own.page; credit.target = "_blank"; credit.rel = "noopener noreferrer"; credit.textContent = say("Picture from SoundCloud");
+      const holder = document.createElement("div"); holder.className = "epk-bio-figure"; about.replaceWith(holder); holder.append(about, credit); return;
+    }
+    const other = good.find(image => (image.currentSrc || image.src) !== about.src);
+    if (other) { about.src = other.currentSrc || other.src; about.dataset.stockReplaced = "press-photo"; return; }
+    const wrap = about.closest(".epk-about"); about.remove(); wrap?.classList.add("is-words-only");
+  }
+  window.danzstakEpkStock = { apply, isFlat, flatPixels, soundcloudLinks };
+})();
