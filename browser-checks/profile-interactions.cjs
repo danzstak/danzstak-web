@@ -161,7 +161,11 @@ const engagement = {
           replyAvatar: replyAvatar && [replyAvatar.width, replyAvatar.height],
           replyIndent: root && reply ? reply.left - root.left : null,
           bubbleRadius: bubbleStyle.borderRadius,
-          bubblePadding: bubbleStyle.padding
+          bubblePadding: bubbleStyle.padding,
+          // Owner 6 Dec: "Make the space tighter between comments and replies scoot the dates up a bit".
+          dateGap: (() => { const c = document.querySelector(".profile-comment:not(.profile-comment-reply)"), b = c?.querySelector(".profile-comment-bubble")?.getBoundingClientRect(), d = c?.querySelector(".profile-comment-actions time, .profile-comment-actions .profile-comment-time, .profile-comment-actions span")?.getBoundingClientRect(); return b && d ? d.top - b.bottom : null; })(),
+          rows: [...document.querySelectorAll(".profile-comment")].map(c => { const b = c.querySelector(".profile-comment-bubble").getBoundingClientRect(), a = c.querySelector(".profile-comment-actions"), t = a.querySelector("time").getBoundingClientRect(); return { dateGap: Math.round(t.top - b.bottom), row: Math.round(a.getBoundingClientRect().height), kids: [...a.children].map(x => `${x.tagName}.${x.className}:${Math.round(x.getBoundingClientRect().top)}/${Math.round(x.getBoundingClientRect().height)}`).join(" "), small: [...a.querySelectorAll("button")].filter(x => { const r = x.getBoundingClientRect(); return r.height > 30 && (r.height < 38 || r.width < 38); }).length }; }),
+          nextGap: (() => { const c = document.querySelector(".profile-comment:not(.profile-comment-reply)"), a = c?.querySelector(".profile-comment-actions"), r = document.querySelector(".profile-comment-reply .profile-comment-bubble"); if (!a || !r) return null; const d = a.querySelector("time, span")?.getBoundingClientRect() || a.getBoundingClientRect(); return r.getBoundingClientRect().top - d.bottom; })()
         };
       });
 
@@ -186,6 +190,12 @@ const engagement = {
       assert.deepEqual(geometry.rootAvatar.map(Math.round), [32, 32]);
       assert.deepEqual(geometry.replyAvatar.map(Math.round), [24, 24]);
       assert.ok(Math.abs(geometry.replyIndent - 40) <= 1, `${width}px nested reply indent is ${geometry.replyIndent}px`);
+      for (const row of geometry.rows) {
+        assert.ok(row.dateGap <= 6, `${width}px the date sits ${row.dateGap}px under its comment (owner 6 Dec: "scoot the dates up")`);
+        assert.ok(row.row <= 28, `${width}px a comment's date row is ${row.row}px tall ${row.kids} (the icons keep their tap area without growing the row)`);
+        assert.equal(row.small, 0, `${width}px a Reply, Edit or Delete icon lost its tap area`);
+      }
+      assert.ok(geometry.nextGap <= 10, `${width}px ${geometry.nextGap}px between a comment's date and the reply under it (owner 6 Dec: "Make the space tighter")`);
       assert.equal(geometry.bubbleRadius, "18px");
       assert.ok(["9px 12px", "12px"].includes(geometry.bubblePadding), `${width}px comment bubble padding is ${geometry.bubblePadding}`);
 

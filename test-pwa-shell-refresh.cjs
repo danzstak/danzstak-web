@@ -80,7 +80,7 @@ for (const [file, expected] of [
   ["messages.html", "assets/chat.css?v=473"],
   ["messages.html", "assets/direct-messages.js?v=523"],
   ["profile.html", "assets/profile-sharing.js?v=421"],
-  ["profile.html", "assets/profile-interactions.css?v=3"],
+  ["profile.html", "assets/profile-interactions.css?v=4"],
   ["profile.html", "assets/profile-interactions.js?v=4"],
   ["profile.html", "assets/profile-editor.js?v=534"],
   ["booking.html", "assets/booking-agent.js?v=508"],
