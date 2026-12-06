@@ -71,15 +71,27 @@
   const epkBlocked = () => Boolean(epkGate && epkGate.ready === false);
   // Spec 47 part 2 ("Send with", owner 2026-11-24: "artist might send a different to different venues or festivals"):
   // the published EPKs a pitch can carry. The default for a venue is the EPK chosen for it, else the one it got last time,
-  // else the one sent most recently, else the original.
+  // else the one picked with "Use this EPK for booking", else the one sent most recently, else the original.
   let epkChoices = [];
   const epkChoiceName = item => [item?.artistName, item?.label].map(value => String(value || "").trim()).filter(Boolean).join(" · ") || "EPK";
   const latestShareEpk = list => list.filter(item => item.epkId).sort((a, b) => String(a.expiresAt || "").localeCompare(String(b.expiresAt || ""))).at(-1)?.epkId || "";
   function sendWithEpk(venue) {
     const ids = new Set(epkChoices.map(item => item.epkId));
-    for (const id of [venue.booking?.sendWithEpk, latestShareEpk(outreachShares.filter(item => item.venueKey === identity(venue))), latestShareEpk(outreachShares)]) if (id && ids.has(id)) return id;
-    return (epkChoices.find(item => item.epkId === "main") || epkChoices[0])?.epkId || "main";
+    for (const id of [venue.booking?.sendWithEpk, latestShareEpk(outreachShares.filter(item => item.venueKey === identity(venue))), chosenEpk, latestShareEpk(outreachShares)]) if (id && ids.has(id)) return id;
+    return bookingEpk()?.epkId || "main";
   }
+  // The EPK chosen with "Use this EPK for booking" (?epk= from the builder), kept on this device for later visits.
+  const EPK_ID = /^(?:main|[a-f0-9]{10})$/;
+  const chosenEpk = (() => {
+    const fromBuilder = new URLSearchParams(location.search).get("epk") || "";
+    try {
+      if (EPK_ID.test(fromBuilder)) { localStorage.setItem("danzstakBookingEpk", fromBuilder); return fromBuilder; }
+      const kept = localStorage.getItem("danzstakBookingEpk") || "";
+      return EPK_ID.test(kept) ? kept : "";
+    } catch { return EPK_ID.test(fromBuilder) ? fromBuilder : ""; }
+  })();
+  // The chosen EPK when it is published, else the original when published, else the first published one that is ready.
+  const bookingEpk = () => epkChoices.find(item => item.epkId === chosenEpk) || epkChoices.find(item => item.epkId === "main") || epkChoices.find(item => item.ready) || epkChoices[0];
   const sendWithBlocked = venue => epkChoices.length > 1 ? epkChoices.find(item => item.epkId === sendWithEpk(venue))?.ready === false : epkBlocked();
   const legacyStages = { Research: "Not contacted", "Ready to pitch": "Email prepared", Contacted: "Email sent", "In conversation": "Reply received", Hold: "Interested" };
   let venues = [];
@@ -130,6 +142,7 @@
   function clearEpkHandoffQuery() {
     const url = new URL(location.href);
     url.searchParams.delete("from");
+    url.searchParams.delete("epk");
     history.replaceState(history.state, "", `${url.pathname}${url.search}${url.hash}`);
   }
 
@@ -138,9 +151,10 @@
     if (button) button.disabled = true;
     accountStatus.textContent = "Finding your published EPK…";
     try {
-      // Spec 47: an act can publish several EPKs. Use the original when it is published, else the first published one
-      // that is ready (the owner's eroticon-epk1 was published while the original was not, and this said "Publish your EPK").
-      const pick = epkChoices.find(item => item.epkId === "main") || epkChoices.find(item => item.ready) || epkChoices[0];
+      // Spec 47: an act can publish several EPKs. Use the one picked with "Use this EPK for booking", else the original when
+      // published, else the first published one that is ready (the owner's eroticon-epk1 was published while the original
+      // was not, and this said "Publish your EPK").
+      const pick = bookingEpk();
       const query = pick && pick.epkId !== "main" ? `?epk=${encodeURIComponent(pick.epkId)}` : "";
       const response = await fetchWithTimeout(`https://api.danzstak.com/epk${query}`, { credentials: "include", cache: "no-store" });
       const data = await response.json().catch(() => ({}));
