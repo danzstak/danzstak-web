@@ -12,7 +12,7 @@ const path = require("node:path");
   const source = fs.readFileSync(path.join(__dirname, "infrastructure/auth-api/index.mjs"), "utf8");
   const sets = source.match(/kit\.aiBuilt\s*=\s*true/g) || [];
   assert.equal(sets.length, 1, "aiBuilt is set in one place");
-  assert.match(source, /AI_EPK#CREDITS[\s\S]{0,200}purchasedBuilds[\s\S]{0,40}kit\.aiBuilt = true/, "only from a bought AI EPK");
+  assert.match(source, /AI_EPK#CREDITS[\s\S]{0,200}purchasedBuilds[\s\S]{0,120}kit\.aiBuilt = true/, "only from a bought (or owner-given) AI EPK");
   const player = fs.readFileSync(path.join(__dirname, "assets/epk-stinger.js"), "utf8");
   assert.match(player, /if \(!kit\?\.aiBuilt/, "the page plays it only when the server marked the EPK");
   assert.match(player, /prefers-reduced-motion: reduce/, "never with reduce motion");

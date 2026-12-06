@@ -105,7 +105,7 @@ const crypto = require("node:crypto");
   // Wiring: routes in the deploy, permission only to read member names, the page.
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
   assert.ok(deploy.includes('"GET /ops/members", "GET /ops/account", "POST /ops/credits"'));
-  assert.match(deploy, /Sid = "MemberNames"; Effect = "Allow"; Action = @\("dynamodb:BatchGetItem", "dynamodb:GetItem"\)/);
+  assert.match(deploy, /Sid = "MemberNames"\s+Effect = "Allow"\s+Action = @\("dynamodb:BatchGetItem", "dynamodb:GetItem"\)/);
   const page = fs.readFileSync("assets/ops.js", "utf8");
   for (const key of Object.keys(O.GIFT_PRODUCTS)) assert.match(page, new RegExp(`"${key}"`), `the page offers ${key}`);
   console.log("PASS test-ops-credits");

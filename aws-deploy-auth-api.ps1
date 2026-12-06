@@ -396,7 +396,12 @@ try {
     Statement = @(
       @{ Sid = "OwnerGroup"; Effect = "Allow"; Action = @("cognito-idp:ListUsersInGroup"); Resource = "arn:aws:cognito-idp:us-east-1:$($identity.Account):userpool/*" },
       @{ Sid = "HealthMetrics"; Effect = "Allow"; Action = @("cloudwatch:GetMetricData"); Resource = "*" },
-      @{ Sid = "MemberNames"; Effect = "Allow"; Action = @("dynamodb:BatchGetItem", "dynamodb:GetItem"); Resource = @("arn:aws:dynamodb:us-west-1:$($identity.Account):table/DanzStak-UserSettings", "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DanzStak-ProfileNames") }
+      @{
+        Sid = "MemberNames"
+        Effect = "Allow"
+        Action = @("dynamodb:BatchGetItem", "dynamodb:GetItem")
+        Resource = @("arn:aws:dynamodb:us-west-1:$($identity.Account):table/DanzStak-UserSettings", "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DanzStak-ProfileNames")
+      }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $opsPolicy -Encoding ascii
   aws iam get-policy --policy-arn $opsPolicyArn --output json 2>$null | Out-Null
