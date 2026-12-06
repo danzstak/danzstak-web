@@ -12,7 +12,7 @@ for (const control of ["printVenueSheet", "downloadVenueCsv", "clearVenueSelecti
 assert.doesNotMatch(markup, /id="usePublishedEpk"|Your act, ready to pitch|Short pitch|Public EPK link|Act name<input/, "no act form on the booking pipeline");
 for (const id of ["pitchArtist", "pitchGenre", "pitchHometown", "pitchEpk", "pitchSummary"]) assert.match(markup, new RegExp(`<input type="hidden" id="${id}">`), `${id} is filled from the published EPK`);
 assert.match(markup, /id="pitchingAs"/, "shows which act and EPK the pitches use");
-assert.match(client, /fetchWithTimeout\("https:\/\/api\.danzstak\.com\/epk"/, "booking should load the signed-in artist's EPK without retyping its URL");
+assert.match(client, /fetchWithTimeout\(`https:\/\/api\.danzstak\.com\/epk\$\{query\}`/, "booking should load the signed-in artist's published EPK (the original, else the first published one) without retyping its URL");
 assert.match(client, /AbortController/, "EPK loading must recover from a stalled network request");
 assert.match(client, /DanzStak cannot connect right now/, "EPK loading must not expose a raw browser network error");
 assert.match(client, /sessionStorage\.setItem\(storageKey, JSON\.stringify\(venues\)\)/, "removed leads must stay removed");
@@ -36,7 +36,7 @@ console.log("Booking contact-sheet checks passed: removable leads, evidence, sou
 {
   const js = fs.readFileSync("assets/booking-selections.js", "utf8");
   assert.doesNotMatch(js, /\$5 with AI/, "AI is sold only in the EPK builder");
-  assert.match(js, /else if \(loaded && epkGate\?\.published\) await usePublishedEpk\(\{ save:true, auto:true \}\);/, "a published EPK fills the pitch details on every visit");
+  assert.match(js, /else if \(loaded && \(epkGate\?\.published \|\| epkChoices\.length\)\) await usePublishedEpk\(\{ save:true, auto:true \}\);/, "a published EPK (any of the act's) fills the pitch details on every visit");
   assert.match(js, /if \(!auto && current\.name && next\.name/, "the published EPK wins without an act-switch prompt");
   console.log("Booking reads the act from the published EPK.");
 }

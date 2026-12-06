@@ -13,7 +13,10 @@
       // 15-D: the number opens credit activity and says what it counts.
       const credits = Number(data.bookingEmailCredits || 0);
       balance.closest(".tour-stat")?.setAttribute("aria-label", `${credits} booking-email credit${credits === 1 ? "" : "s"} ready to send. Show credit activity.`);
-      summary.textContent = `${data.purchasedCredits || 0} purchased · ${data.sentEmails || 0} sent · ${data.reservedCredits || 0} sending · ${data.bookingEmailCredits || 0} remaining`;
+      // Only the numbers that say something; "0 purchased · 0 sent · 0 sending" read like a meter (owner 6 Dec).
+      const parts = [[data.purchasedCredits, "purchased"], [data.sentEmails, "sent"], [data.reservedCredits, "sending"]].filter(([value]) => Number(value) > 0).map(([value, word]) => `${Number(value)} ${word}`);
+      // One text node per part, so each translates on its own.
+      summary.replaceChildren(...(parts.length ? parts.flatMap((part, index) => [...(index ? [document.createTextNode(" · ")] : []), Object.assign(document.createElement("span"), { textContent: part })]) : [document.createTextNode("Each pitch to a club uses one booking email.")]));
       activity.replaceChildren();
       for (const item of data.activity || []) { const row = document.createElement("li"), date = new Date(item.at); row.textContent = `${item.description}${Number.isNaN(date.getTime()) ? "" : ` — ${date.toLocaleString()}`}`; activity.append(row); }
       if (!activity.children.length) activity.append(Object.assign(document.createElement("li"), { textContent: "No activity yet." }));

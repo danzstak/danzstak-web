@@ -8241,3 +8241,37 @@
  const pats={"it": [["{} purchased · {} sent · {} sending · {} remaining", "{0} acquistati · {1} inviati · {2} in invio · {3} rimasti"], ["{} selected clubs · {} confirmed · {} follow-ups due", "{0} locali scelti · {1} confermati · {2} promemoria"], ["{} selected club · {} confirmed · {} follow-ups due", "{0} locale scelto · {1} confermati · {2} promemoria"]], "fr": [["{} purchased · {} sent · {} sending · {} remaining", "{0} achetés · {1} envoyés · {2} en cours d'envoi · {3} restants"], ["{} selected clubs · {} confirmed · {} follow-ups due", "{0} clubs choisis · {1} confirmés · {2} relances à faire"], ["{} selected club · {} confirmed · {} follow-ups due", "{0} club choisi · {1} confirmés · {2} relances à faire"]], "es": [["{} purchased · {} sent · {} sending · {} remaining", "{0} comprados · {1} enviados · {2} enviándose · {3} restantes"], ["{} selected clubs · {} confirmed · {} follow-ups due", "{0} salas elegidas · {1} confirmadas · {2} seguimientos pendientes"], ["{} selected club · {} confirmed · {} follow-ups due", "{0} sala elegida · {1} confirmadas · {2} seguimientos pendientes"]]};
  for(const [lang,list] of Object.entries(pats))(p[lang]||(p[lang]=[])).push(...list);
 })();
+// Booking list made friendlier (owner 2026-12-06: "more inviting less mechanical and easy to operate").
+(() => {
+ const t=window.danzstakTranslations||(window.danzstakTranslations={en:{}});
+ const add={
+"it": {
+"Pick clubs, pitch each one with your EPK, and watch the replies come in.": "Scegli i locali, proponiti a ognuno con il tuo EPK e guarda arrivare le risposte.",
+"Your booking list is empty": "La tua lista di booking è vuota",
+"Tap Choose venues, open a club on the map and add it. It lands here, ready to pitch with your EPK.": "Tocca Scegli i locali, apri un locale sulla mappa e aggiungilo. Arriva qui, pronto per la proposta con il tuo EPK.",
+"Each pitch to a club uses one booking email.": "Ogni proposta a un locale usa un'email di booking.",
+"Refresh": "Aggiorna",
+"Reload account workspace": "Ricarica il tuo spazio"
+},
+"fr": {
+"Pick clubs, pitch each one with your EPK, and watch the replies come in.": "Choisis des clubs, démarche chacun avec ton EPK et regarde les réponses arriver.",
+"Your booking list is empty": "Ta liste de booking est vide",
+"Tap Choose venues, open a club on the map and add it. It lands here, ready to pitch with your EPK.": "Touche Choisir les salles, ouvre un club sur la carte et ajoute-le. Il arrive ici, prêt à démarcher avec ton EPK.",
+"Each pitch to a club uses one booking email.": "Chaque démarche auprès d'un club utilise un e-mail de booking.",
+"Refresh": "Actualiser",
+"Reload account workspace": "Recharger ton espace"
+},
+"es": {
+"Pick clubs, pitch each one with your EPK, and watch the replies come in.": "Elige salas, propónte a cada una con tu EPK y mira llegar las respuestas.",
+"Your booking list is empty": "Tu lista de contratación está vacía",
+"Tap Choose venues, open a club on the map and add it. It lands here, ready to pitch with your EPK.": "Toca Elegir salas, abre una sala en el mapa y añádela. Llega aquí, lista para proponerte con tu EPK.",
+"Each pitch to a club uses one booking email.": "Cada propuesta a una sala usa un correo de contratación.",
+"Refresh": "Actualizar",
+"Reload account workspace": "Recargar tu espacio"
+}
+};
+ for(const [lang,words] of Object.entries(add))Object.assign(t[lang]||(t[lang]={}),words);
+ const p=window.danzstakPatterns||(window.danzstakPatterns={});
+ const pats={"it":[["{} purchased","{0} acquistati"],["{} sent","{0} inviati"],["{} sending","{0} in invio"]],"fr":[["{} purchased","{0} achetés"],["{} sent","{0} envoyés"],["{} sending","{0} en cours d'envoi"]],"es":[["{} purchased","{0} comprados"],["{} sent","{0} enviados"],["{} sending","{0} enviándose"]]};
+ for(const [lang,list] of Object.entries(pats))(p[lang]||(p[lang]=[])).push(...list);
+})();

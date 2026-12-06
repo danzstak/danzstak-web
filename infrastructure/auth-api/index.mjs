@@ -50,7 +50,7 @@ import {
 } from "@aws-sdk/client-geo-routes";
 import { createTourManagerBilling } from "./tour-manager-billing.mjs";
 import { createArtistVerification, kitArtistName } from "./artist-verification.mjs";
-import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
+import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan } from "./ops.mjs";
@@ -4033,8 +4033,9 @@ async function webVenueResearch(point, genre = "") {
       const data = await response.json();
       for (const result of data.web?.results || []) {
         const url = String(result.url || "");
-        const title = String(result.title || "").replace(/\s+[|–—-]\s+.*$/, "").trim().slice(0, 160);
-        const description = String(result.description || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 500);
+        // Search snippets carry HTML codes ("We&#x27;re", owner 6 Dec: "typos in the club descriptions"); decode them.
+        const title = decodeHtml(String(result.title || "").replace(/<[^>]+>/g, " ")).replace(/\s+[|–—-]\s+.*$/, "").trim().slice(0, 160);
+        const description = decodeHtml(String(result.description || "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 500);
         if (!title || !/^https:\/\//i.test(url)) continue;
         leads.push({ title, url, description, query: term, sourceName: "Brave Search web result", needsResearch: true });
       }

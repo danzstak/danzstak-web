@@ -32,7 +32,7 @@ assert.match(css, /disabled[^{]*\{[^}]*opacity/, "disabled state must remain vis
 
 for (const page of pages) {
   const html = fs.readFileSync(page, "utf8");
-  assert.match(html, /assets\/icon-buttons\.css\?v=6/, `${page} must load the current shared icon styles`);
+  assert.match(html, /assets\/icon-buttons\.css\?v=7/, `${page} must load the current shared icon styles`);
   assert.match(html, /assets\/icon-buttons\.js\?v=21/, `${page} must load the current shared icon behavior`);
 }
 

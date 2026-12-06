@@ -138,7 +138,11 @@
     if (button) button.disabled = true;
     accountStatus.textContent = "Finding your published EPK…";
     try {
-      const response = await fetchWithTimeout("https://api.danzstak.com/epk", { credentials: "include", cache: "no-store" });
+      // Spec 47: an act can publish several EPKs. Use the original when it is published, else the first published one
+      // that is ready (the owner's eroticon-epk1 was published while the original was not, and this said "Publish your EPK").
+      const pick = epkChoices.find(item => item.epkId === "main") || epkChoices.find(item => item.ready) || epkChoices[0];
+      const query = pick && pick.epkId !== "main" ? `?epk=${encodeURIComponent(pick.epkId)}` : "";
+      const response = await fetchWithTimeout(`https://api.danzstak.com/epk${query}`, { credentials: "include", cache: "no-store" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Your EPK could not be loaded.");
       if (!data.published || !data.publicId) throw new Error("Publish your EPK before adding it to a booking inquiry.");
@@ -303,6 +307,8 @@
     });
   }
 
+  // Save shows only while something is unsaved; a lone save icon read like a machine (owner 6 Dec).
+  function showUnsaved() { if (saveAccount) saveAccount.hidden = !dirty; }
   function updateControls() {
     const available = venues.length > 0;
     for (const button of [printButton, downloadButton, clearButton]) if (button) button.disabled = !available;
@@ -314,12 +320,16 @@
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const due = venues.filter(v => v.booking?.followUp && v.booking.followUp <= today && ["found", "pitched", "no_reply"].includes(pipeline.stageOf(bookingStatus(v)))).length;
     const confirmed = venues.filter(v => bookingStatus(v) === "Confirmed").length;
+    // Owner 6 Dec: "more inviting, less mechanical". Tools, filters and the zero-filled overview wait for the first club.
+    if (typeof document !== "undefined") document.body?.classList.toggle("pipeline-empty", !available);
+    showUnsaved();
     status.textContent = `${venues.length} selected club${venues.length === 1 ? "" : "s"} · ${confirmed} confirmed · ${due} follow-ups due`;
     renderDashboard();
   }
 
   function persist() {
     dirty = true;
+    showUnsaved();
     serverEstimate = null;
     if (accountStatus) accountStatus.textContent = "Unsaved changes. Save to your account to continue on another device.";
     try {
@@ -501,7 +511,10 @@
     cards.replaceChildren();
     const empty = document.createElement("p");
     empty.className = "empty";
-    empty.textContent = "No clubs are selected yet. Return to the map, open a club pin, and add it to the booking list.";
+    const head = document.createElement("strong"), line = document.createElement("span");
+    head.textContent = "Your booking list is empty";
+    line.textContent = "Tap Choose venues, open a club on the map and add it. It lands here, ready to pitch with your EPK.";
+    empty.append(head, line);
     cards.append(empty);
     updateControls();
   }
@@ -995,6 +1008,7 @@
       enabled.forEach(c => { c.disabled = false; });
       saveAccount.disabled = !accountLoaded;
       loadAccount.disabled = false;
+      showUnsaved();
       applyCreditFocus();
     }
   }
@@ -1028,6 +1042,7 @@
       enabled.forEach(c => { c.disabled = false; });
       saveAccount.disabled = false;
       loadAccount.disabled = false;
+      showUnsaved();
     }
   }
   saveAccount?.addEventListener("click", saveWorkspaceSnapshot);
@@ -1232,7 +1247,7 @@
       paintPitchingAs();
       // Task 25: act name, genres, hometown, EPK link and pitch always come from the published EPK.
       if (epkHandoffRequested) await usePublishedEpk({ save:loaded, clearHandoff:true, auto:true });
-      else if (loaded && epkGate?.published) await usePublishedEpk({ save:true, auto:true });
+      else if (loaded && (epkGate?.published || epkChoices.length)) await usePublishedEpk({ save:true, auto:true });
       if (loaded && followUpFocusVenue) focusFollowUpVenue(followUpFocusVenue);
     });
   }
