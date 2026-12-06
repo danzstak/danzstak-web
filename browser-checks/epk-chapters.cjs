@@ -12,9 +12,9 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 const baseUrl = "https://review.danzstak.test", root = process.cwd();
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
-const kit = look => ({
+const kit = (look, lineup = ["Ana - guitar", "Bo - bass", "Cy - drums"]) => ({
   artistName: "Night Shift", hometown: "Oakland", actType: "band", genres: ["punk"], look, shortPitch: "Oakland punk: loud and fast", shortBio: "Three people, one van, 400 shows since 2014.",
-  lineup: ["Ana - guitar", "Bo - bass", "Cy - drums"], releases: ["Record 1, LP, 2019, Label"], notableShows: ["Club 1, City - 2019", "Club 2, City - 2020"],
+  lineup, releases: ["Record 1, LP, 2019, Label"], notableShows: ["Club 1, City - 2019", "Club 2, City - 2020"],
   musicLinks: [{ label: "Night Drive", url: "https://nightshift.bandcamp.com/track/night-drive" }], socialLinks: [{ label: "Instagram", url: "https://instagram.com/nightshift" }, { label: "Bandcamp", url: "https://nightshift.bandcamp.com" }],
   pressQuotes: [{ quote: "Loud and good.", source: "Mag" }], bookingName: "Ana", bookingEmail: "book@nightshift.example", publicDetails: { bookingEmail: true }
 });
@@ -72,6 +72,33 @@ const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p
         const socials = await page.$$eval('[data-epk-section="follow"] a', links => links.map(link => ({ size: parseFloat(getComputedStyle(link).fontSize), height: link.getBoundingClientRect().height })));
         assert.ok(socials.length === 2 && socials.every(link => link.size >= 24 && link.height >= 44), `${label}: the socials in big type, 44px (${JSON.stringify(socials)})`);
         assert.deepEqual(errors, [], `${label}: page errors`);
+        console.log(`ok ${label}`);
+      } catch (error) { failures.push(`${label}: ${error.message.split("\n")[0]}`); }
+      await ctx.close();
+    }
+    // One member with a long role (owner 2026-12-06, "what this blank space"): the card fills the row and the role reads as a sentence.
+    const solo = ["Eroticon (formerly CyborPunx) - Industrial group · CyborPunx was a Seattle industrial group that became Eroticon in 1988"];
+    for (const width of [390, 1280]) {
+      const label = `one member ${width}px`;
+      const ctx = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", hasTouch: width < 500, isMobile: width < 500 });
+      const page = await ctx.newPage();
+      await page.addInitScript(() => { try { sessionStorage.setItem("danzstak-epk-stinger-abc", "1"); } catch { /* no storage */ } });
+      await page.route(`${baseUrl}/**`, route => {
+        const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname));
+        if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" });
+        return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
+      });
+      await page.route("https://api.danzstak.com/**", route => route.request().url().includes("/epk/public/") ? route.fulfill({ json: { kit: kit("techno", solo), publicId: "abc" }, headers: { "access-control-allow-origin": baseUrl } }) : route.fulfill({ status: 401, json: {} }));
+      try {
+        await page.goto(`${baseUrl}/epk.html?id=abc`, { waitUntil: "domcontentloaded" });
+        await page.locator('[data-epk-section="lineup"] li').first().waitFor({ state: "visible", timeout: 15000 });
+        const card = await page.$eval('[data-epk-section="lineup"]', section => {
+          const list = section.querySelector("ul").getBoundingClientRect(), item = section.querySelector("li").getBoundingClientRect(), meta = section.querySelector(".epk-row__meta"), style = getComputedStyle(meta);
+          return { fill: item.width / list.width, transform: style.textTransform, lines: Math.round(meta.getBoundingClientRect().height / parseFloat(style.lineHeight)) };
+        });
+        assert.ok(card.fill > 0.95, `${label}: the lone member fills the row (${Math.round(card.fill * 100)}%)`);
+        assert.equal(card.transform, "none", `${label}: the role reads in normal case`);
+        assert.ok(card.lines <= (width < 500 ? 6 : 3), `${label}: the role is ${card.lines} lines`);
         console.log(`ok ${label}`);
       } catch (error) { failures.push(`${label}: ${error.message.split("\n")[0]}`); }
       await ctx.close();
