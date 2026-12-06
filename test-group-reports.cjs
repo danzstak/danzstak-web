@@ -6,7 +6,7 @@ const source = readFileSync(join(__dirname, 'infrastructure/auth-api/index.mjs')
 const code = source.slice(source.indexOf('async function reportPost(event)'), source.indexOf('async function deleteComment(event)'));
 const writes = [];
 let authenticated = true, existingGroup = true;
-const context = vm.createContext({ corsHeaders: () => ({}), allowedOrigins: new Set(['https://danzstak.com']),
+const context = vm.createContext({ ops: { bump: async () => {}, active: async () => {} },  corsHeaders: () => ({}), allowedOrigins: new Set(['https://danzstak.com']),
   getAuthenticatedUser: async () => authenticated ? 'reporter-1' : null, parseJsonBody: event => JSON.parse(event.body),
   groupExists: async () => existingGroup, postForEngagement: async () => ({ post: { userId: { S: 'another-user' } } }),
   accountForSub: async () => 'reporter@example.com', randomUUID: () => 'report-1', reportsTable: 'DANZSTAK-Reports',

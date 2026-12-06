@@ -1,0 +1,130 @@
+// Owner dashboard, part 1: Watch (owner 2026-12-01: "a dashboard to moniter the site"; spec docs/tasks/49-ops-and-admin.md).
+//
+// Only members of the Cognito group danzstak-owner may read it, checked here on the server before any table is read.
+// A signed-out visitor gets 401; anyone else gets 403 "Not found", the same words as a page that doesn't exist.
+//
+// Every number is a count. Nothing here reads or returns an email, a phone number, a message or a post. Daily counts
+// are kept in one small record a day (sessions table, "ops#day#YYYY-MM-DD"), added to as things happen, so the page
+// never scans a table. Members active today are kept as short one-way hashes that change every day, so a hash can't
+// be followed from one day to the next. A number nobody has measured is null and the page shows "--", never a 0.
+
+export const OPS_GROUP = "danzstak-owner";
+export const OPS_DAYS = 14;
+export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports"]);
+export const OPS_DAY_PREFIX = "ops#day#";
+const OWNER_CACHE_MS = 5 * 60 * 1000;
+const HEALTH_CACHE_MS = 2 * 60 * 1000;
+const GITHUB_CACHE_MS = 10 * 60 * 1000;
+const KEEP_DAYS = 120;
+
+export const opsDay = ms => new Date(ms).toISOString().slice(0, 10);
+export const opsDayId = day => OPS_DAY_PREFIX + day;
+export const lastDays = (ms, count = OPS_DAYS) => Array.from({ length: count }, (_, index) => opsDay(ms - (count - 1 - index) * 86400000));
+
+// Only counts that are whole, small and non-negative are ever added (a bad call can't write anything else).
+export function cleanCounts(counts) {
+  const clean = {};
+  for (const field of COUNTER_FIELDS) {
+    const value = Number(counts?.[field] || 0);
+    if (Number.isInteger(value) && value > 0 && value <= 1000) clean[field] = value;
+  }
+  return clean;
+}
+
+// The days before the first day that has a record are unknown (null), not 0: the counters started on the day they were
+// deployed. After that a day without a record had nothing happen.
+export function seriesOf(days, records, field) {
+  const first = days.findIndex(day => records[day]);
+  return days.map((day, index) => first === -1 || index < first ? null : Number(records[day]?.[field] || 0));
+}
+const sumKnown = values => values.some(value => value !== null) ? values.reduce((total, value) => total + (value || 0), 0) : null;
+export function summarise(series) {
+  const week = series.slice(-7), prev = series.slice(-14, -7);
+  // Last week is compared only when all seven of its days were counted: a part week would make a big false ▲.
+  return { today: series[series.length - 1], week: sumKnown(week), prevWeek: prev.length === 7 && prev.every(value => value !== null) ? sumKnown(prev) : null, series };
+}
+
+// Members active over several days: the union of each day's hashes would need the same hash on every day, which the
+// daily salt prevents on purpose. So "this week" is the highest single day, labelled as such on the page.
+export function activeOf(days, records) {
+  const series = seriesOf(days, records, "__none").map((value, index) => value === null ? null : Number(records[days[index]]?.activeCount || 0));
+  const week = series.slice(-7).filter(value => value !== null);
+  return { today: series[series.length - 1], busiestDayThisWeek: week.length ? Math.max(...week) : null, series };
+}
+
+// The owner's own list stays out of every answer: it is only used to say yes or no.
+export function createOps({
+  authenticate, ownerSubs, corsHeaders, allowedOrigins,
+  getDay, addToDay, markActive, places, waitlist, epksPublished, lambdaHealth, emailHealth, githubRuns,
+  sha256, clock = Date.now, log = () => {}
+}) {
+  let owners = null, ownersAt = 0, health = null, healthAt = 0, github = null, githubAt = 0;
+  const seenToday = new Set();
+
+  async function isOwner(userId) {
+    if (!userId) return false;
+    if (!owners || clock() - ownersAt > OWNER_CACHE_MS) {
+      try { owners = new Set(await ownerSubs()); ownersAt = clock(); }
+      catch (error) { log("Owner list could not be read", error?.name || "Error"); if (!owners) return false; }
+    }
+    return owners.has(userId);
+  }
+
+  // Never fails the action it counts: a count that can't be written is only logged.
+  async function bump(counts) {
+    const clean = cleanCounts(counts);
+    if (!Object.keys(clean).length) return;
+    const day = opsDay(clock());
+    try { await addToDay(opsDayId(day), clean, Math.floor(Date.parse(day) / 1000) + KEEP_DAYS * 86400); }
+    catch (error) { log("Ops count could not be written", error?.name || "Error"); }
+  }
+
+  async function active(userId) {
+    if (!userId) return;
+    const day = opsDay(clock()), hash = sha256(`ops-active:${day}:${userId}`).slice(0, 16);
+    if (seenToday.has(day + hash)) return;
+    if (seenToday.size > 5000) seenToday.clear();
+    seenToday.add(day + hash);
+    try { await markActive(opsDayId(day), hash, Math.floor(Date.parse(day) / 1000) + KEEP_DAYS * 86400); }
+    catch (error) { log("Ops active mark could not be written", error?.name || "Error"); }
+  }
+
+  const settle = async (read, fallback = null) => { try { return await read(); } catch (error) { log("Ops reading unavailable", error?.name || "Error"); return fallback; } };
+
+  async function summary() {
+    const days = lastDays(clock());
+    const records = Object.fromEntries((await Promise.all(days.map(async day => [day, await settle(() => getDay(opsDayId(day)))]))).filter(([, record]) => record));
+    if (!health || clock() - healthAt > HEALTH_CACHE_MS) {
+      const [lambda, email] = await Promise.all([settle(lambdaHealth), settle(emailHealth)]);
+      health = { lambda, mail: email }; healthAt = clock();
+    }
+    if (!github || clock() - githubAt > GITHUB_CACHE_MS) { github = await settle(githubRuns); githubAt = clock(); }
+    const [seats, waiting, epks] = await Promise.all([settle(places), settle(waitlist), settle(epksPublished)]);
+    return {
+      generatedAt: new Date(clock()).toISOString(),
+      days,
+      doors: { taken: seats?.taken ?? null, cap: seats?.cap ?? null, waitlist: waiting ?? null },
+      totals: { epksPublished: epks ?? null, syncDevices: null, tribes: null, events: null, listings: null },
+      counts: Object.fromEntries(COUNTER_FIELDS.map(field => [field, summarise(seriesOf(days, records, field))])),
+      active: activeOf(days, records),
+      money: null,
+      health: { ...health, deploy: github?.deploy ?? null, liveCheck: github?.liveCheck ?? null }
+    };
+  }
+
+  async function handle(event, method, path) {
+    if (path !== "/ops/summary" && path !== "/ops/me") return null;
+    const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store" };
+    const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
+    if (method !== "GET") return reply(405, { error: "Method not allowed." });
+    const session = await authenticate(event);
+    if (!session?.userId) return reply(401, { error: "Authentication required." });
+    if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Not found" });
+    const owner = await isOwner(session.userId);
+    if (path === "/ops/me") return reply(200, { owner });
+    if (!owner) return reply(403, { error: "Not found" });
+    return reply(200, await summary());
+  }
+
+  return { handle, bump, active, isOwner };
+}
