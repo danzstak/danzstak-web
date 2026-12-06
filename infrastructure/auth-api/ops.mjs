@@ -64,6 +64,23 @@ const HEALTH_CACHE_MS = 2 * 60 * 1000;
 const GITHUB_CACHE_MS = 10 * 60 * 1000;
 const KEEP_DAYS = 120;
 
+// Alarms (spec 49 part 5). The counts that alarms watch are also written as CloudWatch metrics in the embedded metric
+// format: one JSON log line, which CloudWatch turns into a metric in the "DanzStak" namespace. No PutMetricData call, so
+// no new permission, and no member data in the line (only numbers).
+export const METRIC_NAMESPACE = "DanzStak";
+export const ALARM_METRICS = Object.freeze({ signups: "Signups", smsSent: "SmsSent", smsFailed: "SmsFailed", reports: "Reports", signupsRefused: "SignupsRefusedFull" });
+export function metricLine(counts, ms) {
+  const values = Object.fromEntries(Object.entries(counts || {}).filter(([key, value]) => ALARM_METRICS[key] && Number.isInteger(value) && value > 0).map(([key, value]) => [ALARM_METRICS[key], value]));
+  if (!Object.keys(values).length) return "";
+  return JSON.stringify({ _aws: { Timestamp: ms, CloudWatchMetrics: [{ Namespace: METRIC_NAMESPACE, Dimensions: [[]], Metrics: Object.keys(values).map(Name => ({ Name, Unit: "Count" })) }] }, ...values });
+}
+// The alarms the health strip shows: only DanzStak's own (names starting "DanzStak-"), the ones firing first. null when
+// they couldn't be read or aren't set up yet, so the page shows "--", never a false all-clear.
+export function alarmsOf(list) {
+  if (!Array.isArray(list)) return null;
+  const ours = list.filter(alarm => /^DanzStak-[A-Za-z0-9-]{1,80}$/.test(String(alarm?.name || "")));
+  return { total: ours.length, firing: ours.filter(alarm => alarm.state === "ALARM").map(alarm => alarm.name).sort() };
+}
 export const opsDay = ms => new Date(ms).toISOString().slice(0, 10);
 export const opsDayId = day => OPS_DAY_PREFIX + day;
 export const lastDays = (ms, count = OPS_DAYS) => Array.from({ length: count }, (_, index) => opsDay(ms - (count - 1 - index) * 86400000));
@@ -108,7 +125,8 @@ export function createOps({
   readWaitlist = async () => [], letIn = async () => { throw new Error("not wired"); }, removeFromWaitlist = async () => { throw new Error("not wired"); },
   makeCodes = async () => { throw new Error("not wired"); }, listCodes = async () => [], cancelCode = async () => { throw new Error("not wired"); },
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
-  sha256, clock = Date.now, log = () => {}
+  readAlarms = async () => null,
+  sha256, clock = Date.now, log = () => {}, print = line => console.log(line)
 }) {
   let owners = null, ownersAt = 0, health = null, healthAt = 0, github = null, githubAt = 0;
   const seenToday = new Set();
@@ -124,11 +142,17 @@ export function createOps({
 
   // Never fails the action it counts: a count that can't be written is only logged.
   async function bump(counts) {
+    metric(counts);
     const clean = cleanCounts(counts);
     if (!Object.keys(clean).length) return;
     const day = opsDay(clock());
     try { await addToDay(opsDayId(day), clean, Math.floor(Date.parse(day) / 1000) + KEEP_DAYS * 86400); }
     catch (error) { log("Ops count could not be written", error?.name || "Error"); }
+  }
+
+  // A metric only (no daily count): e.g. a sign-up refused because every place is taken.
+  function metric(counts) {
+    try { const line = metricLine(counts, clock()); if (line) print(line); } catch { /* a metric never fails what it counts */ }
   }
 
   async function active(userId) {
@@ -147,8 +171,8 @@ export function createOps({
     const days = lastDays(clock());
     const records = Object.fromEntries((await Promise.all(days.map(async day => [day, await settle(() => getDay(opsDayId(day)))]))).filter(([, record]) => record));
     if (!health || clock() - healthAt > HEALTH_CACHE_MS) {
-      const [lambda, email] = await Promise.all([settle(lambdaHealth), settle(emailHealth)]);
-      health = { lambda, mail: email }; healthAt = clock();
+      const [lambda, email, alarms] = await Promise.all([settle(lambdaHealth), settle(emailHealth), settle(readAlarms)]);
+      health = { lambda, mail: email, alarms: alarmsOf(alarms) }; healthAt = clock();
     }
     if (!github || clock() - githubAt > GITHUB_CACHE_MS) { github = await settle(githubRuns); githubAt = clock(); }
     const [seats, waiting, epks] = await Promise.all([settle(places), settle(waitlist), settle(epksPublished)]);
@@ -374,5 +398,5 @@ export function createOps({
     return reply(200, { done: action, closed: together.length });
   }
 
-  return { handle, bump, active, isOwner };
+  return { handle, bump, metric, active, isOwner };
 }
