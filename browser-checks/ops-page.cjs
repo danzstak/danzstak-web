@@ -252,23 +252,23 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
 
         // Waitlist: oldest first, Let in at once, Remove on a second tap; people let in listed apart without buttons.
         await centreTap(page, "#opsTabWaitlist");
-        await page.waitForSelector("#opsWaitList .ops-wait", { timeout: 5000 });
+        await page.waitForSelector("#opsWaitRows .ops-wait", { timeout: 5000 });
         assert.ok(await page.locator("#opsReports").isHidden(), "Reports hides while the Waitlist shows");
-        assert.equal(await page.locator("#opsWaitList .ops-wait").count(), 2);
+        assert.equal(await page.locator("#opsWaitRows .ops-wait").count(), 2);
         assert.match(await page.locator("#opsWaitCount").textContent(), italian ? /2 in attesa/ : /2 waiting/);
         assert.equal(await page.locator("#opsWaitDone .ops-wait button").count(), 0, "someone already let in has no buttons");
         assert.ok(await page.locator("#opsWaitDoneTitle").isVisible());
         const waitLayout = await page.evaluate(() => { const view = document.documentElement.clientWidth; return { overflow: document.documentElement.scrollWidth - view, buttons: [...document.querySelectorAll(".ops-wait__actions button")].every(button => { const box = button.getBoundingClientRect(); return box.height >= 44 && box.right <= view + 0.5; }) }; });
         assert.ok(waitLayout.overflow <= 0, "a long address never pushes the page sideways");
         assert.ok(waitLayout.buttons, "waitlist buttons are 44px and inside the screen");
-        await centreTap(page, "#opsWaitList .ops-wait:nth-child(2) .ops-wait__out");
+        await centreTap(page, "#opsWaitRows .ops-wait:nth-child(2) .ops-wait__out");
         assert.equal(calls.waits.length, 0, "the first Remove tap only asks to confirm");
         if (width < 900) await page.screenshot({ path: path.join(output, `waitlist-${italian ? "it" : "en"}-${scheme}-${width}.png`) });
-        await centreTap(page, "#opsWaitList .ops-wait:first-child .ops-wait__in");
-        await page.waitForFunction(() => /30/.test(document.querySelector("#opsWaitList .ops-wait:first-child .ops-wait__status")?.textContent || ""));
+        await centreTap(page, "#opsWaitRows .ops-wait:first-child .ops-wait__in");
+        await page.waitForFunction(() => /30/.test(document.querySelector("#opsWaitRows .ops-wait:first-child .ops-wait__status")?.textContent || ""));
         assert.deepEqual([calls.waits[0].action, calls.waits[0].id], ["letin", WAITLIST.waiting[0].id]);
-        await centreTap(page, "#opsWaitList .ops-wait:nth-child(2) .ops-wait__out");
-        await page.waitForFunction(() => /Removed\.|Tolto\./.test(document.querySelector("#opsWaitList .ops-wait:nth-child(2) .ops-wait__status")?.textContent || ""));
+        await centreTap(page, "#opsWaitRows .ops-wait:nth-child(2) .ops-wait__out");
+        await page.waitForFunction(() => /Removed\.|Tolto\./.test(document.querySelector("#opsWaitRows .ops-wait:nth-child(2) .ops-wait__status")?.textContent || ""));
         assert.equal(calls.waits[1].action, "remove");
         await centreTap(page, "#opsTabWatch");
         assert.deepEqual(errors, [], "no page errors");

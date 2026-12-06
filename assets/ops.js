@@ -496,7 +496,7 @@
       const response = await api("/ops/waitlist");
       if (!response.ok) throw new Error("waitlist");
       const data = await response.json(), waiting = data.waiting || [], done = data.letIn || [];
-      byId("opsWaitList").replaceChildren(...waiting.map(row => waitRow(row, false)));
+      byId("opsWaitRows").replaceChildren(...waiting.map(row => waitRow(row, false)));
       byId("opsWaitDone").replaceChildren(...done.map(row => waitRow(row, true)));
       byId("opsWaitDoneTitle").hidden = !done.length;
       byId("opsWaitCount").textContent = waiting.length ? t("{n} waiting", { n: number(waiting.length) }) : t("Nobody is waiting.");
