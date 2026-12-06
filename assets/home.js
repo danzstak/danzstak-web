@@ -135,6 +135,9 @@ function returnPage() {
 
 async function checkSession() {
   const params = new URLSearchParams(location.search);
+  // A gift code link (?gift=, F24) goes to Redeem a code, which keeps the code while the person signs in or signs up.
+  const gift = String(params.get("gift") || "").replace(/[^0-9A-Za-z-]/g, "").slice(0, 24);
+  if (gift) { location.replace(`redeem.html?code=${encodeURIComponent(gift)}`); return; }
   const issue = signInMessage(params);
   try {
     const response = await homeFetch("/auth/session", {

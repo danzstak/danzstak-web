@@ -1,0 +1,14 @@
+/* Redeem a code (redeem.html). Kit tokens only, so Day, Night and every DanzStak look follow. */
+.redeem-page{margin:0;background:var(--ds-canvas)}
+.ds .redeem{box-sizing:border-box;width:100%;max-width:520px;margin:0 auto;padding:var(--ds-space-16)}
+.ds .redeem__form,.ds .redeem__signin,.ds .redeem__done{box-sizing:border-box;min-width:0}
+.ds .redeem__lead{margin:0 0 var(--ds-space-16);font-size:var(--ds-text-15);line-height:22px;color:var(--ds-ink)}
+.ds .redeem__form,.ds .redeem__signin,.ds .redeem__done{display:grid;gap:var(--ds-space-8);padding:var(--ds-space-16);border:1px solid var(--ds-hairline);border-radius:16px;background:var(--ds-surface);color:var(--ds-ink)}
+.ds .redeem__signin p,.ds .redeem__done-text{margin:0 0 var(--ds-space-8);font-size:var(--ds-text-15);line-height:22px}
+.ds .redeem__done-text{font-weight:700}
+.ds .redeem__label{font:400 11px/16px var(--ds-font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ds-muted)}
+.ds .redeem__input{width:100%;min-height:52px;box-sizing:border-box;padding:0 14px;border:1px solid var(--ds-hairline);border-radius:12px;background:var(--ds-surface);color:var(--ds-ink);font:700 18px/1 var(--ds-font-mono);letter-spacing:.06em;text-transform:uppercase}
+.ds .redeem__input::placeholder{color:var(--ds-muted);font-weight:400}
+.ds .redeem__status{min-height:20px;margin:0;font-size:14px;line-height:20px}
+.ds .redeem__status.is-error{color:var(--ds-danger)}
+.ds .redeem__send{box-sizing:border-box;width:100%}

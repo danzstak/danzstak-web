@@ -8,6 +8,7 @@
 // never scans a table. Members active today are kept as short one-way hashes that change every day, so a hash can't
 // be followed from one day to the next. A number nobody has measured is null and the page shows "--", never a 0.
 
+import { GIFT_KINDS, MAX_BATCH, DEFAULT_DAYS, MAX_DAYS } from "./gift-codes.mjs";
 export const OPS_GROUP = "danzstak-owner";
 export const OPS_DAYS = 14;
 export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports"]);
@@ -105,6 +106,7 @@ export function createOps({
   findAccount = async () => null, listMembers = async () => [], accountExists = async () => false, balances = async () => null, giveCredits = async () => { throw new Error("not wired"); },
   listReports = async () => [], postPreview = async () => null, closeReports = async () => { throw new Error("not wired"); }, takeDown = async () => { throw new Error("not wired"); },
   readWaitlist = async () => [], letIn = async () => { throw new Error("not wired"); }, removeFromWaitlist = async () => { throw new Error("not wired"); },
+  makeCodes = async () => { throw new Error("not wired"); }, listCodes = async () => [], cancelCode = async () => { throw new Error("not wired"); },
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   sha256, clock = Date.now, log = () => {}
 }) {
@@ -162,14 +164,14 @@ export function createOps({
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes"]);
   const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report"]);
   const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
     if (!ROUTES.has(path)) return null;
     const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store" };
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
-    if (path === "/ops/waitlist" ? !["GET", "POST"].includes(method) : method !== (POSTS.has(path) ? "POST" : "GET")) return reply(405, { error: "Method not allowed." });
+    if (path === "/ops/waitlist" || path === "/ops/codes" ? !["GET", "POST"].includes(method) : method !== (POSTS.has(path) ? "POST" : "GET")) return reply(405, { error: "Method not allowed." });
     const session = await authenticate(event);
     if (!session?.userId) return reply(401, { error: "Authentication required." });
     if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Not found" });
@@ -199,6 +201,20 @@ export function createOps({
     if (path === "/ops/waitlist" && method === "GET") {
       const rows = (await readWaitlist()).filter(row => row && /^[a-f0-9]{64}$/.test(row.id || "") && typeof row.createdAt === "string").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
       return reply(200, { waiting: rows.filter(row => !row.letInAt).map(row => ({ id: row.id, email: String(row.email || ""), language: String(row.language || "en"), at: row.createdAt })), letIn: rows.filter(row => row.letInAt).map(row => ({ id: row.id, email: String(row.email || ""), at: row.createdAt, letInAt: row.letInAt })).slice(-30).reverse() });
+    }
+
+    // Gift codes: never the code itself (only its last four), what it gives, its state, who used it and when.
+    if (path === "/ops/codes" && method === "GET") {
+      const [rows, members] = await Promise.all([listCodes(), settle(listMembers, [])]);
+      const names = new Map((members || []).map(member => [member.userId, member]));
+      const now = clock();
+      const codes = rows.filter(row => row && /^[a-f0-9]{64}$/.test(row.id || "") && GIFT_KINDS[row.kind] && typeof row.createdAt === "string").sort((a, b) => b.createdAt.localeCompare(a.createdAt) || String(a.tail).localeCompare(String(b.tail))).slice(0, 500).map(row => {
+        const who = names.get(row.redeemedBy) || {};
+        const state = row.state === "redeemed" || row.state === "cancelled" ? row.state : Date.parse(row.expiresAt) > now ? "unused" : "expired";
+        return { id: row.id, kind: row.kind, tail: String(row.tail || ""), state, createdAt: row.createdAt, expiresAt: String(row.expiresAt || ""), redeemedAt: String(row.redeemedAt || ""), redeemedBy: state === "redeemed" && row.redeemedBy ? { id: row.redeemedBy, name: String(who.name || ""), handle: String(who.handle || "") } : null };
+      });
+      const count = state => codes.filter(code => code.state === state).length;
+      return reply(200, { codes, unused: count("unused"), redeemed: count("redeemed"), kinds: Object.keys(GIFT_KINDS), maxBatch: MAX_BATCH, defaultDays: DEFAULT_DAYS, maxDays: MAX_DAYS });
     }
 
     // The reports queue: what was reported, why, the reporter's words, and the post itself so the owner can judge.
@@ -240,6 +256,7 @@ export function createOps({
     if (path === "/ops/action") return await memberAction(body, session, reply);
     if (path === "/ops/report") return await reportAction(body, session, reply);
     if (path === "/ops/waitlist") return await waitlistAction(body, session, reply);
+    if (path === "/ops/codes") return await codesAction(body, session, reply);
     const plan = giftPlan(body.product, body.quantity);
     if (!plan) return reply(400, { error: "Choose a product and how many." });
     const accountId = String(body.accountId || ""), requestId = String(body.requestId || ""), note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);
@@ -291,6 +308,44 @@ export function createOps({
       return reply(503, { error: "That didn't save. Try again." });
     }
     return reply(200, { done: action });
+  }
+
+  // Make a batch (one product, 1-25 codes, 1-365 days, default 60) or cancel one unused code. The codes come back only
+  // in this answer, once; the table keeps only their keyed hashes.
+  async function codesAction(body, session, reply) {
+    const action = String(body.action || ""), requestId = String(body.requestId || "");
+    if (!REQUEST_ID.test(requestId)) return reply(400, { error: "Bad request." });
+    const at = new Date(clock()).toISOString();
+    if (action === "make") {
+      const kind = String(body.kind || ""), count = Number(body.count), days = body.days === undefined || body.days === "" ? DEFAULT_DAYS : Number(body.days);
+      if (!GIFT_KINDS[kind]) return reply(400, { error: "Choose what the codes give." });
+      if (!Number.isInteger(count) || count < 1 || count > MAX_BATCH) return reply(400, { error: "Make 1 to 25 codes at a time." });
+      if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) return reply(400, { error: "Codes last 1 to 365 days." });
+      const expiresAt = new Date(clock() + days * 86400000).toISOString();
+      try {
+        const codes = await makeCodes({ kind, count, expiresAt, by: session.userId, requestId, at });
+        return reply(200, { made: codes.length, kind, expiresAt, codes });
+      } catch (error) {
+        if (error?.name === "TransactionCanceledException" || error?.name === "ConditionalCheckFailedException") return reply(409, { error: "Already done." });
+        log("Gift codes could not be made", error?.name || "Error");
+        return reply(503, { error: "That didn't save. Try again." });
+      }
+    }
+    if (action === "cancel") {
+      const id = String(body.id || "");
+      if (!/^[a-f0-9]{64}$/.test(id)) return reply(400, { error: "Bad request." });
+      const row = (await listCodes()).find(item => item.id === id);
+      if (!row) return reply(404, { error: "No such code." });
+      if (row.state !== "unused") return reply(409, { error: row.state === "redeemed" ? "That code was already used." : "Already done." });
+      try { await cancelCode({ id, row, by: session.userId, requestId, at }); }
+      catch (error) {
+        if (error?.name === "TransactionCanceledException" || error?.name === "ConditionalCheckFailedException") return reply(409, { error: "That code was already used." });
+        log("Gift code could not be cancelled", error?.name || "Error");
+        return reply(503, { error: "That didn't save. Try again." });
+      }
+      return reply(200, { done: "cancel" });
+    }
+    return reply(400, { error: "Bad request." });
   }
 
   async function reportAction(body, session, reply) {

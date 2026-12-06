@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121418">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <title>Redeem a code | DanzStak</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
+  <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
+  <link rel="stylesheet" href="assets/ds.css?v=11">
+  <link rel="stylesheet" href="assets/redeem.css?v=1">
+  <script src="assets/languages.js?v=231" defer></script>
+  <script src="assets/redeem.js?v=1" defer></script>
+<link rel="stylesheet" href="assets/ds-looks.css?v=1">
+<script src="assets/ds-looks.js?v=1"></script>
+</head>
+<body class="redeem-page">
+  <!-- Gift codes (F24): a member types or follows a code the owner handed out, and the product it gives unlocks. -->
+  <div class="ds ds-page">
+    <header class="ds-appbar">
+      <a href="feed.html" id="redeemBack" class="ds-icon-btn" aria-label="Back to Mix"><svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#arrow-left"></use></svg></a>
+      <h1 id="redeemTitle" class="ds-appbar__title">Redeem a code</h1>
+    </header>
+    <main id="redeemMain" class="ds-page__main redeem" tabindex="-1">
+      <p id="redeemLead" class="redeem__lead">Got a gift code from DanzStak? Type it here and what it gives is yours.</p>
+      <form id="redeemForm" class="redeem__form" novalidate>
+        <label for="redeemCode" id="redeemLabel" class="redeem__label">Gift code</label>
+        <input id="redeemCode" class="redeem__input" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX-XXXX">
+        <p id="redeemStatus" class="redeem__status" aria-live="polite"></p>
+        <button type="submit" id="redeemSend" class="ds-btn ds-btn--go redeem__send">Redeem</button>
+      </form>
+      <div id="redeemSignedOut" class="redeem__signin" hidden>
+        <p id="redeemSignInText">Sign in to use your code. It stays here while you sign in.</p>
+        <a id="redeemSignIn" class="ds-btn ds-btn--go redeem__send" href="https://api.danzstak.com/auth/login?next=%2Fredeem.html">Log In</a>
+        <a id="redeemJoin" class="ds-btn ds-btn--quiet redeem__send" href="index.html">Join DanzStak</a>
+      </div>
+      <div id="redeemDone" class="redeem__done" hidden>
+        <p id="redeemDoneText" class="redeem__done-text"></p>
+        <a id="redeemOpen" class="ds-btn ds-btn--go redeem__send" href="feed.html"></a>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

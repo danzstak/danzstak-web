@@ -53,7 +53,8 @@ import { createArtistVerification, kitArtistName } from "./artist-verification.m
 import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
-import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT } from "./ops.mjs";
+import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan } from "./ops.mjs";
+import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTITION, TRIES_PER_HOUR } from "./gift-codes.mjs";
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
@@ -907,7 +908,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
-  if (path === "/ops.html") return path;
+  if (path === "/ops.html" || path === "/redeem.html") return path;
   return /^\/messages\.html\?invite=[A-Za-z0-9_-]{43}$/.test(path) ? path : "";
 }
 
@@ -1086,6 +1087,16 @@ async function opsProfiles(emails) {
 const opsMember = (user, profile) => ({ userId: opsAttr(user, "sub"), name: profile?.profileName?.S || opsAttr(user, "name"), handle: String(profile?.profileHandle?.S || opsAttr(user, "preferred_username") || "").replace(/^@+/, ""), joined: user.UserCreateDate ? new Date(user.UserCreateDate).toISOString() : "", active: user.Enabled !== false });
 async function opsUserBy(filter) { return (await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Filter: filter, Limit: 1 }))).Users?.[0] || null; }
 const opsNum = (item, field) => Number(item?.[field]?.N || 0);
+// The balance updates a gift makes (Give credits and gift codes): the same fields a purchase adds to, in gifted* form.
+function opsCreditItems(accountId, plan, at) {
+  return plan.updates.map(({ partition = "", slot, add }) => {
+    const names = Object.keys(add);
+    return { Update: { TableName: toursTable, Key: { userId: { S: partition + accountId }, tourId: { S: slot } },
+      UpdateExpression: `SET updatedAt = :at ADD ${names.map((name, index) => `#g${index} :g${index}`).join(", ")}`,
+      ExpressionAttributeNames: Object.fromEntries(names.map((name, index) => [`#g${index}`, name])),
+      ExpressionAttributeValues: { ":at": { S: at }, ...Object.fromEntries(names.map((name, index) => [`:g${index}`, { N: String(add[name]) }])) } } };
+  });
+}
 function opsAdmin() {
   let membersCache = null, membersAt = 0;
   async function everyone() {
@@ -1133,13 +1144,7 @@ function opsAdmin() {
       };
     },
     async giveCredits({ accountId, plan, note, by, requestId, at }) {
-      const items = plan.updates.map(({ partition = "", slot, add }) => {
-        const names = Object.keys(add);
-        return { Update: { TableName: toursTable, Key: { userId: { S: partition + accountId }, tourId: { S: slot } },
-          UpdateExpression: `SET updatedAt = :at ADD ${names.map((name, index) => `#g${index} :g${index}`).join(", ")}`,
-          ExpressionAttributeNames: Object.fromEntries(names.map((name, index) => [`#g${index}`, name])),
-          ExpressionAttributeValues: { ":at": { S: at }, ...Object.fromEntries(names.map((name, index) => [`:g${index}`, { N: String(add[name]) }])) } } };
-      });
+      const items = opsCreditItems(accountId, plan, at);
       if (plan.ledger) items.push({ Put: { TableName: toursTable, Item: { userId: { S: accountId }, tourId: { S: `TOUR_MANAGER#LEDGER#${at}#gift-${requestId}` }, entryType: { S: "gift" }, paymentMethod: { S: "gift" }, delta: { N: String(plan.quantity) }, status: { S: "settled" }, description: { S: `${plan.quantity} booking email credits from DanzStak` }, createdAt: { S: at } } } });
       items.push({ Put: { TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: "ops-log" }, tourId: { S: `credits#${requestId}` }, action: { S: "give_credits" }, product: { S: plan.product }, quantity: { N: String(plan.quantity) }, accountId: { S: accountId }, by: { S: by }, note: { S: note }, createdAt: { S: at } } } });
       await db.send(new TransactWriteItemsCommand({ TransactItems: items }));
@@ -1277,8 +1282,70 @@ const opsWaitlist = {
   }
 };
 
+// Gift codes (F24). The table keeps only a keyed hash of each code (HMAC with the phone-verification pepper, its own
+// "gift-code:" prefix), so the codes can't be read back from it; the owner sees each one once, when it is made.
+const giftCodeKey = async code => createHmac("sha256", await phoneVerificationSecret()).update(`gift-code:${code}`).digest("hex");
+const giftRow = item => item ? { id: item.tourId.S, kind: item.kind?.S, tail: item.tail?.S || "", state: item.state?.S || "unused", createdAt: item.createdAt?.S, expiresAt: item.expiresAt?.S || "", redeemedBy: item.redeemedBy?.S || "", redeemedAt: item.redeemedAt?.S || "" } : null;
+const opsCodes = {
+  async makeCodes({ kind, count, expiresAt, by, requestId, at }) {
+    const codes = [];
+    while (codes.length < count) { const code = makeCode(randomBytes); if (!codes.includes(code)) codes.push(code); }
+    const keys = await Promise.all(codes.map(giftCodeKey));
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      ...keys.map((key, index) => ({ Put: { TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: GIFT_PARTITION }, tourId: { S: key }, kind: { S: kind }, tail: { S: codeTail(codes[index]) }, state: { S: "unused" }, batch: { S: requestId }, createdAt: { S: at }, expiresAt: { S: expiresAt }, createdBy: { S: by } } } })),
+      { Put: { TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: "ops-log" }, tourId: { S: `codes#${requestId}` }, action: { S: "make_codes" }, product: { S: kind }, quantity: { N: String(count) }, accountId: { S: "" }, by: { S: by }, createdAt: { S: at } } } }
+    ] }));
+    return codes.map((code, index) => ({ id: keys[index], code: formatCode(code), link: GIFT_LINK + formatCode(code) }));
+  },
+  async listCodes() {
+    const rows = []; let start;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: GIFT_PARTITION } }, ConsistentRead: true, ...(start ? { ExclusiveStartKey: start } : {}) }));
+      rows.push(...(page.Items || []).map(giftRow));
+      start = page.LastEvaluatedKey;
+    } while (start && rows.length < 5000);
+    return rows;
+  },
+  async cancelCode({ id, row, by, requestId, at }) {
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      { Update: { TableName: toursTable, Key: { userId: { S: GIFT_PARTITION }, tourId: { S: id } }, UpdateExpression: "SET #state = :cancelled, cancelledAt = :at, cancelledBy = :by", ConditionExpression: "#state = :unused", ExpressionAttributeNames: { "#state": "state" }, ExpressionAttributeValues: { ":cancelled": { S: "cancelled" }, ":unused": { S: "unused" }, ":at": { S: at }, ":by": { S: by } } } },
+      { Put: { TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: "ops-log" }, tourId: { S: `codes#${requestId}` }, action: { S: "cancel_code" }, product: { S: row.kind }, accountId: { S: "" }, note: { S: `…${row.tail}` }, by: { S: by }, createdAt: { S: at } } } }
+    ] }));
+  }
+};
+const giftRedeem = createGiftRedeem({
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins, giftPlan, keyOf: giftCodeKey,
+  async readCode(key) {
+    const found = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: GIFT_PARTITION }, tourId: { S: key } }, ConsistentRead: true }));
+    return giftRow(found.Item);
+  },
+  // The code is used, the balances go up and one log line is written, together: a code can only ever give once.
+  async redeem({ key, row, plan, accountId, at }) {
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      { Update: { TableName: toursTable, Key: { userId: { S: GIFT_PARTITION }, tourId: { S: key } }, UpdateExpression: "SET #state = :redeemed, redeemedBy = :who, redeemedAt = :at", ConditionExpression: "#state = :unused AND expiresAt > :at", ExpressionAttributeNames: { "#state": "state" }, ExpressionAttributeValues: { ":redeemed": { S: "redeemed" }, ":unused": { S: "unused" }, ":who": { S: accountId }, ":at": { S: at } } } },
+      ...opsCreditItems(accountId, plan, at),
+      { Put: { TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: "ops-log" }, tourId: { S: `redeem#${key}` }, action: { S: "redeem_code" }, product: { S: row.kind }, quantity: { N: String(plan.quantity) }, accountId: { S: accountId }, by: { S: accountId }, note: { S: `…${row.tail}` }, createdAt: { S: at } } } }
+    ] }));
+  },
+  // Ten tries an hour per account and per network (the network kept only as a keyed hash).
+  async countTry(userId, event) {
+    const hour = Math.floor(now() / 3600), pepper = await phoneVerificationSecret();
+    const network = createHmac("sha256", pepper).update(`gift-try:${String(event.requestContext?.http?.sourceIp || "unknown")}`).digest("hex");
+    for (const id of [`giftrate#a#${sha256(userId)}#${hour}`, `giftrate#n#${network}#${hour}`]) {
+      try {
+        await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: id } }, UpdateExpression: "SET #type = :type, expiresAt = :exp ADD tries :one", ConditionExpression: "attribute_not_exists(tries) OR tries < :max", ExpressionAttributeNames: { "#type": "type" }, ExpressionAttributeValues: { ":type": { S: "gift_rate" }, ":exp": { N: String((hour + 2) * 3600) }, ":one": { N: "1" }, ":max": { N: String(TRIES_PER_HOUR) } } }));
+      } catch (error) { if (error?.name === "ConditionalCheckFailedException") return false; throw error; }
+    }
+    return true;
+  },
+  balances: userId => opsAdmin().balances(userId),
+  log: (message, name, tail) => console.error(message, { errorName: name, ...(tail ? { codeEnd: tail } : {}) })
+});
+
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  makeCodes: opsCodes.makeCodes, listCodes: opsCodes.listCodes, cancelCode: opsCodes.cancelCode,
   readWaitlist: opsWaitlist.readWaitlist, letIn: opsWaitlist.letIn, removeFromWaitlist: opsWaitlist.removeFromWaitlist,
   listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
   restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
@@ -6984,6 +7051,7 @@ async function routeRequest(event) {
     }
 
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
+    if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);
     if (method === "GET" && path === "/auth/session") {
