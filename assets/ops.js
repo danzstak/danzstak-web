@@ -19,6 +19,8 @@
   const REPORT_WORDS = {"it": {"Reports": "Segnalazioni", "{n} open": "{n} aperte", "No reports. All quiet.": "Nessuna segnalazione. Tutto tranquillo.", "Close": "Chiudi", "Close report": "Chiudi segnalazione", "Take down": "Rimuovi", "Tap again to take it down everywhere": "Tocca di nuovo per rimuoverlo ovunque", "Closed.": "Chiusa.", "Taken down. The author was told why.": "Rimosso. L'autore è stato avvisato del motivo.", "Reported {n} times": "Segnalato {n} volte", "Waiting over a day": "In attesa da più di un giorno", "Tribe": "Tribe", "Post": "Post", "The post is already gone.": "Il post non c'è più.", "Photo": "Foto", "Video": "Video", "No words": "Nessun testo", "Hate speech": "Incitamento all'odio", "Violence": "Violenza", "Taken down": "Rimosso", "Closed": "Chiusa", "by {name}": "da {name}", "Took down a post by {name}": "Rimosso un post di {name}", "Closed a report on {name}": "Chiusa una segnalazione su {name}", "Closed a report": "Chiusa una segnalazione", "Open the Tribe": "Apri la Tribe", "Reporter said:": "Chi l'ha segnalato ha scritto:"}, "fr": {"Reports": "Signalements", "{n} open": "{n} ouverts", "No reports. All quiet.": "Aucun signalement. Tout est calme.", "Close": "Fermer", "Close report": "Classer", "Take down": "Retirer", "Tap again to take it down everywhere": "Touche encore pour le retirer partout", "Closed.": "Classé.", "Taken down. The author was told why.": "Retiré. L'auteur a été prévenu du motif.", "Reported {n} times": "Signalé {n} fois", "Waiting over a day": "En attente depuis plus d'un jour", "Tribe": "Tribe", "Post": "Publication", "The post is already gone.": "La publication n'existe plus.", "Photo": "Photo", "Video": "Vidéo", "No words": "Pas de texte", "Hate speech": "Discours de haine", "Violence": "Violence", "Taken down": "Retiré", "Closed": "Classé", "by {name}": "par {name}", "Took down a post by {name}": "Publication de {name} retirée", "Closed a report on {name}": "Signalement sur {name} classé", "Closed a report": "Signalement classé", "Open the Tribe": "Ouvrir la Tribe", "Reporter said:": "La personne qui signale a écrit :"}, "es": {"Reports": "Denuncias", "{n} open": "{n} abiertas", "No reports. All quiet.": "No hay denuncias. Todo tranquilo.", "Close": "Cerrar", "Close report": "Cerrar denuncia", "Take down": "Retirar", "Tap again to take it down everywhere": "Toca otra vez para retirarlo en todas partes", "Closed.": "Cerrada.", "Taken down. The author was told why.": "Retirado. Se avisó al autor del motivo.", "Reported {n} times": "Denunciado {n} veces", "Waiting over a day": "Esperando más de un día", "Tribe": "Tribe", "Post": "Publicación", "The post is already gone.": "La publicación ya no existe.", "Photo": "Foto", "Video": "Vídeo", "No words": "Sin texto", "Hate speech": "Discurso de odio", "Violence": "Violencia", "Taken down": "Retirado", "Closed": "Cerrada", "by {name}": "por {name}", "Took down a post by {name}": "Publicación de {name} retirada", "Closed a report on {name}": "Denuncia sobre {name} cerrada", "Closed a report": "Denuncia cerrada", "Open the Tribe": "Abrir la Tribe", "Reporter said:": "Quien denunció escribió:"}};
   const WAIT_WORDS = {"it": {"Waitlist": "Lista d'attesa", "Let in": "Fai entrare", "Remove": "Togli", "Tap again to remove": "Tocca di nuovo per togliere", "{n} waiting": "{n} in attesa", "Nobody is waiting.": "Nessuno in attesa.", "Joined the list {date}": "In lista dal {date}", "Let in {date}": "Entrato il {date}", "Let in. They have 30 days to sign up.": "Fatto entrare. Ha 30 giorni per iscriversi.", "Removed.": "Tolto.", "Already let in.": "Già fatto entrare.", "Let in {name} from the waitlist": "Fatto entrare {name} dalla lista d'attesa", "Removed {name} from the waitlist": "Tolto {name} dalla lista d'attesa", "Let in recently": "Fatti entrare di recente"}, "fr": {"Waitlist": "Liste d'attente", "Let in": "Faire entrer", "Remove": "Retirer", "Tap again to remove": "Touche encore pour retirer", "{n} waiting": "{n} en attente", "Nobody is waiting.": "Personne n'attend.", "Joined the list {date}": "Sur la liste depuis le {date}", "Let in {date}": "Entré le {date}", "Let in. They have 30 days to sign up.": "Fait entrer. Il a 30 jours pour s'inscrire.", "Removed.": "Retiré.", "Already let in.": "Déjà fait entrer.", "Let in {name} from the waitlist": "{name} entré depuis la liste d'attente", "Removed {name} from the waitlist": "{name} retiré de la liste d'attente", "Let in recently": "Entrés récemment"}, "es": {"Waitlist": "Lista de espera", "Let in": "Dejar entrar", "Remove": "Quitar", "Tap again to remove": "Toca otra vez para quitar", "{n} waiting": "{n} esperando", "Nobody is waiting.": "No hay nadie esperando.", "Joined the list {date}": "En la lista desde el {date}", "Let in {date}": "Entró el {date}", "Let in. They have 30 days to sign up.": "Dejado entrar. Tiene 30 días para registrarse.", "Removed.": "Quitado.", "Already let in.": "Ya se dejó entrar.", "Let in {name} from the waitlist": "{name} entró desde la lista de espera", "Removed {name} from the waitlist": "{name} quitado de la lista de espera", "Let in recently": "Entraron hace poco"}};
   for (const [code, words] of Object.entries(WAIT_WORDS)) Object.assign(WORDS[code], words);
+  const CODE_WORDS = {"it": {"Codes": "Codici", "What each code gives": "Cosa dà ogni codice", "How many codes": "Quanti codici", "Good for (days)": "Validi per (giorni)", "Make codes": "Crea i codici", "New codes: copy them now": "Codici nuovi: copiali ora", "They show only this once. DanzStak keeps a fingerprint, not the codes.": "Si vedono solo questa volta. DanzStak tiene un'impronta, non i codici.", "Copy all links": "Copia tutti i link", "Links copied.": "Link copiati.", "Couldn't copy. Select the codes and copy them.": "Non si è potuto copiare. Seleziona i codici e copiali.", "AI EPK": "EPK con AI", "AI Shop Manager": "AI Shop Manager", "SYNC Translation, 30 minutes": "Traduzione SYNC, 30 minuti", "AI profile": "Profilo con AI", "One EPK, with 2 redesigns and 1 booking email": "Un EPK, con 2 restyling e 1 email di booking", "Setup and up to 10 listings": "Configurazione e fino a 10 annunci", "Live captions in calls": "Sottotitoli in diretta nelle chiamate", "One AI-written profile": "Un profilo scritto dall'AI", "Made {n} codes.": "Creati {n} codici.", "Make 1 to 25 codes at a time.": "Crea da 1 a 25 codici alla volta.", "Codes last 1 to 365 days.": "I codici durano da 1 a 365 giorni.", "Choose what the codes give.": "Scegli cosa danno i codici.", "{n} unused · {m} used": "{n} da usare · {m} usati", "No codes yet.": "Ancora nessun codice.", "Unused": "Da usare", "Used": "Usato", "Cancelled": "Annullato", "Expired": "Scaduto", "Made {date} · ends {end}": "Creato il {date} · scade il {end}", "Used by {name} on {date}": "Usato da {name} il {date}", "Cancel": "Annulla", "Tap again to cancel": "Tocca di nuovo per annullare", "Cancelled.": "Annullato.", "That code was already used.": "Quel codice è già stato usato.", "No such code.": "Codice non trovato.", "Made {n} × {product} codes": "Creati {n} codici {product}", "Cancelled a {product} code {tail}": "Annullato un codice {product} {tail}", "{name} used a {product} code {tail}": "{name} ha usato un codice {product} {tail}", "Share": "Condividi"}, "fr": {"Codes": "Codes", "What each code gives": "Ce que donne chaque code", "How many codes": "Combien de codes", "Good for (days)": "Valables (jours)", "Make codes": "Créer les codes", "New codes: copy them now": "Nouveaux codes : copie-les maintenant", "They show only this once. DanzStak keeps a fingerprint, not the codes.": "Ils ne s'affichent qu'une fois. DanzStak garde une empreinte, pas les codes.", "Copy all links": "Copier tous les liens", "Links copied.": "Liens copiés.", "Couldn't copy. Select the codes and copy them.": "Copie impossible. Sélectionne les codes et copie-les.", "AI EPK": "EPK avec IA", "AI Shop Manager": "AI Shop Manager", "SYNC Translation, 30 minutes": "Traduction SYNC, 30 minutes", "AI profile": "Profil avec IA", "One EPK, with 2 redesigns and 1 booking email": "Un EPK, avec 2 refontes et 1 e-mail de booking", "Setup and up to 10 listings": "Mise en place et jusqu'à 10 annonces", "Live captions in calls": "Sous-titres en direct dans les appels", "One AI-written profile": "Un profil écrit par l'IA", "Made {n} codes.": "{n} codes créés.", "Make 1 to 25 codes at a time.": "Crée de 1 à 25 codes à la fois.", "Codes last 1 to 365 days.": "Les codes durent de 1 à 365 jours.", "Choose what the codes give.": "Choisis ce que donnent les codes.", "{n} unused · {m} used": "{n} à utiliser · {m} utilisés", "No codes yet.": "Pas encore de codes.", "Unused": "À utiliser", "Used": "Utilisé", "Cancelled": "Annulé", "Expired": "Expiré", "Made {date} · ends {end}": "Créé le {date} · expire le {end}", "Used by {name} on {date}": "Utilisé par {name} le {date}", "Cancel": "Annuler", "Tap again to cancel": "Touche encore pour annuler", "Cancelled.": "Annulé.", "That code was already used.": "Ce code a déjà été utilisé.", "No such code.": "Code introuvable.", "Made {n} × {product} codes": "{n} codes {product} créés", "Cancelled a {product} code {tail}": "Code {product} {tail} annulé", "{name} used a {product} code {tail}": "{name} a utilisé un code {product} {tail}", "Share": "Partager"}, "es": {"Codes": "Códigos", "What each code gives": "Qué da cada código", "How many codes": "Cuántos códigos", "Good for (days)": "Válidos por (días)", "Make codes": "Crear los códigos", "New codes: copy them now": "Códigos nuevos: cópialos ahora", "They show only this once. DanzStak keeps a fingerprint, not the codes.": "Solo se ven esta vez. DanzStak guarda una huella, no los códigos.", "Copy all links": "Copiar todos los enlaces", "Links copied.": "Enlaces copiados.", "Couldn't copy. Select the codes and copy them.": "No se pudo copiar. Selecciona los códigos y cópialos.", "AI EPK": "EPK con IA", "AI Shop Manager": "AI Shop Manager", "SYNC Translation, 30 minutes": "Traducción SYNC, 30 minutos", "AI profile": "Perfil con IA", "One EPK, with 2 redesigns and 1 booking email": "Un EPK, con 2 rediseños y 1 correo de contratación", "Setup and up to 10 listings": "Configuración y hasta 10 anuncios", "Live captions in calls": "Subtítulos en directo en las llamadas", "One AI-written profile": "Un perfil escrito por la IA", "Made {n} codes.": "{n} códigos creados.", "Make 1 to 25 codes at a time.": "Crea de 1 a 25 códigos a la vez.", "Codes last 1 to 365 days.": "Los códigos duran de 1 a 365 días.", "Choose what the codes give.": "Elige qué dan los códigos.", "{n} unused · {m} used": "{n} sin usar · {m} usados", "No codes yet.": "Todavía no hay códigos.", "Unused": "Sin usar", "Used": "Usado", "Cancelled": "Cancelado", "Expired": "Caducado", "Made {date} · ends {end}": "Creado el {date} · caduca el {end}", "Used by {name} on {date}": "Usado por {name} el {date}", "Cancel": "Cancelar", "Tap again to cancel": "Toca otra vez para cancelar", "Cancelled.": "Cancelado.", "That code was already used.": "Ese código ya se usó.", "No such code.": "No se encontró el código.", "Made {n} × {product} codes": "{n} códigos {product} creados", "Cancelled a {product} code {tail}": "Cancelado un código {product} {tail}", "{name} used a {product} code {tail}": "{name} usó un código {product} {tail}", "Share": "Compartir"}};
+  for (const [code, words] of Object.entries(CODE_WORDS)) for (const [key, value] of Object.entries(words)) if (!WORDS[code][key]) WORDS[code][key] = value;
   for (const [code, words] of Object.entries(REPORT_WORDS)) Object.assign(WORDS[code], { ...words, "Close": WORDS[code]["Close"] || words["Close"], "by {name}": WORDS[code]["by {name}"] || words["by {name}"] });
   function language() {
     let saved = "";
@@ -40,6 +42,17 @@
     byId("opsTabLog").textContent = t("Log");
     byId("opsTabReports").firstChild.textContent = t("Reports");
     byId("opsTabWaitlist").textContent = t("Waitlist");
+    byId("opsTabCodes").textContent = t("Codes");
+    byId("opsCodeKindLegend").textContent = t("What each code gives");
+    byId("opsCodeCountLabel").textContent = t("How many codes");
+    byId("opsCodeMinus").setAttribute("aria-label", t("One less"));
+    byId("opsCodePlus").setAttribute("aria-label", t("One more"));
+    byId("opsCodeDaysLabel").textContent = t("Good for (days)");
+    byId("opsCodeMake").textContent = t("Make codes");
+    byId("opsCodeNewTitle").textContent = t("New codes: copy them now");
+    byId("opsCodeNewNote").textContent = t("They show only this once. DanzStak keeps a fingerprint, not the codes.");
+    byId("opsCodeCopy").textContent = t("Copy all links");
+    byId("opsCodeShare").textContent = t("Share");
     byId("opsWaitDoneTitle").textContent = t("Let in recently");
     byId("opsActTitle").textContent = t("Account");
     byId("opsActClose").setAttribute("aria-label", t("Close"));
@@ -286,6 +299,8 @@
     byId("opsReports").hidden = name !== "reports";
     byId("opsTabWaitlist").setAttribute("aria-selected", String(name === "waitlist"));
     byId("opsWaitlist").hidden = name !== "waitlist";
+    byId("opsTabCodes").setAttribute("aria-selected", String(name === "codes"));
+    byId("opsCodes").hidden = name !== "codes";
     byId("opsBody").hidden = !watch;
     byId("opsUpdated").hidden = !watch;
     byId("opsMembers").hidden = name !== "members";
@@ -295,6 +310,7 @@
     if (name === "log") loadLog();
     if (name === "reports") loadReports();
     if (name === "waitlist") loadWaitlist();
+    if (name === "codes") { codeKinds(); loadCodes(); }
   }
 
   // A stale sign-in: the server asks for a fresh one, which comes back to this page.
@@ -510,6 +526,9 @@
     const what = entry.action === "give_credits" ? t("Gave {n} × {product} to {name}", { n: number(entry.quantity), product: t(LOG_PRODUCTS[entry.product] || entry.product), name })
       : entry.action === "waitlist_let_in" ? t("Let in {name} from the waitlist", { name: entry.note || "--" }) : entry.action === "waitlist_remove" ? t("Removed {name} from the waitlist", { name: entry.note || "--" })
       : entry.action === "take_down" ? t("Took down a post by {name}", { name }) : entry.action === "close_report" ? (entry.account?.id ? t("Closed a report on {name}", { name }) : t("Closed a report"))
+      : entry.action === "make_codes" ? t("Made {n} × {product} codes", { n: number(entry.quantity), product: t(CODE_KINDS[entry.product]?.[0] || entry.product) })
+      : entry.action === "cancel_code" ? t("Cancelled a {product} code {tail}", { product: t(CODE_KINDS[entry.product]?.[0] || entry.product), tail: entry.note || "" })
+      : entry.action === "redeem_code" ? t("{name} used a {product} code {tail}", { name, product: t(CODE_KINDS[entry.product]?.[0] || entry.product), tail: entry.note || "" })
       : entry.action === "pause" ? t("Paused {name}", { name }) : entry.action === "resume" ? t("Resumed {name}", { name }) : entry.action === "signout" ? t("Signed out {name} everywhere", { name }) : entry.action;
     const reason = REASONS.find(([key]) => key === entry.reason)?.[1] || REPORT_REASONS[entry.reason];
     const when = entry.at ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(entry.at)) : "";
@@ -517,6 +536,93 @@
     item.append(el("span", "ops-log__what", what), el("span", "ops-log__meta", [when, entry.by ? t("by {name}", { name: entry.by }) : "", reason ? t(reason) : "", entry.note].filter(Boolean).join(" · ")));
     return item;
   }
+  // Gift codes (F24): make a batch, see it once, copy or share the links; every code's state; cancel an unused one.
+  const CODE_KINDS = { aiEpk: ["AI EPK", "One EPK, with 2 redesigns and 1 booking email"], aiShop: ["AI Shop Manager", "Setup and up to 10 listings"], translation: ["SYNC Translation, 30 minutes", "Live captions in calls"], aiProfile: ["AI profile", "One AI-written profile"] };
+  let madeLinks = [];
+  function codeKinds() {
+    const box = byId("opsCodeKinds");
+    if (box.childElementCount) return;
+    box.replaceChildren(...Object.entries(CODE_KINDS).map(([key, [label, note]], index) => {
+      const row = el("label", "ops-product"), input = el("input"), text = el("span", "ops-product__text");
+      input.type = "radio"; input.name = "opsCodeKind"; input.value = key; input.checked = index === 0;
+      text.append(el("span", "ops-product__name", t(label)), el("span", "ops-product__note", t(note)));
+      row.append(input, text);
+      return row;
+    }));
+  }
+  let codeBusy = false;
+  async function makeCodes(event) {
+    event.preventDefault();
+    if (codeBusy) return;
+    const status = byId("opsCodeStatus"), kind = document.querySelector('input[name="opsCodeKind"]:checked')?.value || "";
+    const count = Number(byId("opsCodeCount").value), days = Number(byId("opsCodeDays").value);
+    if (!Number.isInteger(count) || count < 1 || count > 25) { status.textContent = t("Make 1 to 25 codes at a time."); return; }
+    if (!Number.isInteger(days) || days < 1 || days > 365) { status.textContent = t("Codes last 1 to 365 days."); return; }
+    codeBusy = true; byId("opsCodeMake").disabled = true; status.textContent = t("Working…");
+    try {
+      const response = await api("/ops/codes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "make", kind, count, days, requestId: crypto.randomUUID() }) });
+      const data = await response.json().catch(() => ({}));
+      if (data.reauthenticationRequired) return askReauth(status);
+      if (!response.ok) { status.textContent = t(data.error || "That didn't save. Try again."); return; }
+      madeLinks = (data.codes || []).map(item => item.link);
+      byId("opsCodeNewList").replaceChildren(...(data.codes || []).map(item => el("li", "", item.code)));
+      byId("opsCodeNew").hidden = !madeLinks.length;
+      byId("opsCodeShare").hidden = typeof navigator.share !== "function";
+      status.textContent = t("Made {n} codes.", { n: number(madeLinks.length) });
+      loadCodes();
+      byId("opsCodeNew").scrollIntoView({ block: "nearest" });
+    } catch { status.textContent = t("That didn't save. Try again."); }
+    finally { codeBusy = false; byId("opsCodeMake").disabled = false; }
+  }
+  async function copyCodes() {
+    const status = byId("opsCodeStatus");
+    try { await navigator.clipboard.writeText(madeLinks.join("\n")); status.textContent = t("Links copied."); }
+    catch { status.textContent = t("Couldn't copy. Select the codes and copy them."); }
+  }
+  function shareCodes() { navigator.share?.({ text: madeLinks.join("\n") }).catch(() => {}); }
+  function codeRow(code) {
+    const item = el("li", "ops-code"), text = el("span", "ops-code__text"), name = el("span", "ops-code__name", t(CODE_KINDS[code.kind]?.[0] || code.kind) + " ");
+    name.append(el("span", "ops-code__tail", `…${code.tail}`));
+    const who = code.redeemedBy ? code.redeemedBy.name || (code.redeemedBy.handle ? `@${code.redeemedBy.handle}` : "--") : "";
+    text.append(name, el("span", "ops-code__meta", code.state === "redeemed" ? t("Used by {name} on {date}", { name: who, date: day(code.redeemedAt) }) : t("Made {date} · ends {end}", { date: day(code.createdAt), end: day(code.expiresAt) })));
+    const end = el("div", "ops-code__end"), labels = { unused: "Unused", redeemed: "Used", cancelled: "Cancelled", expired: "Expired" };
+    end.append(el("span", `ops-code__state ops-code__state--${code.state}`, t(labels[code.state] || code.state)));
+    item.append(text, end);
+    if (code.state === "unused") {
+      const cancel = el("button", "ops-code__cancel", t("Cancel")), status = el("p", "ops-code__status");
+      cancel.type = "button"; cancel.setAttribute("aria-label", `${t("Cancel")}: …${code.tail}`);
+      status.setAttribute("aria-live", "polite");
+      let armed = false;
+      cancel.addEventListener("click", async () => {
+        if (!armed) { armed = true; cancel.classList.add("is-armed"); cancel.textContent = t("Tap again to cancel"); return; }
+        cancel.disabled = true; status.textContent = t("Working…");
+        try {
+          const response = await api("/ops/codes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "cancel", id: code.id, requestId: crypto.randomUUID() }) });
+          const data = await response.json().catch(() => ({}));
+          if (data.reauthenticationRequired) { cancel.disabled = false; return askReauth(status); }
+          if (!response.ok) { status.textContent = t(data.error || "That didn't save. Try again."); cancel.disabled = false; return; }
+          status.textContent = t("Cancelled.");
+          cancel.remove();
+          end.querySelector(".ops-code__state").className = "ops-code__state ops-code__state--cancelled";
+          end.querySelector(".ops-code__state").textContent = t("Cancelled");
+        } catch { status.textContent = t("That didn't save. Try again."); cancel.disabled = false; }
+      });
+      end.append(cancel);
+      item.append(status);
+    }
+    return item;
+  }
+  async function loadCodes() {
+    byId("opsCodeCount2").textContent = t("Searching…");
+    try {
+      const response = await api("/ops/codes");
+      if (!response.ok) throw new Error("codes");
+      const data = await response.json(), codes = data.codes || [];
+      byId("opsCodeList").replaceChildren(...codes.map(codeRow));
+      byId("opsCodeCount2").textContent = codes.length ? t("{n} unused · {m} used", { n: number(data.unused), m: number(data.redeemed) }) : t("No codes yet.");
+    } catch { byId("opsCodeCount2").textContent = t("Couldn't load. Try again."); }
+  }
+
   async function loadLog() {
     byId("opsLogCount").textContent = t("Searching…");
     try {
@@ -597,6 +703,13 @@
   byId("opsTabLog").addEventListener("click", () => selectTab("log"));
   byId("opsTabReports").addEventListener("click", () => selectTab("reports"));
   byId("opsTabWaitlist").addEventListener("click", () => selectTab("waitlist"));
+  byId("opsTabCodes").addEventListener("click", () => selectTab("codes"));
+  byId("opsCodeForm").addEventListener("submit", makeCodes);
+  const stepCodes = delta => { const field = byId("opsCodeCount"); field.value = String(Math.min(25, Math.max(1, (Number(field.value) || 0) + delta))); };
+  byId("opsCodeMinus").addEventListener("click", () => stepCodes(-1));
+  byId("opsCodePlus").addEventListener("click", () => stepCodes(1));
+  byId("opsCodeCopy").addEventListener("click", copyCodes);
+  byId("opsCodeShare").addEventListener("click", shareCodes);
   byId("opsActClose").addEventListener("click", closeAct);
   byId("opsAct").addEventListener("click", event => { if (event.target === byId("opsAct")) closeAct(); });
   byId("opsActSend").addEventListener("click", act);
@@ -612,5 +725,6 @@
   if (location.hash === "#log") selectTab("log");
   if (location.hash === "#reports") selectTab("reports");
   if (location.hash === "#waitlist") selectTab("waitlist");
+  if (location.hash === "#codes") selectTab("codes");
   load();
 })();

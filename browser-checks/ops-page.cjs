@@ -50,6 +50,11 @@ const WAITLIST = { waiting: [
   { id: "a".repeat(64), email: "a-very-long-address-for-a-small-phone@example.test", language: "it", at: "2026-12-01T10:00:00.000Z" },
   { id: "b".repeat(64), email: "second@example.test", language: "en", at: "2026-12-02T10:00:00.000Z" }
 ], letIn: [{ id: "c".repeat(64), email: "old@example.test", language: "fr", at: "2026-11-30T10:00:00.000Z", letInAt: "2026-12-05T10:00:00.000Z" }] };
+const CODES = { unused: 1, redeemed: 1, kinds: ["aiEpk", "aiShop", "translation", "aiProfile"], codes: [
+  { id: "d".repeat(64), kind: "aiEpk", tail: "7K2Q", state: "unused", createdAt: "2026-12-06T10:00:00.000Z", expiresAt: "2027-02-04T10:00:00.000Z", redeemedAt: "", redeemedBy: null },
+  { id: "e".repeat(64), kind: "translation", tail: "M4XP", state: "redeemed", createdAt: "2026-12-05T10:00:00.000Z", expiresAt: "2027-02-03T10:00:00.000Z", redeemedAt: "2026-12-06T09:00:00.000Z", redeemedBy: { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift With A Very Long Band Name Indeed", handle: "nightshift" } }
+] };
+const MADE = ["AB12-CD34-EF56-GH78", "JK90-MN12-PQ34-RS56"];
 const BALANCES = { aiEpk: 0, aiRedesign: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10 };
 
 async function centreTap(page, selector) {
@@ -65,7 +70,7 @@ async function centreTap(page, selector) {
 async function open(browser, { width, height, lang, scheme, who, file = "ops.html", touch = width < 900 }) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: lang, colorScheme: scheme, serviceWorkers: "block" });
   await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
-  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [], actions: [], reports: [], waits: [] };
+  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [], actions: [], reports: [], waits: [], codes: [] };
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
@@ -89,6 +94,11 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         if (route.request().method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(WAITLIST) });
         const body = JSON.parse(route.request().postData() || "{}"); calls.waits.push(body);
         return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ done: body.action }) });
+      }
+      if (url.pathname === "/ops/codes" && who === "owner") {
+        if (route.request().method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(CODES) });
+        const body = JSON.parse(route.request().postData() || "{}"); calls.codes.push(body);
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(body.action === "make" ? { made: MADE.length, kind: body.kind, expiresAt: "2027-02-04T10:00:00.000Z", codes: MADE.map((code, index) => ({ id: String(index).repeat(64), code, link: `https://danzstak.com/?gift=${code}` })) } : { done: "cancel" }) });
       }
       if (url.pathname === "/ops/me") return route.fulfill(who ? { status: 200, headers: cors, body: JSON.stringify({ owner: who === "owner" }) } : { status: 401, headers: cors, body: "{}" });
       if (file !== "ops.html") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
@@ -270,6 +280,33 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await centreTap(page, "#opsWaitRows .ops-wait:nth-child(2) .ops-wait__out");
         await page.waitForFunction(() => /Removed\.|Tolto\./.test(document.querySelector("#opsWaitRows .ops-wait:nth-child(2) .ops-wait__status")?.textContent || ""));
         assert.equal(calls.waits[1].action, "remove");
+
+        // Codes: pick a product, how many, make them; the new codes show once; every code's state; a two-tap Cancel.
+        await centreTap(page, "#opsTabCodes");
+        await page.waitForSelector("#opsCodeList .ops-code", { timeout: 5000 });
+        assert.ok(await page.locator("#opsWaitlist").isHidden(), "the Waitlist hides while Codes shows");
+        assert.equal(await page.locator('input[name="opsCodeKind"]').count(), 4, "four products");
+        assert.match(await page.locator("#opsCodeKinds").innerText(), italian ? /EPK con AI[\s\S]*Traduzione SYNC, 30 minuti/ : /AI EPK[\s\S]*SYNC Translation, 30 minutes/);
+        await centreTap(page, "#opsCodeKinds .ops-product:nth-child(3)");
+        await centreTap(page, "#opsCodeMinus");
+        assert.equal(await page.locator("#opsCodeCount").inputValue(), "9");
+        assert.ok(await page.locator("#opsCodeNew").isHidden(), "no new codes before Make");
+        await centreTap(page, "#opsCodeMake");
+        await page.waitForSelector("#opsCodeNew:not([hidden])", { timeout: 5000 });
+        assert.deepEqual([calls.codes[0].action, calls.codes[0].kind, calls.codes[0].count, calls.codes[0].days], ["make", "translation", 9, 60]);
+        assert.deepEqual(await page.locator("#opsCodeNewList li").allInnerTexts(), MADE, "the new codes are listed once");
+        assert.equal(await page.locator("#opsCodeList .ops-code").count(), 2);
+        assert.equal(await page.locator("#opsCodeList .ops-code:nth-child(2) .ops-code__cancel").count(), 0, "a used code can't be cancelled");
+        assert.match(await page.locator("#opsCodeList .ops-code:nth-child(2)").innerText(), italian ? /Usato da Night Shift/ : /Used by Night Shift/);
+        const codeLayout = await page.evaluate(() => { const view = document.documentElement.clientWidth; return { overflow: document.documentElement.scrollWidth - view, buttons: [...document.querySelectorAll("#opsCodes button")].filter(button => button.offsetParent).every(button => { const box = button.getBoundingClientRect(); return box.height >= 44 && box.right <= view + 0.5; }) }; });
+        assert.ok(codeLayout.overflow <= 0, "nothing overflows sideways");
+        assert.ok(codeLayout.buttons, "every Codes button is 44px and inside the screen");
+        if (width < 900) await page.screenshot({ path: path.join(output, `codes-${italian ? "it" : "en"}-${scheme}-${width}.png`), fullPage: true });
+        await centreTap(page, "#opsCodeList .ops-code:first-child .ops-code__cancel");
+        assert.equal(calls.codes.length, 1, "the first Cancel tap only asks to confirm");
+        await centreTap(page, "#opsCodeList .ops-code:first-child .ops-code__cancel");
+        await page.waitForFunction(() => /Cancelled\.|Annullato\./.test(document.querySelector("#opsCodeList .ops-code:first-child .ops-code__status")?.textContent || ""));
+        assert.deepEqual([calls.codes[1].action, calls.codes[1].id], ["cancel", CODES.codes[0].id]);
         await centreTap(page, "#opsTabWatch");
         assert.deepEqual(errors, [], "no page errors");
       } catch (error) { failures.push(`${name}: ${error.message}`); }
