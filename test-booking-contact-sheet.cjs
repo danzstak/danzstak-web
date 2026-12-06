@@ -46,3 +46,8 @@ console.log("Booking contact-sheet checks passed: removable leads, evidence, sou
   assert.match(js, /if \(error\.status === 402 && \/booking-email credits\/i\.test\(error\.message\)\) \{\s*creditPrompt\.hidden = false;/, "the buy prompt opens only when Send needs a credit");
   console.log("Credits are asked for only at Send.");
 }
+// Owner 6 Dec: "When clicking use this for booking it should show up in the booking agent and tour manager to send out".
+{
+  const library = require("node:fs").readFileSync(require("node:path").join(__dirname, "assets/epk-library.js"), "utf8");
+  require("node:assert/strict").match(library, /link\.href = `booking-selections\.html\?from=epk&epk=\$\{encodeURIComponent\(id\)\}`/, "Use this EPK for booking names the EPK being edited");
+}

@@ -88,6 +88,28 @@ function api(page, seen, venues) {
       await page.screenshot({ path: path.join(output, `${lang}-${width}-${filled ? "one-club" : "empty"}.png`) });
       await context.close();
     }
+    // "Use this EPK for booking" from the builder names its EPK; it wins over the published original and is sent.
+    {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+      const page = await context.newPage(), seen = [];
+      await page.route("https://api.danzstak.com/**", route => {
+        const url = new URL(route.request().url()), method = route.request().method();
+        seen.push(`${method} ${url.pathname}${url.search}`);
+        let body = {};
+        if (url.pathname === "/auth/session") body = { authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111" } };
+        else if (url.pathname === "/booking-pipeline") body = method === "GET" ? { venues: [], artist: {}, tour: {}, revision: "r1", epk: { ready: true, published: true },
+          epks: [{ epkId: "main", artistName: "Old Act", ready: true }, { epkId: "a1b2c3d4e5", artistName: "Eroticon", label: "epk1", ready: true }] } : { revision: "r2" };
+        else if (url.pathname === "/epk") body = url.searchParams.get("epk") === "a1b2c3d4e5" ? { published: true, publicId: "eroticon-epk1", kit: { artistName: "Eroticon" } } : { published: true, publicId: "old-act", kit: { artistName: "Old Act" } };
+        return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": origin, "access-control-allow-credentials": "true" }, body: JSON.stringify(body) });
+      });
+      await page.goto(`${origin}/booking-selections.html?from=epk&epk=a1b2c3d4e5`, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => /Eroticon/.test(document.getElementById("pitchingAs")?.textContent || ""), null, { timeout: 10000 });
+      assert.ok(seen.includes("GET /epk?epk=a1b2c3d4e5"), "the EPK picked in the builder is read");
+      assert.match(await page.locator("#pitchingAs a").first().getAttribute("href"), /id=eroticon-epk1$/, "View EPK opens the picked EPK");
+      assert.equal(await page.evaluate(() => localStorage.getItem("danzstakBookingEpk")), "a1b2c3d4e5", "the pick is kept for later visits");
+      assert.equal(new URL(page.url()).searchParams.has("epk"), false, "the address is tidied after the hand-off");
+      await context.close();
+    }
     console.log("Booking list checks passed: reads any published EPK, act first, one green Choose venues, tools wait for the first club, 320-430px en + it.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
