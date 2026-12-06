@@ -53,7 +53,7 @@ import { createArtistVerification, kitArtistName } from "./artist-verification.m
 import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
-import { createOps, OPS_GROUP } from "./ops.mjs";
+import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT } from "./ops.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
 import { EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
@@ -1049,6 +1049,80 @@ async function opsGithubRun(workflow) {
   const run = (await response.json()).workflow_runs?.[0];
   return run ? { number: Number(run.run_number) || null, status: String(run.status || ""), conclusion: String(run.conclusion || ""), at: String(run.updated_at || ""), url: /^https:\/\/github\.com\//.test(run.html_url || "") ? run.html_url : "" } : null;
 }
+// Owner admin (ops.mjs): the member list, finding one account, its balances, and Give credits.
+const opsAttr = (user, name) => user?.Attributes?.find(attribute => attribute.Name === name)?.Value || "";
+const opsClaim = value => String(value || "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
+async function opsProfiles(emails) {
+  const found = new Map(), unique = [...new Set(emails.filter(Boolean))];
+  for (let index = 0; index < unique.length; index += 100) {
+    let keys = unique.slice(index, index + 100).map(email => ({ userEmail: { S: email } }));
+    for (let tries = 0; keys.length && tries < 4; tries += 1) {
+      const result = await db.send(new BatchGetItemCommand({ RequestItems: { [settingsTable]: { Keys: keys, ProjectionExpression: "userEmail, profileName, profileHandle" } } }));
+      for (const item of result.Responses?.[settingsTable] || []) found.set(item.userEmail.S, item);
+      keys = result.UnprocessedKeys?.[settingsTable]?.Keys || [];
+    }
+  }
+  return found;
+}
+const opsMember = (user, profile) => ({ userId: opsAttr(user, "sub"), name: profile?.profileName?.S || opsAttr(user, "name"), handle: String(profile?.profileHandle?.S || opsAttr(user, "preferred_username") || "").replace(/^@+/, ""), joined: user.UserCreateDate ? new Date(user.UserCreateDate).toISOString() : "", active: user.Enabled !== false });
+async function opsUserBy(filter) { return (await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Filter: filter, Limit: 1 }))).Users?.[0] || null; }
+const opsNum = (item, field) => Number(item?.[field]?.N || 0);
+function opsAdmin() {
+  let membersCache = null, membersAt = 0;
+  return {
+    async listMembers() {
+      if (membersCache && Date.now() - membersAt < 60000) return membersCache;
+      const users = []; let token;
+      do {
+        const page = await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Limit: 60, ...(token ? { PaginationToken: token } : {}) }));
+        users.push(...(page.Users || [])); token = page.PaginationToken;
+      } while (token && users.length < 5000);
+      const profiles = await opsProfiles(users.map(user => opsAttr(user, "email").trim().toLowerCase()));
+      membersCache = users.map(user => opsMember(user, profiles.get(opsAttr(user, "email").trim().toLowerCase()))); membersAt = Date.now();
+      return membersCache;
+    },
+    async findAccount(query) {
+      let user = null;
+      if (/^[a-f0-9-]{36}$/.test(query)) user = await opsUserBy(`sub = "${query}"`);
+      else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(query)) user = await opsUserBy(`email = "${query.toLowerCase().replace(/["\\]/g, "")}"`);
+      else {
+        const handle = query.replace(/^@+/, "");
+        if (!/^[A-Za-z0-9._]{2,24}$/.test(handle)) return null;
+        const claim = await db.send(new GetItemCommand({ TableName: "DanzStak-ProfileNames", Key: { claim: { S: "handle#" + opsClaim(handle) } } }));
+        const email = claim.Item?.userEmail?.S;
+        if (email) user = await opsUserBy(`email = "${email.replace(/["\\]/g, "")}"`);
+      }
+      if (!user) return null;
+      const email = opsAttr(user, "email").trim().toLowerCase();
+      return opsMember(user, (await opsProfiles([email])).get(email));
+    },
+    async accountExists(sub) { return Boolean(await opsUserBy(`sub = "${sub.replace(/["\\]/g, "")}"`)); },
+    async balances(userId) {
+      const get = (partition, slot) => db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: partition + userId }, tourId: { S: slot } }, ConsistentRead: true })).then(found => found.Item || null);
+      const [epk, emails, profile, shop, minutes] = await Promise.all([get("", "AI_EPK#CREDITS"), get("", OPS_BOOKING_SLOT), get("", "AI_PROFILE#CREDITS"), get("", "AI_SHOP#CREDITS"), get("call-translate#", "trial")]);
+      const shopBought = Math.max(0, opsNum(shop, "purchased") + opsNum(shop, "gifted") - opsNum(shop, "refunded"));
+      return {
+        aiEpk: opsNum(epk, "builds"), aiRedesign: opsNum(epk, "redesigns"),
+        aiProfile: opsNum(profile, "purchased") + opsNum(profile, "gifted") - opsNum(profile, "refunded") > 0 ? 1 : 0,
+        aiShop: Math.max(0, shopBought * 10 - opsNum(shop, "listingsUsed")),
+        bookingEmails: opsNum(emails, "credits"),
+        translationMinutes: Math.max(0, 10 + opsNum(minutes, "giftedMinutes") - opsNum(minutes, "minutes"))
+      };
+    },
+    async giveCredits({ accountId, plan, note, by, requestId, at }) {
+      const items = plan.updates.map(({ partition = "", slot, add }) => {
+        const names = Object.keys(add);
+        return { Update: { TableName: toursTable, Key: { userId: { S: partition + accountId }, tourId: { S: slot } },
+          UpdateExpression: `SET updatedAt = :at ADD ${names.map((name, index) => `#g${index} :g${index}`).join(", ")}`,
+          ExpressionAttributeNames: Object.fromEntries(names.map((name, index) => [`#g${index}`, name])),
+          ExpressionAttributeValues: { ":at": { S: at }, ...Object.fromEntries(names.map((name, index) => [`:g${index}`, { N: String(add[name]) }])) } } };
+      });
+      if (plan.ledger) items.push({ Put: { TableName: toursTable, Item: { userId: { S: accountId }, tourId: { S: `TOUR_MANAGER#LEDGER#${at}#gift-${requestId}` }, entryType: { S: "gift" }, paymentMethod: { S: "gift" }, delta: { N: String(plan.quantity) }, status: { S: "settled" }, description: { S: `${plan.quantity} booking email credits from DanzStak` }, createdAt: { S: at } } } });
+      items.push({ Put: { TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: "ops-log" }, tourId: { S: `credits#${requestId}` }, action: { S: "give_credits" }, product: { S: plan.product }, quantity: { N: String(plan.quantity) }, accountId: { S: accountId }, by: { S: by }, note: { S: note }, createdAt: { S: at } } } });
+      await db.send(new TransactWriteItemsCommand({ TransactItems: items }));
+    }
+  };
+}
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   async ownerSubs() {
@@ -1106,6 +1180,7 @@ const ops = createOps({
     const [deploy, liveCheck] = await Promise.all([opsGithubRun("deploy.yml").catch(() => null), opsGithubRun("live-check.yml").catch(() => null)]);
     return { deploy, liveCheck };
   },
+  ...opsAdmin(),
   log: (message, detail) => console.error(message, { errorName: detail })
 });
 
@@ -5514,7 +5589,7 @@ async function epkWorkspace(event, method) {
   // The bumper intro (owner 2026-12-03: "a stinger intro to the ai assisted epks") plays on EPKs of accounts that bought
   // an AI EPK. The server marks it from the purchase record; cleanEpk never takes it from the page.
   const aiCredits = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: "AI_EPK#CREDITS" } } })).catch(() => null);
-  if (Number(aiCredits?.Item?.purchasedBuilds?.N || 0) > 0) kit.aiBuilt = true;
+  if (Number(aiCredits?.Item?.purchasedBuilds?.N || 0) + Number(aiCredits?.Item?.giftedBuilds?.N || 0) > 0) kit.aiBuilt = true;
   if (publish) {
     // Nothing AI-written is published unseen (task 08): every AI draft section must be reviewed first.
     const aiBlock = await (await aiEpkHandler()).publishBlock(userId);
@@ -6739,7 +6814,7 @@ async function routeRequest(event) {
       return await completeLogin(event);
     }
 
-    if (path === "/ops/summary" || path === "/ops/me") return await ops.handle(event, method, path);
+    if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);
     if (method === "GET" && path === "/auth/session") {

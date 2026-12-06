@@ -60,13 +60,14 @@ const fs = require("node:fs");
 
   // Wiring: the routes, the deploy list, the IAM policy and the smoke check.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
-  assert.match(index, /path === "\/ops\/summary" \|\| path === "\/ops\/me"\) return await ops\.handle/);
+  assert.match(index, /path\?\.startsWith\("\/ops\/"\)\) \{ const opsResponse = await ops\.handle/);
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
   assert.ok(deploy.includes('"GET /ops/summary", "GET /ops/me"'), "both routes are created by the deploy");
   assert.match(deploy, /DanzStakOpsRead/);
   assert.match(deploy, /cognito-idp:ListUsersInGroup/);
   const opsPolicy = deploy.slice(deploy.indexOf('$opsPolicyName = "DanzStakOpsRead"'), deploy.indexOf("# Google Places for the club finder"));
-  assert.ok(!/dynamodb:|secretsmanager:|ses:Send|Put|Delete|Create(?!-policy)/.test(opsPolicy.replace(/create-policy|Create managed policy/g, "")), "the dashboard's own policy only reads");
+  const statements = opsPolicy.slice(opsPolicy.indexOf("Statement = @("), opsPolicy.indexOf("ConvertTo-Json"));
+  assert.ok(!/dynamodb:(Put|Update|Delete|BatchWrite|TransactWrite|Scan)|secretsmanager:|ses:Send|cognito-idp:Admin/.test(statements), "the dashboard's own policy only reads");
   assert.match(fs.readFileSync("scripts/deploy-smoke.cjs", "utf8"), /\["Owner dashboard", "\/ops\/summary"\]/);
   console.log("PASS test-ops-gate");
 })().catch(error => { console.error(error); process.exit(1); });

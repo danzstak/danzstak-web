@@ -30,7 +30,43 @@
       <button type="button" id="opsRefresh" class="ds-icon-btn" aria-label="Refresh"><svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#refresh-cw"></use></svg></button>
     </header>
     <main id="opsMain" class="ds-page__main" tabindex="-1" aria-busy="true">
-      <p id="opsTab" class="ops-tab"><span>Watch</span></p>
+      <div id="opsTab" class="ops-tabs" role="tablist" aria-label="Admin">
+        <button type="button" role="tab" id="opsTabWatch" class="ops-tab" aria-selected="true" aria-controls="opsBody">Watch</button>
+        <button type="button" role="tab" id="opsTabMembers" class="ops-tab" aria-selected="false" aria-controls="opsMembers">Members</button>
+      </div>
+      <section id="opsMembers" class="ops-members" role="tabpanel" aria-labelledby="opsTabMembers" hidden>
+        <div class="ds-search ops-search">
+          <label class="ds-sr-only" for="opsMemberSearch" id="opsMemberSearchLabel">Find a member</label>
+          <svg class="ds-icon ds-icon--sm" aria-hidden="true"><use href="assets/icons.svg#search"></use></svg>
+          <input id="opsMemberSearch" type="search" placeholder="Name, @username or email" autocomplete="off" enterkeyhint="search">
+        </div>
+        <p id="opsMemberCount" class="ops-member-count" aria-live="polite"></p>
+        <ul id="opsMemberList" class="ops-member-list"></ul>
+      </section>
+      <div id="opsGive" class="ops-give" role="dialog" aria-modal="true" aria-labelledby="opsGiveTitle" hidden>
+        <div class="ops-give__sheet">
+          <div class="ops-give__head">
+            <h2 id="opsGiveTitle" class="ops-give__title">Give credits</h2>
+            <button type="button" id="opsGiveClose" class="ds-icon-btn" aria-label="Close"><svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#x"></use></svg></button>
+          </div>
+          <p id="opsGiveWho" class="ops-give__who"></p>
+          <fieldset class="ops-products">
+            <legend id="opsProductLegend" class="ops-give__label">Product</legend>
+            <div id="opsProducts"></div>
+          </fieldset>
+          <div class="ops-give__row">
+            <span id="opsQtyLabel" class="ops-give__label">How many</span>
+            <div class="ops-stepper">
+              <button type="button" id="opsQtyMinus" class="ds-icon-btn" aria-label="One less">−</button>
+              <input id="opsQty" type="number" inputmode="numeric" min="1" value="1" aria-labelledby="opsQtyLabel">
+              <button type="button" id="opsQtyPlus" class="ds-icon-btn" aria-label="One more">+</button>
+            </div>
+          </div>
+          <label class="ops-give__field"><span id="opsNoteLabel" class="ops-give__label">Reason</span><input id="opsNote" type="text" maxlength="200" autocomplete="off" placeholder="Tester, contest winner, apology…"></label>
+          <p id="opsGiveStatus" class="ops-give__status" aria-live="polite"></p>
+          <button type="button" id="opsGiveSend" class="ds-btn ds-btn--go ops-give__send">Give</button>
+        </div>
+      </div>
       <div id="opsBody"><div class="ops-skeleton" aria-hidden="true"></div><div class="ops-skeleton" aria-hidden="true"></div><div class="ops-skeleton" aria-hidden="true"></div></div>
       <p id="opsUpdated" class="ops-updated" aria-live="polite"></p>
     </main>

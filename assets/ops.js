@@ -5,9 +5,9 @@
   const API = "https://api.danzstak.com";
   const byId = id => document.getElementById(id);
   const WORDS = {
-    it: { "Admin": "Amministrazione", "Watch": "Controllo", "Back to Mix": "Torna a Mix", "Refresh": "Aggiorna", "Health": "Stato", "Doors": "Porte", "People": "Persone", "Content": "Contenuti", "SYNC": "SYNC", "Money": "Soldi", "Reports": "Segnalazioni", "Places taken": "Posti presi", "of {n}": "su {n}", "Waitlist": "Lista d'attesa", "Sign-ups today": "Iscrizioni oggi", "Active today": "Attivi oggi", "Busiest day this week": "Giorno più attivo della settimana", "SYNC devices": "Dispositivi SYNC", "Posts": "Post", "Photos": "Foto", "Videos": "Video", "Dailies": "Dailies", "The Roll": "The Roll", "EPKs published": "EPK pubblicati", "EPKs published (all)": "EPK pubblicati (tutti)", "Tribes": "Tribes", "Events": "Eventi", "Shop listings": "Articoli in vendita", "Codes texted": "Codici inviati", "Texts that failed": "SMS non partiti", "Calls": "Chiamate", "Test purchases": "Acquisti di prova", "Posts reported": "Post segnalati", "Errors (24 h)": "Errori (24 h)", "Slowest 5% (24 h)": "5% più lento (24 h)", "Mail bounces": "Email respinte", "Complaints": "Reclami", "Last deploy": "Ultimo deploy", "Live check": "Controllo live", "this week {n}": "questa settimana {n}", "today": "oggi", "Not measured yet": "Non ancora misurato", "Updated {time}": "Aggiornato alle {time}", "Couldn't load. Try again.": "Non si è caricato. Riprova.", "Try again": "Riprova", "Not found": "Pagina non trovata", "This page doesn't exist.": "Questa pagina non esiste.", "Sign in to see this page.": "Accedi per vedere questa pagina.", "Sign in": "Accedi", "OK": "OK", "Running": "In corso", "Failed": "Non riuscito", "Counting started {date}.": "Il conteggio è iniziato il {date}.", "Counts only. No member's email, number, message or post is shown here.": "Solo numeri. Qui non compaiono email, numeri, messaggi o post dei membri.", "up {n}% on last week": "{n}% in più della settimana scorsa", "down {n}% on last week": "{n}% in meno della settimana scorsa", "same as last week": "come la settimana scorsa" },
-    fr: { "Admin": "Administration", "Watch": "Surveillance", "Back to Mix": "Retour à Mix", "Refresh": "Actualiser", "Health": "Santé", "Doors": "Portes", "People": "Membres", "Content": "Contenus", "SYNC": "SYNC", "Money": "Argent", "Reports": "Signalements", "Places taken": "Places prises", "of {n}": "sur {n}", "Waitlist": "Liste d'attente", "Sign-ups today": "Inscriptions aujourd'hui", "Active today": "Actifs aujourd'hui", "Busiest day this week": "Jour le plus actif de la semaine", "SYNC devices": "Appareils SYNC", "Posts": "Publications", "Photos": "Photos", "Videos": "Vidéos", "Dailies": "Dailies", "The Roll": "The Roll", "EPKs published": "EPK publiés", "EPKs published (all)": "EPK publiés (tous)", "Tribes": "Tribes", "Events": "Événements", "Shop listings": "Articles en vente", "Codes texted": "Codes envoyés", "Texts that failed": "SMS échoués", "Calls": "Appels", "Test purchases": "Achats de test", "Posts reported": "Publications signalées", "Errors (24 h)": "Erreurs (24 h)", "Slowest 5% (24 h)": "5 % les plus lents (24 h)", "Mail bounces": "E-mails rejetés", "Complaints": "Plaintes", "Last deploy": "Dernier déploiement", "Live check": "Vérification en ligne", "this week {n}": "cette semaine {n}", "today": "aujourd'hui", "Not measured yet": "Pas encore mesuré", "Updated {time}": "Mis à jour à {time}", "Couldn't load. Try again.": "Chargement impossible. Réessaie.", "Try again": "Réessayer", "Not found": "Page introuvable", "This page doesn't exist.": "Cette page n'existe pas.", "Sign in to see this page.": "Connecte-toi pour voir cette page.", "Sign in": "Se connecter", "OK": "OK", "Running": "En cours", "Failed": "Échec", "Counting started {date}.": "Comptage commencé le {date}.", "Counts only. No member's email, number, message or post is shown here.": "Des chiffres seulement. Aucun e-mail, numéro, message ni publication de membre ici.", "up {n}% on last week": "{n} % de plus que la semaine dernière", "down {n}% on last week": "{n} % de moins que la semaine dernière", "same as last week": "comme la semaine dernière" },
-    es: { "Admin": "Administración", "Watch": "Vigilancia", "Back to Mix": "Volver a Mix", "Refresh": "Actualizar", "Health": "Estado", "Doors": "Puertas", "People": "Personas", "Content": "Contenido", "SYNC": "SYNC", "Money": "Dinero", "Reports": "Denuncias", "Places taken": "Plazas ocupadas", "of {n}": "de {n}", "Waitlist": "Lista de espera", "Sign-ups today": "Altas hoy", "Active today": "Activos hoy", "Busiest day this week": "Día con más actividad de la semana", "SYNC devices": "Dispositivos SYNC", "Posts": "Publicaciones", "Photos": "Fotos", "Videos": "Vídeos", "Dailies": "Dailies", "The Roll": "The Roll", "EPKs published": "EPK publicados", "EPKs published (all)": "EPK publicados (todos)", "Tribes": "Tribes", "Events": "Eventos", "Shop listings": "Artículos en venta", "Codes texted": "Códigos enviados", "Texts that failed": "SMS fallidos", "Calls": "Llamadas", "Test purchases": "Compras de prueba", "Posts reported": "Publicaciones denunciadas", "Errors (24 h)": "Errores (24 h)", "Slowest 5% (24 h)": "5 % más lento (24 h)", "Mail bounces": "Correos rebotados", "Complaints": "Quejas", "Last deploy": "Último despliegue", "Live check": "Comprobación en vivo", "this week {n}": "esta semana {n}", "today": "hoy", "Not measured yet": "Aún sin medir", "Updated {time}": "Actualizado a las {time}", "Couldn't load. Try again.": "No se pudo cargar. Inténtalo de nuevo.", "Try again": "Reintentar", "Not found": "Página no encontrada", "This page doesn't exist.": "Esta página no existe.", "Sign in to see this page.": "Inicia sesión para ver esta página.", "Sign in": "Iniciar sesión", "OK": "OK", "Running": "En curso", "Failed": "Falló", "Counting started {date}.": "El recuento empezó el {date}.", "Counts only. No member's email, number, message or post is shown here.": "Solo cifras. Aquí no aparece ningún correo, número, mensaje ni publicación de miembros.", "up {n}% on last week": "{n} % más que la semana pasada", "down {n}% on last week": "{n} % menos que la semana pasada", "same as last week": "igual que la semana pasada" }
+    it: { "Members": "Membri", "Find a member": "Trova un membro", "Name, @username or email": "Nome, @username o email", "{n} members": "{n} membri", "Joined {date}": "Iscritto il {date}", "Give credits": "Dai crediti", "Close": "Chiudi", "Product": "Prodotto", "How many": "Quanti", "One less": "Uno in meno", "One more": "Uno in più", "Reason": "Motivo", "Tester, contest winner, apology…": "Tester, vincitore di un concorso, scuse…", "Give": "Dai", "Giving…": "Invio…", "Gave {n} × {product}.": "Dati {n} × {product}.", "Add a reason.": "Aggiungi un motivo.", "That didn't save. Try again.": "Non è stato salvato. Riprova.", "Already given.": "Già dato.", "No account found.": "Nessun account trovato.", "Has {n}": "Ne ha {n}", "AI EPK": "EPK con AI", "AI redesign": "Restyling con AI", "AI profile": "Profilo con AI", "AI shop listings": "Articoli negozio con AI", "Booking emails": "Email di booking", "Translation minutes": "Minuti di traduzione", "AI shop (10 listings each)": "Negozio con AI (10 articoli l'uno)", "includes 2 redesigns and 1 booking email": "include 2 restyling e 1 email di booking", "Paused": "In pausa", "Searching…": "Cerco…", "Admin": "Amministrazione", "Watch": "Controllo", "Back to Mix": "Torna a Mix", "Refresh": "Aggiorna", "Health": "Stato", "Doors": "Porte", "People": "Persone", "Content": "Contenuti", "SYNC": "SYNC", "Money": "Soldi", "Reports": "Segnalazioni", "Places taken": "Posti presi", "of {n}": "su {n}", "Waitlist": "Lista d'attesa", "Sign-ups today": "Iscrizioni oggi", "Active today": "Attivi oggi", "Busiest day this week": "Giorno più attivo della settimana", "SYNC devices": "Dispositivi SYNC", "Posts": "Post", "Photos": "Foto", "Videos": "Video", "Dailies": "Dailies", "The Roll": "The Roll", "EPKs published": "EPK pubblicati", "EPKs published (all)": "EPK pubblicati (tutti)", "Tribes": "Tribes", "Events": "Eventi", "Shop listings": "Articoli in vendita", "Codes texted": "Codici inviati", "Texts that failed": "SMS non partiti", "Calls": "Chiamate", "Test purchases": "Acquisti di prova", "Posts reported": "Post segnalati", "Errors (24 h)": "Errori (24 h)", "Slowest 5% (24 h)": "5% più lento (24 h)", "Mail bounces": "Email respinte", "Complaints": "Reclami", "Last deploy": "Ultimo deploy", "Live check": "Controllo live", "this week {n}": "questa settimana {n}", "today": "oggi", "Not measured yet": "Non ancora misurato", "Updated {time}": "Aggiornato alle {time}", "Couldn't load. Try again.": "Non si è caricato. Riprova.", "Try again": "Riprova", "Not found": "Pagina non trovata", "This page doesn't exist.": "Questa pagina non esiste.", "Sign in to see this page.": "Accedi per vedere questa pagina.", "Sign in": "Accedi", "OK": "OK", "Running": "In corso", "Failed": "Non riuscito", "Counting started {date}.": "Il conteggio è iniziato il {date}.", "Counts only. No member's email, number, message or post is shown here.": "Solo numeri. Qui non compaiono email, numeri, messaggi o post dei membri.", "up {n}% on last week": "{n}% in più della settimana scorsa", "down {n}% on last week": "{n}% in meno della settimana scorsa", "same as last week": "come la settimana scorsa" },
+    fr: { "Members": "Membres", "Find a member": "Trouver un membre", "Name, @username or email": "Nom, @utilisateur ou e-mail", "{n} members": "{n} membres", "Joined {date}": "Inscrit le {date}", "Give credits": "Donner des crédits", "Close": "Fermer", "Product": "Produit", "How many": "Combien", "One less": "Un de moins", "One more": "Un de plus", "Reason": "Motif", "Tester, contest winner, apology…": "Testeur, gagnant d'un concours, excuses…", "Give": "Donner", "Giving…": "Envoi…", "Gave {n} × {product}.": "Donné {n} × {product}.", "Add a reason.": "Ajoute un motif.", "That didn't save. Try again.": "L'enregistrement a échoué. Réessaie.", "Already given.": "Déjà donné.", "No account found.": "Aucun compte trouvé.", "Has {n}": "En a {n}", "AI EPK": "EPK par IA", "AI redesign": "Refonte par IA", "AI profile": "Profil par IA", "AI shop listings": "Articles boutique par IA", "Booking emails": "E-mails de booking", "Translation minutes": "Minutes de traduction", "AI shop (10 listings each)": "Boutique par IA (10 articles chacun)", "includes 2 redesigns and 1 booking email": "avec 2 refontes et 1 e-mail de booking", "Paused": "En pause", "Searching…": "Recherche…", "Admin": "Administration", "Watch": "Surveillance", "Back to Mix": "Retour à Mix", "Refresh": "Actualiser", "Health": "Santé", "Doors": "Portes", "People": "Membres", "Content": "Contenus", "SYNC": "SYNC", "Money": "Argent", "Reports": "Signalements", "Places taken": "Places prises", "of {n}": "sur {n}", "Waitlist": "Liste d'attente", "Sign-ups today": "Inscriptions aujourd'hui", "Active today": "Actifs aujourd'hui", "Busiest day this week": "Jour le plus actif de la semaine", "SYNC devices": "Appareils SYNC", "Posts": "Publications", "Photos": "Photos", "Videos": "Vidéos", "Dailies": "Dailies", "The Roll": "The Roll", "EPKs published": "EPK publiés", "EPKs published (all)": "EPK publiés (tous)", "Tribes": "Tribes", "Events": "Événements", "Shop listings": "Articles en vente", "Codes texted": "Codes envoyés", "Texts that failed": "SMS échoués", "Calls": "Appels", "Test purchases": "Achats de test", "Posts reported": "Publications signalées", "Errors (24 h)": "Erreurs (24 h)", "Slowest 5% (24 h)": "5 % les plus lents (24 h)", "Mail bounces": "E-mails rejetés", "Complaints": "Plaintes", "Last deploy": "Dernier déploiement", "Live check": "Vérification en ligne", "this week {n}": "cette semaine {n}", "today": "aujourd'hui", "Not measured yet": "Pas encore mesuré", "Updated {time}": "Mis à jour à {time}", "Couldn't load. Try again.": "Chargement impossible. Réessaie.", "Try again": "Réessayer", "Not found": "Page introuvable", "This page doesn't exist.": "Cette page n'existe pas.", "Sign in to see this page.": "Connecte-toi pour voir cette page.", "Sign in": "Se connecter", "OK": "OK", "Running": "En cours", "Failed": "Échec", "Counting started {date}.": "Comptage commencé le {date}.", "Counts only. No member's email, number, message or post is shown here.": "Des chiffres seulement. Aucun e-mail, numéro, message ni publication de membre ici.", "up {n}% on last week": "{n} % de plus que la semaine dernière", "down {n}% on last week": "{n} % de moins que la semaine dernière", "same as last week": "comme la semaine dernière" },
+    es: { "Members": "Miembros", "Find a member": "Buscar un miembro", "Name, @username or email": "Nombre, @usuario o correo", "{n} members": "{n} miembros", "Joined {date}": "Se unió el {date}", "Give credits": "Dar créditos", "Close": "Cerrar", "Product": "Producto", "How many": "Cuántos", "One less": "Uno menos", "One more": "Uno más", "Reason": "Motivo", "Tester, contest winner, apology…": "Probador, ganador de un concurso, disculpas…", "Give": "Dar", "Giving…": "Enviando…", "Gave {n} × {product}.": "Dados {n} × {product}.", "Add a reason.": "Añade un motivo.", "That didn't save. Try again.": "No se guardó. Inténtalo de nuevo.", "Already given.": "Ya se dio.", "No account found.": "No se encontró la cuenta.", "Has {n}": "Tiene {n}", "AI EPK": "EPK con IA", "AI redesign": "Rediseño con IA", "AI profile": "Perfil con IA", "AI shop listings": "Artículos de tienda con IA", "Booking emails": "Correos de booking", "Translation minutes": "Minutos de traducción", "AI shop (10 listings each)": "Tienda con IA (10 artículos cada una)", "includes 2 redesigns and 1 booking email": "incluye 2 rediseños y 1 correo de booking", "Paused": "En pausa", "Searching…": "Buscando…", "Admin": "Administración", "Watch": "Vigilancia", "Back to Mix": "Volver a Mix", "Refresh": "Actualizar", "Health": "Estado", "Doors": "Puertas", "People": "Personas", "Content": "Contenido", "SYNC": "SYNC", "Money": "Dinero", "Reports": "Denuncias", "Places taken": "Plazas ocupadas", "of {n}": "de {n}", "Waitlist": "Lista de espera", "Sign-ups today": "Altas hoy", "Active today": "Activos hoy", "Busiest day this week": "Día con más actividad de la semana", "SYNC devices": "Dispositivos SYNC", "Posts": "Publicaciones", "Photos": "Fotos", "Videos": "Vídeos", "Dailies": "Dailies", "The Roll": "The Roll", "EPKs published": "EPK publicados", "EPKs published (all)": "EPK publicados (todos)", "Tribes": "Tribes", "Events": "Eventos", "Shop listings": "Artículos en venta", "Codes texted": "Códigos enviados", "Texts that failed": "SMS fallidos", "Calls": "Llamadas", "Test purchases": "Compras de prueba", "Posts reported": "Publicaciones denunciadas", "Errors (24 h)": "Errores (24 h)", "Slowest 5% (24 h)": "5 % más lento (24 h)", "Mail bounces": "Correos rebotados", "Complaints": "Quejas", "Last deploy": "Último despliegue", "Live check": "Comprobación en vivo", "this week {n}": "esta semana {n}", "today": "hoy", "Not measured yet": "Aún sin medir", "Updated {time}": "Actualizado a las {time}", "Couldn't load. Try again.": "No se pudo cargar. Inténtalo de nuevo.", "Try again": "Reintentar", "Not found": "Página no encontrada", "This page doesn't exist.": "Esta página no existe.", "Sign in to see this page.": "Inicia sesión para ver esta página.", "Sign in": "Iniciar sesión", "OK": "OK", "Running": "En curso", "Failed": "Falló", "Counting started {date}.": "El recuento empezó el {date}.", "Counts only. No member's email, number, message or post is shown here.": "Solo cifras. Aquí no aparece ningún correo, número, mensaje ni publicación de miembros.", "up {n}% on last week": "{n} % más que la semana pasada", "down {n}% on last week": "{n} % menos que la semana pasada", "same as last week": "igual que la semana pasada" }
   };
   function language() {
     let saved = "";
@@ -24,7 +24,20 @@
     document.documentElement.lang = lang;
     byId("opsTitle").textContent = t("Admin");
     document.title = `${t("Admin")} | DanzStak`;
-    byId("opsTab").firstElementChild.textContent = t("Watch");
+    byId("opsTabWatch").textContent = t("Watch");
+    byId("opsTabMembers").textContent = t("Members");
+    byId("opsTab").setAttribute("aria-label", t("Admin"));
+    byId("opsMemberSearchLabel").textContent = t("Find a member");
+    byId("opsMemberSearch").placeholder = t("Name, @username or email");
+    byId("opsGiveTitle").textContent = t("Give credits");
+    byId("opsGiveClose").setAttribute("aria-label", t("Close"));
+    byId("opsProductLegend").textContent = t("Product");
+    byId("opsQtyLabel").textContent = t("How many");
+    byId("opsQtyMinus").setAttribute("aria-label", t("One less"));
+    byId("opsQtyPlus").setAttribute("aria-label", t("One more"));
+    byId("opsNoteLabel").textContent = t("Reason");
+    byId("opsNote").placeholder = t("Tester, contest winner, apology…");
+    byId("opsGiveSend").textContent = t("Give");
     byId("opsBack").setAttribute("aria-label", t("Back to Mix"));
     byId("opsRefresh").setAttribute("aria-label", t("Refresh"));
   }
@@ -174,7 +187,153 @@
     }
   }
 
+  // Members: every account, newest first; type to narrow by name or @username, or an email / @username to look one up.
+  // A tap opens Give credits for that member.
+  const PRODUCTS = [
+    ["aiEpk", "AI EPK", "includes 2 redesigns and 1 booking email"], ["aiRedesign", "AI redesign"], ["aiProfile", "AI profile"],
+    ["aiShop", "AI shop (10 listings each)"], ["bookingEmails", "Booking emails"], ["translationMinutes", "Translation minutes"]
+  ];
+  const HAS = { aiEpk: "AI EPK", aiRedesign: "AI redesign", aiProfile: "AI profile", aiShop: "AI shop listings", bookingEmails: "Booking emails", translationMinutes: "Translation minutes" };
+  let members = null, chosen = null, sending = false;
+  // The same limits the server enforces (ops.mjs GIFT_PRODUCTS); the server's answer replaces them.
+  let limits = { aiEpk: { max: 10 }, aiRedesign: { max: 10 }, aiProfile: { max: 1 }, aiShop: { max: 10 }, bookingEmails: { max: 100 }, translationMinutes: { max: 600 } };
+  const day = iso => iso ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso)) : "";
+  const api = (path, options = {}) => fetch(`${API}${path}`, { credentials: "include", cache: "no-store", ...options });
+
+  function memberRow(member) {
+    const item = el("li", "ops-member");
+    // The name opens the member's profile (owner 2026-12-06); Give credits is its own button beside it.
+    const link = el("a", "ops-member__link");
+    link.href = `profile.html?member=${encodeURIComponent(member.id || member.userId)}`;
+    const button = el("button", "ops-member__give", t("Give credits"));
+    button.type = "button";
+    button.setAttribute("aria-label", `${t("Give credits")}: ${member.name || member.handle || ""}`);
+    const avatar = el("span", "ops-member__avatar", (member.name || member.handle || "?").trim().charAt(0).toUpperCase());
+    avatar.setAttribute("aria-hidden", "true");
+    const text = el("span", "ops-member__text");
+    text.append(el("strong", "ops-member__name", member.name || `@${member.handle}` || "--"));
+    const sub = [member.handle ? `@${member.handle}` : "", member.joined ? t("Joined {date}", { date: day(member.joined) }) : "", member.active === false ? t("Paused") : ""].filter(Boolean).join(" · ");
+    text.append(el("span", "ops-member__sub", sub));
+    link.append(avatar, text);
+    button.addEventListener("click", () => openGive(member));
+    item.append(link, button);
+    return item;
+  }
+  function showMembers() {
+    const list = byId("opsMemberList"), query = byId("opsMemberSearch").value.trim().toLowerCase().replace(/^@/, "");
+    if (!members) return;
+    const shown = query ? members.filter(member => `${member.name} ${member.handle}`.toLowerCase().includes(query)) : members;
+    list.replaceChildren(...shown.slice(0, 300).map(memberRow));
+    byId("opsMemberCount").textContent = t("{n} members", { n: number(shown.length) });
+    if (!shown.length && /@|\./.test(byId("opsMemberSearch").value)) lookUp(byId("opsMemberSearch").value.trim());
+  }
+  let lookTimer = 0;
+  function lookUp(query) {
+    clearTimeout(lookTimer);
+    lookTimer = setTimeout(async () => {
+      byId("opsMemberCount").textContent = t("Searching…");
+      try {
+        const response = await api(`/ops/account?q=${encodeURIComponent(query)}`);
+        if (!response.ok) { byId("opsMemberCount").textContent = t("No account found."); return; }
+        const data = await response.json();
+        byId("opsMemberList").replaceChildren(memberRow({ userId: data.account.id, id: data.account.id, ...data.account }));
+        byId("opsMemberCount").textContent = t("{n} members", { n: 1 });
+      } catch { byId("opsMemberCount").textContent = t("Couldn't load. Try again."); }
+    }, 400);
+  }
+  async function loadMembers() {
+    byId("opsMemberCount").textContent = t("Searching…");
+    try {
+      const response = await api("/ops/members");
+      if (!response.ok) throw new Error("members");
+      members = (await response.json()).members || [];
+      showMembers();
+    } catch { byId("opsMemberCount").textContent = t("Couldn't load. Try again."); }
+  }
+  function selectTab(name) {
+    const watch = name === "watch";
+    byId("opsTabWatch").setAttribute("aria-selected", String(watch));
+    byId("opsTabMembers").setAttribute("aria-selected", String(!watch));
+    byId("opsBody").hidden = !watch;
+    byId("opsUpdated").hidden = !watch;
+    byId("opsMembers").hidden = watch;
+    byId("opsRefresh").hidden = !watch;
+    if (!watch && !members) loadMembers();
+  }
+
+  function productRows(balances) {
+    const box = byId("opsProducts");
+    box.replaceChildren(...PRODUCTS.map(([key, label, note], index) => {
+      const row = el("label", "ops-product");
+      const input = el("input");
+      input.type = "radio"; input.name = "opsProduct"; input.value = key; input.checked = index === 0;
+      const text = el("span", "ops-product__text");
+      text.append(el("span", "ops-product__name", t(label)));
+      if (note) text.append(el("span", "ops-product__note", t(note)));
+      const has = balances && Number.isFinite(balances[key]) ? el("span", "ops-product__has", t("Has {n}", { n: number(balances[key]) })) : "";
+      row.append(input, text);
+      if (has) row.append(has);
+      input.addEventListener("change", clampQty);
+      return row;
+    }));
+  }
+  const productKey = () => document.querySelector('input[name="opsProduct"]:checked')?.value || "aiEpk";
+  function clampQty() {
+    const max = limits[productKey()]?.max || 1, input = byId("opsQty");
+    input.max = String(max);
+    input.value = String(Math.min(max, Math.max(1, Math.round(Number(input.value) || 1))));
+  }
+  async function openGive(member) {
+    chosen = member;
+    byId("opsGiveWho").textContent = [member.name, member.handle ? `@${member.handle}` : ""].filter(Boolean).join(" · ");
+    byId("opsGiveStatus").textContent = "";
+    byId("opsNote").value = "";
+    byId("opsQty").value = "1";
+    productRows(null);
+    byId("opsGive").hidden = false;
+    document.body.classList.add("ops-sheet-open");
+    byId("opsGiveClose").focus();
+    try {
+      const response = await api(`/ops/account?q=${encodeURIComponent(member.id || member.userId)}`);
+      if (response.ok) { const data = await response.json(); if (data.account?.id === (member.id || member.userId)) { limits = data.products || limits; productRows(data.balances); clampQty(); } }
+    } catch {}
+  }
+  function closeGive() { byId("opsGive").hidden = true; document.body.classList.remove("ops-sheet-open"); chosen = null; }
+  async function give() {
+    if (sending || !chosen) return;
+    const note = byId("opsNote").value.trim();
+    if (!note) { byId("opsGiveStatus").textContent = t("Add a reason."); byId("opsNote").focus(); return; }
+    clampQty();
+    const product = productKey(), quantity = Number(byId("opsQty").value);
+    sending = true;
+    byId("opsGiveSend").disabled = true;
+    byId("opsGiveStatus").textContent = t("Giving…");
+    try {
+      const response = await api("/ops/credits", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountId: chosen.id || chosen.userId, product, quantity, note, requestId: crypto.randomUUID() }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { byId("opsGiveStatus").textContent = t(data.error || "That didn't save. Try again."); return; }
+      const label = PRODUCTS.find(([key]) => key === product)?.[1] || product;
+      byId("opsGiveStatus").textContent = t("Gave {n} × {product}.", { n: number(quantity), product: t(label) });
+      productRows(data.balances);
+      document.querySelector(`input[name="opsProduct"][value="${product}"]`).checked = true;
+      clampQty();
+      byId("opsNote").value = "";
+    } catch { byId("opsGiveStatus").textContent = t("That didn't save. Try again."); }
+    finally { sending = false; byId("opsGiveSend").disabled = false; }
+  }
+
   translateFrame();
   byId("opsRefresh").addEventListener("click", load);
+  byId("opsTabWatch").addEventListener("click", () => selectTab("watch"));
+  byId("opsTabMembers").addEventListener("click", () => selectTab("members"));
+  byId("opsMemberSearch").addEventListener("input", showMembers);
+  byId("opsGiveClose").addEventListener("click", closeGive);
+  byId("opsGive").addEventListener("click", event => { if (event.target === byId("opsGive")) closeGive(); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && !byId("opsGive").hidden) closeGive(); });
+  byId("opsQtyMinus").addEventListener("click", () => { byId("opsQty").value = String(Number(byId("opsQty").value) - 1); clampQty(); });
+  byId("opsQtyPlus").addEventListener("click", () => { byId("opsQty").value = String(Number(byId("opsQty").value) + 1); clampQty(); });
+  byId("opsQty").addEventListener("change", clampQty);
+  byId("opsGiveSend").addEventListener("click", give);
+  if (location.hash === "#members") selectTab("members");
   load();
 })();
