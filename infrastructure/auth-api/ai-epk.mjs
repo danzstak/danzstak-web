@@ -20,6 +20,7 @@
 //   publishing is blocked (epkWorkspace) until the artist has reviewed them.
 // The model and the search provider sit behind adapters (`llm`, `search`, `fetchPage`) so they can be swapped
 // (Bedrock later). Never train on creator content: the Anthropic API does not train on API traffic by default.
+import { realSoundcloudPicture } from "./epk-preview.mjs";
 import { accountsFrom, findMixes } from "./epk-mixes.mjs";
 import { randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
@@ -403,12 +404,15 @@ export function bandcampPlayer(html) {
   } catch {}
   return null;
 }
+// Pictures a site shows when it has none of its own (a stock logo, a default avatar): never one of the act's.
+export const STOCK_PICTURE = /placeholder|default[_-]?(avatar|artwork|image|profile|cover)|\/images\/default\/|blank[_-]?(avatar|profile)/i;
 export function pagePictures(html, pageUrl) {
   const source = String(html || "").slice(0, 400000), found = [], seen = new Set();
   let page; try { page = new URL(pageUrl); } catch { return found; }
   const add = (raw, kind, title = "") => {
-    const url = fullSize(pictureUrl(raw, page));
-    if (!url || seen.has(url) || found.length >= AI_EPK_PER_PAGE_PICTURES || /\.(svg|gif)(\?|$)/i.test(url)) return;
+    let url = fullSize(pictureUrl(raw, page));
+    if (/(^|\.)(sndcdn|soundcloud)\.com$/i.test(hostOf(url))) url = realSoundcloudPicture(url); // only an avatar or artwork, never SoundCloud's own logo
+    if (!url || seen.has(url) || found.length >= AI_EPK_PER_PAGE_PICTURES || /\.(svg|gif)(\?|$)/i.test(url) || STOCK_PICTURE.test(url)) return;
     seen.add(url); found.push({ url, kind, title: text(title, 120), pageUrl: page.href });
   };
   const meta = name => { for (const tag of source.match(/<meta\b[^>]*>/gi) || []) if ([attrOf(tag, "property"), attrOf(tag, "name")].includes(name)) return attrOf(tag, "content"); return ""; };
@@ -424,6 +428,13 @@ export function pagePictures(html, pageUrl) {
     for (const tag of source.match(/<img\b[^>]*>/gi) || []) if (/\bband-photo\b/.test(attrOf(tag, "class"))) add(attrOf(tag, "src"), "photo");
     const header = (source.match(/<div\b[^>]*id="customHeader"[\s\S]*?<img\b[^>]*>/i) || [""])[0];
     if (header) add(attrOf((header.match(/<img\b[^>]*>/i) || [""])[0], "src"), "logo");
+  }
+  // SoundCloud's page carries the act's avatar and each track's artwork in its own data; its og:image is SoundCloud's
+  // logo when the act has no avatar (owner 2026-12-06: "Needs the preview from SoundCloud for the placeholder").
+  if (/(^|\.)soundcloud\.com$/i.test(page.hostname)) {
+    const avatar = (source.match(/"avatar_url"\s*:\s*"([^"]+)"/) || [])[1];
+    if (avatar) add(avatar.replace(/\\u002F/gi, "/"), "photo", pageTitle);
+    for (const match of source.matchAll(/"artwork_url"\s*:\s*"([^"]+)"[^{}]{0,2000}?"title"\s*:\s*"([^"]{1,200})"/g)) add(match[1].replace(/\\u002F/gi, "/"), "artwork", match[2]);
   }
   return found;
 }

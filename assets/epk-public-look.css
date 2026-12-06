@@ -119,6 +119,9 @@ body.public-mode[data-epk-look] .epk-report__status{color:var(--epk-page-ink)}
 .epk-preview[data-look] .epk-downloads a{display:grid;gap:8px;align-content:start;min-height:44px;padding:10px;border:1px solid color-mix(in srgb,var(--epk-ink) 24%,transparent);border-radius:var(--epk-radius);font-size:.9rem;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
 .epk-preview[data-look] .epk-downloads img{width:100%;max-height:none;aspect-ratio:1;object-fit:cover;background:none}
 @media(max-width:700px){.epk-bio-photo{aspect-ratio:1;max-height:340px}}
+/* the act's own SoundCloud picture in place of a stock one (assets/epk-stock-picture.js), with where it came from */
+.epk-bio-figure{display:grid;gap:2px;min-width:0}.epk-picture-credit{display:inline-flex;align-items:center;min-height:44px;font-family:var(--epk-detail-font,inherit);font-size:.78rem;letter-spacing:.04em;color:inherit;opacity:.8;text-underline-offset:3px}
+.epk-about.is-words-only{grid-template-columns:minmax(0,1fr)}
 @media(min-width:701px){
   .epk-about{grid-template-columns:minmax(180px,34%) minmax(0,1fr);gap:28px}
   .epk-photos{grid-template-columns:repeat(3,minmax(0,1fr))}

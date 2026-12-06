@@ -1,0 +1,49 @@
+// The act's own picture from SoundCloud, in place of SoundCloud's stock logo (owner 2026-12-06, with his EPK's About
+// showing SoundCloud's grey cloud: "Needs the preview from SoundCloud for the placeholder", "all pages are gonna need the
+// previews"). GET /epk/preview?u=<a SoundCloud account, track or set> → { picture: "https://i1.sndcdn.com/…" } or
+// { picture: null }. Public (venues read EPKs signed out). It only ever asks SoundCloud's public oEmbed card, through the
+// guarded JSON reader (public addresses, size and time limits), and keeps each answer a day. SoundCloud's stock pictures
+// (its logo, its grey cloud, the default avatar) are never returned: only an account's avatar, a track's artwork or a
+// profile's banner, served from SoundCloud's own picture server.
+export const SOUNDCLOUD_PAGE = /^(www\.|m\.)?soundcloud\.com$/i;
+export function soundcloudLink(value) {
+  try {
+    const url = new URL(String(value || ""));
+    if (url.protocol !== "https:" || url.username || url.password || !SOUNDCLOUD_PAGE.test(url.hostname)) return "";
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (!parts.length || parts.length > 3 || !parts.every(part => /^[a-z0-9_-]{1,100}$/i.test(part))) return "";
+    if (/^(discover|search|upload|you|stream|charts|pages|terms-of-use|imprint|signin|feed)$/i.test(parts[0])) return "";
+    return `https://soundcloud.com/${parts.join("/")}`;
+  } catch { return ""; }
+}
+// A real picture: an avatar, artwork or banner on SoundCloud's picture server, never a stock one.
+export function realSoundcloudPicture(value) {
+  try {
+    const url = new URL(String(value || ""));
+    if (url.protocol !== "https:" || !/^i\d\.sndcdn\.com$/i.test(url.hostname)) return "";
+    if (!/^\/(avatars|artworks|visuals)-[A-Za-z0-9_-]+\.(jpg|jpeg|png)$/i.test(url.pathname) || /default|placeholder/i.test(url.pathname)) return "";
+    // the large size: SoundCloud names its sizes in the file name (…-large.jpg is 100px, …-t500x500.jpg is 500px)
+    return `https://${url.hostname.toLowerCase()}${url.pathname.replace(/-(large|t\d+x\d+|crop|small|badge|tiny|mini|original)\.(jpg|jpeg|png)$/i, url.pathname.startsWith("/visuals-") ? "-$1.$2" : "-t500x500.$2")}`;
+  } catch { return ""; }
+}
+export const PREVIEW_CACHE_MS = 24 * 60 * 60 * 1000, PREVIEW_MISS_MS = 10 * 60 * 1000, PREVIEW_CACHE_MAX = 500;
+
+export function createEpkPreview({ fetchJson, corsHeaders, clock = () => Date.now(), log = () => {} }) {
+  const cache = new Map();
+  const reply = (event, statusCode, data, maxAge = 0) => ({ statusCode, headers: { ...corsHeaders(event.headers?.origin || event.headers?.Origin), ...(maxAge ? { "cache-control": `public, max-age=${maxAge}` } : {}) }, body: JSON.stringify(data) });
+  return async function handler(event) {
+    const method = event.requestContext?.http?.method || event.httpMethod, path = event.rawPath || event.path || "";
+    if (path !== "/epk/preview") return null;
+    if (method !== "GET") return reply(event, 405, { error: "Not allowed." });
+    const url = soundcloudLink(event.queryStringParameters?.u);
+    if (!url) return reply(event, 400, { error: "That isn't a SoundCloud page." });
+    const known = cache.get(url);
+    if (known && known.until > clock()) return reply(event, 200, { picture: known.picture }, known.picture ? 86400 : 600);
+    const card = await fetchJson(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url)}`).catch(() => null);
+    const picture = realSoundcloudPicture(card?.thumbnail_url) || null;
+    if (!picture) log("epk preview not found", { reason: card ? "stock_picture" : "no_card" });
+    if (cache.size >= PREVIEW_CACHE_MAX) cache.delete(cache.keys().next().value);
+    cache.set(url, { picture, until: clock() + (picture ? PREVIEW_CACHE_MS : PREVIEW_MISS_MS) });
+    return reply(event, 200, { picture }, picture ? 86400 : 600);
+  };
+}
