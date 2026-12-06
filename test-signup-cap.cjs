@@ -80,9 +80,10 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   // ---- wiring.
   const api = read("infrastructure/auth-api/index.mjs");
   const signup = api.slice(api.indexOf("async function startSignup("), api.indexOf("// COMPLETE SECURE LOGIN"));
-  assert.match(signup, /if \(!\(await signupCap\.status\(\{ fresh: true \}\)\)\.open\) return redirect\(siteUrl \+ "\/\?signup=full"\);/, "Sign Up asks before sending anyone to create an account");
+  assert.match(signup, /if \(!passed && !\(await signupCap\.status\(\{ fresh: true \}\)\)\.open\) return redirect\(siteUrl \+ "\/\?signup=full"\);/, "Sign Up asks before sending anyone to create an account (a valid let-in pass aside)");
+  assert.match(signup, /const passed = validPassCode\(passCode\) && await waitlistPassValid\(passCode\);/, "only a real, unexpired pass skips the full check");
   const login = api.slice(api.indexOf("async function completeLogin("));
-  const claimAt = login.indexOf("signupCap.claim(user.sub)"), sessionAt = login.indexOf('type: { S: "user_session" }');
+  const claimAt = login.indexOf("signupCap.claim(user.sub"), sessionAt = login.indexOf('type: { S: "user_session" }');
   assert.ok(claimAt > login.indexOf("await verifyIdToken(") && claimAt < sessionAt, "the place is claimed after the identity is proven and before any session exists");
   assert.match(api, /method === "GET" && path === "\/signup\/status"/); assert.match(api, /method === "POST" && path === "\/waitlist"/);
   const waitlist = api.slice(api.indexOf("async function joinWaitlist("), api.indexOf("async function acceptLegalTerms("));

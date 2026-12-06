@@ -44,6 +44,10 @@ export const LOG_LIMIT = 100;
 // Reports queue (spec 49 part 3): open reports, the ones waiting over a day first (oldest at the top), then the other
 // open ones newest first, then the last closed ones. Close (nothing wrong) or Take down (the post goes through Delete
 // everywhere, the author is told why in their language and can ask for one review by replying).
+// Waitlist (spec 49 part 4): addresses oldest first. Let in sends the person a sign-up link and a pass that gets them past
+// the 250-account limit once; Remove takes them off the list. Changing the limit itself stays an owner decision.
+export const WAITLIST_ACTIONS = Object.freeze(["letin", "remove"]);
+export const maskEmail = email => { const [name = "", domain = ""] = String(email || "").split("@"); return domain ? `${name.slice(0, 1)}•••@${domain}` : ""; };
 export const REPORT_OVERDUE_MS = 24 * 60 * 60 * 1000;
 export const REPORT_ACTIONS = Object.freeze(["close", "takedown"]);
 export function orderReports(reports, nowMs) {
@@ -100,6 +104,7 @@ export function createOps({
   getDay, addToDay, markActive, places, waitlist, epksPublished, lambdaHealth, emailHealth, githubRuns,
   findAccount = async () => null, listMembers = async () => [], accountExists = async () => false, balances = async () => null, giveCredits = async () => { throw new Error("not wired"); },
   listReports = async () => [], postPreview = async () => null, closeReports = async () => { throw new Error("not wired"); }, takeDown = async () => { throw new Error("not wired"); },
+  readWaitlist = async () => [], letIn = async () => { throw new Error("not wired"); }, removeFromWaitlist = async () => { throw new Error("not wired"); },
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   sha256, clock = Date.now, log = () => {}
 }) {
@@ -157,14 +162,14 @@ export function createOps({
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist"]);
   const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report"]);
   const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
     if (!ROUTES.has(path)) return null;
     const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store" };
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
-    if (method !== (POSTS.has(path) ? "POST" : "GET")) return reply(405, { error: "Method not allowed." });
+    if (path === "/ops/waitlist" ? !["GET", "POST"].includes(method) : method !== (POSTS.has(path) ? "POST" : "GET")) return reply(405, { error: "Method not allowed." });
     const session = await authenticate(event);
     if (!session?.userId) return reply(401, { error: "Authentication required." });
     if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Not found" });
@@ -188,6 +193,12 @@ export function createOps({
       if (!account || !ACCOUNT_ID.test(account.userId || "")) return reply(404, { error: "No account found." });
       const held = await settle(() => restriction(account.userId));
       return reply(200, { account: { id: account.userId, name: String(account.name || ""), handle: String(account.handle || ""), joined: String(account.joined || ""), paused: held?.status === "paused", pausedAt: held?.status === "paused" ? String(held.at || "") : "" }, balances: await settle(() => balances(account.userId)), products: Object.fromEntries(Object.entries(GIFT_PRODUCTS).map(([key, spec]) => [key, { max: spec.max }])), reasons: ACTION_REASONS });
+    }
+
+    // The waitlist, oldest first: the owner sees the addresses (to know who they are letting in), nothing else.
+    if (path === "/ops/waitlist" && method === "GET") {
+      const rows = (await readWaitlist()).filter(row => row && /^[a-f0-9]{64}$/.test(row.id || "") && typeof row.createdAt === "string").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      return reply(200, { waiting: rows.filter(row => !row.letInAt).map(row => ({ id: row.id, email: String(row.email || ""), language: String(row.language || "en"), at: row.createdAt })), letIn: rows.filter(row => row.letInAt).map(row => ({ id: row.id, email: String(row.email || ""), at: row.createdAt, letInAt: row.letInAt })).slice(-30).reverse() });
     }
 
     // The reports queue: what was reported, why, the reporter's words, and the post itself so the owner can judge.
@@ -228,6 +239,7 @@ export function createOps({
     if (!(Number(session.authenticatedAt) > nowSeconds() - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
     if (path === "/ops/action") return await memberAction(body, session, reply);
     if (path === "/ops/report") return await reportAction(body, session, reply);
+    if (path === "/ops/waitlist") return await waitlistAction(body, session, reply);
     const plan = giftPlan(body.product, body.quantity);
     if (!plan) return reply(400, { error: "Choose a product and how many." });
     const accountId = String(body.accountId || ""), requestId = String(body.requestId || ""), note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);
@@ -263,6 +275,22 @@ export function createOps({
     }
     const held = await settle(() => restriction(accountId));
     return reply(200, { done: action, paused: held?.status === "paused", ...(action === "signout" ? { devices: Number(entry.devices) || 0 } : {}) });
+  }
+
+  async function waitlistAction(body, session, reply) {
+    const action = String(body.action || ""), id = String(body.id || ""), requestId = String(body.requestId || "");
+    if (!WAITLIST_ACTIONS.includes(action) || !/^[a-f0-9]{64}$/.test(id) || !REQUEST_ID.test(requestId)) return reply(400, { error: "Bad request." });
+    const row = (await readWaitlist()).find(item => item.id === id);
+    if (!row) return reply(404, { error: "Not on the waitlist." });
+    if (action === "letin" && row.letInAt) return reply(409, { error: "Already let in." });
+    const at = new Date(clock()).toISOString(), entry = { action: action === "letin" ? "waitlist_let_in" : "waitlist_remove", accountId: "", reason: "other", note: maskEmail(row.email), by: session.userId, requestId, at, row };
+    try { await (action === "letin" ? letIn : removeFromWaitlist)(entry); }
+    catch (error) {
+      if (error?.name === "TransactionCanceledException" || error?.name === "ConditionalCheckFailedException") return reply(409, { error: "Already done." });
+      log("Waitlist action could not be saved", error?.name || "Error");
+      return reply(503, { error: "That didn't save. Try again." });
+    }
+    return reply(200, { done: action });
   }
 
   async function reportAction(body, session, reply) {

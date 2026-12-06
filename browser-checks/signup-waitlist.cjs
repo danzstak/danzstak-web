@@ -46,12 +46,21 @@ async function open(browser, { width, height, lang = "en-US", placesOpen, query 
   const failures = [];
   try {
     for (const [width, height] of [[320, 700], [360, 800], [390, 844], [430, 932]]) {
-      for (const scene of ["open", "full", "returned-full", "italian"]) {
+      for (const scene of ["open", "full", "returned-full", "italian", "let-in"]) {
         const name = `${scene} ${width}px`;
-        const view = await open(browser, { width, height, lang: scene === "italian" ? "it-IT" : "en-US", placesOpen: scene === "open" || scene === "returned-full", query: scene === "returned-full" ? "?signup=full" : "" });
+        const view = await open(browser, { width, height, lang: scene === "italian" ? "it-IT" : "en-US", placesOpen: scene === "open" || scene === "returned-full", query: scene === "returned-full" ? "?signup=full" : scene === "let-in" ? `?pass=${"c".repeat(48)}` : "" });
         const { page } = view;
         try {
-          if (scene === "open") {
+          if (scene === "let-in") {
+            // The owner let this person in from the waitlist: their link's pass keeps Sign Up open on a full house
+            // and goes along to the sign-up.
+            await page.waitForTimeout(800);
+            assert.ok(await page.locator("#waitlist").isHidden(), "no waitlist for someone let in");
+            assert.ok(await page.locator("#signupBtn").isVisible(), "Sign Up shows");
+            const target = new URL(await page.locator("#signupBtn").getAttribute("data-signup-url"));
+            assert.equal(target.searchParams.get("pass"), "c".repeat(48), "Sign Up carries the pass");
+            assert.equal(target.origin + target.pathname, "https://api.danzstak.com/auth/signup");
+          } else if (scene === "open") {
             await page.waitForTimeout(600);
             assert.ok(await page.locator("#waitlist").isHidden(), "no waitlist while places are left");
             assert.ok(await page.locator("#signupBtn").isVisible() && await page.locator("#legalConsent").isVisible(), "Sign Up and the agreement show");

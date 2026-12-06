@@ -75,6 +75,15 @@ waitlist?.addEventListener("submit", async event => {
   } catch { waitlistStatus.textContent = "That didn't save. Check your connection and try again."; button.disabled = false; }
 });
 async function checkPlaces(params) {
+  // A let-in link from the waitlist (spec 49 part 4) carries a one-time pass: Sign Up stays open and takes it along,
+  // so the server lets this person in even when every place is taken.
+  const pass = params.get("pass") || "";
+  if (/^[a-f0-9]{48}$/.test(pass) && signupBtn.dataset.signupUrl) {
+    const url = new URL(signupBtn.dataset.signupUrl, location.href);
+    url.searchParams.set("pass", pass);
+    signupBtn.dataset.signupUrl = url.href;
+    return;
+  }
   if (params.get("signup") === "full") { showWaitlist(); return; }
   try {
     const response = await homeFetch("/signup/status", { method: "GET", cache: "no-store" }, 6000);

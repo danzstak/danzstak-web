@@ -64,7 +64,7 @@ import { createMarketplace } from "./marketplace.mjs";
 import { createTicketing } from "./ticketing.mjs";
 import { createPayouts } from "./payouts.mjs";
 import { createTicketOrders } from "./ticket-orders.mjs";
-import { memberLanguage, signInAlertEmail, takeDownEmail, ticketEmailWords, ticketWhen, cognitoLanguage } from "./member-emails.mjs";
+import { memberLanguage, signInAlertEmail, takeDownEmail, letInEmail, ticketEmailWords, ticketWhen, cognitoLanguage } from "./member-emails.mjs";
 import { createPersonalPhoneService } from "./personal-phone-service.mjs";
 import { createTwilioVerifyClient, twilioCredentialsFromEnv, twilioCredentialsFromSecret, verifyLocale } from "./personal-phone-twilio.mjs";
 import { createPersonalPhoneDynamoAdapter } from "./personal-phone-dynamodb.mjs";
@@ -911,7 +911,7 @@ function safeReturnPath(value) {
   return /^\/messages\.html\?invite=[A-Za-z0-9_-]{43}$/.test(path) ? path : "";
 }
 
-async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "", acceptLanguage = "") {
+async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "", acceptLanguage = "", passCode = "") {
   const state = randomValue();
   const verifier = randomValue();
   const nonce = randomValue();
@@ -930,6 +930,7 @@ async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "
   if (legalAcceptanceId) pendingItem.legalAcceptanceId = { S: legalAcceptanceId };
   if (safeReturnPath(returnPath)) pendingItem.returnPath = { S: safeReturnPath(returnPath) };
   if (mode === "reauth") pendingItem.reauthentication = { BOOL: true };
+  if (mode === "signup" && validPassCode(passCode)) pendingItem.passCode = { S: passCode };
 
   await db.send(new PutItemCommand({
     TableName: tableName,
@@ -977,8 +978,24 @@ async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "
 
 // Doors open for a limited number of accounts (signup-cap.mjs). Records live in the sessions table, without an expiry.
 const seatValue = value => typeof value === "number" ? { N: String(value) } : { S: String(value) };
+// A pass from the owner's "Let in" (spec 49 part 4): a one-time code in the let-in email's link, kept 30 days. Sign Up lets
+// it through when every place is taken, the sign-in carries it, and the place check uses it once.
+const validPassCode = code => /^[a-f0-9]{48}$/.test(String(code || ""));
+const waitlistPassKey = code => ({ sessionId: { S: `waitlist-pass#${sha256(`waitlist-pass:${code}`)}` } });
+async function waitlistPassValid(code) {
+  if (!validPassCode(code)) return false;
+  const found = await db.send(new GetItemCommand({ TableName: tableName, Key: waitlistPassKey(code), ConsistentRead: true }));
+  return found.Item?.type?.S === "waitlist_pass" && Number(found.Item.expiresAt?.N || 0) > now();
+}
 const signupCap = createSignupCap({
   sha256,
+  async usePass(code) {
+    if (!validPassCode(code)) return false;
+    try {
+      await db.send(new DeleteItemCommand({ TableName: tableName, Key: waitlistPassKey(code), ConditionExpression: "attribute_exists(sessionId) AND expiresAt > :now", ExpressionAttributeValues: { ":now": { N: String(now()) } } }));
+      return true;
+    } catch (error) { if (error?.name === "ConditionalCheckFailedException") return false; throw error; }
+  },
   log: (message, detail) => console.error(message, detail),
   async getItem(id) {
     const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: id } }, ConsistentRead: true }));
@@ -1227,8 +1244,42 @@ const opsReports = {
   }
 };
 
+const opsWaitlist = {
+  async readWaitlist() {
+    const rows = []; let start;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: "waitlist" } }, ...(start ? { ExclusiveStartKey: start } : {}) }));
+      for (const item of page.Items || []) rows.push({ id: item.tourId.S, email: item.email?.S || "", language: item.language?.S || "en", createdAt: item.createdAt?.S, letInAt: item.letInAt?.S });
+      start = page.LastEvaluatedKey;
+    } while (start && rows.length < 20000);
+    return rows;
+  },
+  // Let in: the pass (30 days), the row marked, the waiting count down by one and the log line, together; then the email.
+  async letIn({ row, at, ...entry }) {
+    const code = randomBytes(24).toString("hex");
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      { Put: { TableName: tableName, Item: { ...waitlistPassKey(code), type: { S: "waitlist_pass" }, expiresAt: { N: String(now() + 30 * 86400) } } } },
+      { Update: { TableName: toursTable, Key: { userId: { S: "waitlist" }, tourId: { S: row.id } }, UpdateExpression: "SET letInAt = :at", ConditionExpression: "attribute_exists(tourId) AND attribute_not_exists(letInAt)", ExpressionAttributeValues: { ":at": { S: at } } } },
+      { Update: { TableName: tableName, Key: { sessionId: { S: `${SEAT_COUNTER_ID}-waitlist` } }, UpdateExpression: "ADD #count :minus", ConditionExpression: "#count > :zero", ExpressionAttributeNames: { "#count": "count" }, ExpressionAttributeValues: { ":minus": { N: "-1" }, ":zero": { N: "0" } } } },
+      opsLogLine({ ...entry, at })
+    ] }));
+    try {
+      const mail = letInEmail(row.language, code);
+      await ses.send(new SendEmailCommand({ FromEmailAddress: "DanzStak <support@danzstak.com>", Destination: { ToAddresses: [row.email] }, Content: { Simple: { Subject: { Data: mail.subject, Charset: "UTF-8" }, Body: { Text: { Data: mail.text, Charset: "UTF-8" } } } } }));
+    } catch (error) { console.error("Waitlist let-in email could not be sent", { errorName: error?.name || "Error" }); }
+  },
+  async removeFromWaitlist({ row, at, ...entry }) {
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      { Delete: { TableName: toursTable, Key: { userId: { S: "waitlist" }, tourId: { S: row.id } }, ConditionExpression: "attribute_exists(tourId)" } },
+      ...(row.letInAt ? [] : [{ Update: { TableName: tableName, Key: { sessionId: { S: `${SEAT_COUNTER_ID}-waitlist` } }, UpdateExpression: "ADD #count :minus", ConditionExpression: "#count > :zero", ExpressionAttributeNames: { "#count": "count" }, ExpressionAttributeValues: { ":minus": { N: "-1" }, ":zero": { N: "0" } } } }]),
+      opsLogLine({ ...entry, at })
+    ] }));
+  }
+};
+
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  readWaitlist: opsWaitlist.readWaitlist, letIn: opsWaitlist.letIn, removeFromWaitlist: opsWaitlist.removeFromWaitlist,
   listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
   restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
   async ownerSubs() {
@@ -1356,8 +1407,10 @@ async function startSignup(event) {
   if (acceptance?.type?.S !== "legal_pending" || acceptance.legalVersion?.S !== legalVersion || Number(acceptance.expiresAt?.N || 0) <= now()) {
     return redirect(siteUrl + "/?legal=required", [clearCookie(legalCookieName)]);
   }
-  if (!(await signupCap.status({ fresh: true })).open) return redirect(siteUrl + "/?signup=full");
-  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event));
+  const passCode = String(event.queryStringParameters?.pass || "");
+  const passed = validPassCode(passCode) && await waitlistPassValid(passCode);
+  if (!passed && !(await signupCap.status({ fresh: true })).open) return redirect(siteUrl + "/?signup=full");
+  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event), passed ? passCode : "");
 }
 
 // COMPLETE SECURE LOGIN
@@ -1513,7 +1566,7 @@ async function completeLogin(event) {
   }
 
   // A new account takes one of the places; when none is left the sign-in ends on the waitlist screen.
-  const seat = await signupCap.claim(user.sub);
+  const seat = await signupCap.claim(user.sub, pending.passCode?.S || "");
   if (!seat.ok) return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]);
   if (seat.existing === false) await ops.bump({ signups: 1 });
   await ops.active(user.sub);

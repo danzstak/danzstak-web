@@ -110,3 +110,16 @@ export function takeDownEmail(language, reason, excerpt) {
   lines.push(words.review);
   return { subject: words.subject, text: lines.join("\n\n") };
 }
+
+// The owner let someone in from the waitlist (spec 49 part 4): one email in the language they joined with, with the link.
+const LET_IN = {
+  en: { subject: "Your place on DanzStak is ready", text: "Good news: a place on DanzStak opened up for you.\n\nSign up here: {link}\n\nThe link works once and your place is kept for 30 days." },
+  it: { subject: "Il tuo posto su DanzStak è pronto", text: "Buone notizie: si è liberato un posto su DanzStak per te.\n\nIscriviti qui: {link}\n\nIl link funziona una volta e il tuo posto resta riservato per 30 giorni." },
+  fr: { subject: "Ta place sur DanzStak est prête", text: "Bonne nouvelle : une place s'est libérée pour toi sur DanzStak.\n\nInscris-toi ici : {link}\n\nLe lien marche une fois et ta place est gardée 30 jours." },
+  es: { subject: "Tu lugar en DanzStak está listo", text: "Buenas noticias: se abrió un lugar para ti en DanzStak.\n\nRegístrate aquí: {link}\n\nEl enlace funciona una vez y tu lugar se guarda durante 30 días." }
+};
+export const LET_IN_LINK = "https://danzstak.com/?pass=";
+export function letInEmail(language, code) {
+  const words = LET_IN[language] || LET_IN.en;
+  return { subject: words.subject, text: words.text.replace("{link}", LET_IN_LINK + encodeURIComponent(String(code || ""))) };
+}

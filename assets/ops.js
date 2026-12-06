@@ -17,6 +17,8 @@
   };
   for (const [code, words] of Object.entries(MORE)) Object.assign(WORDS[code], words);
   const REPORT_WORDS = {"it": {"Reports": "Segnalazioni", "{n} open": "{n} aperte", "No reports. All quiet.": "Nessuna segnalazione. Tutto tranquillo.", "Close": "Chiudi", "Close report": "Chiudi segnalazione", "Take down": "Rimuovi", "Tap again to take it down everywhere": "Tocca di nuovo per rimuoverlo ovunque", "Closed.": "Chiusa.", "Taken down. The author was told why.": "Rimosso. L'autore è stato avvisato del motivo.", "Reported {n} times": "Segnalato {n} volte", "Waiting over a day": "In attesa da più di un giorno", "Tribe": "Tribe", "Post": "Post", "The post is already gone.": "Il post non c'è più.", "Photo": "Foto", "Video": "Video", "No words": "Nessun testo", "Hate speech": "Incitamento all'odio", "Violence": "Violenza", "Taken down": "Rimosso", "Closed": "Chiusa", "by {name}": "da {name}", "Took down a post by {name}": "Rimosso un post di {name}", "Closed a report on {name}": "Chiusa una segnalazione su {name}", "Closed a report": "Chiusa una segnalazione", "Open the Tribe": "Apri la Tribe", "Reporter said:": "Chi l'ha segnalato ha scritto:"}, "fr": {"Reports": "Signalements", "{n} open": "{n} ouverts", "No reports. All quiet.": "Aucun signalement. Tout est calme.", "Close": "Fermer", "Close report": "Classer", "Take down": "Retirer", "Tap again to take it down everywhere": "Touche encore pour le retirer partout", "Closed.": "Classé.", "Taken down. The author was told why.": "Retiré. L'auteur a été prévenu du motif.", "Reported {n} times": "Signalé {n} fois", "Waiting over a day": "En attente depuis plus d'un jour", "Tribe": "Tribe", "Post": "Publication", "The post is already gone.": "La publication n'existe plus.", "Photo": "Photo", "Video": "Vidéo", "No words": "Pas de texte", "Hate speech": "Discours de haine", "Violence": "Violence", "Taken down": "Retiré", "Closed": "Classé", "by {name}": "par {name}", "Took down a post by {name}": "Publication de {name} retirée", "Closed a report on {name}": "Signalement sur {name} classé", "Closed a report": "Signalement classé", "Open the Tribe": "Ouvrir la Tribe", "Reporter said:": "La personne qui signale a écrit :"}, "es": {"Reports": "Denuncias", "{n} open": "{n} abiertas", "No reports. All quiet.": "No hay denuncias. Todo tranquilo.", "Close": "Cerrar", "Close report": "Cerrar denuncia", "Take down": "Retirar", "Tap again to take it down everywhere": "Toca otra vez para retirarlo en todas partes", "Closed.": "Cerrada.", "Taken down. The author was told why.": "Retirado. Se avisó al autor del motivo.", "Reported {n} times": "Denunciado {n} veces", "Waiting over a day": "Esperando más de un día", "Tribe": "Tribe", "Post": "Publicación", "The post is already gone.": "La publicación ya no existe.", "Photo": "Foto", "Video": "Vídeo", "No words": "Sin texto", "Hate speech": "Discurso de odio", "Violence": "Violencia", "Taken down": "Retirado", "Closed": "Cerrada", "by {name}": "por {name}", "Took down a post by {name}": "Publicación de {name} retirada", "Closed a report on {name}": "Denuncia sobre {name} cerrada", "Closed a report": "Denuncia cerrada", "Open the Tribe": "Abrir la Tribe", "Reporter said:": "Quien denunció escribió:"}};
+  const WAIT_WORDS = {"it": {"Waitlist": "Lista d'attesa", "Let in": "Fai entrare", "Remove": "Togli", "Tap again to remove": "Tocca di nuovo per togliere", "{n} waiting": "{n} in attesa", "Nobody is waiting.": "Nessuno in attesa.", "Joined the list {date}": "In lista dal {date}", "Let in {date}": "Entrato il {date}", "Let in. They have 30 days to sign up.": "Fatto entrare. Ha 30 giorni per iscriversi.", "Removed.": "Tolto.", "Already let in.": "Già fatto entrare.", "Let in {name} from the waitlist": "Fatto entrare {name} dalla lista d'attesa", "Removed {name} from the waitlist": "Tolto {name} dalla lista d'attesa", "Let in recently": "Fatti entrare di recente"}, "fr": {"Waitlist": "Liste d'attente", "Let in": "Faire entrer", "Remove": "Retirer", "Tap again to remove": "Touche encore pour retirer", "{n} waiting": "{n} en attente", "Nobody is waiting.": "Personne n'attend.", "Joined the list {date}": "Sur la liste depuis le {date}", "Let in {date}": "Entré le {date}", "Let in. They have 30 days to sign up.": "Fait entrer. Il a 30 jours pour s'inscrire.", "Removed.": "Retiré.", "Already let in.": "Déjà fait entrer.", "Let in {name} from the waitlist": "{name} entré depuis la liste d'attente", "Removed {name} from the waitlist": "{name} retiré de la liste d'attente", "Let in recently": "Entrés récemment"}, "es": {"Waitlist": "Lista de espera", "Let in": "Dejar entrar", "Remove": "Quitar", "Tap again to remove": "Toca otra vez para quitar", "{n} waiting": "{n} esperando", "Nobody is waiting.": "No hay nadie esperando.", "Joined the list {date}": "En la lista desde el {date}", "Let in {date}": "Entró el {date}", "Let in. They have 30 days to sign up.": "Dejado entrar. Tiene 30 días para registrarse.", "Removed.": "Quitado.", "Already let in.": "Ya se dejó entrar.", "Let in {name} from the waitlist": "{name} entró desde la lista de espera", "Removed {name} from the waitlist": "{name} quitado de la lista de espera", "Let in recently": "Entraron hace poco"}};
+  for (const [code, words] of Object.entries(WAIT_WORDS)) Object.assign(WORDS[code], words);
   for (const [code, words] of Object.entries(REPORT_WORDS)) Object.assign(WORDS[code], { ...words, "Close": WORDS[code]["Close"] || words["Close"], "by {name}": WORDS[code]["by {name}"] || words["by {name}"] });
   function language() {
     let saved = "";
@@ -37,6 +39,8 @@
     byId("opsTabMembers").textContent = t("Members");
     byId("opsTabLog").textContent = t("Log");
     byId("opsTabReports").firstChild.textContent = t("Reports");
+    byId("opsTabWaitlist").textContent = t("Waitlist");
+    byId("opsWaitDoneTitle").textContent = t("Let in recently");
     byId("opsActTitle").textContent = t("Account");
     byId("opsActClose").setAttribute("aria-label", t("Close"));
     byId("opsActLegend").textContent = t("Action");
@@ -280,6 +284,8 @@
     byId("opsTabLog").setAttribute("aria-selected", String(name === "log"));
     byId("opsTabReports").setAttribute("aria-selected", String(name === "reports"));
     byId("opsReports").hidden = name !== "reports";
+    byId("opsTabWaitlist").setAttribute("aria-selected", String(name === "waitlist"));
+    byId("opsWaitlist").hidden = name !== "waitlist";
     byId("opsBody").hidden = !watch;
     byId("opsUpdated").hidden = !watch;
     byId("opsMembers").hidden = name !== "members";
@@ -288,6 +294,7 @@
     if (name === "members" && !members) loadMembers();
     if (name === "log") loadLog();
     if (name === "reports") loadReports();
+    if (name === "waitlist") loadWaitlist();
   }
 
   // A stale sign-in: the server asks for a fresh one, which comes back to this page.
@@ -447,11 +454,61 @@
     } catch { byId("opsReportCount").textContent = t("Couldn't load. Try again."); }
   }
 
+  // Waitlist (spec 49 part 4): oldest first. Let in sends the sign-up link and a 30-day pass; Remove asks twice.
+  function waitRow(row, done) {
+    const item = el("li", "ops-wait"), text = el("span", "ops-wait__text");
+    text.append(el("span", "ops-wait__email", row.email), el("span", "ops-wait__meta", done ? t("Let in {date}", { date: day(row.letInAt) }) : [t("Joined the list {date}", { date: day(row.at) }), String(row.language || "").toUpperCase()].filter(Boolean).join(" · ")));
+    item.append(text);
+    if (!done) {
+      const actions = el("div", "ops-wait__actions"), status = el("p", "ops-wait__status");
+      status.setAttribute("aria-live", "polite");
+      const letIn = el("button", "ds-btn ops-wait__in", t("Let in")), remove = el("button", "ds-btn ops-wait__out", t("Remove"));
+      letIn.type = "button"; remove.type = "button";
+      letIn.setAttribute("aria-label", `${t("Let in")}: ${row.email}`);
+      remove.setAttribute("aria-label", `${t("Remove")}: ${row.email}`);
+      letIn.addEventListener("click", () => waitAction(row, "letin", status, actions));
+      let armed = false;
+      remove.addEventListener("click", () => { if (!armed) { armed = true; remove.textContent = t("Tap again to remove"); return; } waitAction(row, "remove", status, actions); });
+      actions.append(letIn, remove);
+      item.append(actions, status);
+    }
+    return item;
+  }
+  let waitBusy = false;
+  async function waitAction(row, action, status, actions) {
+    if (waitBusy) return;
+    waitBusy = true;
+    actions.querySelectorAll("button").forEach(button => { button.disabled = true; });
+    status.textContent = t("Working…");
+    try {
+      const response = await api("/ops/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: row.id, action, requestId: crypto.randomUUID() }) });
+      const data = await response.json().catch(() => ({}));
+      if (data.reauthenticationRequired) return askReauth(status);
+      if (!response.ok) { status.textContent = t(data.error || "That didn't save. Try again."); return; }
+      status.textContent = t(action === "letin" ? "Let in. They have 30 days to sign up." : "Removed.");
+      actions.remove();
+    } catch { status.textContent = t("That didn't save. Try again."); }
+    finally { waitBusy = false; actions.querySelectorAll("button").forEach(button => { button.disabled = false; }); }
+  }
+  async function loadWaitlist() {
+    byId("opsWaitCount").textContent = t("Searching…");
+    try {
+      const response = await api("/ops/waitlist");
+      if (!response.ok) throw new Error("waitlist");
+      const data = await response.json(), waiting = data.waiting || [], done = data.letIn || [];
+      byId("opsWaitList").replaceChildren(...waiting.map(row => waitRow(row, false)));
+      byId("opsWaitDone").replaceChildren(...done.map(row => waitRow(row, true)));
+      byId("opsWaitDoneTitle").hidden = !done.length;
+      byId("opsWaitCount").textContent = waiting.length ? t("{n} waiting", { n: number(waiting.length) }) : t("Nobody is waiting.");
+    } catch { byId("opsWaitCount").textContent = t("Couldn't load. Try again."); }
+  }
+
   // The admin log, newest first.
   const LOG_PRODUCTS = Object.fromEntries(PRODUCTS.map(([key, label]) => [key, label]));
   function logLine(entry) {
     const name = entry.account?.name || (entry.account?.handle ? `@${entry.account.handle}` : "--");
     const what = entry.action === "give_credits" ? t("Gave {n} × {product} to {name}", { n: number(entry.quantity), product: t(LOG_PRODUCTS[entry.product] || entry.product), name })
+      : entry.action === "waitlist_let_in" ? t("Let in {name} from the waitlist", { name: entry.note || "--" }) : entry.action === "waitlist_remove" ? t("Removed {name} from the waitlist", { name: entry.note || "--" })
       : entry.action === "take_down" ? t("Took down a post by {name}", { name }) : entry.action === "close_report" ? (entry.account?.id ? t("Closed a report on {name}", { name }) : t("Closed a report"))
       : entry.action === "pause" ? t("Paused {name}", { name }) : entry.action === "resume" ? t("Resumed {name}", { name }) : entry.action === "signout" ? t("Signed out {name} everywhere", { name }) : entry.action;
     const reason = REASONS.find(([key]) => key === entry.reason)?.[1] || REPORT_REASONS[entry.reason];
@@ -539,6 +596,7 @@
   byId("opsTabMembers").addEventListener("click", () => selectTab("members"));
   byId("opsTabLog").addEventListener("click", () => selectTab("log"));
   byId("opsTabReports").addEventListener("click", () => selectTab("reports"));
+  byId("opsTabWaitlist").addEventListener("click", () => selectTab("waitlist"));
   byId("opsActClose").addEventListener("click", closeAct);
   byId("opsAct").addEventListener("click", event => { if (event.target === byId("opsAct")) closeAct(); });
   byId("opsActSend").addEventListener("click", act);
@@ -553,5 +611,6 @@
   if (location.hash === "#members") selectTab("members");
   if (location.hash === "#log") selectTab("log");
   if (location.hash === "#reports") selectTab("reports");
+  if (location.hash === "#waitlist") selectTab("waitlist");
   load();
 })();
