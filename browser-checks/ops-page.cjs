@@ -39,7 +39,7 @@ const SUMMARY = {
 
 const MEMBERS = [
   { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift With A Very Long Band Name Indeed", handle: "nightshift", joined: "2026-12-01T10:00:00.000Z", active: true },
-  ...Array.from({ length: 12 }, (_, index) => ({ id: `4444444${index.toString(16)}-4444-4444-8444-444444444444`.slice(0, 36), name: `Member ${index + 1}`, handle: `member${index + 1}`, joined: "2026-11-20T10:00:00.000Z", active: true }))
+  ...Array.from({ length: 12 }, (_, index) => ({ id: `4444444${index.toString(16)}-4444-4444-8444-444444444444`.slice(0, 36), name: `Member ${index + 1}`, handle: `member${index + 1}`, joined: "2026-11-20T10:00:00.000Z", active: true, paused: index === 0 }))
 ];
 const BALANCES = { aiEpk: 0, aiRedesign: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10 };
 
@@ -56,7 +56,7 @@ async function centreTap(page, selector) {
 async function open(browser, { width, height, lang, scheme, who, file = "ops.html", touch = width < 900 }) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: lang, colorScheme: scheme, serviceWorkers: "block" });
   await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
-  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [] };
+  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [], actions: [] };
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
@@ -66,6 +66,14 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
       if (url.pathname === "/ops/members" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ members: MEMBERS, total: MEMBERS.length }) });
       if (url.pathname === "/ops/account" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ account: MEMBERS[0], balances: BALANCES, products: { aiEpk: { max: 10 }, aiRedesign: { max: 10 }, aiProfile: { max: 1 }, aiShop: { max: 10 }, bookingEmails: { max: 100 }, translationMinutes: { max: 600 } } }) });
       if (url.pathname === "/ops/credits" && who === "owner") { calls.gifts.push(JSON.parse(route.request().postData() || "{}")); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ given: { product: "translationMinutes", quantity: 30 }, balances: { ...BALANCES, translationMinutes: 40 } }) }); }
+      if (url.pathname === "/ops/action" && who === "owner") {
+        const body = JSON.parse(route.request().postData() || "{}");
+        calls.actions.push(body);
+        // The first action meets a stale sign-in; the next ones go through.
+        if (calls.actions.length === 1) return route.fulfill({ status: 403, headers: cors, body: JSON.stringify({ error: "Sign in again to do this.", reauthenticationRequired: true }) });
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ done: body.action, paused: body.action === "pause", ...(body.action === "signout" ? { devices: 2 } : {}) }) });
+      }
+      if (url.pathname === "/ops/log" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ entries: [{ action: "pause", reason: "spam", note: "Fake tickets", at: "2026-12-06T19:00:00.000Z", account: { id: MEMBERS[0].id, name: MEMBERS[0].name, handle: "nightshift" }, by: "Owner" }, { action: "give_credits", product: "aiEpk", quantity: 1, reason: "", note: "Tester", at: "2026-12-06T18:00:00.000Z", account: { id: MEMBERS[1].id, name: "Member 1", handle: "member1" }, by: "Owner" }] }) });
       if (url.pathname === "/ops/me") return route.fulfill(who ? { status: 200, headers: cors, body: JSON.stringify({ owner: who === "owner" }) } : { status: 401, headers: cors, body: "{}" });
       if (file !== "ops.html") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
       return route.fulfill({ status: 401, headers: cors, body: '{"error":"Authentication required."}' });
@@ -136,9 +144,11 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         assert.equal(await page.locator(".ops-member__link").first().getAttribute("href"), `profile.html?member=${MEMBERS[0].id}`, "the name opens the member's profile");
         const rows = await page.evaluate(() => {
           const view = document.documentElement.clientWidth;
-          return [...document.querySelectorAll(".ops-member")].map(row => { const link = row.querySelector(".ops-member__link").getBoundingClientRect(), give = row.querySelector(".ops-member__give").getBoundingClientRect(); return { inside: give.right <= view + 0.5 && link.left >= 0, apart: link.right <= give.left + 0.5, tall: link.height >= 44 && give.height >= 44 }; });
+          return [...document.querySelectorAll(".ops-member")].map(row => { const link = row.querySelector(".ops-member__link").getBoundingClientRect(), give = row.querySelector(".ops-member__give").getBoundingClientRect(), more = row.querySelector(".ops-member__more").getBoundingClientRect(); return { inside: more.right <= view + 0.5 && link.left >= 0, apart: link.right <= give.left + 0.5 && give.right <= more.left + 0.5, tall: link.height >= 44 && give.height >= 44 && more.height >= 44 && more.width >= 44 }; });
         });
-        assert.ok(rows.every(row => row.inside && row.apart && row.tall), "each row: the name and Give credits side by side, 44px, inside the screen");
+        assert.ok(rows.every(row => row.inside && row.apart && row.tall), "each row: the name, Give credits and Account side by side, 44px, inside the screen");
+        assert.equal(await page.locator(".ops-member:nth-child(2) .ops-paused").textContent(), italian ? "In pausa" : "Paused", "a paused member is marked");
+        assert.equal(await page.locator(".ops-paused").count(), 1, "only the paused member");
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "no sideways scroll with a long name");
         await page.fill("#opsMemberSearch", "member1");
         assert.equal(await page.locator(".ops-member").count(), 4, "typing narrows the list (member1, member10-12)");
@@ -162,6 +172,41 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         if (width < 900) await page.screenshot({ path: path.join(output, `give-${italian ? "it" : "en"}-${scheme}-${width}.png`) });
         await centreTap(page, "#opsGiveClose");
         assert.ok(await page.locator("#opsGive").isHidden(), "Close shuts the sheet");
+
+        // Account: pause needs a reason, a stale sign-in asks to sign in again, then it pauses and marks the row.
+        await centreTap(page, ".ops-member__more");
+        await page.waitForSelector("#opsAct:not([hidden]) .ops-reason", { timeout: 5000 });
+        assert.equal(await page.locator('#opsActions input[value="remove"]').isDisabled(), true, "Remove waits for Delete my account");
+        assert.equal(await page.locator("#opsActSend").textContent(), italian ? "Metti in pausa" : "Pause account");
+        await centreTap(page, "#opsActSend");
+        assert.equal(await page.locator("#opsActStatus").textContent(), italian ? "Scegli un motivo." : "Pick a reason.", "a reason is needed");
+        assert.equal(calls.actions.length, 0, "nothing sent without a reason");
+        await centreTap(page, '.ops-reason:has(input[value="scam"])');
+        await page.fill("#opsActNote", "Fake tickets");
+        const actBox = await page.evaluate(() => { const box = document.querySelector("#opsAct .ops-give__sheet").getBoundingClientRect(), chips = [...document.querySelectorAll(".ops-reason span")].map(node => node.getBoundingClientRect()); return { inside: box.left >= 0 && box.right <= document.documentElement.clientWidth + 0.5, chipsTall: chips.every(chip => chip.height >= 44), chipsIn: chips.every(chip => chip.right <= box.right + 0.5) }; });
+        assert.ok(actBox.inside && actBox.chipsTall && actBox.chipsIn, "the sheet and its 44px reason chips sit inside the screen");
+        await centreTap(page, "#opsActSend");
+        await page.waitForSelector("#opsActStatus .ops-reauth", { timeout: 5000 });
+        assert.equal(await page.locator("#opsActStatus .ops-reauth").getAttribute("href"), "https://api.danzstak.com/auth/reauth?next=ops", "sign in again comes back here");
+        await centreTap(page, "#opsActSend");
+        await page.waitForFunction(t => document.querySelector("#opsActStatus").textContent === t, italian ? "In pausa." : "Paused.");
+        assert.deepEqual([calls.actions[1].action, calls.actions[1].reason, calls.actions[1].note, calls.actions[1].accountId], ["pause", "scam", "Fake tickets", MEMBERS[0].id], "it sends the action, reason, note and member");
+        assert.equal(await page.locator("#opsActSend").textContent(), italian ? "Riattiva l'account" : "Resume account", "a paused account offers Resume");
+        assert.equal(await page.locator(".ops-member:first-child .ops-paused").count(), 1, "the row is marked paused");
+        if (width < 900) await page.screenshot({ path: path.join(output, `account-${italian ? "it" : "en"}-${scheme}-${width}.png`) });
+        await centreTap(page, "#opsActClose");
+        assert.ok(await page.locator("#opsAct").isHidden());
+
+        // Log: newest first, with who, why and the note.
+        await centreTap(page, "#opsTabLog");
+        await page.waitForSelector(".ops-log__item", { timeout: 5000 });
+        assert.ok(await page.locator("#opsMembers").isHidden(), "Members hides while the Log shows");
+        const log = await page.locator(".ops-log__item").allInnerTexts();
+        assert.equal(log.length, 2);
+        assert.match(log[0], italian ? /Messo in pausa Night Shift/ : /Paused Night Shift/);
+        assert.match(log[0], italian ? /Truffa|Spam/ : /Spam/);
+        assert.match(log[1], italian ? /Dati 1 × EPK con AI a Member 1/ : /Gave 1 × AI EPK to Member 1/);
+        if (width < 900) await page.screenshot({ path: path.join(output, `log-${italian ? "it" : "en"}-${scheme}-${width}.png`) });
         await centreTap(page, "#opsTabWatch");
         assert.deepEqual(errors, [], "no page errors");
       } catch (error) { failures.push(`${name}: ${error.message}`); }

@@ -54,6 +54,7 @@ import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, rou
 import { createAiProfile } from "./ai-profile.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT } from "./ops.mjs";
+import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
 import { EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
@@ -906,6 +907,7 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 // arbitrary URL, so the parameter cannot be used as an open redirect.
 function safeReturnPath(value) {
   const path = String(value || "");
+  if (path === "/ops.html") return path;
   return /^\/messages\.html\?invite=[A-Za-z0-9_-]{43}$/.test(path) ? path : "";
 }
 
@@ -1069,17 +1071,21 @@ async function opsUserBy(filter) { return (await cognito.send(new ListUsersComma
 const opsNum = (item, field) => Number(item?.[field]?.N || 0);
 function opsAdmin() {
   let membersCache = null, membersAt = 0;
+  async function everyone() {
+    if (membersCache && Date.now() - membersAt < 60000) return membersCache;
+    const users = []; let token;
+    do {
+      const page = await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Limit: 60, ...(token ? { PaginationToken: token } : {}) }));
+      users.push(...(page.Users || [])); token = page.PaginationToken;
+    } while (token && users.length < 5000);
+    const profiles = await opsProfiles(users.map(user => opsAttr(user, "email").trim().toLowerCase()));
+    membersCache = users.map(user => opsMember(user, profiles.get(opsAttr(user, "email").trim().toLowerCase()))); membersAt = Date.now();
+    return membersCache;
+  }
   return {
     async listMembers() {
-      if (membersCache && Date.now() - membersAt < 60000) return membersCache;
-      const users = []; let token;
-      do {
-        const page = await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Limit: 60, ...(token ? { PaginationToken: token } : {}) }));
-        users.push(...(page.Users || [])); token = page.PaginationToken;
-      } while (token && users.length < 5000);
-      const profiles = await opsProfiles(users.map(user => opsAttr(user, "email").trim().toLowerCase()));
-      membersCache = users.map(user => opsMember(user, profiles.get(opsAttr(user, "email").trim().toLowerCase()))); membersAt = Date.now();
-      return membersCache;
+      const paused = await opsMemberActions.pausedIds().catch(() => new Set());
+      return (await everyone()).map(member => ({ ...member, paused: paused.has(member.userId) }));
     },
     async findAccount(query) {
       let user = null;
@@ -1123,8 +1129,67 @@ function opsAdmin() {
     }
   };
 }
+// Paused accounts (spec 49 part 2). One record per paused account plus one index record listing them, so the admin
+// page can mark paused members without reading a record per member.
+const RESTRICTION_INDEX = RESTRICTION_PREFIX + "index";
+async function accountRestriction(userId) {
+  if (!/^[a-f0-9-]{36}$/.test(String(userId || ""))) return null;
+  const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: restrictionKey(userId) } }, ConsistentRead: true }));
+  return restrictionOf(found.Item);
+}
+const opsLogLine = ({ action, accountId, reason, note, by, requestId, at }, extra = {}) => ({ Put: { TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: "ops-log" }, tourId: { S: `action#${requestId}` }, action: { S: action }, accountId: { S: accountId }, reason: { S: reason }, ...(note ? { note: { S: note } } : {}), by: { S: by }, createdAt: { S: at }, ...extra } } });
+const opsMemberActions = {
+  restriction: accountRestriction,
+  async pausedIds() {
+    const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: RESTRICTION_INDEX } }, ConsistentRead: true }));
+    return new Set(found.Item?.paused?.SS || []);
+  },
+  async setRestriction(entry) {
+    const key = { sessionId: { S: restrictionKey(entry.accountId) } }, index = { sessionId: { S: RESTRICTION_INDEX } };
+    await db.send(new TransactWriteItemsCommand({ TransactItems: entry.paused ? [
+      { Put: { TableName: tableName, Item: { ...key, type: { S: "account_restriction" }, status: { S: "paused" }, userId: { S: entry.accountId }, reason: { S: entry.reason }, at: { S: entry.at }, by: { S: entry.by } } } },
+      { Update: { TableName: tableName, Key: index, UpdateExpression: "SET #type = :type ADD paused :id", ExpressionAttributeNames: { "#type": "type" }, ExpressionAttributeValues: { ":type": { S: "account_restriction_index" }, ":id": { SS: [entry.accountId] } } } },
+      opsLogLine(entry)
+    ] : [
+      { Delete: { TableName: tableName, Key: key } },
+      { Update: { TableName: tableName, Key: index, UpdateExpression: "SET #type = :type DELETE paused :id", ExpressionAttributeNames: { "#type": "type" }, ExpressionAttributeValues: { ":type": { S: "account_restriction_index" }, ":id": { SS: [entry.accountId] } } } },
+      opsLogLine(entry)
+    ] }));
+  },
+  // Ends every signed-in device of that account: the same two deletes a member's own "sign out other devices" makes.
+  // The log line is written first and only once, so a double tap never runs it twice.
+  async signOutEverywhere(entry) {
+    await db.send(new PutItemCommand(opsLogLine(entry).Put));
+    let devices = 0, start;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: sessionDevicesTable, KeyConditionExpression: "userId = :u", ExpressionAttributeValues: { ":u": { S: entry.accountId } }, ConsistentRead: true, ...(start ? { ExclusiveStartKey: start } : {}) }));
+      for (const item of page.Items || []) {
+        const sessionHash = item.sessionHash?.S || "";
+        if (/^[a-f0-9]{64}$/.test(sessionHash)) {
+          await db.send(new DeleteItemCommand({ TableName: tableName, Key: { sessionId: { S: sessionHash } }, ConditionExpression: "attribute_not_exists(sessionId) OR userId = :u", ExpressionAttributeValues: { ":u": { S: entry.accountId } } })).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; });
+        }
+        await db.send(new DeleteItemCommand({ TableName: sessionDevicesTable, Key: { userId: { S: entry.accountId }, deviceId: item.deviceId } }));
+        devices += 1;
+      }
+      start = page.LastEvaluatedKey;
+    } while (start && devices < 500);
+    await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: "ops-log" }, tourId: { S: `action#${entry.requestId}` } }, UpdateExpression: "SET devices = :d", ExpressionAttributeValues: { ":d": { N: String(devices) } } })).catch(() => {});
+    return devices;
+  },
+  async readLog() {
+    const lines = []; let start;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: "ops-log" } }, ...(start ? { ExclusiveStartKey: start } : {}) }));
+      for (const item of page.Items || []) lines.push({ action: item.action?.S, product: item.product?.S, quantity: Number(item.quantity?.N || 0), reason: item.reason?.S, note: item.note?.S, accountId: item.accountId?.S, by: item.by?.S, createdAt: item.createdAt?.S });
+      start = page.LastEvaluatedKey;
+    } while (start && lines.length < 2000);
+    return lines;
+  }
+};
+
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
   async ownerSubs() {
     const subs = []; let token;
     do {
@@ -1519,7 +1584,7 @@ async function completeLogin(event) {
   }
 
   const returnPath = safeReturnPath(pending.returnPath?.S);
-  return redirect(pending.reauthentication?.BOOL ? siteUrl + "/feed.html?view=settings&security=1" : siteUrl + (returnPath || "/"), responseCookies);
+  return redirect(pending.reauthentication?.BOOL && !returnPath ? siteUrl + "/feed.html?view=settings&security=1" : siteUrl + (returnPath || "/"), responseCookies);
 }
 
 // VALIDATE SERVER-SIDE SESSION
@@ -2194,6 +2259,7 @@ async function checkSession(event) {
   const email = userId ? await accountForSub(userId) : "";
   const renewed = userId ? await renewSession(event, session) : null;
   if (userId) await ops.active(userId);
+  const paused = userId ? await accountRestriction(userId).catch(() => null) : null;
 
   return {
     statusCode: userId ? 200 : 401,
@@ -2201,7 +2267,8 @@ async function checkSession(event) {
     ...(renewed ? { cookies: [renewed] } : {}),
     body: JSON.stringify({
       authenticated: Boolean(userId),
-      user: userId && email ? { email } : undefined
+      user: userId && email ? { email } : undefined,
+      ...(paused ? { paused: true, pausedMessage: pausedWords(requestLanguage(event)) } : {})
     })
   };
 }
@@ -6762,6 +6829,11 @@ async function routeRequest(event) {
     if (Array.isArray(event?.Records) && event.Records.some(record => record?.EventSource === "aws:sns")) {
       return await tourManagerBilling(event);
     }
+    // A paused account can't post, message or sell (spec 49 part 2). Only those writes read the pause record.
+    if (blockedWhenPaused(method, path)) {
+      const held = await getAuthenticatedSession(event, { touch: false });
+      if (held && await accountRestriction(held.userId)) return { statusCode: 403, headers: corsHeaders(event.headers?.origin), body: JSON.stringify({ error: pausedWords(requestLanguage(event)), code: "ACCOUNT_PAUSED" }) };
+    }
     if (path?.startsWith("/tour-manager/") || path?.startsWith("/phone-number/") || path?.startsWith("/sync-network-number/")) {
       if (method === "POST" && ["/tour-manager/stripe/webhook", "/sync-network-number/stripe/webhook", "/tour-manager/checkout", "/tour-manager/contact-unlock/checkout", "/phone-number/checkout", "/sync-network-number/checkout", "/tour-manager/ai-epk/checkout", "/tour-manager/refunds/quote", "/tour-manager/refunds/accept"].includes(path)) await ensureStripeSecrets();
       const billingResponse = await tourManagerBilling(event);
@@ -6824,7 +6896,8 @@ async function routeRequest(event) {
     if (method === "GET" && path === "/auth/reauth") {
       const authenticated = await getAuthenticatedSession(event, { touch: false });
       if (!authenticated) return redirect(siteUrl + "/?signin=required");
-      return await startLogin("reauth", "", "", requestLanguage(event));
+      // The admin page asks for a fresh sign-in before an action and comes back to itself afterwards.
+      return await startLogin("reauth", "", event.queryStringParameters?.next === "ops" ? "/ops.html" : "", requestLanguage(event));
     }
 
     if (method === "GET" && path === "/auth/sessions") {
