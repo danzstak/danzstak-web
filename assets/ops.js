@@ -9,6 +9,13 @@
     fr: { "Members": "Membres", "Find a member": "Trouver un membre", "Name, @username or email": "Nom, @utilisateur ou e-mail", "{n} members": "{n} membres", "Joined {date}": "Inscrit le {date}", "Give credits": "Donner des crédits", "Close": "Fermer", "Product": "Produit", "How many": "Combien", "One less": "Un de moins", "One more": "Un de plus", "Reason": "Motif", "Tester, contest winner, apology…": "Testeur, gagnant d'un concours, excuses…", "Give": "Donner", "Giving…": "Envoi…", "Gave {n} × {product}.": "Donné {n} × {product}.", "Add a reason.": "Ajoute un motif.", "That didn't save. Try again.": "L'enregistrement a échoué. Réessaie.", "Already given.": "Déjà donné.", "No account found.": "Aucun compte trouvé.", "Has {n}": "En a {n}", "AI EPK": "EPK par IA", "AI redesign": "Refonte par IA", "AI profile": "Profil par IA", "AI shop listings": "Articles boutique par IA", "Booking emails": "E-mails de booking", "Translation minutes": "Minutes de traduction", "AI shop (10 listings each)": "Boutique par IA (10 articles chacun)", "includes 2 redesigns and 1 booking email": "avec 2 refontes et 1 e-mail de booking", "Paused": "En pause", "Searching…": "Recherche…", "Admin": "Administration", "Watch": "Surveillance", "Back to Mix": "Retour à Mix", "Refresh": "Actualiser", "Health": "Santé", "Doors": "Portes", "People": "Membres", "Content": "Contenus", "SYNC": "SYNC", "Money": "Argent", "Reports": "Signalements", "Places taken": "Places prises", "of {n}": "sur {n}", "Waitlist": "Liste d'attente", "Sign-ups today": "Inscriptions aujourd'hui", "Active today": "Actifs aujourd'hui", "Busiest day this week": "Jour le plus actif de la semaine", "SYNC devices": "Appareils SYNC", "Posts": "Publications", "Photos": "Photos", "Videos": "Vidéos", "Dailies": "Dailies", "The Roll": "The Roll", "EPKs published": "EPK publiés", "EPKs published (all)": "EPK publiés (tous)", "Tribes": "Tribes", "Events": "Événements", "Shop listings": "Articles en vente", "Codes texted": "Codes envoyés", "Texts that failed": "SMS échoués", "Calls": "Appels", "Test purchases": "Achats de test", "Posts reported": "Publications signalées", "Errors (24 h)": "Erreurs (24 h)", "Slowest 5% (24 h)": "5 % les plus lents (24 h)", "Mail bounces": "E-mails rejetés", "Complaints": "Plaintes", "Last deploy": "Dernier déploiement", "Live check": "Vérification en ligne", "this week {n}": "cette semaine {n}", "today": "aujourd'hui", "Not measured yet": "Pas encore mesuré", "Updated {time}": "Mis à jour à {time}", "Couldn't load. Try again.": "Chargement impossible. Réessaie.", "Try again": "Réessayer", "Not found": "Page introuvable", "This page doesn't exist.": "Cette page n'existe pas.", "Sign in to see this page.": "Connecte-toi pour voir cette page.", "Sign in": "Se connecter", "OK": "OK", "Running": "En cours", "Failed": "Échec", "Counting started {date}.": "Comptage commencé le {date}.", "Counts only. No member's email, number, message or post is shown here.": "Des chiffres seulement. Aucun e-mail, numéro, message ni publication de membre ici.", "up {n}% on last week": "{n} % de plus que la semaine dernière", "down {n}% on last week": "{n} % de moins que la semaine dernière", "same as last week": "comme la semaine dernière" },
     es: { "Members": "Miembros", "Find a member": "Buscar un miembro", "Name, @username or email": "Nombre, @usuario o correo", "{n} members": "{n} miembros", "Joined {date}": "Se unió el {date}", "Give credits": "Dar créditos", "Close": "Cerrar", "Product": "Producto", "How many": "Cuántos", "One less": "Uno menos", "One more": "Uno más", "Reason": "Motivo", "Tester, contest winner, apology…": "Probador, ganador de un concurso, disculpas…", "Give": "Dar", "Giving…": "Enviando…", "Gave {n} × {product}.": "Dados {n} × {product}.", "Add a reason.": "Añade un motivo.", "That didn't save. Try again.": "No se guardó. Inténtalo de nuevo.", "Already given.": "Ya se dio.", "No account found.": "No se encontró la cuenta.", "Has {n}": "Tiene {n}", "AI EPK": "EPK con IA", "AI redesign": "Rediseño con IA", "AI profile": "Perfil con IA", "AI shop listings": "Artículos de tienda con IA", "Booking emails": "Correos de booking", "Translation minutes": "Minutos de traducción", "AI shop (10 listings each)": "Tienda con IA (10 artículos cada una)", "includes 2 redesigns and 1 booking email": "incluye 2 rediseños y 1 correo de booking", "Paused": "En pausa", "Searching…": "Buscando…", "Admin": "Administración", "Watch": "Vigilancia", "Back to Mix": "Volver a Mix", "Refresh": "Actualizar", "Health": "Estado", "Doors": "Puertas", "People": "Personas", "Content": "Contenido", "SYNC": "SYNC", "Money": "Dinero", "Reports": "Denuncias", "Places taken": "Plazas ocupadas", "of {n}": "de {n}", "Waitlist": "Lista de espera", "Sign-ups today": "Altas hoy", "Active today": "Activos hoy", "Busiest day this week": "Día con más actividad de la semana", "SYNC devices": "Dispositivos SYNC", "Posts": "Publicaciones", "Photos": "Fotos", "Videos": "Vídeos", "Dailies": "Dailies", "The Roll": "The Roll", "EPKs published": "EPK publicados", "EPKs published (all)": "EPK publicados (todos)", "Tribes": "Tribes", "Events": "Eventos", "Shop listings": "Artículos en venta", "Codes texted": "Códigos enviados", "Texts that failed": "SMS fallidos", "Calls": "Llamadas", "Test purchases": "Compras de prueba", "Posts reported": "Publicaciones denunciadas", "Errors (24 h)": "Errores (24 h)", "Slowest 5% (24 h)": "5 % más lento (24 h)", "Mail bounces": "Correos rebotados", "Complaints": "Quejas", "Last deploy": "Último despliegue", "Live check": "Comprobación en vivo", "this week {n}": "esta semana {n}", "today": "hoy", "Not measured yet": "Aún sin medir", "Updated {time}": "Actualizado a las {time}", "Couldn't load. Try again.": "No se pudo cargar. Inténtalo de nuevo.", "Try again": "Reintentar", "Not found": "Página no encontrada", "This page doesn't exist.": "Esta página no existe.", "Sign in to see this page.": "Inicia sesión para ver esta página.", "Sign in": "Iniciar sesión", "OK": "OK", "Running": "En curso", "Failed": "Falló", "Counting started {date}.": "El recuento empezó el {date}.", "Counts only. No member's email, number, message or post is shown here.": "Solo cifras. Aquí no aparece ningún correo, número, mensaje ni publicación de miembros.", "up {n}% on last week": "{n} % más que la semana pasada", "down {n}% on last week": "{n} % menos que la semana pasada", "same as last week": "igual que la semana pasada" }
   };
+  // Account actions and the log (spec 49 part 2).
+  const MORE = {
+    it: { "Log": "Registro", "Account": "Account", "Account actions": "Azioni sull'account", "Action": "Azione", "Note (optional)": "Nota (facoltativa)", "Pause account": "Metti in pausa", "Resume account": "Riattiva l'account", "Sign out everywhere": "Disconnetti ovunque", "Remove from DanzStak": "Rimuovi da DanzStak", "Can read and download their data; can't post, message or sell.": "Può leggere e scaricare i suoi dati; non può pubblicare, scrivere messaggi o vendere.", "Lifts the pause.": "Toglie la pausa.", "Ends every signed-in device.": "Chiude l'accesso su ogni dispositivo.", "After Delete my account ships": "Quando arriverà Elimina il mio account", "Spam": "Spam", "Harassment": "Molestie", "Scam": "Truffa", "Impersonation": "Si spaccia per altri", "Copyright": "Copyright", "Under 13": "Sotto i 13 anni", "They asked": "L'ha chiesto", "Other": "Altro", "Pick a reason.": "Scegli un motivo.", "Working…": "In corso…", "Paused.": "In pausa.", "Resumed.": "Riattivato.", "Signed out of {n} devices.": "Disconnesso da {n} dispositivi.", "Already done.": "Già fatto.", "Sign in again to do this.": "Accedi di nuovo per farlo.", "Sign in again": "Accedi di nuovo", "This account is paused since {date}.": "Questo account è in pausa dal {date}.", "This account is active.": "Questo account è attivo.", "That's your own account.": "È il tuo account.", "An owner account can't be paused or signed out from here.": "Un account proprietario non si può mettere in pausa o disconnettere da qui.", "{n} entries": "{n} voci", "Nothing in the log yet.": "Ancora niente nel registro.", "Paused {name}": "Messo in pausa {name}", "Resumed {name}": "Riattivato {name}", "Signed out {name} everywhere": "Disconnesso {name} ovunque", "Gave {n} × {product} to {name}": "Dati {n} × {product} a {name}", "by {name}": "da {name}" },
+    fr: { "Log": "Journal", "Account": "Compte", "Account actions": "Actions sur le compte", "Action": "Action", "Note (optional)": "Note (facultative)", "Pause account": "Mettre en pause", "Resume account": "Réactiver le compte", "Sign out everywhere": "Déconnecter partout", "Remove from DanzStak": "Retirer de DanzStak", "Can read and download their data; can't post, message or sell.": "Peut lire et télécharger ses données ; ne peut ni publier, ni écrire, ni vendre.", "Lifts the pause.": "Lève la pause.", "Ends every signed-in device.": "Ferme la session sur tous les appareils.", "After Delete my account ships": "Quand Supprimer mon compte sera prêt", "Spam": "Spam", "Harassment": "Harcèlement", "Scam": "Arnaque", "Impersonation": "Usurpation d'identité", "Copyright": "Droit d'auteur", "Under 13": "Moins de 13 ans", "They asked": "À sa demande", "Other": "Autre", "Pick a reason.": "Choisis un motif.", "Working…": "En cours…", "Paused.": "En pause.", "Resumed.": "Réactivé.", "Signed out of {n} devices.": "Déconnecté de {n} appareils.", "Already done.": "Déjà fait.", "Sign in again to do this.": "Reconnecte-toi pour faire ça.", "Sign in again": "Se reconnecter", "This account is paused since {date}.": "Ce compte est en pause depuis le {date}.", "This account is active.": "Ce compte est actif.", "That's your own account.": "C'est ton propre compte.", "An owner account can't be paused or signed out from here.": "Un compte propriétaire ne peut pas être mis en pause ou déconnecté d'ici.", "{n} entries": "{n} entrées", "Nothing in the log yet.": "Rien dans le journal pour l'instant.", "Paused {name}": "{name} mis en pause", "Resumed {name}": "{name} réactivé", "Signed out {name} everywhere": "{name} déconnecté partout", "Gave {n} × {product} to {name}": "{n} × {product} donnés à {name}", "by {name}": "par {name}" },
+    es: { "Log": "Registro", "Account": "Cuenta", "Account actions": "Acciones de la cuenta", "Action": "Acción", "Note (optional)": "Nota (opcional)", "Pause account": "Pausar la cuenta", "Resume account": "Reactivar la cuenta", "Sign out everywhere": "Cerrar sesión en todas partes", "Remove from DanzStak": "Quitar de DanzStak", "Can read and download their data; can't post, message or sell.": "Puede leer y descargar sus datos; no puede publicar, escribir mensajes ni vender.", "Lifts the pause.": "Quita la pausa.", "Ends every signed-in device.": "Cierra la sesión en todos los dispositivos.", "After Delete my account ships": "Cuando llegue Eliminar mi cuenta", "Spam": "Spam", "Harassment": "Acoso", "Scam": "Estafa", "Impersonation": "Suplantación", "Copyright": "Derechos de autor", "Under 13": "Menor de 13 años", "They asked": "Lo pidió", "Other": "Otro", "Pick a reason.": "Elige un motivo.", "Working…": "En curso…", "Paused.": "En pausa.", "Resumed.": "Reactivada.", "Signed out of {n} devices.": "Sesión cerrada en {n} dispositivos.", "Already done.": "Ya hecho.", "Sign in again to do this.": "Vuelve a iniciar sesión para hacerlo.", "Sign in again": "Iniciar sesión de nuevo", "This account is paused since {date}.": "Esta cuenta está en pausa desde el {date}.", "This account is active.": "Esta cuenta está activa.", "That's your own account.": "Es tu propia cuenta.", "An owner account can't be paused or signed out from here.": "Una cuenta propietaria no se puede pausar ni cerrar desde aquí.", "{n} entries": "{n} entradas", "Nothing in the log yet.": "Aún no hay nada en el registro.", "Paused {name}": "{name} en pausa", "Resumed {name}": "{name} reactivada", "Signed out {name} everywhere": "Sesión de {name} cerrada en todas partes", "Gave {n} × {product} to {name}": "{n} × {product} dados a {name}", "by {name}": "por {name}" }
+  };
+  for (const [code, words] of Object.entries(MORE)) Object.assign(WORDS[code], words);
   function language() {
     let saved = "";
     try { saved = localStorage.getItem("danzstak_language") || ""; } catch {}
@@ -26,6 +33,12 @@
     document.title = `${t("Admin")} | DanzStak`;
     byId("opsTabWatch").textContent = t("Watch");
     byId("opsTabMembers").textContent = t("Members");
+    byId("opsTabLog").textContent = t("Log");
+    byId("opsActTitle").textContent = t("Account");
+    byId("opsActClose").setAttribute("aria-label", t("Close"));
+    byId("opsActLegend").textContent = t("Action");
+    byId("opsReasonLegend").textContent = t("Reason");
+    byId("opsActNoteLabel").textContent = t("Note (optional)");
     byId("opsTab").setAttribute("aria-label", t("Admin"));
     byId("opsMemberSearchLabel").textContent = t("Find a member");
     byId("opsMemberSearch").placeholder = t("Name, @username or email");
@@ -212,11 +225,17 @@
     avatar.setAttribute("aria-hidden", "true");
     const text = el("span", "ops-member__text");
     text.append(el("strong", "ops-member__name", member.name || `@${member.handle}` || "--"));
-    const sub = [member.handle ? `@${member.handle}` : "", member.joined ? t("Joined {date}", { date: day(member.joined) }) : "", member.active === false ? t("Paused") : ""].filter(Boolean).join(" · ");
-    text.append(el("span", "ops-member__sub", sub));
+    const sub = el("span", "ops-member__sub", [member.handle ? `@${member.handle}` : "", member.joined ? t("Joined {date}", { date: day(member.joined) }) : ""].filter(Boolean).join(" · "));
+    if (member.paused) sub.prepend(el("span", "ops-paused", t("Paused")), " ");
+    text.append(sub);
     link.append(avatar, text);
     button.addEventListener("click", () => openGive(member));
-    item.append(link, button);
+    const more = el("button", "ds-icon-btn ops-member__more");
+    more.type = "button";
+    more.setAttribute("aria-label", `${t("Account actions")}: ${member.name || member.handle || ""}`);
+    more.innerHTML = '<svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#shield"></use></svg>';
+    more.addEventListener("click", () => openAct(member));
+    item.append(link, button, more);
     return item;
   }
   function showMembers() {
@@ -253,12 +272,119 @@
   function selectTab(name) {
     const watch = name === "watch";
     byId("opsTabWatch").setAttribute("aria-selected", String(watch));
-    byId("opsTabMembers").setAttribute("aria-selected", String(!watch));
+    byId("opsTabMembers").setAttribute("aria-selected", String(name === "members"));
+    byId("opsTabLog").setAttribute("aria-selected", String(name === "log"));
     byId("opsBody").hidden = !watch;
     byId("opsUpdated").hidden = !watch;
-    byId("opsMembers").hidden = watch;
+    byId("opsMembers").hidden = name !== "members";
+    byId("opsLog").hidden = name !== "log";
     byId("opsRefresh").hidden = !watch;
-    if (!watch && !members) loadMembers();
+    if (name === "members" && !members) loadMembers();
+    if (name === "log") loadLog();
+  }
+
+  // A stale sign-in: the server asks for a fresh one, which comes back to this page.
+  function askReauth(status) {
+    status.replaceChildren(t("Sign in again to do this."), " ");
+    const again = el("a", "ops-reauth", t("Sign in again"));
+    again.href = `${API}/auth/reauth?next=ops`;
+    status.append(again);
+  }
+
+  // Account actions (spec 49 part 2): Pause or Resume, Sign out everywhere, Remove (waits for Delete my account).
+  const REASONS = [["spam", "Spam"], ["harassment", "Harassment"], ["scam", "Scam"], ["impersonation", "Impersonation"], ["copyright", "Copyright"], ["underage", "Under 13"], ["requested", "They asked"], ["other", "Other"]];
+  let target = null, acting = false;
+  const actionKey = () => document.querySelector('input[name="opsAction"]:checked')?.value || "";
+  function actionRows(paused) {
+    const rows = [[paused ? "resume" : "pause", paused ? "Resume account" : "Pause account", paused ? "Lifts the pause." : "Can read and download their data; can't post, message or sell."], ["signout", "Sign out everywhere", "Ends every signed-in device."], ["remove", "Remove from DanzStak", "After Delete my account ships", true]];
+    byId("opsActions").replaceChildren(...rows.map(([key, label, note, off], index) => {
+      const row = el("label", `ops-product${off ? " is-off" : ""}`);
+      const input = el("input");
+      input.type = "radio"; input.name = "opsAction"; input.value = key; input.checked = index === 0; input.disabled = Boolean(off);
+      const text = el("span", "ops-product__text");
+      text.append(el("span", "ops-product__name", t(label)), el("span", "ops-product__note", t(note)));
+      row.append(input, text);
+      input.addEventListener("change", sendLabel);
+      return row;
+    }));
+    sendLabel();
+  }
+  function sendLabel() {
+    const key = actionKey(), send = byId("opsActSend");
+    send.textContent = t({ pause: "Pause account", resume: "Resume account", signout: "Sign out everywhere" }[key] || "Pause account");
+    send.classList.toggle("is-danger", key === "pause" || key === "signout");
+  }
+  function stateLine(account) {
+    byId("opsActState").textContent = account?.paused ? t("This account is paused since {date}.", { date: day(account.pausedAt) }) : t("This account is active.");
+  }
+  async function openAct(member) {
+    target = member;
+    byId("opsActWho").textContent = [member.name, member.handle ? `@${member.handle}` : ""].filter(Boolean).join(" · ");
+    byId("opsActStatus").textContent = "";
+    byId("opsActNote").value = "";
+    byId("opsReasons").replaceChildren(...REASONS.map(([key, label]) => {
+      const chip = el("label", "ops-reason"), input = el("input");
+      input.type = "radio"; input.name = "opsReason"; input.value = key;
+      chip.append(input, el("span", "", t(label)));
+      return chip;
+    }));
+    actionRows(member.paused === true);
+    stateLine(member);
+    byId("opsAct").hidden = false;
+    document.body.classList.add("ops-sheet-open");
+    byId("opsActClose").focus();
+    try {
+      const response = await api(`/ops/account?q=${encodeURIComponent(member.id || member.userId)}`);
+      if (response.ok) { const data = await response.json(); if (data.account?.id === (member.id || member.userId)) { target = { ...member, ...data.account }; actionRows(data.account.paused === true); stateLine(data.account); } }
+    } catch {}
+  }
+  function closeAct() { byId("opsAct").hidden = true; document.body.classList.remove("ops-sheet-open"); target = null; }
+  async function act() {
+    if (acting || !target) return;
+    const action = actionKey(), reason = document.querySelector('input[name="opsReason"]:checked')?.value || "", status = byId("opsActStatus");
+    if (!reason) { status.textContent = t("Pick a reason."); byId("opsReasons").querySelector("input")?.focus(); return; }
+    acting = true;
+    byId("opsActSend").disabled = true;
+    status.textContent = t("Working…");
+    try {
+      const id = target.id || target.userId;
+      const response = await api("/ops/action", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountId: id, action, reason, note: byId("opsActNote").value.trim(), requestId: crypto.randomUUID() }) });
+      const data = await response.json().catch(() => ({}));
+      if (data.reauthenticationRequired) return askReauth(status);
+      if (!response.ok) { status.textContent = t(data.error || "That didn't save. Try again."); return; }
+      status.textContent = action === "signout" ? t("Signed out of {n} devices.", { n: number(data.devices) }) : t(data.paused ? "Paused." : "Resumed.");
+      const paused = data.paused === true;
+      target = { ...target, paused, pausedAt: paused ? new Date().toISOString() : "" };
+      if (members) members = members.map(member => member.id === id ? { ...member, paused } : member);
+      showMembers();
+      actionRows(paused); stateLine(target);
+      document.querySelectorAll('input[name="opsReason"]').forEach(input => { input.checked = false; });
+      byId("opsActNote").value = "";
+    } catch { status.textContent = t("That didn't save. Try again."); }
+    finally { acting = false; byId("opsActSend").disabled = false; }
+  }
+
+  // The admin log, newest first.
+  const LOG_PRODUCTS = Object.fromEntries(PRODUCTS.map(([key, label]) => [key, label]));
+  function logLine(entry) {
+    const name = entry.account?.name || (entry.account?.handle ? `@${entry.account.handle}` : "--");
+    const what = entry.action === "give_credits" ? t("Gave {n} × {product} to {name}", { n: number(entry.quantity), product: t(LOG_PRODUCTS[entry.product] || entry.product), name })
+      : entry.action === "pause" ? t("Paused {name}", { name }) : entry.action === "resume" ? t("Resumed {name}", { name }) : entry.action === "signout" ? t("Signed out {name} everywhere", { name }) : entry.action;
+    const reason = REASONS.find(([key]) => key === entry.reason)?.[1];
+    const when = entry.at ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(entry.at)) : "";
+    const item = el("li", "ops-log__item");
+    item.append(el("span", "ops-log__what", what), el("span", "ops-log__meta", [when, entry.by ? t("by {name}", { name: entry.by }) : "", reason ? t(reason) : "", entry.note].filter(Boolean).join(" · ")));
+    return item;
+  }
+  async function loadLog() {
+    byId("opsLogCount").textContent = t("Searching…");
+    try {
+      const response = await api("/ops/log");
+      if (!response.ok) throw new Error("log");
+      const entries = (await response.json()).entries || [];
+      byId("opsLogList").replaceChildren(...entries.map(logLine));
+      byId("opsLogCount").textContent = entries.length ? t("{n} entries", { n: number(entries.length) }) : t("Nothing in the log yet.");
+    } catch { byId("opsLogCount").textContent = t("Couldn't load. Try again."); }
   }
 
   function productRows(balances) {
@@ -311,6 +437,7 @@
     try {
       const response = await api("/ops/credits", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountId: chosen.id || chosen.userId, product, quantity, note, requestId: crypto.randomUUID() }) });
       const data = await response.json().catch(() => ({}));
+      if (data.reauthenticationRequired) return askReauth(byId("opsGiveStatus"));
       if (!response.ok) { byId("opsGiveStatus").textContent = t(data.error || "That didn't save. Try again."); return; }
       const label = PRODUCTS.find(([key]) => key === product)?.[1] || product;
       byId("opsGiveStatus").textContent = t("Gave {n} × {product}.", { n: number(quantity), product: t(label) });
@@ -326,14 +453,19 @@
   byId("opsRefresh").addEventListener("click", load);
   byId("opsTabWatch").addEventListener("click", () => selectTab("watch"));
   byId("opsTabMembers").addEventListener("click", () => selectTab("members"));
+  byId("opsTabLog").addEventListener("click", () => selectTab("log"));
+  byId("opsActClose").addEventListener("click", closeAct);
+  byId("opsAct").addEventListener("click", event => { if (event.target === byId("opsAct")) closeAct(); });
+  byId("opsActSend").addEventListener("click", act);
   byId("opsMemberSearch").addEventListener("input", showMembers);
   byId("opsGiveClose").addEventListener("click", closeGive);
   byId("opsGive").addEventListener("click", event => { if (event.target === byId("opsGive")) closeGive(); });
-  document.addEventListener("keydown", event => { if (event.key === "Escape" && !byId("opsGive").hidden) closeGive(); });
+  document.addEventListener("keydown", event => { if (event.key !== "Escape") return; if (!byId("opsGive").hidden) closeGive(); if (!byId("opsAct").hidden) closeAct(); });
   byId("opsQtyMinus").addEventListener("click", () => { byId("opsQty").value = String(Number(byId("opsQty").value) - 1); clampQty(); });
   byId("opsQtyPlus").addEventListener("click", () => { byId("opsQty").value = String(Number(byId("opsQty").value) + 1); clampQty(); });
   byId("opsQty").addEventListener("change", clampQty);
   byId("opsGiveSend").addEventListener("click", give);
   if (location.hash === "#members") selectTab("members");
+  if (location.hash === "#log") selectTab("log");
   load();
 })();

@@ -1,0 +1,2 @@
+/* A paused account's one line (assets/account-paused.js). */
+.account-paused{position:relative;z-index:30;margin:0;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));background:#7f1d1d;color:#fff;font:600 14px/20px system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;overflow-wrap:anywhere}

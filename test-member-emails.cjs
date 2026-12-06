@@ -43,7 +43,7 @@ const { pathToFileURL } = require("node:url");
   assert.ok(!index.includes('Data: "New DanzStak sign-in"'), "sign-in alert subject is still hard-coded English");
   assert.ok(!index.includes("Your tickets for ${event.title}"), "ticket email is still hard-coded English");
   assert.match(index, /signInAlertEmail\(memberLanguage\(\{ saved: await savedLanguage\(accountEmail\), acceptLanguage: requestLanguage\(event\) \}\), deviceLabel\)/);
-  for (const call of ['startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event))', 'startLogin("login", "", event.queryStringParameters?.next, requestLanguage(event))', 'startLogin("reset", "", "", requestLanguage(event))', 'startLogin("reauth", "", "", requestLanguage(event))']) assert.ok(index.includes(call), `missing: ${call}`);
+  for (const call of ['startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event))', 'startLogin("login", "", event.queryStringParameters?.next, requestLanguage(event))', 'startLogin("reset", "", "", requestLanguage(event))', 'startLogin("reauth", "", event.queryStringParameters?.next === "ops" ? "/ops.html" : "", requestLanguage(event))']) assert.ok(index.includes(call), `missing: ${call}`);
   assert.match(index, /url\.searchParams\.set\("lang", pageLanguage\)/);
   assert.match(orders, /buyerLanguage: S\(String\(event\?\.headers\?\.\["accept-language"\]/);
   assert.match(orders, /language: order\.buyerLanguage\?\.S \|\| ""/);

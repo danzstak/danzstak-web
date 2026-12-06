@@ -16,7 +16,7 @@ const crypto = require("node:crypto");
   const given = [], used = new Set();
   let reads = 0;
   const ops = O.createOps({
-    authenticate: async event => event.who ? { userId: event.who } : null, ownerSubs: async () => [owner],
+    authenticate: async event => event.who ? { userId: event.who, authenticatedAt: Math.floor(Date.now() / 1000) } : null, ownerSubs: async () => [owner],
     corsHeaders: () => ({}), allowedOrigins: new Set([origin]), sha256: text => crypto.createHash("sha256").update(text).digest("hex"),
     getDay: async () => null, addToDay: async () => {}, markActive: async () => {}, places: async () => null, waitlist: async () => null, epksPublished: async () => null, lambdaHealth: async () => null, emailHealth: async () => null, githubRuns: async () => null,
     listMembers: async () => { reads += 1; return [{ userId: target, name: "Night Shift", handle: "nightshift", joined: "2026-12-01T10:00:00.000Z", email: "x@example.test", phone: "+15550000000" }, { userId: member, name: "Older", handle: "older", joined: "2026-11-01T10:00:00.000Z" }, { userId: "not-an-id", name: "Bad" }]; },

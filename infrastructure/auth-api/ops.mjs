@@ -31,6 +31,16 @@ export function giftPlan(product, quantity) {
   if (!spec || !Number.isInteger(q) || q < 1 || q > spec.max) return null;
   return { product, quantity: q, updates: spec.updates(q), ledger: Boolean(spec.ledger) };
 }
+// Act on a member (spec 49 part 2; owner 2026-12-06: "the admin panel should be able to restrict an account and reject a
+// member"). Pause: the member can still sign in, read and download their data, but can't post, message or sell. Resume
+// undoes it. Sign out everywhere ends every signed-in device. Remove waits for the Delete my account eraser (ACCT), so
+// the server refuses it until then. Each action needs a reason from this list (a note is optional) and a sign-in in the
+// last 15 minutes, and writes one line to the admin log.
+export const MEMBER_ACTIONS = Object.freeze(["pause", "resume", "signout", "remove"]);
+export const ACTION_REASONS = Object.freeze(["spam", "harassment", "scam", "impersonation", "copyright", "underage", "requested", "other"]);
+export const RECENT_SIGN_IN_SECONDS = 15 * 60;
+export const RESTRICTION_PREFIX = "restrict#";
+export const LOG_LIMIT = 100;
 const ACCOUNT_ID = /^[a-f0-9-]{36}$/;
 const REQUEST_ID = /^[a-f0-9-]{36}$/;
 const OWNER_CACHE_MS = 5 * 60 * 1000;
@@ -78,6 +88,7 @@ export function createOps({
   authenticate, ownerSubs, corsHeaders, allowedOrigins,
   getDay, addToDay, markActive, places, waitlist, epksPublished, lambdaHealth, emailHealth, githubRuns,
   findAccount = async () => null, listMembers = async () => [], accountExists = async () => false, balances = async () => null, giveCredits = async () => { throw new Error("not wired"); },
+  restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   sha256, clock = Date.now, log = () => {}
 }) {
   let owners = null, ownersAt = 0, health = null, healthAt = 0, github = null, githubAt = 0;
@@ -134,12 +145,14 @@ export function createOps({
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log"]);
+  const POSTS = new Set(["/ops/credits", "/ops/action"]);
+  const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
     if (!ROUTES.has(path)) return null;
     const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store" };
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
-    if (method !== (path === "/ops/credits" ? "POST" : "GET")) return reply(405, { error: "Method not allowed." });
+    if (method !== (POSTS.has(path) ? "POST" : "GET")) return reply(405, { error: "Method not allowed." });
     const session = await authenticate(event);
     if (!session?.userId) return reply(401, { error: "Authentication required." });
     if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Not found" });
@@ -150,7 +163,7 @@ export function createOps({
 
     // Every member: name, @username, joined, newest first. No email, phone or anything private.
     if (path === "/ops/members") {
-      const members = (await listMembers()).filter(member => ACCOUNT_ID.test(member.userId || "")).map(member => ({ id: member.userId, name: String(member.name || "").slice(0, 80), handle: String(member.handle || "").slice(0, 40), joined: String(member.joined || ""), active: member.active !== false }));
+      const members = (await listMembers()).filter(member => ACCOUNT_ID.test(member.userId || "")).map(member => ({ id: member.userId, name: String(member.name || "").slice(0, 80), handle: String(member.handle || "").slice(0, 40), joined: String(member.joined || ""), active: member.active !== false, paused: member.paused === true }));
       members.sort((a, b) => b.joined.localeCompare(a.joined));
       return reply(200, { members, total: members.length });
     }
@@ -161,13 +174,28 @@ export function createOps({
       if (query.replace(/^@/, "").length < 2) return reply(400, { error: "Type an email or @username." });
       const account = await findAccount(query);
       if (!account || !ACCOUNT_ID.test(account.userId || "")) return reply(404, { error: "No account found." });
-      return reply(200, { account: { id: account.userId, name: String(account.name || ""), handle: String(account.handle || ""), joined: String(account.joined || "") }, balances: await settle(() => balances(account.userId)), products: Object.fromEntries(Object.entries(GIFT_PRODUCTS).map(([key, spec]) => [key, { max: spec.max }])) });
+      const held = await settle(() => restriction(account.userId));
+      return reply(200, { account: { id: account.userId, name: String(account.name || ""), handle: String(account.handle || ""), joined: String(account.joined || ""), paused: held?.status === "paused", pausedAt: held?.status === "paused" ? String(held.at || "") : "" }, balances: await settle(() => balances(account.userId)), products: Object.fromEntries(Object.entries(GIFT_PRODUCTS).map(([key, spec]) => [key, { max: spec.max }])), reasons: ACTION_REASONS });
+    }
+
+    // The admin log, newest first: what was done, to whom (name and @username only), by whom, why, when.
+    if (path === "/ops/log") {
+      const [lines, members] = await Promise.all([readLog(), settle(listMembers, [])]);
+      const names = new Map((members || []).map(member => [member.userId, member]));
+      const entries = lines.filter(line => line && typeof line.createdAt === "string").sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, LOG_LIMIT).map(line => {
+        const who = names.get(line.accountId) || {}, by = names.get(line.by) || {};
+        return { action: String(line.action || ""), product: String(line.product || ""), quantity: Number(line.quantity) || 0, reason: String(line.reason || ""), note: String(line.note || "").slice(0, 200), at: line.createdAt, account: { id: String(line.accountId || ""), name: String(who.name || ""), handle: String(who.handle || "") }, by: String(by.name || by.handle || "") };
+      });
+      return reply(200, { entries });
     }
 
     // Give credits: one product, a whole number up to its limit, a reason. Each request id is used once, so a double
     // tap never gives twice, and every gift is written to the admin log with who gave it.
     let body = {};
     try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return reply(400, { error: "Bad request." }); }
+    // Every admin action asks for a fresh sign-in when the last one is older than 15 minutes.
+    if (!(Number(session.authenticatedAt) > nowSeconds() - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
+    if (path === "/ops/action") return await memberAction(body, session, reply);
     const plan = giftPlan(body.product, body.quantity);
     if (!plan) return reply(400, { error: "Choose a product and how many." });
     const accountId = String(body.accountId || ""), requestId = String(body.requestId || ""), note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);
@@ -181,6 +209,28 @@ export function createOps({
       return reply(503, { error: "That didn't save. Try again." });
     }
     return reply(200, { given: { product: plan.product, quantity: plan.quantity }, balances: await settle(() => balances(accountId)) });
+  }
+
+  async function memberAction(body, session, reply) {
+    const action = String(body.action || ""), accountId = String(body.accountId || ""), requestId = String(body.requestId || ""), reason = String(body.reason || "");
+    const note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);
+    if (!MEMBER_ACTIONS.includes(action) || !ACCOUNT_ID.test(accountId) || !REQUEST_ID.test(requestId)) return reply(400, { error: "Bad request." });
+    if (!ACTION_REASONS.includes(reason)) return reply(400, { error: "Pick a reason." });
+    if (action === "remove") return reply(409, { error: "Removing an account comes with Delete my account.", code: "REMOVE_NOT_READY" });
+    if (accountId === session.userId) return reply(400, { error: "That's your own account." });
+    if (await isOwner(accountId)) return reply(400, { error: "An owner account can't be paused or signed out from here." });
+    if (!await accountExists(accountId)) return reply(404, { error: "No account found." });
+    const at = new Date(clock()).toISOString(), entry = { action, accountId, reason, note, by: session.userId, requestId, at };
+    try {
+      if (action === "signout") entry.devices = await signOutEverywhere(entry);
+      else await setRestriction({ ...entry, paused: action === "pause" });
+    } catch (error) {
+      if (error?.name === "TransactionCanceledException" || error?.name === "ConditionalCheckFailedException") return reply(409, { error: "Already done." });
+      log("Member action could not be saved", error?.name || "Error");
+      return reply(503, { error: "That didn't save. Try again." });
+    }
+    const held = await settle(() => restriction(accountId));
+    return reply(200, { done: action, paused: held?.status === "paused", ...(action === "signout" ? { devices: Number(entry.devices) || 0 } : {}) });
   }
 
   return { handle, bump, active, isOwner };

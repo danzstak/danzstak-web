@@ -13,9 +13,9 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=2">
+  <link rel="stylesheet" href="assets/ops.css?v=4">
   <script src="assets/languages.js?v=231" defer></script>
-  <script src="assets/ops.js?v=2" defer></script>
+  <script src="assets/ops.js?v=4" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
 <script src="assets/ds-looks.js?v=1"></script>
 </head>
@@ -33,6 +33,7 @@
       <div id="opsTab" class="ops-tabs" role="tablist" aria-label="Admin">
         <button type="button" role="tab" id="opsTabWatch" class="ops-tab" aria-selected="true" aria-controls="opsBody">Watch</button>
         <button type="button" role="tab" id="opsTabMembers" class="ops-tab" aria-selected="false" aria-controls="opsMembers">Members</button>
+        <button type="button" role="tab" id="opsTabLog" class="ops-tab" aria-selected="false" aria-controls="opsLog">Log</button>
       </div>
       <section id="opsMembers" class="ops-members" role="tabpanel" aria-labelledby="opsTabMembers" hidden>
         <div class="ds-search ops-search">
@@ -43,6 +44,31 @@
         <p id="opsMemberCount" class="ops-member-count" aria-live="polite"></p>
         <ul id="opsMemberList" class="ops-member-list"></ul>
       </section>
+      <section id="opsLog" class="ops-members" role="tabpanel" aria-labelledby="opsTabLog" hidden>
+        <p id="opsLogCount" class="ops-member-count" aria-live="polite"></p>
+        <ul id="opsLogList" class="ops-member-list ops-log"></ul>
+      </section>
+      <div id="opsAct" class="ops-give" role="dialog" aria-modal="true" aria-labelledby="opsActTitle" hidden>
+        <div class="ops-give__sheet">
+          <div class="ops-give__head">
+            <h2 id="opsActTitle" class="ops-give__title">Account</h2>
+            <button type="button" id="opsActClose" class="ds-icon-btn" aria-label="Close"><svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#x"></use></svg></button>
+          </div>
+          <p id="opsActWho" class="ops-give__who"></p>
+          <p id="opsActState" class="ops-act__state"></p>
+          <fieldset class="ops-products">
+            <legend id="opsActLegend" class="ops-give__label">Action</legend>
+            <div id="opsActions"></div>
+          </fieldset>
+          <fieldset class="ops-products ops-reasons">
+            <legend id="opsReasonLegend" class="ops-give__label">Reason</legend>
+            <div id="opsReasons" class="ops-reason-list"></div>
+          </fieldset>
+          <label class="ops-give__field"><span id="opsActNoteLabel" class="ops-give__label">Note (optional)</span><input id="opsActNote" type="text" maxlength="200" autocomplete="off"></label>
+          <p id="opsActStatus" class="ops-give__status" aria-live="polite"></p>
+          <button type="button" id="opsActSend" class="ds-btn ds-btn--go ops-give__send">Pause account</button>
+        </div>
+      </div>
       <div id="opsGive" class="ops-give" role="dialog" aria-modal="true" aria-labelledby="opsGiveTitle" hidden>
         <div class="ops-give__sheet">
           <div class="ops-give__head">
