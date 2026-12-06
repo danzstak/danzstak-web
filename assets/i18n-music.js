@@ -8241,3 +8241,9 @@
  const pats={"it": [["{} purchased · {} sent · {} sending · {} remaining", "{0} acquistati · {1} inviati · {2} in invio · {3} rimasti"], ["{} selected clubs · {} confirmed · {} follow-ups due", "{0} locali scelti · {1} confermati · {2} promemoria"], ["{} selected club · {} confirmed · {} follow-ups due", "{0} locale scelto · {1} confermati · {2} promemoria"]], "fr": [["{} purchased · {} sent · {} sending · {} remaining", "{0} achetés · {1} envoyés · {2} en cours d'envoi · {3} restants"], ["{} selected clubs · {} confirmed · {} follow-ups due", "{0} clubs choisis · {1} confirmés · {2} relances à faire"], ["{} selected club · {} confirmed · {} follow-ups due", "{0} club choisi · {1} confirmés · {2} relances à faire"]], "es": [["{} purchased · {} sent · {} sending · {} remaining", "{0} comprados · {1} enviados · {2} enviándose · {3} restantes"], ["{} selected clubs · {} confirmed · {} follow-ups due", "{0} salas elegidas · {1} confirmadas · {2} seguimientos pendientes"], ["{} selected club · {} confirmed · {} follow-ups due", "{0} sala elegida · {1} confirmadas · {2} seguimientos pendientes"]]};
  for(const [lang,list] of Object.entries(pats))(p[lang]||(p[lang]=[])).push(...list);
 })();
+// The phone's Back on Mix in the installed app (owner 2026-12-06).
+(() => {
+ const t=window.danzstakTranslations||(window.danzstakTranslations={en:{}});
+ const add={"it":{"Press back again to leave DanzStak":"Premi di nuovo Indietro per uscire da DanzStak"},"fr":{"Press back again to leave DanzStak":"Appuie encore sur Retour pour quitter DanzStak"},"es":{"Press back again to leave DanzStak":"Pulsa Atrás otra vez para salir de DanzStak"}};
+ for(const [lang,words] of Object.entries(add))Object.assign(t[lang]||(t[lang]={}),words);
+})();
