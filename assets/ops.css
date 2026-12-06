@@ -113,3 +113,17 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-report__close{border:1px solid var(--ds-hairline);background:var(--ds-surface);color:var(--ds-ink)}
 .ds .ops-report__actions .ops-report__down,.ds .ops-report__actions .ops-report__down:hover,.ds .ops-report__actions .ops-report__down:focus{border:0;background:var(--ds-danger);color:#fff;opacity:1}
 .ds .ops-report__status{min-height:20px;margin:0;font-size:13px;line-height:18px}
+/* Waitlist */
+.ds .ops-wait{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px var(--ds-space-16);border-top:1px solid var(--ds-hairline)}
+.ds .ops-wait:first-child{border-top:0}
+.ds .ops-wait__text{display:grid;min-width:0}
+.ds .ops-wait__email{font-weight:700;overflow-wrap:anywhere}
+.ds .ops-wait__meta{font-size:13px;line-height:18px;color:var(--ds-muted)}
+.ds .ops-wait__actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.ds .ops-wait__actions button{min-height:44px;padding:0 14px;border-radius:999px;font:700 13px/1 var(--ds-font);white-space:nowrap;cursor:pointer}
+.ds .ops-wait__actions .ops-wait__in,.ds .ops-wait__actions .ops-wait__in:hover,.ds .ops-wait__actions .ops-wait__in:focus{border:0;background:var(--ds-btn-go);color:var(--ds-btn-go-ink,#fff);opacity:1}
+.ds .ops-wait__actions .ops-wait__out{border:1px solid var(--ds-hairline);background:var(--ds-surface);color:var(--ds-ink)}
+.ds .ops-wait__status{grid-column:1/-1;margin:0;font-size:13px;line-height:18px}
+.ds .ops-wait__status:empty{display:none}
+.ds .ops-wait__done-title{margin:var(--ds-space-24) var(--ds-space-16) var(--ds-space-8)}
+@media (max-width:359px){.ds .ops-wait{grid-template-columns:1fr}.ds .ops-wait__actions{justify-content:flex-start}}

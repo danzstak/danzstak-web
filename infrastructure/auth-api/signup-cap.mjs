@@ -13,7 +13,10 @@ export const WAITLIST_MAX = 20000;
 export const SEAT_COUNTER_ID = "signup-seats";
 const seatId = (sha256, sub) => sha256(`seat:${sub}`);
 
-export function createSignupCap({ getItem, putItem, addOne, removeOne, listAccounts, accountCreatedAt, sha256, cap = SIGNUP_CAP, now = () => Date.now(), log = () => {} }) {
+// usePass(ticket) (spec 49 part 4, the owner's "Let in" on the waitlist): the one-time code from the let-in email,
+// carried from Sign Up through the sign-in, lets that person take a place even when every place is taken. It answers
+// true only for a pass that existed, hadn't expired and is used now.
+export function createSignupCap({ getItem, putItem, addOne, removeOne, listAccounts, accountCreatedAt, sha256, usePass = async () => false, cap = SIGNUP_CAP, now = () => Date.now(), log = () => {} }) {
   let cached = null; // { at, taken, seededAt }: the landing page asks often, the counter changes rarely
 
   async function counter() {
@@ -36,7 +39,7 @@ export function createSignupCap({ getItem, putItem, addOne, removeOne, listAccou
   }
 
   // Called when a sign-in completes. { ok: true } lets the person in; { ok: false } means every place is taken.
-  async function claim(sub) {
+  async function claim(sub, ticket = "") {
     try {
       if (await getItem(seatId(sha256, sub))) return { ok: true, existing: true };
       const { seededAt } = await counter();
@@ -45,12 +48,19 @@ export function createSignupCap({ getItem, putItem, addOne, removeOne, listAccou
         await putItem(seatId(sha256, sub), { type: "member_seat", since: created });
         return { ok: true, existing: true };
       }
+      let pass = false;
       try { await addOne(SEAT_COUNTER_ID, cap); }
-      catch (error) { if (error.name === "ConditionalCheckFailedException") { cached = null; return { ok: false }; } throw error; }
+      catch (error) {
+        if (error.name !== "ConditionalCheckFailedException") throw error;
+        cached = null;
+        if (!ticket || !await usePass(ticket)) return { ok: false };
+        await addOne(SEAT_COUNTER_ID, Number.MAX_SAFE_INTEGER);
+        pass = true;
+      }
       try { await putItem(seatId(sha256, sub), { type: "member_seat", since: new Date(now()).toISOString() }); }
       catch (error) { await removeOne(SEAT_COUNTER_ID).catch(() => {}); throw error; }
       cached = null;
-      return { ok: true, existing: false };
+      return pass ? { ok: true, existing: false, pass: true } : { ok: true, existing: false };
     } catch (error) { log("Sign-up place could not be checked", error.name || "Error"); return { ok: true, unchecked: true }; }
   }
 

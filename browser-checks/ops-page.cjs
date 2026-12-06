@@ -46,6 +46,10 @@ const REPORTS = { open: 2, reports: [
   { id: "aaaaaaa4-aaaa-4aaa-8aaa-aaaaaaaaaaaa", status: "open", overdue: false, reason: "other", details: "This Tribe is all ads", at: "2026-12-06T10:00:00.000Z", target: { type: "tribe", groupId: "default-1" }, author: null },
   { id: "aaaaaaa5-aaaa-4aaa-8aaa-aaaaaaaaaaaa", status: "closed", outcome: "taken_down", overdue: false, reason: "harassment", details: "", at: "2026-12-01T10:00:00.000Z", target: { type: "post", postId: "c", text: "", reports: 0 }, author: { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift", handle: "nightshift" } }
 ] };
+const WAITLIST = { waiting: [
+  { id: "a".repeat(64), email: "a-very-long-address-for-a-small-phone@example.test", language: "it", at: "2026-12-01T10:00:00.000Z" },
+  { id: "b".repeat(64), email: "second@example.test", language: "en", at: "2026-12-02T10:00:00.000Z" }
+], letIn: [{ id: "c".repeat(64), email: "old@example.test", language: "fr", at: "2026-11-30T10:00:00.000Z", letInAt: "2026-12-05T10:00:00.000Z" }] };
 const BALANCES = { aiEpk: 0, aiRedesign: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10 };
 
 async function centreTap(page, selector) {
@@ -61,7 +65,7 @@ async function centreTap(page, selector) {
 async function open(browser, { width, height, lang, scheme, who, file = "ops.html", touch = width < 900 }) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: lang, colorScheme: scheme, serviceWorkers: "block" });
   await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
-  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [], actions: [], reports: [] };
+  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [], actions: [], reports: [], waits: [] };
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
@@ -81,6 +85,11 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
       if (url.pathname === "/ops/log" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ entries: [{ action: "pause", reason: "spam", note: "Fake tickets", at: "2026-12-06T19:00:00.000Z", account: { id: MEMBERS[0].id, name: MEMBERS[0].name, handle: "nightshift" }, by: "Owner" }, { action: "give_credits", product: "aiEpk", quantity: 1, reason: "", note: "Tester", at: "2026-12-06T18:00:00.000Z", account: { id: MEMBERS[1].id, name: "Member 1", handle: "member1" }, by: "Owner" }] }) });
       if (url.pathname === "/ops/reports" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(REPORTS) });
       if (url.pathname === "/ops/report" && who === "owner") { const body = JSON.parse(route.request().postData() || "{}"); calls.reports.push(body); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ done: body.action, closed: 2 }) }); }
+      if (url.pathname === "/ops/waitlist" && who === "owner") {
+        if (route.request().method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(WAITLIST) });
+        const body = JSON.parse(route.request().postData() || "{}"); calls.waits.push(body);
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ done: body.action }) });
+      }
       if (url.pathname === "/ops/me") return route.fulfill(who ? { status: 200, headers: cors, body: JSON.stringify({ owner: who === "owner" }) } : { status: 401, headers: cors, body: "{}" });
       if (file !== "ops.html") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
       return route.fulfill({ status: 401, headers: cors, body: '{"error":"Authentication required."}' });
@@ -240,6 +249,27 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await centreTap(page, ".ops-report:nth-child(2) .ops-report__close");
         await page.waitForFunction(() => /Closed\.|Chiusa\./.test(document.body.innerText));
         assert.equal(calls.reports[1].action, "close");
+
+        // Waitlist: oldest first, Let in at once, Remove on a second tap; people let in listed apart without buttons.
+        await centreTap(page, "#opsTabWaitlist");
+        await page.waitForSelector("#opsWaitRows .ops-wait", { timeout: 5000 });
+        assert.ok(await page.locator("#opsReports").isHidden(), "Reports hides while the Waitlist shows");
+        assert.equal(await page.locator("#opsWaitRows .ops-wait").count(), 2);
+        assert.match(await page.locator("#opsWaitCount").textContent(), italian ? /2 in attesa/ : /2 waiting/);
+        assert.equal(await page.locator("#opsWaitDone .ops-wait button").count(), 0, "someone already let in has no buttons");
+        assert.ok(await page.locator("#opsWaitDoneTitle").isVisible());
+        const waitLayout = await page.evaluate(() => { const view = document.documentElement.clientWidth; return { overflow: document.documentElement.scrollWidth - view, buttons: [...document.querySelectorAll(".ops-wait__actions button")].every(button => { const box = button.getBoundingClientRect(); return box.height >= 44 && box.right <= view + 0.5; }) }; });
+        assert.ok(waitLayout.overflow <= 0, "a long address never pushes the page sideways");
+        assert.ok(waitLayout.buttons, "waitlist buttons are 44px and inside the screen");
+        await centreTap(page, "#opsWaitRows .ops-wait:nth-child(2) .ops-wait__out");
+        assert.equal(calls.waits.length, 0, "the first Remove tap only asks to confirm");
+        if (width < 900) await page.screenshot({ path: path.join(output, `waitlist-${italian ? "it" : "en"}-${scheme}-${width}.png`) });
+        await centreTap(page, "#opsWaitRows .ops-wait:first-child .ops-wait__in");
+        await page.waitForFunction(() => /30/.test(document.querySelector("#opsWaitRows .ops-wait:first-child .ops-wait__status")?.textContent || ""));
+        assert.deepEqual([calls.waits[0].action, calls.waits[0].id], ["letin", WAITLIST.waiting[0].id]);
+        await centreTap(page, "#opsWaitRows .ops-wait:nth-child(2) .ops-wait__out");
+        await page.waitForFunction(() => /Removed\.|Tolto\./.test(document.querySelector("#opsWaitRows .ops-wait:nth-child(2) .ops-wait__status")?.textContent || ""));
+        assert.equal(calls.waits[1].action, "remove");
         await centreTap(page, "#opsTabWatch");
         assert.deepEqual(errors, [], "no page errors");
       } catch (error) { failures.push(`${name}: ${error.message}`); }

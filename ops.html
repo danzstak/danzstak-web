@@ -13,9 +13,9 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=5">
+  <link rel="stylesheet" href="assets/ops.css?v=6">
   <script src="assets/languages.js?v=231" defer></script>
-  <script src="assets/ops.js?v=5" defer></script>
+  <script src="assets/ops.js?v=6" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
 <script src="assets/ds-looks.js?v=1"></script>
 </head>
@@ -34,6 +34,7 @@
         <button type="button" role="tab" id="opsTabWatch" class="ops-tab" aria-selected="true" aria-controls="opsBody">Watch</button>
         <button type="button" role="tab" id="opsTabMembers" class="ops-tab" aria-selected="false" aria-controls="opsMembers">Members</button>
         <button type="button" role="tab" id="opsTabReports" class="ops-tab" aria-selected="false" aria-controls="opsReports">Reports<span id="opsReportBadge" class="ops-tab__badge" hidden></span></button>
+        <button type="button" role="tab" id="opsTabWaitlist" class="ops-tab" aria-selected="false" aria-controls="opsWaitlist">Waitlist</button>
         <button type="button" role="tab" id="opsTabLog" class="ops-tab" aria-selected="false" aria-controls="opsLog">Log</button>
       </div>
       <section id="opsMembers" class="ops-members" role="tabpanel" aria-labelledby="opsTabMembers" hidden>
@@ -48,6 +49,12 @@
       <section id="opsReports" class="ops-members" role="tabpanel" aria-labelledby="opsTabReports" hidden>
         <p id="opsReportCount" class="ops-member-count" aria-live="polite"></p>
         <ul id="opsReportList" class="ops-member-list ops-reports"></ul>
+      </section>
+      <section id="opsWaitlist" class="ops-members" role="tabpanel" aria-labelledby="opsTabWaitlist" hidden>
+        <p id="opsWaitCount" class="ops-member-count" aria-live="polite"></p>
+        <ul id="opsWaitRows" class="ops-member-list"></ul>
+        <h2 id="opsWaitDoneTitle" class="ops-section__title ops-wait__done-title" hidden>Let in recently</h2>
+        <ul id="opsWaitDone" class="ops-member-list"></ul>
       </section>
       <section id="opsLog" class="ops-members" role="tabpanel" aria-labelledby="opsTabLog" hidden>
         <p id="opsLogCount" class="ops-member-count" aria-live="polite"></p>
