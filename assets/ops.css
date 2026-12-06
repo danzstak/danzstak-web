@@ -149,3 +149,4 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-code__status{grid-column:1/-1;margin:0;font-size:13px;line-height:18px}
 .ds .ops-code__status:empty{display:none}
 @media (max-width:359px){.ds .ops-code{grid-template-columns:1fr}.ds .ops-code__end{justify-content:flex-start}}
+.ds .ops-alarm-line{flex-basis:100%;margin:0;padding:8px 12px;border-radius:12px;background:var(--ds-danger);color:#fff;font-weight:700;font-size:14px;line-height:20px}

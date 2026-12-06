@@ -1,0 +1,333 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "DanzStak alarms and the DanzStak-Live dashboard (us-west-1). Spec 49 part 5. Counts only, no member data.",
+  "Parameters": {
+    "AlarmEmail": {
+      "Type": "String",
+      "Description": "Where alarms go. Given at deploy time in CloudShell; never written in the repository.",
+      "AllowedPattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+      "NoEcho": true
+    },
+    "HttpApiId": {
+      "Type": "String",
+      "AllowedPattern": "^[a-z0-9]{6,12}$",
+      "Description": "The DANZSTAK-Auth-HTTP-API id."
+    },
+    "MediaDistributionId": {
+      "Type": "String",
+      "Default": "E1IHQF8SMWIYPH",
+      "AllowedPattern": "^[A-Z0-9]{8,20}$"
+    }
+  },
+  "Resources": {
+    "AlarmTopic": {
+      "Type": "AWS::SNS::Topic",
+      "Properties": {
+        "TopicName": "DanzStak-Alarms",
+        "DisplayName": "DanzStak",
+        "Subscription": [
+          {
+            "Protocol": "email",
+            "Endpoint": {
+              "Ref": "AlarmEmail"
+            }
+          }
+        ]
+      }
+    },
+    "ApiErrorRate": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "DanzStak-Api-5xx-Rate",
+        "AlarmDescription": "More than 1% of API requests failed on the server for 5 minutes in a row (only counted when there are at least 20 requests a minute).",
+        "EvaluationPeriods": 5,
+        "DatapointsToAlarm": 5,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ],
+        "OKActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ],
+        "Metrics": [
+          {
+            "Id": "errors",
+            "MetricStat": {
+              "Metric": {
+                "Namespace": "AWS/ApiGateway",
+                "MetricName": "5xx",
+                "Dimensions": [
+                  {
+                    "Name": "ApiId",
+                    "Value": {
+                      "Ref": "HttpApiId"
+                    }
+                  }
+                ]
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "requests",
+            "MetricStat": {
+              "Metric": {
+                "Namespace": "AWS/ApiGateway",
+                "MetricName": "Count",
+                "Dimensions": [
+                  {
+                    "Name": "ApiId",
+                    "Value": {
+                      "Ref": "HttpApiId"
+                    }
+                  }
+                ]
+              },
+              "Period": 60,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "pct",
+            "Expression": "IF(requests >= 20, 100 * FILL(errors, 0) / requests, 0)",
+            "Label": "5xx %",
+            "ReturnData": true
+          }
+        ]
+      }
+    },
+    "AuthApiErrors": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "DanzStak-AuthApi-Errors",
+        "AlarmDescription": "10 or more Auth API errors in 5 minutes.",
+        "Namespace": "AWS/Lambda",
+        "MetricName": "Errors",
+        "Statistic": "Sum",
+        "Period": 300,
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 10,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ],
+        "OKActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ],
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": "DANZSTAK-Auth-API"
+          }
+        ]
+      }
+    },
+    "CallSignalingErrors": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "DanzStak-CallSignaling-Errors",
+        "AlarmDescription": "10 or more call-signaling errors in 5 minutes.",
+        "Namespace": "AWS/Lambda",
+        "MetricName": "Errors",
+        "Statistic": "Sum",
+        "Period": 300,
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 10,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ],
+        "OKActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ],
+        "Dimensions": [
+          {
+            "Name": "FunctionName",
+            "Value": "DANZSTAK-Call-Signaling"
+          }
+        ]
+      }
+    },
+    "LambdaThrottles": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "DanzStak-Lambda-Throttles",
+        "AlarmDescription": "AWS held back the Auth API or call-signaling (concurrency limit). Members may see failures.",
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ],
+        "OKActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ],
+        "Metrics": [
+          {
+            "Id": "a",
+            "MetricStat": {
+              "Metric": {
+                "Namespace": "AWS/Lambda",
+                "MetricName": "Throttles",
+                "Dimensions": [
+                  {
+                    "Name": "FunctionName",
+                    "Value": "DANZSTAK-Auth-API"
+                  }
+                ]
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "s",
+            "MetricStat": {
+              "Metric": {
+                "Namespace": "AWS/Lambda",
+                "MetricName": "Throttles",
+                "Dimensions": [
+                  {
+                    "Name": "FunctionName",
+                    "Value": "DANZSTAK-Call-Signaling"
+                  }
+                ]
+              },
+              "Period": 300,
+              "Stat": "Sum"
+            },
+            "ReturnData": false
+          },
+          {
+            "Id": "total",
+            "Expression": "FILL(a, 0) + FILL(s, 0)",
+            "Label": "Throttles",
+            "ReturnData": true
+          }
+        ]
+      }
+    },
+    "SmsFailures": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "DanzStak-Sms-Failures",
+        "AlarmDescription": "3 or more verification texts failed on our side (Twilio or AWS) in 15 minutes.",
+        "Namespace": "DanzStak",
+        "MetricName": "SmsFailed",
+        "Statistic": "Sum",
+        "Period": 900,
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 3,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ],
+        "OKActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
+    },
+    "SignupSurge": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "DanzStak-Signup-Surge",
+        "AlarmDescription": "25 or more new accounts in one hour.",
+        "Namespace": "DanzStak",
+        "MetricName": "Signups",
+        "Statistic": "Sum",
+        "Period": 3600,
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 25,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ],
+        "OKActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
+    },
+    "DoorsFull": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "DanzStak-Doors-Full",
+        "AlarmDescription": "Someone was sent to the waitlist: every place is taken.",
+        "Namespace": "DanzStak",
+        "MetricName": "SignupsRefusedFull",
+        "Statistic": "Sum",
+        "Period": 3600,
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ],
+        "OKActions": [
+          {
+            "Ref": "AlarmTopic"
+          }
+        ]
+      }
+    },
+    "Dashboard": {
+      "Type": "AWS::CloudWatch::Dashboard",
+      "Properties": {
+        "DashboardName": "DanzStak-Live",
+        "DashboardBody": {
+          "Fn::Sub": "{\"widgets\":[{\"type\":\"alarm\",\"x\":0,\"y\":0,\"width\":24,\"height\":3,\"properties\":{\"title\":\"Alarms\",\"alarms\":[\"arn:aws:cloudwatch:us-west-1:${AWS::AccountId}:alarm:DanzStak-Api-5xx-Rate\",\"arn:aws:cloudwatch:us-west-1:${AWS::AccountId}:alarm:DanzStak-AuthApi-Errors\",\"arn:aws:cloudwatch:us-west-1:${AWS::AccountId}:alarm:DanzStak-CallSignaling-Errors\",\"arn:aws:cloudwatch:us-west-1:${AWS::AccountId}:alarm:DanzStak-Lambda-Throttles\",\"arn:aws:cloudwatch:us-west-1:${AWS::AccountId}:alarm:DanzStak-Sms-Failures\",\"arn:aws:cloudwatch:us-west-1:${AWS::AccountId}:alarm:DanzStak-Signup-Surge\",\"arn:aws:cloudwatch:us-west-1:${AWS::AccountId}:alarm:DanzStak-Doors-Full\"]}},{\"type\":\"metric\",\"x\":0,\"y\":3,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Lambda errors\",\"region\":\"us-west-1\",\"stat\":\"Sum\",\"period\":300,\"view\":\"timeSeries\",\"metrics\":[[\"AWS/Lambda\",\"Errors\",\"FunctionName\",\"DANZSTAK-Auth-API\"],[\"...\",\"DANZSTAK-Call-Signaling\"]]}},{\"type\":\"metric\",\"x\":12,\"y\":3,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Lambda duration p95 (ms)\",\"region\":\"us-west-1\",\"stat\":\"p95\",\"period\":300,\"view\":\"timeSeries\",\"metrics\":[[\"AWS/Lambda\",\"Duration\",\"FunctionName\",\"DANZSTAK-Auth-API\"],[\"...\",\"DANZSTAK-Call-Signaling\"]]}},{\"type\":\"metric\",\"x\":0,\"y\":9,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Lambda calls and throttles\",\"region\":\"us-west-1\",\"stat\":\"Sum\",\"period\":300,\"view\":\"timeSeries\",\"metrics\":[[\"AWS/Lambda\",\"Invocations\",\"FunctionName\",\"DANZSTAK-Auth-API\"],[\"...\",\"DANZSTAK-Call-Signaling\"],[\"AWS/Lambda\",\"Throttles\",\"FunctionName\",\"DANZSTAK-Auth-API\"],[\"...\",\"DANZSTAK-Call-Signaling\"]]}},{\"type\":\"metric\",\"x\":12,\"y\":9,\"width\":12,\"height\":6,\"properties\":{\"title\":\"API requests, 4xx and 5xx\",\"region\":\"us-west-1\",\"stat\":\"Sum\",\"period\":300,\"view\":\"timeSeries\",\"metrics\":[[\"AWS/ApiGateway\",\"Count\",\"ApiId\",\"${HttpApiId}\"],[\".\",\"4xx\",\".\",\".\"],[\".\",\"5xx\",\".\",\".\"]]}},{\"type\":\"metric\",\"x\":0,\"y\":15,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Sign-ups and texts\",\"region\":\"us-west-1\",\"stat\":\"Sum\",\"period\":3600,\"view\":\"timeSeries\",\"metrics\":[[\"DanzStak\",\"Signups\"],[\".\",\"SignupsRefusedFull\"],[\".\",\"SmsSent\"],[\".\",\"SmsFailed\"],[\".\",\"Reports\"]]}},{\"type\":\"metric\",\"x\":12,\"y\":15,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Mail (us-east-1)\",\"region\":\"us-east-1\",\"stat\":\"Sum\",\"period\":3600,\"view\":\"timeSeries\",\"metrics\":[[\"AWS/SES\",\"Send\"],[\".\",\"Bounce\"],[\".\",\"Complaint\"]]}},{\"type\":\"metric\",\"x\":0,\"y\":21,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Mail reputation (us-east-1)\",\"region\":\"us-east-1\",\"stat\":\"Maximum\",\"period\":3600,\"view\":\"timeSeries\",\"metrics\":[[\"AWS/SES\",\"Reputation.BounceRate\"],[\".\",\"Reputation.ComplaintRate\"]]}},{\"type\":\"metric\",\"x\":12,\"y\":21,\"width\":12,\"height\":6,\"properties\":{\"title\":\"Media CDN\",\"region\":\"us-east-1\",\"stat\":\"Sum\",\"period\":300,\"view\":\"timeSeries\",\"metrics\":[[\"AWS/CloudFront\",\"Requests\",\"DistributionId\",\"${MediaDistributionId}\",\"Region\",\"Global\"],[\".\",\"4xxErrorRate\",\".\",\".\",\".\",\".\",{\"stat\":\"Average\"}],[\".\",\"5xxErrorRate\",\".\",\".\",\".\",\".\",{\"stat\":\"Average\"}]]}},{\"type\":\"metric\",\"x\":0,\"y\":27,\"width\":24,\"height\":6,\"properties\":{\"title\":\"DynamoDB throttled requests\",\"region\":\"us-west-1\",\"stat\":\"Sum\",\"period\":300,\"view\":\"timeSeries\",\"metrics\":[[\"AWS/DynamoDB\",\"ThrottledRequests\",\"TableName\",\"DANZSTAK-Sessions\",\"Operation\",\"UpdateItem\"],[\"AWS/DynamoDB\",\"ThrottledRequests\",\"TableName\",\"DANZSTAK-Tours\",\"Operation\",\"TransactWriteItems\"],[\"AWS/DynamoDB\",\"ThrottledRequests\",\"TableName\",\"DANZSTAK-Tours\",\"Operation\",\"Query\"]]}}]}"
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "AlarmTopicArn": {
+      "Value": {
+        "Ref": "AlarmTopic"
+      }
+    }
+  }
+}
