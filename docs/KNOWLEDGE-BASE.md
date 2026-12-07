@@ -123,5 +123,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 
 ## Open questions for the owner
 
+- AI limits "make them all 3" (owner 7 Dec 2026): AI EPK redesigns, AI newsletters and AI profile drafts are 3 a day. Also 3 for the AI EPK start search (now 10), Facebook download reads (now 10; was raised from 3 on 3 Dec), best press photo (now 10), new hometown looks (now 12)? AI shop stays per listing (20 calls a day, 10 listings per purchase) and Sigmund at 30 questions a day unless the owner says otherwise.
+
 - Label newsletters: how is a label account told apart from an artist?
 - Artist newsletters: how does a fan say yes to an artist's emails: a Follow toggle "Email me news", a sign-up box on the EPK and profile, or both?
