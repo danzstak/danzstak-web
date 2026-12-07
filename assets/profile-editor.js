@@ -1590,7 +1590,10 @@ panel.innerHTML = '<div class="edit-screen-bar"><button type="button" class="ds-
   '<label>Website<input name="website" type="text" inputmode="url" maxlength="200" placeholder="yourband.com"></label></div></details>' +
   '<details class="profile-edit-section" data-profile-privacy><summary>Privacy and tagging</summary><div class="profile-edit-section-body">' +
   '<label>Who can post on your profile?<select name="profilePostPermission"><option value="owner">Just me</option><option value="friends">Friends</option><option value="anyone">Public</option></select></label>' +
-  '<label class="profile-tag-setting"><input name="allowTags" type="checkbox">Allow accepted friends to tag me in photos and videos</label></div></details>' +
+  '<label class="profile-tag-setting"><input name="allowTags" type="checkbox">Allow accepted friends to tag me in photos and videos</label>' +
+  // GOOGLE-SWITCH part 2 (owner 2026-12-07): off unless the member turns it on. Google then may list danzstak.com/u/username
+  // with the link-preview card, name, bio and town; Mix and the rest of the profile stay private.
+  '<label class="profile-tag-setting"><input name="searchable" type="checkbox">Let Google show my profile in search results</label><small class="profile-search-note">Shows your link-preview card, name, bio and town. Your posts stay private.</small></div></details>' +
   // Your data (owner 2026-12-02 on Edit Profile: "Need a download data and delete account"): the same full download as
   // Menu → Your data, two taps away from the profile. Delete my account joins it with the eraser (ACCT, draft #807).
   '<details class="profile-edit-section" data-profile-data><summary>Your data</summary><div class="profile-edit-section-body">' +
@@ -1732,6 +1735,7 @@ editButton.addEventListener("click", () => {
   panel.elements.website.value = profile.website || "";
   panel.elements.profilePostPermission.value = profile.profilePostPermission || "owner";
   panel.elements.allowTags.checked = profile.allowTags !== false;
+  panel.elements.searchable.checked = profile.searchable === true;
   panel.elements.language.value = (() => { try { return localStorage.getItem("danzstak_language") || document.documentElement.lang || "en"; } catch { return document.documentElement.lang || "en"; } })();
   openEditScreen();
 });
@@ -1796,6 +1800,11 @@ panel.addEventListener("submit", async event => {
     profile.website = website;
   } else panel.elements.website.setCustomValidity("");
   profile.allowTags = panel.elements.allowTags.checked;
+  profile.searchable = panel.elements.searchable.checked;
+  // Google lists the link-preview card, so turning search on draws and saves it first when it was off.
+  if (profile.searchable && window.danzstakCurrentProfile?.cloudProfile && window.danzstakCurrentProfile.shareCard !== true) {
+    try { await window.danzstakShareCard?.ready(window.danzstakCurrentProfile); } catch { /* the save below still keeps the choice */ }
+  }
   profile.handle = (profile.handle || "").replace(/^@/, "") || (window.danzstakCurrentProfile?.handle || handleElement.textContent.replace(/^@/, ""));
   const language = profile.language;
   delete profile.language;

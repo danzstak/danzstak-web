@@ -90,6 +90,25 @@ async function open(browser, width) {
         await page.waitForFunction(() => /download is ready/i.test(document.querySelector("[data-profile-download-status]")?.textContent || ""), null, { timeout: 10000 });
         await panel.locator(".profile-edit-section summary").filter({ hasText: "Your data" }).click();
       }
+      // GOOGLE-SWITCH part 2 (owner 2026-12-07): "Let Google show my profile in search results" in Privacy, off by
+      // default, the whole row a 44px tap target; a centre tap turns it on, another turns it off.
+      {
+        const privacy = panel.locator(".profile-edit-section summary").filter({ hasText: "Privacy and tagging" });
+        await privacy.click();
+        const row = panel.locator("label.profile-tag-setting").filter({ has: page.locator('input[name="searchable"]') });
+        await row.scrollIntoViewIfNeeded();
+        const input = row.locator('input[name="searchable"]');
+        assert.equal(await input.isChecked(), false, `${label}: Google switch off by default`);
+        const box = await row.boundingBox();
+        assert.ok(box && box.height >= 44, `${label}: Google switch row is 44px (${box && box.height})`);
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        assert.equal(await input.isChecked(), true, `${label}: a centre tap turns it on`);
+        if (width === 430) await shot(page, `3-google-switch-${width}`);
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        assert.equal(await input.isChecked(), false, `${label}: a second tap turns it off`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${label}: no sideways scroll with Privacy open`);
+        await privacy.click();
+      }
       if ([360, 390].includes(width)) {
         await shot(page, `1-edit-screen-${width}`);
         await panel.locator(".profile-edit-section summary").filter({ hasText: "More profile details" }).click();
