@@ -125,5 +125,5 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 ## Open questions for the owner
 
 
-- Labels, managers and agencies make newsletters for several artists (owner 7 Dec 2026: "the label will be making newsletters for multiple artists same with managers and agencys"). Open: do managers and agencies pay $3.12 per 1,000 like labels? How is such an account told apart from an artist, and how does an artist let a label, manager or agency send for them (an invite the artist accepts)? Does it mail the artist's own fans, the label's own followers, or both?
+- Labels, managers and agencies make newsletters for several artists (owner 7 Dec 2026: "the label will be making newsletters for multiple artists same with managers and agencys"). Open: do managers and agencies pay $3.12 per 1,000 like labels? Label, manager and agency are their own kinds of account, not artist accounts (owner 7 Dec 2026: "they will not just be a artist"). How does an artist let a label, manager or agency send for them (an invite the artist accepts)? Does it mail the artist's own fans, the label's own followers, or both?
 - Artist newsletters: how does a fan say yes to an artist's emails: a Follow toggle "Email me news", a sign-up box on the EPK and profile, or both?
