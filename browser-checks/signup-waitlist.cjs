@@ -18,7 +18,7 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
 async function open(browser, { width, height, lang = "en-US", placesOpen, query = "" }) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, locale: lang, serviceWorkers: "block" });
   await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
-  const page = await context.newPage(), errors = [], joined = [];
+  const page = await context.newPage(), errors = [], joined = [], signups = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.route(`${base}/**`, route => {
     const url = new URL(route.request().url());
@@ -32,12 +32,14 @@ async function open(browser, { width, height, lang = "en-US", placesOpen, query 
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (pathname === "/auth/session") return route.fulfill({ status: 401, contentType: "application/json", headers: cors, body: JSON.stringify({ authenticated: false }) });
     if (pathname === "/signup/status") return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(placesOpen ? { open: true, left: 219 } : { open: false, left: 0 }) });
+    if (pathname === "/auth/legal-acceptance") return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: "{}" });
+    if (pathname === "/auth/signup") { signups.push(request.url()); return route.fulfill({ status: 200, contentType: "text/html", body: "<p>signup</p>" }); }
     if (pathname === "/waitlist") { joined.push(request.postDataJSON()); return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ joined: true }) }); }
     return route.fulfill({ status: 404, contentType: "application/json", headers: cors, body: "{}" });
   });
   await page.goto(`${base}/${query}`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => !document.getElementById("loginBtn").hidden, null, { timeout: 15000 });
-  return { context, page, errors, joined };
+  return { context, page, errors, joined, signups };
 }
 
 (async () => {
@@ -48,7 +50,7 @@ async function open(browser, { width, height, lang = "en-US", placesOpen, query 
     for (const [width, height] of [[320, 700], [360, 800], [390, 844], [430, 932]]) {
       for (const scene of ["open", "full", "returned-full", "italian", "let-in"]) {
         const name = `${scene} ${width}px`;
-        const view = await open(browser, { width, height, lang: scene === "italian" ? "it-IT" : "en-US", placesOpen: scene === "open" || scene === "returned-full", query: scene === "returned-full" ? "?signup=full" : scene === "let-in" ? `?pass=${"c".repeat(48)}` : "" });
+        const view = await open(browser, { width, height, lang: scene === "italian" ? "it-IT" : "en-US", placesOpen: scene === "open" || scene === "returned-full", query: scene === "returned-full" ? "?signup=full&src=Shop" : scene === "open" ? "?src=tiktok" : scene === "let-in" ? `?pass=${"c".repeat(48)}` : "" });
         const { page } = view;
         try {
           if (scene === "let-in") {
@@ -69,6 +71,15 @@ async function open(browser, { width, height, lang = "en-US", placesOpen, query 
             assert.equal((await page.locator("#signupPlaces").textContent()).trim(), "219 of 250 places left. Sign up free.");
             const [p, b] = [await page.locator("#signupPlaces").boundingBox(), await page.locator("#signupBtn").boundingBox()];
             assert.ok(p.y + p.height <= b.y + 1, "the count sits above Sign Up");
+            // GROWTH part 3: the visit's ?src= goes along with Sign Up, so the server counts the new account under it.
+            if (width === 390) {
+              await page.locator("#legalAgreement").check();
+              await page.locator("#signupBtn").click();
+              await page.waitForFunction(() => location.pathname === "/auth/signup" || document.body.textContent.trim() === "signup", null, { timeout: 8000 }).catch(() => {});
+              await page.waitForTimeout(300);
+              assert.equal(view.signups.length, 1, "Sign Up went to the server once");
+              assert.equal(new URL(view.signups[0]).searchParams.get("src"), "tiktok", "Sign Up carries src=tiktok");
+            }
           } else {
             await page.waitForSelector("#waitlist:not([hidden])", { timeout: 8000 });
             assert.ok(await page.locator("#signupBtn").isHidden() && await page.locator("#legalConsent").isHidden(), "Sign Up gives way to the waitlist");
@@ -98,6 +109,7 @@ async function open(browser, { width, height, lang = "en-US", placesOpen, query 
             await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
             await page.waitForFunction(() => document.getElementById("waitlistEmail").disabled, null, { timeout: 5000 });
             assert.equal(view.joined.length, 1); assert.equal(view.joined[0].email, "Ana@Example.com");
+            assert.equal(view.joined[0].source, scene === "returned-full" ? "shop" : undefined, "the waitlist join carries the visit's source, and none without one");
             if (scene === "full") assert.match(await page.locator("#waitlistStatus").textContent(), /on the list/);
             if (width === 360) await page.locator("#waitlist").screenshot({ path: path.join(output, `${scene}-${width}.png`) });
           }

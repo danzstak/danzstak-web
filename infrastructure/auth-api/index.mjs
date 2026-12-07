@@ -53,7 +53,7 @@ import { createArtistVerification, kitArtistName } from "./artist-verification.m
 import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
-import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan } from "./ops.mjs";
+import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag } from "./ops.mjs";
 import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTITION, TRIES_PER_HOUR } from "./gift-codes.mjs";
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
@@ -912,7 +912,7 @@ function safeReturnPath(value) {
   return /^\/messages\.html\?invite=[A-Za-z0-9_-]{43}$/.test(path) ? path : "";
 }
 
-async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "", acceptLanguage = "", passCode = "") {
+async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "", acceptLanguage = "", passCode = "", source = "") {
   const state = randomValue();
   const verifier = randomValue();
   const nonce = randomValue();
@@ -932,6 +932,7 @@ async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "
   if (safeReturnPath(returnPath)) pendingItem.returnPath = { S: safeReturnPath(returnPath) };
   if (mode === "reauth") pendingItem.reauthentication = { BOOL: true };
   if (mode === "signup" && validPassCode(passCode)) pendingItem.passCode = { S: passCode };
+  if (mode === "signup") pendingItem.source = { S: sourceTag(source) }; // GROWTH part 3: counted once, only if the account is new
 
   await db.send(new PutItemCommand({
     TableName: tableName,
@@ -1444,6 +1445,7 @@ async function joinWaitlist(event) {
       await db.send(new DeleteItemCommand({ TableName: toursTable, Key: key }));
       return reply(503, { error: "The waitlist is full for now. Try again later." });
     }
+    await ops.source("waitlist", data.source); // GROWTH part 3: a new name on the list, counted by where they came from
   } catch (error) {
     if (error.name !== "ConditionalCheckFailedException") throw error; // already on the list: the same answer
   }
@@ -1487,7 +1489,7 @@ async function startSignup(event) {
   const passCode = String(event.queryStringParameters?.pass || "");
   const passed = validPassCode(passCode) && await waitlistPassValid(passCode);
   if (!passed && !(await signupCap.status({ fresh: true })).open) return redirect(siteUrl + "/?signup=full");
-  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event), passed ? passCode : "");
+  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event), passed ? passCode : "", event.queryStringParameters?.src);
 }
 
 // COMPLETE SECURE LOGIN
@@ -1645,7 +1647,7 @@ async function completeLogin(event) {
   // A new account takes one of the places; when none is left the sign-in ends on the waitlist screen.
   const seat = await signupCap.claim(user.sub, pending.passCode?.S || "");
   if (!seat.ok) { ops.metric({ signupsRefused: 1 }); return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]); }
-  if (seat.existing === false) await ops.bump({ signups: 1 });
+  if (seat.existing === false) { await ops.bump({ signups: 1 }); if (pending.source?.S) await ops.source("signup", pending.source.S); }
   await ops.active(user.sub);
 
   let acceptedLegal = null;

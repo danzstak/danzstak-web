@@ -166,6 +166,38 @@
     return strip;
   }
 
+  // GROWTH part 3: sign-ups and waitlist joins by the link people came from (?src=), 7 and 30 days. Counts only.
+  const SOURCE_WORDS = {"it": {"Where people come from": "Da dove arrivano", "Source": "Da dove", "Sign-ups": "Iscrizioni", "Waitlist joins": "In lista d'attesa", "7 days": "7 giorni", "30 days": "30 giorni", "No sign-ups or waitlist joins counted yet.": "Ancora nessuna iscrizione o lista d'attesa contata.", "Launch card": "Card di lancio", "Record shops": "Negozi di dischi", "Press": "Stampa", "Bluesky": "Bluesky", "Mastodon": "Mastodon", "Flyers": "Volantini", "EPK pages": "Pagine EPK", "Pitch emails": "Email di proposta", "Invites": "Inviti", "Shared links": "Link condivisi", "TikTok": "TikTok", "Christmas card": "Biglietto di Natale", "Other links": "Altri link", "No link": "Nessun link"}, "fr": {"Where people come from": "D'où viennent les gens", "Source": "Origine", "Sign-ups": "Inscriptions", "Waitlist joins": "Liste d'attente", "7 days": "7 jours", "30 days": "30 jours", "No sign-ups or waitlist joins counted yet.": "Aucune inscription ni liste d'attente comptée pour l'instant.", "Launch card": "Carte de lancement", "Record shops": "Disquaires", "Press": "Presse", "Bluesky": "Bluesky", "Mastodon": "Mastodon", "Flyers": "Flyers", "EPK pages": "Pages EPK", "Pitch emails": "E-mails de démarchage", "Invites": "Invitations", "Shared links": "Liens partagés", "TikTok": "TikTok", "Christmas card": "Carte de Noël", "Other links": "Autres liens", "No link": "Sans lien"}, "es": {"Where people come from": "De dónde viene la gente", "Source": "Origen", "Sign-ups": "Altas", "Waitlist joins": "Lista de espera", "7 days": "7 días", "30 days": "30 días", "No sign-ups or waitlist joins counted yet.": "Aún no se ha contado ningún alta ni lista de espera.", "Launch card": "Tarjeta de lanzamiento", "Record shops": "Tiendas de discos", "Press": "Prensa", "Bluesky": "Bluesky", "Mastodon": "Mastodon", "Flyers": "Flyers", "EPK pages": "Páginas EPK", "Pitch emails": "Correos de propuesta", "Invites": "Invitaciones", "Shared links": "Enlaces compartidos", "TikTok": "TikTok", "Christmas card": "Tarjeta de Navidad", "Other links": "Otros enlaces", "No link": "Sin enlace"}};
+  for (const [code, list] of Object.entries(SOURCE_WORDS)) for (const [key, value] of Object.entries(list)) if (!WORDS[code][key]) WORDS[code][key] = value;
+  const SOURCE_LABELS = { card: "Launch card", shop: "Record shops", press: "Press", bsky: "Bluesky", masto: "Mastodon", flyer: "Flyers", epk: "EPK pages", pitch: "Pitch emails", invite: "Invites", share: "Shared links", tiktok: "TikTok", "xmas-card": "Christmas card", other: "Other links", direct: "No link" };
+  function sourcesSection(sources) {
+    const wrap = el("section", "ops-section ops-sources");
+    const heading = el("h2", "ops-section__title", t("Where people come from"));
+    heading.id = "ops-sources";
+    wrap.setAttribute("aria-labelledby", heading.id);
+    wrap.append(heading);
+    const signup = sources?.signup || {}, waiting = sources?.waitlist || {};
+    const tags = [...new Set([...Object.keys(signup.month || {}), ...Object.keys(waiting.month || {})])].filter(tag => SOURCE_LABELS[tag])
+      .sort((a, b) => ((signup.month?.[b] || 0) + (waiting.month?.[b] || 0)) - ((signup.month?.[a] || 0) + (waiting.month?.[a] || 0)) || a.localeCompare(b));
+    if (!tags.length) { wrap.append(el("p", "ops-note", t("No sign-ups or waitlist joins counted yet."))); return wrap; }
+    const table = el("table", "ops-sources__table"), head = el("thead"), top = el("tr"), sub = el("tr");
+    const th = (text, attrs = {}) => { const cell = el("th", "", text); for (const [k, v] of Object.entries(attrs)) cell.setAttribute(k, v); return cell; };
+    top.append(th(t("Source"), { rowspan: "2", scope: "col" }), th(t("Sign-ups"), { colspan: "2", scope: "colgroup" }), th(t("Waitlist joins"), { colspan: "2", scope: "colgroup" }));
+    sub.append(th(t("7 days"), { scope: "col" }), th(t("30 days"), { scope: "col" }), th(t("7 days"), { scope: "col" }), th(t("30 days"), { scope: "col" }));
+    head.append(top, sub);
+    const rows = el("tbody");
+    for (const tag of tags) {
+      const row = el("tr");
+      row.append(th(t(SOURCE_LABELS[tag]), { scope: "row" }), ...[signup.week, signup.month, waiting.week, waiting.month].map(counts => el("td", "", number(counts?.[tag] || 0))));
+      rows.append(row);
+    }
+    table.append(head, rows);
+    const scroller = el("div", "ops-sources__scroll");
+    scroller.append(table);
+    wrap.append(scroller);
+    return wrap;
+  }
+
   function render(data) {
     const body = byId("opsBody"), c = data.counts || {};
     body.replaceChildren(
@@ -175,6 +207,7 @@
         tile({ label: t("Waitlist"), value: data.doors?.waitlist ?? null }),
         counted(t("Sign-ups today"), c.signups)
       ]),
+      ...(data.sources ? [sourcesSection(data.sources)] : []),
       section(t("People"), [
         tile({ label: t("Active today"), value: data.active?.today ?? null, series: data.active?.series }),
         tile({ label: t("Busiest day this week"), value: data.active?.busiestDayThisWeek ?? null }),

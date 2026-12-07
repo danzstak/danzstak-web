@@ -33,6 +33,7 @@ const SUMMARY = {
     dailies: counted(none), roll: counted(none), epks: counted(none), smsSent: counted(none), smsFailed: counted(none), reports: counted(none)
   },
   active: { today: 14, busiestDayThisWeek: 17, series: [null, null, null, null, null, null, 9, 11, 8, 17, 10, 12, 13, 14] },
+  sources: { signup: { week: { shop: 2, direct: 1 }, month: { shop: 5, tiktok: 3, direct: 4 } }, waitlist: { week: {}, month: { "xmas-card": 2, other: 1 } } },
   money: null,
   health: { lambda: { authApi: { errors: 2, invocations: 1800, throttles: 0, p95Ms: 420 }, callSignaling: { errors: 0, invocations: 600, throttles: 0, p95Ms: 120 } }, mail: { sent24h: 612, bounceRate: 0.002, complaintRate: 0 }, deploy: { number: 64, status: "completed", conclusion: "success", at: "2026-12-06T10:00:00Z", url: "https://github.com/danzstak/danzstak-web/actions/runs/1" }, liveCheck: null, alarms: { total: 9, firing: ["DanzStak-Api-5xx-Rate", "DanzStak-Sms-Failures"] } }
 };
@@ -125,7 +126,17 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.waitForSelector(".ops-health .ops-chip", { timeout: 15000 });
         await page.evaluate(() => document.fonts?.ready);
         assert.equal(await page.locator("#opsTitle").textContent(), italian ? "Amministrazione" : "Admin");
-        assert.equal(await page.locator(".ops-section").count(), 6, "Doors, People, Content, SYNC, Money, Reports");
+        assert.equal(await page.locator(".ops-section").count(), 7, "Doors, Where people come from, People, Content, SYNC, Money, Reports");
+        // GROWTH part 3: sign-ups and waitlist joins by source, most first, 7 and 30 days, inside the screen.
+        const sources = await page.evaluate(() => {
+          const rows = [...document.querySelectorAll(".ops-sources__table tbody tr")].map(row => [...row.children].map(cell => cell.textContent.trim()));
+          const box = document.querySelector(".ops-sources__scroll").getBoundingClientRect(), table = document.querySelector(".ops-sources__table");
+          return { rows, out: box.left < 0 || box.right > document.documentElement.clientWidth + 0.5, scrolls: table.scrollWidth > table.parentElement.clientWidth + 1 };
+        });
+        assert.deepEqual(sources.rows[0], [italian ? "Negozi di dischi" : "Record shops", "2", "5", "0", "0"], "the source with most first");
+        assert.deepEqual(sources.rows.map(row => row[0]), italian ? ["Negozi di dischi", "Nessun link", "TikTok", "Biglietto di Natale", "Altri link"] : ["Record shops", "No link", "TikTok", "Christmas card", "Other links"]);
+        assert.equal(sources.out, false, "the sources table sits inside the screen");
+        assert.equal(sources.scrolls, false, `the sources table fits without scrolling at ${width}px`);
         const layout = await page.evaluate(() => {
           const view = document.documentElement.clientWidth;
           const tiles = [...document.querySelectorAll(".ops-tile")].map(node => node.getBoundingClientRect());

@@ -21,6 +21,15 @@ legalAgreement.addEventListener("change", () => {
   signupBtn.disabled = !legalAgreement.checked;
 });
 
+// GROWTH part 3 (owner 2026-12-06): where a visitor came from (?src=, or ?from= on older links) is kept for this visit
+// only (sessionStorage, no cookie) and goes with Sign Up and the waitlist, where the server adds 1 to that tag's count.
+const visitSource = (() => {
+  const params = new URLSearchParams(location.search), tag = String(params.get("src") || params.get("from") || "").trim().toLowerCase();
+  if (/^[a-z0-9-]{1,24}$/.test(tag)) { try { sessionStorage.setItem("danzstak_src", tag); } catch { /* counted for this page only */ } return tag; }
+  try { const kept = sessionStorage.getItem("danzstak_src") || ""; return /^[a-z0-9-]{1,24}$/.test(kept) ? kept : ""; } catch { return ""; }
+})();
+const withSource = href => { if (!visitSource || !href) return href; const url = new URL(href, location.href); url.searchParams.set("src", visitSource); return url.href; };
+
 signupBtn.addEventListener("click", async () => {
   if (!legalAgreement.checked) {
     status.textContent = "You must agree to the Terms of Service and acknowledge the Privacy Policy before signing up.";
@@ -42,7 +51,7 @@ signupBtn.addEventListener("click", async () => {
     if (!response.ok) throw new Error("Agreement could not be saved");
     try { localStorage.setItem("danzstak_legal_acceptance", JSON.stringify({ version: legalVersion, acceptedAt: new Date().toISOString() })); }
     catch { /* The server cookie carries the confirmed agreement. */ }
-    window.location.assign(signupBtn.dataset.signupUrl);
+    window.location.assign(withSource(signupBtn.dataset.signupUrl));
   } catch {
     status.textContent = "Your agreement could not be saved. Please try again.";
     signupBtn.disabled = false;
@@ -68,7 +77,7 @@ waitlist?.addEventListener("submit", async event => {
   button.disabled = true;
   waitlistStatus.textContent = "Saving…";
   try {
-    const response = await homeFetch("/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, language: document.documentElement.lang || navigator.language || "en" }) });
+    const response = await homeFetch("/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, language: document.documentElement.lang || navigator.language || "en", ...(visitSource ? { source: visitSource } : {}) }) });
     if (!response.ok) throw new Error("waitlist");
     waitlistStatus.textContent = "You're on the list. We'll write once when places open.";
     field.value = ""; field.disabled = true;
