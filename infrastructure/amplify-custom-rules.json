@@ -105,6 +105,11 @@
     "status": "301"
   },
   {
+    "source": "/christmas.html/",
+    "target": "/christmas.html",
+    "status": "301"
+  },
+  {
     "source": "/help-fr.html/",
     "target": "/help-fr.html",
     "status": "301"
