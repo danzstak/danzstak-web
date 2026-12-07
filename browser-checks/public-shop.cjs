@@ -62,7 +62,8 @@ async function checkWidth(browser, width) {
   assert.equal(await page.locator(".shop-public-cover img").count(), 1, "the shop cover shows");
   assert.match(await page.locator(".shop-public-card").first().innerText(), /\+\$6\.00 shipping[\s\S]*\$25\.00/);
   assert.equal(await page.locator(".ds-mobile-nav, .app-bar, .app-tabs, nav").count(), 0, "no navigation into the rest of DanzStak");
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("a[href]")].map(a => a.getAttribute("href"))), ["./"], "the only link is ✕ to the landing page");
+  await page.locator(".ds-join-go").waitFor();
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("a[href]")].map(a => a.getAttribute("href"))), ["./", "/?src=share"], "the only links are ✕ to the landing page and Join DanzStak (GROWTH part 1)");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll at ${width}px`);
   const tiles = await page.locator(".shop-public-image").evaluateAll(nodes => nodes.map(node => { const a = node.getBoundingClientRect(), b = node.querySelector("img").getBoundingClientRect(); return [a.width, a.height, b.width, b.height]; }));
   for (const [w, h, iw, ih] of tiles) assert.ok(Math.abs(w - h) < 1 && Math.abs(iw - w) < 1 && Math.abs(ih - h) < 1, "item photos fill square tiles");

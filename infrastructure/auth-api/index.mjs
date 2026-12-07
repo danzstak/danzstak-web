@@ -30,7 +30,7 @@ import {
 import { S3Client, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
 import { cleanMediaCrop } from "./media-crop.mjs";
-import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage } from "./post-share-preview.mjs";
+import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage, publicPostData } from "./post-share-preview.mjs";
 import { MAIL_CONTACT_PARTITION, mailLanguage, mailPage, mailAction } from "./mail-preferences.mjs";
 import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage } from "./signup-cap.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
@@ -6023,6 +6023,23 @@ async function postSharePreview(postId, wantsCard) {
   return postSharePage({ id: postId, post: publicPostPreview(item, authorName) });
 }
 
+// GET /share/post/<id>/data (GROWTH part 1): a Public post for post.html, read by a visitor who isn't signed in. The same
+// rule as the preview (publicPostPreview): anything not Public, in a Tribe, removed or unknown answers 404 alike.
+async function postShareData(event, postId) {
+  const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "public, max-age=60" };
+  const missing = { statusCode: 404, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify({ error: "This post isn't public." }) };
+  if (!validPostId(postId)) return missing;
+  let item = null;
+  try { item = (await db.send(new GetItemCommand({ TableName: postsTable, Key: { postId: { S: postId } } }))).Item || null; }
+  catch (error) { console.warn("Public post read failed", error.name || "UnknownError"); return { statusCode: 503, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify({ error: "Try again in a minute." }) }; }
+  if (!publicPostPreview(item)) return missing;
+  let authorName = "";
+  if (item.userEmail?.S) {
+    try { authorName = (await loadFeedAuthorNames([item])).get(String(item.userEmail.S).trim().toLowerCase()) || ""; } catch (error) { console.warn("Public post author lookup failed", error.name || "UnknownError"); }
+  }
+  return { statusCode: 200, headers, body: JSON.stringify({ post: publicPostData(postId, publicPostPreview(item, authorName)) }) };
+}
+
 // Task 20: the small "Verified artist on DanzStak" mark, dated, with how the act showed control of its page.
 function verifiedMark(item) {
   return item?.verifiedAt?.S ? { at: item.verifiedAt.S, method: item.verifiedMethod?.S || "" } : null;
@@ -7214,6 +7231,8 @@ async function routeRequest(event) {
     if (mailMatch && (method === "GET" || method === "POST")) return await mailPreference(event, method, mailMatch[1], mailMatch[2]);
     const epkPreviewMatch = path.match(/^\/share\/epk\/([a-z0-9-]{3,64})(\/card)?\/?$/);
     if (method === "GET" && epkPreviewMatch) return await epkSharePreview(event, epkPreviewMatch[1], Boolean(epkPreviewMatch[2]));
+    const postDataMatch = path.match(/^\/share\/post\/([a-f0-9-]{36})\/data\/?$/);
+    if (method === "GET" && postDataMatch) return await postShareData(event, postDataMatch[1]);
     const postPreviewMatch = path.match(/^\/share\/post\/([a-f0-9-]{36})(\/card)?\/?$/);
     if (method === "GET" && postPreviewMatch) return await postSharePreview(postPreviewMatch[1], Boolean(postPreviewMatch[2]));
     if ((method === "GET" || method === "POST") && path === "/epk/outreach-share") return await outreachEpkShare(event, method);

@@ -1,0 +1,14 @@
+/* GROWTH part 1: the bar a visitor who isn't signed in sees at the foot of shared, public content. */
+.ds-join-bar{position:fixed;left:0;right:0;bottom:0;z-index:900;display:flex;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0b0b0c;color:#ededea;box-shadow:0 -6px 24px rgba(0,0,0,.25);font:14px/1.3 Archivo,Arial,sans-serif}
+.ds-join-bar img{flex:none;width:36px;height:36px;border-radius:50%}
+.ds-join-bar p{flex:1;min-width:0;margin:0;font-size:13px;color:#c9ccd1}
+.ds-join-go{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;background:#15803d;color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}
+.ds-join-go:focus-visible,.ds-join-close:focus-visible{outline:3px solid #ff5a1f;outline-offset:2px}
+.ds-join-close{flex:none;width:44px;height:44px;margin-right:-8px;border:0;background:transparent;color:#c9ccd1;font-size:24px;line-height:1;cursor:pointer}
+.ds-join-bar.is-inline{position:static;margin-top:24px;box-shadow:none;padding-bottom:12px}
+html.ds-visitor .ds-mobile-nav{display:none!important}
+body.has-join-bar{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+@media (max-width:519px){.ds-join-bar p{display:none}.ds-join-go{flex:1}}
+@media print{.ds-join-bar{display:none}.ds-join-bar.is-inline{position:static;margin-top:24px;box-shadow:none;padding-bottom:12px}
+html.ds-visitor .ds-mobile-nav{display:none!important}
+body.has-join-bar{padding-bottom:0}}

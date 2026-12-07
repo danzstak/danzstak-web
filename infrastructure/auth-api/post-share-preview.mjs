@@ -31,6 +31,15 @@ export function publicPostPreview(item, authorName = "") {
   };
 }
 
+// GET /share/post/<id>/data (GROWTH part 1, owner 6 Dec): what post.html shows a visitor who isn't signed in. Only what
+// the preview already shows the open web: the author's name, the words, the photo (or a video's poster frame) through
+// danzstak.com/p/<id>/card.jpg, and whether it is a video. Never the author's account, email or the post's audience.
+export function publicPostData(id, post) {
+  if (!post) return null;
+  const photo = post.photoKey ? `${postShareLink(id)}/card.jpg${post.version ? `?v=${post.version}` : ""}` : "";
+  return { id, authorName: post.authorName || "", text: post.text || "", photo, video: Boolean(post.video) };
+}
+
 // The page for GET /share/post/<id>. post: publicPostPreview()'s answer, or null.
 export function postSharePage({ id, post = null }) {
   const name = post?.authorName || "";
@@ -49,7 +58,8 @@ export function postSharePage({ id, post = null }) {
     meta("property", "og:image:alt", post ? (name ? `A post by ${name}` : "A post on DanzStak") : "DanzStak"),
     meta("name", "twitter:card", "summary_large_image"), meta("name", "twitter:title", title), meta("name", "twitter:description", about), meta("name", "twitter:image", image)
   ].join("");
-  const open = `/feed.html#post-${id}`;
+  // People: post.html shows a Public post to a visitor who isn't signed in and opens it in Mix for a member (GROWTH part 1).
+  const open = `/post.html?id=${id}`;
   const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${head}<link rel="canonical" href="${escapeHtml(url)}"></head><body><p><a href="${open}">Open this post on DanzStak</a></p><script>location.replace(${JSON.stringify(open)})</script></body></html>`;
   return {
     statusCode: 200,

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-join-bar="hold">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self'; script-src 'self'; img-src 'self' data: https://danzstak.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <title>A post on DanzStak</title>
+  <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="assets/public-post.css?v=1">
+  <link rel="stylesheet" href="assets/join-bar.css?v=1">
+  <script src="assets/join-bar.js?v=1" defer></script>
+  <script src="assets/public-post.js?v=1" defer></script>
+</head>
+<body>
+  <header class="pp-top">
+    <a class="pp-home" href="/" aria-label="DanzStak"><img src="assets/danzstak-logo.png" width="40" height="40" alt="DanzStak"></a>
+    <a class="pp-signin" href="/" data-t="signin">Log in</a>
+  </header>
+  <main class="pp-main">
+    <p class="pp-status" id="ppStatus" data-t="loading">Opening the post…</p>
+    <article class="pp-card" id="ppCard" hidden>
+      <header class="pp-author"><span class="pp-avatar" id="ppAvatar" aria-hidden="true"></span><strong id="ppName"></strong></header>
+      <p class="pp-text" id="ppText"></p>
+      <figure class="pp-media" id="ppMedia" hidden>
+        <img id="ppPhoto" alt="">
+        <a class="pp-play" id="ppPlay" href="/?src=share" hidden><span aria-hidden="true">▶</span><span data-t="watch">Join DanzStak to watch this video</span></a>
+      </figure>
+    </article>
+  </main>
+</body>
+</html>
