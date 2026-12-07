@@ -116,6 +116,36 @@ export function activeOf(days, records) {
   return { today: series[series.length - 1], busiestDayThisWeek: week.length ? Math.max(...week) : null, series };
 }
 
+// GROWTH part 3 (owner 2026-12-06): where people come from, counted. A link carries ?src=<tag>; a sign-up and a waitlist
+// join add 1 to that tag's count for the day, and nothing else is kept about where a person came from. Unknown tags count
+// as "other"; no tag at all as "direct". Tags: letters, digits and dashes, at most 24.
+export const SOURCE_TAGS = Object.freeze(["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "xmas-card"]);
+export const SOURCE_KINDS = Object.freeze(["signup", "waitlist"]);
+export const SOURCE_DAYS = 30;
+export function sourceTag(value) {
+  const tag = String(value ?? "").trim().toLowerCase();
+  if (!tag) return "direct";
+  if (!/^[a-z0-9-]{1,24}$/.test(tag)) return "other";
+  return SOURCE_TAGS.includes(tag) ? tag : "other";
+}
+export const sourceField = (kind, tag) => `src_${kind}_${tag}`;
+const SOURCE_FIELD = /^src_(signup|waitlist)_([a-z0-9-]{1,24})$/;
+// { signup: { week: { tag: n }, month: { tag: n } }, waitlist: … } from the last 30 days of daily records.
+export function sourcesOf(days, records) {
+  const result = Object.fromEntries(SOURCE_KINDS.map(kind => [kind, { week: {}, month: {} }]));
+  const week = new Set(days.slice(-7));
+  for (const day of days.slice(-SOURCE_DAYS)) {
+    for (const [field, value] of Object.entries(records[day] || {})) {
+      const found = SOURCE_FIELD.exec(field), count = Number(value);
+      if (!found || !Number.isInteger(count) || count <= 0) continue;
+      const [, kind, tag] = found, bucket = result[kind];
+      bucket.month[tag] = (bucket.month[tag] || 0) + count;
+      if (week.has(day)) bucket.week[tag] = (bucket.week[tag] || 0) + count;
+    }
+  }
+  return result;
+}
+
 // The owner's own list stays out of every answer: it is only used to say yes or no.
 export function createOps({
   authenticate, ownerSubs, corsHeaders, allowedOrigins,
@@ -155,6 +185,14 @@ export function createOps({
     try { const line = metricLine(counts, clock()); if (line) print(line); } catch { /* a metric never fails what it counts */ }
   }
 
+  // GROWTH part 3: one more sign-up or waitlist join from this source today (never fails what it counts).
+  async function source(kind, value) {
+    if (!SOURCE_KINDS.includes(kind)) return;
+    const day = opsDay(clock());
+    try { await addToDay(opsDayId(day), { [sourceField(kind, sourceTag(value))]: 1 }, Math.floor(Date.parse(day) / 1000) + KEEP_DAYS * 86400); }
+    catch (error) { log("Ops source count could not be written", error?.name || "Error"); }
+  }
+
   async function active(userId) {
     if (!userId) return;
     const day = opsDay(clock()), hash = sha256(`ops-active:${day}:${userId}`).slice(0, 16);
@@ -168,8 +206,8 @@ export function createOps({
   const settle = async (read, fallback = null) => { try { return await read(); } catch (error) { log("Ops reading unavailable", error?.name || "Error"); return fallback; } };
 
   async function summary() {
-    const days = lastDays(clock());
-    const records = Object.fromEntries((await Promise.all(days.map(async day => [day, await settle(() => getDay(opsDayId(day)))]))).filter(([, record]) => record));
+    const days = lastDays(clock()), monthDays = lastDays(clock(), SOURCE_DAYS);
+    const records = Object.fromEntries((await Promise.all(monthDays.map(async day => [day, await settle(() => getDay(opsDayId(day)))]))).filter(([, record]) => record));
     if (!health || clock() - healthAt > HEALTH_CACHE_MS) {
       const [lambda, email, alarms] = await Promise.all([settle(lambdaHealth), settle(emailHealth), settle(readAlarms)]);
       health = { lambda, mail: email, alarms: alarmsOf(alarms) }; healthAt = clock();
@@ -183,6 +221,7 @@ export function createOps({
       totals: { epksPublished: epks ?? null, syncDevices: null, tribes: null, events: null, listings: null },
       counts: Object.fromEntries(COUNTER_FIELDS.map(field => [field, summarise(seriesOf(days, records, field))])),
       active: activeOf(days, records),
+      sources: sourcesOf(monthDays, records),
       money: null,
       health: { ...health, deploy: github?.deploy ?? null, liveCheck: github?.liveCheck ?? null }
     };
@@ -398,5 +437,5 @@ export function createOps({
     return reply(200, { done: action, closed: together.length });
   }
 
-  return { handle, bump, metric, active, isOwner };
+  return { handle, bump, metric, active, source, isOwner };
 }

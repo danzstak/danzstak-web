@@ -150,3 +150,12 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-code__status:empty{display:none}
 @media (max-width:359px){.ds .ops-code{grid-template-columns:1fr}.ds .ops-code__end{justify-content:flex-start}}
 .ds .ops-alarm-line{flex-basis:100%;margin:0;padding:8px 12px;border-radius:12px;background:var(--ds-danger);color:#fff;font-weight:700;font-size:14px;line-height:20px}
+/* GROWTH part 3: sign-ups and waitlist joins by the link people came from. */
+.ds .ops-sources__scroll{overflow-x:auto;border-radius:var(--ds-radius-card);background:var(--ds-surface);border:1px solid var(--ds-hairline)}
+.ds .ops-sources__table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px;color:var(--ds-ink)}
+.ds .ops-sources__table th,.ds .ops-sources__table td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--ds-hairline);white-space:nowrap}
+.ds .ops-sources__table thead th{white-space:normal;font:400 11px/14px var(--ds-font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ds-muted);text-align:center}
+.ds .ops-sources__table tbody th{text-align:left;font-weight:600;white-space:normal}
+.ds .ops-sources__table td{font-variant-numeric:tabular-nums}
+.ds .ops-sources__table tbody tr:last-child>*{border-bottom:0}
+@media (max-width:429px){.ds .ops-sources__table th,.ds .ops-sources__table td{padding:8px 6px}.ds .ops-sources__table{font-size:13px}.ds .ops-sources__table thead th{font-size:10px;letter-spacing:0}}
