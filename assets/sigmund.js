@@ -190,20 +190,16 @@
   }
 
   // Right of the search: Mix's box, the profile's box, or the search every other bar gets (top-search.js).
+  // Where his face goes: just before the top bar's SYNC (phones hide that SYNC, the bottom tabs hold it: sigmund.css);
+  // on the profile after the search box (on phones sigmund.css moves him to the far right, after the bell). Anywhere else, after the search box.
   function place() {
     if (document.querySelector(".sigmund-button")) return true;
-    const feedSearch = document.querySelector("header.topbar > input.search");
-    if (feedSearch) { feedSearch.after(button()); document.body.classList.add("ds-has-sigmund"); return true; }
-    const profileSearch = document.querySelector(".profile-app-header > .profile-header-search");
-    if (profileSearch) { profileSearch.after(button()); document.body.classList.add("ds-has-sigmund"); return true; }
-    const actions = document.querySelector("body > header.ds-app-bar > .ds-app-bar-actions");
-    if (actions) {
-      actions.before(button());
-      // On phones he sits inside the end of the search box: CSS pulls him back by his width plus the bar's own gap.
-      actions.parentElement.style.setProperty("--sig-gap", `${parseFloat(getComputedStyle(actions.parentElement).columnGap) || 0}px`);
-      document.body.classList.add("ds-has-sigmund");
-      return true;
-    }
+    const mark = () => { document.body.classList.add("ds-has-sigmund"); return true; };
+    const sync = document.querySelector("header.topbar > .ds-app-bar-sync, body > header.ds-app-bar .ds-app-bar-sync");
+    if (sync) { sync.before(button()); return mark(); }
+    const profile = document.querySelector("header.profile-app-header");
+    const profileSearch = profile?.querySelector(":scope > .profile-header-search");
+    if (profileSearch) { profileSearch.after(button()); return mark(); }
     return false;
   }
   const start = () => {

@@ -1,4 +1,4 @@
-/* Ask Sigmund (spec 51 part 1): the button right of the search, and his panel (beside the page on a computer, the whole
+/* Ask Sigmund (spec 51 part 1): the button in the top bar, and his panel (beside the page on a computer, the whole
    screen on a phone). Loaded after app-bar.css. */
 .sigmund-button{box-sizing:border-box;display:grid;flex:none;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px!important;max-height:44px;margin:0 2px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .12s ease,transform .08s ease}
 .sigmund-button:hover{background:rgba(255,90,31,.14)}
@@ -6,27 +6,13 @@
 .sigmund-button:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
 .sigmund-face{display:block;border-radius:50%;object-fit:cover}
 .sigmund-button .sigmund-face{width:36px;height:36px}
-/* Mix's bar on phones is a grid: one more 44px column for Sigmund. */
+/* Owner 7 Dec: "put Sigmund in one of the sync positions". On phones the bottom tabs already hold SYNC, so Sigmund
+   takes the top bar's SYNC spot at the far right; on a computer (no bottom tabs) he sits just before SYNC. */
 @media(max-width:700px){
-  body.ds-has-app-bar.ds-has-sigmund header.topbar.ds-feed-bar{grid-template-columns:40px minmax(0,1fr) 44px 44px 44px 44px!important}
-  body.ds-has-app-bar.ds-has-sigmund header.topbar.ds-feed-bar.ds-has-screen-back{grid-template-columns:44px 40px minmax(0,1fr) 44px 44px 44px 44px!important}
+  body.has-app-tabs.ds-has-sigmund header .ds-app-bar-sync{display:none!important}
+  body.profile-page.ds-has-sigmund>header.profile-app-header{grid-template-columns:44px minmax(0,1fr) 44px 44px 44px 44px!important}
+  body.profile-page.ds-has-sigmund>header.profile-app-header>.sigmund-button{order:1}
 }
-/* Under 360px there is no room for a column of his own: Sigmund sits inside the right end of the search box,
-   so the box keeps the width it needs (app-bar.cjs, bazaar-tiles.cjs). */
-@media(max-width:359px){
-  body.ds-has-app-bar.ds-has-sigmund header.topbar.ds-feed-bar{grid-template-columns:40px minmax(0,1fr) 44px 44px 44px!important}
-  body.ds-has-app-bar.ds-has-sigmund header.topbar.ds-feed-bar.ds-has-screen-back{grid-template-columns:44px minmax(0,1fr) 44px 44px 44px!important}
-  body.ds-has-app-bar.ds-has-sigmund header.topbar.ds-feed-bar>input.search{grid-column:2!important;grid-row:1!important;padding-right:46px!important}
-  body.ds-has-app-bar.ds-has-sigmund header.topbar.ds-feed-bar>.sigmund-button{grid-column:2!important;grid-row:1!important;justify-self:end;width:44px;height:44px;position:relative;z-index:1}
-  body.ds-has-sigmund .sigmund-button .sigmund-face{width:32px;height:32px}
-}
-/* The tool bars (a back arrow, the logo, search, three icons) are tight on phones up to 429px: Sigmund sits inside
-   the end of the search box there too. */
-@media(max-width:429px){
-  body.ds-has-sigmund header .ds-top-search-field~.sigmund-button,body.ds-has-sigmund header .ds-top-search-button~.sigmund-button{margin-left:calc(-44px - var(--sig-gap,6px))!important;margin-right:0!important;width:44px;height:44px;position:relative;z-index:1;flex:0 0 44px}
-  body.ds-has-sigmund header .ds-top-search-field:has(~.sigmund-button) input,body.ds-has-sigmund header .ds-top-search-button:has(~.sigmund-button){padding-right:46px!important}
-}
-/* The profile's bar wraps tight on small phones. */
 .profile-app-header .sigmund-button{margin:0}
 
 .sigmund-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

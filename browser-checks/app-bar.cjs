@@ -46,7 +46,8 @@ const barState = page => page.evaluate(() => {
   return {
     bars: bars.length, top: Math.round(bar.getBoundingClientRect().top), height: Math.round(bar.getBoundingClientRect().height), background: getComputedStyle(bar).backgroundColor,
     first: bar.querySelector(":scope > :is(a,button,input):not([hidden])")?.matches(".ds-app-bar-back") ? "back" : "logo",
-    logo: box(logo), search: box(search), bell: box(bar.querySelector(".header-notifications, .ds-app-bar-bell")), sync: box(bar.querySelector(".ds-app-bar-sync")),
+    logo: box(logo), search: box(search), bell: box(bar.querySelector(".header-notifications, .ds-app-bar-bell")), // On phones Sigmund takes the top bar's SYNC spot (owner 7 Dec; SYNC stays in the bottom tabs).
+    sync: box([...bar.querySelectorAll(".ds-app-bar-sync, .sigmund-button")].filter(shown).pop() || null),
     loose, boxyButtons: [...bar.querySelectorAll("nav a")].filter(shown).length, overflow: document.documentElement.scrollWidth > innerWidth
   };
 });
@@ -78,11 +79,7 @@ const barState = page => page.evaluate(() => {
         // Tap the centre of the search box: it opens search.
         const search = page.locator("header .ds-top-search-button, header .ds-top-search-field, header input.search").first();
         const box = await search.boundingBox();
-        // On phones Sigmund's face sits inside the right end of the search box: tap the centre of the open part.
-        const face = await page.locator("header .sigmund-button").first().boundingBox().catch(() => null);
-        const field = (await page.locator("header .ds-top-search-field input").first().boundingBox().catch(() => null)) || box;
-        const openRight = face && face.x > field.x && face.x < field.x + field.width ? face.x : field.x + field.width;
-        await page.touchscreen.tap(field.x + (openRight - field.x) / 2, box.y + box.height / 2);
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
         await page.waitForTimeout(300);
         const opened = await page.evaluate(() => Boolean(document.querySelector("dialog.ds-top-search[open]")) || document.activeElement?.matches?.("input.search, dialog.ds-top-search input, .ds-top-search-field input"));
         assert.equal(opened, true, `${label}: tapping the search box opens search`);

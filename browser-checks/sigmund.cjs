@@ -68,23 +68,23 @@ async function open(browser, { file, width, lang, signedOut = false }) {
           const button = document.querySelector(".sigmund-button"), bar = button.closest("header"), box = button.getBoundingClientRect();
           const search = bar.querySelector("input.search, .profile-header-search, .ds-top-search-button");
           const overlaps = [...bar.querySelectorAll("a, button, input, form")].filter(node => node !== button && !button.contains(node) && !node.contains(button) && getComputedStyle(node).display !== "none" && node.getClientRects().length)
-            .map(node => ({ node, r: node.getBoundingClientRect() })).filter(({ node }) => !(innerWidth < 430 && (node === search || search?.contains(node))))
-            .filter(({ r }) => r.width && r.height && r.left < box.right - 1 && r.right > box.left + 1 && r.top < box.bottom - 1 && r.bottom > box.top + 1).map(({ node }) => node.className || node.tagName);
+            .map(node => ({ node, r: node.getBoundingClientRect() })).filter(({ r }) => r.width && r.height && r.left < box.right - 1 && r.right > box.left + 1 && r.top < box.bottom - 1 && r.bottom > box.top + 1).map(({ node }) => node.className || node.tagName);
           const s = search?.getBoundingClientRect();
-          // Under 360px he sits inside the right end of the search box; the box's text stops short of him.
-          const inside = innerWidth < 430 && s && box.left >= s.left && box.right <= s.right + 1;
-          const field = search?.matches("input, button") ? search : search?.querySelector("input");
-          const clear = field ? parseFloat(getComputedStyle(field).paddingRight) >= box.width : false;
-          return { inside, clear, searchWidth: s ? s.width : 0, inBar: Boolean(bar), right: box.right, left: box.left, width: box.width, height: box.height, overlaps, afterSearch: s ? box.left >= s.right - 1 : null, spills: document.documentElement.scrollWidth > innerWidth, label: button.getAttribute("aria-label"), text: button.textContent.trim() };
+          // On phones he takes the top bar's SYNC spot at the far right (owner 7 Dec); the bar's SYNC is hidden there.
+          const lastIcon = [...bar.querySelectorAll("a, button")].filter(node => getComputedStyle(node).display !== "none" && node.getClientRects().length && !node.closest("dialog"))
+            .sort((a, b) => a.getBoundingClientRect().right - b.getBoundingClientRect().right).pop();
+          const topSync = [...bar.querySelectorAll(".ds-app-bar-sync")].some(node => getComputedStyle(node).display !== "none");
+          return { last: lastIcon === button, topSync, inBar: Boolean(bar), right: box.right, left: box.left, width: box.width, height: box.height, overlaps, afterSearch: s ? box.left >= s.right - 1 : null, spills: document.documentElement.scrollWidth > innerWidth, label: button.getAttribute("aria-label"), text: button.textContent.trim() };
         });
         assert.ok(layout.inBar, `${where}: in the top bar`);
         assert.ok(layout.width >= 44 && layout.height >= 44, `${where}: 44px`);
         assert.ok(layout.left >= 0 && layout.right <= width, `${where}: inside the screen (${layout.left}-${layout.right})`);
         assert.deepEqual(layout.overlaps, [], `${where}: overlaps nothing`);
-        if (width < 430 && layout.inside) {
-          assert.ok(layout.clear, `${where}: typed words stop short of his face`);
-          assert.ok(layout.searchWidth >= 90, `${where}: the search box keeps 90px (${layout.searchWidth})`);
-        } else assert.notEqual(layout.afterSearch, false, `${where}: right of the search`);
+        assert.notEqual(layout.afterSearch, false, `${where}: right of the search`);
+        if (width <= 700) {
+          assert.ok(layout.last, `${where}: at the far right, in SYNC's spot`);
+          assert.equal(layout.topSync, false, `${where}: the top bar's SYNC steps aside (SYNC stays in the bottom tabs)`);
+        }
         assert.equal(layout.spills, false, `${where}: no sideways scroll`);
         assert.equal(layout.text, "", `${where}: just his face`);
         assert.equal(layout.label, italian ? "Chiedi a Sigmund" : "Ask Sigmund");
