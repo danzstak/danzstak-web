@@ -29,7 +29,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   assert.match(page.headers["content-security-policy"], /default-src 'none'; script-src 'unsafe-inline'/);
   const script = page.body.match(/<script>([\s\S]*?)<\/script>/)[1];
   let target = ""; new Function("location", script)({ replace: value => { target = value; } });
-  assert.equal(target, `/feed.html#post-${id}`, "a person lands on the post in Mix");
+  assert.equal(target, `/post.html?id=${id}`, "a person lands on the post (post.html: the post for anyone, Mix for a member)");
 
   // Text only and video: the general card, the post's words.
   post = publicPostPreview({ ...item, mediaKey: undefined, mediaType: undefined }, "Eroticon");
@@ -123,8 +123,8 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   for (const file of ["assets/post-sharing.js", "assets/media-actions.js"]) assert.doesNotMatch(read(file).replace(/original\.href = 'feed\.html#post-'/, ""), /url[^;\n]*feed\.html[^;\n]*post-/, `${file}: no fragment link is shared`);
   assert.match(read("index.html"), /<script src="\/assets\/short-link\.js\?v=\d+"><\/script>/, "an absolute path: the page is served at /p/<id>");
   const forward = pathname => { let to = ""; new Function("location", read("assets/short-link.js"))({ pathname, replace: value => { to = value; } }); return to; };
-  assert.equal(forward(`/p/${id}`), `/feed.html#post-${id}`);
-  assert.equal(forward(`/p/${id}/`), `/feed.html#post-${id}`);
+  assert.equal(forward(`/p/${id}`), `/post.html?id=${id}`);
+  assert.equal(forward(`/p/${id}/`), `/post.html?id=${id}`);
   assert.equal(forward("/"), ""); assert.equal(forward("/p/nope"), "");
   // 5a8 (owner 2026-11-30: "this needs to look more pro"): the Share box is one kit sheet with no browser dropdowns.
   {
