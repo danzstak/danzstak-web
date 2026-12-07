@@ -1,0 +1,67 @@
+/* Ask Sigmund (spec 51 part 1): the button in the top bar, and his panel (beside the page on a computer, the whole
+   screen on a phone). Loaded after app-bar.css. */
+.sigmund-button{box-sizing:border-box;display:grid;flex:none;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px!important;max-height:44px;margin:0 2px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .12s ease,transform .08s ease}
+.sigmund-button:hover{background:rgba(255,90,31,.14)}
+.sigmund-button:active{transform:scale(.96)}
+.sigmund-button:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
+.sigmund-face{display:block;border-radius:50%;object-fit:cover}
+.sigmund-button .sigmund-face{width:36px;height:36px}
+/* Owner 7 Dec: "put Sigmund in one of the sync positions". On phones the bottom tabs already hold SYNC, so Sigmund
+   takes the top bar's SYNC spot at the far right; on a computer (no bottom tabs) he sits just before SYNC. */
+@media(max-width:700px){
+  body.has-app-tabs.ds-has-sigmund header .ds-app-bar-sync{display:none!important}
+  body.has-app-tabs.ds-has-sigmund header .ds-app-bar-actions>.sigmund-button{margin:0}
+  body.profile-page.ds-has-sigmund>header.profile-app-header{grid-template-columns:44px minmax(0,1fr) 44px 44px 44px 44px!important}
+  body.profile-page.ds-has-sigmund>header.profile-app-header>.sigmund-button{order:1}
+}
+.profile-app-header .sigmund-button{margin:0}
+/* The profile's computer bar is a grid with a column per item: one more for Sigmund, so it stays one row. */
+body.ds-has-sigmund .profile-app-header{grid-template-columns:auto minmax(180px,520px) auto auto auto auto}
+@media(min-width:701px) and (max-width:900px){body.ds-has-sigmund .profile-app-header{grid-template-columns:44px minmax(140px,1fr) auto auto auto auto}}
+
+.sigmund-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html.sigmund-open{overflow:hidden}
+.sigmund-panel{
+  --sig-ink:#16191f;--sig-muted:#5b6472;--sig-line:#e3e6eb;--sig-surface:#fff;--sig-canvas:#f4f4f2;--sig-mine:#16191f;--sig-mine-ink:#f5f5f2;
+  box-sizing:border-box;position:fixed;inset:0 0 0 auto;display:none;flex-direction:column;width:min(420px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;border-left:3px solid #ff5a1f;background:var(--sig-canvas);color:var(--sig-ink);box-shadow:-12px 0 40px rgba(0,0,0,.25);font-family:inherit
+}
+.sigmund-panel[open]{display:flex}
+.sigmund-panel::backdrop{background:rgba(10,10,12,.45)}
+@media(prefers-color-scheme:dark){.sigmund-panel{--sig-ink:#f2f2ef;--sig-muted:#a9b0bb;--sig-line:#2a2d33;--sig-surface:#1c1d21;--sig-canvas:#121316;--sig-mine:#ff5a1f;--sig-mine-ink:#16191f}}
+@media(max-width:700px){.sigmund-panel{width:100vw;border-left:0;box-shadow:none}}
+@media(prefers-reduced-motion:no-preference){.sigmund-panel[open]{animation:sigmund-in .22s ease-out}}
+@keyframes sigmund-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:700px) and (prefers-reduced-motion:no-preference){.sigmund-panel[open]{animation-name:sigmund-up}}
+@keyframes sigmund-up{from{transform:translateY(32px);opacity:0}to{transform:none;opacity:1}}
+.sigmund-head{display:flex;align-items:center;gap:10px;padding:max(8px,env(safe-area-inset-top,0px)) 8px 8px 12px;background:#121418;color:#f5f5f2;border-bottom:3px solid #ff5a1f;touch-action:pan-x}
+.sigmund-avatar .sigmund-face{display:block;width:44px;height:44px}
+.sigmund-who{flex:1 1 auto;min-width:0}
+.sigmund-who h2{margin:0;font-size:18px;font-weight:900;letter-spacing:.02em}
+.sigmund-who p{margin:2px 0 0;font-size:13px;color:#c9ccd1}
+.sigmund-close{display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#f5f5f2;cursor:pointer}
+.sigmund-close:hover{background:rgba(255,255,255,.12)}
+.sigmund-close:focus-visible,.sigmund-send:focus-visible,.sigmund-join:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
+.sigmund-list{flex:1 1 auto;display:flex;flex-direction:column;gap:10px;margin:0;padding:14px 12px;list-style:none;overflow-y:auto;overscroll-behavior:contain}
+.sigmund-msg{max-width:88%;padding:10px 13px;border-radius:16px;background:var(--sig-surface);border:1px solid var(--sig-line);overflow-wrap:anywhere}
+.sigmund-msg-sigmund{align-self:flex-start;border-top-left-radius:4px}
+.sigmund-msg-member{align-self:flex-end;background:var(--sig-mine);color:var(--sig-mine-ink);border-color:transparent;border-top-right-radius:4px}
+.sigmund-text{margin:0;font-size:15px;line-height:1.45;white-space:pre-wrap}
+.sigmund-error{border-color:#d9480f}
+.sigmund-thinking .sigmund-text{color:var(--sig-muted);font-style:italic}
+@media(prefers-reduced-motion:no-preference){.sigmund-thinking .sigmund-text{animation:sigmund-pulse 1.2s ease-in-out infinite}}
+@keyframes sigmund-pulse{50%{opacity:.45}}
+.sigmund-sources{margin-top:8px;padding-top:8px;border-top:1px solid var(--sig-line)}
+.sigmund-sources-title{margin:0 0 4px;font:700 11px/1.2 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--sig-muted)}
+.sigmund-sources ul{margin:0;padding:0;list-style:none}
+.sigmund-sources a{display:flex;align-items:center;min-height:44px;color:#c2410c;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+@media(prefers-color-scheme:dark){.sigmund-sources a{color:#ff8a5c}}
+.sigmund-join-row{display:flex}
+.sigmund-join{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;background:#15803d;color:#fff;font-weight:800;text-decoration:none}
+.sigmund-form{display:flex;align-items:flex-end;gap:8px;margin:0;padding:10px 12px 4px;background:var(--sig-surface);border-top:1px solid var(--sig-line)}
+.sigmund-form textarea{box-sizing:border-box;flex:1 1 auto;min-width:0;min-height:44px;max-height:140px;padding:11px 14px;border:1px solid var(--sig-line);border-radius:22px;background:var(--sig-canvas);color:var(--sig-ink);font:inherit;font-size:16px;line-height:1.3;resize:none}
+.sigmund-form textarea:focus{outline:2px solid #ff5a1f;outline-offset:0;border-color:transparent}
+.sigmund-send{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#15803d;color:#fff;cursor:pointer}
+.sigmund-send:disabled,.sigmund-form textarea:disabled{opacity:.5;cursor:default}
+.sigmund-status,.sigmund-note{margin:0;padding:0 14px;background:var(--sig-surface);color:var(--sig-muted);font-size:12px;line-height:1.4}
+.sigmund-status:empty{display:none}
+.sigmund-note{padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}

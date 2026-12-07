@@ -54,6 +54,7 @@ import { createArtistVerification, kitArtistName } from "./artist-verification.m
 import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
+import { createSigmund } from "./sigmund.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag } from "./ops.mjs";
 import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTITION, TRIES_PER_HOUR } from "./gift-codes.mjs";
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
@@ -324,13 +325,34 @@ async function googlePlacesKey() {
 }
 const anthropicSecretName = process.env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key";
 const braveSecretName = process.env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key";
-let aiEpkPromise = null, aiEpkLoadedAt = 0, aiProfile = null, aiShop = null, aiLlmClient = null, hometownLook = null;
+let aiEpkPromise = null, aiEpkLoadedAt = 0, aiProfile = null, aiShop = null, aiLlmClient = null, hometownLook = null, sigmundSearch = null, sigmund = null;
 async function aiShopHandler() { await aiEpkHandler(); return aiShop; }
 async function aiProfileHandler() { await aiEpkHandler(); return aiProfile; }
 // Hometown looks made from the member's own town (owner 2026-12-01): the extract model, Amazon Location for the place.
 const hometownLookHandler = () => hometownLook ||= createHometownLook({
   db, commands: { GetItemCommand, PutItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable,
   llm: async () => { await aiEpkHandler(); return aiLlmClient; }, geocode: place => geocodeTourPlace(place)
+});
+// Ask Sigmund (spec 51 part 1). His instructions are DanzStak's own and never in this public repository: they are read
+// from a private bucket (DanzStakSigmundPromptRead grants only sigmund/*), kept 10 minutes. Missing: his public fallback.
+const sigmundPromptBucket = process.env.SIGMUND_PROMPT_BUCKET || "danzstak-sigmund-private";
+const sigmundPromptKey = process.env.SIGMUND_PROMPT_KEY || "sigmund/prompt.md";
+let sigmundPromptCache = { value: "", at: 0 };
+async function sigmundPrompt() {
+  if (Date.now() - sigmundPromptCache.at < 10 * 60 * 1000) return sigmundPromptCache.value;
+  let value = "";
+  try { value = await (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: sigmundPromptKey }))).Body.transformToString(); }
+  catch (error) { console.warn("Sigmund prompt unavailable", { reason: error.name || "error" }); }
+  sigmundPromptCache = { value: String(value || "").trim(), at: Date.now() };
+  return sigmundPromptCache.value;
+}
+const sigmundHandler = () => sigmund ||= createSigmund({
+  db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable,
+  enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
+  llm: async () => { await aiEpkHandler(); return aiLlmClient; },
+  search: async () => { await aiEpkHandler(); return sigmundSearch; },
+  loadPrompt: sigmundPrompt,
+  log: (message, details) => console.log(message, details)
 });
 async function optionalAiSecret(name, fields) {
   try { return secretText(await secretsManager.send(new GetSecretValueCommand({ SecretId: name })), fields); }
@@ -384,6 +406,7 @@ function aiEpkHandler() {
     ]);
     const llm = aiProviders(anthropicKey);
     aiLlmClient = llm;
+    sigmundSearch = braveSearch({ apiKey: braveKey });
     // Write it with AI (task 19) shares the provider and the key.
     aiShop = createAiShop({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm, fetchImage: safeFetchImage() });
     aiProfile = createAiProfile({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm });
@@ -7040,6 +7063,10 @@ async function routeRequest(event) {
     if (path === "/shop/ai" || path?.startsWith("/shop/ai/")) {
       const aiShopResponse = await (await aiShopHandler())(event);
       if (aiShopResponse) return aiShopResponse;
+    }
+    if (path === "/sigmund" || path?.startsWith("/sigmund/")) {
+      const sigmundResponse = await sigmundHandler()(event);
+      if (sigmundResponse) return sigmundResponse;
     }
     if (path === "/hometown-look") {
       const hometownResponse = await hometownLookHandler()(event);

@@ -28,7 +28,9 @@ const runtime = [
 // token logo", "link to app.sfscoop.com"): the Share sheet has an SFScoop button beside Facebook, WhatsApp and the rest.
 // It is a plain outbound link. Everything else stays as it was: no SFScoop login, API, token or billing anywhere, nothing
 // on the server, nothing in any page's own markup.
-const sfscoopAllowed = new Set(["assets/post-sharing.js", "assets/i18n.js", "assets/help-content.en.js", "assets/help-content.it.js", "assets/help-content.fr.js", "assets/help-content.es.js"]);
+const sfscoopAllowed = new Set(["assets/post-sharing.js", "assets/i18n.js", "assets/help-content.en.js", "assets/help-content.it.js", "assets/help-content.fr.js", "assets/help-content.es.js", "infrastructure/auth-api/sigmund-help.mjs"]);
+// sigmund-help.mjs is Help's own answers copied as plain text for Ask Sigmund (scripts/make-sigmund-help.cjs); it holds
+// no code that talks to SFScoop (test-sigmund-help.cjs keeps it equal to the Help files).
 const mentions = [];
 const walk = relative => { for (const entry of fs.readdirSync(path.join(root, relative), { withFileTypes: true })) { if (entry.name === "node_modules") continue; const child = `${relative}/${entry.name}`; if (entry.isDirectory()) walk(child); else if (/sfscoop/i.test(fs.readFileSync(path.join(root, child), "latin1"))) mentions.push(child); } };
 walk("assets"); walk("infrastructure");
@@ -38,7 +40,10 @@ const sharing = read("assets/post-sharing.js");
 assert.deepEqual([...sharing.matchAll(/https?:\/\/[^'"\s]*sfscoop[^'"\s]*/gi)].map(match => match[0]), ["https://app.sfscoop.com/"], "one SFScoop address: the page the button opens");
 assert.doesNotMatch(sharing, /(?:fetch|sendBeacon|XMLHttpRequest|WebSocket|EventSource)\([^)]*SFSCOOP_URL|(?:fetch|sendBeacon)\([^)]*sfscoop/i, "the button is a link: nothing is sent to SFScoop by the page");
 assert.match(sharing, /sfs\.href = SFSCOOP_URL; sfs\.target = '_blank'; sfs\.rel = 'noopener noreferrer'/, "it opens SFScoop in a new tab, with no link back to the page that opened it");
-assert.doesNotMatch(readTree("infrastructure"), /sfscoop/i, "the server never talks to SFScoop");
+// Ask Sigmund's copy of Help (plain text, one Help answer about the Share sheet's SFScoop button) is the one exception.
+const { SIGMUND_HELP_FILE = "infrastructure/auth-api/sigmund-help.mjs" } = {};
+assert.doesNotMatch(readTree("infrastructure").split(read(SIGMUND_HELP_FILE)).join(""), /sfscoop/i, "the server never talks to SFScoop");
+assert.doesNotMatch(read(SIGMUND_HELP_FILE), /https?:\/\/[^"\s]*sfscoop|fetch\(/i, "Sigmund's Help copy holds words only, no SFScoop address or request");
 
 const readme = read("README.md");
 assert.match(readme, /only permitted token feature is an optional checkout method/i);

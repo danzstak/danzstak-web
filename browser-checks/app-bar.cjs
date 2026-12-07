@@ -46,7 +46,8 @@ const barState = page => page.evaluate(() => {
   return {
     bars: bars.length, top: Math.round(bar.getBoundingClientRect().top), height: Math.round(bar.getBoundingClientRect().height), background: getComputedStyle(bar).backgroundColor,
     first: bar.querySelector(":scope > :is(a,button,input):not([hidden])")?.matches(".ds-app-bar-back") ? "back" : "logo",
-    logo: box(logo), search: box(search), bell: box(bar.querySelector(".header-notifications, .ds-app-bar-bell")), sync: box(bar.querySelector(".ds-app-bar-sync")),
+    logo: box(logo), search: box(search), bell: box(bar.querySelector(".header-notifications, .ds-app-bar-bell")), // On phones Sigmund takes the top bar's SYNC spot (owner 7 Dec; SYNC stays in the bottom tabs).
+    sync: box([...bar.querySelectorAll(".ds-app-bar-sync, .sigmund-button")].filter(shown).pop() || null),
     loose, boxyButtons: [...bar.querySelectorAll("nav a")].filter(shown).length, overflow: document.documentElement.scrollWidth > innerWidth
   };
 });

@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "danzstak-shell-v1265";
+const CACHE = "danzstak-shell-v1266";
 const SHELL = [
   "/assets/offline.js", "/assets/identity-media.js", "/assets/time-label.js", "/assets/page-missing.js", "/assets/scramble-by-seller.js", "/assets/user-content-links.js", "/assets/user-content-links.css", "/assets/invite-sharing.js", "/assets/invite-sharing.css",
   "/assets/fonts/archivo.woff2", "/assets/fonts/jetbrains-mono.woff2", "/assets/fonts/anton.woff2", "/assets/fonts/special-elite.woff2", "/assets/fonts/work-sans.woff2", "/assets/fonts/pirata-one.woff2", "/assets/fonts/oswald.woff2", "/assets/fonts/source-serif-4.woff2", "/assets/fonts/syne.woff2", "/assets/fonts/dm-sans.woff2",
@@ -9,7 +9,7 @@ const SHELL = [
   "/assets/post-sharing.js", "/assets/post-views.js",
   "/assets/profile-sharing.js",
   "/assets/facebook-import.js", "/assets/facebook-import.css", "/assets/facebook-import-worker.js", "/assets/facebook-import-core.js", "/assets/pivot.js", "/assets/pivot.css", "/assets/vendor/fflate-0.8.3.js",
-  "/assets/people-search.js", "/assets/top-search.js", "/assets/top-search.css", "/assets/buttons.css", "/assets/i18n-people.js", "/assets/app-bar.js", "/assets/app-tabs.js", "/assets/app-bar.css", "/assets/app-tabs.css", "/assets/site-chrome.js", "/assets/site-chrome.css",
+  "/assets/people-search.js", "/assets/top-search.js", "/assets/top-search.css", "/assets/sigmund.js", "/assets/sigmund.css", "/assets/sigmund-face.jpg", "/assets/buttons.css", "/assets/i18n-people.js", "/assets/app-bar.js", "/assets/app-tabs.js", "/assets/app-bar.css", "/assets/app-tabs.css", "/assets/site-chrome.js", "/assets/site-chrome.css",
   "/assets/mobile-keyboard.js",
   "/assets/languages.js", "/assets/brand-language-aliases.js", "/assets/i18n-music.js", "/assets/i18n.js",
   "/", "/index.html", "/feed.html", "/messages.html", "/profile.html", "/privacy.html", "/terms.html", "/support.html", "/help.html", "/help-it.html", "/help-fr.html", "/help-es.html", "/christmas.html", "/post.html", "/assets/public-post.js", "/assets/public-post.css", "/assets/join-bar.js", "/assets/join-bar.css", "/assets/made-with.js", "/assets/made-with.css", "/assets/christmas.js", "/assets/christmas.css", "/ops.html", "/assets/ops.js", "/assets/ops.css", "/assets/ops-menu.js", "/assets/account-paused.js", "/assets/account-paused.css", "/assets/help.js", "/assets/help-euro.js", "/assets/help.css", "/assets/help-content.en.js", "/assets/help-content.it.js", "/assets/help-content.fr.js", "/assets/help-content.es.js", "/booking.html", "/booking-selections.html", "/booking-opt-out.html", "/booking-reply.html", "/answer.html", "/record-stores.html", "/epk.html", "/store.html", "/bazaar.html", "/moving-day.html", "/product.html", "/event.html",
