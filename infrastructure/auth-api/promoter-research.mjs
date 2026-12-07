@@ -3,6 +3,7 @@
 // in English and in the city's own language, with the scene words of the band's genre.
 // Only public business pages are kept; the result is a lead to verify, never a confirmed contact.
 import { createHash } from "node:crypto";
+import { decodeHtml } from "./ai-epk.mjs";
 
 const GENRE_WORDS = {
   en: { punk: "punk", metal: "metal", techno: "techno", house: "house", electronic: "electronic", rock: "rock", hiphop: "hip hop", tekno: "free tekno", any: "live music" },
@@ -76,8 +77,8 @@ export function promoterLead(result = {}, point = {}, query = "", seenAt = new D
   let url;
   try { url = new URL(String(result.url || "")); } catch { return null; }
   if (url.protocol !== "https:" || NOT_A_PROMOTER.test(url.hostname)) return null;
-  const title = String(result.title || "").replace(/\s+[|–—-]\s+.*$/, "").replace(/\s+/g, " ").trim().slice(0, 160);
-  const description = String(result.description || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 500);
+  const title = decodeHtml(String(result.title || "").replace(/<[^>]+>/g, " ")).replace(/\s+[|–—-]\s+.*$/, "").replace(/\s+/g, " ").trim().slice(0, 160);
+  const description = decodeHtml(String(result.description || "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().slice(0, 500);
   if (!title || LISTICLE.test(`${title} ${description}`)) return null;
   // Owner live test 2026-11-17: plain results were mostly event pages and news. Keep pages that look like a
   // promoter, crew, collective or booking agency; drop single events, news and date listings.

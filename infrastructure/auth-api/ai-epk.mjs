@@ -294,7 +294,7 @@ export function braveSearch({ apiKey, fetcher = fetch, timeoutMs = 6000 }) {
         const response = await fetcher(`https://api.search.brave.com/res/v1/web/search?${params}`, { signal: controller.signal, headers: { accept: "application/json", "x-subscription-token": apiKey } });
         if (!response.ok) throw new Error(`Search returned ${response.status}`);
         const data = await response.json();
-        return (data.web?.results || []).map(item => ({ url: normalUrl(item.url), title: text(item.title, 200), snippet: text(String(item.description || "").replace(/<[^>]+>/g, ""), 300), site: hostOf(item.url) })).filter(item => item.url);
+        return (data.web?.results || []).map(item => ({ url: normalUrl(item.url), title: text(decodeHtml(String(item.title || "").replace(/<[^>]+>/g, "")), 200), snippet: text(decodeHtml(String(item.description || "").replace(/<[^>]+>/g, "")), 300), site: hostOf(item.url) })).filter(item => item.url);
       } finally { clearTimeout(timer); }
     }
   };

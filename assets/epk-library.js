@@ -20,6 +20,11 @@
   // The EPK last worked on, only for a plain epk.html (a version or Bring back link without ?epk= is the first EPK's).
   else if (!["epk", "version", "restore"].some(key => query.has(key)) && !publicView && ID.test(read())) id = read();
   if (!publicView) remember(id);
+  // "Use this EPK for booking" names this EPK, so the Booking Agent and Tour Manager send it (owner 6 Dec: "When clicking
+  // use this for booking it should show up in the booking agent and tour manager to send out").
+  if (!publicView) document.addEventListener("DOMContentLoaded", () => {
+    for (const link of document.querySelectorAll('a[href^="booking-selections.html?from=epk"]')) link.href = `booking-selections.html?from=epk&epk=${encodeURIComponent(id)}`;
+  });
   if (!publicView && id !== "main" && query.get("epk") !== id) {
     query.set("epk", id);
     history.replaceState(history.state, "", `${location.pathname}?${query}${location.hash}`);

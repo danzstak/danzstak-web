@@ -1,0 +1,24 @@
+/* Booking list, friendlier (owner 2026-12-06: "more inviting less mechanical and easy to operate").
+   Loaded last on booking-selections.html. One fluid page: no boxes, just order, type and one green go button. */
+.intro{margin:0 0 14px;font-size:1.05rem;line-height:1.45;color:var(--ds-ink-muted,#3f4856)}
+.artist-workspace{margin:0 0 14px}
+.artist-workspace h2{margin:0 0 4px;font-size:1.15rem}
+.artist-workspace .pitching-as{margin:0 0 12px;font-size:1rem;line-height:1.5}
+.artist-workspace .pitching-as strong{font-size:1.1rem}
+.booking-workspace-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.booking-workspace-actions #chooseVenuesNext{order:-1;flex:1 1 220px;min-height:48px;border:0;border-radius:999px;background:var(--ds-btn-go,#15803d);color:#fff;font-size:1rem;font-weight:800}
+.booking-workspace-actions #chooseVenuesNext:hover{filter:brightness(1.08)}
+.booking-workspace-actions #saveBookingAccount{min-height:44px;border-radius:999px}
+.booking-workspace-actions .quiet-reload{min-height:44px;padding:0 10px;border:0;background:transparent;color:var(--ds-ink-muted,#566274);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:620px){.booking-workspace-actions #chooseVenuesNext{flex-basis:100%}.booking-workspace-actions .secondary.quiet-reload{grid-column:auto}}
+#bookingAccountStatus{margin:6px 0 0;font-size:.85rem;color:var(--ds-ink-muted,#566274)}
+/* An empty list says what to do once; tools, filters and the overview of zeros wait for the first club. */
+.pipeline-empty .tour-manager-dashboard,.pipeline-empty .selection-toolbar,.pipeline-empty #pipelineFilters,.pipeline-empty .leads-note{display:none}
+.selected-venue-grid .empty{display:grid;gap:6px;padding:28px 4px;text-align:center}
+.selected-venue-grid .empty strong{font-size:1.2rem}
+.selected-venue-grid .empty span{max-width:36ch;margin:0 auto;line-height:1.5;color:var(--ds-ink-muted,#566274)}
+.leads-note{margin:18px 0 0;font-size:.82rem;line-height:1.45;color:var(--ds-ink-muted,#566274)}
+#bookingCreditSummary{color:var(--ds-ink-muted,#566274)}
+/* Save appears only while something is unsaved; Choose venues leads, Save and Refresh sit quietly after it. */
+.booking-workspace-actions #saveBookingAccount{order:0;width:auto;padding:0 18px;background:var(--ds-btn-go,#15803d);border-color:transparent;color:#fff}
+.booking-workspace-actions .quiet-reload{order:1;width:auto}
