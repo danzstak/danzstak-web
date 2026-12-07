@@ -72,11 +72,19 @@
     const want = [rememberedLanguage(), appLanguage(), "en"];
     return want.find(code => languageInfo(code)) || languages?.[0]?.code || "en";
   }
+  // Fetched each time the start sheet opens, so minutes the owner just gave show at once (owner 2026-12-07: Mary's gift
+  // reached her account but nothing on the call screen said so).
+  let minutesLeft = null;
   async function loadLanguages() {
-    if (languages) return languages;
     const data = await api("/call-translate");
-    languages = data.languages || [];
+    languages = data.languages || languages || [];
+    minutesLeft = Number.isFinite(Number(data.minutesLeft)) ? Math.max(0, Math.floor(Number(data.minutesLeft))) : null;
     return languages;
+  }
+  function minutesLine(count) {
+    if (count === 0) return t("Your live translation minutes are used up.");
+    if (count === 1) return t("1 minute of live translation left");
+    return tf("{count} minutes of live translation left", { count });
   }
   function select(id, value) {
     const box = document.createElement("select"); box.id = id; box.className = "call-translate-select";
@@ -277,7 +285,7 @@
     if (notify) tell({ type: "call-translate-stop", reason });
     stopLocal();
     // Owner 2026-12-01: 10 free test minutes per account, once; then translation stops (paid packs are not on sale yet).
-    if (reason === "minutes") { setNotice(t("Your 10 free minutes of live translation are used up.")); setTimeout(hideBand, 6000); return; }
+    if (reason === "minutes") { setNotice(t("Your live translation minutes are used up.")); setTimeout(hideBand, 6000); return; }
     if (reason === "daily") { setNotice(t("Live translation has reached today's limit. Try again tomorrow.")); setTimeout(hideBand, 6000); return; }
     hideBand();
   }
@@ -304,6 +312,11 @@
     stage().appendChild(sheet);
     try { await loadLanguages(); }
     catch (error) { status.textContent = error.status === 401 ? t("Sign in again to use live translation.") : t("Live translation isn't available right now."); addClose(sheet, closeSheet); return; }
+    if (minutesLeft !== null) {
+      const left = document.createElement("p"); left.className = "call-translate-left"; left.textContent = minutesLine(minutesLeft);
+      sheet.insertBefore(left, warn);
+      if (minutesLeft === 0) { addClose(sheet, closeSheet); return; }
+    }
     const label = document.createElement("label"); label.className = "call-translate-field"; label.textContent = t("Your language");
     const box = select("callTranslateLanguage", pickDefault()); label.append(box);
     const row = document.createElement("div"); row.className = "call-translate-row";

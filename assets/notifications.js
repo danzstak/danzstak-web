@@ -11,7 +11,7 @@
   const BADGES = {
     reaction: ["thumbs-up", "accent"], comment: ["message-circle", "go"], reply: ["message-circle", "go"], tag: ["bell", "ink"],
     friend_request: ["user-plus", "ink"], friend_accepted: ["check", "go"], message: ["send", "accent"], plan: ["calendar", "accent"],
-    booking_reply: ["ticket", "accent"], group_everyone: ["users", "ink"], device: ["phone", "accent"]
+    booking_reply: ["ticket", "accent"], group_everyone: ["users", "ink"], device: ["phone", "accent"], gift: ["sparkles", "accent"]
   };
 
   // "{name} commented: {preview}" → [<strong>name</strong>, " commented: …"]. Only the values named in `bold` are bold.

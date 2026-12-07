@@ -16,7 +16,7 @@ const assert = require("node:assert/strict");
 const base = String(process.env.DANZSTAK_BASE_URL || process.env.DANZSTAK_LOCAL_URL || "http://127.0.0.1:8017").replace(/\/$/, "");
 const LANGS = [{ code: "en", label: "English" }, { code: "it", label: "Italiano" }, { code: "fr", label: "Français" }, { code: "he", label: "עברית", rtl: true }];
 
-async function open(browser, width, { locale = "en-US", available = true, minutesOut = false, hangWorklet = false } = {}) {
+async function open(browser, width, { locale = "en-US", available = true, minutesOut = false, hangWorklet = false, minutesLeftNow = 30 } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true, serviceWorkers: "block", locale });
   const page = await context.newPage(), errors = [], calls = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -41,7 +41,7 @@ async function open(browser, width, { locale = "en-US", available = true, minute
     if (p.startsWith("/call-translate")) calls.push({ p, body });
     if (p === "/auth/session") return reply({ authenticated: true, user: { sub: "me", email: "me@danzstak.invalid" } });
     if (!available && p.startsWith("/call-translate")) return reply({ error: "Live translation isn't available right now.", code: "unavailable" }, 503);
-    if (p === "/call-translate") return reply({ available: true, languages: LANGS, minutesLeft: 10 });
+    if (p === "/call-translate") return reply({ available: true, languages: LANGS, minutesLeft: minutesLeftNow });
     if (p === "/call-translate/stream") return minutesOut ? reply({ error: "Your free translation minutes are used up.", code: "minutes" }, 429) : reply({ url: "wss://transcribestreaming.us-west-2.amazonaws.com:8443/stream-transcription-websocket?language-code=en-US&X-Amz-Signature=x", language: body.language });
     if (p === "/call-translate/text") return reply({ texts: body.texts.map(text => text === "On se voit vendredi au club" ? "See you Friday at the club" : `[${body.to}] ${text}`) });
     if (p === "/call-translate/minute") return reply({ minutesLeft: 9 });
@@ -92,7 +92,9 @@ async function openFromMore(page, tag, label = "Live translation") {
       { const warn = await page.evaluate(() => { const node = document.querySelector(".call-translate-sheet .call-translate-disclaimer"); const box = node?.getBoundingClientRect(); return node ? { text: node.textContent, inside: box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth } : null; });
         assert.ok(warn && warn.inside, `${tag}: the disclaimer shows inside the screen before Start`);
         assert.ok(/machine translation|traduzione automatica|traduction automatique|traducción automática/i.test(warn.text), `${tag}: the disclaimer says it is machine translation ("${warn && warn.text}")`); }
-      { const note = await page.textContent(".call-translate-sheet p"); assert.ok(!/The other person/.test(note) && /'s words/.test(note), `${tag}: the sheet names the person on the call ("${note}")`); }
+      // Owner 2026-12-07: minutes he gave Mary reached her account, but nothing on the call said so. The sheet shows them.
+      assert.equal((await page.textContent(".call-translate-sheet .call-translate-left")).trim(), "30 minutes of live translation left", `${tag}: minutes left show before Start`);
+      { const note = await page.textContent(".call-translate-sheet p:not(.call-translate-left)"); assert.ok(!/The other person/.test(note) && /'s words/.test(note), `${tag}: the sheet names the person on the call ("${note}")`); }
       await centreTap(page, ".call-translate-go", tag);
       await page.waitForFunction(() => (window.__sent || []).some(m => m.type === "call-translate-ask"));
       assert.deepEqual((await sent(page)).find(m => m.type === "call-translate-ask"), { type: "call-translate-ask", lang: "en" });
@@ -184,12 +186,22 @@ async function openFromMore(page, tag, label = "Live translation") {
       assert.deepEqual(errors, []);
       await context.close();
     }
+    // No minutes left: the sheet says so and offers no Start.
+    {
+      const { context, page, errors } = await open(browser, 390, { minutesLeftNow: 0 });
+      await openFromMore(page, "no minutes");
+      await page.waitForSelector(".call-translate-sheet .call-translate-left");
+      assert.equal((await page.textContent(".call-translate-sheet .call-translate-left")).trim(), "Your live translation minutes are used up.");
+      assert.equal(await page.$(".call-translate-sheet .call-translate-go"), null, "no minutes: no Start button");
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
     {
       const { context, page, errors } = await open(browser, 390, { minutesOut: true });
       await page.evaluate(() => window.danzstakCallTranslate.receive(JSON.stringify({ type: "call-translate-ask", lang: "fr" }), "Marcel"));
       await page.waitForSelector(".call-translate-sheet.is-prompt .call-translate-go");
       await centreTap(page, ".call-translate-sheet.is-prompt .call-translate-go", "minutes");
-      await page.waitForFunction(() => /Your 10 free minutes of live translation are used up/.test(document.querySelector(".call-captions-label")?.textContent || ""));
+      await page.waitForFunction(() => /Your live translation minutes are used up/.test(document.querySelector(".call-captions-label")?.textContent || ""));
       assert.equal(await page.evaluate(() => window.__ws.length), 0);
       assert.equal((await sent(page)).at(-1).type, "call-translate-stop");
       assert.deepEqual(errors, []);

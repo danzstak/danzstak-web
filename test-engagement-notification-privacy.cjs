@@ -27,6 +27,7 @@ const context = vm.createContext({
     return { Users: [{ Attributes: [{ Name: 'sub', Value: 'member-opaque-id' }] }] };
   } },
   ListUsersCommand,
+  giftNoticeFields: () => ({}),
   userPoolId: 'pool',
   console: { warn() {} },
   JSON, Set, Map
