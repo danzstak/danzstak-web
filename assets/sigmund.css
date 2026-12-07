@@ -23,7 +23,7 @@
 /* The tool bars (a back arrow, the logo, search, three icons) are tight on phones up to 429px: Sigmund sits inside
    the end of the search box there too. */
 @media(max-width:429px){
-  body.ds-has-sigmund header .ds-top-search-field~.sigmund-button,body.ds-has-sigmund header .ds-top-search-button~.sigmund-button{margin-left:-58px!important;width:44px;height:44px;position:relative;z-index:1;flex:0 0 44px}
+  body.ds-has-sigmund header .ds-top-search-field~.sigmund-button,body.ds-has-sigmund header .ds-top-search-button~.sigmund-button{margin-left:calc(-44px - var(--sig-gap,6px))!important;margin-right:0!important;width:44px;height:44px;position:relative;z-index:1;flex:0 0 44px}
   body.ds-has-sigmund header .ds-top-search-field:has(~.sigmund-button) input,body.ds-has-sigmund header .ds-top-search-button:has(~.sigmund-button){padding-right:46px!important}
 }
 /* The profile's bar wraps tight on small phones. */

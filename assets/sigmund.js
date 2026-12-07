@@ -197,7 +197,13 @@
     const profileSearch = document.querySelector(".profile-app-header > .profile-header-search");
     if (profileSearch) { profileSearch.after(button()); document.body.classList.add("ds-has-sigmund"); return true; }
     const actions = document.querySelector("body > header.ds-app-bar > .ds-app-bar-actions");
-    if (actions) { actions.before(button()); document.body.classList.add("ds-has-sigmund"); return true; }
+    if (actions) {
+      actions.before(button());
+      // On phones he sits inside the end of the search box: CSS pulls him back by his width plus the bar's own gap.
+      actions.parentElement.style.setProperty("--sig-gap", `${parseFloat(getComputedStyle(actions.parentElement).columnGap) || 0}px`);
+      document.body.classList.add("ds-has-sigmund");
+      return true;
+    }
     return false;
   }
   const start = () => {
