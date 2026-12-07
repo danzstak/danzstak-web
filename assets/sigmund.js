@@ -9,7 +9,8 @@
   const API = "https://api.danzstak.com";
   const EN = {
     ask: "Ask Sigmund", title: "Sigmund", role: "Your music-industry guide", close: "Close", send: "Send",
-     note: "Sigmund can be wrong. Check prices, dates and deals.", thinking: "Sigmund is thinking…", sources: "Sources",
+     note: "Sigmund can be wrong. Check prices, dates and deals.", thinking: "Sigmund is thinking…", sources: "Sources", onDanzStak: "On DanzStak",
+    kinds: { club: "Club", promoter: "Promoter", epk: "EPK", shop: "For sale" },
     left: n => (n === 1 ? "1 question left today" : `${n} questions left today`),
     soon: "Sigmund is coming soon.", down: "Sigmund isn't available right now. Try again later.", offline: "No connection. Try again when you're online.",
     teaser: "Sigmund knows the music business: booking, touring, releases, press and more.", signup: "Sign up free to ask Sigmund"
@@ -17,21 +18,24 @@
   const WORDS = {
     it: {
       ask: "Chiedi a Sigmund", title: "Sigmund", role: "La tua guida all'industria musicale", close: "Chiudi", send: "Invia",
-       note: "Sigmund può sbagliare. Controlla prezzi, date e accordi.", thinking: "Sigmund sta pensando…", sources: "Fonti",
+       note: "Sigmund può sbagliare. Controlla prezzi, date e accordi.", thinking: "Sigmund sta pensando…", sources: "Fonti", onDanzStak: "Su DanzStak",
+      kinds: { club: "Locale", promoter: "Promoter", epk: "EPK", shop: "In vendita" },
       left: n => (n === 1 ? "1 domanda rimasta oggi" : `${n} domande rimaste oggi`),
       soon: "Sigmund arriva presto.", down: "Sigmund non è disponibile ora. Riprova più tardi.", offline: "Nessuna connessione. Riprova quando sei online.",
       teaser: "Sigmund conosce il mondo della musica: booking, tour, uscite, stampa e altro.", signup: "Iscriviti gratis per chiedere a Sigmund"
     },
     fr: {
       ask: "Demande à Sigmund", title: "Sigmund", role: "Ton guide de l'industrie musicale", close: "Fermer", send: "Envoyer",
-       note: "Sigmund peut se tromper. Vérifie les prix, les dates et les accords.", thinking: "Sigmund réfléchit…", sources: "Sources",
+       note: "Sigmund peut se tromper. Vérifie les prix, les dates et les accords.", thinking: "Sigmund réfléchit…", sources: "Sources", onDanzStak: "Sur DanzStak",
+      kinds: { club: "Club", promoter: "Promoteur", epk: "EPK", shop: "À vendre" },
       left: n => (n === 1 ? "1 question restante aujourd'hui" : `${n} questions restantes aujourd'hui`),
       soon: "Sigmund arrive bientôt.", down: "Sigmund n'est pas disponible pour le moment. Réessaie plus tard.", offline: "Pas de connexion. Réessaie une fois en ligne.",
       teaser: "Sigmund connaît le business de la musique : booking, tournées, sorties, presse et plus.", signup: "Inscris-toi gratuitement pour demander à Sigmund"
     },
     es: {
       ask: "Pregunta a Sigmund", title: "Sigmund", role: "Tu guía de la industria musical", close: "Cerrar", send: "Enviar",
-       note: "Sigmund puede equivocarse. Comprueba precios, fechas y acuerdos.", thinking: "Sigmund está pensando…", sources: "Fuentes",
+       note: "Sigmund puede equivocarse. Comprueba precios, fechas y acuerdos.", thinking: "Sigmund está pensando…", sources: "Fuentes", onDanzStak: "En DanzStak",
+      kinds: { club: "Sala", promoter: "Promotor", epk: "EPK", shop: "En venta" },
       left: n => (n === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${n} preguntas hoy`),
       soon: "Sigmund llega pronto.", down: "Sigmund no está disponible ahora. Inténtalo más tarde.", offline: "Sin conexión. Inténtalo cuando tengas conexión.",
       teaser: "Sigmund conoce el negocio de la música: contratación, giras, lanzamientos, prensa y más.", signup: "Regístrate gratis para preguntar a Sigmund"
@@ -61,9 +65,37 @@
   }
 
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
-  function bubble(role, text, sources) {
+  // Part 2: the DanzStak listings he named (clubs, promoters, EPKs, shop items) as cards under his answer. DanzStak's own
+  // pages open here; a club's own website opens in a new tab.
+  function cardList(cards) {
+    const words = say(), box = el("div", "sigmund-cards");
+    box.append(el("p", "sigmund-sources-title", words.onDanzStak));
+    const rows = el("ul");
+    for (const card of cards) {
+      if (!card?.title) continue;
+      const url = /^https:\/\//.test(card.url || "") ? card.url : "";
+      const own = url && new URL(url).hostname === "danzstak.com";
+      const node = el(url ? "a" : "div", "sigmund-card");
+      if (url) { node.href = own ? new URL(url).pathname + new URL(url).search : url; if (!own) { node.target = "_blank"; node.rel = "noopener noreferrer"; } }
+      const art = el("span", "sigmund-card-art");
+      if (/^https:\/\//.test(card.picture || "")) {
+        const img = el("img"); img.src = card.picture; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+        img.addEventListener("error", () => { img.remove(); art.textContent = card.title.slice(0, 1).toUpperCase(); });
+        art.append(img);
+      } else art.textContent = card.title.slice(0, 1).toUpperCase();
+      const body = el("span", "sigmund-card-body");
+      body.append(el("span", "sigmund-card-kind", (words.kinds || EN.kinds)[card.kind] || ""), el("span", "sigmund-card-title", card.title));
+      if (card.subtitle) body.append(el("span", "sigmund-card-sub", card.subtitle));
+      node.append(art, body);
+      const row = el("li"); row.append(node); rows.append(row);
+    }
+    box.append(rows);
+    return box;
+  }
+  function bubble(role, text, sources, cards) {
     const item = el("li", `sigmund-msg sigmund-msg-${role}`);
     item.append(el("p", "sigmund-text", text));
+    if (cards?.length) item.append(cardList(cards));
     if (sources?.length) {
       const box = el("div", "sigmund-sources");
       box.append(el("p", "sigmund-sources-title", say().sources));
@@ -91,7 +123,7 @@
       const row = el("li", "sigmund-join-row"); row.append(join); list.append(row);
       input.disabled = true; sendButton.disabled = true; return;
     }
-    for (const turn of history) bubble(turn.role, turn.text, turn.sources);
+    for (const turn of history) bubble(turn.role, turn.text, turn.sources, turn.cards);
     const off = state && (!state.enabled || !state.available);
     input.disabled = Boolean(off); sendButton.disabled = Boolean(off);
     setStatus(off ? (state.enabled ? words.down : words.soon) : state?.asksLeftToday != null ? words.left(state.asksLeftToday) : "");
@@ -117,8 +149,8 @@
     thinking.remove();
     busy = false; sendButton.disabled = false;
     if (code === 200 && data.answer) {
-      history.push({ role: "member", text: question }, { role: "sigmund", text: data.answer, sources: data.sources || [] });
-      bubble("sigmund", data.answer, data.sources);
+      history.push({ role: "member", text: question }, { role: "sigmund", text: data.answer, sources: data.sources || [], cards: data.cards || [] });
+      bubble("sigmund", data.answer, data.sources, data.cards);
       if (state) state.asksLeftToday = data.asksLeftToday;
       setStatus(Number.isFinite(data.asksLeftToday) ? words.left(data.asksLeftToday) : "");
     } else {

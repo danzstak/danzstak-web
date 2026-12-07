@@ -55,6 +55,7 @@ import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, dec
 import { createAiProfile } from "./ai-profile.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
+import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag } from "./ops.mjs";
 import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTITION, TRIES_PER_HOUR } from "./gift-codes.mjs";
@@ -64,7 +65,7 @@ import { createCallTranslate } from "./call-translate.mjs";
 import { EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
 import { MAX_ROUTE_STOPS, cleanDateOptions, planRouteDates, withRoadLegs } from "./booking-route-dates.mjs";
 import { VENUE_REPORT_OWNER, cleanReport, freshness, signalFromItem, signalUpdate, sortByFreshness, validSignalVenueKey, venueSignalKey } from "./booking-venue-signals.mjs";
-import { createMarketplace } from "./marketplace.mjs";
+import { createMarketplace, bazaarProductView } from "./marketplace.mjs";
 import { createTicketing } from "./ticketing.mjs";
 import { createPayouts } from "./payouts.mjs";
 import { createTicketOrders } from "./ticket-orders.mjs";
@@ -347,11 +348,37 @@ async function sigmundPrompt() {
   sigmundPromptCache = { value: String(value || "").trim(), at: Date.now() };
   return sigmundPromptCache.value;
 }
+// Sigmund part 2: what he can find on DanzStak itself. Clubs and promoters from the club database (public business
+// facts only; never the booking email or phone), Bazaar items, published EPKs. Each read is cached 10 minutes.
+let sigmundDataInstance = null, sigmundClubsCache = { at: 0, value: [] }, sigmundShopCache = { at: 0, value: [] };
+const sigmundCached = async (cache, load) => {
+  if (Date.now() - cache.at < 10 * 60 * 1000) return cache.value;
+  cache.value = await load(); cache.at = Date.now();
+  return cache.value;
+};
+const sigmundData = () => sigmundDataInstance ||= createSigmundData({
+  loadClubs: () => sigmundCached(sigmundClubsCache, async () => (await scanAll({
+    TableName: venueDirectoryTable,
+    ProjectionExpression: "venueKey, #kind, #name, locality, address, website, categories, tier, #status, bookings, replies",
+    ExpressionAttributeNames: { "#kind": "kind", "#name": "name", "#status": "status" }
+  }, 20000)).map(item => ({
+    kind: item.kind?.S || "club", name: item.name?.S || "", locality: item.locality?.S || "", address: item.address?.S || "",
+    website: item.website?.S || "", categories: String(item.categories?.S || "").split(" · ").map(value => value.trim()).filter(Boolean),
+    tier: item.tier?.S || "found", status: item.status?.S || "", bookings: Number(item.bookings?.N || 0), replies: Number(item.replies?.N || 0)
+  }))),
+  loadProducts: () => sigmundCached(sigmundShopCache, async () => (await queryAll({
+    TableName: marketplaceTable, KeyConditionExpression: "pk = :pk AND begins_with(sk, :product)",
+    ExpressionAttributeValues: { ":pk": { S: "BAZAAR" }, ":product": { S: "PRODUCT#" } }
+  }, 20000)).map(bazaarProductView)),
+  searchEpks: async query => (await epkSearchService()(query)).body?.results || [],
+  log: (message, details) => console.warn(message, details)
+});
 const sigmundHandler = () => sigmund ||= createSigmund({
   db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable,
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   search: async () => { await aiEpkHandler(); return sigmundSearch; },
+  findOnDanzStak: (...args) => sigmundData()(...args),
   loadPrompt: sigmundPrompt,
   log: (message, details) => console.log(message, details)
 });
