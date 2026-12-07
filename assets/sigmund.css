@@ -10,10 +10,14 @@
    takes the top bar's SYNC spot at the far right; on a computer (no bottom tabs) he sits just before SYNC. */
 @media(max-width:700px){
   body.has-app-tabs.ds-has-sigmund header .ds-app-bar-sync{display:none!important}
+  body.has-app-tabs.ds-has-sigmund header .ds-app-bar-actions>.sigmund-button{margin:0}
   body.profile-page.ds-has-sigmund>header.profile-app-header{grid-template-columns:44px minmax(0,1fr) 44px 44px 44px 44px!important}
   body.profile-page.ds-has-sigmund>header.profile-app-header>.sigmund-button{order:1}
 }
 .profile-app-header .sigmund-button{margin:0}
+/* The profile's computer bar is a grid with a column per item: one more for Sigmund, so it stays one row. */
+body.ds-has-sigmund .profile-app-header{grid-template-columns:auto minmax(180px,520px) auto auto auto auto}
+@media(min-width:701px) and (max-width:900px){body.ds-has-sigmund .profile-app-header{grid-template-columns:44px minmax(140px,1fr) auto auto auto auto}}
 
 .sigmund-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html.sigmund-open{overflow:hidden}
