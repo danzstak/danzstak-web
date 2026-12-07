@@ -50,6 +50,161 @@
     "status": "200"
   },
   {
+    "source": "/answer.html/",
+    "target": "/answer.html",
+    "status": "301"
+  },
+  {
+    "source": "/bazaar.html/",
+    "target": "/bazaar.html",
+    "status": "301"
+  },
+  {
+    "source": "/booking-opt-out.html/",
+    "target": "/booking-opt-out.html",
+    "status": "301"
+  },
+  {
+    "source": "/booking-reply.html/",
+    "target": "/booking-reply.html",
+    "status": "301"
+  },
+  {
+    "source": "/booking-selections.html/",
+    "target": "/booking-selections.html",
+    "status": "301"
+  },
+  {
+    "source": "/booking.html/",
+    "target": "/booking.html",
+    "status": "301"
+  },
+  {
+    "source": "/epk.html/",
+    "target": "/epk.html",
+    "status": "301"
+  },
+  {
+    "source": "/event.html/",
+    "target": "/event.html",
+    "status": "301"
+  },
+  {
+    "source": "/feed.html/",
+    "target": "/feed.html",
+    "status": "301"
+  },
+  {
+    "source": "/friends.html/",
+    "target": "/friends.html",
+    "status": "301"
+  },
+  {
+    "source": "/help-es.html/",
+    "target": "/help-es.html",
+    "status": "301"
+  },
+  {
+    "source": "/christmas.html/",
+    "target": "/christmas.html",
+    "status": "301"
+  },
+  {
+    "source": "/help-fr.html/",
+    "target": "/help-fr.html",
+    "status": "301"
+  },
+  {
+    "source": "/help-it.html/",
+    "target": "/help-it.html",
+    "status": "301"
+  },
+  {
+    "source": "/help.html/",
+    "target": "/help.html",
+    "status": "301"
+  },
+  {
+    "source": "/index.html/",
+    "target": "/index.html",
+    "status": "301"
+  },
+  {
+    "source": "/messages.html/",
+    "target": "/messages.html",
+    "status": "301"
+  },
+  {
+    "source": "/moving-day.html/",
+    "target": "/moving-day.html",
+    "status": "301"
+  },
+  {
+    "source": "/ops.html/",
+    "target": "/ops.html",
+    "status": "301"
+  },
+  {
+    "source": "/privacy.html/",
+    "target": "/privacy.html",
+    "status": "301"
+  },
+  {
+    "source": "/product.html/",
+    "target": "/product.html",
+    "status": "301"
+  },
+  {
+    "source": "/profile.html/",
+    "target": "/profile.html",
+    "status": "301"
+  },
+  {
+    "source": "/record-stores.html/",
+    "target": "/record-stores.html",
+    "status": "301"
+  },
+  {
+    "source": "/redeem.html/",
+    "target": "/redeem.html",
+    "status": "301"
+  },
+  {
+    "source": "/shop-example.html/",
+    "target": "/shop-example.html",
+    "status": "301"
+  },
+  {
+    "source": "/shop.html/",
+    "target": "/shop.html",
+    "status": "301"
+  },
+  {
+    "source": "/store.html/",
+    "target": "/store.html",
+    "status": "301"
+  },
+  {
+    "source": "/support.html/",
+    "target": "/support.html",
+    "status": "301"
+  },
+  {
+    "source": "/sync.html/",
+    "target": "/sync.html",
+    "status": "301"
+  },
+  {
+    "source": "/terms.html/",
+    "target": "/terms.html",
+    "status": "301"
+  },
+  {
+    "source": "/trusted-contacts.html/",
+    "target": "/trusted-contacts.html",
+    "status": "301"
+  },
+  {
     "source": "/<*>",
     "target": "/index.html",
     "status": "404-200"
