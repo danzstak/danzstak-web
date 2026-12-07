@@ -32,8 +32,8 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | Product | What you get | Price | All-in | Built | Since |
 | --- | --- | --- | --- | --- | --- |
 | EPK builder | Build, publish, share, send | Free | Free | Yes | 2026-11-07 |
-| AI EPK | One AI-built EPK, 2 AI redesigns, 3 rewrites, 1 booking email | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-16 |
-| AI redesign | AI redesign of an existing EPK (2 come free with every AI EPK; this price is for more) | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-16 |
+| AI EPK | One-time: as many AI EPKs and AI redesigns as the account wants (a daily cap guards AI cost), 3 rewrites per build, 1 booking email | $5.00 | **$6.30** | Yes (Test Mode; one-time unlimited not built yet) | 2026-12-07 |
+| AI redesign | No longer sold on its own: unlimited with the AI EPK (owner 7 Dec 2026: "make it unlimited as well") | — | — | Sold today until the change is built | 2026-12-07 |
 | AI profile | AI-built profile | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-16 |
 | AI shop | Shop setup + up to 10 listings | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-17 |
 | Shop Manager AI | Up to 250 listings per purchase (more only for an approved upgraded shop account) | $20.00 | **$21.20** | No | 2026-11-18 |
@@ -51,7 +51,7 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 
 Booking-email rules that go with the prices:
 - Emails in a pack stay on the account and are sent whenever the artist wants. Bigger packs are cheaper per email ($1.50, $1.40, $1.25).
-- **Every purchase that includes an AI EPK gives 1 AI EPK plus 2 AI redesigns** (owner 2 Dec 2026: "make it so every purchase of ai epk gets 1 epk plus 2 redesigns"). That holds for the AI EPK on its own and for the AI EPK inside the Starter, Club and Tour Packs, even when the account already has one (this replaces the earlier default that turned a pack's EPK into a redesign credit).
+- **Any purchase that includes an AI EPK (on its own or in a pack) unlocks AI EPKs and AI redesigns for good, as many as the account wants** (owner 7 Dec 2026: "make it unlimited as well"). Replaces "1 EPK plus 2 redesigns" (2 Dec). A daily cap stays against runaway AI cost.
 - A sent pitch holds one credit; the credit is spent only when the venue opens its private EPK link. Unopened after 30 days, the hold is released (not a Stripe refund). (2026-11-18)
 
 ## How each product works
@@ -60,7 +60,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 
 - **EPK builder (free).** An artist builds their electronic press kit step by step: bio, photos, video, releases, shows, stage plot and rider. They publish it and get a link and QR code to share. Building, editing and sending it yourself is free forever.
 - **AI EPK.** DanzStak's AI finds the act's own pages (Bandcamp, Discogs, YouTube, streaming and more), shows them on "Is this you?" for one tick, and writes a draft EPK from the whole career, oldest release first. The artist reviews every word before anything is published. Paid once the draft is shown.
-- **AI redesign.** The AI rewrites and restyles an EPK the artist already has. Same review rule. **Every AI EPK comes with 2 AI redesigns at no extra cost** (owner 1 Dec 2026: "give 2 redesign using ai for free"; 2 Dec: "every purchase of ai epk gets 1 epk plus 2 redesigns", packs included); a third and later ones are $6.30 each. Builds bought before 1 Dec get their 2 the next time the builder opens. Refunding an unused AI EPK takes back its unused free redesigns.
+- **AI redesign.** The AI rewrites and restyles an EPK the artist already has. Same review rule. **Unlimited once the account has bought an AI EPK** (owner 7 Dec 2026: "make it unlimited as well"); no separate price.
 - **AI profile.** The AI sets up the member's DanzStak profile (cover, picture, name, about, shop band) from their confirmed pages. The member reviews it first. **One-time $6.30, then as many AI profile drafts as they want** (owner 7 Dec 2026: "a 1 time cost they get to make as many as they want"); 5 drafts a day stays as the guard against runaway AI cost.
 - **AI shop / Shop Manager AI.** The AI sets up a shop and writes listings (10 with AI shop, up to 250 with Shop Manager AI) from the member's photos and pages. The member checks each listing before it goes live.
 - **Booking emails.** From the Booking Agent the artist picks clubs (or record shops, radio, press), and each one gets a one-to-one email with a private link to the artist's EPK. Replies come back to the artist in SYNC. A credit is held when the email goes out and spent only when the venue opens the EPK; if it isn't opened in 30 days the credit comes back. Buy one at a time or in a pack.
@@ -119,6 +119,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | DS numbers not sold | DS number $3 for SYNC call registration only | 2026-11-19 |
 | 25 test accounts, invite-only | 250 accounts, anyone with the link | 2026-11-29 |
 | StakGuard (data-broker removal, $4 a month monitoring), planned | Not a DanzStak product. Don't build, price or mention it | 2026-11-30 |
+| AI EPK: 1 EPK + 2 free redesigns, more redesigns $6.30 each | One-time $6.30, unlimited AI EPKs and redesigns; AI profile and AI newsletter the same | 2026-12-07 |
 
 ## Open questions for the owner
 
