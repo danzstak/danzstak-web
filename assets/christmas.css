@@ -1,0 +1,21 @@
+/* The public Christmas card (owner 2026-12-06), the email card's look as a page. */
+:root{--ink:#f4efe6;--gold:#e0b354;--red:#c8343a;--night:#0a1320;--card:#101c2c;--go:#15803d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:var(--ink)}
+body{min-height:100vh;font-family:Arial,Helvetica,sans-serif}
+.xmas{display:grid;justify-items:center;gap:14px;padding:24px 16px 32px}
+.xmas-card{width:100%;max-width:560px;overflow:hidden;border:1px solid var(--gold);border-radius:14px;background:var(--card);text-align:center}
+.xmas-ribbon{height:10px;background:var(--red)}
+.xmas-logo{display:block;width:150px;height:auto;margin:30px auto 6px}
+.xmas-kicker{margin:6px 20px 0;color:var(--gold);font-family:"Courier New",Courier,monospace;font-size:12px;letter-spacing:3px;text-transform:uppercase}
+.xmas-card h1{margin:18px 20px 0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(32px,10vw,40px);line-height:1.1}
+.xmas-sub{margin:4px 20px 0;color:var(--gold);font-family:Georgia,"Times New Roman",serif;font-size:20px;line-height:28px}
+.xmas-body{padding:24px clamp(18px,6vw,34px) 0;text-align:left;font-size:16px;line-height:25px}
+.xmas-body p{margin:0 0 14px}
+.xmas-body p:last-child{margin:0}
+.xmas-doors{color:var(--gold);font-weight:bold}
+.xmas-go{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin:26px 20px 0;padding:12px 30px;border-radius:999px;background:var(--go);color:#fff;font-size:16px;font-weight:bold;text-decoration:none}
+.xmas-go:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.xmas-places{margin:10px 20px 0;color:var(--gold);font-size:14px}
+.xmas-sign{margin:16px 20px 30px;font-family:Georgia,"Times New Roman",serif;font-size:16px;font-style:italic}
+.xmas-foot{margin:0;color:#8d99ab;font-size:12px}
