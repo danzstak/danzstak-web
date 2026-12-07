@@ -44,7 +44,7 @@
   };
   const say = () => WORDS[language()] || EN;
   // Sigmund's face is one picture file, so it can be swapped for the owner's own picture without touching this code.
-  const FACE = '<img class="sigmund-face" src="/assets/sigmund-face.svg" alt="" width="44" height="44" decoding="async">';
+  const FACE = '<img class="sigmund-face" src="/assets/sigmund-face.jpg" alt="" width="44" height="44" decoding="async">';
   const CLOSE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7l-1.4-1.4L9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>';
   const SEND = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 20.5 21.5 12 3 3.5 3 10l13 2-13 2z"/></svg>';
 
