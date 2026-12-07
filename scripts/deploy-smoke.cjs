@@ -37,6 +37,13 @@ const checks = [
     status: 200,
     body: (json, text) => /<meta property="og:image" content="https:\/\/danzstak\.com\/assets\/danzstak-share-card\.jpg">/.test(text),
   },
+  // A shared post for a visitor who isn't signed in (GROWTH part 1): a post that doesn't exist answers our own 404.
+  {
+    name: "Auth API (public post for shared links)",
+    path: "/share/post/00000000-0000-4000-8000-00000000000a/data",
+    status: 404,
+    body: json => Boolean(json && json.error),
+  },
   // EPK search (owner 2026-11-30): anyone can look up a published EPK; one letter is too short, so it answers 400 itself.
   {
     name: "Auth API (EPK search)",
