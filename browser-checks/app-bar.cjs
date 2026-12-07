@@ -78,7 +78,11 @@ const barState = page => page.evaluate(() => {
         // Tap the centre of the search box: it opens search.
         const search = page.locator("header .ds-top-search-button, header .ds-top-search-field, header input.search").first();
         const box = await search.boundingBox();
-        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        // On phones Sigmund's face sits inside the right end of the search box: tap the centre of the open part.
+        const face = await page.locator("header .sigmund-button").first().boundingBox().catch(() => null);
+        const field = (await page.locator("header .ds-top-search-field input").first().boundingBox().catch(() => null)) || box;
+        const openRight = face && face.x > field.x && face.x < field.x + field.width ? face.x : field.x + field.width;
+        await page.touchscreen.tap(field.x + (openRight - field.x) / 2, box.y + box.height / 2);
         await page.waitForTimeout(300);
         const opened = await page.evaluate(() => Boolean(document.querySelector("dialog.ds-top-search[open]")) || document.activeElement?.matches?.("input.search, dialog.ds-top-search input, .ds-top-search-field input"));
         assert.equal(opened, true, `${label}: tapping the search box opens search`);
