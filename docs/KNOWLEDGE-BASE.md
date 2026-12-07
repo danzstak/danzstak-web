@@ -32,8 +32,8 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | Product | What you get | Price | All-in | Built | Since |
 | --- | --- | --- | --- | --- | --- |
 | EPK builder | Build, publish, share, send | Free | Free | Yes | 2026-11-07 |
-| AI EPK | One AI-built EPK with as many AI redesigns of that EPK as the artist wants (3 a day; owner 7 Dec 2026: "set a daily limit of 3 perday"), 3 rewrites per build, 1 booking email | $5.00 | **$6.30** each | Yes (Test Mode; unlimited redesigns not built yet) | 2026-12-07 |
-| AI redesign | No longer sold on its own: unlimited on each AI EPK bought (owner 7 Dec 2026: "make it unlimited as well", then "per new letter or per epk" → "yes 6.30") | — | — | Sold today until the change is built | 2026-12-07 |
+| AI EPK | One AI-built EPK with as many AI redesigns of that EPK as the artist wants (3 a day; owner 7 Dec 2026: "set a daily limit of 3 perday"), 3 rewrites per build, 1 booking email | $5.00 | **$6.30** | Yes (Test Mode; unlimited redesigns not built yet) | 2026-12-07 |
+| AI redesign | Sold today after the 2 free ones; stops being sold once unlimited redesigns of each AI EPK are built (owner 7 Dec 2026: "many redesigns as they want on that 1 purchase") | $5.00 | **$6.30** | Yes (Test Mode) until that change ships | 2026-12-07 |
 | AI profile | AI-built profile | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-16 |
 | AI shop | Shop setup + up to 10 listings | $5.00 | **$6.30** | Yes (Test Mode) | 2026-11-17 |
 | Shop Manager AI | Up to 250 listings per purchase (more only for an approved upgraded shop account) | $20.00 | **$21.20** | No | 2026-11-18 |
