@@ -239,6 +239,7 @@ jobs:
             '.\browser-checks\ops-page.cjs'
             '.\browser-checks\redeem-code.cjs'
             '.\browser-checks\christmas-page.cjs'
+            '.\browser-checks\epk-google-switch.cjs'
             '.\browser-checks\shared-links-signed-out.cjs'
             '.\browser-checks\signup-waitlist.cjs'
             '.\browser-checks\photo-frame.cjs'

@@ -5495,7 +5495,9 @@ function cleanEpk(data, ownerPrefix = "") {
       bookingPhone: data.publicDetails?.bookingPhone === true,
       technical: data.publicDetails?.technical === true,
       hospitality: data.publicDetails?.hospitality === true,
-      contacts: data.publicDetails?.contacts === true
+      contacts: data.publicDetails?.contacts === true,
+      // Owner 2026-12-07: "users should be able to turn on or off privacy from google search". On unless turned off.
+      search: data.publicDetails?.search !== false
     }
   };
   return kit.artistName ? kit : null;
@@ -5537,6 +5539,7 @@ function epkForViewer(kit, publicView = false, ownerView = true, allowDownloads 
     if (copy.publicDetails.bookingPhone !== true) copy.bookingPhone = "";
     if (copy.publicDetails.technical !== true) { copy.techRequirements = ""; copy.production = { plotItems:[], inputs:[] }; }
     if (copy.publicDetails.hospitality !== true) copy.hospitalityRequirements = "";
+    if (copy.publicDetails.search === false) copy.hiddenFromSearch = true;
     delete copy.publicDetails;
   }
   if (publicView && kit?.publicDetails?.contacts !== true) copy.teamContacts = []; // the team stays private unless the artist shows it
