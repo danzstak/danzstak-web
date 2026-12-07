@@ -129,6 +129,16 @@ async function refreshNotificationCount() {
 
 // What lights the bell from the social list: everything still waiting on the member (a friend request, an unread chat, a
 // plan invite), never "X accepted your friend request" (it stays in the list for a week; the phone push was the alert).
+// Owner 2026-12-07: credits the owner gives (Admin → Give credits) show in the member's bell, with where to use them.
+const GIFT_NOTICE_TEMPLATES = Object.freeze({
+  translationMinutes: "Gift from {name}: {count} min of live translation",
+  aiEpk: "Gift from {name}: AI EPK × {count}",
+  aiRedesign: "Gift from {name}: AI redesign × {count}",
+  aiProfile: "Gift from {name}: AI profile",
+  aiShop: "Gift from {name}: AI shop × {count}",
+  bookingEmails: "Gift from {name}: booking emails × {count}"
+});
+const GIFT_NOTICE_PAGES = Object.freeze({ translationMinutes: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html", bookingEmails: "booking.html" });
 function socialBadgeCount(notices) {
   return (Array.isArray(notices) ? notices : []).filter(notice => notice && notice.type !== "friend_accepted").length;
 }
@@ -1564,16 +1574,18 @@ function renderWorkspace(name) {
           return;
         }
         for (const notice of data.notifications) {
-          const person = notice.memberId
+          const person = notice.type === "gift" ? { memberId: "", name: "DanzStak", picture: "assets/danzstak-logo.png" }
+            : notice.memberId
             ? { memberId: notice.memberId, name: notice.name, picture: notice.picture }
             : people.get(String(notice.email || "").toLowerCase());
           const displayName = person?.name || feedTranslate("DanzStak member");
           const memberId = String(person?.memberId || "").trim();
           const profileHref = memberId ? `profile.html?member=${encodeURIComponent(memberId)}` : "";
-          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment"].includes(notice.type) ? notice.type : "friend_request";
+          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment", "gift"].includes(notice.type) ? notice.type : "friend_request";
           // One running sentence, the name in bold (F8). Every template goes through the translation layer.
           const say = (template, values = {}, bold = ["name"]) => kit.sentence(feedTranslate(template), { name: displayName, ...values }, bold);
-          const text = kind === "booking_reply"
+          const text = kind === "gift" ? say(GIFT_NOTICE_TEMPLATES[notice.product] || "Gift from {name}", { name: "DanzStak", count: Math.max(1, Number(notice.quantity) || 1) }, ["name"])
+            : kind === "booking_reply"
             ? kit.sentence(`{venue} ${feedTranslate(notice.verb || "answered your pitch")}${notice.proposedDate ? ` (${notice.proposedDate})` : ""}${notice.preview ? `: ${notice.preview}` : ""}`, { venue: notice.venueName || feedTranslate("A venue") }, ["venue"])
             : kind === "plan" ? kit.sentence(String(notice.preview || ""))
             : kind === "message" ? kit.sentence(`{name}: ${notice.preview || feedTranslate("New message")}`, { name: displayName })
@@ -1585,7 +1597,8 @@ function renderWorkspace(name) {
             : kind === "friend_accepted" ? say("{name} accepted your friend request.")
             : say("{name} sent you a friend request.");
           // Where a tap on the row goes: the post, the booking thread, the Tribe, the chat or the person.
-          const open = kind === "booking_reply"
+          const open = kind === "gift" ? { href: GIFT_NOTICE_PAGES[notice.product] || "feed.html" }
+            : kind === "booking_reply"
             ? { href: /^[a-zA-Z0-9_-]{16,100}$/.test(String(notice.outreachId || "")) ? `messages.html?section=bookings&outreach=${encodeURIComponent(notice.outreachId)}` : "messages.html?section=bookings" }
             : kind === "group_everyone"
               ? { href: /^[a-f0-9-]{36}$/i.test(String(notice.groupId || "")) ? `feed.html?view=groups&tribe=${encodeURIComponent(notice.groupId)}#groups` : "feed.html?view=groups#groups" }

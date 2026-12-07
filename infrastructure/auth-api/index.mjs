@@ -55,6 +55,7 @@ import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, dec
 import { createAiProfile } from "./ai-profile.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
+import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag } from "./ops.mjs";
 import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTITION, TRIES_PER_HOUR } from "./gift-codes.mjs";
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
@@ -1181,6 +1182,9 @@ function opsAdmin() {
     async giveCredits({ accountId, plan, note, by, requestId, at }) {
       const items = opsCreditItems(accountId, plan, at);
       if (plan.ledger) items.push({ Put: { TableName: toursTable, Item: { userId: { S: accountId }, tourId: { S: `TOUR_MANAGER#LEDGER#${at}#gift-${requestId}` }, entryType: { S: "gift" }, paymentMethod: { S: "gift" }, delta: { N: String(plan.quantity) }, status: { S: "settled" }, description: { S: `${plan.quantity} booking email credits from DanzStak` }, createdAt: { S: at } } } });
+      // The member hears about it in their bell (gift-notice.mjs), in the same transaction as the credits.
+      const notice = giftNotice({ tableName: engagementNotificationsTable, email: await accountForSub(accountId), product: plan.product, quantity: plan.quantity, requestId, at });
+      if (notice) items.push({ Put: notice });
       items.push({ Put: { TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: "ops-log" }, tourId: { S: `credits#${requestId}` }, action: { S: "give_credits" }, product: { S: plan.product }, quantity: { N: String(plan.quantity) }, accountId: { S: accountId }, by: { S: by }, note: { S: note }, createdAt: { S: at } } } });
       await db.send(new TransactWriteItemsCommand({ TransactItems: items }));
     }
@@ -3012,7 +3016,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
