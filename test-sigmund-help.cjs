@@ -5,7 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const { build, OUT } = require("./scripts/make-sigmund-help.cjs");
 
-assert.equal(fs.readFileSync(OUT, "utf8"), build(), "infrastructure/auth-api/sigmund-help.mjs is out of date: run node scripts/make-sigmund-help.cjs");
+const lf = text => text.replace(/\r\n/g, "\n");
+assert.equal(lf(fs.readFileSync(OUT, "utf8")), lf(build()), "infrastructure/auth-api/sigmund-help.mjs is out of date: run node scripts/make-sigmund-help.cjs");
 (async () => {
   const { SIGMUND_HELP } = await import("./infrastructure/auth-api/sigmund-help.mjs");
   for (const language of ["en", "it", "fr", "es"]) {
