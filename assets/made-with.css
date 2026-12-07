@@ -1,0 +1,5 @@
+/* GROWTH part 2: the quiet "Made with DanzStak" line under a public EPK, on its own DanzStak foot band so it reads
+   the same under every EPK look (ink #C9CCD1 on #0B0B0C, 11.9:1). */
+.ds-made-with { margin: 0; padding: 8px 16px; text-align: center; background: #0B0B0C; color: #C9CCD1; font: 500 12px/1.4 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .04em; }
+.ds-made-with a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: inherit; text-decoration: none; }
+.ds-made-with a:hover, .ds-made-with a:focus-visible { color: #FFFFFF; text-decoration: underline; }
