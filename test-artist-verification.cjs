@@ -294,7 +294,8 @@ const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "QueryC
   assert.ok(outreach.includes("artistVerificationService().gate({ userId, artistName: kitArtistName(publishedCopy), epkItem: epkResult.Item })"), "venue EPK links need a verified act");
   assert.ok(outreach.includes("impersonationHold?.BOOL === true) return reply(404"), "venue links stop during a hold");
   assert.match(index, /path\.startsWith\("\/epk\/verify"\)/);
-  assert.match(index, /Verified artist on DanzStak\./, "pitch emails carry the mark");
+  assert.match(index, /pitchFooter\(\{ artistName, venueName, verified \}\)/, "pitch emails use the shared footer");
+  assert.match(fs.readFileSync(require("node:path").join(__dirname, "infrastructure/auth-api/made-with.mjs"), "utf8"), /Verified artist on DanzStak\./, "pitch emails carry the mark");
   const sendSource = billingSource.slice(billingSource.indexOf("async function sendEmail"), billingSource.indexOf("async function refundPurchases"));
   assert.ok(sendSource.indexOf("verifyArtist") < sendSource.indexOf("TransactWriteItemsCommand"), "the send gate runs before credits are reserved");
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");

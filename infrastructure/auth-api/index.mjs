@@ -34,6 +34,7 @@ import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage, pub
 import { MAIL_CONTACT_PARTITION, mailLanguage, mailPage, mailAction } from "./mail-preferences.mjs";
 import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage } from "./signup-cap.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
+import { pitchFooter } from "./made-with.mjs";
 import { PinpointSMSVoiceV2Client, SendNotifyTextMessageCommand } from "@aws-sdk/client-pinpoint-sms-voice-v2";
 import { SecretsManagerClient, GetSecretValueCommand } from "@aws-sdk/client-secrets-manager";
 import { createMediaCdn, createMediaInvalidator } from "./media-cdn.mjs";
@@ -439,7 +440,7 @@ const tourManagerBilling = createTourManagerBilling({
       ReplyToAddresses: [replyTo],
       Content: { Simple: {
         Subject: { Data: subject, Charset: "UTF-8" },
-        Body: { Text: { Data: `${message}\n\nSent by ${artistName} using DanzStak Tour Manager.${verified ? "\nVerified artist on DanzStak." : ""}\nVenue: ${venueName}\nReply to this email to continue securely in the artist's DanzStak SYNC booking thread.`, Charset: "UTF-8" } }
+        Body: { Text: { Data: `${message}\n\n${pitchFooter({ artistName, venueName, verified })}`, Charset: "UTF-8" } }
       } }
     }));
     return { messageId: result.MessageId || "" };
