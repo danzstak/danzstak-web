@@ -60,6 +60,7 @@ import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag } from "./ops.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
+import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
 import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTITION, TRIES_PER_HOUR } from "./gift-codes.mjs";
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
@@ -1491,7 +1492,7 @@ const fanList = createFanList({
 
 // NEWS part 2: newsletters to the fan list (newsletter.mjs). Free; one a day; batches with a brake.
 const newsAttr = value => value?.N !== undefined ? Number(value.N) : value?.S ?? "";
-const newsJob = item => item ? { artistId: item.userId.S.slice(5), id: item.tourId.S, act: newsAttr(item.act), subject: newsAttr(item.subject), text: newsAttr(item.text), status: newsAttr(item.status), total: newsAttr(item.total) || 0, sent: newsAttr(item.sent) || 0, bounced: newsAttr(item.bounced) || 0, complained: newsAttr(item.complained) || 0, cursor: newsAttr(item.cursor), day: newsAttr(item.day), sentToday: newsAttr(item.sentToday) || 0, createdAt: newsAttr(item.createdAt), finishedAt: newsAttr(item.finishedAt), stoppedFor: newsAttr(item.stoppedFor), resumeAt: newsAttr(item.resumeAt), leaseUntil: newsAttr(item.leaseUntil) || 0 } : null;
+const newsJob = item => item ? { artistId: item.userId.S.slice(5), id: item.tourId.S, act: newsAttr(item.act), subject: newsAttr(item.subject), text: newsAttr(item.text), status: newsAttr(item.status), total: newsAttr(item.total) || 0, sent: newsAttr(item.sent) || 0, bounced: newsAttr(item.bounced) || 0, complained: newsAttr(item.complained) || 0, cursor: newsAttr(item.cursor), day: newsAttr(item.day), sentToday: newsAttr(item.sentToday) || 0, createdAt: newsAttr(item.createdAt), finishedAt: newsAttr(item.finishedAt), stoppedFor: newsAttr(item.stoppedFor), resumeAt: newsAttr(item.resumeAt), leaseUntil: newsAttr(item.leaseUntil) || 0, by: newsAttr(item.by), byName: newsAttr(item.byName) } : null;
 const newsKey = (artistId, id) => ({ userId: { S: NEWS_PARTITION(artistId) }, tourId: { S: id } });
 const newsValue = value => typeof value === "number" ? { N: String(value) } : { S: String(value ?? "") };
 const mimeWord = value => /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer.from(value).toString("base64")}?=`;
@@ -1501,8 +1502,60 @@ async function newsActName(userId) {
   const profile = (await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: email } }, ProjectionExpression: "profileName" }))).Item;
   return cleanActName(profile?.profileName?.S || "");
 }
+// NEWS part 3: labels, managers and agencies the artist adds by @username (news-senders.mjs).
+const newsSenderAttr = (item, name) => item?.[name]?.S || "";
+const newsSenderStore = {
+  async senders(artistId) {
+    const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: SENDERS_PARTITION(artistId) } }, ConsistentRead: true, Limit: 50 }));
+    return (page.Items || []).map(item => ({ userId: item.tourId.S, name: newsSenderAttr(item, "name"), handle: newsSenderAttr(item, "handle"), addedAt: newsSenderAttr(item, "addedAt") }));
+  },
+  async sendsFor(senderId) {
+    const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: SENDS_FOR_PARTITION(senderId) } }, ConsistentRead: true, Limit: 50 }));
+    return (page.Items || []).map(item => ({ artistId: item.tourId.S, act: newsSenderAttr(item, "act"), addedAt: newsSenderAttr(item, "addedAt") }));
+  },
+  async add({ artistId, act, sender, at }) {
+    try {
+      await db.send(new TransactWriteItemsCommand({ TransactItems: [
+        { Put: { TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: SENDERS_PARTITION(artistId) }, tourId: { S: sender.userId }, name: { S: sender.name || "" }, handle: { S: sender.handle || "" }, addedAt: { S: at } } } },
+        { Put: { TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: SENDS_FOR_PARTITION(sender.userId) }, tourId: { S: artistId }, act: { S: act || "" }, addedAt: { S: at } } } }
+      ] }));
+      return true;
+    } catch (error) { if (error?.name === "TransactionCanceledException") return false; throw error; }
+  },
+  async remove(artistId, senderId) {
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      { Delete: { TableName: toursTable, Key: { userId: { S: SENDERS_PARTITION(artistId) }, tourId: { S: senderId } } } },
+      { Delete: { TableName: toursTable, Key: { userId: { S: SENDS_FOR_PARTITION(senderId) }, tourId: { S: artistId } } } }
+    ] }));
+  },
+  async allowed(senderId, artistId) {
+    return Boolean((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: SENDERS_PARTITION(artistId) }, tourId: { S: senderId } }, ConsistentRead: true }))).Item);
+  }
+};
+async function newsMemberByHandle(handle) {
+  const claim = await db.send(new GetItemCommand({ TableName: "DanzStak-ProfileNames", Key: { claim: { S: "handle#" + opsClaim(handle) } } }));
+  const email = claim.Item?.userEmail?.S;
+  if (!email) return null;
+  const user = await opsUserBy(`email = "${email.replace(/["\\]/g, "")}"`);
+  if (!user) return null;
+  const lower = opsAttr(user, "email").trim().toLowerCase();
+  return opsMember(user, (await opsProfiles([lower])).get(lower));
+}
+const newsSenders = createNewsSenders({
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
+  findMember: newsMemberByHandle,
+  hasEpk: userId => memberHasEpk(userId),
+  actOf: newsActName,
+  paused: async userId => Boolean(await accountRestriction(userId)),
+  store: newsSenderStore,
+  log: (message, name) => console.error(message, { errorName: name })
+});
 const newsletter = createNewsletter({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  canSendFor: (senderId, artistId) => newsSenderStore.allowed(senderId, artistId),
+  paused: async userId => Boolean(await accountRestriction(userId)),
+  nameOf: newsActName,
   accountEmail: userId => accountForSub(userId),
   actOf: newsActName,
   corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
@@ -1520,6 +1573,7 @@ const newsletter = createNewsletter({
     async createJob(job, gateUntilMs) {
       const item = { ...newsKey(job.artistId, job.id) };
       for (const field of ["act", "subject", "text", "status", "total", "sent", "bounced", "complained", "day", "sentToday", "createdAt"]) item[field] = newsValue(job[field]);
+      if (job.by) { item.by = { S: job.by }; item.byName = { S: job.byName || "" }; }
       try {
         await db.send(new TransactWriteItemsCommand({ TransactItems: [
           { Put: { TableName: toursTable, Item: { userId: { S: NEWS_GATE }, tourId: { S: job.artistId }, untilMs: { N: String(gateUntilMs) } }, ConditionExpression: "attribute_not_exists(tourId) OR untilMs < :now", ExpressionAttributeValues: { ":now": { N: String(Date.now()) } } } },
@@ -7293,7 +7347,7 @@ async function routeRequest(event) {
 
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
-    if (path?.startsWith("/fans/")) { const fanResponse = await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return fanResponse; }
+    if (path?.startsWith("/fans/")) { const fanResponse = await newsSenders.handle(event, method, path) || await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return fanResponse; }
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);
     if (method === "GET" && path === "/auth/session") {

@@ -130,7 +130,7 @@ const fs = require("node:fs");
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), smoke = fs.readFileSync("scripts/deploy-smoke.cjs", "utf8"), index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   for (const route of ["POST /fans/join", "GET /fans/me", "POST /fans/me", "GET /fans/count", "GET /fans/confirm/{token}", "POST /fans/confirm/{token}", "GET /fans/u/{token}", "POST /fans/u/{token}"]) assert.ok(deploy.includes(`"${route}"`), route);
   assert.match(smoke, /"\/fans\/count"/);
-  assert.match(index, /startsWith\("\/fans\/"\)\) \{ const fanResponse = await newsletter\.handle\(event, method, path\) \|\| await fanList/);
+  assert.match(index, /startsWith\("\/fans\/"\)\) \{ const fanResponse = await newsSenders\.handle\(event, method, path\) \|\| await newsletter\.handle\(event, method, path\) \|\| await fanList/);
 
   console.log("Fan list checks passed: members join in one tap, everyone else confirms by email first, already-listed addresses learn nothing, scanners can't confirm or unsubscribe, the artist sees counts only, and every route is deployed.");
 })().catch(error => { console.error(error); process.exit(1); });
