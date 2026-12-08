@@ -28,7 +28,7 @@ async function centreTap(page, selector) {
   if (page.viewportSize().width < 900) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
 }
 
-async function open(browser, { file, width, lang, signedOut = false }) {
+async function open(browser, { file, width, lang, signedOut = false, memory = null }) {
   const touch = width < 900;
   const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, isMobile: touch, hasTouch: touch, locale: lang, serviceWorkers: "block" });
   await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
@@ -40,6 +40,8 @@ async function open(browser, { file, width, lang, signedOut = false }) {
       const cors = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "content-type": "application/json" };
       // Signed out: the page's own refresh fails too, so its 401 stays a 401.
       if (signedOut && url.pathname === "/auth/refresh") return route.fulfill({ status: 401, headers: cors, body: '{"error":"Authentication required."}' });
+      if (memory && url.pathname === "/sigmund/forget") { const sent = JSON.parse(route.request().postData() || "{}"); memory.forgets.push(sent); if (sent.all) { memory.notes = []; memory.history = []; } else memory.notes = memory.notes.filter(n => n.id !== sent.note); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ notes: memory.notes }) }); }
+      if (memory && url.pathname === "/sigmund") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ enabled: true, available: true, dailyAsks: 30, asksLeftToday: 30, memory: true, history: memory.history, notes: memory.notes }) });
       if (url.pathname === "/sigmund") return route.fulfill(signedOut ? { status: 401, headers: cors, body: '{"error":"Authentication required."}' } : { status: 200, headers: cors, body: JSON.stringify({ enabled: true, available: true, dailyAsks: 30, asksLeftToday: 30 }) });
       if (url.pathname === "/sigmund/chat") { asked.push(JSON.parse(route.request().postData() || "{}")); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(ANSWER) }); }
       return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
@@ -121,7 +123,7 @@ async function open(browser, { file, width, lang, signedOut = false }) {
         assert.ok(linkBox.height >= 44, `${where}: source links are 44px`);
         if (width === 360 || width === 1280) await page.screenshot({ path: path.join(output, `${file.replace(".html", "")}-${width}-${italian ? "it" : "en"}.png`) });
         // Close: ✕ on every width; Esc on a computer; a swipe down on a phone.
-        await centreTap(page, ".sigmund-close");
+        await centreTap(page, ".sigmund-close-x");
         await page.waitForSelector(".sigmund-panel:not([open])", { state: "attached" });
         await centreTap(page, ".sigmund-button"); await page.waitForSelector(".sigmund-panel[open]");
         assert.equal(await page.locator(".sigmund-msg").count(), 2, `${where}: the conversation is kept in this tab`);
@@ -149,6 +151,36 @@ async function open(browser, { file, width, lang, signedOut = false }) {
       assert.equal(await page.locator(".sigmund-join").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(21, 128, 61)");
       await context.close();
     }
-    console.log("PASS Ask Sigmund: his face right of the search, opens to Ask Sigmund, answers with sources, closes, signed-out teaser");
+    // Part 3, his memory: the kept chat comes back, the notebook shows the notes, one is forgotten, then everything (two taps).
+    for (const lang of ["en-US", "it-IT"]) for (const width of [320, 390, 430]) {
+      const italian = lang === "it-IT", where = `memory ${width} ${lang}`;
+      const memory = { forgets: [], history: [{ role: "member", text: "How do royalties work?" }, { role: "sigmund", text: "Royalties come from copies and plays.", sources: [{ kind: "web", title: "Guide", url: "https://pro.example/guide" }] }], notes: [{ id: "aaaaaaaaaaaa", text: "Plays bass in Night Shift" }, { id: "bbbbbbbbbbbb", text: "Working on a debut EP with a very long note that has to wrap inside the row" }] };
+      const { context, page, errors } = await open(browser, { file: "epk.html", width, lang, memory });
+      await centreTap(page, ".sigmund-button"); await page.waitForSelector(".sigmund-panel[open]");
+      await page.waitForFunction(() => document.querySelector(".sigmund-panel").getAnimations().length === 0);
+      await page.waitForFunction(() => document.querySelectorAll(".sigmund-msg").length === 2);
+      assert.match(await page.locator(".sigmund-msg").first().textContent(), /royalties/, `${where}: the kept chat is back`);
+      await centreTap(page, ".sigmund-memory-button");
+      await page.waitForSelector(".sigmund-memory");
+      assert.equal(await page.locator(".sigmund-memory-title").textContent(), italian ? "Cosa ricorda Sigmund" : "What Sigmund remembers");
+      assert.equal(await page.locator(".sigmund-note-row").count(), 2);
+      assert.equal(await page.locator(".sigmund-form").isVisible(), false, `${where}: the text box steps aside`);
+      const spill = await page.evaluate(() => [...document.querySelectorAll(".sigmund-note-row")].some(row => row.scrollWidth > row.clientWidth + 1) || document.documentElement.scrollWidth > innerWidth);
+      assert.equal(spill, false, `${where}: notes wrap inside their rows`);
+      if (width === 390) await page.screenshot({ path: path.join(output, `memory-${width}-${italian ? "it" : "en"}.png`) });
+      await centreTap(page, ".sigmund-note-forget");
+      await page.waitForFunction(() => document.querySelectorAll(".sigmund-note-row").length === 1);
+      assert.equal(memory.forgets[0].note, "aaaaaaaaaaaa");
+      await centreTap(page, ".sigmund-forget-all");
+      assert.equal(memory.forgets.length, 1, `${where}: one tap doesn't forget everything`);
+      assert.equal(await page.locator(".sigmund-forget-all").textContent(), italian ? "Tocca di nuovo per dimenticare tutto" : "Tap again to forget everything");
+      await centreTap(page, ".sigmund-forget-all");
+      await page.waitForFunction(() => !document.querySelector(".sigmund-memory") && document.querySelectorAll(".sigmund-msg").length === 0);
+      assert.equal(memory.forgets[1].all, true);
+      assert.equal(await page.locator(".sigmund-form").isVisible(), true, `${where}: back to an empty chat`);
+      assert.deepEqual(errors.filter(message => /sigmund/i.test(message)), [], `${where}: no Sigmund errors`);
+      await context.close();
+    }
+    console.log("PASS Ask Sigmund: his face right of the search, opens to Ask Sigmund, answers with sources, closes, signed-out teaser, remembers and forgets");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
