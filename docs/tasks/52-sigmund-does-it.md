@@ -68,6 +68,13 @@ Owner 8 Dec: "I should be able to one day disconnect Claude and Sigmund can hand
 
 Each becomes an owner-only Sigmund job with the same rules as members' jobs: a Yes card for anything that sends, pays or deletes, a log, and undo where it can.
 
+**When (estimate, 8 Dec):** about **1 February 2027**. Doors-open work comes first (to 23 Dec). Then:
+1. Sigmund's jobs for members, build order 1-7: about 12 working days, roughly 28 Dec to 15 Jan.
+2. Owner operations as Sigmund jobs: about 5 working days, to 22 Jan. Most of Admin (waitlist, gift codes, reports, alarms) already exists; the card batches move from a Claude session to a daily schedule on AWS.
+3. Two weeks of shadow running. Sigmund does the daily jobs and a Claude session checks his work without doing it. Disconnect only after a clean week.
+
+The estimate slips if doors-open work runs late, or if the YouTube key or other owner steps wait.
+
 Sigmund still runs on an AI model through DanzStak's own AWS and Anthropic accounts. "Disconnecting Claude" means no Claude Code session is needed to run the site. Writing new code for DanzStak stays with a coding session.
 
 ## Build order (one PR each)
