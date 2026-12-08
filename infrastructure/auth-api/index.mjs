@@ -383,6 +383,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   search: async () => { await aiEpkHandler(); return sigmundSearch; },
+  readPage: safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }),
   findOnDanzStak: (...args) => sigmundData()(...args),
   loadPrompt: sigmundPrompt,
   log: (message, details) => console.log(message, details)
