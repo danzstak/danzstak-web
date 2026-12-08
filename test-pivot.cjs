@@ -11,7 +11,7 @@ const profileCss = fs.readFileSync("assets/profile-editor.css", "utf8");
 
 assert.match(html, /id="pivotButton" class="ds-app-bar-icon ds-app-bar-pivot" type="button" data-pivot-trigger data-icon="refresh" aria-label="Pivot your data"/, "Mix header must expose a named Pivot icon (directive F15j)");
 assert.match(html, /assets\/facebook-import\.js\?v=345/);
-assert.match(html, /assets\/pivot\.js\?v=6/);
+assert.match(html, /assets\/pivot\.js\?v=7/);
 assert.match(html, /assets\/pivot\.css\?v=3/);
 assert.match(html, /assets\/danzstak-original-feed\.css\?v=38/);
 assert.match(source, /if \(query\.get\("pivot"\) === "open"\) \{\s*query\.delete\("pivot"\);\s*const rest = String\(query\);[^\n]*\s*history\.replaceState/, "?pivot=open (the bar on other pages) opens Moving Day once and leaves the address");
@@ -35,7 +35,7 @@ assert.match(worker, /danzstak-shell-v1280/);
 assert.match(worker, /\/assets\/pivot\.js/);
 assert.match(worker, /\/assets\/pivot\.css/);
 assert.match(profile, /assets\/pivot\.css\?v=3/);
-assert.match(profile, /assets\/pivot\.js\?v=6/);
+assert.match(profile, /assets\/pivot\.js\?v=7/);
 assert.match(profile, /assets\/profile-editor\.js\?v=537/);
 assert.doesNotMatch(profileEditor, /data-facebook-import/);
 // Owner 2026-11-18: Edit profile is its own screen without the Moving Day box; Pivot lives in the Menu.

@@ -6,7 +6,7 @@ const hint = js.match(/<p class="facebook-import-hint">([^<]+)<\/p>/)?.[1];
 assert.ok(hint && /500 MB or less/.test(hint), "the tip says 500 MB or less");
 assert.doesNotMatch(js, /200 ?MB/, "no 200 MB anywhere");
 for (const lang of ["it", "fr", "es"]) {
-  const line = i18n.split("\n").find(row => row.startsWith(`  ${lang}:{"${hint}"`));
+  const line = i18n.split("\n").find(row => row.startsWith(`  ${lang}:{`) && row.includes(`"${hint}":"`));
   assert.ok(line, `${lang}: the tip is translated`);
   assert.match(line, /500 M[Bo]/, `${lang}: says 500`);
 }
