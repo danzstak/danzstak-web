@@ -100,6 +100,9 @@
       parts.push(empty);
     }
     main.replaceChildren(...parts, status);
+    // Back from Stripe (NEWS part 4): say where Sigmund is, once.
+    const paid = new URLSearchParams(location.search).get("ai-news");
+    if (paid && !draw.told) { draw.told = true; status.textContent = t(paid === "paid" ? "Paid. Tap Write to your fans, then Let Sigmund write it." : "Payment cancelled. Nothing was charged."); }
   }
 
   function start() {

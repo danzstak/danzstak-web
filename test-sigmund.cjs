@@ -71,6 +71,16 @@ const path = require("path");
   const off = await ask("Best lasagne recipe?", { language: "it-IT" });
   assert.equal(body(off).offTopic, true); assert.equal(body(off).answer, S.OFF_TOPIC.it); assert.equal(searches.length, before);
   classify = { music: true, search: "" };
+  // Owner 2026-12-08 ("Sigmund should know all about Danzstak"): a question about using DanzStak is never turned away,
+  // even when the sorter says it isn't music; a follow-up in that talk isn't either.
+  assert.equal(S.aboutDanzStak("How do I delete my post on Danzstak"), true);
+  assert.equal(S.aboutDanzStak("It's on danzstak"), true);
+  assert.equal(S.aboutDanzStak("and how do I undo it?", [{ role: "member", text: "How do I delete my post on Danzstak" }]), true);
+  assert.equal(S.aboutDanzStak("Best lasagne recipe?"), false);
+  assert.ok(S.searchHelp("en", "How do I delete a post").length > 0, "Help answers how to delete a post");
+  const sigmundSource = fs.readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8");
+  assert.match(sigmundSource, /music === false && !aboutDanzStak\(question, history\) && !helpItems\.length/, "refused only when it isn't about DanzStak and Help has nothing");
+  assert.match(sigmundSource, /Every question about using DanzStak is true/);
 
   // A failed answer isn't counted.
   fail = true;

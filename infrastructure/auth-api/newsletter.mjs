@@ -88,7 +88,7 @@ export const publicNews = job => job ? {
 // NEWS part 3: a label, manager or agency the artist added (news-senders.mjs) sends with `for: <artistId>`; the
 // newsletter goes to the artist's list in the artist's name, and the artist sees who sent it.
 // canSendFor(senderId, artistId) → boolean        paused(userId) → boolean
-export function createNewsletter({ authenticate, accountEmail, actOf, corsHeaders, allowedOrigins, store, mail, unsubscribeLink, newId, canSendFor = async () => false, paused = async () => false, nameOf = async () => "", clock = Date.now, sleep = ms => new Promise(done => setTimeout(done, ms)), log = () => {} }) {
+export function createNewsletter({ authenticate, accountEmail, actOf, corsHeaders, allowedOrigins, store, mail, unsubscribeLink, newId, ai = null, canSendFor = async () => false, paused = async () => false, nameOf = async () => "", clock = Date.now, sleep = ms => new Promise(done => setTimeout(done, ms)), log = () => {} }) {
   const reply = (event, statusCode, body) => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(body) });
   const readBody = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return null; } };
   const iso = ms => new Date(ms).toISOString();
@@ -162,7 +162,8 @@ export function createNewsletter({ authenticate, accountEmail, actOf, corsHeader
     // A send left halfway (the server stopped, the mail service was busy) carries on when the artist looks.
     if (job?.status === "sending" && !(job.leaseUntil > now / 1000)) job = await run(artistId, job.id);
     const nextAt = job ? Date.parse(job.createdAt) + GAP_HOURS * 3600000 : 0;
-    return reply(event, 200, { fans: await store.fanCount(artistId), last: publicNews(job), nextAt: nextAt > now ? iso(nextAt) : "", perDay: PER_DAY, ...(artistId !== session.userId ? { act: await actOf(artistId) } : {}) });
+    const sigmund = ai ? await ai.status(session.userId, artistId).catch(() => null) : null;
+    return reply(event, 200, { fans: await store.fanCount(artistId), last: publicNews(job), nextAt: nextAt > now ? iso(nextAt) : "", perDay: PER_DAY, ...(artistId !== session.userId ? { act: await actOf(artistId) } : {}), ...(sigmund ? { ai: sigmund } : {}) });
   }
 
   async function test(event, session, artistId, body) {
@@ -188,6 +189,8 @@ export function createNewsletter({ authenticate, accountEmail, actOf, corsHeader
     const by = artistId === session.userId ? {} : { by: session.userId, byName: String(await nameOf(session.userId) || "").slice(0, 80) };
     const job = { artistId, id: newId(now), act, ...written, ...by, status: "sending", total, sent: 0, bounced: 0, complained: 0, cursor: "", day: dayOf(now), sentToday: 0, createdAt: iso(now) };
     if (!await store.createJob(job, now + GAP_HOURS * 3600000)) return reply(event, 429, { error: "One newsletter a day. Your next one can go out 24 hours after the last." });
+    // NEWS part 4: sending closes the newsletter Sigmund was writing for this list; the next one is a new purchase.
+    if (ai) await ai.close(session.userId, artistId);
     const after = await run(artistId, job.id, now);
     return reply(event, 200, { last: publicNews(after), nextAt: iso(now + GAP_HOURS * 3600000) });
   }
@@ -224,7 +227,7 @@ export function createNewsletter({ authenticate, accountEmail, actOf, corsHeader
   }
 
   async function handle(event, method, path) {
-    if (path !== "/fans/newsletter" && path !== "/fans/newsletter/test") return null;
+    if (path !== "/fans/newsletter" && path !== "/fans/newsletter/test" && path !== "/fans/newsletter/ai") return null;
     try {
       const origin = event.headers?.origin || event.headers?.Origin || "";
       if (method !== "GET" && !allowedOrigins.has(origin)) return reply(event, 403, { error: "Forbidden." });
@@ -232,7 +235,7 @@ export function createNewsletter({ authenticate, accountEmail, actOf, corsHeader
       if (!session?.userId) return reply(event, 401, { error: "Sign in first." });
       await resumeWaiting().catch(error => log("Waiting newsletters not resumed", error?.name || "Error"));
       if (method !== "GET" && method !== "POST") return reply(event, 405, { error: "Method not allowed." });
-      if (path === "/fans/newsletter/test" && method !== "POST") return reply(event, 405, { error: "Method not allowed." });
+      if ((path === "/fans/newsletter/test" || path === "/fans/newsletter/ai") && method !== "POST") return reply(event, 405, { error: "Method not allowed." });
       const body = method === "POST" ? readBody(event) : {};
       if (!body) return reply(event, 400, { error: "Bad request." });
       // Whose list: your own, or an artist's who added you (`for`). Checked on every call, so a removed account stops at once.
@@ -244,6 +247,11 @@ export function createNewsletter({ authenticate, accountEmail, actOf, corsHeader
         artistId = asked;
       }
       if (path === "/fans/newsletter/test") return await test(event, session, artistId, body);
+      if (path === "/fans/newsletter/ai") {
+        if (!ai) return reply(event, 503, { error: "Sigmund can't write newsletters just now.", comingSoon: true });
+        const made = await ai.draft(session.userId, artistId, body);
+        return reply(event, made.status, made.body);
+      }
       if (method === "GET") return await status(event, session, artistId);
       return await send(event, session, artistId, body);
     } catch (error) {

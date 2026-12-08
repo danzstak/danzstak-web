@@ -53,6 +53,7 @@ import { createTourManagerBilling } from "./tour-manager-billing.mjs";
 import { createArtistVerification, kitArtistName } from "./artist-verification.mjs";
 import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
+import { createNewsAi } from "./news-ai.mjs";
 import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
@@ -471,7 +472,7 @@ const tourManagerBilling = createTourManagerBilling({
   // Task 20: booking emails go out only for a verified act; replies stop while an EPK is on an impersonation hold.
   verifyArtist: ({ userId, epkItem, purpose }) => artistVerificationService().gate({ userId, artistName: kitArtistName(epkItem), epkItem, purpose }),
   accountEmail: userId => accountForSub(userId),
-  aiEpkReady: async (userId, kind) => kind === "shop" ? (await aiShopHandler()).checkoutReady(userId) : kind === "profile" ? (await aiProfileHandler()).checkoutReady(userId) : (await aiEpkHandler()).checkoutReady(userId, kind),
+  aiEpkReady: async (userId, kind) => kind === "news" ? (await newsAiHandler()).checkoutReady(userId) : kind === "shop" ? (await aiShopHandler()).checkoutReady(userId) : kind === "profile" ? (await aiProfileHandler()).checkoutReady(userId) : (await aiEpkHandler()).checkoutReady(userId, kind),
   // Bell notification when a venue answers through the reply page (owner 2026-11-16).
   notifyBookingReply: async ({ artistId, outreachId, dedupe, action, preview, proposedDate, at }) => {
     const send = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: artistId }, tourId: { S: `TOUR_MANAGER#EMAIL_SEND#${outreachId}` } }, ConsistentRead: true }))).Item;
@@ -1551,7 +1552,24 @@ const newsSenders = createNewsSenders({
   store: newsSenderStore,
   log: (message, name) => console.error(message, { errorName: name })
 });
+// NEWS part 4: Sigmund writes the newsletter ($6.30 each; news-ai.mjs). Made once the AI provider is loaded.
+let newsAiShared = null;
+async function newsAiHandler() {
+  if (newsAiShared) return newsAiShared;
+  await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
+  return newsAiShared = createNewsAi({
+    db, commands: { GetItemCommand, TransactWriteItemsCommand, UpdateItemCommand, DeleteItemCommand }, tableName: toursTable, llm: aiLlmClient, limit: aiLimit(),
+    kitOf: async artistId => { try { return JSON.parse((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: artistId }, tourId: { S: epkWorkspaceId } }, ConsistentRead: true }))).Item?.plan?.S || "null"); } catch { return null; } },
+    log: (message, details) => console.warn(message, details)
+  });
+}
+const newsAi = {
+  status: async (userId, artistId) => (await newsAiHandler()).status(userId, artistId),
+  draft: async (userId, artistId, body) => (await newsAiHandler()).draft(userId, artistId, body),
+  close: async (userId, artistId) => (await newsAiHandler()).close(userId, artistId)
+};
 const newsletter = createNewsletter({
+  ai: newsAi,
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   canSendFor: (senderId, artistId) => newsSenderStore.allowed(senderId, artistId),
   paused: async userId => Boolean(await accountRestriction(userId)),
