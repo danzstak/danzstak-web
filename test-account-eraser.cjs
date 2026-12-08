@@ -33,7 +33,7 @@ function memoryStore(seed) {
 }
 
 (async () => {
-  const { createAccountEraser, conversationId, mediaPrefix, DELETION_PARTITION, ERASED_PARTITION, eraseMediaPrefixes } = await import(path.resolve("infrastructure/auth-api/account-eraser.mjs"));
+  const { createAccountEraser, conversationId, mediaPrefix, DELETION_PARTITION, ERASED_PARTITION, eraseMediaPrefixes } = await import(require("node:url").pathToFileURL(path.resolve("infrastructure/auth-api/account-eraser.mjs")).href);
   const me = "11111111-1111-4111-8111-111111111111", meEmail = "leaving@example.test";
   const friend = "22222222-2222-4222-8222-222222222222", friendEmail = "friend@example.test";
   const other = "33333333-3333-4333-8333-333333333333", otherEmail = "other@example.test";
