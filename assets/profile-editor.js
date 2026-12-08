@@ -1670,9 +1670,9 @@ panel.innerHTML = '<div class="edit-screen-bar"><button type="button" class="ds-
   // with the link-preview card, name, bio and town; Mix and the rest of the profile stay private.
   '<label class="profile-tag-setting"><input name="searchable" type="checkbox">Let Google show my profile in search results</label><small class="profile-search-note">Shows your link-preview card, name, bio and town. Your posts stay private.</small></div></details>' +
   // Your data (owner 2026-12-02 on Edit Profile: "Need a download data and delete account"): the same full download as
-  // Menu → Your data, two taps away from the profile. Delete my account joins it with the eraser (ACCT, draft #807).
+  // Menu → Your data, two taps away from the profile, and Delete my account (ACCT, assets/account-delete.js).
   '<details class="profile-edit-section" data-profile-data><summary>Your data</summary><div class="profile-edit-section-body">' +
-  '<button type="button" class="ds-btn-tonal profile-data-download" data-profile-download>Download my data</button><p class="profile-data-status" data-profile-download-status aria-live="polite"></p></div></details>' +
+  '<button type="button" class="ds-btn-tonal profile-data-download" data-profile-download>Download my data</button><p class="profile-data-status" data-profile-download-status aria-live="polite"></p><button type="button" class="ds-btn-tonal profile-data-delete" data-profile-delete>Delete my account</button></div></details>' +
   '<div class="edit-actions"><button class="secondary" type="button" data-cancel>' + profileEditorWords.cancel + '</button><button class="button" type="submit">' + profileEditorWords.save + '</button></div>';
 // Keep profile controls beside the profile actions instead of after the entire
 // post history.  Appending the form to the card made a deep profile timeline
@@ -1695,6 +1695,7 @@ actions.insertAdjacentElement("afterend", panel);
     finally { download.disabled = false; }
   });
 }
+panel.querySelector("[data-profile-delete]")?.addEventListener("click", event => window.danzstakDeleteAccount?.(event.currentTarget));
 // DanzStak looks (owner 2026-12-02: "put that on edit profile page"): a tap changes the whole of DanzStak at once.
 if (window.danzstakLooks) panel.querySelector("[data-profile-look]")?.append(window.danzstakLooks.picker());
 else panel.querySelector("[data-profile-look]")?.remove();

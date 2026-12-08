@@ -287,7 +287,8 @@
       { id: "download", q: "Come scarico i miei dati?", a: [
         "Menu → Impostazioni → Scarica i miei dati ti dà un unico file con i tuoi post, commenti, reazioni e messaggi. Tieni anche le foto e i video originali in un tuo backup." ] },
       { id: "delete", q: "Come elimino il mio account?", a: [
-        "Scrivi all'Assistenza da Menu → Assistenza e scegli Account. Un pulsante per eliminare l'account nelle Impostazioni non è ancora aperto." ] },
+        "Menu → Impostazioni → Elimina il mio account, oppure Modifica profilo → I tuoi dati. Scrivi DELETE per confermare: vieni disconnesso ovunque e l'account viene cancellato dopo 7 giorni.",
+        "Accedi entro quei 7 giorni e tocca Tieni il mio account per tenerlo. Dopo, post, foto, video, messaggi (anche per l'altra persona), EPK e negozio vengono cancellati; una Tribe che hai fondato passa a un altro Elder; i registri di biglietti e vendite restano senza il tuo nome. Scarica prima i tuoi dati se vuoi una copia." ] },
       { id: "privacy", q: "Cosa posso controllare?", a: [
         { list: ["Chi vede ogni post, ogni album e ogni evento.", "Chi può pubblicare sul tuo profilo e se gli amici possono taggarti.", "Se risulti online, e le conferme di lettura in SYNC.", "Membri bloccati, risparmio dati e movimento ridotto."] },
         "Si trovano in Menu → Impostazioni e nelle impostazioni di SYNC." ] },

@@ -3,7 +3,7 @@
 // member").
 // - Only the danzstak-owner group can pause, resume, sign out everywhere or read the log; nothing is written otherwise.
 // - Each action needs a reason from the list and a sign-in in the last 15 minutes, and writes one admin-log line.
-// - Remove waits for Delete my account: the server refuses it. The owner can't act on their own or another owner account.
+// - Remove erases the account now through Delete my account's eraser. The owner can't act on their own or another owner account.
 // - A paused member can't post, message or sell, but can read, react, report, delete their own things and export.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -16,7 +16,7 @@ const crypto = require("node:crypto");
   const member = "22222222-2222-4222-8222-222222222222", target = "33333333-3333-4333-8333-333333333333";
   let clock = Date.parse("2026-12-06T20:00:00Z");
   const fresh = () => Math.floor(clock / 1000) - 60, stale = () => Math.floor(clock / 1000) - 16 * 60;
-  const written = [], used = new Set(), paused = new Set();
+  const written = [], used = new Set(), paused = new Set(), removed = [];
   let writes = 0;
   const ops = O.createOps({
     authenticate: async event => event.who ? { userId: event.who, authenticatedAt: event.at ?? fresh() } : null, ownerSubs: async () => [owner, owner2],
@@ -32,7 +32,8 @@ const crypto = require("node:crypto");
       { action: "give_credits", product: "aiEpk", quantity: 1, accountId: target, by: owner, note: "Tester", createdAt: "2026-12-06T19:30:00.000Z" },
       { action: "resume", accountId: target, by: owner, reason: "other", createdAt: "2026-12-05T19:00:00.000Z" }
     ],
-    giveCredits: async () => { writes += 1; }
+    giveCredits: async () => { writes += 1; },
+    removeAccount: async entry => { removed.push(entry); return { erased: true }; }
   });
   const call = (method, path, who, body, at) => ops.handle({ who, at, headers: { origin }, body: body === undefined ? undefined : JSON.stringify(body), queryStringParameters: {} }, method, path);
   const json = response => JSON.parse(response.body);
@@ -59,9 +60,12 @@ const crypto = require("node:crypto");
   for (const [bad, status, why] of [[{ action: "ban" }, 400, "unknown action"], [{ reason: "" }, 400, "no reason"], [{ reason: "because" }, 400, "a reason not on the list"], [{ accountId: "x" }, 400, "bad id"], [{ requestId: "x" }, 400, "bad request id"], [{ accountId: owner }, 400, "your own account"], [{ accountId: owner2 }, 400, "another owner"], [{ accountId: member }, 404, "an account that doesn't exist"]]) {
     assert.equal((await call("POST", "/ops/action", owner, ask(bad))).statusCode, status, why);
   }
-  response = await call("POST", "/ops/action", owner, ask({ action: "remove" }));
-  assert.deepEqual([response.statusCode, json(response).code], [409, "REMOVE_NOT_READY"], "Remove waits for Delete my account");
   assert.equal(writes, 0);
+  // Remove goes through the eraser, with who, why and the request id; never on an owner or the owner's own account.
+  for (const accountId of [owner, owner2]) assert.equal((await call("POST", "/ops/action", owner, ask({ action: "remove", accountId }))).statusCode, 400);
+  response = await call("POST", "/ops/action", owner, ask({ action: "remove", reason: "requested" }));
+  assert.deepEqual([response.statusCode, json(response)], [200, { done: "remove", erased: true }]);
+  assert.deepEqual([removed.length, removed[0].accountId, removed[0].reason, removed[0].by], [1, target, "requested", owner]);
 
   // Pause, once.
   const pause = ask({ note: "Sold fake\u0000 tickets" });

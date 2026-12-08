@@ -287,7 +287,8 @@
       { id: "download", q: "¿Cómo descargo mis datos?", a: [
         "Menú → Ajustes → Descargar mis datos te da un archivo con tus publicaciones, comentarios, reacciones y mensajes. Guarda también tus fotos y videos originales en tu propia copia de seguridad." ] },
       { id: "delete", q: "¿Cómo elimino mi cuenta?", a: [
-        "Escribe a Ayuda desde Menú → Ayuda y elige Cuenta. Un botón para eliminarla en Ajustes todavía no está abierto." ] },
+        "Menú → Ajustes → Eliminar mi cuenta, o Editar perfil → Tus datos. Escribe DELETE para confirmar: se cierra tu sesión en todas partes y la cuenta se borra a los 7 días.",
+        "Inicia sesión en esos 7 días y toca Conservar mi cuenta para conservarla. Después se borran tus publicaciones, fotos, vídeos, mensajes (también para la otra persona), EPK y tienda; una Tribe que fundaste pasa a otro Elder; los registros de entradas y ventas se quedan sin tu nombre. Descarga antes tus datos si quieres una copia." ] },
       { id: "privacy", q: "¿Qué puedo controlar?", a: [
         { list: ["Quién ve cada publicación, cada álbum y cada evento.", "Quién puede publicar en tu perfil y si tus amigos pueden etiquetarte.", "Si apareces en línea, y las confirmaciones de lectura en SYNC.", "Miembros bloqueados, ahorro de datos y movimiento reducido."] },
         "Están en Menú → Ajustes y en los ajustes propios de SYNC." ] },

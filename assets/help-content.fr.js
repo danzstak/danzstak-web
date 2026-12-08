@@ -287,7 +287,8 @@
       { id: "download", q: "Comment télécharger mes données ?", a: [
         "Menu → Réglages → Télécharger mes données te donne un fichier avec tes posts, commentaires, réactions et messages. Garde aussi tes photos et vidéos d'origine dans ta propre sauvegarde." ] },
       { id: "delete", q: "Comment supprimer mon compte ?", a: [
-        "Écris à l'Assistance depuis Menu → Assistance et choisis Compte. Un bouton de suppression dans les Réglages n'est pas encore ouvert." ] },
+        "Menu → Réglages → Supprimer mon compte, ou Modifier le profil → Tes données. Écris DELETE pour confirmer : tu es déconnecté partout et le compte est effacé après 7 jours.",
+        "Connecte-toi dans ces 7 jours et touche Garder mon compte pour le garder. Ensuite tes posts, photos, vidéos, messages (pour l'autre personne aussi), EPK et boutique sont effacés ; une Tribe que tu as fondée passe à un autre Elder ; les traces de billets et de ventes restent sans ton nom. Télécharge d'abord tes données si tu veux une copie." ] },
       { id: "privacy", q: "Qu'est-ce que je peux contrôler ?", a: [
         { list: ["Qui voit chaque post, chaque album et chaque événement.", "Qui peut publier sur ton profil et si tes amis peuvent t'identifier.", "Si tu apparais en ligne, et les confirmations de lecture dans SYNC.", "Les membres bloqués, l'économiseur de données et la réduction des animations."] },
         "Tout ça se trouve dans Menu → Réglages et dans les réglages propres à SYNC." ] },

@@ -342,6 +342,7 @@ jobs:
         run: |
           .\scripts\run-checks.ps1 -Checks @(
             '.\browser-checks\account-security.cjs'
+            '.\browser-checks\account-delete.cjs'
             '.\browser-checks\sync-network-number.cjs'
             '.\browser-checks\login-failure-ui.cjs'
             '.\browser-checks\pwa-install-entry.cjs'
