@@ -16,7 +16,8 @@ const base = "https://review.danzstak.test";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const output = path.resolve("docs/screenshots/sigmund");
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
-const ANSWER = { answer: "Send a short, personal email to the booker with your EPK link, two shows you've played and the dates you want.\n\nFollow up once after a week.", sources: [{ title: "How do I pitch a club?", url: "https://danzstak.com/help.html#booking-pitch", kind: "help" }, { title: "Club Example: booking", url: "https://club.example/booking", kind: "web" }], asksLeftToday: 29 };
+const ANSWER = { answer: "Send a short, personal email to the booker with your EPK link, two shows you've played and the dates you want.\n\nFollow up once after a week.", sources: [{ title: "How do I pitch a club?", url: "https://danzstak.com/help.html#booking-pitch", kind: "help" }, { title: "Club Example: booking", url: "https://club.example/booking", kind: "web" }],
+  cards: [{ kind: "club", title: "Proven Hall With A Very Long Name That Must Not Spill Out Of The Card", subtitle: "San Francisco", url: "https://proven.example/" }, { kind: "shop", title: "Latch-On 12 inch vinyl", subtitle: "Eroticon · $25.00", url: "https://danzstak.com/product.html?id=11111111-1111-4111-8111-111111111111", picture: "https://review.danzstak.test/assets/sigmund-face.jpg" }], asksLeftToday: 29 };
 
 async function centreTap(page, selector) {
   const target = page.locator(selector).first();
@@ -108,6 +109,14 @@ async function open(browser, { file, width, lang, signedOut = false }) {
         assert.equal(await page.locator(".sigmund-sources a").count(), 2);
         assert.equal(await page.locator(".sigmund-sources a").first().getAttribute("href"), "https://danzstak.com/help.html#booking-pitch");
         assert.match(await page.locator(".sigmund-status").textContent(), italian ? /29 domande/ : /29 questions left today/);
+        // Part 2: the DanzStak listings he named, as cards: 44px+, inside the panel, DanzStak's own pages open here.
+        assert.equal(await page.locator(".sigmund-card").count(), 2, `${where}: two cards`);
+        assert.equal(await page.locator(".sigmund-cards .sigmund-sources-title").textContent(), italian ? "Su DanzStak" : "On DanzStak");
+        assert.equal(await page.locator(".sigmund-card-kind").first().textContent(), italian ? "Locale" : "Club");
+        const cards = await page.evaluate(() => [...document.querySelectorAll(".sigmund-card")].map(node => { const r = node.getBoundingClientRect(), p = node.closest(".sigmund-msg").getBoundingClientRect(); return { h: r.height, inside: r.left >= p.left - 1 && r.right <= p.right + 1, href: node.getAttribute("href"), target: node.target, img: Boolean(node.querySelector("img")) }; }));
+        for (const card of cards) { assert.ok(card.h >= 44, `${where}: card 44px`); assert.ok(card.inside, `${where}: card inside the answer`); }
+        assert.equal(cards[0].href, "https://proven.example/"); assert.equal(cards[0].target, "_blank");
+        assert.equal(cards[1].href, "/product.html?id=11111111-1111-4111-8111-111111111111"); assert.equal(cards[1].target, ""); assert.ok(cards[1].img);
         const linkBox = await page.locator(".sigmund-sources a").first().boundingBox();
         assert.ok(linkBox.height >= 44, `${where}: source links are 44px`);
         if (width === 360 || width === 1280) await page.screenshot({ path: path.join(output, `${file.replace(".html", "")}-${width}-${italian ? "it" : "en"}.png`) });
