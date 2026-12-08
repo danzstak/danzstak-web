@@ -1,0 +1,167 @@
+"use strict";
+// NEWS part 1 (owner 8 Dec 2026): "Get emails from <act>". At 320/360/390/430 with touch, English and Italian:
+// - a public EPK shows the card right under the Book button; signed out, a tap on the centre of the green button
+//   opens the email field, a wrong address is refused on the page, Send posts the EPK id and the address, and the
+//   card says to check the email (nothing about being on the list);
+// - signed in, one tap joins (no address sent from the page), "Stop emails" leaves;
+// - the artist's own EPK shows the counts, never a button; a page with no list (the server's 404) shows nothing;
+// - on an artist's profile a mail icon button sits in the action row after Follow; a tap joins, a second tap leaves;
+// - 44px targets, readable (4.5:1), no sideways scroll, no page errors.
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+const base = "https://review.danzstak.test", root = process.cwd();
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".webp": "image/webp" };
+const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+const output = path.resolve("docs/screenshots/fan-join");
+const me = "11111111-1111-4111-8111-111111111111", artist = "22222222-2222-4222-8222-222222222222";
+const kit = { artistName: "Eroticon", genres: ["techno"], hometown: "San Francisco", shortBio: "Techno since 1988.", shortPitch: "Peace & Happiness - Love & Friendliness", publicDetails: { bookingEmail: true, bookingPhone: false, technical: false, hospitality: false, contacts: false }, bookingEmail: "booking@example.test", bookingName: "Shawn" };
+const WORDS = {
+  en: { get: "Get emails from Eroticon", send: "Send me a link", check: "Check your email to confirm. The link works for 48 hours.", on: "You're on Eroticon's list.", stop: "Stop emails", bad: "Enter a valid email address.", count: "3 fans on your list · 1 new this week" },
+  it: { get: "Ricevi le email di Eroticon", send: "Mandami un link", check: "Controlla la tua email per confermare. Il link vale 48 ore.", on: "Sei nella lista di Eroticon.", stop: "Basta email", bad: "Inserisci un indirizzo email valido.", count: "3 fan nella tua lista · 1 nuovo questa settimana" }
+};
+
+async function open(browser, { width, locale, url, who, noList = false }) {
+  const context = await browser.newContext({ viewport: { width, height: 844 }, locale, hasTouch: true, isMobile: true, serviceWorkers: "block", reducedMotion: "reduce" });
+  const page = await context.newPage(), errors = [], calls = [], state = { joined: false };
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route(`${base}/**`, route => {
+    const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname));
+    if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" });
+    return route.fulfill({ status: 200, contentType: types[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
+  });
+  await page.route("https://api.danzstak.com/**", route => {
+    const request = route.request(), url = new URL(request.url()), p = url.pathname, method = request.method();
+    const headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "access-control-allow-methods": "GET,POST,DELETE", "access-control-allow-headers": "content-type" };
+    const reply = (body, status = 200) => route.fulfill({ status, contentType: "application/json", headers, body: JSON.stringify(body) });
+    if (method === "OPTIONS") return route.fulfill({ status: 204, headers });
+    if (p.startsWith("/fans/")) {
+      calls.push({ method, p, search: url.search, body: request.postData() ? request.postDataJSON() : null });
+      if (noList) return reply({ error: "That page isn't on DanzStak any more." }, 404);
+      if (p === "/fans/me" && method === "GET") return who === "out" ? reply({ error: "Sign in first." }, 401) : reply(who === "artist" ? { own: true, joined: false, act: "Eroticon" } : { joined: state.joined, act: "Eroticon" });
+      if (p === "/fans/me" && method === "POST") { state.joined = false; return reply({ joined: false, act: "Eroticon" }); }
+      if (p === "/fans/join") { if (who === "out") return reply({ pending: true, act: "Eroticon" }); state.joined = true; return reply({ joined: true, act: "Eroticon" }); }
+      if (p === "/fans/count") return reply({ fans: 3, thisWeek: 1, pending: 2 });
+    }
+    if (p === "/auth/refresh" && who === "out") return reply({ error: "Sign in first." }, 401);
+    if (p === "/auth/session") return who === "out" ? reply({}, 401) : reply({ authenticated: true, user: { sub: who === "artist" ? artist : me, email: "a@example.test" } });
+    if (p.startsWith("/epk/public/")) return reply({ kit, publicId: "abcdef0123", published: true, publishedAt: "2026-12-01T00:00:00Z" });
+    if (p === "/profiles") return reply({ profile: { memberId: artist, name: "Eroticon", handle: "eroticon", bio: "", isOwner: false, cloudProfile: true } });
+    if (p === "/secure-posts") return reply({ posts: [] });
+    if (p === "/friends") return reply({ friends: [], outgoing: [], incoming: [], count: 0 });
+    if (p === "/friends/of") return reply({ isOwner: false, friends: [], mutualCount: 0, listVisible: true, count: 0 });
+    if (p.startsWith("/follows")) return reply({ memberId: artist, isOwner: false, followers: 0, following: 0, isFollowing: false, followsYou: false });
+    if (p === "/signup/status") return reply({ open: true, left: 100 });
+    return reply({});
+  });
+  await page.goto(`${base}${url}`, { waitUntil: "domcontentloaded" });
+  return { context, page, errors, calls };
+}
+
+async function centreTap(page, locator, label) {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  assert.ok(box && box.height >= 44, `${label}: 44px target (${box?.height})`);
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  assert.ok(await locator.evaluate((node, [px, py]) => { const top = document.elementFromPoint(px, py); return node === top || node.contains(top); }, [x, y]), `${label}: nothing covers its centre`);
+  await page.touchscreen.tap(x, y);
+}
+const luminance = rgb => { const [r, g, b] = rgb.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const ratio = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const nums = c => (String(c).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+async function noOverflow(page, label) { const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); assert.ok(over <= 0, `${label}: no sideways scroll (${over}px)`); }
+
+(async () => {
+  fs.mkdirSync(output, { recursive: true });
+  const browser = await launch();
+  try {
+    const runs = [320, 360, 390, 430].map(width => ({ width, lang: "en" })).concat([{ width: 390, lang: "it" }, { width: 320, lang: "it" }]);
+    for (const { width, lang } of runs) {
+      const where = `${width}px ${lang}`, w = WORDS[lang], locale = lang === "it" ? "it-IT" : "en-US";
+
+      // ---- Signed out on a public EPK.
+      let { context, page, errors, calls } = await open(browser, { width, locale, url: "/epk.html?id=abcdef0123", who: "out" });
+      const card = page.locator(".ds-fan-join");
+      await card.waitFor({ timeout: 20000 });
+      const place = await page.evaluate(() => { const card = document.querySelector(".ds-fan-join"), book = document.querySelector("#epkPreview .epk-lean-book"); return { afterBook: Boolean(book && book.nextElementSibling === card) }; });
+      assert.ok(place.afterBook, `${where}: right under the Book button`);
+      const go = card.locator(".ds-fan-join-go");
+      assert.equal((await go.innerText()).trim(), w.get, `${where}: words`);
+      const look = await go.evaluate(node => ({ fg: getComputedStyle(node).color, bg: getComputedStyle(node).backgroundColor, card: getComputedStyle(node.closest(".ds-fan-join")).backgroundColor, cardFg: getComputedStyle(node.closest(".ds-fan-join")).color }));
+      assert.ok(ratio(nums(look.fg), nums(look.bg)) >= 4.5, `${where}: button readable`);
+      assert.ok(ratio(nums(look.cardFg), nums(look.card)) >= 4.5, `${where}: card readable`);
+      await noOverflow(page, where);
+      if (width === 390) await card.screenshot({ path: path.join(output, `epk-signed-out-${width}-${lang}.png`) });
+      await centreTap(page, go, `${where} Get emails`);
+      const input = card.locator("input[type=email]");
+      await input.waitFor();
+      assert.equal(await input.getAttribute("autocomplete"), "email");
+      const send = card.locator(".ds-fan-join-go");
+      assert.equal((await send.innerText()).trim(), w.send);
+      await input.fill("not-an-address");
+      await centreTap(page, send, `${where} Send (bad address)`);
+      await page.waitForFunction(text => document.querySelector(".ds-fan-join-status")?.textContent === text, w.bad);
+      assert.equal(calls.filter(c => c.p === "/fans/join").length, 0, `${where}: a bad address never reaches the server`);
+      await input.fill("fan@example.test");
+      if (width === 390) await card.screenshot({ path: path.join(output, `epk-email-${width}-${lang}.png`) });
+      await centreTap(page, send, `${where} Send`);
+      await page.waitForFunction(text => document.querySelector(".ds-fan-join-line")?.textContent === text, w.check);
+      const join = calls.find(c => c.p === "/fans/join");
+      assert.deepEqual({ epk: join.body.epk, email: join.body.email, language: join.body.language }, { epk: "abcdef0123", email: "fan@example.test", language: lang }, `${where}: posts the EPK id and the address`);
+      assert.deepEqual(errors, [], `${where}: no page errors (signed out)`);
+      await context.close();
+
+      // ---- Signed in: one tap joins, Stop emails leaves.
+      ({ context, page, errors, calls } = await open(browser, { width, locale, url: "/epk.html?id=abcdef0123", who: "fan" }));
+      await page.locator(".ds-fan-join-go").waitFor({ timeout: 20000 });
+      await centreTap(page, page.locator(".ds-fan-join-go"), `${where} Get emails (signed in)`);
+      await page.waitForFunction(text => document.querySelector(".ds-fan-join-line")?.textContent === text, w.on);
+      const tap = calls.find(c => c.p === "/fans/join");
+      assert.equal(tap.body.email, undefined, `${where}: a member's join sends no address from the page`);
+      const stop = page.locator(".ds-fan-join-quiet");
+      assert.equal((await stop.innerText()).trim(), w.stop);
+      if (width === 390) await page.locator(".ds-fan-join").screenshot({ path: path.join(output, `epk-joined-${width}-${lang}.png`) });
+      await centreTap(page, stop, `${where} Stop emails`);
+      await page.waitForFunction(() => Boolean(document.querySelector(".ds-fan-join .ds-fan-join-go")));
+      assert.ok(calls.some(c => c.p === "/fans/me" && c.method === "POST"), `${where}: leaving posts to /fans/me`);
+      assert.deepEqual(errors, [], `${where}: no page errors (signed in)`);
+      await context.close();
+
+      // ---- The artist's own EPK: counts only.
+      ({ context, page, errors } = await open(browser, { width, locale, url: "/epk.html?id=abcdef0123", who: "artist" }));
+      await page.waitForFunction(text => document.querySelector(".ds-fan-join-count")?.textContent === text, w.count, { timeout: 20000 });
+      assert.equal(await page.locator(".ds-fan-join button").count(), 0, `${where}: the artist gets no button on their own EPK`);
+      if (width === 390) await page.locator(".ds-fan-join").screenshot({ path: path.join(output, `epk-own-${width}-${lang}.png`) });
+      await context.close();
+
+      // ---- A page with no list: nothing drawn.
+      ({ context, page, errors, calls } = await open(browser, { width, locale, url: "/epk.html?id=abcdef0123", who: "fan", noList: true }));
+      await page.waitForFunction(() => document.querySelector("#epkPreview .epk-lean-book"), null, { timeout: 20000 });
+      await page.waitForTimeout(400);
+      assert.equal(await page.locator(".ds-fan-join").count(), 0, `${where}: no list, no card`);
+      await context.close();
+
+      // ---- An artist's profile: a mail icon button after Follow.
+      ({ context, page, errors, calls } = await open(browser, { width, locale, url: `/profile.html?member=${artist}`, who: "fan" }));
+      const mail = page.locator(".profile-actions .profile-fan-action");
+      await mail.waitFor({ timeout: 20000 });
+      const row = await page.evaluate(() => { const nodes = [...document.querySelectorAll(".profile-actions > *")].filter(n => n.getClientRects().length); const mail = document.querySelector(".profile-fan-action"), follow = document.querySelector(".profile-follow-action"); return { afterFollow: !follow || follow.nextElementSibling === mail, w: mail.getBoundingClientRect().width, h: mail.getBoundingClientRect().height, href: mail.querySelector("svg use")?.getAttribute("href") || "", label: mail.getAttribute("aria-label") }; });
+      assert.ok(row.afterFollow, `${where}: after Follow`);
+      assert.ok(row.w >= 44 && row.h >= 44, `${where}: 44px icon button (${row.w}x${row.h})`);
+      assert.match(row.href, /#mail$/, `${where}: the mail icon`);
+      assert.equal(row.label, w.get, `${where}: its name`);
+      await noOverflow(page, `${where} profile`);
+      await centreTap(page, mail, `${where} profile mail`);
+      await page.waitForFunction(() => document.querySelector(".profile-fan-action")?.dataset.state === "joined");
+      assert.match(await mail.evaluate(node => node.querySelector("svg use").getAttribute("href")), /#mail-fill$/, `${where}: filled once joined`);
+      if (width === 390) await page.locator(".profile-actions").screenshot({ path: path.join(output, `profile-joined-${width}-${lang}.png`) });
+      await centreTap(page, mail, `${where} profile mail again`);
+      await page.waitForFunction(() => document.querySelector(".profile-fan-action")?.dataset.state === "none");
+      assert.deepEqual(errors, [], `${where}: no page errors (profile)`);
+      await context.close();
+    }
+    console.log("Fan join checks passed at 320-430px in English and Italian: the card sits under the Book button, signed-out visitors confirm by email, members join and leave in one tap, the artist sees counts only, no list draws nothing, and the profile's mail button joins and leaves.");
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exit(1); });

@@ -59,6 +59,7 @@ import { createSigmund } from "./sigmund.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag } from "./ops.mjs";
+import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTITION, TRIES_PER_HOUR } from "./gift-codes.mjs";
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
@@ -1408,6 +1409,82 @@ const giftRedeem = createGiftRedeem({
   },
   balances: userId => opsAdmin().balances(userId),
   log: (message, name, tail) => console.error(message, { errorName: name, ...(tail ? { codeEnd: tail } : {}) })
+});
+
+// NEWS part 1: fan email lists (fan-list.mjs). One list per artist account, joined from a published EPK or the profile.
+const fanEmailKey = async email => createHmac("sha256", await phoneVerificationSecret()).update(`fan-email:${email}`).digest("hex");
+const fanRecord = item => item ? { artistId: item.userId.S.slice(5), emailKey: item.tourId.S, email: item.email?.S || "", status: item.status?.S || "pending", language: item.language?.S || "en", act: item.act?.S || "", unsubToken: item.unsubToken?.S || "", confirmToken: item.confirmToken?.S || "", memberId: item.memberId?.S || "", createdAt: item.createdAt?.S || "", confirmedAt: item.confirmedAt?.S || "" } : null;
+const fanList = createFanList({
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  accountEmail: userId => accountForSub(userId),
+  corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
+  async target({ epk, member }) {
+    if (epk) {
+      if (!validEpkId(epk)) return null;
+      const found = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: epkPublicPartition }, tourId: { S: epk } } }))).Item;
+      if (!found?.ownerId?.S) return null;
+      let act = "";
+      try { act = JSON.parse(found.plan?.S || "{}")?.artistName || ""; } catch { act = ""; }
+      return { artistId: found.ownerId.S, act: cleanActName(act || String(found.name?.S || "").replace(/ EPK$/, "")) };
+    }
+    // A profile has a list only when that member is an artist (has an EPK); everyone else's profile shows no button.
+    if (!/^[a-f0-9-]{36}$/.test(member || "") || !await memberHasEpk(member)) return null;
+    const email = await accountForSub(member);
+    if (!email) return null;
+    const profile = (await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: email } }, ProjectionExpression: "profileName" }))).Item;
+    return { artistId: member, act: cleanActName(profile?.profileName?.S || "") };
+  },
+  store: {
+    async get(artistId, emailKey) { return fanRecord((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: FAN_PARTITION(artistId) }, tourId: { S: emailKey } }, ConsistentRead: true }))).Item); },
+    async put(record) {
+      const item = { userId: { S: FAN_PARTITION(record.artistId) }, tourId: { S: record.emailKey }, email: { S: record.email }, status: { S: record.status }, language: { S: record.language }, act: { S: record.act || "" }, unsubToken: { S: record.unsubToken }, createdAt: { S: record.createdAt || new Date().toISOString() } };
+      for (const field of ["confirmToken", "memberId", "confirmedAt"]) if (record[field]) item[field] = { S: record[field] };
+      await db.send(new PutItemCommand({ TableName: toursTable, Item: item }));
+    },
+    async setStatus(artistId, emailKey, fields) {
+      const names = {}, values = {}, sets = [];
+      for (const [key, value] of Object.entries(fields)) { names[`#${key}`] = key; values[`:${key}`] = { S: String(value) }; sets.push(`#${key} = :${key}`); }
+      await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: FAN_PARTITION(artistId) }, tourId: { S: emailKey } }, UpdateExpression: "SET " + sets.join(", "), ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeNames: names, ExpressionAttributeValues: values }));
+    },
+    async getToken(token) {
+      const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: FAN_TOKEN_PARTITION }, tourId: { S: token } }, ConsistentRead: true }))).Item;
+      return item ? { kind: item.kind?.S, artistId: item.artistId?.S, emailKey: item.emailKey?.S, expiresAt: Number(item.expiresAt?.N || 0) } : null;
+    },
+    async putToken({ token, kind, artistId, emailKey, expiresAt }) {
+      await db.send(new PutItemCommand({ TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: FAN_TOKEN_PARTITION }, tourId: { S: token }, kind: { S: kind }, artistId: { S: artistId }, emailKey: { S: emailKey }, ...(expiresAt ? { expiresAt: { N: String(expiresAt) } } : {}) } }));
+    },
+    // Counts only: on the list, joined this week, waiting to confirm. Never an address.
+    async counts(artistId, sinceIso) {
+      const result = { fans: 0, thisWeek: 0, pending: 0 }; let start;
+      do {
+        const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: FAN_PARTITION(artistId) } }, ProjectionExpression: "#status, confirmedAt", ExpressionAttributeNames: { "#status": "status" }, ...(start ? { ExclusiveStartKey: start } : {}) }));
+        for (const item of page.Items || []) {
+          if (item.status?.S === "yes") { result.fans += 1; if ((item.confirmedAt?.S || "") >= sinceIso) result.thisWeek += 1; }
+          else if (item.status?.S === "pending") result.pending += 1;
+        }
+        start = page.LastEvaluatedKey;
+      } while (start);
+      return result;
+    }
+  },
+  keyOf: fanEmailKey,
+  randomToken: () => randomBytes(16).toString("hex"),
+  async sendConfirm({ to, language, act, token }) {
+    const mail = confirmEmail(language, act, token);
+    await ses.send(new SendEmailCommand({ FromEmailAddress: "DanzStak <support@danzstak.com>", Destination: { ToAddresses: [to] }, Content: { Simple: { Subject: { Data: mail.subject, Charset: "UTF-8" }, Body: { Text: { Data: mail.text, Charset: "UTF-8" } } } } }));
+  },
+  // Signed-out joins: 10 an hour per network, 3 confirm emails a day per address (both kept only as keyed hashes).
+  async countJoin(event, emailKey) {
+    const hour = Math.floor(now() / 3600), day = Math.floor(now() / 86400), pepper = await phoneVerificationSecret();
+    const network = createHmac("sha256", pepper).update(`fan-join:${String(event.requestContext?.http?.sourceIp || "unknown")}`).digest("hex");
+    for (const [id, max, expires] of [[`fanrate#n#${network}#${hour}`, JOINS_PER_HOUR_PER_NETWORK, (hour + 2) * 3600], [`fanrate#e#${emailKey}#${day}`, CONFIRM_MAILS_PER_DAY_PER_ADDRESS, (day + 2) * 86400]]) {
+      try {
+        await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: id } }, UpdateExpression: "SET #type = :type, expiresAt = :exp ADD tries :one", ConditionExpression: "attribute_not_exists(tries) OR tries < :max", ExpressionAttributeNames: { "#type": "type" }, ExpressionAttributeValues: { ":type": { S: "fan_rate" }, ":exp": { N: String(expires) }, ":one": { N: "1" }, ":max": { N: String(max) } } }));
+      } catch (error) { if (error?.name === "ConditionalCheckFailedException") return false; throw error; }
+    }
+    return true;
+  },
+  log: (message, name) => console.error(message, { errorName: name })
 });
 
 const ops = createOps({
@@ -7129,6 +7206,7 @@ async function routeRequest(event) {
 
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
+    if (path?.startsWith("/fans/")) { const fanResponse = await fanList(event, method, path); if (fanResponse) return fanResponse; }
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);
     if (method === "GET" && path === "/auth/session") {
