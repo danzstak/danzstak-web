@@ -48,3 +48,6 @@ body.profile-editing .edit-profile-panel .edit-actions button{min-height:48px}
 .dark-mode body.profile-editing .edit-profile-panel:not([hidden]){background:#111827!important}
 .dark-mode body.profile-editing .edit-profile-panel .edit-actions{background:#111827}
 .dark-mode body.profile-editing .edit-profile-panel .profile-edit-section,.dark-mode body.profile-editing .edit-profile-panel .edit-actions{border-color:#2b3443}
+/* Owner 2026-12-08: Edit and Delete on your own profile posts. */
+.profile-post-editor{display:grid;gap:8px;margin:8px 0}.profile-post-editor textarea{width:100%;min-height:96px;padding:11px;border:1px solid #ccd0d5;border-radius:10px;background:#fff;color:#1c1e21;font:inherit;resize:vertical}.profile-post-editor-actions{display:flex;justify-content:flex-end;gap:8px}.profile-post-editor-actions button{min-height:44px;min-width:44px;padding:8px 16px}.profile-post-tools .profile-post-edit,.profile-post-tools .profile-post-delete{min-width:44px;min-height:44px}.dark-mode .profile-post-editor textarea{background:#111827;color:#f5f7fb;border-color:#526074}
+.profile-post-editor-actions .primary{background:var(--ds-btn-go,#15803d);border-color:var(--ds-btn-go,#15803d);color:#fff;border-radius:999px;font-weight:800}
