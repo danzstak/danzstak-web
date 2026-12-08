@@ -1,0 +1,248 @@
+// Newsletters (NEWS part 2; owner 7 Dec 2026: "yes artist get to send newsletters", free for the artist).
+//
+// - The artist writes a subject and a plain-text message to the fans on their list (fan-list.mjs), sends themselves a
+//   test, sees how many fans it goes to, and taps Send. One newsletter a day per artist.
+// - It goes out in batches: up to 100 emails at a time, about 10 a second, at most 2,000 a day per artist. A list bigger
+//   than that carries on the next day. Each send keeps where it got to, so a batch that stops halfway carries on later
+//   and nobody gets it twice.
+// - The brake: a newsletter stops on its own when 5% of what it sent bounced (after 20 sent) or a complaint comes in for
+//   every 1,000 sent (so the first complaint stops a small list). A fan whose address bounced or complained is taken
+//   off that artist's list.
+// - Every email is sent from "<act> via DanzStak" <news@danzstak.com>, ends with the fan's own unsubscribe link in their
+//   language, and carries List-Unsubscribe headers for one-tap unsubscribe in mail apps. Replies aren't read.
+// - The artist sees counts only (sent, bounced, complaints), never an address.
+//
+// Records (tours table):
+//   news#<artistId> / <sortable newsId>   one per newsletter: subject, text, status, counts, cursor, lease
+//   news-gate / <artistId>                 when this artist may send the next newsletter
+//   news-waiting / <artistId>#<newsId>     a send that hit the day's limit, and when it may carry on
+export const NEWS_PARTITION = artistId => `news#${artistId}`;
+export const NEWS_GATE = "news-gate";
+export const NEWS_WAITING = "news-waiting";
+export const SUBJECT_MAX = 120;
+export const TEXT_MAX = 8000;
+export const BATCH = 100;
+export const AT_ONCE = 10;
+export const PER_DAY = 2000;
+export const GAP_HOURS = 24;
+export const TESTS_PER_DAY = 5;
+export const RUN_MS = 12000;
+export const LEASE_SECONDS = 60;
+export const FROM_ADDRESS = "news@danzstak.com";
+
+const clean = value => String(value ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
+export const cleanSubject = value => clean(value).replace(/\s+/g, " ").trim().slice(0, SUBJECT_MAX);
+export const cleanText = value => clean(value).replace(/[ \t]+\n/g, "\n").replace(/\n{4,}/g, "\n\n\n").trim();
+
+const FOOTER = {
+  en: "You're getting this because you joined {act}'s list on DanzStak. Replies to this email aren't read.\nUnsubscribe: {link}",
+  it: "Ricevi questa email perché ti sei iscritto alla lista di {act} su DanzStak. Le risposte a questa email non vengono lette.\nAnnulla l'iscrizione: {link}",
+  fr: "Vous recevez cet e-mail parce que vous êtes inscrit à la liste de {act} sur DanzStak. Les réponses à cet e-mail ne sont pas lues.\nSe désabonner : {link}",
+  es: "Recibes este correo porque te apuntaste a la lista de {act} en DanzStak. Las respuestas a este correo no se leen.\nDarse de baja: {link}"
+};
+const TEST_LINE = {
+  en: "This is a test. Only you got it.", it: "Questa è una prova. L'hai ricevuta solo tu.",
+  fr: "Ceci est un test. Vous seul l'avez reçu.", es: "Esto es una prueba. Solo te ha llegado a ti."
+};
+export function footer(language, act, link) {
+  const words = FOOTER[language] || FOOTER.en;
+  return words.replaceAll("{act}", act || "DanzStak").replace("{link}", link);
+}
+
+// The whole email, as the fan gets it.
+export function newsletterMail({ act, subject, text, language, unsubscribeLink, test = false }) {
+  const lead = test ? `${TEST_LINE[language] || TEST_LINE.en}\n\n` : "";
+  return { subject, text: `${lead}${text}\n\n--\n${footer(language, act, unsubscribeLink)}`, unsubscribeLink };
+}
+
+// The brake, on the newsletter's own counts.
+export function braked({ sent = 0, bounced = 0, complained = 0 }) {
+  if (complained > 0 && complained * 1000 >= sent) return "complaints";
+  if (sent >= 20 && bounced / sent >= 0.05) return "bounces";
+  return "";
+}
+
+const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
+const nextDayMs = ms => Date.parse(dayOf(ms) + "T00:00:00Z") + 86400000;
+
+// What the artist sees of a newsletter: words and counts, never an address.
+export const publicNews = job => job ? {
+  id: job.id, subject: job.subject, status: job.status, total: job.total, sent: job.sent, bounced: job.bounced, complained: job.complained,
+  createdAt: job.createdAt, finishedAt: job.finishedAt || "", stoppedFor: job.stoppedFor || "", resumeAt: job.resumeAt || ""
+} : null;
+
+// store: {
+//   fansPage(artistId, afterKey, limit) → { items: [{ emailKey, email, status, language, unsubToken }], next }
+//   fanCount(artistId) → number on the list (status yes)
+//   latest(artistId) → job | null           getJob(artistId, id) → job | null
+//   createJob(job, gateUntilMs) → true | false   (false: the day's newsletter is already out)
+//   claim(artistId, id, nowMs) → job | null      (a lease, so one invocation sends a batch at a time)
+//   progress(artistId, id, fields)                (sent, cursor, status, day counts; ends the lease)
+//   addEvent(artistId, id, field) → job           (ADD 1 to bounced or complained)
+//   fanOff(artistId, emailKey, why)               (a bounced or complaining address leaves the list)
+//   waiting(job, resumeMs) / dueWaiting(nowMs) → [{ artistId, id }] / unwait(artistId, id)
+//   countTest(artistId, day) → true | false       (5 tests a day)
+// }
+// mail.send({ to, act, subject, text, unsubscribeLink, tags }) → sends one email; throws { name: "TooManyRequestsException" … } when busy.
+export function createNewsletter({ authenticate, accountEmail, actOf, corsHeaders, allowedOrigins, store, mail, unsubscribeLink, newId, clock = Date.now, sleep = ms => new Promise(done => setTimeout(done, ms)), log = () => {} }) {
+  const reply = (event, statusCode, body) => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(body) });
+  const readBody = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return null; } };
+  const iso = ms => new Date(ms).toISOString();
+
+  function words(body) {
+    const subject = cleanSubject(body?.subject), text = cleanText(body?.text);
+    if (!subject) return { error: "Write a subject." };
+    if (!text) return { error: "Write your message." };
+    if (text.length > TEXT_MAX) return { error: `Keep it under ${TEXT_MAX} characters.` };
+    return { subject, text };
+  }
+
+  // Send what this invocation has time for. Returns the job as it stands.
+  async function run(artistId, id, started = clock()) {
+    let job = await store.claim(artistId, id, clock());
+    if (!job) return store.getJob(artistId, id);
+    for (;;) {
+      const now = clock(), today = dayOf(now);
+      const sentToday = job.day === today ? job.sentToday : 0;
+      const brake = braked(job);
+      if (brake) { await store.progress(artistId, id, { status: "stopped", stoppedFor: brake, finishedAt: iso(now) }); break; }
+      if (sentToday >= PER_DAY) {
+        const resumeMs = nextDayMs(now);
+        await store.progress(artistId, id, { status: "waiting", resumeAt: iso(resumeMs), day: today, sentToday });
+        await store.waiting(job, resumeMs);
+        break;
+      }
+      const page = await store.fansPage(artistId, job.cursor || null, Math.min(BATCH, PER_DAY - sentToday));
+      const fans = page.items.filter(fan => fan.status === "yes");
+      let sent = 0, stop = "", lastKey = job.cursor || "";
+      for (let at = 0; at < fans.length && !stop; at += AT_ONCE) {
+        const group = fans.slice(at, at + AT_ONCE), tick = clock();
+        const results = await Promise.allSettled(group.map(fan => mail.send({
+          to: fan.email, act: job.act, ...newsletterMail({ act: job.act, subject: job.subject, text: job.text, language: fan.language, unsubscribeLink: unsubscribeLink(fan.unsubToken) }),
+          tags: { artistId, newsId: id, fanKey: fan.emailKey }
+        })));
+        // Keep the cursor at the last fan who was sent (or failed for good); a busy mail service stops the batch there.
+        for (let index = 0; index < results.length; index += 1) {
+          const result = results[index];
+          if (result.status === "rejected" && /TooManyRequests|Throttl|LimitExceeded/.test(result.reason?.name || "")) { stop = "busy"; break; }
+          if (result.status === "fulfilled") sent += 1;
+          else log("Newsletter email not sent", result.reason?.name || "Error");
+          lastKey = group[index].emailKey;
+        }
+        if (!stop && at + AT_ONCE < fans.length) await sleep(Math.max(0, 1000 - (clock() - tick)));
+      }
+      // A whole page done (fans who left the list are skipped) moves the cursor past its last record.
+      if (!stop && page.items.length) lastKey = page.items[page.items.length - 1].emailKey;
+      const done = !stop && !page.next;
+      job = { ...job, sent: job.sent + sent, cursor: done ? "" : lastKey, day: today, sentToday: sentToday + sent };
+      const fields = { sent: job.sent, cursor: job.cursor, day: today, sentToday: job.sentToday };
+      if (done) { await store.progress(artistId, id, { ...fields, status: "sent", finishedAt: iso(clock()) }); job.status = "sent"; break; }
+      if (stop || clock() - started > RUN_MS) { await store.progress(artistId, id, { ...fields, status: "sending" }); break; }
+      await store.progress(artistId, id, { ...fields, status: "sending", keepLease: true });
+    }
+    return store.getJob(artistId, id);
+  }
+
+  // Sends that waited for a new day carry on when anyone's newsletter is touched (sending, reading or an email event).
+  async function resumeWaiting() {
+    for (const due of (await store.dueWaiting(clock())).slice(0, 2)) {
+      await store.unwait(due.artistId, due.id);
+      const job = await store.getJob(due.artistId, due.id);
+      if (job?.status === "waiting") { await store.progress(due.artistId, due.id, { status: "sending", resumeAt: "" }); await run(due.artistId, due.id); }
+    }
+  }
+
+  async function status(event, session) {
+    const now = clock();
+    let job = await store.latest(session.userId);
+    // A send left halfway (the server stopped, the mail service was busy) carries on when the artist looks.
+    if (job?.status === "sending" && !(job.leaseUntil > now / 1000)) job = await run(session.userId, job.id);
+    const nextAt = job ? Date.parse(job.createdAt) + GAP_HOURS * 3600000 : 0;
+    return reply(event, 200, { fans: await store.fanCount(session.userId), last: publicNews(job), nextAt: nextAt > now ? iso(nextAt) : "", perDay: PER_DAY });
+  }
+
+  async function test(event, session) {
+    const body = readBody(event);
+    if (!body) return reply(event, 400, { error: "Bad request." });
+    const written = words(body);
+    if (written.error) return reply(event, 400, { error: written.error });
+    const email = String(await accountEmail(session.userId) || "").trim().toLowerCase();
+    if (!email) return reply(event, 409, { error: "Your account has no email we can use." });
+    if (!await store.countTest(session.userId, dayOf(clock()))) return reply(event, 429, { error: "That's 5 tests today. Try again tomorrow." });
+    const act = await actOf(session.userId), language = String(body.language || "en").slice(0, 2);
+    await mail.send({ to: email, act, ...newsletterMail({ act, ...written, language: FOOTER[language] ? language : "en", unsubscribeLink: unsubscribeLink(""), test: true }), tags: { artistId: session.userId, newsId: "test", fanKey: "test" } });
+    return reply(event, 200, { tested: true });
+  }
+
+  async function send(event, session) {
+    const body = readBody(event);
+    if (!body) return reply(event, 400, { error: "Bad request." });
+    const written = words(body);
+    if (written.error) return reply(event, 400, { error: written.error });
+    const total = await store.fanCount(session.userId);
+    if (!total) return reply(event, 409, { error: "Nobody is on your list yet." });
+    // The screen shows the number it goes to; a list that changed since says so instead of sending.
+    if (Number.isFinite(Number(body.fans)) && Number(body.fans) !== total) return reply(event, 409, { error: "Your list changed. Check the number and send again.", fans: total });
+    const now = clock(), act = await actOf(session.userId);
+    const job = { artistId: session.userId, id: newId(now), act, ...written, status: "sending", total, sent: 0, bounced: 0, complained: 0, cursor: "", day: dayOf(now), sentToday: 0, createdAt: iso(now) };
+    if (!await store.createJob(job, now + GAP_HOURS * 3600000)) return reply(event, 429, { error: "One newsletter a day. Your next one can go out 24 hours after the last." });
+    const after = await run(session.userId, job.id, now);
+    return reply(event, 200, { last: publicNews(after), nextAt: iso(now + GAP_HOURS * 3600000) });
+  }
+
+  // Mail events (SES through SNS) tagged as a newsletter: count bounces and complaints, take those addresses off the
+  // list, then let the send carry on (or stop, if the brake is on).
+  async function events(records) {
+    let handled = 0;
+    const touched = new Map();
+    for (const record of records) {
+      let note;
+      try { note = JSON.parse(record?.Sns?.Message || ""); } catch { continue; }
+      const tags = note?.mail?.tags || {}, artistId = String(tags.DanzStakNewsArtist?.[0] || ""), id = String(tags.DanzStakNewsId?.[0] || ""), fanKey = String(tags.DanzStakNewsFan?.[0] || "");
+      const type = String(note?.eventType || note?.notificationType || "").toLowerCase();
+      if (!/^[a-f0-9-]{36}$/.test(artistId) || !/^[a-z0-9-]{8,40}$/.test(id)) continue;
+      handled += 1;
+      if (type === "bounce" && String(note?.bounce?.bounceType || "").toLowerCase() === "permanent") {
+        await store.addEvent(artistId, id, "bounced");
+        if (/^[a-f0-9]{64}$/.test(fanKey)) await store.fanOff(artistId, fanKey, "bounced");
+      } else if (type === "complaint") {
+        await store.addEvent(artistId, id, "complained");
+        if (/^[a-f0-9]{64}$/.test(fanKey)) await store.fanOff(artistId, fanKey, "complained");
+      }
+      touched.set(`${artistId}/${id}`, { artistId, id });
+    }
+    for (const { artistId, id } of touched.values()) {
+      const job = await store.getJob(artistId, id);
+      if (job?.status !== "sending") continue;
+      if (braked(job)) { await store.progress(artistId, id, { status: "stopped", stoppedFor: braked(job), finishedAt: iso(clock()) }); continue; }
+      if (!(job.leaseUntil > clock() / 1000)) await run(artistId, id);
+    }
+    if (handled) await resumeWaiting().catch(error => log("Waiting newsletters not resumed", error?.name || "Error"));
+    return handled;
+  }
+
+  async function handle(event, method, path) {
+    if (path !== "/fans/newsletter" && path !== "/fans/newsletter/test") return null;
+    try {
+      const origin = event.headers?.origin || event.headers?.Origin || "";
+      if (method !== "GET" && !allowedOrigins.has(origin)) return reply(event, 403, { error: "Forbidden." });
+      const session = await authenticate(event);
+      if (!session?.userId) return reply(event, 401, { error: "Sign in first." });
+      await resumeWaiting().catch(error => log("Waiting newsletters not resumed", error?.name || "Error"));
+      if (path === "/fans/newsletter/test") return method === "POST" ? await test(event, session) : reply(event, 405, { error: "Method not allowed." });
+      if (method === "GET") return await status(event, session);
+      if (method === "POST") return await send(event, session);
+      return reply(event, 405, { error: "Method not allowed." });
+    } catch (error) {
+      log("Newsletter unavailable", error?.name || "Error");
+      return reply(event, 503, { error: "That didn't work just now. Try again in a minute." });
+    }
+  }
+
+  return { handle, events, run };
+}
+
+// Is this SNS record a newsletter's mail event? (So the booking mail handler never sees it.)
+export function isNewsletterRecord(record) {
+  try { return Boolean(JSON.parse(record?.Sns?.Message || "")?.mail?.tags?.DanzStakNewsId?.[0]); } catch { return false; }
+}

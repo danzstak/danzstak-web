@@ -15,4 +15,11 @@
 .ds-fan-join-note { color: #C9CCD1; font-size: 13px; line-height: 19px; }
 .ds-fan-join-status:empty { display: none; }
 .ds-fan-join .ds-fan-join-status { margin-top: 8px; color: #FFB4A1; font-size: 14px; }
+/* NEWS part 2: the artist's writer, inside their own card. */
+.ds-fan-news { display: grid; gap: 8px; margin-top: 10px; }
+.ds-fan-news .ds-fan-news-last { color: #C9CCD1; font-size: 14px; line-height: 20px; }
+.ds-fan-news-text { min-height: 168px; resize: vertical; }
+.ds-fan-news .ds-fan-news-counter { text-align: right; font: 500 12px/16px "JetBrains Mono", ui-monospace, monospace; }
+.ds-fan-join .ds-fan-join-status[data-tone="ok"] { color: #86EFAC; }
+.ds-fan-news-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 @media print { .ds-fan-join { display: none; } }
