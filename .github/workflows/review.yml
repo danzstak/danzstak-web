@@ -148,7 +148,6 @@ jobs:
             '.\browser-checks\danzstak-looks.cjs'
             '.\browser-checks\video-crop.cjs'
             '.\browser-checks\data-download.cjs'
-            '.\browser-checks\account-delete.cjs'
             '.\browser-checks\roll-spacing.cjs'
             '.\browser-checks\language-sweep.cjs'
             '.\browser-checks\share-target.cjs'
@@ -343,6 +342,7 @@ jobs:
         run: |
           .\scripts\run-checks.ps1 -Checks @(
             '.\browser-checks\account-security.cjs'
+            '.\browser-checks\account-delete.cjs'
             '.\browser-checks\sync-network-number.cjs'
             '.\browser-checks\login-failure-ui.cjs'
             '.\browser-checks\pwa-install-entry.cjs'
