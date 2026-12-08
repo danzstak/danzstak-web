@@ -213,7 +213,7 @@
   }
   function setMobilePreview(open) {
     document.body.classList.toggle("epk-preview-open", open);
-    byId("toggleMobilePreview").textContent = open ? "Edit EPK" : "Preview";
+    byId("toggleMobilePreview").textContent = open ? "Edit EPK" : "Preview EPK";
     byId("toggleMobilePreview").setAttribute("aria-expanded", String(open));
     if (open) preview.scrollIntoView({ behavior:"smooth", block:"start" });
   }
