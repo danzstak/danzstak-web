@@ -13,7 +13,7 @@
     kinds: { club: "Club", promoter: "Promoter", epk: "EPK", shop: "For sale" },
     left: n => (n === 1 ? "1 question left today" : `${n} questions left today`),
     soon: "Sigmund is coming soon.", down: "Sigmund isn't available right now. Try again later.", offline: "No connection. Try again when you're online.",
-    teaser: "Sigmund knows how to do everything indie: music, books, film and live shows of every sort.", signup: "Sign up free to ask Sigmund",
+    teaser: "Sigmund is an artist through and through: music, art, crafts, books, film and live shows of every sort.", signup: "Sign up free to ask Sigmund",
     memory: "What Sigmund remembers", memoryIntro: "Your chats with Sigmund and these notes are kept for you only, on any device.", memoryEmpty: "Nothing yet. Tell Sigmund about your music and he keeps the main points here.", forgetNote: "Forget this", forgetAll: "Forget my chats and notes", forgetAgain: "Tap again to forget everything", forgotten: "Sigmund has forgotten your chats and notes.", backToChat: "Back to the chat"
   };
   const WORDS = {
@@ -23,7 +23,7 @@
       kinds: { club: "Locale", promoter: "Promoter", epk: "EPK", shop: "In vendita" },
       left: n => (n === 1 ? "1 domanda rimasta oggi" : `${n} domande rimaste oggi`),
       soon: "Sigmund arriva presto.", down: "Sigmund non è disponibile ora. Riprova più tardi.", offline: "Nessuna connessione. Riprova quando sei online.",
-      teaser: "Sigmund sa come fare tutto da indipendente: musica, libri, film e spettacoli dal vivo di ogni tipo.", signup: "Iscriviti gratis per chiedere a Sigmund",
+      teaser: "Sigmund è un artista fino al midollo: musica, arte, artigianato, libri, film e spettacoli dal vivo di ogni tipo.", signup: "Iscriviti gratis per chiedere a Sigmund",
       memory: "Cosa ricorda Sigmund", memoryIntro: "Le tue chat con Sigmund e queste note sono conservate solo per te, su ogni dispositivo.", memoryEmpty: "Ancora niente. Racconta a Sigmund della tua musica e lui terrà qui i punti principali.", forgetNote: "Dimentica questa", forgetAll: "Dimentica chat e note", forgetAgain: "Tocca di nuovo per dimenticare tutto", forgotten: "Sigmund ha dimenticato le tue chat e le tue note.", backToChat: "Torna alla chat"
     },
     fr: {
@@ -32,7 +32,7 @@
       kinds: { club: "Club", promoter: "Promoteur", epk: "EPK", shop: "À vendre" },
       left: n => (n === 1 ? "1 question restante aujourd'hui" : `${n} questions restantes aujourd'hui`),
       soon: "Sigmund arrive bientôt.", down: "Sigmund n'est pas disponible pour le moment. Réessaie plus tard.", offline: "Pas de connexion. Réessaie une fois en ligne.",
-      teaser: "Sigmund sait tout faire en indépendant : musique, livres, cinéma et spectacles de toutes sortes.", signup: "Inscris-toi gratuitement pour demander à Sigmund",
+      teaser: "Sigmund est artiste jusqu'au bout des ongles : musique, art, artisanat, livres, cinéma et spectacles de toutes sortes.", signup: "Inscris-toi gratuitement pour demander à Sigmund",
       memory: "Ce dont Sigmund se souvient", memoryIntro: "Tes conversations avec Sigmund et ces notes sont gardées pour toi seul, sur tous tes appareils.", memoryEmpty: "Rien pour l'instant. Parle de ta musique à Sigmund et il garde ici l'essentiel.", forgetNote: "Oublier", forgetAll: "Oublier mes conversations et notes", forgetAgain: "Touche encore pour tout oublier", forgotten: "Sigmund a oublié tes conversations et tes notes.", backToChat: "Retour à la conversation"
     },
     es: {
@@ -41,7 +41,7 @@
       kinds: { club: "Sala", promoter: "Promotor", epk: "EPK", shop: "En venta" },
       left: n => (n === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${n} preguntas hoy`),
       soon: "Sigmund llega pronto.", down: "Sigmund no está disponible ahora. Inténtalo más tarde.", offline: "Sin conexión. Inténtalo cuando tengas conexión.",
-      teaser: "Sigmund sabe hacer todo de forma independiente: música, libros, cine y espectáculos en vivo de todo tipo.", signup: "Regístrate gratis para preguntar a Sigmund",
+      teaser: "Sigmund es artista hasta la médula: música, arte, artesanía, libros, cine y espectáculos en vivo de todo tipo.", signup: "Regístrate gratis para preguntar a Sigmund",
       memory: "Lo que recuerda Sigmund", memoryIntro: "Tus chats con Sigmund y estas notas se guardan solo para ti, en cualquier dispositivo.", memoryEmpty: "Nada todavía. Cuéntale a Sigmund sobre tu música y él guardará aquí lo principal.", forgetNote: "Olvidar esto", forgetAll: "Olvidar mis chats y notas", forgetAgain: "Toca otra vez para olvidarlo todo", forgotten: "Sigmund ha olvidado tus chats y notas.", backToChat: "Volver al chat"
     }
   };
