@@ -226,6 +226,7 @@ jobs:
             '.\browser-checks\epk-photo-fit.cjs'
             '.\browser-checks\epk-ai-pictures.cjs'
             '.\browser-checks\epk-ai-refill.cjs'
+            '.\browser-checks\epk-top-actions.cjs'
             '.\browser-checks\epk-ai-facebook.cjs'
             '.\browser-checks\epk-booker.cjs'
             '.\browser-checks\epk-lean.cjs'
