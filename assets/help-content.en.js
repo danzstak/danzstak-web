@@ -293,7 +293,8 @@
       { id: "download", q: "How do I download my data?", a: [
         "Menu → Settings → Download my data gives you one file with your posts, comments, reactions and messages. Keep your original photos and videos in your own backup too." ] },
       { id: "delete", q: "How do I delete my account?", a: [
-        "Write to Support from Menu → Support and choose Account. A delete button in Settings is not open yet." ] },
+        "Menu → Settings → Delete my account, or Edit profile → Your data. Type DELETE to confirm: you are signed out everywhere and the account is erased after 7 days.",
+        "Log in within those 7 days and tap Keep my account to keep it. After that your posts, photos, videos, messages (for the other person too), EPK and shop are erased; a Tribe you founded goes to another Elder; ticket and sale records stay without your name. Download my data first if you want a copy." ] },
       { id: "privacy", q: "What can I control?", a: [
         { list: ["Who sees each post, each album and each event.", "Who can post on your profile and whether friends can tag you.", "Whether you show as online, and read receipts in SYNC.", "Blocked members, data saver and reduced motion."] },
         "These are under Menu → Settings and in SYNC's own settings." ] },

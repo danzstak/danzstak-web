@@ -155,7 +155,7 @@ export function createOps({
   readWaitlist = async () => [], letIn = async () => { throw new Error("not wired"); }, removeFromWaitlist = async () => { throw new Error("not wired"); },
   makeCodes = async () => { throw new Error("not wired"); }, listCodes = async () => [], cancelCode = async () => { throw new Error("not wired"); },
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
-  readAlarms = async () => null,
+  readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
   sha256, clock = Date.now, log = () => {}, print = line => console.log(line)
 }) {
   let owners = null, ownersAt = 0, health = null, healthAt = 0, github = null, githubAt = 0;
@@ -340,11 +340,16 @@ export function createOps({
     const note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);
     if (!MEMBER_ACTIONS.includes(action) || !ACCOUNT_ID.test(accountId) || !REQUEST_ID.test(requestId)) return reply(400, { error: "Bad request." });
     if (!ACTION_REASONS.includes(reason)) return reply(400, { error: "Pick a reason." });
-    if (action === "remove") return reply(409, { error: "Removing an account comes with Delete my account.", code: "REMOVE_NOT_READY" });
     if (accountId === session.userId) return reply(400, { error: "That's your own account." });
     if (await isOwner(accountId)) return reply(400, { error: "An owner account can't be paused or signed out from here." });
     if (!await accountExists(accountId)) return reply(404, { error: "No account found." });
     const at = new Date(clock()).toISOString(), entry = { action, accountId, reason, note, by: session.userId, requestId, at };
+    // Remove: the account is erased now, with no wait (Delete my account's eraser). A big account may need the hourly
+    // run to finish; the answer says so.
+    if (action === "remove") {
+      try { const result = await removeAccount(entry); return reply(200, { done: "remove", erased: Boolean(result?.erased) }); }
+      catch (error) { log("Account could not be removed", error?.name || "Error"); return reply(503, { error: "That didn't save. Try again." }); }
+    }
     try {
       if (action === "signout") entry.devices = await signOutEverywhere(entry);
       else await setRestriction({ ...entry, paused: action === "pause" });

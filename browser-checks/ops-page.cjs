@@ -86,7 +86,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         calls.actions.push(body);
         // The first action meets a stale sign-in; the next ones go through.
         if (calls.actions.length === 1) return route.fulfill({ status: 403, headers: cors, body: JSON.stringify({ error: "Sign in again to do this.", reauthenticationRequired: true }) });
-        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ done: body.action, paused: body.action === "pause", ...(body.action === "signout" ? { devices: 2 } : {}) }) });
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ done: body.action, paused: body.action === "pause", ...(body.action === "signout" ? { devices: 2 } : {}), ...(body.action === "remove" ? { erased: true } : {}) }) });
       }
       if (url.pathname === "/ops/log" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ entries: [{ action: "pause", reason: "spam", note: "Fake tickets", at: "2026-12-06T19:00:00.000Z", account: { id: MEMBERS[0].id, name: MEMBERS[0].name, handle: "nightshift" }, by: "Owner" }, { action: "give_credits", product: "aiEpk", quantity: 1, reason: "", note: "Tester", at: "2026-12-06T18:00:00.000Z", account: { id: MEMBERS[1].id, name: "Member 1", handle: "member1" }, by: "Owner" }] }) });
       if (url.pathname === "/ops/reports" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(REPORTS) });
@@ -223,7 +223,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         // Account: pause needs a reason, a stale sign-in asks to sign in again, then it pauses and marks the row.
         await centreTap(page, ".ops-member__more");
         await page.waitForSelector("#opsAct:not([hidden]) .ops-reason", { timeout: 5000 });
-        assert.equal(await page.locator('#opsActions input[value="remove"]').isDisabled(), true, "Remove waits for Delete my account");
+        assert.equal(await page.locator('#opsActions input[value="remove"]').isDisabled(), false, "Remove works now that the eraser exists");
         assert.equal(await page.locator("#opsActSend").textContent(), italian ? "Metti in pausa" : "Pause account");
         await centreTap(page, "#opsActSend");
         assert.equal(await page.locator("#opsActStatus").textContent(), italian ? "Scegli un motivo." : "Pick a reason.", "a reason is needed");
@@ -243,6 +243,24 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         if (width < 900) await page.screenshot({ path: path.join(output, `account-${italian ? "it" : "en"}-${scheme}-${width}.png`) });
         await centreTap(page, "#opsActClose");
         assert.ok(await page.locator("#opsAct").isHidden());
+
+        // Remove: erases at once, so it needs a reason and a second tap, then the member leaves the list.
+        const membersBefore = await page.locator(".ops-member").count();
+        await centreTap(page, ".ops-member:nth-child(2) .ops-member__more");
+        await page.waitForSelector("#opsAct:not([hidden]) .ops-reason", { timeout: 5000 });
+        await centreTap(page, '.ops-product:has(input[value="remove"])');
+        assert.equal(await page.locator("#opsActSend").textContent(), italian ? "Rimuovi da DanzStak" : "Remove from DanzStak");
+        await centreTap(page, '.ops-reason:has(input[value="requested"])');
+        const sent = calls.actions.length;
+        await centreTap(page, "#opsActSend");
+        assert.equal(calls.actions.length, sent, "the first tap only asks");
+        assert.equal(await page.locator("#opsActSend").textContent(), italian ? "Tocca di nuovo per cancellare" : "Tap again to erase");
+        await centreTap(page, "#opsActSend");
+        await page.waitForFunction(t => document.querySelector("#opsActStatus").textContent === t, italian ? "Rimosso. È stato cancellato tutto." : "Removed. Everything is erased.");
+        assert.equal(calls.actions.at(-1).action, "remove");
+        assert.equal(await page.locator(".ops-member").count(), membersBefore - 1, "the removed member leaves the list");
+        assert.ok(await page.locator("#opsActSend").isHidden(), "nothing left to send");
+        await centreTap(page, "#opsActClose");
 
         // Log: newest first, with who, why and the note.
         await centreTap(page, "#opsTabLog");

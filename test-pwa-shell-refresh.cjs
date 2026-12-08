@@ -49,7 +49,7 @@ assert.match(hostingHeaders, /Cache-Control'[\s\S]*public, max-age=300, must-rev
 assert.doesNotMatch(hostingHeaders, /s-maxage\s*=\s*31536000/i, "the app shell must not receive a one-year shared-cache lifetime");
 
 for (const [file, expected] of [
-  ["index.html", "assets/home.js?v=320"],
+  ["index.html", "assets/home.js?v=321"],
   ["feed.html", "assets/soft-ui.css?v=431"],
   ["messages.html", "assets/soft-ui.css?v=431"],
   ["profile.html", "assets/soft-ui.css?v=431"],
@@ -69,7 +69,7 @@ for (const [file, expected] of [
   ["feed.html", "assets/identity-media.js?v=2"],
   ["messages.html", "assets/identity-media.js?v=2"],
   ["profile.html", "assets/identity-media.js?v=2"],
-  ["feed.html", "assets/feed-enhancements.js?v=612"],
+  ["feed.html", "assets/feed-enhancements.js?v=613"],
   ["feed.html", "assets/profile-onboarding.js?v=12"],
   ["feed.html", "assets/post-sharing.js?v=422"],
   ["feed.html", "assets/people-search.js?v=424"],
@@ -82,7 +82,7 @@ for (const [file, expected] of [
   ["profile.html", "assets/profile-sharing.js?v=422"],
   ["profile.html", "assets/profile-interactions.css?v=4"],
   ["profile.html", "assets/profile-interactions.js?v=4"],
-  ["profile.html", "assets/profile-editor.js?v=536"],
+  ["profile.html", "assets/profile-editor.js?v=537"],
   ["booking.html", "assets/booking-agent.js?v=508"],
   ["profile.html", "assets/post-sharing.js?v=422"],
   ["profile.html", "assets/profile.js?v=423"]

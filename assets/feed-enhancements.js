@@ -2267,6 +2267,13 @@ function renderWorkspace(name) {
       finally { button.disabled = false; }
     });
     const accountSecurityRow = settingRow("shield", "Account security", securityButton);
+    // ACCT (owner 2026-11-30): Delete my account opens its own sheet (assets/account-delete.js).
+    const deleteAccountButton = document.createElement("button");
+    deleteAccountButton.type = "button";
+    deleteAccountButton.className = "secondary settings-delete-account";
+    deleteAccountButton.textContent = feedTranslate("Delete");
+    deleteAccountButton.setAttribute("aria-label", feedTranslate("Delete my account"));
+    deleteAccountButton.addEventListener("click", () => window.danzstakDeleteAccount?.(deleteAccountButton));
     workspace.append(
       heading,
       settingRow("user", "Edit Profile", editProfile),
@@ -2288,6 +2295,7 @@ function renderWorkspace(name) {
       settingRow("clock", "Session", sessionInfo),
       settingRow("file", "Legal and privacy", legalLinks),
       settingRow("logout", "Account", logout),
+      settingRow("trash", "Delete my account", deleteAccountButton),
       button
     );
     renderBlockedMembers(blockedMembers);

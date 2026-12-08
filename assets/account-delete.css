@@ -1,0 +1,6 @@
+/* ACCT (owner 2026-11-30): the Delete my account sheet, its Settings row and its Edit profile button. */
+.account-delete{display:grid;gap:12px}
+.account-delete__list{margin:0;padding-left:18px;font-size:14px;line-height:20px}
+.account-delete__list li+li{margin-top:6px}
+.settings-row .settings-delete-account,.profile-data-delete{color:#b42318}
+.profile-data-delete{min-height:44px;margin-top:12px}

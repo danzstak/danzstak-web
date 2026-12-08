@@ -25,13 +25,16 @@ import {
 import {
   CognitoIdentityProviderClient,
   ListUsersCommand,
-  ListUsersInGroupCommand
+  ListUsersInGroupCommand,
+  AdminDeleteUserCommand
 } from "@aws-sdk/client-cognito-identity-provider";
-import { S3Client, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
 import { cleanMediaCrop } from "./media-crop.mjs";
 import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage, publicPostData } from "./post-share-preview.mjs";
 import { MAIL_CONTACT_PARTITION, mailLanguage, mailPage, mailAction } from "./mail-preferences.mjs";
+import { createAccountDeletion, CONFIRM_WORD as deleteConfirmWord } from "./account-deletion.mjs";
+import { createAccountEraser, dynamoStore, eraseMediaPrefixes } from "./account-eraser.mjs";
 import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage } from "./signup-cap.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { pitchFooter } from "./made-with.mjs";
@@ -1652,6 +1655,7 @@ const ops = createOps({
   readWaitlist: opsWaitlist.readWaitlist, letIn: opsWaitlist.letIn, removeFromWaitlist: opsWaitlist.removeFromWaitlist,
   listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
   restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
+  removeAccount: entry => removeAccountNow(entry),
   async ownerSubs() {
     const subs = []; let token;
     do {
@@ -1742,6 +1746,119 @@ async function joinWaitlist(event) {
     if (error.name !== "ConditionalCheckFailedException") throw error; // already on the list: the same answer
   }
   return reply(200, { joined: true });
+}
+
+// ACCT (owner 2026-11-30): Delete my account. A request signs the member out everywhere and locks the account;
+// everything is erased 7 days later unless they sign in and keep it (account-deletion.mjs, account-eraser.mjs).
+const accountDeletion = createAccountDeletion({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, toursTable, sessionsTable: tableName });
+
+async function revokeEverySession(userId) {
+  let start, revoked = 0;
+  do {
+    const page = await db.send(new QueryCommand({ TableName: sessionDevicesTable, KeyConditionExpression: "userId = :userId", ExpressionAttributeValues: { ":userId": { S: userId } }, ConsistentRead: true, ...(start ? { ExclusiveStartKey: start } : {}) }));
+    for (const item of page.Items || []) {
+      const deviceId = item.deviceId?.S || "", sessionHash = item.sessionHash?.S || "";
+      if (/^[a-f0-9]{64}$/.test(sessionHash)) {
+        try {
+          await db.send(new DeleteItemCommand({ TableName: tableName, Key: { sessionId: { S: sessionHash } }, ConditionExpression: "#type = :sessionType AND userId = :userId", ExpressionAttributeNames: { "#type": "type" }, ExpressionAttributeValues: { ":sessionType": { S: "user_session" }, ":userId": { S: userId } } }));
+        } catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; }
+      }
+      if (deviceId) await db.send(new DeleteItemCommand({ TableName: sessionDevicesTable, Key: { userId: { S: userId }, deviceId: { S: deviceId } } }));
+      revoked += 1;
+    }
+    start = page.LastEvaluatedKey;
+  } while (start);
+  return revoked;
+}
+
+// The place among the 250 is given back when the account is erased.
+async function releaseSeat(userId) {
+  const old = await db.send(new DeleteItemCommand({ TableName: tableName, Key: { sessionId: { S: sha256(`seat:${userId}`) } }, ReturnValues: "ALL_OLD" }));
+  if (!old.Attributes) return false;
+  try { await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: SEAT_COUNTER_ID } }, UpdateExpression: "ADD #count :minus", ConditionExpression: "#count > :zero", ExpressionAttributeNames: { "#count": "count" }, ExpressionAttributeValues: { ":minus": { N: "-1" }, ":zero": { N: "0" } } })); }
+  catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; }
+  return true;
+}
+
+async function subForEmail(email) {
+  const address = String(email || "").trim().toLowerCase();
+  if (!/^[^\s@"\\]+@[^\s@"\\]+$/.test(address)) return "";
+  const result = await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Filter: `email = "${address}"`, Limit: 1 }));
+  return result.Users?.[0]?.Attributes?.find(attribute => attribute.Name === "sub")?.Value || "";
+}
+
+const accountEraser = createAccountEraser({
+  store: dynamoStore(db, { QueryCommand, ScanCommand, GetItemCommand, PutItemCommand, DeleteItemCommand, UpdateItemCommand }),
+  tables: {
+    tours: toursTable, posts: postsTable, comments: commentsTable, reactions: reactionsTable, notifications: engagementNotificationsTable,
+    reviews: reviewsTable, reports: reportsTable, support: supportTicketsTable, marketplace: marketplaceTable, sessions: tableName,
+    groups: groupsTable, friends: friendsTable, stories: storiesTable, settings: settingsTable, presence: presenceTable,
+    conversations: "DanzStak-Conversations", messages: "DanzStak-Messages", messageReactions: "DanzStak-MessageReactions",
+    callSignals: "DANZSTAK-CallSignals", pushSubscriptions: "DANZSTAK-PushSubscriptions", callingDevices: "DANZSTAK-CallingDevices",
+    callInvites: "DanzStak-CallInvites", plans: "DanzStak-Plans", profileNames: "DanzStak-ProfileNames"
+  },
+  // The same Delete everywhere a member's own bin runs; a post still being removed is tried again next run.
+  async deletePost(authorId, postId) {
+    const result = await deleteSecurePost({ headers: {} }, { authorId, postId });
+    if (![200, 404].includes(result.statusCode)) throw new Error("A post is still being removed.");
+  },
+  revokeSessions: revokeEverySession,
+  releaseSeat,
+  removePhone: userId => personalPhoneAdapter.remove(userId),
+  fanEmailKey,
+  subForEmail,
+  eraseMedia: prefixes => eraseMediaPrefixes({ s3, bucket: mediaBucket, ListObjectVersionsCommand, DeleteObjectsCommand, prefixes, invalidate: paths => mediaCdnInvalidate(paths.map(path => path.slice(1))) }),
+  async deleteSignIn(userId) {
+    const found = await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Filter: `sub = "${String(userId).replace(/["\\]/g, "")}"`, Limit: 1 }));
+    const username = found.Users?.[0]?.Username;
+    if (username) await cognito.send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: username }));
+  },
+  log: (message, detail) => console.info(message, detail)
+});
+
+async function accountDeletionStatus(event) {
+  const headers = { ...corsHeaders(event.headers?.origin || event.headers?.Origin), "cache-control": "no-store, private" };
+  const userId = await getAuthenticatedUser(event);
+  if (!userId) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
+  return { statusCode: 200, headers, body: JSON.stringify(await accountDeletion.status(userId) || { pending: false }) };
+}
+
+async function requestAccountDeletion(event) {
+  const headers = { ...corsHeaders(event.headers?.origin || event.headers?.Origin), "cache-control": "no-store, private" };
+  if (!accountSecurityOriginAllowed(event)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
+  const authenticated = await getAuthenticatedSession(event, { touch: false });
+  if (!authenticated) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
+  // A stolen, long-open phone must not be able to delete the account: the member signs in again first.
+  if (!(authenticated.authenticatedAt > now() - recentAuthenticationSeconds)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Sign in again before deleting your account.", reauthenticationRequired: true, reauthenticationUrl: "https://api.danzstak.com/auth/reauth" }) };
+  if (String(parseJsonBody(event)?.confirm || "") !== deleteConfirmWord) return { statusCode: 400, headers, body: JSON.stringify({ error: "Type DELETE to confirm." }) };
+  const email = await accountForSub(authenticated.userId);
+  if (!email) return { statusCode: 503, headers, body: JSON.stringify({ error: "That didn't go through. Try again in a moment." }) };
+  const record = await accountDeletion.request(authenticated.userId, { email });
+  await revokeEverySession(authenticated.userId);
+  console.info("Account deletion requested", { member: sha256(authenticated.userId).slice(0, 12) });
+  return { statusCode: 200, headers, cookies: [clearCookie(sessionCookieName)], body: JSON.stringify(record) };
+}
+
+// The leaving member signed in and chose to stay: the one-time pass from that sign-in cancels the request.
+async function keepAccount(event) {
+  const origin = event.headers?.origin || event.headers?.Origin, headers = { ...corsHeaders(origin), "cache-control": "no-store, private" };
+  if (!allowedOrigins.has(origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
+  const userId = await accountDeletion.redeemKeepPass(parseJsonBody(event)?.pass);
+  if (!userId) return { statusCode: 410, headers, body: JSON.stringify({ error: "That link has expired. Log in again to keep your account." }) };
+  if (!(await accountDeletion.cancel(userId))) return { statusCode: 409, headers, body: JSON.stringify({ error: "Erasing has already started." }) };
+  console.info("Account deletion cancelled", { member: sha256(userId).slice(0, 12) });
+  return { statusCode: 200, headers, body: JSON.stringify({ kept: true }) };
+}
+
+// The owner's Remove (admin page, spec 49 part 2): the account is signed out, hidden and erased at once, with no wait.
+async function removeAccountNow(entry) {
+  const email = await accountForSub(entry.accountId);
+  if (!email) return { erased: false, missing: true };
+  await db.send(new PutItemCommand(opsLogLine(entry).Put));
+  await accountDeletion.request(entry.accountId, { email, waitDays: 0, by: "owner" });
+  await revokeEverySession(entry.accountId);
+  const result = await accountEraser.eraseOne(entry.accountId, { deadline: Date.now() + 18000 });
+  return { erased: result.done };
 }
 
 async function acceptLegalTerms(event) {
@@ -1935,6 +2052,10 @@ async function completeLogin(event) {
 
     return redirect(siteUrl + "/?signin=failed", [expiredBrowserCookie]);
   }
+
+  // A member who asked to delete the account gets no session: only a 15-minute pass that can keep the account.
+  const leavingAccount = await accountDeletion.status(user.sub);
+  if (leavingAccount) return redirect(`${siteUrl}/?account=leaving&on=${leavingAccount.eraseAfter.slice(0, 10)}#keep=${leavingAccount.erasing ? "" : await accountDeletion.issueKeepPass(user.sub)}`, [expiredBrowserCookie]);
 
   // A new account takes one of the places; when none is left the sign-in ends on the waitlist screen.
   const seat = await signupCap.claim(user.sub, pending.passCode?.S || "");
@@ -2848,7 +2969,9 @@ async function getSecurePosts(event) {
     ? activeGroupIds.has(item.groupId.S) && (item.userId?.S === userId || !blockedEmails.has(item.userEmail?.S) && viewerGroupIds.has(item.groupId.S))
     : item.userId?.S === userId || !blockedEmails.has(item.userEmail?.S) && (item.audience?.S === "public" || item.audience?.S === "friends" && friendEmails.has(item.userEmail?.S));
   const accessibleSources = new Map(rawPosts.filter(canView).map(item => [item.postId.S, item]));
-  const visiblePosts = rawPosts.filter(item => item.placementRemoved?.BOOL !== true && canView(item) && (!item.sharedPostId?.S || accessibleSources.has(item.sharedPostId.S)));
+  // A member who asked to delete the account is hidden at once (their posts come back if they keep it).
+  const leaving = typeof accountDeletion === "object" ? await accountDeletion.pendingIds() : new Set();
+  const visiblePosts = rawPosts.filter(item => item.placementRemoved?.BOOL !== true && canView(item) && !(leaving.has(item.userId?.S) && item.userId?.S !== userId) && (!item.sharedPostId?.S || accessibleSources.has(item.sharedPostId.S)));
   const tagNames = visiblePosts.flatMap(item => (item.taggedUsers?.L || []).map(tag => ({userEmail:tag.M?.userEmail})));
   const authorProfiles = typeof loadFeedAuthorProfiles === "function" ? await loadFeedAuthorProfiles([...visiblePosts,...tagNames]) : new Map();
   const authorNames = await loadFeedAuthorNames([...visiblePosts,...tagNames], authorProfiles);
@@ -7291,7 +7414,10 @@ async function removePersonalPhone(event) {
 
 // API GATEWAY ROUTES
 // Every reply passes the error mapper: no AWS, Stripe or stack details ever reach a member (directive L1).
-export const handler = async event => sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+// The hourly schedule (EventBridge rule DANZSTAK-Account-Eraser, set up once in CloudShell) erases the accounts whose
+// seven days are over. It reaches the function directly, never through the HTTP API, so no web request can start it.
+const isEraserSchedule = event => event?.source === "aws.events" && event?.["detail-type"] === "Scheduled Event" && !event?.requestContext;
+export const handler = async event => isEraserSchedule(event) ? { erase: await accountEraser.eraseDue({ deadline: Date.now() + 22000 }) } : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;
@@ -7371,6 +7497,9 @@ async function routeRequest(event) {
     if (path?.startsWith("/fans/")) { const fanResponse = await newsSenders.handle(event, method, path) || await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return fanResponse; }
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);
+    if (method === "GET" && path === "/account/deletion") return await accountDeletionStatus(event);
+    if (method === "POST" && path === "/account/deletion") return await requestAccountDeletion(event);
+    if (method === "POST" && path === "/account/deletion/keep") return await keepAccount(event);
     if (method === "GET" && path === "/auth/session") {
       return await checkSession(event);
     }
