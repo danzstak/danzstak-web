@@ -20,6 +20,7 @@
 //   publishing is blocked (epkWorkspace) until the artist has reviewed them.
 // The model and the search provider sit behind adapters (`llm`, `search`, `fetchPage`) so they can be swapped
 // (Bedrock later). Never train on creator content: the Anthropic API does not train on API traffic by default.
+import { createAiLimit } from "./ai-limits.mjs";
 import { realSoundcloudPicture } from "./epk-preview.mjs";
 import { accountsFrom, findMixes } from "./epk-mixes.mjs";
 import { randomUUID } from "node:crypto";
@@ -36,12 +37,14 @@ export function buyerFeeCents(priceCents) {
 export const AI_EPK_FEE_CENTS = buyerFeeCents(AI_EPK_PRICE_CENTS);
 export const AI_EPK_TOTAL_CENTS = AI_EPK_PRICE_CENTS + AI_EPK_FEE_CENTS;
 export const AI_EPK_REWRITES_INCLUDED = 3;
-// Owner 2026-12-01: every AI EPK build comes with 2 AI redesigns at no extra cost.
+// Owner 2026-12-01: every AI EPK build came with 2 AI redesigns (kept for the refund of builds bought then).
 export const AI_EPK_REDESIGNS_INCLUDED = 2;
-// How many free redesigns an account is still owed: 2 for each build bought and not refunded, less those already given.
-export function owedRedesigns(item) {
+// Owner 2026-12-07: each AI EPK bought comes with as many AI redesigns of it as the artist wants, 3 every 24 hours.
+export const AI_EPK_REDESIGNS_PER_DAY = 3;
+// An account owns an AI EPK once one was bought (and not refunded) or given by the owner.
+export function ownsAiEpk(item) {
   const n = field => Number(item?.[field]?.N || 0);
-  return Math.max(0, AI_EPK_REDESIGNS_INCLUDED * Math.max(0, n("purchasedBuilds") - n("refundedBuilds")) - n("includedRedesigns"));
+  return n("purchasedBuilds") - n("refundedBuilds") + n("giftedBuilds") > 0;
 }
 
 export const AI_EPK_KEYS = Object.freeze({ draft: "AI_EPK#DRAFT", credits: "AI_EPK#CREDITS", active: "AI_EPK#ACTIVE", review: "AI_EPK#REVIEW", job: id => `AI_EPK#JOB#${id}` });
@@ -792,7 +795,7 @@ export function buildDraft({ input, confirmed, facts, writing, videos = [], link
 // the links the member posted on their own Facebook. The member only fixes what is wrong in the draft.
 export const SOCIAL_SOURCE = "https://danzstak.com/your-facebook-download";
 export const SOCIAL_MAX_CHARS = 60000;
-export const IDENTIFY_PER_DAY = 10;
+export const IDENTIFY_PER_DAY = 3; // every 24 hours, rolling (ai-limits.mjs)
 const MATCH_SCHEMA = { type: "object", additionalProperties: false, required: ["mine"], properties: { mine: { type: "array", items: { type: "integer" } } } };
 const MATCH_SYSTEM = [
   "You decide which web pages belong to one music act. You get the act's name, home town, maybe its genre and a short text from its own Facebook download, and a numbered list of pages found by search.",
@@ -828,8 +831,10 @@ export async function readForMatch(items, fetchPage, { max = MATCH_READ_MAX, ms 
   return read;
 }
 
-export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, fetchPage = null, fetchPicture = null, fetchMixcloud = null, findStreaming = null, discogs = null, clock = Date.now, budget = DEFAULT_BUDGET, log = (...args) => console.log(...args), uuid = randomUUID }) {
+export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, fetchPage = null, fetchPicture = null, fetchMixcloud = null, findStreaming = null, discogs = null, clock = Date.now, budget = DEFAULT_BUDGET, log = (...args) => console.log(...args), uuid = randomUUID, limit = null }) {
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
+  // Owner 2026-12-07: starting the AI EPK and redesigns are 3 every 24 hours (rolling; ai-limits.mjs).
+  const limits = limit || createAiLimit({ db, commands, tableName, clock });
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const nowIso = () => new Date(clock()).toISOString();
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -838,27 +843,11 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
   const json = (item, field = "data") => { try { return JSON.parse(item?.[field]?.S || "null"); } catch { return null; } };
   const put = (userId, tourId, data, extra = {}) => db.send(new PutItemCommand({ TableName: tableName, Item: { ...key(userId, tourId), data: { S: JSON.stringify(data) }, updatedAt: { S: nowIso() }, ...extra } }));
 
-  // An AI EPK bought before the 2 free redesigns existed gets them the first time the builder opens (once: includedRedesigns counts them).
-  async function giveOwedRedesigns(userId, creditItem) {
-    const owed = owedRedesigns(creditItem);
-    if (!owed) return creditItem;
-    const given = creditItem?.includedRedesigns?.N;
-    try {
-      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: "ADD redesigns :owed, includedRedesigns :owed SET updatedAt = :at",
-        ConditionExpression: given === undefined ? "attribute_not_exists(includedRedesigns)" : "includedRedesigns = :given",
-        ExpressionAttributeValues: { ":owed": { N: String(owed) }, ":at": { S: nowIso() }, ...(given === undefined ? {} : { ":given": { N: given } }) } }));
-    } catch (error) {
-      if (error?.name !== "ConditionalCheckFailedException") throw error; // another request gave them first
-    }
-    return read(userId, AI_EPK_KEYS.credits);
-  }
-
   async function state(userId) {
-    const [draftItem, storedCredits, activeItem, reviewItem] = await Promise.all([read(userId, AI_EPK_KEYS.draft), read(userId, AI_EPK_KEYS.credits), read(userId, AI_EPK_KEYS.active), read(userId, AI_EPK_KEYS.review)]);
-    const creditItem = await giveOwedRedesigns(userId, storedCredits);
+    const [draftItem, creditItem, activeItem, reviewItem, redesigns] = await Promise.all([read(userId, AI_EPK_KEYS.draft), read(userId, AI_EPK_KEYS.credits), read(userId, AI_EPK_KEYS.active), read(userId, AI_EPK_KEYS.review), limits.status(userId, "epk-redesign")]);
     const jobId = activeItem?.jobId?.S || "", job = jobId ? json(await read(userId, AI_EPK_KEYS.job(jobId))) : null;
     // Owner 2026-11-18: once bought, the paywall is gone for good (the page never shows the price again).
-    return { draft: json(draftItem), credits: Number(creditItem?.builds?.N || 0), redesignCredits: Number(creditItem?.redesigns?.N || 0), owned: Number(creditItem?.purchasedBuilds?.N || 0) + Number(creditItem?.giftedBuilds?.N || 0) > 0, job, jobId, review: json(reviewItem) };
+    return { draft: json(draftItem), credits: Number(creditItem?.builds?.N || 0), owned: ownsAiEpk(creditItem), redesigns: { usesLeft: redesigns.usesLeft, nextAt: redesigns.nextAt ? new Date(redesigns.nextAt).toISOString() : "" }, job, jobId, review: json(reviewItem) };
   }
   const publicJob = job => job && {
     id: job.id, artistName: job.input?.artistName || "", status: job.status, progress: job.progress || [], error: job.error || "", restored: job.restored === true, alsoFound: job.alsoFound || [],
@@ -866,12 +855,12 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     // The pictures found, by number: the browser asks for each through /epk/ai/picture/<n>, never from the other site.
     pictures: job.status === "draft_ready" && fetchPicture ? (job.pictures || []).map((picture, index) => ({ id: index, kind: picture.kind, title: picture.title, source: picture.pageUrl })) : []
   };
-  const offer = () => ({ available: Boolean(llm), searchAvailable: Boolean(search), priceCents: AI_EPK_PRICE_CENTS, feeCents: AI_EPK_FEE_CENTS, totalCents: AI_EPK_TOTAL_CENTS, rewritesIncluded: AI_EPK_REWRITES_INCLUDED, redesignsIncluded: AI_EPK_REDESIGNS_INCLUDED, disclaimer: AI_EPK_DISCLAIMER, comingSoon: llm ? "" : "AI builder coming soon" });
+  const offer = () => ({ available: Boolean(llm), searchAvailable: Boolean(search), priceCents: AI_EPK_PRICE_CENTS, feeCents: AI_EPK_FEE_CENTS, totalCents: AI_EPK_TOTAL_CENTS, rewritesIncluded: AI_EPK_REWRITES_INCLUDED, redesignsPerDay: AI_EPK_REDESIGNS_PER_DAY, disclaimer: AI_EPK_DISCLAIMER, comingSoon: llm ? "" : "AI builder coming soon" });
 
   // GET /epk/ai
   async function getState(event, userId) {
     const current = await state(userId);
-    return reply(event, 200, { ...offer(), owned: current.owned, redesignCredits: current.redesignCredits, draft: current.draft, credits: current.credits, job: publicJob(current.job), review: current.review });
+    return reply(event, 200, { ...offer(), owned: current.owned, redesigns: current.redesigns, draft: current.draft, credits: current.credits, job: publicJob(current.job), review: current.review });
   }
 
   // POST /epk/ai/identify — free. "Is this you?": the artist's links plus up to 8 search results.
@@ -880,10 +869,13 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     const body = parse(event), input = cleanInput(body?.input), social = cleanSocial(body?.social);
     if (!input) return reply(event, 400, { error: "Add your act name and home town." });
     if (JSON.stringify(body?.social || "").length > SOCIAL_MAX_CHARS + 30000) return reply(event, 413, { error: "That's more than we can read at once." });
-    // Free, but it asks the AI: 10 a day.
-    const day = nowIso().slice(0, 10);
-    const counted = await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, `AI_EPK#IDENTIFY#${day}`), UpdateExpression: "ADD n :one", ExpressionAttributeValues: { ":one": { N: "1" } }, ReturnValues: "UPDATED_NEW" }));
-    if (Number(counted.Attributes?.n?.N || 0) > IDENTIFY_PER_DAY) return reply(event, 429, { error: "You can start the AI EPK 10 times a day. Try again tomorrow." });
+    // Free, but it asks the AI: 3 every 24 hours; a start whose search or AI check failed isn't counted.
+    const use = await limits.take(userId, "epk-start");
+    if (!use.ok) return reply(event, 429, limits.refusal(use.nextAt));
+    try { return await identifyWith(event, userId, input, social, use); }
+    catch (error) { await limits.giveBack(userId, "epk-start", use.usedAt); throw error; }
+  }
+  async function identifyWith(event, userId, input, social, use) {
     const candidates = input.links.map(url => ({ url, title: linkLabel(url), snippet: "Your link", site: hostOf(url), own: true }));
     let searched = false;
     if (search) {
@@ -945,6 +937,7 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
       }
     }
     const confirmed = [...mine.filter(url => !isVideoLink(url)).slice(0, Math.max(budget.maxConfirmed, AI_EPK_MAX_LINKED)), ...mine.filter(url => isVideoLink(url)).slice(0, AI_EPK_MAX_VIDEOS + 4)];
+    if ((search && !searched) || (listed.some(item => !item.own) && !decided)) await limits.giveBack(userId, "epk-start", use.usedAt);
     const draft = { input, candidates: listed.map(({ read, ...item }) => item), confirmed, searched, auto: true, decided, pagesRead, ...(social?.digest ? { social: { digest: social.digest } } : {}), revision: uuid(), at: nowIso() };
     await put(userId, AI_EPK_KEYS.draft, draft);
     return reply(event, 200, { draft: { ...draft, social: draft.social ? { chars: draft.social.digest.length } : undefined }, searchAvailable: Boolean(search), note: search ? "" : "Web search isn't connected yet, so the AI will read only the links you gave." });
@@ -996,20 +989,30 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
     const body = parse(event) || {}, kind = body.kind === "redesign" ? "redesign" : "build";
     const current = await state(userId);
     if (current.job && !["draft_ready", "failed"].includes(current.job.status)) return reply(event, 200, { job: publicJob(current.job) });
+    if (kind === "redesign" && !current.owned) return reply(event, 402, { error: "AI redesigns come with the AI EPK.", needsPayment: true, kind: "build", totalCents: AI_EPK_TOTAL_CENTS });
     if (!current.draft?.input) return reply(event, 409, { error: "Tell us who you are first." });
     if (!current.draft.confirmed.length && !current.draft.input.city) return reply(event, 409, { error: "Confirm at least one page first." });
+    // A redesign is part of the AI EPK (owner 2026-12-07: as many as the artist wants, 3 every 24 hours).
+    let use = null;
+    if (kind === "redesign") {
+      use = await limits.take(userId, "epk-redesign");
+      if (!use.ok) return reply(event, 429, { ...limits.refusal(use.nextAt), redesigns: { usesLeft: 0, nextAt: new Date(use.nextAt).toISOString() } });
+    }
     const id = uuid(), at = nowIso();
     // A redesign is a new full draft from the artist's current EPK text (only the plain text fields) plus the sources.
     const currentText = kind === "redesign" ? epkText(body.kit) : "";
-    const job = { id, kind, currentText, status: "reading", social: current.draft.social?.digest ? current.draft.social.digest.slice(0, SOCIAL_MAX_CHARS) : "", input: current.draft.input, confirmed: current.draft.confirmed.filter(url => !isVideoLink(url)).slice(0, budget.maxPages), linked: current.draft.confirmed.filter(url => !isVideoLink(url)).slice(0, AI_EPK_MAX_LINKED).map(url => { const found = current.draft.candidates.find(item => normalUrl(item.url) === url) || {}; return { url, title: found.own ? "" : text(found.title, 140) }; }), videos: current.draft.confirmed.filter(url => isVideoLink(url)).map(url => { const found = current.draft.candidates.find(item => normalUrl(item.url) === url) || {}; return { url, title: text(found.title, 140), kind: found.video || videoKind(url, found.title) }; }), pageIndex: 0, pages: [], extracted: 0, facts: [], alsoFound: [], progress: ["Starting your build…"], usage: { input: 0, output: 0, searches: 0, pages: 0, llmCalls: 0, costCents: 0 }, rewritesLeft: AI_EPK_REWRITES_INCLUDED, failures: 0, createdAt: at };
+    const job = { id, kind, currentText, status: "reading", social: current.draft.social?.digest ? current.draft.social.digest.slice(0, SOCIAL_MAX_CHARS) : "", ...(use ? { usedAt: use.usedAt } : {}), input: current.draft.input, confirmed: current.draft.confirmed.filter(url => !isVideoLink(url)).slice(0, budget.maxPages), linked: current.draft.confirmed.filter(url => !isVideoLink(url)).slice(0, AI_EPK_MAX_LINKED).map(url => { const found = current.draft.candidates.find(item => normalUrl(item.url) === url) || {}; return { url, title: found.own ? "" : text(found.title, 140) }; }), videos: current.draft.confirmed.filter(url => isVideoLink(url)).map(url => { const found = current.draft.candidates.find(item => normalUrl(item.url) === url) || {}; return { url, title: text(found.title, 140), kind: found.video || videoKind(url, found.title) }; }), pageIndex: 0, pages: [], extracted: 0, facts: [], alsoFound: [], progress: ["Starting your build…"], usage: { input: 0, output: 0, searches: 0, pages: 0, llmCalls: 0, costCents: 0 }, rewritesLeft: AI_EPK_REWRITES_INCLUDED, failures: 0, createdAt: at };
     try {
       await db.send(new TransactWriteItemsCommand({ TransactItems: [
-        { Update: { TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: kind === "redesign" ? "ADD redesigns :minus, usedRedesigns :one SET updatedAt = :at" : "ADD builds :minus, usedBuilds :one SET updatedAt = :at", ConditionExpression: kind === "redesign" ? "redesigns >= :one" : "builds >= :one", ExpressionAttributeValues: { ":minus": { N: "-1" }, ":one": { N: "1" }, ":at": { S: at } } } },
+        kind === "redesign"
+          ? { Update: { TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: "ADD usedRedesigns :one SET updatedAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: at } } } }
+          : { Update: { TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: "ADD builds :minus, usedBuilds :one SET updatedAt = :at", ConditionExpression: "builds >= :one", ExpressionAttributeValues: { ":minus": { N: "-1" }, ":one": { N: "1" }, ":at": { S: at } } } },
         { Put: { TableName: tableName, Item: { ...key(userId, AI_EPK_KEYS.job(id)), data: { S: JSON.stringify(job) }, updatedAt: { S: at } }, ConditionExpression: "attribute_not_exists(userId)" } },
         { Put: { TableName: tableName, Item: { ...key(userId, AI_EPK_KEYS.active), jobId: { S: id }, updatedAt: { S: at } } } }
       ] }));
-    } catch {
-      return reply(event, 402, { error: kind === "redesign" ? "Pay for the AI redesign first." : "Pay for the AI build first.", needsPayment: true, kind, totalCents: AI_EPK_TOTAL_CENTS });
+    } catch (error) {
+      if (use) { await limits.giveBack(userId, "epk-redesign", use.usedAt); throw error; }
+      return reply(event, 402, { error: "Pay for the AI build first.", needsPayment: true, kind, totalCents: AI_EPK_TOTAL_CENTS });
     }
     return reply(event, 200, { job: publicJob(job) });
   }
@@ -1174,8 +1177,11 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
   async function restoreCredit(userId, job) {
     if (job.restored) return;
     const at = nowIso();
-    const field = job.kind === "redesign" ? "redesigns :one, restoredRedesigns :one" : "builds :one, restoredBuilds :one";
-    await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: `ADD ${field} SET updatedAt = :at`, ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: at } } }));
+    // A failed redesign gives its use back; a failed build gives its paid credit back.
+    if (job.kind === "redesign") {
+      await limits.giveBack(userId, "epk-redesign", job.usedAt);
+      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: "ADD restoredRedesigns :one SET updatedAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: at } } }));
+    } else await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_EPK_KEYS.credits), UpdateExpression: "ADD builds :one, restoredBuilds :one SET updatedAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: at } } }));
     job.restored = true;
   }
 
@@ -1303,10 +1309,8 @@ export function createAiEpk({ db, commands, authenticate, corsHeaders, tableName
   // Checkout gate used by the billing module: nothing is charged unless the AI is configured and the artist confirmed who they are.
   handler.checkoutReady = async (userId, kind = "build") => {
     if (!llm) return { ok: false, error: "AI builder coming soon" };
-    if (kind === "redesign") {
-      const credits = await read(userId, AI_EPK_KEYS.credits);
-      if (!(Number(credits?.purchasedBuilds?.N || 0) + Number(credits?.giftedBuilds?.N || 0) > 0)) return { ok: false, error: "The AI redesign is for an EPK the AI already built." };
-    }
+    // Owner 2026-12-07: redesigns are no longer sold; they come with every AI EPK.
+    if (kind === "redesign") return { ok: false, error: "AI redesigns come with your AI EPK. There's nothing to pay." };
     const draft = json(await read(userId, AI_EPK_KEYS.draft));
     if (!draft?.input || (!draft.confirmed?.length && !draft.input.city)) return { ok: false, error: "Tell us who you are and confirm your pages first." };
     return { ok: true };

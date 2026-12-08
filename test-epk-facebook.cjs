@@ -154,13 +154,15 @@ assert.equal(mixed.posts, 9, "the same post in two files counts once");
 assert.ok(mixed.photos.some(photo => photo.path.endsWith("Eurotour/1.jpg")), "album photos are offered too");
 assert.equal(core.realLink("http://insecure.example"), "");
 
+// A stand-in for ai-limits.mjs: next() gives the use number; over 3 is refused, as the real one does.
+const limitOf = (next, back = () => {}) => ({ take: async () => { const n = await next(); return n > 3 ? { ok: false, usesLeft: 0, nextAt: Date.now() + 3600000 } : { ok: true, usedAt: n, usesLeft: 3 - n, nextAt: 0 }; }, giveBack: async () => { back(); return true; }, refusal: at => ({ error: "You've used this 3 times in 24 hours. The next one opens in 1 h 0 min.", limited: true, usesLeft: 0, nextAt: new Date(at).toISOString() }) });
 (async () => {
   const m = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/epk-import.mjs")).href);
   assert.match(m.FACEBOOK_SYSTEM, /personal account of a person behind the act[\s\S]*Never take the account's name as the act's name/, "the AI reads a person's account for the act named on the first line");
   const calls = [];
   let count = 0;
   const llm = { complete: async request => { calls.push(request); return { json: { artistName: "Eroticon", hometown: "Seattle", genres: ["punk"], shortPitch: "", shortBio: "Seattle punk since 1988.", bio: "", lineup: [], releases: ["Latch On, EP, 2026, Sleeping Dragon"], notableShows: ["Kilowatt, San Francisco - 2026"], achievements: [], pressQuotes: [], stats: [], fansOf: [], liveFacts: [], formats: [], upcomingShows: [{ date: "2027-03-05", event: "Eroticon live", venue: "Bimbo's 365", city: "San Francisco", time: "", tickets: "" }, { date: "2020-01-01", event: "old", venue: "x", city: "y", time: "", tickets: "" }], teamContacts: [], availableFor: [], bookingName: "", bookingEmail: "", links: [], techRequirements: "", hospitalityRequirements: "" } }; } };
-  const handler = m.createEpkFacebook({ authenticate: async event => event.headers.cookie ? "u1" : "", corsHeaders: origin => origin === "https://danzstak.com" ? { "access-control-allow-origin": origin } : {}, countToday: async () => ++count, llm, today: () => "2026-12-02" });
+  const handler = m.createEpkFacebook({ authenticate: async event => event.headers.cookie ? "u1" : "", corsHeaders: origin => origin === "https://danzstak.com" ? { "access-control-allow-origin": origin } : {}, limit: limitOf(async () => ++count), llm, today: () => "2026-12-02" });
   const call = (body, { cookie = "s", origin = "https://danzstak.com", method = "POST" } = {}) => handler({ rawPath: "/epk/facebook", requestContext: { http: { method } }, headers: { origin, ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
   assert.equal(await handler({ rawPath: "/epk/import", headers: {} }), null, "other paths are not this route's");
   assert.equal((await call({ digest: scanned.digest }, { origin: "https://evil.example" })).statusCode, 403);
@@ -183,7 +185,7 @@ assert.equal(core.realLink("http://insecure.example"), "");
   // Owner 2026-12-02 ("can ai pick and chose … so its not so cluttered"): the links found go to the AI numbered, and its
   // picks come back cleaned (in range, once each, at most 6 music and 4 videos).
   const pickCalls = [];
-  const picker = m.createEpkFacebook({ authenticate: async () => "u1", corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), countToday: async () => 1, today: () => "2026-12-02",
+  const picker = m.createEpkFacebook({ authenticate: async () => "u1", corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), limit: limitOf(async () => 1), today: () => "2026-12-02",
     llm: { complete: async request => { pickCalls.push(request); return { json: { ...Object.fromEntries(m.IMPORT_SCHEMA.required.map(field => [field, Array.isArray(m.IMPORT_SCHEMA.properties[field]?.items) || m.IMPORT_SCHEMA.properties[field]?.type === "array" ? [] : ""])), notableShows: Array.from({ length: 15 }, (_, i) => `Club ${i}, City - 2020`), pickMusic: [2, 0, 9, 2, -1, 1.5], pickVideo: [0, 0, 7], pickFiles: [1, 1, 5, 0] } }; } } });
   const music = [{ url: "https://a.bandcamp.com/album/one", title: "One", date: "2026-01-01" }, { url: "https://on.soundcloud.com/x", title: "" }, { url: "https://a.bandcamp.com/album/two", title: "Two" }];
   const picked = await picker({ rawPath: "/epk/facebook", requestContext: { http: { method: "POST" } }, headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ digest: scanned.digest, music, video: [{ url: "https://www.youtube.com/watch?v=abc", title: "Live" }], files: [{ title: "Birthday cake", date: "2026-05-01" }, { title: "Live at East Cut park", date: "2026-06-01" }] }) });
@@ -193,22 +195,21 @@ assert.equal(core.realLink("http://insecure.example"), "");
   assert.equal(pickedBody.kit.notableShows.length, 10, "at most 10 shows");
   assert.match(pickCalls[0].user[0].text, /<links_found>[\s\S]*music0 \| 2026-01-01 \| One \| https:\/\/a\.bandcamp\.com\/album\/one[\s\S]*video0 \| - \| Live/, "the links go in numbered, as data");
   count = m.FACEBOOK_PER_DAY - 1;
-  assert.equal((await call({ digest: scanned.digest })).statusCode, 200, "10 a day: the 10th still reads (owner 2026-12-03, 3 left him with empty boxes)");
+  assert.equal((await call({ digest: scanned.digest })).statusCode, 200, "3 every 24 hours: the 3rd still reads (owner 2026-12-07)");
   count = m.FACEBOOK_PER_DAY;
   const refused = await call({ digest: scanned.digest });
-  assert.equal(refused.statusCode, 429, "the 11th is refused"); assert.match(refused.body, /10 times a day/);
-  const noAi = m.createEpkFacebook({ authenticate: async () => "u1", corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), countToday: async () => 1, llm: null });
+  assert.equal(refused.statusCode, 429, "the 4th waits"); assert.match(refused.body, /The next one opens in/);
+  const noAi = m.createEpkFacebook({ authenticate: async () => "u1", corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), limit: limitOf(async () => 1), llm: null });
   assert.equal((await noAi({ rawPath: "/epk/facebook", requestContext: { http: { method: "POST" } }, headers: { origin: "https://danzstak.com" }, body: "{}" })).statusCode, 503);
   let givenBack = 0;
-  const failing = m.createEpkFacebook({ authenticate: async () => "u1", corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), countToday: async () => 1, uncountToday: async () => { givenBack++; }, llm: { complete: async () => { throw new Error("boom arn:aws:iam::1:role/x"); } } });
+  const failing = m.createEpkFacebook({ authenticate: async () => "u1", corsHeaders: () => ({ "access-control-allow-origin": "https://danzstak.com" }), limit: limitOf(async () => 1, () => { givenBack++; }), llm: { complete: async () => { throw new Error("boom arn:aws:iam::1:role/x"); } } });
   const failed = await failing({ rawPath: "/epk/facebook", requestContext: { http: { method: "POST" } }, headers: { origin: "https://danzstak.com" }, body: JSON.stringify({ digest: scanned.digest }) });
   assert.equal(failed.statusCode, 502); assert.doesNotMatch(failed.body, /arn:|boom/, "no provider detail reaches the member");
-  assert.equal(givenBack, 1, "a failed read gives the day's count back");
+  assert.equal(givenBack, 1, "a failed read isn't counted");
 
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.match(index, /if \(path === "\/epk\/facebook"\) \{ const read = await epkFacebookService\(\)\(event\); if \(read\) return read; \}/);
-  assert.match(index, /EPK#FACEBOOK#\$\{day\}/, "its own daily count");
-  assert.match(index, /uncountToday: uncountEpkFacebookReads/, "a failed read is given back");
+  assert.match(index, /createEpkFacebook\(\{[^)]*limit: aiLimit\(\)/, "the shared 24-hour limit");
   assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /"POST \/epk\/facebook", "GET \/epk\/facebook"/);
   assert.match(fs.readFileSync("scripts/deploy-smoke.cjs", "utf8"), /\["EPK from Facebook", "\/epk\/facebook"\]/);
   const html = fs.readFileSync("epk.html", "utf8");

@@ -131,7 +131,7 @@ const crypto = require("node:crypto");
   assert.equal(response.statusCode, 200);
   assert.deepEqual([json(response).redeemed, json(response).product, json(response).quantity], ["aiEpk", "aiEpk", 1]);
   assert.equal(balances.get(`${member}:AI_EPK#CREDITS:giftedBuilds`), 1, "an AI EPK code gives what a bought one gives");
-  assert.equal(balances.get(`${member}:AI_EPK#CREDITS:giftedRedesigns`), 2);
+  assert.equal(balances.get(`${member}:AI_EPK#CREDITS:giftedRedesigns`), undefined, "its redesigns come with the EPK (owner 2026-12-07)");
   assert.equal(balances.get(`${member}:${O.BOOKING_CREDITS_SLOT}:giftedCredits`), 1);
   assert.equal(json(await use(other, good)).error, "That code was already used.", "one code, once");
   assert.equal(json(await use(member, firstBatch[0].code)).error, "That code was cancelled.");

@@ -53,6 +53,7 @@ import { createTourManagerBilling } from "./tour-manager-billing.mjs";
 import { createArtistVerification, kitArtistName } from "./artist-verification.mjs";
 import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
+import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
@@ -1199,7 +1200,7 @@ function opsAdmin() {
       const [epk, emails, profile, shop, minutes] = await Promise.all([get("", "AI_EPK#CREDITS"), get("", OPS_BOOKING_SLOT), get("", "AI_PROFILE#CREDITS"), get("", "AI_SHOP#CREDITS"), get("call-translate#", "trial")]);
       const shopBought = Math.max(0, opsNum(shop, "purchased") + opsNum(shop, "gifted") - opsNum(shop, "refunded"));
       return {
-        aiEpk: opsNum(epk, "builds"), aiRedesign: opsNum(epk, "redesigns"),
+        aiEpk: opsNum(epk, "builds"),
         aiProfile: opsNum(profile, "purchased") + opsNum(profile, "gifted") - opsNum(profile, "refunded") > 0 ? 1 : 0,
         aiShop: Math.max(0, shopBought * 10 - opsNum(shop, "listingsUsed")),
         bookingEmails: opsNum(emails, "credits"),
@@ -5367,36 +5368,20 @@ async function ownEpkPdf(userId, key) {
   const object = await s3.send(new GetObjectCommand({ Bucket: mediaBucket, Key: key }));
   return { bytes: await object.Body.transformToByteArray() };
 }
-async function countEpkImports(userId) {
-  const day = new Date().toISOString().slice(0, 10);
-  const result = await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: `EPK#IMPORT#${day}` } }, UpdateExpression: "ADD n :one", ExpressionAttributeValues: { ":one": { N: "1" } }, ReturnValues: "UPDATED_NEW" }));
-  return Number(result.Attributes?.n?.N || 0);
-}
+// One rolling limit for the AI features (owner 2026-12-07: 3 uses, each opens again 24 hours later; ai-limits.mjs).
+let aiLimitShared = null;
+const aiLimit = () => aiLimitShared ||= createAiLimit({ db, commands: { GetItemCommand, UpdateItemCommand }, tableName: toursTable });
 const epkImportService = () => async event => {
   await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
-  return createEpkImport({ authenticate: getAuthenticatedUser, corsHeaders, ownPdf: ownEpkPdf, countToday: countEpkImports, llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
+  return createEpkImport({ authenticate: getAuthenticatedUser, corsHeaders, ownPdf: ownEpkPdf, limit: aiLimit(), llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
 };
-async function countEpkFacebookReads(userId) {
-  const day = new Date().toISOString().slice(0, 10);
-  const result = await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: `EPK#FACEBOOK#${day}` } }, UpdateExpression: "ADD n :one", ExpressionAttributeValues: { ":one": { N: "1" } }, ReturnValues: "UPDATED_NEW" }));
-  return Number(result.Attributes?.n?.N || 0);
-}
-async function uncountEpkFacebookReads(userId) {
-  const day = new Date().toISOString().slice(0, 10);
-  await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: `EPK#FACEBOOK#${day}` } }, UpdateExpression: "ADD n :minus", ConditionExpression: "n > :zero", ExpressionAttributeValues: { ":minus": { N: "-1" }, ":zero": { N: "0" } } }));
-}
 const epkFacebookService = () => async event => {
   await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
-  return createEpkFacebook({ authenticate: getAuthenticatedUser, corsHeaders, countToday: countEpkFacebookReads, uncountToday: uncountEpkFacebookReads, llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
+  return createEpkFacebook({ authenticate: getAuthenticatedUser, corsHeaders, limit: aiLimit(), llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
 };
-async function countEpkBestPhotos(userId) {
-  const day = new Date().toISOString().slice(0, 10);
-  const result = await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: `EPK#BESTPHOTO#${day}` } }, UpdateExpression: "ADD n :one", ExpressionAttributeValues: { ":one": { N: "1" } }, ReturnValues: "UPDATED_NEW" }));
-  return Number(result.Attributes?.n?.N || 0);
-}
 const epkBestPhotoService = () => async event => {
   await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
-  return createEpkBestPhoto({ authenticate: getAuthenticatedUser, corsHeaders, countToday: countEpkBestPhotos, llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
+  return createEpkBestPhoto({ authenticate: getAuthenticatedUser, corsHeaders, limit: aiLimit(), llm: aiLlmClient, log: (message, details) => console.warn(message, details) })(event);
 };
 const epkMixesService = () => epkMixesInstance ||= createEpkMixes({ fetchJson: safeFetchMixcloud(), findReleases: (() => { const fetchJson = safeFetchJson(), fetchPage = safeFetchPage(); return options => findReleases({ fetchJson, fetchPage }, options); })(), authenticate: getAuthenticatedUser, corsHeaders, log: (message, details) => console.warn(message, details) });
 let epkPlayerInstance;

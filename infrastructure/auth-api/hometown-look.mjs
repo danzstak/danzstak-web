@@ -4,11 +4,12 @@
 // landscape, light, water, stone, brick, soil and plants, and the materials its streets are built from. Never flags, coats
 // of arms, sports-team colours, logos, brands or transit livery. Each town is worked out once and kept for everyone, so a
 // second artist from the same town costs nothing. The browser layers it on the EPK look; contrast is checked there.
+import { createAiLimit } from "./ai-limits.mjs";
 import { createHash } from "node:crypto";
 
 export const HOMETOWN_MOTIFS = Object.freeze(["rain", "brick", "concrete", "arches", "rails", "waterline", "haze", "grid", "pines"]);
 export const HOMETOWN_LANGS = Object.freeze(["en", "it", "fr", "es"]);
-export const HOMETOWN_DAILY_NEW = 12; // new towns one member may have worked out a day (lookups of known towns are free)
+export const HOMETOWN_DAILY_NEW = 3; // new towns one member may have worked out every 24 hours, rolling (known towns are free)
 const HEX = /^#[0-9a-f]{6}$/;
 
 export const HOMETOWN_SYSTEM = [
@@ -53,7 +54,8 @@ export function lookFromAnswer(answer, place, key = "") {
   return cleanTownLook({ name: place.name, ground, accent, motif: answer.motif, vibe: answer.vibe, lat: place.lat, lon: place.lon, key });
 }
 
-export function createHometownLook({ db, commands, authenticate, corsHeaders, tableName, llm, geocode, clock = Date.now, log = (...args) => console.log(...args), dailyNew = HOMETOWN_DAILY_NEW }) {
+export function createHometownLook({ db, commands, authenticate, corsHeaders, tableName, llm, geocode, clock = Date.now, log = (...args) => console.log(...args), limit = null }) {
+  const limits = limit || createAiLimit({ db, commands, tableName, clock });
   const { GetItemCommand, PutItemCommand, UpdateItemCommand } = commands;
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
   const parse = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } };
@@ -73,15 +75,10 @@ export function createHometownLook({ db, commands, authenticate, corsHeaders, ta
     if (kept) return reply(event, 200, { look: kept, cached: true });
     const llmClient = await llm();
     if (!llmClient) return reply(event, 503, { error: "Hometown looks aren't available right now." });
-    // A small daily limit on new towns per member; a failed try gives its place back.
-    const day = new Date(clock()).toISOString().slice(0, 10), usageKey = { userId: { S: userId }, tourId: { S: `HOMETOWN#DAY#${day}` } };
-    try {
-      await db.send(new UpdateItemCommand({ TableName: tableName, Key: usageKey, UpdateExpression: "ADD towns :one SET expiresAt = if_not_exists(expiresAt, :exp)", ConditionExpression: "attribute_not_exists(towns) OR towns < :max", ExpressionAttributeValues: { ":one": { N: "1" }, ":max": { N: String(dailyNew) }, ":exp": { N: String(Math.floor(clock() / 1000) + 3 * 86400) } } }));
-    } catch (error) {
-      if (error?.name === "ConditionalCheckFailedException") return reply(event, 429, { error: "That's enough new towns for today. Try again tomorrow." });
-      throw error;
-    }
-    const giveBack = () => db.send(new UpdateItemCommand({ TableName: tableName, Key: usageKey, UpdateExpression: "ADD towns :minus", ExpressionAttributeValues: { ":minus": { N: "-1" } } })).catch(() => {});
+    // 3 new towns every 24 hours (rolling, ai-limits.mjs); a failed try gives its place back.
+    const use = await limits.take(userId, "hometown");
+    if (!use.ok) return reply(event, 429, limits.refusal(use.nextAt));
+    const giveBack = () => limits.giveBack(userId, "hometown", use.usedAt);
     let place = { name: town, lat: NaN, lon: NaN, country: "" };
     try {
       const found = geocode ? await geocode(town) : null;

@@ -56,7 +56,7 @@ const CODES = { unused: 1, redeemed: 1, kinds: ["aiEpk", "aiShop", "translation"
   { id: "e".repeat(64), kind: "translation", tail: "M4XP", state: "redeemed", createdAt: "2026-12-05T10:00:00.000Z", expiresAt: "2027-02-03T10:00:00.000Z", redeemedAt: "2026-12-06T09:00:00.000Z", redeemedBy: { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift With A Very Long Band Name Indeed", handle: "nightshift" } }
 ] };
 const MADE = ["AB12-CD34-EF56-GH78", "JK90-MN12-PQ34-RS56"];
-const BALANCES = { aiEpk: 0, aiRedesign: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10 };
+const BALANCES = { aiEpk: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10 };
 
 async function centreTap(page, selector) {
   const target = page.locator(selector).first();
@@ -79,7 +79,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
       const cors = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "content-type": "application/json" };
       if (url.pathname === "/ops/summary") { calls.summary += 1; return route.fulfill(who === "owner" ? { status: 200, headers: cors, body: JSON.stringify(SUMMARY) } : who === "member" ? { status: 403, headers: cors, body: '{"error":"Not found"}' } : { status: 401, headers: cors, body: '{"error":"Authentication required."}' }); }
       if (url.pathname === "/ops/members" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ members: MEMBERS, total: MEMBERS.length }) });
-      if (url.pathname === "/ops/account" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ account: MEMBERS[0], balances: BALANCES, products: { aiEpk: { max: 10 }, aiRedesign: { max: 10 }, aiProfile: { max: 1 }, aiShop: { max: 10 }, bookingEmails: { max: 100 }, translationMinutes: { max: 600 } } }) });
+      if (url.pathname === "/ops/account" && who === "owner") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ account: MEMBERS[0], balances: BALANCES, products: { aiEpk: { max: 10 }, aiProfile: { max: 1 }, aiShop: { max: 10 }, bookingEmails: { max: 100 }, translationMinutes: { max: 600 } } }) });
       if (url.pathname === "/ops/credits" && who === "owner") { calls.gifts.push(JSON.parse(route.request().postData() || "{}")); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ given: { product: "translationMinutes", quantity: 30 }, balances: { ...BALANCES, translationMinutes: 40 } }) }); }
       if (url.pathname === "/ops/action" && who === "owner") {
         const body = JSON.parse(route.request().postData() || "{}");

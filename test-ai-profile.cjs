@@ -89,7 +89,7 @@ function fakeDb() {
 
   // $6.30 shown until bought; nothing is drafted before paying.
   let state = parse(await service(event("GET", "/profile/ai")));
-  assert.equal(state.totalCents, 630); assert.equal(state.owned, false); assert.equal(state.draftsLeftToday, 5);
+  assert.equal(state.totalCents, 630); assert.equal(state.owned, false); assert.equal(state.draftsLeftToday, 3);
   assert.equal((await service(event("POST", "/profile/ai/draft", { answers }))).statusCode, 402);
   assert.equal(calls.length, 0);
   assert.equal((await service(event("POST", "/profile/ai/draft", { answers: { role: "", oneLine: "" } }))).statusCode, 400);
@@ -143,7 +143,7 @@ function fakeDb() {
   assert.equal(draft.location, "Oakland");
   assert.equal(draft.website, "https://nightshift.bandcamp.com", "a link the member gave (from the EPK)");
   assert.deepEqual(draft.handles, ["nightshift", "night.shift.oak", "nightshiftband"], "3 clean @username ideas");
-  assert.equal(draftsLeftToday, 4);
+  assert.equal(draftsLeftToday, 2);
   const request = calls.at(-1);
   assert.equal(request.purpose, "write");
   assert.match(request.system, /Never add a fact/);
@@ -158,14 +158,19 @@ function fakeDb() {
   mode = "fail";
   const failed = await service(event("POST", "/profile/ai/draft", { answers }));
   assert.equal(failed.statusCode, 502);
-  assert.equal(parse(await service(event("GET", "/profile/ai"))).draftsLeftToday, 3);
+  assert.equal(parse(await service(event("GET", "/profile/ai"))).draftsLeftToday, 1);
   mode = "ok";
-  // Fair-use cap: 5 a day.
-  for (let n = 0; n < 3; n++) assert.equal((await service(event("POST", "/profile/ai/draft", { answers }))).statusCode, 200);
+  // 3 drafts every 24 hours, rolling (owner 2026-12-07); each opens again 24 hours after it was made.
+  now += 60000;
+  assert.equal((await service(event("POST", "/profile/ai/draft", { answers }))).statusCode, 200);
   const capped = await service(event("POST", "/profile/ai/draft", { answers }));
   assert.equal(capped.statusCode, 429); assert.equal(parse(capped).draftsLeftToday, 0);
-  now += 86400000;
-  assert.equal(parse(await service(event("GET", "/profile/ai"))).draftsLeftToday, 5, "a new day, a new cap");
+  assert.match(parse(capped).error, /^You've used this 3 times in 24 hours\. The next one opens in 23 h 59 min\.$/, "says when the next one opens");
+  assert.equal(parse(capped).nextDraftAt, new Date(now - 60000 + 86400000).toISOString());
+  now += 86400000 - 60000;
+  assert.equal(parse(await service(event("GET", "/profile/ai"))).draftsLeftToday, 1, "the first opens again 24 hours after it was made, not at midnight");
+  now += 60000;
+  assert.equal(parse(await service(event("GET", "/profile/ai"))).draftsLeftToday, 3);
   // After a draft, a refund leaves access alone (Terms 8A: used).
   assert.equal((await refund("evt_refundused")).statusCode, 200);
   assert.equal(parse(await service(event("GET", "/profile/ai"))).owned, true);
@@ -175,5 +180,5 @@ function fakeDb() {
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
   assert.ok(deploy.includes('"GET /profile/ai"') && deploy.includes('"POST /profile/ai/draft"'));
   assert.match(index, /kind === "profile" \? \(await aiProfileHandler\(\)\)\.checkoutReady\(userId\)/);
-  console.log("AI profile checks passed: fail-closed, $6.30 Test Mode checkout (kind=profile, back to Edit profile), verified idempotent webhook, owned = no price and no second charge, refund before/after a draft, draft from answers + own EPK text only, 160-char bio without links, own links only, clean @username ideas, nothing saved, failures not counted, 5 a day.");
+  console.log("AI profile checks passed: fail-closed, $6.30 Test Mode checkout (kind=profile, back to Edit profile), verified idempotent webhook, owned = no price and no second charge, refund before/after a draft, draft from answers + own EPK text only, 160-char bio without links, own links only, clean @username ideas, nothing saved, failures not counted, 3 every 24 hours (rolling).");
 })().catch(error => { console.error(error); process.exitCode = 1; });

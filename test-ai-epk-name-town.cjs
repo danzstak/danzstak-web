@@ -127,11 +127,11 @@ function fakeDb() {
   const fallback = parse(await svc(event("POST", "/epk/ai/identify", { input: { artistName: "Eroticon", city: "San Francisco", links: ["https://eroticon.example.com"] }, social }))).draft;
   assert.deepEqual(fallback.confirmed.sort(), ["https://eroticon.bandcamp.com/album/latch-on", "https://eroticon.example.com"].sort(), "own links + posted links only");
 
-  // 10 starts a day.
+  // 3 starts every 24 hours (owner 2026-12-07), rolling.
   const db2 = fakeDb(), svc2 = ai.createAiEpk({ db: { ...db2, send: async command => { const out = await db2.send(command); if (command instanceof UpdateItemCommand && command.input.ReturnValues) { const item = db2.records.get(db2.keyOf(command.input.Key)); return { Attributes: item }; } return out; } }, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", llm, search, fetchPage, log: () => {} });
   matchMode = "ok";
   let last;
   for (let n = 0; n <= ai.IDENTIFY_PER_DAY; n++) last = await svc2(event("POST", "/epk/ai/identify", { input: { artistName: "Eroticon", city: "San Francisco", links: [] } }));
-  assert.equal(last.statusCode, 429, "the 11th start today is refused");
-  console.log("AI EPK from name and home town: the AI picks the act's pages (not the other act), Facebook links as evidence, fallback to own and posted links, the download read first and sourced to it, 10 a day.");
+  assert.equal(last.statusCode, 429, "the 4th start in 24 hours waits"); assert.match(JSON.parse(last.body).error, /The next one opens in/);
+  console.log("AI EPK from name and home town: the AI picks the act's pages (not the other act), Facebook links as evidence, fallback to own and posted links, the download read first and sourced to it, 3 starts every 24 hours.");
 })().catch(error => { console.error(error); process.exit(1); });

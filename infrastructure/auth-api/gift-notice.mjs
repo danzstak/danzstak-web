@@ -3,7 +3,8 @@
 // transaction as the credits, so a gift and its notice exist together or not at all. The browser words it in the
 // member's language (feed-enhancements.js, kind "gift").
 export const GIFT_NOTICE_TYPE = "gift";
-export const GIFT_NOTICE_PRODUCTS = Object.freeze(["aiEpk", "aiRedesign", "aiProfile", "aiShop", "bookingEmails", "translationMinutes"]);
+// AI redesigns come with the AI EPK and aren't given on their own (owner 2026-12-07).
+export const GIFT_NOTICE_PRODUCTS = Object.freeze(["aiEpk", "aiProfile", "aiShop", "bookingEmails", "translationMinutes"]);
 
 export function giftNotice({ tableName, email, product, quantity, requestId, at }) {
   const address = String(email || "").trim().toLowerCase(), count = Number(quantity);

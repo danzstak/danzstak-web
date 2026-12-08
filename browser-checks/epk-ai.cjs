@@ -27,9 +27,9 @@ async function shot(page, name) {
     catch (error) { if (attempt >= 3) throw error; await page.waitForTimeout(300); }
   }
 }
-async function open(browser, width, { available = true, credits = 0, owned = false, job = null, kit = null, redesignCredits = 0 } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height: 800 }, serviceWorkers: "block", hasTouch: width < 760, isMobile: width < 760, deviceScaleFactor: 2 });
-  const page = await ctx.newPage(), state = { calls: [], errors: [], credits, owned, job, steps: 0, review: null, redesignCredits, rewritesLeft: job?.rewritesLeft ?? 0, bodies: {} };
+async function open(browser, width, { available = true, credits = 0, owned = false, job = null, kit = null, redesignsLeft = 3, nextAt = "", locale = "en-US" } = {}) {
+  const ctx = await browser.newContext({ locale, viewport: { width, height: 800 }, serviceWorkers: "block", hasTouch: width < 760, isMobile: width < 760, deviceScaleFactor: 2 });
+  const page = await ctx.newPage(), state = { calls: [], errors: [], credits, owned, job, steps: 0, review: null, redesignsLeft, nextAt, rewritesLeft: job?.rewritesLeft ?? 0, bodies: {} };
   page.on("pageerror", error => state.errors.push(error.message));
   await page.route("https://checkout.stripe.com/**", route => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Stripe test</title><p>Stripe Checkout (test)</p>" }));
   await page.route("https://api.danzstak.com/**", async route => {
@@ -40,7 +40,7 @@ async function open(browser, width, { available = true, credits = 0, owned = fal
     if (p === "/auth/session") return route.fulfill(json({ authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111", email: "me@danzstak.test" } }));
     if (p === "/profiles") return route.fulfill(json({ profile: { isOwner: true, name: "Night Shift", handle: "nightshift" } }));
     if (p === "/epk" && method === "GET") return route.fulfill(json({ kit, publicId: "", published: false }));
-    if (p === "/epk/ai") return route.fulfill(json({ available, searchAvailable: true, priceCents: 500, feeCents: 130, totalCents: 630, rewritesIncluded: 3, redesignsIncluded: 2, disclaimer: DISCLAIMER, comingSoon: available ? "" : "AI builder coming soon", owned: state.owned, credits: state.credits, redesignCredits: state.redesignCredits, draft: state.draft || null, job: state.job, review: state.review }));
+    if (p === "/epk/ai") return route.fulfill(json({ available, searchAvailable: true, priceCents: 500, feeCents: 130, totalCents: 630, rewritesIncluded: 3, redesignsPerDay: 3, disclaimer: DISCLAIMER, comingSoon: available ? "" : "AI builder coming soon", owned: state.owned, credits: state.credits, redesigns: { usesLeft: state.redesignsLeft, nextAt: state.nextAt }, draft: state.draft || null, job: state.job, review: state.review }));
     if (p === "/epk/ai/identify") {
       state.input = body.input;
       state.identifyBody = body;
@@ -57,8 +57,8 @@ async function open(browser, width, { available = true, credits = 0, owned = fal
     if (p === "/tour-manager/ai-epk/checkout") return route.fulfill(json({ checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_ai", totalCents: 630, testMode: true }));
     if (p === "/epk/ai/build") {
       if (body.kind === "redesign") {
-        if (state.redesignCredits < 1) return route.fulfill({ status: 402, contentType: "application/json", body: JSON.stringify({ error: "Pay for the AI redesign first.", needsPayment: true, kind: "redesign" }) });
-        state.redesignCredits -= 1; state.redesignBuilds = (state.redesignBuilds || 0) + 1; state.job = { id: "job2", kind: "redesign", status: "reading", progress: ["Starting your build…"], alsoFound: [], draft: null };
+        if (state.redesignsLeft < 1) return route.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ error: "You've used this 3 times in 24 hours. The next one opens in 5 h 0 min.", limited: true, usesLeft: 0, nextAt: state.nextAt, redesigns: { usesLeft: 0, nextAt: state.nextAt } }) });
+        state.redesignsLeft -= 1; state.redesignBuilds = (state.redesignBuilds || 0) + 1; state.job = { id: "job2", kind: "redesign", status: "reading", progress: ["Starting your build…"], alsoFound: [], draft: null };
         return route.fulfill(json({ job: state.job }));
       }
       if (state.credits < 1) return route.fulfill({ status: 402, contentType: "application/json", body: JSON.stringify({ error: "Pay for the AI build first.", needsPayment: true }) });
@@ -135,7 +135,7 @@ const geometry = (page, root) => page.evaluate(root => ({
         await sheet.waitFor({ state: "visible" });
         assert.equal(await sheet.locator("#epkAiTitle").textContent(), "Let AI build your EPK");
         assert.match(await sheet.textContent(), /3 AI rewrites of any section/);
-        assert.match(await sheet.textContent(), /2 AI redesigns included/, "owner 1 Dec: 2 redesigns come with the AI EPK");
+        assert.match(await sheet.textContent(), /AI redesigns whenever you want, 3 every 24 hours/, "owner 7 Dec: redesigns come with the AI EPK");
         assert.match(await sheet.textContent(), /1 booking pitch email to one venue, included/);
         assert.match(await sheet.textContent(), /No refund once a draft is made/);
         assert.ok((await sheet.textContent()).includes(DISCLAIMER), `${label}: disclaimer before purchase`);
@@ -245,40 +245,62 @@ const geometry = (page, root) => page.evaluate(root => ({
         await page.locator("#epkAiReviewGate input").click(); // the gate removes itself once the server saves the review
         await page.waitForFunction(() => !document.querySelector(".epk-ai-mark") && !document.getElementById("epkAiReviewGate"));
         assert.deepEqual(state.reviews.at(-1), { all: true, confirmed: true });
-        // Bought: the AI EPK's price never shows again; the button is now the separately named AI redesign.
-        assert.equal(await page.locator("#epkAiStart").getAttribute("aria-label"), "AI redesign, $6.30");
+        // Bought: the AI EPK's price never shows again; the button is now the AI redesign, included (owner 7 Dec).
+        assert.equal(await page.locator("#epkAiStart").getAttribute("aria-label"), "AI redesign");
         assert.doesNotMatch(await page.locator("#epkAiStart").textContent(), /Let AI build it/);
         const g = await geometry(page, "#epkForm");
         assert.equal(g.overflow, false, `${label}: editor overflow`);
         assert.deepEqual(state.errors, [], `${label}: page errors`);
         await ctx.close();
       }
-      // E. The 2 redesigns that come with the AI EPK (owner 1 Dec): no price, no checkout, a tap starts it.
+      // E. Redesigns come with the AI EPK (owner 7 Dec): no price, no checkout, 3 every 24 hours, a tap starts one.
       if ([320, 360, 390, 430, 1366].includes(width)) {
         const label = `${width}px free redesign`;
         const readyJob = { id: "job9", status: "draft_ready", progress: [], alsoFound: [], rewritesLeft: 0, draft };
         const savedKit = { artistName: "Night Shift", actType: "band", look: "punk", shortPitch: "Oakland punk.", shortBio: "Night Shift play Oakland punk.", bio: draft.kit.bio, genres: ["punk"], releases: [], notableShows: [], achievements: [], lineup: [], musicLinks: [], videoLinks: [], socialLinks: [], pressQuotes: [], media: [] };
-        const { ctx, page, state } = await open(browser, width, { owned: true, job: readyJob, kit: savedKit, redesignCredits: 2 });
+        const { ctx, page, state } = await open(browser, width, { owned: true, job: readyJob, kit: savedKit, redesignsLeft: 3 });
         await page.addInitScript(() => { try { localStorage.setItem("danzstak_ai_epk_applied_job9", "1"); } catch {} });
         await page.goto(`${baseUrl}/epk.html`, { waitUntil: "domcontentloaded" });
         const start = page.locator("#epkAiStart");
         await page.waitForFunction(() => document.getElementById("epkAiStart")?.dataset.mode === "redesign");
-        assert.equal(await start.getAttribute("aria-label"), "AI redesign", `${label}: no price while free redesigns are left`);
+        assert.equal(await start.getAttribute("aria-label"), "AI redesign", `${label}: never a price`);
         const box = await start.boundingBox();
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         const sheet = page.locator("dialog.epk-ai-sheet");
         await sheet.waitFor({ state: "visible" });
         const text = await sheet.textContent();
-        assert.match(text, /2 redesigns left, included/);
+        assert.match(text, /3 of 3 redesigns left/); assert.match(text, /As many redesigns as you want, included with your AI EPK: 3 every 24 hours/);
         assert.doesNotMatch(text, /\$6\.30|\$5\.00/, `${label}: no price on a free redesign`);
         const go = sheet.getByRole("button", { name: "Redesign my EPK" }), goBox = await go.boundingBox();
         assert.ok(goBox.height >= 43.5, `${label}: 44px button`);
         if ([360, 390].includes(width)) await shot(page, `11-free-redesign-${width}`);
         await page.mouse.click(goBox.x + goBox.width / 2, goBox.y + goBox.height / 2);
         await page.waitForFunction(() => document.querySelector("dialog.epk-ai-sheet")?.textContent.includes("Starting your build"));
-        assert.equal(state.redesignBuilds, 1); assert.equal(state.redesignCredits, 1);
+        assert.equal(state.redesignBuilds, 1); assert.equal(state.redesignsLeft, 2);
         assert.equal(state.bodies["/tour-manager/ai-epk/checkout"], undefined, `${label}: no checkout`);
         assert.equal(state.bodies["/epk/ai/build"].kind, "redesign");
+        assert.equal((await geometry(page, "dialog.epk-ai-sheet")).overflow, false, `${label}: overflow`);
+        assert.deepEqual(state.errors, [], `${label}: page errors`);
+        await ctx.close();
+      }
+      // E2. All 3 used: the sheet says when the next one opens (rolling 24 hours) and the button waits.
+      if ([320, 390].includes(width)) {
+        const label = `${width}px redesigns used`;
+        const readyJob = { id: "job9", status: "draft_ready", progress: [], alsoFound: [], rewritesLeft: 0, draft };
+        const nextAt = new Date(Date.now() + (4 * 60 + 30) * 60000).toISOString();
+        const { ctx, page, state } = await open(browser, width, { owned: true, job: readyJob, kit: { artistName: "Night Shift", actType: "band", look: "punk", shortPitch: "x", shortBio: "x", bio: "x", genres: [], releases: [], notableShows: [], achievements: [], lineup: [], musicLinks: [], videoLinks: [], socialLinks: [], pressQuotes: [], media: [] }, redesignsLeft: 0, nextAt, locale: width === 390 ? "it-IT" : "en-US" });
+        await page.addInitScript(() => { try { localStorage.setItem("danzstak_ai_epk_applied_job9", "1"); } catch {} });
+        await page.goto(`${baseUrl}/epk.html`, { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(() => document.getElementById("epkAiStart")?.dataset.mode === "redesign");
+        const box = await page.locator("#epkAiStart").boundingBox();
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        const sheet = page.locator("dialog.epk-ai-sheet");
+        await sheet.waitFor({ state: "visible" });
+        const italian = width === 390;
+        assert.match(await sheet.textContent(), italian ? /L'hai usato 3 volte in 24 ore\. Il prossimo si apre tra 4 h (29|30) min\./ : /You've used this 3 times in 24 hours\. The next one opens in 4 h (29|30) min\./, `${label}: says when the next one opens`);
+        assert.equal(await sheet.locator(".epk-ai-actions button, button").filter({ hasText: italian ? /EPK/ : "Redesign my EPK" }).last().isDisabled(), true, `${label}: the button waits`);
+        assert.doesNotMatch(await sheet.textContent(), /\$6\.30/, `${label}: never a price`);
+        if (width === 390) await shot(page, `11b-redesigns-used-${width}`);
         assert.equal((await geometry(page, "dialog.epk-ai-sheet")).overflow, false, `${label}: overflow`);
         assert.deepEqual(state.errors, [], `${label}: page errors`);
         await ctx.close();
@@ -330,19 +352,17 @@ const geometry = (page, root) => page.evaluate(root => ({
         assert.equal(await page.locator("#shortBio").inputValue(), "Oakland punk, three chords, no mercy.");
         assert.equal(await page.locator('.epk-ai-mark[data-field="shortBio"]').count(), 1, `${label}: the rewrite is an AI draft again`);
         assert.equal((await rewrite.textContent()).trim(), "Rewrite with AI · 2 left");
-        // Bought and built: the AI button is now the AI redesign, a separate clearly named purchase.
+        // Bought and built: the AI button is now the AI redesign, included with the AI EPK (owner 7 Dec), never a price.
         const start = page.locator("#epkAiStart");
-        assert.equal(await start.getAttribute("aria-label"), "AI redesign, $6.30");
+        assert.equal(await start.getAttribute("aria-label"), "AI redesign");
         await start.click();
         await sheet.waitFor({ state: "visible" });
         assert.equal(await sheet.locator("#epkAiTitle").textContent(), "AI redesign");
         assert.match(await sheet.textContent(), /Your saved EPK doesn't change until you save/);
         if ([360, 390].includes(width)) await shot(page, `10-redesign-${width}`);
-        await sheet.getByRole("button", { name: "Continue" }).click();
-        assert.equal((await sheet.locator(".epk-ai-bill").textContent()).replace(/\s+/g, ""), "AIredesign$5.00DanzStakfee$1.30Total$6.30");
-        await sheet.getByRole("button", { name: "Pay $6.30" }).click();
-        await page.waitForURL(/checkout\.stripe\.com/);
-        assert.deepEqual(state.bodies["/tour-manager/ai-epk/checkout"], { kind: "redesign" });
+        assert.equal(await sheet.getByRole("button", { name: "Continue" }).count(), 0, `${label}: nothing to pay`);
+        assert.doesNotMatch(await sheet.textContent(), /\$6\.30|\$5\.00/, `${label}: no price on a redesign`);
+        assert.equal(await sheet.getByRole("button", { name: "Redesign my EPK" }).isDisabled(), false);
         assert.deepEqual(state.errors, [], `${label}: page errors`);
         await ctx.close();
       }

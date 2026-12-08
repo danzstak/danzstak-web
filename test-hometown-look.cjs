@@ -21,13 +21,17 @@ const assert = require("node:assert/strict");
     records.set(k, { ...item, towns: { N: String(towns + add) } }); return {};
   } };
   let answer = { known: true, ground: "#33241C", accent: "#e08a3c", motif: "arches", vibe: { en: "Portico terracotta and ochre", it: "Terracotta e ocra dei portici", fr: "Terre cuite et ocre des portiques", es: "Terracota y ocre de los pórticos" } };
+  // The shared rolling limit (ai-limits.mjs), counted per member here.
+  const taken = new Map();
+  const limit = { take: async (who, feature) => { assert.equal(feature, "hometown"); const n = (taken.get(who) || 0) + 1; if (n > 3) return { ok: false, nextAt: Date.UTC(2026, 11, 2, 9) }; taken.set(who, n); return { ok: true, usedAt: n }; },
+    giveBack: async who => { taken.set(who, (taken.get(who) || 1) - 1); return true; }, refusal: at => ({ error: "You've used this 3 times in 24 hours. The next one opens in 21 h 0 min.", limited: true, nextAt: new Date(at).toISOString() }) };
   const calls = [];
   const llm = { async complete(request) { calls.push(request); if (answer === "fail") throw new Error("down"); return { json: answer, usage: { input: 50, output: 40 } }; } };
   let user = "user_1";
   const handler = H.createHometownLook({
     db, commands: { GetItemCommand, PutItemCommand, UpdateItemCommand }, authenticate: async () => user, corsHeaders: () => ({}), tableName: "Tours",
     llm: async () => llm, geocode: async town => /nowhere/i.test(town) ? null : { position: [11.3426, 44.4949], locality: "Bologna", countryCode: "IT", label: "Bologna, Emilia-Romagna, Italia" },
-    clock: () => Date.UTC(2026, 11, 1, 12), log: () => {}, dailyNew: 3
+    clock: () => Date.UTC(2026, 11, 1, 12), log: () => {}, limit
   });
   const post = (town, raw) => handler({ requestContext: { http: { method: "POST" } }, rawPath: "/hometown-look", headers: { origin: "https://danzstak.com" }, body: raw ?? JSON.stringify({ town }) });
   const body = r => JSON.parse(r.body);
@@ -56,7 +60,7 @@ const assert = require("node:assert/strict");
   answer = { known: true, ground: "red", accent: "#ffffff", motif: "skull", vibe: { en: "<script>x</script>" } };
   const bad = await post("Tacoma");
   assert.equal(bad.statusCode, 502); assert.doesNotMatch(bad.body, /script|skull/);
-  assert.equal(Number(records.get("user_2|HOMETOWN#DAY#2026-12-01").towns.N), 0, "a failed try gives its place back");
+  assert.equal(taken.get("user_2") || 0, 0, "a failed try gives its place back");
   answer = "fail"; assert.equal((await post("Tacoma")).statusCode, 502);
   // A town nobody can find still gets a look from its name.
   answer = { known: false, ground: "#26302c", accent: "#8fd0b0", motif: "rain", vibe: { en: "Grey rain, <b>green</b> moss", it: "", fr: "x".repeat(200), es: "Lluvia" } };
@@ -86,5 +90,5 @@ const assert = require("node:assert/strict");
   assert.match(index, /cleanTownLook\(data\.hometownSkin\?\.look\)/, "a saved EPK keeps only a clean look");
   assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /"POST \/hometown-look"/);
   assert.match(fs.readFileSync("scripts/deploy-smoke.cjs", "utf8"), /\["Hometown look", "\/hometown-look"\]/);
-  console.log("Hometown look checks passed: made once from the town itself (place from Amazon Location, colours from the AI, no flags/teams/logos), kept for everyone under a hashed key, bad answers never stored, failed tries given back, 3 new towns a day here (12 live), known towns free, plain text only, wiring.");
+  console.log("Hometown look checks passed: made once from the town itself (place from Amazon Location, colours from the AI, no flags/teams/logos), kept for everyone under a hashed key, bad answers never stored, failed tries given back, 3 new towns every 24 hours (rolling), known towns free, plain text only, wiring.");
 })().catch(error => { console.error(error); process.exitCode = 1; });

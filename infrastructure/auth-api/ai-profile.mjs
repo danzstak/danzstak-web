@@ -5,10 +5,12 @@
 // $5 + fees = $6.30, one-off, Stripe Test Mode (granted by the verified webhook in tour-manager-billing.mjs). Once
 // bought, redrafts are included for that profile, with a fair-use cap per day so a stuck loop can't run up costs.
 // Same provider as the AI EPK (ai-epk.mjs, Anthropic API, fail-closed without the key); never trains on member content.
+import { createAiLimit } from "./ai-limits.mjs";
 import { AI_EPK_DISCLAIMER, AI_EPK_FEE_CENTS, AI_EPK_PRICE_CENTS, AI_EPK_TOTAL_CENTS, cleanSocial, cleanText, epkText, normalUrl, stripUrls, tidyText } from "./ai-epk.mjs";
 
 export const AI_PROFILE_KEYS = Object.freeze({ credits: "AI_PROFILE#CREDITS", usage: day => `AI_PROFILE#USAGE#${day}` });
-export const AI_PROFILE_DAILY_DRAFTS = 5;
+// Owner 2026-12-07: one-time $6.30, then as many drafts as they want, 3 every 24 hours (rolling; ai-limits.mjs).
+export const AI_PROFILE_DAILY_DRAFTS = 3;
 // The download's text the profile AI reads (profile, events, music posts first); the EPK reads more.
 export const PROFILE_SOCIAL_MAX = 30000;
 export const AI_PROFILE_ROLES = Object.freeze(["band", "dj", "solo", "producer", "fan", "promoter", "record-shop", "venue", "crew"]);
@@ -53,22 +55,22 @@ export function validateProfileDraft(raw, allowedLinks) {
   return draft;
 }
 
-export function createAiProfile({ db, commands, authenticate, corsHeaders, tableName, llm = null, clock = Date.now, log = (...args) => console.log(...args), epkWorkspaceId = "epk-workspace-v1", dailyDrafts = AI_PROFILE_DAILY_DRAFTS }) {
+export function createAiProfile({ db, commands, authenticate, corsHeaders, tableName, llm = null, clock = Date.now, log = (...args) => console.log(...args), epkWorkspaceId = "epk-workspace-v1", limit = null }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
+  const limits = limit || createAiLimit({ db, commands, tableName, clock });
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const read = async (userId, tourId) => (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, tourId), ConsistentRead: true }))).Item || null;
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
   const parse = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { return null; } };
-  const day = () => new Date(clock()).toISOString().slice(0, 10);
   // gifted: given by the owner from the admin page (ops.mjs), never refunded.
   const owned = item => Number(item?.purchased?.N || 0) + Number(item?.gifted?.N || 0) - Number(item?.refunded?.N || 0) > 0;
 
   async function getState(event, userId) {
-    const [credits, usage] = await Promise.all([read(userId, AI_PROFILE_KEYS.credits), read(userId, AI_PROFILE_KEYS.usage(day()))]);
+    const [credits, uses] = await Promise.all([read(userId, AI_PROFILE_KEYS.credits), limits.status(userId, "profile-draft")]);
     return reply(event, 200, {
       available: Boolean(llm), comingSoon: llm ? "" : "AI coming soon", owned: owned(credits),
       priceCents: AI_EPK_PRICE_CENTS, feeCents: AI_EPK_FEE_CENTS, totalCents: AI_EPK_TOTAL_CENTS, disclaimer: AI_EPK_DISCLAIMER,
-      draftsLeftToday: Math.max(0, dailyDrafts - Number(usage?.drafts?.N || 0)), roles: AI_PROFILE_ROLES
+      draftsLeftToday: uses.usesLeft, nextDraftAt: uses.nextAt ? new Date(uses.nextAt).toISOString() : "", roles: AI_PROFILE_ROLES
     });
   }
 
@@ -79,10 +81,9 @@ export function createAiProfile({ db, commands, authenticate, corsHeaders, table
     if (!answers) return reply(event, 400, { error: "Tell us what you do, or one line about you, or add your Facebook download." });
     const credits = await read(userId, AI_PROFILE_KEYS.credits);
     if (!owned(credits)) return reply(event, 402, { error: "Write it with AI is $6.30, once.", needsPayment: true, totalCents: AI_EPK_TOTAL_CENTS });
-    // Fair-use cap per day (spec: so a stuck loop can't run up costs).
-    try {
-      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_PROFILE_KEYS.usage(day())), UpdateExpression: "ADD drafts :one SET expiresAt = :ttl", ConditionExpression: "attribute_not_exists(drafts) OR drafts < :cap", ExpressionAttributeValues: { ":one": { N: "1" }, ":cap": { N: String(dailyDrafts) }, ":ttl": { N: String(Math.floor(clock() / 1000) + 3 * 86400) } } }));
-    } catch { return reply(event, 429, { error: `That's ${dailyDrafts} drafts today. Try again tomorrow.`, draftsLeftToday: 0 }); }
+    // 3 drafts every 24 hours (rolling), so a stuck loop can't run up costs.
+    const use = await limits.take(userId, "profile-draft");
+    if (!use.ok) return reply(event, 429, { ...limits.refusal(use.nextAt), draftsLeftToday: 0, nextDraftAt: new Date(use.nextAt).toISOString() });
     let kit = null;
     try { kit = JSON.parse((await read(userId, epkWorkspaceId))?.plan?.S || "null"); } catch { kit = null; }
     const epkLinks = kit ? ["musicLinks", "videoLinks", "socialLinks"].flatMap(field => (Array.isArray(kit[field]) ? kit[field] : []).map(item => item?.url)) : [];
@@ -102,12 +103,11 @@ export function createAiProfile({ db, commands, authenticate, corsHeaders, table
       // Spec (Terms 8A): once a draft has been generated it counts as used.
       await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_PROFILE_KEYS.credits), UpdateExpression: "ADD drafts :one SET lastDraftAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: new Date(clock()).toISOString() } } }));
       log("ai-profile draft", { inputTokens: result.usage.input, outputTokens: result.usage.output });
-      const usage = await read(userId, AI_PROFILE_KEYS.usage(day()));
-      return reply(event, 200, { draft: out, draftsLeftToday: Math.max(0, dailyDrafts - Number(usage?.drafts?.N || 0)) });
+      return reply(event, 200, { draft: out, draftsLeftToday: use.usesLeft, nextDraftAt: use.nextAt ? new Date(use.nextAt).toISOString() : "" });
     } catch (error) {
       log("ai-profile draft failed", { reason: error.message });
-      // A failed draft isn't counted against today's cap.
-      await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, AI_PROFILE_KEYS.usage(day())), UpdateExpression: "ADD drafts :minus", ExpressionAttributeValues: { ":minus": { N: "-1" } } })).catch(() => {});
+      // A failed draft isn't counted.
+      await limits.giveBack(userId, "profile-draft", use.usedAt);
       return reply(event, 502, { error: "The AI draft didn't work. It wasn't counted — try again." });
     }
   }
