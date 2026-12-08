@@ -111,5 +111,7 @@ class UpdateItemCommand extends Command {}
   assert.match(fs.readFileSync("assets/account-export-core.js", "utf8"), /sigmund: \{ chats:/);
   // Owner 2026-12-08: "Sigmund played bass in the gills from the bayarea" (in his rules, so the private prompt can't lose it).
   assert.match(S.RULES, /played bass in The Gills, a band from the San Francisco Bay Area/);
+  assert.match(S.RULES, /host The Fishbowl Report with your sidekick Shredder/);
+  assert.match(S.FALLBACK_PROMPT, /You host The Fishbowl Report, a show with your sidekick Shredder/);
   console.log("Sigmund's memory: chats on any device, notes the member controls (nothing private), shared web memory, forget one or all");
 })().catch(error => { console.error(error); process.exit(1); });
