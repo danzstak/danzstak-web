@@ -8,13 +8,13 @@
         "Crée ton dossier de presse électronique étape par étape : bio, photos, vidéo, sorties, concerts, plan de scène et fiche technique. Publie-le et partage son lien et son code QR. Le créer, le modifier et l'envoyer toi-même, c'est gratuit, pour toujours." ] },
       { id: "aiEpk", q: "C'est quoi l'EPK par IA ?", a: [
         { price: "6,30 $" },
-        "L'IA de DanzStak trouve tes propres pages (Bandcamp, Discogs, YouTube, streaming et plus), te demande « C'est toi ? » pour que tu coches seulement les tiennes, et rédige un brouillon d'EPK à partir de toute ta carrière. Tu vérifies chaque mot avant que quoi que ce soit soit publié. 2 refontes par IA sont incluses." ] },
+        "L'IA de DanzStak trouve tes propres pages (Bandcamp, Discogs, YouTube, streaming et plus), te demande « C'est toi ? » pour que tu coches seulement les tiennes, et rédige un brouillon d'EPK à partir de toute ta carrière. Tu vérifies chaque mot avant que quoi que ce soit soit publié. Autant de refontes par IA que tu veux sont incluses, 3 toutes les 24 heures." ] },
       { id: "aiRedesign", q: "C'est quoi la refonte par IA ?", a: [
-        { price: "6,30 $" },
-        "L'IA réécrit et remet en forme un EPK que tu as déjà. Rien ne change avant que tu l'aies vérifié. Les 2 premières sont incluses avec l'EPK par IA ; ensuite chacune coûte 6,30 $." ] },
+        { price: "Gratuit" },
+        "L'IA réécrit et remet en forme un EPK qu'elle a créé pour toi. Rien ne change avant que tu l'aies vérifié. C'est inclus avec ton EPK par IA : autant que tu veux, 3 toutes les 24 heures. Chacune se rouvre 24 heures après l'avoir utilisée, et l'écran dit quand la prochaine s'ouvre. Ça ne se vend pas seul." ] },
       { id: "aiProfile", q: "C'est quoi le profil par IA ?", a: [
         { price: "6,30 $" },
-        "L'IA prépare ton profil DanzStak (couverture, photo, nom, à propos, bandeau boutique) à partir des pages que tu confirmes. Tu le vérifies d'abord." ] },
+        "L'IA prépare ton profil DanzStak (couverture, photo, nom, à propos, bandeau boutique) à partir des pages que tu confirmes. Tu le vérifies d'abord. Tu paies une fois, puis tu fais autant de brouillons que tu veux, 3 toutes les 24 heures." ] },
       { id: "aiShop", q: "C'est quoi la boutique par IA ?", a: [
         { price: "6,30 $" },
         "L'IA prépare ta boutique et rédige jusqu'à 10 annonces à partir de tes photos et de tes pages. Tu vérifies chaque annonce avant sa mise en ligne." ] },
@@ -120,7 +120,7 @@
       { id: "shareprofile", q: "Comment partager mon profil ?", a: [
         "Ouvre ton profil → Partager. Copie le lien et envoie-le où tu veux. C'est toi qui décides si ta photo et ton nom apparaissent dans l'aperçu du lien." ] },
       { id: "aiprofile", q: "C'est quoi, « L'écrire avec l'IA » ?", a: [
-        "Ça rédige un brouillon de ta bio et des détails de ton profil à partir de quelques questions. Tu vérifies chaque mot avant d'enregistrer.",
+        "Ça rédige un brouillon de ta bio et des détails de ton profil à partir de quelques questions. Tu vérifies chaque mot avant d'enregistrer. Tu paies une fois, puis autant de brouillons que tu veux, 3 toutes les 24 heures.",
         { soon: "Ça coûte 6,30 $ une seule fois (5 $ + frais). Les paiements sont en test, donc aucun argent réel n'est prélevé pour l'instant." } ] },
       { id: "friends", q: "Comment ajouter des amis ?", a: [
         { steps: ["Touche la recherche dans la barre du haut, ou Amis → Rechercher des personnes, et tape un nom ou un @nom d'utilisateur.", "Ouvre le profil et touche Ajouter comme ami.", "La personne accepte ou refuse. Les demandes que tu reçois sont en haut de ton écran Amis."] },
@@ -197,7 +197,7 @@
         "Oui. Envoie un PDF ou une photo, ou crée le plan et la liste des entrées sur la page. Les DJ ont un plan de cabine. Les riders restent privés sauf si tu choisis de les montrer." ] },
       { id: "aiEpk", q: "Que fait « Laisser l'IA le faire » ?", a: [
         "Tu donnes le nom de ton projet et ta ville. L'IA cherche sur le web, ouvre et lit les pages qu'elle trouve et les liens de tes publications Facebook, décide quelles pages sont vraiment les tiennes (pas celles d'un autre projet du même nom) et rédige tout le dossier. Ajoute aussi ton téléchargement Facebook et elle utilisera tes publications et événements. Tu n'as rien à cocher ; chaque section écrite par l'IA est signalée pour que tu corriges ce qui est faux avant de publier.",
-        "Ça comprend 3 réécritures, 2 refontes et un e-mail de booking.",
+        "Ça comprend 3 réécritures, autant de refontes que tu veux (3 toutes les 24 heures) et un e-mail de booking.",
         "Il montre aussi les images trouvées sur tes pages : pochettes de disques, photos et ton logo. Touche celles que tu ne veux pas, confirme que tu as le droit de les utiliser, et elles entrent dans ton dossier. Tu peux les changer plus tard dans Fichiers presse.",
         "Il creuse au-delà de la première page : chaque disque, morceau et mix vers lequel tes pages pointent (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) donne sa pochette, et chaque vidéo cochée donne une image.",
         "Il cherche aussi sur YouTube et Vimeo tes live sets, tes vidéos et ta chaîne. Celles qui sont à toi remplissent la section Vidéo de ton EPK, les live sets d'abord.",

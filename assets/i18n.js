@@ -1,4 +1,20 @@
 "use strict";
+// AI limits (owner 2026-12-07: 3 uses, each opens again 24 hours after it was made). The server says the wait in hours
+// and minutes (ai-limits.mjs limitMessage); these patterns put it in the member's language, and danzstakAiWait writes the
+// same line from the time the next use opens.
+(() => {
+ const p=window.danzstakPatterns||(window.danzstakPatterns={});
+ const pats={
+  it:[["You've used this 3 times in 24 hours. The next one opens in {} h {} min.","L'hai usato 3 volte in 24 ore. Il prossimo si apre tra {0} h {1} min."],["You've used this 3 times in 24 hours. The next one opens in {} min.","L'hai usato 3 volte in 24 ore. Il prossimo si apre tra {0} min."]],
+  fr:[["You've used this 3 times in 24 hours. The next one opens in {} h {} min.","Tu l'as utilisé 3 fois en 24 heures. Le prochain s'ouvre dans {0} h {1} min."],["You've used this 3 times in 24 hours. The next one opens in {} min.","Tu l'as utilisé 3 fois en 24 heures. Le prochain s'ouvre dans {0} min."]],
+  es:[["You've used this 3 times in 24 hours. The next one opens in {} h {} min.","Lo usaste 3 veces en 24 horas. El siguiente se abre en {0} h {1} min."],["You've used this 3 times in 24 hours. The next one opens in {} min.","Lo usaste 3 veces en 24 horas. El siguiente se abre en {0} min."]]
+ };
+ for(const [lang,list] of Object.entries(pats))(p[lang]||(p[lang]=[])).push(...list);
+ window.danzstakAiWait=nextAt=>{
+  const minutes=Math.max(1,Math.ceil((new Date(nextAt).getTime()-Date.now())/60000)),hours=Math.floor(minutes/60);
+  return `You've used this 3 times in 24 hours. The next one opens in ${hours?`${hours} h ${minutes%60} min`:`${minutes} min`}.`;
+ };
+})();
 (() => {
  const supported=new Set((window.danzstakLanguages||[['en','English']]).map(([code])=>code));
  const dictionaries=window.danzstakTranslations||{en:{}};

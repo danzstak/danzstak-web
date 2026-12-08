@@ -751,8 +751,8 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     return item?.sessionId?.S === session.id && item.product?.S === AI_EPK_PRODUCT && Number(item.amountCents?.N) === AI_EPK_TOTAL_CENTS && item.environment?.S === "test" && (item.kind?.S || "build") === metadata.kind ? { session, userId, product: AI_EPK_PRODUCT, kind: metadata.kind } : null;
   }
 
-  // One build credit, plus the one free booking pitch send that comes with every paid AI EPK (owner 2026-11-16)
-  // and 2 AI redesigns at no extra cost (owner 2026-12-01).
+  // One build credit, plus the one free booking pitch send that comes with every paid AI EPK (owner 2026-11-16).
+  // Its AI redesigns need no credit: as many as the artist wants, 3 every 24 hours (owner 2026-12-07; ai-limits.mjs).
   async function grantAiEpk(notification, verified) {
     const processedAt = nowIso();
     try {
@@ -763,7 +763,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
           ? { Update: { TableName: tableName, Key: { userId: { S: verified.userId }, tourId: { S: "AI_SHOP#CREDITS" } }, UpdateExpression: "ADD purchased :one SET updatedAt = :at, lastSessionId = :sessionId", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: processedAt }, ":sessionId": { S: verified.session.id } } } }
           : verified.kind === "profile"
           ? { Update: { TableName: tableName, Key: aiProfileCreditsKey(verified.userId), UpdateExpression: "ADD purchased :one SET updatedAt = :at, lastSessionId = :sessionId", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: processedAt }, ":sessionId": { S: verified.session.id } } } }
-          : { Update: { TableName: tableName, Key: aiEpkCreditsKey(verified.userId), UpdateExpression: verified.kind === "redesign" ? "ADD redesigns :one, purchasedRedesigns :one SET updatedAt = :at, lastSessionId = :sessionId" : "ADD builds :one, purchasedBuilds :one, redesigns :included, includedRedesigns :included SET updatedAt = :at, lastSessionId = :sessionId", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: processedAt }, ":sessionId": { S: verified.session.id }, ...(verified.kind === "redesign" ? {} : { ":included": { N: String(AI_EPK_REDESIGNS_INCLUDED) } }) } } },
+          : { Update: { TableName: tableName, Key: aiEpkCreditsKey(verified.userId), UpdateExpression: verified.kind === "redesign" ? "ADD redesigns :one, purchasedRedesigns :one SET updatedAt = :at, lastSessionId = :sessionId" : "ADD builds :one, purchasedBuilds :one SET updatedAt = :at, lastSessionId = :sessionId", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: processedAt }, ":sessionId": { S: verified.session.id } } } },
         ...(verified.kind !== "build" ? [] : [{ Update: { TableName: tableName, Key: creditKey(verified.userId), UpdateExpression: "ADD credits :one, includedCredits :one SET updatedAt = :at", ExpressionAttributeValues: { ":one": { N: "1" }, ":at": { S: processedAt } } } }]),
         { Put: { TableName: tableName, Item: { ...ledgerKey(verified.userId, processedAt, notification.id), entryType: { S: verified.kind === "shop" ? "ai_shop_purchase" : verified.kind === "profile" ? "ai_profile_purchase" : verified.kind === "redesign" ? "ai_epk_redesign_purchase" : "ai_epk_purchase" }, paymentMethod: { S: "stripe" }, paymentReference: { S: verified.session.id }, delta: { N: "1" }, status: { S: "settled" }, description: { S: verified.kind === "shop" ? "AI shop (setup and 10 listings)" : verified.kind === "profile" ? "AI profile (Write it with AI)" : verified.kind === "redesign" ? "AI EPK redesign" : "AI EPK build, with 1 included booking pitch send (no cash value, not refundable on its own)" }, createdAt: { S: processedAt } } } }
       ] }));

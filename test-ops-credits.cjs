@@ -22,7 +22,7 @@ const crypto = require("node:crypto");
     listMembers: async () => { reads += 1; return [{ userId: target, name: "Night Shift", handle: "nightshift", joined: "2026-12-01T10:00:00.000Z", email: "x@example.test", phone: "+15550000000" }, { userId: member, name: "Older", handle: "older", joined: "2026-11-01T10:00:00.000Z" }, { userId: "not-an-id", name: "Bad" }]; },
     findAccount: async query => { reads += 1; return query === "@nightshift" || query === target ? { userId: target, name: "Night Shift", handle: "nightshift", joined: "2026-12-01T10:00:00.000Z" } : null; },
     accountExists: async id => id === target,
-    balances: async () => ({ aiEpk: 1, aiRedesign: 2, aiProfile: 0, aiShop: 0, bookingEmails: 1, translationMinutes: 10 }),
+    balances: async () => ({ aiEpk: 1, aiProfile: 0, aiShop: 0, bookingEmails: 1, translationMinutes: 10 }),
     giveCredits: async gift => { reads += 1; if (used.has(gift.requestId)) throw Object.assign(new Error("x"), { name: "TransactionCanceledException" }); used.add(gift.requestId); given.push(gift); }
   });
   const call = (method, path, who, { body, q } = {}) => ops.handle({ who, headers: { origin }, body: body === undefined ? undefined : JSON.stringify(body), queryStringParameters: q === undefined ? {} : { q } }, method, path);
@@ -72,7 +72,7 @@ const crypto = require("node:crypto");
 
   // What each product adds: the same balances a purchase uses, in gifted* fields.
   const plan = (product, q) => O.giftPlan(product, q).updates;
-  assert.deepEqual(plan("aiEpk", 2), [{ slot: "AI_EPK#CREDITS", add: { builds: 2, giftedBuilds: 2, redesigns: 4, giftedRedesigns: 4 } }, { slot: O.BOOKING_CREDITS_SLOT, add: { credits: 2, giftedCredits: 2 } }], "an AI EPK comes with 2 redesigns and 1 booking email, like a bought one");
+  assert.deepEqual(plan("aiEpk", 2), [{ slot: "AI_EPK#CREDITS", add: { builds: 2, giftedBuilds: 2 } }, { slot: O.BOOKING_CREDITS_SLOT, add: { credits: 2, giftedCredits: 2 } }], "an AI EPK comes with its redesigns and 1 booking email, like a bought one");
   assert.deepEqual(plan("translationMinutes", 30), [{ partition: "call-translate#", slot: "trial", add: { giftedMinutes: 30 } }]);
   assert.deepEqual(plan("bookingEmails", 5), [{ slot: O.BOOKING_CREDITS_SLOT, add: { credits: 5, giftedCredits: 5 } }]);
   assert.equal(O.giftPlan("bookingEmails", 5).ledger, true, "booking emails show in the member's credit history");
@@ -84,7 +84,8 @@ const crypto = require("node:crypto");
   const src = file => fs.readFileSync(`infrastructure/auth-api/${file}`, "utf8");
   assert.match(src("ai-profile.mjs"), /const owned = item => Number\(item\?\.purchased\?\.N \|\| 0\) \+ Number\(item\?\.gifted\?\.N \|\| 0\)/);
   assert.match(src("ai-shop.mjs"), /n\(item, "purchased"\) \+ n\(item, "gifted"\)/);
-  assert.equal((src("ai-epk.mjs").match(/purchasedBuilds\?\.N \|\| 0\) \+ Number\(\w+\?\.giftedBuilds/g) || []).length, 2, "an owned AI EPK and the redesign check count gifted builds");
+  assert.match(src("ai-epk.mjs"), /n\("purchasedBuilds"\) - n\("refundedBuilds"\) \+ n\("giftedBuilds"\) > 0/, "an owned AI EPK (and so its redesigns) counts gifted builds");
+  assert.match(src("ai-epk.mjs"), /owned: ownsAiEpk\(creditItem\)/);
   assert.match(src("index.mjs"), /purchasedBuilds\?\.N \|\| 0\) \+ Number\(aiCredits\?\.Item\?\.giftedBuilds/, "an EPK saved by a gifted build is marked AI-built");
 
   // Translation minutes: 10 free plus whatever was given.

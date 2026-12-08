@@ -8,13 +8,13 @@
         "Crea passo dopo passo il tuo press kit elettronico: bio, foto, video, uscite, concerti, stage plot e rider. Pubblicalo e condividi il link e il codice QR. Crearlo, modificarlo e inviarlo da solo è gratis, sempre." ] },
       { id: "aiEpk", q: "Cos'è l'EPK con l'AI?", a: [
         { price: "$6.30" },
-        "L'AI di DanzStak trova le tue pagine (Bandcamp, Discogs, YouTube, streaming e altro), ti chiede \"Sei tu?\" così spunti solo le tue, e scrive una bozza di EPK da tutta la tua carriera. Controlli ogni parola prima che venga pubblicato qualcosa. Include 2 restyling con l'AI." ] },
+        "L'AI di DanzStak trova le tue pagine (Bandcamp, Discogs, YouTube, streaming e altro), ti chiede \"Sei tu?\" così spunti solo le tue, e scrive una bozza di EPK da tutta la tua carriera. Controlli ogni parola prima che venga pubblicato qualcosa. Include tutti i restyling con l'AI che vuoi, 3 ogni 24 ore." ] },
       { id: "aiRedesign", q: "Cos'è il restyling con l'AI?", a: [
-        { price: "$6.30" },
-        "L'AI riscrive e ridisegna un EPK che hai già. Non cambia niente finché non l'hai controllato. I primi 2 sono inclusi nell'EPK con l'AI; poi ognuno costa $6.30." ] },
+        { price: "Gratis" },
+        "L'AI riscrive e ridisegna un EPK che ha creato per te. Non cambia niente finché non l'hai controllato. È incluso nel tuo EPK con l'AI: quanti ne vuoi, 3 ogni 24 ore. Ognuno si riapre 24 ore dopo che l'hai usato, e la schermata dice quando si apre il prossimo. Non si vende da solo." ] },
       { id: "aiProfile", q: "Cos'è il profilo con l'AI?", a: [
         { price: "$6.30" },
-        "L'AI prepara il tuo profilo DanzStak (copertina, foto, nome, info, fascia del negozio) dalle pagine che confermi. Prima lo controlli tu." ] },
+        "L'AI prepara il tuo profilo DanzStak (copertina, foto, nome, info, fascia del negozio) dalle pagine che confermi. Prima lo controlli tu. Paghi una volta, poi fai tutte le bozze che vuoi, 3 ogni 24 ore." ] },
       { id: "aiShop", q: "Cos'è il negozio con l'AI?", a: [
         { price: "$6.30" },
         "L'AI prepara il tuo negozio e scrive fino a 10 annunci dalle tue foto e pagine. Controlli ogni annuncio prima che vada online." ] },
@@ -120,7 +120,7 @@
       { id: "shareprofile", q: "Come condivido il mio profilo?", a: [
         "Apri il tuo profilo → Condividi. Copia il link e mandalo dove vuoi. Decidi tu se la tua foto e il tuo nome compaiono nell'anteprima del link." ] },
       { id: "aiprofile", q: "Che cos'è \"Scrivilo con l'AI\"?", a: [
-        "Prepara una bozza della tua bio e dei dati del profilo partendo da poche domande. Controlli ogni parola prima di salvare.",
+        "Prepara una bozza della tua bio e dei dati del profilo partendo da poche domande. Controlli ogni parola prima di salvare. Paghi una volta, poi fai tutte le bozze che vuoi, 3 ogni 24 ore.",
         { soon: "Costa $6.30 una volta sola ($5 + commissione). I pagamenti sono in fase di test, quindi per ora non viene preso denaro vero." } ] },
       { id: "friends", q: "Come aggiungo amici?", a: [
         { steps: ["Tocca la ricerca nella barra in alto, oppure Amici → Trova persone, e scrivi un nome o un @username.", "Apri il profilo e tocca Aggiungi amico.", "L'altra persona accetta o rifiuta. Le richieste che ricevi sono in cima alla tua schermata Amici."] },
@@ -197,7 +197,7 @@
         "Sì. Carica un PDF o una foto, oppure crea la pianta e la lista ingressi nella pagina. I DJ hanno una pianta della consolle. I rider restano privati, a meno che tu scelga di mostrarli." ] },
       { id: "aiEpk", q: "Cosa fa \"Fallo con l'AI\"?", a: [
         "Dai il nome del tuo progetto e la tua città. L'AI cerca sul web, apre e legge le pagine che trova e i link dei tuoi post di Facebook, decide quali pagine sono davvero tue (non di un altro progetto con lo stesso nome) e scrive tutto il kit. Aggiungi anche il tuo download di Facebook e userà i tuoi post ed eventi. Non devi spuntare niente; ogni sezione fatta dall'AI è segnata, così correggi ciò che è sbagliato prima di pubblicare.",
-        "Include 3 riscritture, 2 restyling e un'email di booking.",
+        "Include 3 riscritture, tutti i restyling che vuoi (3 ogni 24 ore) e un'email di booking.",
         "Ti mostra anche le immagini trovate sulle tue pagine: copertine dei dischi, foto e il tuo logo. Tocca quelle che non vuoi, conferma che puoi usarle, ed entrano nel tuo kit. Puoi cambiarle più tardi in File stampa.",
         "Va oltre la prima pagina: ogni disco, brano e mix a cui rimandano le tue pagine (Bandcamp, SoundCloud, Mixcloud, Spotify, Apple Music, Deezer, Tidal, Beatport) dà la sua copertina, e ogni video che spunti dà un fotogramma.",
         "Cerca anche su YouTube e Vimeo i tuoi live set, video e canale. Quelli tuoi riempiono la sezione Video del tuo EPK, prima i live set.",

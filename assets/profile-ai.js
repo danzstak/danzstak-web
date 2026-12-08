@@ -169,7 +169,9 @@
       finally { fbPick.disabled = false; }
     });
     const status = statusLine(), go = button("Draft it with AI", "primary", "submit");
-    const left = note(`${state.draftsLeftToday} ${t(state.draftsLeftToday === 1 ? "draft left today" : "drafts left today")}`);
+    // 3 drafts every 24 hours (owner 2026-12-07): how many are left, or when the next one opens.
+    const leftText = () => state.draftsLeftToday > 0 ? t(state.draftsLeftToday === 1 ? "1 of 3 drafts left" : "{n} of 3 drafts left").replace("{n}", state.draftsLeftToday) : t(window.danzstakAiWait(state.nextDraftAt));
+    const left = note(leftText());
     form.append(fb, field("What do you do?", role), field("Scene or genres", genres), field("City", city), field("One line about you", oneLine), field("Your links (one per line)", links),
       note("Your answers, your EPK text and what's read from your Facebook download are sent to our AI provider to write the draft. They are never used to train AI."), left, status, actions(go));
     form.addEventListener("submit", async event => {
@@ -181,8 +183,8 @@
       const res = await post("/profile/ai/draft", { answers, ...(social ? { social: { digest: social.digest, music: asLinks(social.music), video: asLinks(social.video), other: asLinks(social.other || []) } } : {}) });
       go.disabled = false;
       if (res.status === 402) { state.owned = false; renderRow(); return screenStart(); }
-      if (!res.ok) { status.textContent = t(res.data.error || "Something went wrong. Try again."); if (Number.isInteger(res.data.draftsLeftToday)) state.draftsLeftToday = res.data.draftsLeftToday; return; }
-      lastDraft = res.data.draft; state.draftsLeftToday = res.data.draftsLeftToday;
+      if (!res.ok) { status.textContent = t(res.data.error || "Something went wrong. Try again."); if (Number.isInteger(res.data.draftsLeftToday)) { state.draftsLeftToday = res.data.draftsLeftToday; state.nextDraftAt = res.data.nextDraftAt || state.nextDraftAt; left.textContent = leftText(); } return; }
+      lastDraft = res.data.draft; state.draftsLeftToday = res.data.draftsLeftToday; state.nextDraftAt = res.data.nextDraftAt || "";
       screenResult();
     });
     body("A few quick questions", form);

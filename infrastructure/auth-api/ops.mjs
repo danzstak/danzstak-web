@@ -17,11 +17,11 @@ export const OPS_DAY_PREFIX = "ops#day#";
 // Give credits (owner 2026-12-06: "i should be able to give accounts credits for the products", "to give minutes of
 // translation and other credits"). Each product adds to the same balance a purchase does, in its own gifted* field, so
 // refunds (which only ever look at purchased*) can never pay back a gift, and the owed-redesigns rule is untouched.
-// An AI EPK given here comes with what a bought one comes with: 2 AI redesigns and 1 booking email.
+// An AI EPK given here comes with what a bought one comes with: its AI redesigns (3 every 24 hours) and 1 booking email.
+// AI redesigns aren't sold or given on their own any more (owner 2026-12-07).
 export const BOOKING_CREDITS_SLOT = "TOUR_MANAGER#BOOKING_EMAIL_CREDITS";
 export const GIFT_PRODUCTS = Object.freeze({
-  aiEpk: { max: 10, updates: q => [{ slot: "AI_EPK#CREDITS", add: { builds: q, giftedBuilds: q, redesigns: 2 * q, giftedRedesigns: 2 * q } }, { slot: BOOKING_CREDITS_SLOT, add: { credits: q, giftedCredits: q } }] },
-  aiRedesign: { max: 10, updates: q => [{ slot: "AI_EPK#CREDITS", add: { redesigns: q, giftedRedesigns: q } }] },
+  aiEpk: { max: 10, updates: q => [{ slot: "AI_EPK#CREDITS", add: { builds: q, giftedBuilds: q } }, { slot: BOOKING_CREDITS_SLOT, add: { credits: q, giftedCredits: q } }] },
   aiProfile: { max: 1, updates: q => [{ slot: "AI_PROFILE#CREDITS", add: { gifted: q } }] },
   aiShop: { max: 10, updates: q => [{ slot: "AI_SHOP#CREDITS", add: { gifted: q } }] },
   bookingEmails: { max: 100, updates: q => [{ slot: BOOKING_CREDITS_SLOT, add: { credits: q, giftedCredits: q } }], ledger: true },

@@ -68,12 +68,12 @@
     if (!offer.available) { aiButton.disabled = true; aiButton.firstChild.textContent = t("AI builder coming soon"); price.textContent = ""; aiButton.removeAttribute("aria-label"); return; }
     aiButton.disabled = false;
     const running = offer.job && !["draft_ready", "failed"].includes(offer.job.status);
-    // Once the AI EPK is bought and built, the button becomes the AI redesign: a separate, clearly named purchase.
+    // Once the AI EPK is bought and built, the button becomes the AI redesign: included, never a price (owner 2026-12-07).
     const redesign = !running && offer.owned && offer.job?.status === "draft_ready" && offer.credits < 1;
     aiButton.dataset.mode = redesign ? "redesign" : "build";
     aiButton.firstChild.textContent = t(running ? "Continue your AI build" : redesign ? "AI redesign" : "Let AI build it");
     // The price only until it's bought (or while a paid build is waiting to be used).
-    price.textContent = redesign ? (offer.redesignCredits > 0 ? "" : money(offer.totalCents)) : offer.owned || offer.credits > 0 ? "" : money(offer.totalCents);
+    price.textContent = redesign || offer.owned || offer.credits > 0 ? "" : money(offer.totalCents);
     aiButton.setAttribute("aria-label", [aiButton.firstChild.textContent, price.textContent].filter(Boolean).join(", "));
   }
 
@@ -139,7 +139,7 @@
   // 1. Start
   function screenStart() {
     const list = el("ul", "epk-ai-included");
-    for (const item of ["1 full build: from your name and home town, the AI searches the web and decides which pages are you", "Deep research: your Discogs, members and their other bands, your labels, numbers, dates and team", `${offer.rewritesIncluded} AI rewrites of any section`, t("{n} AI redesigns included").replace("{n}", offer.redesignsIncluded || 2), "1 booking pitch email to one venue, included"]) list.append(el("li", "", item));
+    for (const item of ["1 full build: from your name and home town, the AI searches the web and decides which pages are you", "Deep research: your Discogs, members and their other bands, your labels, numbers, dates and team", `${offer.rewritesIncluded} AI rewrites of any section`, t("AI redesigns whenever you want, 3 every 24 hours"), "1 booking pitch email to one venue, included"]) list.append(el("li", "", item));
     const price = offer.owned || offer.credits > 0 ? null : el("p", "epk-ai-total", `${money(offer.totalCents)}`);
     if (price) price.append(el("small", "", ` (${money(offer.priceCents)} + ${money(offer.feeCents)} ${t("fee")})`));
     const start = button("Start");
@@ -312,17 +312,19 @@
     const lines = id => (byId(id)?.value || "").split("\n").map(v => v.trim()).filter(Boolean);
     return { shortPitch: byId("shortPitch")?.value || "", shortBio: byId("shortBio")?.value || "", bio: byId("bio")?.value || "", genres: (byId("genres")?.value || "").split(",").map(v => v.trim()).filter(Boolean), releases: lines("releases"), notableShows: lines("notableShows"), achievements: lines("achievements"), lineup: lines("lineup") };
   }
-  // AI redesign (2 come with the AI EPK, then $5 + fees): a fresh draft from the current EPK and the confirmed pages, 3 rewrites included.
+  // AI redesign: included with the AI EPK, as many as the artist wants, 3 every 24 hours (owner 2026-12-07; never sold alone).
+  // A fresh draft from the current EPK and the confirmed pages, 3 rewrites included. The screen says how many are left
+  // and, when none are, when the next one opens.
   function screenRedesign() {
     const list = el("ul", "epk-ai-included");
-    for (const item of ["A fresh draft of your pitch and bios, and a suggested look, from your current EPK and your confirmed pages", "3 AI rewrites included", "Your saved EPK doesn't change until you save"]) list.append(el("li", "", item));
-    const paid = offer.redesignCredits > 0, status = statusLine();
-    // Owner 2026-12-01: 2 redesigns come with every AI EPK; say how many are left instead of a price.
-    const price = paid ? el("p", "epk-ai-total", t(offer.redesignCredits === 1 ? "1 redesign left, included" : "{n} redesigns left, included").replace("{n}", offer.redesignCredits)) : el("p", "epk-ai-total", `${money(offer.totalCents)}`);
-    if (!paid) price.append(el("small", "", ` (${money(offer.priceCents)} + ${money(offer.feeCents)} ${t("fee")})`));
-    const go = button(paid ? "Redesign my EPK" : "Continue");
-    go.addEventListener("click", () => { if (paid) { go.disabled = true; startBuild(status, go, "redesign"); } else screenPay("redesign"); });
-    body("AI redesign", list, price, paid ? null : note("No refund once a draft is made. If you don't use it, the refund is the price minus Stripe's fee."), note(offer.disclaimer, "epk-ai-disclaimer"), status, actions(go));
+    for (const item of ["A fresh draft of your pitch and bios, and a suggested look, from your current EPK and your confirmed pages", "3 AI rewrites included", "As many redesigns as you want, included with your AI EPK: 3 every 24 hours", "Your saved EPK doesn't change until you save"]) list.append(el("li", "", item));
+    const uses = offer.redesigns || { usesLeft: 3, nextAt: "" }, status = statusLine();
+    const left = uses.usesLeft > 0 ? t(uses.usesLeft === 1 ? "1 of 3 redesigns left" : "{n} of 3 redesigns left").replace("{n}", uses.usesLeft) : t(window.danzstakAiWait(uses.nextAt));
+    const count = el("p", "epk-ai-note epk-ai-left", left);
+    const go = button("Redesign my EPK");
+    go.disabled = uses.usesLeft < 1;
+    go.addEventListener("click", () => { go.disabled = true; startBuild(status, go, "redesign"); });
+    body("AI redesign", list, count, note(offer.disclaimer, "epk-ai-disclaimer"), status, actions(go));
     go.focus();
   }
 
@@ -374,10 +376,12 @@
   async function startBuild(status, go, kind = "build") {
     const res = await post("/epk/ai/build", kind === "redesign" ? { kind, kit: currentKitText() } : { kind });
     if (go) go.disabled = false;
-    if (res.status === 402) { show(kind === "redesign" ? "redesign" : "pay"); return; }
+    if (res.status === 402) { show("pay"); return; }
+    // 3 every 24 hours: the line says when the next one opens.
+    if (res.status === 429 && kind === "redesign") { offer.redesigns = res.data.redesigns || { usesLeft: 0, nextAt: res.data.nextAt }; if (go) go.disabled = true; }
     if (!res.ok) { if (status) status.textContent = t(res.data.error || "The build couldn't start. Try again."); return; }
     offer.job = res.data.job;
-    if (kind === "redesign") offer.redesignCredits = Math.max(0, (offer.redesignCredits || 0) - 1); else offer.credits = Math.max(0, offer.credits - 1);
+    if (kind === "redesign") offer.redesigns = { ...(offer.redesigns || {}), usesLeft: Math.max(0, (offer.redesigns?.usesLeft ?? 3) - 1) }; else offer.credits = Math.max(0, offer.credits - 1);
     renderChoice();
     show("build");
   }
@@ -672,9 +676,9 @@
     else if (paid && offer.available) {
       // Back from Stripe: the webhook may take a moment to grant the build.
       openSheet("build");
-      const redesign = params.get("kind") === "redesign", ready = () => redesign ? offer.redesignCredits > 0 : offer.credits > 0;
+      const ready = () => offer.credits > 0;
       for (let tries = 0; tries < 10 && !ready(); tries++) { await new Promise(r => setTimeout(r, 1500)); const again = await call("/epk/ai"); if (again.ok) offer = again.data; }
-      if (ready()) startBuild(null, null, redesign ? "redesign" : "build"); else body("Payment received", note("We're still waiting for Stripe to confirm. This page will be ready in a minute — reopen Let AI build it."));
+      if (ready()) startBuild(null, null, "build"); else body("Payment received", note("We're still waiting for Stripe to confirm. This page will be ready in a minute — reopen Let AI build it."));
     }
   }
   window.danzstakEpkAi = { applyDraft, setField, markSections, mountRewriteButtons, refillDraft };

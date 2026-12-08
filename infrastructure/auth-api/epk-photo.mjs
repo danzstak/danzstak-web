@@ -4,7 +4,7 @@
 // the pictures are read once for the answer and dropped. Free, 10 a day per member (counted only after the request passes).
 export const BEST_PHOTO_MAX = 24;
 export const BEST_PHOTO_BYTES = 200 * 1024; // each small JPEG, decoded
-export const BEST_PHOTO_PER_DAY = 10;
+export const BEST_PHOTO_PER_DAY = 3; // every 24 hours, rolling (ai-limits.mjs)
 // What each picture is (owner 2026-12-03: "Logo images and many others will be in the Facebook data"), so each goes in
 // its own EPK slot: photo → press photo, logo → logo, cover → record jacket, press → press clipping, flyer, other.
 export const PICTURE_KINDS = Object.freeze(["photo", "logo", "cover", "flyer", "press", "other"]);
@@ -29,7 +29,7 @@ export const BEST_PHOTO_SYSTEM = [
 ].join(" ");
 
 const JPEG = /^\/9j\//; // base64 of FF D8 FF
-export function createEpkBestPhoto({ authenticate, corsHeaders, countToday, llm, log = () => {} }) {
+export function createEpkBestPhoto({ authenticate, corsHeaders, limit, llm, log = () => {} }) {
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
   return async function handler(event) {
     const method = event.requestContext?.http?.method || event.httpMethod, path = event.rawPath || event.path || "";
@@ -47,7 +47,8 @@ export function createEpkBestPhoto({ authenticate, corsHeaders, countToday, llm,
       const data = typeof photo === "string" ? photo : "";
       if (!JPEG.test(data) || !/^[A-Za-z0-9+/]+=*$/.test(data) || Math.floor(data.length * 3 / 4) > BEST_PHOTO_BYTES) return reply(event, 400, { error: "Those photos couldn't be read." });
     }
-    if ((await countToday(userId)) > BEST_PHOTO_PER_DAY) return reply(event, 429, { error: `The AI can pick your best photo ${BEST_PHOTO_PER_DAY} times a day. Try again tomorrow.` });
+    const use = await limit.take(userId, "best-photo");
+    if (!use.ok) return reply(event, 429, limit.refusal(use.nextAt));
     try {
       const user = [];
       photos.forEach((data, index) => { user.push({ type: "text", text: `Picture ${index}:` }, { type: "image", source: { type: "base64", media_type: "image/jpeg", data } }); });
@@ -63,6 +64,7 @@ export function createEpkBestPhoto({ authenticate, corsHeaders, countToday, llm,
       return reply(event, 200, { best, ranked, reason, kinds });
     } catch (error) {
       log("epk best photo failed", { reason: error.message });
+      await limit.giveBack(userId, "best-photo", use.usedAt); // a failed look isn't counted
       return reply(event, 502, { error: "We couldn't look at your photos just now. Try again." });
     }
   };

@@ -1,11 +1,13 @@
 "use strict";
 // The artist's own EPK PDF fills the builder (owner 2026-12-02: "upload their own epk to use in the booking agent"):
 // the PDF goes to the AI as a document (both providers), only what it states comes back, in the builder's own shape,
-// past dates, bad links, bad emails and long quotes dropped; only the member's own uploaded PDF, 4.5 MB, 3 a day.
+// past dates, bad links, bad emails and long quotes dropped; only the member's own uploaded PDF, 4.5 MB, 3 every 24 hours.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+// A stand-in for ai-limits.mjs: next() gives the use number; over 3 is refused, as the real one does.
+const limitOf = (next, back = () => {}) => ({ take: async () => { const n = await next(); return n > 3 ? { ok: false, usesLeft: 0, nextAt: Date.now() + 3600000 } : { ok: true, usedAt: n, usesLeft: 3 - n, nextAt: 0 }; }, giveBack: async () => { back(); return true; }, refusal: at => ({ error: "You've used this 3 times in 24 hours. The next one opens in 1 h 0 min.", limited: true, usesLeft: 0, nextAt: new Date(at).toISOString() }) });
 (async () => {
   const m = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/epk-import.mjs")).href);
   const ai = await import(pathToFileURL(path.join(__dirname, "infrastructure/auth-api/ai-epk.mjs")).href);
@@ -32,7 +34,7 @@ const { pathToFileURL } = require("node:url");
   const origin = "https://danzstak.com", corsHeaders = o => o === origin ? { "access-control-allow-origin": o } : {};
   let count = 0, asked = null;
   const llm = { complete: async request => { asked = request; return { json: raw }; } };
-  const svc = (over = {}) => m.createEpkImport({ authenticate: async () => "u1", corsHeaders, ownPdf: async (user, key) => key === "epk/own/x.pdf" ? { bytes: Buffer.from("%PDF-1.7 test") } : { error: "Choose a PDF you uploaded to this EPK.", status: 400 }, countToday: async () => ++count, llm, today: () => "2026-12-02", ...over });
+  const svc = (over = {}) => m.createEpkImport({ authenticate: async () => "u1", corsHeaders, ownPdf: async (user, key) => key === "epk/own/x.pdf" ? { bytes: Buffer.from("%PDF-1.7 test") } : { error: "Choose a PDF you uploaded to this EPK.", status: 400 }, limit: limitOf(async () => ++count, () => { count -= 1; }), llm, today: () => "2026-12-02", ...over });
   const call = (handler, body, extra = {}) => handler({ requestContext: { http: { method: "POST" } }, rawPath: "/epk/import", headers: { origin }, body: JSON.stringify(body), ...extra }).then(res => ({ status: res.statusCode, data: JSON.parse(res.body) }));
   let res = await call(svc(), { mediaKey: "epk/someone-else/y.pdf" });
   assert.equal(res.status, 400, "another member's file is refused"); assert.equal(count, 0, "a refused file isn't counted");
@@ -41,9 +43,9 @@ const { pathToFileURL } = require("node:url");
   assert.equal(asked.purpose, "extract"); assert.equal(asked.user[0].type, "document"); assert.equal(asked.user[0].source.media_type, "application/pdf");
   assert.equal(Buffer.from(asked.user[0].source.data, "base64").toString(), "%PDF-1.7 test");
   count = 3; res = await call(svc(), { mediaKey: "epk/own/x.pdf" });
-  assert.equal(res.status, 429, "3 a day");
+  assert.equal(res.status, 429, "3 every 24 hours"); assert.match(res.data.error, /The next one opens in/);
   count = 0; res = await call(svc({ llm: { complete: async () => { throw new Error("AI provider returned 500 arn:aws:secret"); } } }), { mediaKey: "epk/own/x.pdf" });
-  assert.equal(res.status, 502); assert.doesNotMatch(JSON.stringify(res.data), /arn:|500/, "no provider detail to members");
+  assert.equal(res.status, 502); assert.equal(count, 0, "a failed read isn't counted"); assert.doesNotMatch(JSON.stringify(res.data), /arn:|500/, "no provider detail to members");
   res = await call(svc({ llm: null }), { mediaKey: "epk/own/x.pdf" }); assert.equal(res.status, 503);
   res = await call(svc({ authenticate: async () => "" }), {}); assert.equal(res.status, 401);
   res = await call(svc(), {}, { headers: { origin: "https://evil.example" } }); assert.equal(res.status, 403);
@@ -57,5 +59,5 @@ const { pathToFileURL } = require("node:url");
   assert.match(server, /async function ownEpkPdf[^]*epkMediaPattern\(sha256\(accountEmail\)\.slice\(0, 24\)\)\.test\(key\)[^]*IMPORT_MAX_BYTES/);
   assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /"POST \/epk\/import", "GET \/epk\/import"/);
   assert.match(fs.readFileSync("scripts/deploy-smoke.cjs", "utf8"), /\["EPK import", "\/epk\/import"\]/);
-  console.log("EPK import: the member's own PDF (their files only, 4.5 MB, 3 a day) read as a document by either AI provider; only what it states, in the builder's shape; no provider detail to members.");
+  console.log("EPK import: the member's own PDF (their files only, 4.5 MB, 3 every 24 hours, a failed read not counted) read as a document by either AI provider; only what it states, in the builder's shape; no provider detail to members.");
 })().catch(error => { console.error(error); process.exit(1); });

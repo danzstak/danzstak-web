@@ -14,7 +14,7 @@ assert.ok(sw.includes('"/assets/epk-ai.js"') && sw.includes('"/assets/epk-ai.css
 for (const title of ["Let AI build your EPK", "Tell us who you are", "Ready to build", "Pages the AI picked", "Pay for your AI EPK", "Building your EPK"]) assert.ok(js.includes(`"${title}"`), title);
 for (const route of ['"/epk/ai"', '"/epk/ai/identify"', '"/epk/ai/confirm"', '"/epk/ai/build"', '"/epk/ai/step"', '"/epk/ai/review"', '"/tour-manager/ai-epk/checkout"']) assert.ok(js.includes(route), route);
 // Price only when the artist chooses AI and hasn't bought it (owner 2026-11-18); building by hand never shows one.
-assert.match(js, /price\.textContent = redesign \? \(offer\.redesignCredits > 0 \? "" : money\(offer\.totalCents\)\) : offer\.owned \|\| offer\.credits > 0 \? "" : money\(offer\.totalCents\)/);
+assert.match(js, /price\.textContent = redesign \|\| offer\.owned \|\| offer\.credits > 0 \? "" : money\(offer\.totalCents\)/);
 assert.ok(!/self[\s\S]{0,200}money\(/.test(js.slice(js.indexOf('const self = button("Build it myself"'), js.indexOf("aiButton.addEventListener"))), "no price on Build it myself");
 // What's included, the refund rule and the AI disclaimer before paying.
 for (const text of ["1 booking pitch email to one venue, included", "No refund once a draft is made. If you don't use it, the refund is the price minus Stripe's fee.", "offer.disclaimer"]) assert.ok(js.includes(text), text);

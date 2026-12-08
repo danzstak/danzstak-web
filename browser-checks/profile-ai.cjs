@@ -32,8 +32,8 @@ async function open(browser, width, { available = true, owned = false } = {}) {
     if (p === "/auth/session") return route.fulfill(json({ authenticated: true, user: { sub: "11111111-1111-4111-8111-111111111111", email: "me@danzstak.test" } }));
     if (p === "/profiles" && method === "POST") { state.saves += 1; return route.fulfill(json({ profile: {} })); }
     if (p === "/profiles") return route.fulfill(json({ profile: { memberId: "11111111-1111-4111-8111-111111111111", isOwner: true, cloudProfile: true, name: "Night Shift", handle: "nightshift_temp", bio: "", location: "", work: "", website: "" } }));
-    if (p === "/profile/ai") return route.fulfill(json({ available, comingSoon: available ? "" : "AI coming soon", owned: state.owned ?? owned, priceCents: 500, feeCents: 130, totalCents: 630, disclaimer: DISCLAIMER, draftsLeftToday: 5 }));
-    if (p === "/profile/ai/draft") return route.fulfill(json({ draft: state.draft || DRAFT, draftsLeftToday: 4 }));
+    if (p === "/profile/ai") return route.fulfill(json({ available, comingSoon: available ? "" : "AI coming soon", owned: state.owned ?? owned, priceCents: 500, feeCents: 130, totalCents: 630, disclaimer: DISCLAIMER, draftsLeftToday: state.draftsLeft ?? 3, nextDraftAt: state.nextDraftAt || "" }));
+    if (p === "/profile/ai/draft") return route.fulfill(json({ draft: state.draft || DRAFT, draftsLeftToday: 2 }));
     if (p === "/tour-manager/ai-epk/checkout") return route.fulfill(json({ checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_profile", totalCents: 630, testMode: true }));
     return route.fulfill(json({}));
   });
@@ -102,7 +102,7 @@ const geometry = (page, root) => page.evaluate(root => ({
         await sheet.locator("input[name=city]").fill("Oakland");
         await sheet.locator("input[name=oneLine]").fill("We play fast.");
         await sheet.locator("textarea[name=links]").fill("https://nightshift.bandcamp.com");
-        assert.match(await sheet.textContent(), /5 drafts left today/);
+        assert.match(await sheet.textContent(), /3 of 3 drafts left/, "3 every 24 hours (owner 7 Dec)");
         if (snap) await shot(page, `3-questions-${width}`);
         await sheet.getByRole("button", { name: "Draft it with AI" }).click();
         await sheet.locator(".profile-ai-draft").waitFor();
