@@ -4,7 +4,8 @@
 // contact"). On the public EPK at 320/390/430/1280:
 // - made from the EPK: the featured photo (not the first press photo) in black and white, a black band with the logo and
 //   the members' names, the act and year and "Booking: name · email · phone" under it; a 5:4 sheet inside the screen;
-// - Download 8x10 (44px, centre tap) gives a 3000 x 2400 JPEG;
+// - Download 8x10 (44px, centre tap) gives a 3000 x 2400 JPEG that says 300 dpi; a photo too small for a sharp print is
+//   flagged in the builder (owner 2026-12-08: "8x10 need to be pretty high def");
 // - an EPK with no pictures still gets one (the act's name on the photo); an act that filed its own Bio picture shows it;
 // - a contact the artist didn't make public is not printed; Italian labels;
 // - no photo: a frame grabbed from the act's own video, else its YouTube still picture.
@@ -91,6 +92,24 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.equal(bytes[0], 0xff, `${label}: a JPEG`);
         const size = await page.evaluate(async b64 => { const img = new Image(); img.src = `data:image/jpeg;base64,${b64}`; await img.decode(); return [img.naturalWidth, img.naturalHeight]; }, bytes.toString("base64"));
         assert.deepEqual(size, [3000, 2400], `${label}: 10 x 8 inches at 300 dpi`);
+        // High def (owner 2026-12-08: "8x10 need to be pretty high def"): the file itself says 300 dpi (JFIF density), so a
+        // printer sizes it at 10 x 8 inches, not at 72 or 96 dpi.
+        assert.equal(String.fromCharCode(...bytes.slice(6, 11)), "JFIF\0", `${label}: a JFIF JPEG`);
+        assert.deepEqual([bytes[13], bytes[14] << 8 | bytes[15], bytes[16] << 8 | bytes[17]], [1, 300, 300], `${label}: the file says 300 dpi`);
+        if (width === 390) {
+          // In the builder, a photo too small for a sharp print says so; a big one doesn't.
+          const soft = await page.evaluate(async () => {
+            const api = window.danzstakEpk8x10, pv = document.createElement("div"); pv.innerHTML = '<div class="epk-body"></div>';
+            document.body.classList.remove("public-mode"); document.body.append(pv);
+            api.render({ artistName: "Night Shift", lineup: ["Ana Rossi - vocals", "Bo - drums"] }, pv, { pictures: [{ role: "press-photo", src: "https://media.test/small-photo.png" }] });
+            const img = pv.querySelector(".epk-8x10__photo img"); img.loading = "eager"; /* lazy and off-screen here */ await Promise.race([img.decode().catch(() => {}), new Promise(done => setTimeout(done, 5000))]); await new Promise(done => setTimeout(done, 300));
+            const note = pv.querySelector(".epk-8x10__soft"); const out = { shown: note && !note.hidden, text: note?.textContent || "", small: api.printDpi({ solo: false }, 800, 600), big: api.printDpi({ solo: false }, 3000, 2000), solo: api.printDpi({ solo: true, logo: null }, 2400, 2440) };
+            pv.remove(); document.body.classList.add("public-mode"); return out;
+          });
+          assert.ok(soft.shown, `${label}: an 800 x 600 photo is flagged as soft in the builder`);
+          assert.match(soft.text, /dpi|ppp/, `${label}: the note says how sharp (${soft.text})`);
+          assert.ok(soft.small < 200 && soft.big === 300 && soft.solo === 300, `${label}: print sharpness ${JSON.stringify(soft)}`);
+        }
         if (width === 390) await section.screenshot({ path: path.join(root, "docs/screenshots/epk-8x10-390.png") });
         assert.deepEqual(errors, [], `${label}: page errors`);
         console.log(`ok ${label}`);
