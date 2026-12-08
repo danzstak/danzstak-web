@@ -42,3 +42,10 @@ assert.match(page, /Sell what you make/, "makers and sellers are invited");
 assert.match(page, /Chat and call free/, "chat and calls are offered");
 assert.match(page, /Play music\? Get booked/, "music stays one section, not the whole page");
 console.log("UK page: preview tags, 1200x630 card, every button to sign-up with ?src=uk, counted, nothing personal, it/fr/es.");
+
+// Amplify can serve this page at /uk/ as well as /uk.html: a relative "assets/..." then points at /uk/assets/ and the page
+// loads unstyled (owner 8 Dec: "that url is going to https://danzstak.com/eu/", "the html is not right"). Every local
+// file is linked from the site root.
+for (const m of fs.readFileSync("uk.html", "utf8").matchAll(/(?:href|src)="([^"]+)"/g)) {
+  assert.ok(/^(\/|https:|#|mailto:)/.test(m[1]), `uk.html links "${m[1]}" relative to the page's address`);
+}
