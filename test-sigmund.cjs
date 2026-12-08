@@ -81,6 +81,9 @@ const path = require("path");
   const sigmundSource = fs.readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8");
   assert.match(sigmundSource, /music === false && !aboutDanzStak\(question, history\) && !helpItems\.length/, "refused only when it isn't about DanzStak and Help has nothing");
   assert.match(sigmundSource, /Every question about using DanzStak is true/);
+  // Owner 2026-12-08: "Sigmund should also know publishing weather that's books, music, trademarks, and how royalties work".
+  assert.match(sigmundSource, /publishing \(music publishing and book publishing/); assert.match(sigmundSource, /royalties of every kind/);
+  assert.match(S.RULES, /trademarks/); assert.match(S.RULES, /license a track/); assert.match(S.RULES, /images and artwork/); assert.match(S.RULES, /music lawyer/); assert.match(S.FALLBACK_PROMPT, /royalties/);
 
   // A failed answer isn't counted.
   fail = true;
