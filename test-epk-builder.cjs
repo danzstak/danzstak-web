@@ -31,11 +31,11 @@ assert.match(api, /EPK_MEDIA_QUOTA_BYTES = 1024 \* 1024 \* 1024/, "EPK media mus
 assert.match(api, /epkForViewer[\s\S]*item\.public/, "public EPKs must expose only artist-approved downloads");
 assert.match(client, /purpose:"epk"/, "EPK uploads should request dedicated short-lived upload tickets");
 assert.match(client, /putWithProgress/, "EPK uploads should report progress");
-assert.match(client, /prepareEpkImage[\s\S]*2400[\s\S]*image\/jpeg[\s\S]*0\.88/, "large EPK images should be resized and optimized before upload");
+assert.match(client, /prepareEpkImage[\s\S]*4000[\s\S]*image\/jpeg[\s\S]*0\.9\b/, "large EPK images should be resized and optimized before upload (kept up to 4000 px for the 8x10 print)");
 assert.match(client, /featuredMedia[\s\S]*heroSource/, "the artist's featured uploaded photo must drive the EPK hero when no external hero is set");
 assert.match(client, /logoMedia[\s\S]*epk-logo/, "uploaded logos must render in the EPK instead of being ignored");
 assert.match(client, /URL\.createObjectURL\(file\)/, "new image uploads should preview immediately before the draft is saved");
-assert.match(client, /\(\{url,previewUrl,\.\.\.item\}\)[\s\S]*includeLocalPreviews/, "temporary signed and blob URLs must be excluded from the stored EPK document");
+assert.match(client, /\(\{url,previewUrl,displayUrl,downloadUrl,\.\.\.item\}\)[\s\S]*includeLocalPreviews/, "temporary signed and blob URLs must be excluded from the stored EPK document");
 assert.match(client, /URL\.revokeObjectURL/, "replaced and removed local previews must release their object URLs");
 assert.match(client, /File removed from this draft/, "EPK media should support deletion");
 assert.match(client, /remove\.textContent = "🗑️"[\s\S]*remove\.setAttribute\("aria-label", `Remove \$\{item\.name \|\| "file"\} from this EPK`\)/, "EPK file removal should use an accessible trash control instead of visible delete text");
