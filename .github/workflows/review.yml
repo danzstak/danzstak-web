@@ -247,6 +247,7 @@ jobs:
             '.\browser-checks\fan-join.cjs'
             '.\browser-checks\newsletters-page.cjs'
             '.\browser-checks\news-ai.cjs'
+            '.\browser-checks\profile-qr.cjs'
             '.\browser-checks\photo-frame.cjs'
             '.\browser-checks\profile-post-layout.cjs'
             '.\browser-checks\profile-interactions.cjs'
