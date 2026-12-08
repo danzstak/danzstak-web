@@ -123,6 +123,13 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   for (const file of ["assets/post-sharing.js", "assets/media-actions.js"]) assert.doesNotMatch(read(file).replace(/original\.href = 'feed\.html#post-'/, ""), /url[^;\n]*feed\.html[^;\n]*post-/, `${file}: no fragment link is shared`);
   assert.match(read("index.html"), /<script src="\/assets\/short-link\.js\?v=\d+"><\/script>/, "an absolute path: the page is served at /p/<id>");
   const forward = pathname => { let to = ""; new Function("location", read("assets/short-link.js"))({ pathname, replace: value => { to = value; } }); return to; };
+  // danzstak.com/@username lands on this page (Amplify can't match "@"): it goes on to /u/username; anything else stays.
+  assert.equal(forward("/@sigmund"), "/u/sigmund");
+  assert.equal(forward("/@dj.night_shift/"), "/u/dj.night_shift");
+  assert.equal(forward("/%40sigmund"), "/u/sigmund");
+  assert.equal(forward("/@a"), "", "too short is not a username");
+  assert.equal(forward("/@sig/mund"), "", "one path piece only");
+  assert.equal(forward("/@<script>"), "");
   assert.equal(forward(`/p/${id}`), `/post.html?id=${id}`);
   assert.equal(forward(`/p/${id}/`), `/post.html?id=${id}`);
   assert.equal(forward("/"), ""); assert.equal(forward("/p/nope"), "");
