@@ -41,7 +41,14 @@ assert.doesNotMatch(page, /underground/i, "the Europe page speaks to everyone, n
 assert.match(page, /Sell what you make/, "makers and sellers are invited");
 assert.match(page, /Chat and call free/, "chat and calls are offered");
 assert.match(page, /Play music\? Get booked/, "music stays one section, not the whole page");
-assert.match(page, /href="assets\/uk\.css\?v=\d+"/, "shares the UK page's styles, no second copy");
+assert.match(page, /href="\/assets\/uk\.css\?v=\d+"/, "shares the UK page's styles, no second copy");
 assert.doesNotMatch(page + script, /UK ·|in the UK|Regno Unito|Royaume-Uni|Reino Unido/, "nothing left over from the UK page");
 assert.match(fs.readFileSync("infrastructure/amplify-custom-rules.json", "utf8"), /"source": "\/eu\.html\/"/);
 console.log("Europe page: preview tags, 1200x630 card, every button to sign-up with ?src=eu, counted, nothing personal, it/fr/es/de.");
+
+// Amplify can serve this page at /eu/ as well as /eu.html: a relative "assets/..." then points at /eu/assets/ and the page
+// loads unstyled (owner 8 Dec: "that url is going to https://danzstak.com/eu/", "the html is not right"). Every local
+// file is linked from the site root.
+for (const m of fs.readFileSync("eu.html", "utf8").matchAll(/(?:href|src)="([^"]+)"/g)) {
+  assert.ok(/^(\/|https:|#|mailto:)/.test(m[1]), `eu.html links "${m[1]}" relative to the page's address`);
+}
