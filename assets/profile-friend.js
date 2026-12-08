@@ -79,6 +79,7 @@
         if (response.status === 409) { setState("incoming"); friend.disabled = false; return; }
         if (!response.ok) throw new Error(result.error || "Friend request could not be sent.");
         setState(result.alreadyFriends ? "friends" : "requested");
+        window.dispatchEvent(new CustomEvent("danzstak:connected", { detail: { memberId: profile.memberId, kind: "friend" } }));
         window.danzstakShowFeedback?.(result.alreadyFriends ? "You are now friends." : "Friend request sent to " + name + ".");
       } catch (error) { setState("none"); window.danzstakShowFeedback?.(error.message, { urgent: true }); }
     });

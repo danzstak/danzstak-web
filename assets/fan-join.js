@@ -265,6 +265,7 @@
   async function onProfile(profile) {
     if (!profile || profile.isOwner || !/^[a-f0-9-]{36}$/.test(profile.memberId || "") || profileFor === profile.memberId) return;
     profileFor = profile.memberId;
+    document.querySelector(".profile-fan-offer")?.remove(); profileState = null;
     const source = { member: profile.memberId };
     let data;
     try { data = await api(`/fans/me?member=${encodeURIComponent(profile.memberId)}`); } catch { profileFor = ""; return; }
@@ -283,7 +284,7 @@
       try {
         const on = data.joined === true;
         data = { ...data, ...(on ? await api("/fans/me", { method: "POST", body: JSON.stringify(source) }) : await api("/fans/join", { method: "POST", body: JSON.stringify({ ...source, language: language() }) })) };
-        draw();
+        draw(); document.querySelector(".profile-fan-offer")?.remove();
         window.danzstakShowFeedback?.(t(data.joined ? "You're on {act}'s list." : "No more emails from {act}.", { act: data.act }));
       } catch (error) { window.danzstakShowFeedback?.(sorry(error), { urgent: true }); }
       finally { button.disabled = false; }
@@ -291,7 +292,40 @@
     // After Follow (or Add friend), before Message.
     const after = actions.querySelector(".profile-follow-action") || actions.querySelector(".profile-friend-action");
     if (after) after.insertAdjacentElement("afterend", button); else actions.prepend(button);
+    profileState = { source, get data() { return data; }, set data(value) { data = value; draw(); } };
   }
+
+  // ---- Owner 8 Dec 2026: "When users click follow or friend they should automatically go into the newsletter", then
+  // chose a one-tap yes right after (GDPR: a follow alone, or a box that starts ticked, is not a yes to emails).
+  // After Follow or Add friend on an artist's profile: one line under the buttons, "Get <act>'s emails too?" with Yes.
+  // Yes joins with the account email (no confirm email, as the mail button). ✕ hides it; not asked again this visit.
+  let profileState = null;
+  const declined = new Set();
+  function offer(memberId) {
+    const state = profileState, data = state?.data;
+    if (!state || state.source.member !== memberId || !data?.act || data.own || data.joined || declined.has(memberId)) return;
+    const actions = document.querySelector(".profile-actions");
+    if (!actions || document.querySelector(".profile-fan-offer")) return;
+    const box = el("div", "profile-fan-offer"); box.setAttribute("role", "group");
+    const text = el("p", "profile-fan-offer-text", t("Get {act}'s emails too?", { act: data.act }));
+    const yes = el("button", "profile-fan-offer-yes", t("Yes")); yes.type = "button";
+    const no = el("button", "profile-fan-offer-no"); no.type = "button";
+    window.danzstakIconButton?.(no, "x", t("No thanks"), "quiet");
+    if (!no.childElementCount) { no.textContent = "✕"; no.setAttribute("aria-label", t("No thanks")); }
+    box.id = "profileFanOffer"; text.id = "profileFanOfferText"; box.setAttribute("aria-labelledby", text.id);
+    yes.addEventListener("click", async () => {
+      yes.disabled = true; no.disabled = true;
+      try {
+        state.data = { ...state.data, ...await api("/fans/join", { method: "POST", body: JSON.stringify({ ...state.source, language: language() }) }) };
+        box.remove();
+        window.danzstakShowFeedback?.(t("You're on {act}'s list.", { act: data.act }));
+      } catch (error) { window.danzstakShowFeedback?.(sorry(error), { urgent: true }); yes.disabled = false; no.disabled = false; }
+    });
+    no.addEventListener("click", () => { declined.add(memberId); box.remove(); });
+    box.append(text, yes, no);
+    actions.insertAdjacentElement("afterend", box);
+  }
+  window.addEventListener("danzstak:connected", event => offer(event.detail?.memberId));
   window.addEventListener("danzstak:profile-loaded", event => onProfile(event.detail || window.danzstakCurrentProfile));
   if (window.danzstakCurrentProfile) onProfile(window.danzstakCurrentProfile);
 })();

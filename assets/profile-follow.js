@@ -64,6 +64,7 @@
           const result = on ? await api(`/follows/${encodeURIComponent(profile.memberId)}`, { method: "DELETE" }) : await api("/follows", { method: "POST", body: JSON.stringify({ memberId: profile.memberId }) });
           data = { ...data, isFollowing: result.isFollowing === true, followers: Number(result.followers) || 0 };
           draw(); showCounts(actions, profile, data);
+          if (!on && data.isFollowing) window.dispatchEvent(new CustomEvent("danzstak:connected", { detail: { memberId: profile.memberId, kind: "follow" } }));
         } catch (error) {
           window.danzstakShowFeedback?.(window.danzstakFriendlyError?.(error, t("That didn't go through. Try again in a moment.")) || t("That didn't go through. Try again in a moment."), { urgent: true });
         } finally { button.disabled = false; }
