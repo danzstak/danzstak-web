@@ -799,6 +799,78 @@ function installProfilePostMedia(article, post) {
   void install();
 }
 
+function installOwnPostTools(article, post, text, tools) {
+  const t = word => profileTranslate(word);
+  const iconButton = (className, icon, label) => {
+    const button = document.createElement("button");
+    button.type = "button"; button.className = className; button.dataset.icon = icon;
+    button.setAttribute("aria-label", t(label)); button.title = t(label);
+    tools.appendChild(button);
+    return button;
+  };
+  if (!post.sharedPostId) {
+    const edit = iconButton("profile-post-edit", "pencil", "Edit post");
+    edit.addEventListener("click", () => {
+      let editor = article.querySelector(".profile-post-editor");
+      if (editor) { editor.hidden = !editor.hidden; if (!editor.hidden) editor.querySelector("textarea").focus(); return; }
+      editor = document.createElement("div");
+      editor.className = "profile-post-editor";
+      const area = document.createElement("textarea");
+      area.maxLength = 5000; area.value = String(post.content || "").trim() === "Shared media" ? "" : String(post.content || "");
+      area.setAttribute("aria-label", t("Edit post text"));
+      const row = document.createElement("div"); row.className = "profile-post-editor-actions";
+      const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "secondary"; cancel.textContent = t("Cancel");
+      const save = document.createElement("button"); save.type = "button"; save.className = "primary"; save.textContent = t("Save");
+      cancel.dataset.iconLayout = save.dataset.iconLayout = "label"; // words, not icons
+      row.append(cancel, save); editor.append(area, row);
+      text.insertAdjacentElement("afterend", editor);
+      area.focus();
+      cancel.addEventListener("click", () => { editor.hidden = true; });
+      save.addEventListener("click", async () => {
+        const updated = area.value.trim();
+        if (!updated) { area.setCustomValidity(t("Post text cannot be empty.")); area.reportValidity(); return; }
+        area.setCustomValidity("");
+        save.disabled = true;
+        try {
+          const response = await profileFetch(profileApi + "/secure-posts/" + encodeURIComponent(post.postId), {
+            method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ content: updated, location: post.location || "" })
+          });
+          if (!response.ok) throw new Error();
+          post.content = updated;
+          text.hidden = false;
+          window.danzstakRenderUserText?.(text, updated) || (text.textContent = updated);
+          editor.hidden = true;
+        } catch { showProfileFeedback(t("The edited post could not be saved. Please try again."), { urgent: true }); }
+        finally { save.disabled = false; }
+      });
+    });
+  }
+  const remove = iconButton("profile-post-delete", "trash", "Delete post");
+  remove.addEventListener("click", async () => {
+    let mode = "remove_here";
+    if (post.sharedPostId) {
+      if (!(await window.danzstakConfirm(t("This removes only your share. The creator's original stays on DanzStak."), { title: t("Remove this share?"), confirmLabel: t("Remove from here"), danger: true }))) return;
+    } else {
+      mode = await window.danzstakChoose(t("Remove from here hides this original placement but keeps existing DanzStak shares. Delete everywhere removes the original, every DanzStak share, its media, links, and embeds. Screenshots or downloads made outside DanzStak cannot be recalled."), {
+        title: t("What should DanzStak remove?"),
+        choices: [{ value: "remove_here", label: t("Remove from here") }, { value: "delete_everywhere", label: t("Delete everywhere"), danger: true }]
+      });
+      if (!mode) return;
+    }
+    remove.disabled = true;
+    try {
+      const response = await profileFetch(profileApi + "/secure-posts/" + encodeURIComponent(post.postId), {
+        method: "DELETE", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || t("The post could not be deleted from the server."));
+      article.remove();
+    } catch (error) { showProfileFeedback(error.message, { urgent: true }); }
+    finally { remove.disabled = false; }
+  });
+}
+
 function profilePostCard(post) {
   const article = document.createElement("article");
   article.className = "profile-post-card";
@@ -918,6 +990,9 @@ function profilePostCard(post) {
     });
     tools.appendChild(remove);
   }
+  // Owner 2026-12-08 ("posts that I can not edit or delete"): your own posts on your own profile get Edit and Delete,
+  // the same choices as Mix (Remove from here / Delete everywhere).
+  if (post.isOwner === true && post.postId && !viewingOtherProfile) installOwnPostTools(article, post, text, tools);
   if (tools.childElementCount) article.appendChild(tools);
   window.danzstakEnhanceProfilePost?.(article, post);
   return article;

@@ -41,6 +41,17 @@ const posts = [{
   mediaType: "image",
   mediaUrl: `${origin}/assets/danzstak-share-fb-v2.jpg`,
   viewCount: 42
+}, {
+  // Someone else's post on this wall: no Edit or Delete for it (only Remove from my profile).
+  postId: "44444444-4444-4444-8444-444444444444",
+  userId: "22222222-2222-4222-8222-222222222222",
+  profileOwnerMemberId: ownerId,
+  canRemoveFromProfile: true,
+  authorName: "Venue Booker",
+  content: "See you at the show.",
+  createdAt: "2026-11-09T18:30:00.000Z",
+  audience: "public",
+  isOwner: false
 }];
 
 // The API route records each write asynchronously, after the click has resolved: wait until it arrives instead of
@@ -93,6 +104,7 @@ const engagement = {
       const commentWrites = [];
       const postWrites = [];
       const editWrites = [];
+      const postEdits = [];
       page.on("pageerror", error => errors.push(error.message));
       await page.route(`${origin}/__test-profile-portrait.svg`, route => route.fulfill({
         status: 200,
@@ -109,6 +121,7 @@ const engagement = {
         else if (url.pathname === "/profiles") body = { profile };
         else if (url.pathname === "/secure-posts" && method === "GET") body = { posts };
         else if (url.pathname === "/secure-posts" && method === "POST") { postWrites.push(request.postDataJSON()); body = { post: posts[0] }; }
+        else if (url.pathname.startsWith("/secure-posts/") && ["PATCH", "DELETE"].includes(method)) { postEdits.push({ method, path: url.pathname, body: request.postDataJSON() }); body = { ok: true }; }
         else if (url.pathname === "/engagement") body = engagement;
         else if (url.pathname === "/reactions" && method === "POST") { reactionWrites.push(request.postDataJSON()); body = { ok: true }; }
         else if (url.pathname === "/comments" && method === "POST") {
@@ -169,6 +182,13 @@ const engagement = {
         };
       });
 
+      // Owner 2026-12-08 ("posts that I can not edit or delete"): your own post has Edit and Delete, 44px; someone
+      // else's post on your wall has neither.
+      for (const name of ["profile-post-edit", "profile-post-delete"]) {
+        const box = await card.locator(`.${name}`).boundingBox();
+        assert.ok(box && box.width >= 44 && box.height >= 44, `${width}px ${name} missing or under 44px: ${JSON.stringify(box)}`);
+      }
+      assert.equal(await page.locator('.profile-post-card[data-post-id="44444444-4444-4444-8444-444444444444"] :is(.profile-post-edit, .profile-post-delete)').count(), 0, `${width}px someone else's post got Edit or Delete`);
       assert.equal(errors.length, 0, `${width}px Profile errors: ${errors.join(" | ")}`);
       assert.equal(geometry.overflow, false, `${width}px Profile interactions overflow horizontally`);
       assert.equal(Math.round(geometry.tabs.height), 60, `${width}px profile tabs are not the kit pill row (44px pills, 8px above and below)`);
@@ -248,6 +268,26 @@ const engagement = {
         assert.equal(postWrites.at(-1).content, "A working profile post");
         assert.equal(postWrites.at(-1).originalContentCertified, true);
         assert.equal(postWrites.at(-1).audience, "public");
+        // Edit and Delete your own post (centre taps).
+        const tap = async locator => { await locator.evaluate(el => el.scrollIntoView({ block: "center" })); await page.waitForTimeout(100); const b = await locator.boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
+        await page.waitForLoadState("networkidle").catch(() => {}); // the new post above reloads the list
+        await page.waitForTimeout(400);
+        await tap(card.locator(".profile-post-edit"));
+        const postEditor = card.locator(".profile-post-editor textarea");
+        assert.equal(await postEditor.inputValue(), posts[0].content, `${width}px the editor starts with the post's words`);
+        await postEditor.fill("Edited on my profile.");
+        await tap(card.locator(".profile-post-editor .primary"));
+        await awaitWrite(page, postEdits, 1, `${width}px post edit`);
+        assert.deepEqual(postEdits[0], { method: "PATCH", path: `/secure-posts/${postId}`, body: { content: "Edited on my profile.", location: "" } });
+        await page.waitForFunction(id => document.querySelector(`.profile-post-card[data-post-id="${id}"] .profile-post-content`)?.textContent === "Edited on my profile.", postId);
+        assert.equal(await card.locator(".profile-post-editor").isHidden(), true, `${width}px the post editor closes`);
+        await tap(card.locator(".profile-post-delete"));
+        const everywhere = page.getByRole("button", { name: "Delete everywhere" });
+        await everywhere.waitFor();
+        await tap(everywhere);
+        await awaitWrite(page, postEdits, 2, `${width}px post delete`);
+        assert.deepEqual(postEdits[1], { method: "DELETE", path: `/secure-posts/${postId}`, body: { mode: "delete_everywhere" } });
+        await card.waitFor({ state: "detached" });
         await page.locator('[data-profile-tab="Photos"]').click();
         // Owner 2026-11-22 ("not a lot of loose images… a few albums"): the tab opens on album covers; "All photos" holds
         // every photo.
