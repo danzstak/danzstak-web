@@ -180,7 +180,7 @@ function fakeLimit() {
   assert.match(billing, /newsletters\.html\?ai-news=paid/);
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.match(index, /kind === "news" \? \(await newsAiHandler\(\)\)\.checkoutReady/);
-  assert.match(index, /createNewsletter\(\{\n  ai: newsAi,/);
+  assert.match(index, /createNewsletter\(\{\r?\n  ai: newsAi,/);
   assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /"POST \/fans\/newsletter\/ai"/);
   // The browser: the Sigmund box in the writer, its words in it/fr/es.
   const browser = fs.readFileSync("assets/fan-join.js", "utf8");
