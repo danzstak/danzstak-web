@@ -34,3 +34,11 @@
 .ds-fan-news-ai-note { min-height: 88px; resize: vertical; }
 .ds-fan-news-ai-panel .ds-fan-join-go { justify-self: start; }
 .ds-fan-join .ds-fan-news-ai-price { color: #EDEDEA; font-weight: 600; }
+
+/* After Follow / Add friend on an artist's profile: one line offering the artist's emails (a yes, never automatic). */
+.profile-fan-offer { box-sizing: border-box; display: flex; align-items: center; gap: 8px; margin: 10px 16px 0; padding: 6px 6px 6px 14px; border-radius: 16px; background: var(--ds-surface-2, #F4F4F2); color: var(--ds-ink, #0B0B0C); font: 15px/20px Archivo, system-ui, sans-serif; }
+.profile-fan-offer-text { flex: 1 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.profile-fan-offer-yes { flex: 0 0 auto; min-width: 64px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--ds-btn-go, #15803d); color: #fff; font: 700 15px/1 Archivo, system-ui, sans-serif; cursor: pointer; }
+.profile-fan-offer-yes:disabled { opacity: .6; }
+.profile-fan-offer-no { flex: 0 0 auto; min-width: 44px; min-height: 44px; }
+@media (prefers-color-scheme: dark) { .profile-fan-offer { background: var(--ds-surface-2, #151517); color: var(--ds-ink, #EDEDEA); } }

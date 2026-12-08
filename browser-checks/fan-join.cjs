@@ -19,8 +19,8 @@ const output = path.resolve("docs/screenshots/fan-join");
 const me = "11111111-1111-4111-8111-111111111111", artist = "22222222-2222-4222-8222-222222222222";
 const kit = { artistName: "Eroticon", genres: ["techno"], hometown: "San Francisco", shortBio: "Techno since 1988.", shortPitch: "Peace & Happiness - Love & Friendliness", publicDetails: { bookingEmail: true, bookingPhone: false, technical: false, hospitality: false, contacts: false }, bookingEmail: "booking@example.test", bookingName: "Shawn" };
 const WORDS = {
-  en: { get: "Get emails from Eroticon", send: "Send me a link", check: "Check your email to confirm. The link works for 48 hours.", on: "You're on Eroticon's list.", stop: "Stop emails", bad: "Enter a valid email address.", count: "3 fans on your list · 1 new this week", write: "Write to your fans", sendTo: "Send to 3 fans", again: "Tap again to send to 3", tested: "Test sent to your account's email.", done: "Last newsletter sent to 3 of 3 fans.", noSubject: "Write a subject." },
-  it: { get: "Ricevi le email di Eroticon", send: "Mandami un link", check: "Controlla la tua email per confermare. Il link vale 48 ore.", on: "Sei nella lista di Eroticon.", stop: "Basta email", bad: "Inserisci un indirizzo email valido.", count: "3 fan nella tua lista · 1 nuovo questa settimana", write: "Scrivi ai tuoi fan", sendTo: "Invia a 3 fan", again: "Tocca di nuovo per inviare a 3", tested: "Prova inviata all'email del tuo account.", done: "Ultima newsletter inviata a 3 fan su 3.", noSubject: "Scrivi un oggetto." }
+  en: { get: "Get emails from Eroticon", send: "Send me a link", check: "Check your email to confirm. The link works for 48 hours.", on: "You're on Eroticon's list.", stop: "Stop emails", offer: "Get Eroticon's emails too?", yes: "Yes", bad: "Enter a valid email address.", count: "3 fans on your list · 1 new this week", write: "Write to your fans", sendTo: "Send to 3 fans", again: "Tap again to send to 3", tested: "Test sent to your account's email.", done: "Last newsletter sent to 3 of 3 fans.", noSubject: "Write a subject." },
+  it: { get: "Ricevi le email di Eroticon", send: "Mandami un link", check: "Controlla la tua email per confermare. Il link vale 48 ore.", on: "Sei nella lista di Eroticon.", stop: "Basta email", offer: "Vuoi ricevere anche le email di Eroticon?", yes: "Sì", bad: "Inserisci un indirizzo email valido.", count: "3 fan nella tua lista · 1 nuovo questa settimana", write: "Scrivi ai tuoi fan", sendTo: "Invia a 3 fan", again: "Tocca di nuovo per inviare a 3", tested: "Prova inviata all'email del tuo account.", done: "Ultima newsletter inviata a 3 fan su 3.", noSubject: "Scrivi un oggetto." }
 };
 
 async function open(browser, { width, locale, url, who, noList = false }) {
@@ -55,7 +55,10 @@ async function open(browser, { width, locale, url, who, noList = false }) {
     if (p === "/secure-posts") return reply({ posts: [] });
     if (p === "/friends") return reply({ friends: [], outgoing: [], incoming: [], count: 0 });
     if (p === "/friends/of") return reply({ isOwner: false, friends: [], mutualCount: 0, listVisible: true, count: 0 });
-    if (p.startsWith("/follows")) return reply({ memberId: artist, isOwner: false, followers: 0, following: 0, isFollowing: false, followsYou: false });
+    if (p === "/follows" && method === "POST") { state.following = true; return reply({ isFollowing: true, followers: 1 }); }
+    if (p.startsWith("/follows/") && method === "DELETE") { state.following = false; return reply({ isFollowing: false, followers: 0 }); }
+    if (p === "/friends/request") return reply({ requested: true });
+    if (p.startsWith("/follows")) return reply({ memberId: artist, isOwner: false, followers: state.following ? 1 : 0, following: 0, isFollowing: Boolean(state.following), followsYou: false });
     if (p === "/signup/status") return reply({ open: true, left: 100 });
     return reply({});
   });
@@ -189,9 +192,46 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       if (width === 390) await page.locator(".profile-actions").screenshot({ path: path.join(output, `profile-joined-${width}-${lang}.png`) });
       await centreTap(page, mail, `${where} profile mail again`);
       await page.waitForFunction(() => document.querySelector(".profile-fan-action")?.dataset.state === "none");
+      assert.equal(await page.locator(".profile-fan-offer").count(), 0, `${where}: no email offer before Follow`);
+
+      // ---- Owner 8 Dec: after Follow, one line asks "Get <act>'s emails too?"; Yes joins (never automatic: GDPR).
+      const joinsBefore = calls.filter(c => c.p === "/fans/join").length;
+      const follow = page.locator(".profile-actions .profile-follow-action");
+      await centreTap(page, follow, `${where} Follow`);
+      const offer = page.locator(".profile-fan-offer");
+      await offer.waitFor({ timeout: 10000 });
+      assert.equal(calls.filter(c => c.p === "/fans/join").length, joinsBefore, `${where}: Follow alone never joins the list`);
+      assert.equal((await offer.locator(".profile-fan-offer-text").innerText()).trim(), w.offer, `${where}: offer words`);
+      const yes = offer.locator(".profile-fan-offer-yes");
+      assert.equal((await yes.innerText()).trim(), w.yes, `${where}: Yes words`);
+      const offerLook = await page.evaluate(() => { const box = document.querySelector(".profile-fan-offer"), yes = box.querySelector(".profile-fan-offer-yes"), no = box.querySelector(".profile-fan-offer-no"), r = box.getBoundingClientRect(); return { left: r.left, right: r.right, vw: window.innerWidth, no: no.getBoundingClientRect().height, noW: no.getBoundingClientRect().width, fg: getComputedStyle(yes).color, bg: getComputedStyle(yes).backgroundColor, tfg: getComputedStyle(box).color, tbg: getComputedStyle(box).backgroundColor }; });
+      assert.ok(offerLook.left >= 0 && offerLook.right <= offerLook.vw, `${where}: offer inside the screen`);
+      assert.ok(offerLook.no >= 44 && offerLook.noW >= 44, `${where}: ✕ is 44px`);
+      assert.ok(ratio(nums(offerLook.fg), nums(offerLook.bg)) >= 4.5 && ratio(nums(offerLook.tfg), nums(offerLook.tbg)) >= 4.5, `${where}: offer readable`);
+      await noOverflow(page, `${where} offer`);
+      if (width === 390 || width === 320) await page.locator(".profile-actions").evaluate(n => n.parentElement.scrollIntoView({ block: "center" }));
+      if (width === 390 || width === 320) await page.screenshot({ path: path.join(output, `profile-follow-offer-${width}-${lang}.png`) });
+      await centreTap(page, yes, `${where} Yes`);
+      await offer.waitFor({ state: "detached" });
+      await page.waitForFunction(() => document.querySelector(".profile-fan-action")?.dataset.state === "joined");
+      assert.deepEqual(calls.filter(c => c.p === "/fans/join").slice(-1)[0].body.member, artist, `${where}: Yes joins this artist's list`);
+      // Leave again, unfollow, follow again: ✕ hides it and it is not asked again this visit.
+      await centreTap(page, mail, `${where} leave after Yes`);
+      await page.waitForFunction(() => document.querySelector(".profile-fan-action")?.dataset.state === "none");
+      await centreTap(page, follow, `${where} Unfollow`);
+      await page.waitForFunction(() => document.querySelector(".profile-follow-action")?.dataset.state === "none");
+      await centreTap(page, follow, `${where} Follow again`);
+      await offer.waitFor();
+      await centreTap(page, offer.locator(".profile-fan-offer-no"), `${where} No thanks`);
+      await offer.waitFor({ state: "detached" });
+      await centreTap(page, follow, `${where} Unfollow 2`);
+      await page.waitForFunction(() => document.querySelector(".profile-follow-action")?.dataset.state === "none");
+      await centreTap(page, follow, `${where} Follow 3`);
+      await page.waitForTimeout(400);
+      assert.equal(await offer.count(), 0, `${where}: not asked again after ✕`);
       assert.deepEqual(errors, [], `${where}: no page errors (profile)`);
       await context.close();
     }
-    console.log("Fan join checks passed at 320-430px in English and Italian: the card sits under the Book button, signed-out visitors confirm by email, members join and leave in one tap, the artist sees counts and writes to their fans (test, then a two-tap Send), no list draws nothing, and the profile's mail button joins and leaves.");
+    console.log("Fan join checks passed at 320-430px in English and Italian: the card sits under the Book button, signed-out visitors confirm by email, members join and leave in one tap, the artist sees counts and writes to their fans (test, then a two-tap Send), no list draws nothing, and the profile's mail button joins and leaves; after Follow one line offers the emails, Yes joins, ✕ hides it for the visit, Follow alone never joins.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
