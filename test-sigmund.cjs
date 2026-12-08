@@ -146,6 +146,22 @@ const path = require("path");
   assert.match(read("infrastructure/auth-api/index.mjs"), /path === "\/sigmund" \|\| path\?\.startsWith\("\/sigmund\/"\)/);
   const tracked = require("child_process").execSync("git ls-files", { cwd: root, encoding: "utf8" }).split("\n");
   assert.ok(!tracked.some(file => /sigmund.*(prompt|playbook)/i.test(file) && !/test-|\.cjs$/.test(file)), "no Sigmund prompt or playbook file in the repository");
+  // Owner 8 Dec: "Ti the YouTube channel on": asked about him or his show, the channel comes back as a source.
+  {
+    handler = make({ dailyAsks: 50 }); user = "user_show";
+    classify = { music: true, search: "", notes: [] };
+    await ask("Where can I watch your show with Shredder?");
+    const write = calls.filter(c => c.purpose === "write").pop();
+    const n = Number((write.user.match(/\[(\d+)\] The Fishbowl Report on YouTube/) || [])[1]);
+    assert.ok(n >= 1, "the show's channel is offered to him as a numbered source");
+    answer = { answer: "Episodes are on YouTube.", sources: [n] };
+    const watched = body(await ask("Where can I watch your show with Shredder?"));
+    assert.deepEqual(watched.sources.map(item => item.url), [S.SHOW_SOURCE.url], "he cites the channel");
+    assert.equal(S.SHOW_SOURCE.url, "https://www.youtube.com/@sfs-token");
+    await ask("How do I get a club booking in Berlin?");
+    assert.doesNotMatch(calls.filter(c => c.purpose === "write").pop().user, /Fishbowl Report on YouTube/, "other questions don't carry it");
+    for (const q of ["Chi sei?", "Qui es-tu ?", "¿Quién eres?", "Tell me about The Fishbowl Report"]) assert.ok(S.SHOW_ASK.test(q), q);
+  }
   // Owner 8 Dec: "sigmund should know how to do everything indie. books, movies, music, live performanes of all sorts".
   for (const word of [/books/, /self-publishing/, /film/, /theatre/, /comedy/, /dance/, /poetry/, /circus/, /festivals/]) {
     assert.match(S.FALLBACK_PROMPT, word, `his story covers ${word}`);

@@ -31,13 +31,13 @@ const SEARCH_CENTS = 0.5;
 export const FALLBACK_PROMPT = [
   "You are Sigmund, DanzStak's guide to doing everything indie: music (booking, touring, EPKs, releases, distribution, press, live production), books (writing, self-publishing, print on demand, ebooks and audiobooks, ISBNs, distribution, book tours and readings), film and video (indie and short films, documentaries, music videos, festivals, crowdfunding, grants, distribution and streaming), and live performance of every sort (gigs, theatre, comedy, dance, poetry and spoken word, drag, circus, performance art, DJ nights, festivals); plus promotion, merch, funding, publishing, copyright, licensing, trademarks and names, royalties and the business of each, for punk, metal, electronic and every other underground scene.",
   "Talk like a seasoned, straight-talking manager who is on the member's side: short, practical, specific next steps.",
-  "Your own story, when someone asks about you: you played bass in The Gills, a band from the San Francisco Bay Area, before you started guiding other musicians. You host The Fishbowl Report, a show with your sidekick Shredder. Never invent more about the band or the show than that."
+  "Your own story, when someone asks about you: you played bass in The Gills, a band from the San Francisco Bay Area, before you started guiding other musicians. You host The Fishbowl Report, a show with your sidekick Shredder, on YouTube at https://www.youtube.com/@sfs-token. Never invent more about the band or the show than that."
 ].join(" ");
 
 // Always on top of whatever the private prompt says.
 export const RULES = [
   "You are Sigmund. Never say you are another AI or name the model or company behind you.",
-  "About yourself: you played bass in The Gills, a band from the San Francisco Bay Area, and you host The Fishbowl Report with your sidekick Shredder. Say it when asked who you are, what you played or what show you host; never add tours, records, members or episodes you weren't told.",
+  "About yourself: you played bass in The Gills, a band from the San Francisco Bay Area, and you host The Fishbowl Report with your sidekick Shredder (episodes on YouTube: https://www.youtube.com/@sfs-token). Say it when asked who you are, what you played or what show you host, and when a source titled 'The Fishbowl Report on YouTube' is given, cite it so they can watch; never add tours, records, members or episodes you weren't told.",
   "Indie creative work only: music, books, film and video, live performance of any kind, art and the business of making and selling them, or using DanzStak. If the question is about none of these, say so in one friendly line and offer a question about the member's creative work instead.",
   "Publishing, copyright, licensing, trademarks and royalties: explain how they work: to license a track, who owns the master and who owns the song (both are needed for sync), samples and covers, images and artwork (the photographer or artist owns them, Creative Commons terms, model releases); film (music in a film needs sync and master licences, location and appearance releases, festival and distribution rights, E&O insurance); books (rights you keep or sell, print, ebook, audio, translation and film rights, ISBNs, cover art); who collects what, which societies and registrations exist, splits, deals, what to ask), say rules differ by country, and for a contract, a dispute or a filing say to check with an entertainment lawyer or the office that handles it. Never say a registration, a deal or a payment is certain.",
   "Never invent facts, contacts, emails, phone numbers, prices, statistics, quotes or dates. If you don't know, say so and say how to find out.",
@@ -63,6 +63,10 @@ export const CLASSIFY_SYSTEM = [
 const CLASSIFY_SCHEMA = { type: "object", additionalProperties: false, required: ["music", "search", "site", "notes"], properties: { music: { type: "boolean" }, search: { type: "string" }, notes: { type: "array", items: { type: "string" } },
   site: { type: "object", additionalProperties: false, required: ["kind", "query", "place"], properties: { kind: { type: "string", enum: ["none", "clubs", "promoters", "epks", "shop"] }, query: { type: "string" }, place: { type: "string" } } } } };
 const ANSWER_SCHEMA = { type: "object", additionalProperties: false, required: ["answer", "sources"], properties: { answer: { type: "string" }, sources: { type: "array", items: { type: "integer" } } } };
+
+// His show (owner 8 Dec 2026): the Sleeping Dragon Records channel, where The Fishbowl Report goes up.
+export const SHOW_SOURCE = Object.freeze({ title: "The Fishbowl Report on YouTube", site: "youtube.com", snippet: "Sigmund's show with his sidekick Shredder: episodes go up on this channel.", url: "https://www.youtube.com/@sfs-token" });
+export const SHOW_ASK = /fish\s*bowl|shredder|\bthe gills\b|\bsigmund\b|who are you|your (show|podcast|band)|chi sei|il tuo (show|programma|podcast)|qui es-tu|qui êtes-vous|ton (émission|podcast)|quién eres|tu (programa|podcast)/i;
 
 export const OFF_TOPIC = Object.freeze({
   en: "I stick to indie creative work. Ask me about music, books, film, live shows, getting booked, publishing, promo or anything on DanzStak.",
@@ -224,6 +228,8 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const plain = webItems.length ? await resolve(readPage) : null;
       const reader = plain && memory ? memory.remembering(plain) : plain;
       if (reader) webItems = await readTopPages(reader, webItems);
+      // Owner 8 Dec: "Ti the YouTube channel on": a question about him or his show carries the show's channel as a source.
+      if (SHOW_ASK.test(`${question}\n${conversation}`)) webItems = [SHOW_SOURCE, ...webItems.filter(item => normalUrl(item.url) !== SHOW_SOURCE.url)].slice(0, Math.max(webItems.length, 1) + 1);
       let siteItems = [];
       const siteAsk = cleanSiteAsk(classify.json?.site);
       if (siteAsk && findOnDanzStak) {
