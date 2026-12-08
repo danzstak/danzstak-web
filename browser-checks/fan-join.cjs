@@ -4,7 +4,7 @@
 //   opens the email field, a wrong address is refused on the page, Send posts the EPK id and the address, and the
 //   card says to check the email (nothing about being on the list);
 // - signed in, one tap joins (no address sent from the page), "Stop emails" leaves;
-// - the artist's own EPK shows the counts, never a button; a page with no list (the server's 404) shows nothing;
+// - the artist's own EPK shows the counts and Write to your fans (a test, then Send on the second tap), never a join button; a page with no list (the server's 404) shows nothing;
 // - on an artist's profile a mail icon button sits in the action row after Follow; a tap joins, a second tap leaves;
 // - 44px targets, readable (4.5:1), no sideways scroll, no page errors.
 const fs = require("node:fs");
@@ -19,8 +19,8 @@ const output = path.resolve("docs/screenshots/fan-join");
 const me = "11111111-1111-4111-8111-111111111111", artist = "22222222-2222-4222-8222-222222222222";
 const kit = { artistName: "Eroticon", genres: ["techno"], hometown: "San Francisco", shortBio: "Techno since 1988.", shortPitch: "Peace & Happiness - Love & Friendliness", publicDetails: { bookingEmail: true, bookingPhone: false, technical: false, hospitality: false, contacts: false }, bookingEmail: "booking@example.test", bookingName: "Shawn" };
 const WORDS = {
-  en: { get: "Get emails from Eroticon", send: "Send me a link", check: "Check your email to confirm. The link works for 48 hours.", on: "You're on Eroticon's list.", stop: "Stop emails", bad: "Enter a valid email address.", count: "3 fans on your list · 1 new this week" },
-  it: { get: "Ricevi le email di Eroticon", send: "Mandami un link", check: "Controlla la tua email per confermare. Il link vale 48 ore.", on: "Sei nella lista di Eroticon.", stop: "Basta email", bad: "Inserisci un indirizzo email valido.", count: "3 fan nella tua lista · 1 nuovo questa settimana" }
+  en: { get: "Get emails from Eroticon", send: "Send me a link", check: "Check your email to confirm. The link works for 48 hours.", on: "You're on Eroticon's list.", stop: "Stop emails", bad: "Enter a valid email address.", count: "3 fans on your list · 1 new this week", write: "Write to your fans", sendTo: "Send to 3 fans", again: "Tap again to send to 3", tested: "Test sent to your account's email.", done: "Last newsletter sent to 3 of 3 fans.", noSubject: "Write a subject." },
+  it: { get: "Ricevi le email di Eroticon", send: "Mandami un link", check: "Controlla la tua email per confermare. Il link vale 48 ore.", on: "Sei nella lista di Eroticon.", stop: "Basta email", bad: "Inserisci un indirizzo email valido.", count: "3 fan nella tua lista · 1 nuovo questa settimana", write: "Scrivi ai tuoi fan", sendTo: "Invia a 3 fan", again: "Tocca di nuovo per inviare a 3", tested: "Prova inviata all'email del tuo account.", done: "Ultima newsletter inviata a 3 fan su 3.", noSubject: "Scrivi un oggetto." }
 };
 
 async function open(browser, { width, locale, url, who, noList = false }) {
@@ -44,6 +44,9 @@ async function open(browser, { width, locale, url, who, noList = false }) {
       if (p === "/fans/me" && method === "POST") { state.joined = false; return reply({ joined: false, act: "Eroticon" }); }
       if (p === "/fans/join") { if (who === "out") return reply({ pending: true, act: "Eroticon" }); state.joined = true; return reply({ joined: true, act: "Eroticon" }); }
       if (p === "/fans/count") return reply({ fans: 3, thisWeek: 1, pending: 2 });
+      if (p === "/fans/newsletter" && method === "GET") return reply({ fans: 3, last: null, nextAt: "", perDay: 2000 });
+      if (p === "/fans/newsletter/test") return reply({ tested: true });
+      if (p === "/fans/newsletter" && method === "POST") return reply({ last: { id: "x", subject: "New record", status: "sent", total: 3, sent: 3, bounced: 0, complained: 0 }, nextAt: "2026-12-09T10:00:00Z" });
     }
     if (p === "/auth/refresh" && who === "out") return reply({ error: "Sign in first." }, 401);
     if (p === "/auth/session") return who === "out" ? reply({}, 401) : reply({ authenticated: true, user: { sub: who === "artist" ? artist : me, email: "a@example.test" } });
@@ -129,11 +132,38 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       assert.deepEqual(errors, [], `${where}: no page errors (signed in)`);
       await context.close();
 
-      // ---- The artist's own EPK: counts only.
-      ({ context, page, errors } = await open(browser, { width, locale, url: "/epk.html?id=abcdef0123", who: "artist" }));
+      // ---- The artist's own EPK: counts, then "Write to your fans" (NEWS part 2), never a join button.
+      ({ context, page, errors, calls } = await open(browser, { width, locale, url: "/epk.html?id=abcdef0123", who: "artist" }));
       await page.waitForFunction(text => document.querySelector(".ds-fan-join-count")?.textContent === text, w.count, { timeout: 20000 });
-      assert.equal(await page.locator(".ds-fan-join button").count(), 0, `${where}: the artist gets no button on their own EPK`);
+      const write = page.locator(".ds-fan-news > .ds-fan-join-go");
+      await write.waitFor({ timeout: 20000 });
+      assert.equal((await write.innerText()).trim(), w.write, `${where}: write words`);
+      assert.equal(await page.locator(".ds-fan-join").getByText(w.get).count(), 0, `${where}: the artist gets no join button on their own EPK`);
       if (width === 390) await page.locator(".ds-fan-join").screenshot({ path: path.join(output, `epk-own-${width}-${lang}.png`) });
+      await centreTap(page, write, `${where} Write to your fans`);
+      const sendNews = page.locator(".ds-fan-news-form .ds-fan-join-go"), testNews = page.locator(".ds-fan-news-form .ds-fan-join-quiet");
+      await sendNews.waitFor();
+      assert.equal((await sendNews.innerText()).trim(), w.sendTo, `${where}: the number it goes to`);
+      for (const [node, label] of [[page.locator("#dsFanNewsSubject"), "subject"], [page.locator("#dsFanNewsText"), "message"], [testNews, "test"]]) {
+        const box = await node.boundingBox(); assert.ok(box.height >= 44, `${where}: ${label} is at least 44px (${box.height})`);
+      }
+      await centreTap(page, sendNews, `${where} Send (empty)`);
+      await page.waitForFunction(text => document.querySelector(".ds-fan-news-form .ds-fan-join-status")?.textContent === text, w.noSubject);
+      await page.locator("#dsFanNewsSubject").fill("New record");
+      await page.locator("#dsFanNewsText").fill("Out Friday on Sleeping Dragon. https://eroticon.bandcamp.com");
+      await centreTap(page, testNews, `${where} Send me a test`);
+      await page.waitForFunction(text => document.querySelector(".ds-fan-news-form .ds-fan-join-status")?.textContent === text, w.tested);
+      await noOverflow(page, `${where} writer`);
+      if (width === 390) await page.locator(".ds-fan-join").screenshot({ path: path.join(output, `epk-write-${width}-${lang}.png`) });
+      await centreTap(page, sendNews, `${where} Send (first tap)`);
+      assert.equal((await sendNews.innerText()).trim(), w.again, `${where}: the first tap only asks`);
+      assert.ok(!calls.some(c => c.p === "/fans/newsletter" && c.method === "POST"), `${where}: nothing sent on the first tap`);
+      await centreTap(page, sendNews, `${where} Send (second tap)`);
+      await page.waitForFunction(text => [...document.querySelectorAll(".ds-fan-news-last")].some(node => node.textContent === text), w.done);
+      const posted = calls.find(c => c.p === "/fans/newsletter" && c.method === "POST");
+      assert.equal(posted.body.fans, 3); assert.equal(posted.body.subject, "New record");
+      assert.equal(await page.locator(".ds-fan-news > .ds-fan-join-go").count(), 0, `${where}: one a day, no second Write`);
+      assert.deepEqual(errors, [], `${where}: no page errors (artist)`);
       await context.close();
 
       // ---- A page with no list: nothing drawn.
@@ -162,6 +192,6 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       assert.deepEqual(errors, [], `${where}: no page errors (profile)`);
       await context.close();
     }
-    console.log("Fan join checks passed at 320-430px in English and Italian: the card sits under the Book button, signed-out visitors confirm by email, members join and leave in one tap, the artist sees counts only, no list draws nothing, and the profile's mail button joins and leaves.");
+    console.log("Fan join checks passed at 320-430px in English and Italian: the card sits under the Book button, signed-out visitors confirm by email, members join and leave in one tap, the artist sees counts and writes to their fans (test, then a two-tap Send), no list draws nothing, and the profile's mail button joins and leaves.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

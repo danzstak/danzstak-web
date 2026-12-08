@@ -15,7 +15,7 @@ const BLOCKED = [
   ["POST", /^\/albums(\/.*)?$/],
   // Messaging (booking mail goes out under the member's name)
   ["POST", /^\/tour-manager\/emails\/send$/], ["POST", /^\/tour-manager\/reply$/], ["POST", /^\/tour-manager\/outreach\/reply$/],
-  ["POST", /^\/epk\/outreach-share$/],
+  ["POST", /^\/epk\/outreach-share$/], ["POST", /^\/fans\/newsletter(\/test)?$/],
   // Selling
   ["POST", /^\/marketplace\/products(\/import)?$/], ["PATCH", /^\/marketplace\/products\/[^/]+$/],
   ["POST", /^\/marketplace\/store\/products$/], ["PATCH", /^\/marketplace\/store\/products\/[^/]+$/],

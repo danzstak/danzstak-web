@@ -12,7 +12,7 @@
   async function api(path, options = {}) {
     const response = await fetch(API + path, { credentials: "include", cache: "no-store", ...options, ...(options.body ? { headers: { "Content-Type": "application/json" } } : {}) });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error(data.error || ""), { status: response.status });
+    if (!response.ok) throw Object.assign(new Error(data.error || ""), { status: response.status, fans: data.fans });
     return data;
   }
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
@@ -29,6 +29,7 @@
         box.append(el("p", "ds-fan-join-line", t("Your email list")));
         const count = el("p", "ds-fan-join-count", "…"); box.append(count);
         api("/fans/count").then(c => { count.textContent = t(c.fans === 1 ? "1 fan on your list" : "{count} fans on your list", { count: c.fans }) + (c.thisWeek ? " · " + t(c.thisWeek === 1 ? "1 new this week" : "{count} new this week", { count: c.thisWeek }) : ""); }).catch(() => { count.remove(); });
+        api("/fans/newsletter").then(news => box.append(writer(news))).catch(() => {});
         return;
       }
       if (data.joined) {
@@ -71,6 +72,72 @@
     };
     draw();
     return box;
+  }
+
+  // ---- NEWS part 2: the artist writes to the fans on their list (own EPK only). Free; one a day.
+  const SUBJECT_MAX = 120, TEXT_MAX = 8000;
+  const when = iso => { try { return new Date(iso).toLocaleString(document.documentElement.lang || undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }); } catch { return iso; } };
+  function lastLine(last) {
+    if (!last) return "";
+    const values = { sent: last.sent, total: last.total };
+    if (last.status === "sent") return t("Last newsletter sent to {sent} of {total} fans.", values);
+    if (last.status === "sending") return t("Sending: {sent} of {total} so far.", values);
+    if (last.status === "waiting") return t("{sent} of {total} sent. The rest go out tomorrow.", values);
+    if (last.status === "stopped") return t(last.stoppedFor === "complaints" ? "Stopped after {sent}: someone marked it as spam." : "Stopped after {sent}: too many addresses bounced.", values);
+    return "";
+  }
+  function writer(news) {
+    const part = el("div", "ds-fan-news");
+    const info = el("p", "ds-fan-news-last", lastLine(news.last));
+    const next = news.nextAt ? el("p", "ds-fan-news-last", t("Your next newsletter can go out {when}.", { when: when(news.nextAt) })) : null;
+    part.append(info); if (next) part.append(next);
+    if (!news.fans) { part.append(el("p", "ds-fan-news-last", t("When fans join, you can write to them here."))); return part; }
+    if (news.nextAt) return part;
+    const open = el("button", "ds-fan-join-go", t("Write to your fans")); open.type = "button";
+    open.prepend(window.danzstakIcon?.("mail", { size: "sm" }) || "");
+    part.append(open);
+    open.addEventListener("click", () => {
+      const form = el("form", "ds-fan-join-form ds-fan-news-form"); form.noValidate = true;
+      const subjectLabel = el("label", "ds-fan-join-label", t("Subject")), subject = el("input", "ds-fan-join-input");
+      Object.assign(subject, { type: "text", id: "dsFanNewsSubject", maxLength: SUBJECT_MAX, autocomplete: "off" }); subjectLabel.htmlFor = subject.id;
+      const textLabel = el("label", "ds-fan-join-label", t("Message")), text = el("textarea", "ds-fan-join-input ds-fan-news-text");
+      Object.assign(text, { id: "dsFanNewsText", rows: 8, maxLength: TEXT_MAX }); textLabel.htmlFor = text.id;
+      const counter = el("p", "ds-fan-join-note ds-fan-news-counter", `0 / ${TEXT_MAX}`);
+      const note = el("p", "ds-fan-join-note", t("Plain text. Links work. Every email ends with the fan's own unsubscribe link."));
+      const status = el("p", "ds-fan-join-status"); status.setAttribute("role", "status");
+      const testButton = el("button", "ds-fan-join-quiet", t("Send me a test")); testButton.type = "button";
+      const send = el("button", "ds-fan-join-go", t(news.fans === 1 ? "Send to 1 fan" : "Send to {count} fans", { count: news.fans })); send.type = "submit";
+      const row = el("div", "ds-fan-news-row"); row.append(send, testButton);
+      form.append(subjectLabel, subject, textLabel, text, counter, note, row, status);
+      const words = () => ({ subject: subject.value.trim(), text: text.value.trim(), language: language() });
+      const check = () => { const w = words(); delete status.dataset.tone; if (!w.subject) { status.textContent = t("Write a subject."); subject.focus(); return null; } if (!w.text) { status.textContent = t("Write your message."); text.focus(); return null; } return w; };
+      let armed = false;
+      const disarm = () => { armed = false; send.textContent = t(news.fans === 1 ? "Send to 1 fan" : "Send to {count} fans", { count: news.fans }); };
+      for (const field of [subject, text]) field.addEventListener("input", () => { status.textContent = ""; delete status.dataset.tone; counter.textContent = `${text.value.length} / ${TEXT_MAX}`; if (armed) disarm(); });
+      testButton.addEventListener("click", async () => {
+        const w = check(); if (!w) return;
+        testButton.disabled = true;
+        try { await api("/fans/newsletter/test", { method: "POST", body: JSON.stringify(w) }); status.textContent = t("Test sent to your account's email."); status.dataset.tone = "ok"; }
+        catch (error) { delete status.dataset.tone; status.textContent = sorry(error); }
+        finally { testButton.disabled = false; }
+      });
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const w = check(); if (!w) return;
+        // The second tap sends: a newsletter can't be taken back.
+        if (!armed) { armed = true; send.textContent = t("Tap again to send to {count}", { count: news.fans }); return; }
+        send.disabled = true; testButton.disabled = true;
+        try {
+          const done = await api("/fans/newsletter", { method: "POST", body: JSON.stringify({ ...w, fans: news.fans }) });
+          part.replaceWith(writer({ ...news, last: done.last, nextAt: done.nextAt }));
+        } catch (error) {
+          if (error.status === 409 && error.fans != null) news.fans = error.fans;
+          status.textContent = sorry(error); send.disabled = false; testButton.disabled = false; disarm();
+        }
+      });
+      open.replaceWith(form); subject.focus();
+    });
+    return part;
   }
 
   async function onEpk(detail) {

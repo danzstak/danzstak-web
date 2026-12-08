@@ -71,7 +71,7 @@ const crypto = require("node:crypto");
   const ops_src = fs.readFileSync("infrastructure/auth-api/ops.mjs", "utf8");
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   const wiring = index.slice(index.indexOf("// Owner dashboard (ops.mjs)"), index.indexOf("// POST /waitlist { email }"));
-  assert.ok(!/Scan/.test(ops_src + wiring), "the dashboard never scans a table");
+  assert.ok(!/Scan(?!IndexForward)/.test(ops_src + wiring), "the dashboard never scans a table");
   assert.match(wiring, /Select: "COUNT"/, "published EPKs are counted by a query that returns only a number");
   for (const [where, call] of [["signups", "ops.bump({ signups: 1 })"], ["posts", "ops.bump({ posts: 1,"], ["EPKs", "ops.bump({ epks: 1 })"], ["texts sent", "ops.bump({ smsSent: 1 })"], ["texts failed", "ops.bump({ smsFailed: 1 })"], ["reports", "ops.bump({ reports: 1 })"], ["active", "ops.active(userId)"]]) assert.ok(index.includes(call), `${where} are counted`);
   const part = O.summarise([null, null, null, null, null, null, 4, 6, 3, 8, 2, 5, 7, 12]);

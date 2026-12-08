@@ -59,7 +59,8 @@ import { createSigmund } from "./sigmund.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag } from "./ops.mjs";
-import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
+import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
+import { createNewsletter, isNewsletterRecord, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
 import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTITION, TRIES_PER_HOUR } from "./gift-codes.mjs";
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
@@ -1414,6 +1415,39 @@ const giftRedeem = createGiftRedeem({
 // NEWS part 1: fan email lists (fan-list.mjs). One list per artist account, joined from a published EPK or the profile.
 const fanEmailKey = async email => createHmac("sha256", await phoneVerificationSecret()).update(`fan-email:${email}`).digest("hex");
 const fanRecord = item => item ? { artistId: item.userId.S.slice(5), emailKey: item.tourId.S, email: item.email?.S || "", status: item.status?.S || "pending", language: item.language?.S || "en", act: item.act?.S || "", unsubToken: item.unsubToken?.S || "", confirmToken: item.confirmToken?.S || "", memberId: item.memberId?.S || "", createdAt: item.createdAt?.S || "", confirmedAt: item.confirmedAt?.S || "" } : null;
+const fanStore = {
+  async get(artistId, emailKey) { return fanRecord((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: FAN_PARTITION(artistId) }, tourId: { S: emailKey } }, ConsistentRead: true }))).Item); },
+  async put(record) {
+    const item = { userId: { S: FAN_PARTITION(record.artistId) }, tourId: { S: record.emailKey }, email: { S: record.email }, status: { S: record.status }, language: { S: record.language }, act: { S: record.act || "" }, unsubToken: { S: record.unsubToken }, createdAt: { S: record.createdAt || new Date().toISOString() } };
+    for (const field of ["confirmToken", "memberId", "confirmedAt"]) if (record[field]) item[field] = { S: record[field] };
+    await db.send(new PutItemCommand({ TableName: toursTable, Item: item }));
+  },
+  async setStatus(artistId, emailKey, fields) {
+    const names = {}, values = {}, sets = [];
+    for (const [key, value] of Object.entries(fields)) { names[`#${key}`] = key; values[`:${key}`] = { S: String(value) }; sets.push(`#${key} = :${key}`); }
+    await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: FAN_PARTITION(artistId) }, tourId: { S: emailKey } }, UpdateExpression: "SET " + sets.join(", "), ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeNames: names, ExpressionAttributeValues: values }));
+  },
+  async getToken(token) {
+    const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: FAN_TOKEN_PARTITION }, tourId: { S: token } }, ConsistentRead: true }))).Item;
+    return item ? { kind: item.kind?.S, artistId: item.artistId?.S, emailKey: item.emailKey?.S, expiresAt: Number(item.expiresAt?.N || 0) } : null;
+  },
+  async putToken({ token, kind, artistId, emailKey, expiresAt }) {
+    await db.send(new PutItemCommand({ TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: FAN_TOKEN_PARTITION }, tourId: { S: token }, kind: { S: kind }, artistId: { S: artistId }, emailKey: { S: emailKey }, ...(expiresAt ? { expiresAt: { N: String(expiresAt) } } : {}) } }));
+  },
+  // Counts only: on the list, joined this week, waiting to confirm. Never an address.
+  async counts(artistId, sinceIso) {
+    const result = { fans: 0, thisWeek: 0, pending: 0 }; let start;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: FAN_PARTITION(artistId) } }, ProjectionExpression: "#status, confirmedAt", ExpressionAttributeNames: { "#status": "status" }, ...(start ? { ExclusiveStartKey: start } : {}) }));
+      for (const item of page.Items || []) {
+        if (item.status?.S === "yes") { result.fans += 1; if ((item.confirmedAt?.S || "") >= sinceIso) result.thisWeek += 1; }
+        else if (item.status?.S === "pending") result.pending += 1;
+      }
+      start = page.LastEvaluatedKey;
+    } while (start);
+    return result;
+  }
+};
 const fanList = createFanList({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   accountEmail: userId => accountForSub(userId),
@@ -1434,39 +1468,7 @@ const fanList = createFanList({
     const profile = (await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: email } }, ProjectionExpression: "profileName" }))).Item;
     return { artistId: member, act: cleanActName(profile?.profileName?.S || "") };
   },
-  store: {
-    async get(artistId, emailKey) { return fanRecord((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: FAN_PARTITION(artistId) }, tourId: { S: emailKey } }, ConsistentRead: true }))).Item); },
-    async put(record) {
-      const item = { userId: { S: FAN_PARTITION(record.artistId) }, tourId: { S: record.emailKey }, email: { S: record.email }, status: { S: record.status }, language: { S: record.language }, act: { S: record.act || "" }, unsubToken: { S: record.unsubToken }, createdAt: { S: record.createdAt || new Date().toISOString() } };
-      for (const field of ["confirmToken", "memberId", "confirmedAt"]) if (record[field]) item[field] = { S: record[field] };
-      await db.send(new PutItemCommand({ TableName: toursTable, Item: item }));
-    },
-    async setStatus(artistId, emailKey, fields) {
-      const names = {}, values = {}, sets = [];
-      for (const [key, value] of Object.entries(fields)) { names[`#${key}`] = key; values[`:${key}`] = { S: String(value) }; sets.push(`#${key} = :${key}`); }
-      await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: FAN_PARTITION(artistId) }, tourId: { S: emailKey } }, UpdateExpression: "SET " + sets.join(", "), ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeNames: names, ExpressionAttributeValues: values }));
-    },
-    async getToken(token) {
-      const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: FAN_TOKEN_PARTITION }, tourId: { S: token } }, ConsistentRead: true }))).Item;
-      return item ? { kind: item.kind?.S, artistId: item.artistId?.S, emailKey: item.emailKey?.S, expiresAt: Number(item.expiresAt?.N || 0) } : null;
-    },
-    async putToken({ token, kind, artistId, emailKey, expiresAt }) {
-      await db.send(new PutItemCommand({ TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)", Item: { userId: { S: FAN_TOKEN_PARTITION }, tourId: { S: token }, kind: { S: kind }, artistId: { S: artistId }, emailKey: { S: emailKey }, ...(expiresAt ? { expiresAt: { N: String(expiresAt) } } : {}) } }));
-    },
-    // Counts only: on the list, joined this week, waiting to confirm. Never an address.
-    async counts(artistId, sinceIso) {
-      const result = { fans: 0, thisWeek: 0, pending: 0 }; let start;
-      do {
-        const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: FAN_PARTITION(artistId) } }, ProjectionExpression: "#status, confirmedAt", ExpressionAttributeNames: { "#status": "status" }, ...(start ? { ExclusiveStartKey: start } : {}) }));
-        for (const item of page.Items || []) {
-          if (item.status?.S === "yes") { result.fans += 1; if ((item.confirmedAt?.S || "") >= sinceIso) result.thisWeek += 1; }
-          else if (item.status?.S === "pending") result.pending += 1;
-        }
-        start = page.LastEvaluatedKey;
-      } while (start);
-      return result;
-    }
-  },
+  store: fanStore,
   keyOf: fanEmailKey,
   randomToken: () => randomBytes(16).toString("hex"),
   async sendConfirm({ to, language, act, token }) {
@@ -1483,6 +1485,88 @@ const fanList = createFanList({
       } catch (error) { if (error?.name === "ConditionalCheckFailedException") return false; throw error; }
     }
     return true;
+  },
+  log: (message, name) => console.error(message, { errorName: name })
+});
+
+// NEWS part 2: newsletters to the fan list (newsletter.mjs). Free; one a day; batches with a brake.
+const newsAttr = value => value?.N !== undefined ? Number(value.N) : value?.S ?? "";
+const newsJob = item => item ? { artistId: item.userId.S.slice(5), id: item.tourId.S, act: newsAttr(item.act), subject: newsAttr(item.subject), text: newsAttr(item.text), status: newsAttr(item.status), total: newsAttr(item.total) || 0, sent: newsAttr(item.sent) || 0, bounced: newsAttr(item.bounced) || 0, complained: newsAttr(item.complained) || 0, cursor: newsAttr(item.cursor), day: newsAttr(item.day), sentToday: newsAttr(item.sentToday) || 0, createdAt: newsAttr(item.createdAt), finishedAt: newsAttr(item.finishedAt), stoppedFor: newsAttr(item.stoppedFor), resumeAt: newsAttr(item.resumeAt), leaseUntil: newsAttr(item.leaseUntil) || 0 } : null;
+const newsKey = (artistId, id) => ({ userId: { S: NEWS_PARTITION(artistId) }, tourId: { S: id } });
+const newsValue = value => typeof value === "number" ? { N: String(value) } : { S: String(value ?? "") };
+const mimeWord = value => /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer.from(value).toString("base64")}?=`;
+async function newsActName(userId) {
+  const email = await accountForSub(userId);
+  if (!email) return "";
+  const profile = (await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: email } }, ProjectionExpression: "profileName" }))).Item;
+  return cleanActName(profile?.profileName?.S || "");
+}
+const newsletter = createNewsletter({
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  accountEmail: userId => accountForSub(userId),
+  actOf: newsActName,
+  corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
+  // A test has no list record: its link opens the unsubscribe page and changes nothing.
+  unsubscribeLink: token => fanUnsubscribeLink(token || "0".repeat(32)),
+  newId: ms => `${ms.toString(36).padStart(9, "0")}-${randomBytes(4).toString("hex")}`,
+  store: {
+    async fansPage(artistId, afterKey, limit) {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: FAN_PARTITION(artistId) } }, ProjectionExpression: "tourId, email, #status, #language, unsubToken", ExpressionAttributeNames: { "#status": "status", "#language": "language" }, Limit: limit, ...(afterKey ? { ExclusiveStartKey: { userId: { S: FAN_PARTITION(artistId) }, tourId: { S: afterKey } } } : {}) }));
+      return { items: (page.Items || []).map(item => ({ emailKey: item.tourId.S, email: item.email?.S || "", status: item.status?.S || "", language: item.language?.S || "en", unsubToken: item.unsubToken?.S || "" })), next: Boolean(page.LastEvaluatedKey) };
+    },
+    async fanCount(artistId) { return (await fanStore.counts(artistId, new Date().toISOString())).fans; },
+    async latest(artistId) { return newsJob((await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: NEWS_PARTITION(artistId) } }, ScanIndexForward: false, Limit: 1, ConsistentRead: true }))).Items?.[0]); },
+    async getJob(artistId, id) { return newsJob((await db.send(new GetItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), ConsistentRead: true }))).Item); },
+    async createJob(job, gateUntilMs) {
+      const item = { ...newsKey(job.artistId, job.id) };
+      for (const field of ["act", "subject", "text", "status", "total", "sent", "bounced", "complained", "day", "sentToday", "createdAt"]) item[field] = newsValue(job[field]);
+      try {
+        await db.send(new TransactWriteItemsCommand({ TransactItems: [
+          { Put: { TableName: toursTable, Item: { userId: { S: NEWS_GATE }, tourId: { S: job.artistId }, untilMs: { N: String(gateUntilMs) } }, ConditionExpression: "attribute_not_exists(tourId) OR untilMs < :now", ExpressionAttributeValues: { ":now": { N: String(Date.now()) } } } },
+          { Put: { TableName: toursTable, Item: item, ConditionExpression: "attribute_not_exists(tourId)" } }
+        ] }));
+        return true;
+      } catch (error) { if (error?.name === "TransactionCanceledException") return false; throw error; }
+    },
+    async claim(artistId, id, nowMs) {
+      const nowSec = Math.floor(nowMs / 1000);
+      try {
+        const result = await db.send(new UpdateItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), UpdateExpression: "SET leaseUntil = :until", ConditionExpression: "#status = :sending AND (attribute_not_exists(leaseUntil) OR leaseUntil < :now)", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":until": { N: String(nowSec + LEASE_SECONDS) }, ":sending": { S: "sending" }, ":now": { N: String(nowSec) } }, ReturnValues: "ALL_NEW" }));
+        return newsJob(result.Attributes);
+      } catch (error) { if (error?.name === "ConditionalCheckFailedException") return null; throw error; }
+    },
+    async progress(artistId, id, fields) {
+      const { keepLease, ...rest } = fields, names = {}, values = { ":lease": { N: String(keepLease ? Math.floor(Date.now() / 1000) + LEASE_SECONDS : 0) } }, sets = ["leaseUntil = :lease"];
+      for (const [key, value] of Object.entries(rest)) { names[`#${key}`] = key; values[`:${key}`] = newsValue(value); sets.push(`#${key} = :${key}`); }
+      await db.send(new UpdateItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), UpdateExpression: "SET " + sets.join(", "), ConditionExpression: "attribute_exists(tourId)", ...(Object.keys(names).length ? { ExpressionAttributeNames: names } : {}), ExpressionAttributeValues: values }));
+    },
+    async addEvent(artistId, id, field) {
+      const result = await db.send(new UpdateItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), UpdateExpression: "ADD #field :one", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeNames: { "#field": field }, ExpressionAttributeValues: { ":one": { N: "1" } }, ReturnValues: "ALL_NEW" }));
+      return newsJob(result.Attributes);
+    },
+    async fanOff(artistId, emailKey, why) {
+      try { await fanStore.setStatus(artistId, emailKey, { status: "off", offAt: new Date().toISOString(), offReason: why }); }
+      catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; }
+    },
+    async waiting(job, resumeMs) { await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: NEWS_WAITING }, tourId: { S: `${job.artistId}#${job.id}` }, resumeMs: { N: String(resumeMs) } } })); },
+    async dueWaiting(nowMs) {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", FilterExpression: "resumeMs <= :now", ExpressionAttributeValues: { ":p": { S: NEWS_WAITING }, ":now": { N: String(nowMs) } }, Limit: 50 }));
+      return (page.Items || []).map(item => { const [artistId, id] = item.tourId.S.split("#"); return { artistId, id }; });
+    },
+    async unwait(artistId, id) { await db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: { S: NEWS_WAITING }, tourId: { S: `${artistId}#${id}` } } })); },
+    async countTest(artistId, day) {
+      try {
+        await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: `newstest#${artistId}#${day}` } }, UpdateExpression: "SET #type = :type, expiresAt = :exp ADD tries :one", ConditionExpression: "attribute_not_exists(tries) OR tries < :max", ExpressionAttributeNames: { "#type": "type" }, ExpressionAttributeValues: { ":type": { S: "news_test" }, ":exp": { N: String(Math.floor(Date.parse(day) / 1000) + 2 * 86400) }, ":one": { N: "1" }, ":max": { N: String(TESTS_PER_DAY) } } }));
+        return true;
+      } catch (error) { if (error?.name === "ConditionalCheckFailedException") return false; throw error; }
+    }
+  },
+  mail: {
+    async send({ to, act, subject, text, unsubscribeLink, tags }) {
+      const from = String(act || "DanzStak").replace(/[\r\n"<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "DanzStak";
+      const lines = [`From: ${mimeWord(`${from} via DanzStak`)} <${FROM_ADDRESS}>`, `To: ${mimeSafe(to)}`, `Subject: ${mimeWord(mimeSafe(subject))}`, `List-Unsubscribe: <${unsubscribeLink}>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click", "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", Buffer.from(text).toString("base64").replace(/.{76}/g, "$&\r\n"), ""];
+      await ses.send(new SendEmailCommand({ ConfigurationSetName: "DanzStakTourManager", EmailTags: [{ Name: "DanzStakNewsArtist", Value: tags.artistId }, { Name: "DanzStakNewsId", Value: tags.newsId }, { Name: "DanzStakNewsFan", Value: tags.fanKey }], Content: { Raw: { Data: Buffer.from(lines.join("\r\n")) } } }));
+    }
   },
   log: (message, name) => console.error(message, { errorName: name })
 });
@@ -7141,7 +7225,10 @@ async function routeRequest(event) {
 
   try {
     if (Array.isArray(event?.Records) && event.Records.some(record => record?.EventSource === "aws:sns")) {
-      return await tourManagerBilling(event);
+      // Newsletter mail events go to the newsletter (bounces, complaints, the next batch); the rest are booking mail.
+      const news = event.Records.filter(isNewsletterRecord), rest = event.Records.filter(record => !isNewsletterRecord(record));
+      if (news.length) await newsletter.events(news).catch(error => console.error("Newsletter events not handled", { errorName: error?.name || "Error" }));
+      return rest.length ? await tourManagerBilling({ ...event, Records: rest }) : { processed: news.length };
     }
     // A paused account can't post, message or sell (spec 49 part 2). Only those writes read the pause record.
     if (blockedWhenPaused(method, path)) {
@@ -7206,7 +7293,7 @@ async function routeRequest(event) {
 
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
-    if (path?.startsWith("/fans/")) { const fanResponse = await fanList(event, method, path); if (fanResponse) return fanResponse; }
+    if (path?.startsWith("/fans/")) { const fanResponse = await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return fanResponse; }
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);
     if (method === "GET" && path === "/auth/session") {
