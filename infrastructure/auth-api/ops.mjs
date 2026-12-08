@@ -119,7 +119,7 @@ export function activeOf(days, records) {
 // GROWTH part 3 (owner 2026-12-06): where people come from, counted. A link carries ?src=<tag>; a sign-up and a waitlist
 // join add 1 to that tag's count for the day, and nothing else is kept about where a person came from. Unknown tags count
 // as "other"; no tag at all as "direct". Tags: letters, digits and dashes, at most 24.
-export const SOURCE_TAGS = Object.freeze(["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk"]);
+export const SOURCE_TAGS = Object.freeze(["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu"]);
 export const SOURCE_KINDS = Object.freeze(["signup", "waitlist"]);
 export const SOURCE_DAYS = 30;
 export function sourceTag(value) {

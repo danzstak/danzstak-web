@@ -10,7 +10,7 @@ const read = file => fs.readFileSync(file, "utf8");
 (async () => {
   const O = await import("./infrastructure/auth-api/ops.mjs");
   // Tags.
-  for (const tag of ["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk"]) assert.equal(O.sourceTag(tag), tag);
+  for (const tag of ["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu"]) assert.equal(O.sourceTag(tag), tag);
   assert.equal(O.sourceTag("SHOP"), "shop", "case is ignored");
   assert.equal(O.sourceTag(" Shop "), "shop");
   assert.equal(O.sourceTag("newsletter"), "other", "an unknown tag counts as other");
