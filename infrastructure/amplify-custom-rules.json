@@ -175,6 +175,11 @@
     "status": "301"
   },
   {
+    "source": "/newsletters.html/",
+    "target": "/newsletters.html",
+    "status": "301"
+  },
+  {
     "source": "/shop-example.html/",
     "target": "/shop-example.html",
     "status": "301"

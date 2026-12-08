@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121418">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <title>Newsletters | DanzStak</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
+  <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
+  <link rel="stylesheet" href="assets/ds.css?v=11">
+  <link rel="stylesheet" href="assets/fan-join.css?v=3">
+  <link rel="stylesheet" href="assets/newsletters.css?v=1">
+  <script src="assets/languages.js?v=231" defer></script>
+  <script src="assets/i18n-people.js?v=52" defer></script>
+  <script src="assets/i18n.js?v=442" defer></script>
+  <script src="assets/ds-icon.js?v=3" defer></script>
+  <script src="assets/fan-join.js?v=3" defer></script>
+  <script src="assets/newsletters.js?v=1" defer></script>
+<link rel="stylesheet" href="assets/ds-looks.css?v=1">
+<script src="assets/ds-looks.js?v=1"></script>
+</head>
+<body class="news-page">
+  <!-- Newsletters (NEWS part 3): your own list, who can send for you, and the artists you send for. -->
+  <div class="ds ds-page">
+    <header class="ds-appbar">
+      <a href="feed.html" id="newsBack" class="ds-icon-btn" aria-label="Back to Mix"><svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#arrow-left"></use></svg></a>
+      <h1 id="newsTitle" class="ds-appbar__title">Newsletters</h1>
+    </header>
+    <main id="newsMain" class="ds-page__main news" tabindex="-1">
+      <div id="newsSignedOut" class="news__block" hidden>
+        <p id="newsSignInText" class="news__note">Sign in to write to your fans.</p>
+        <a id="newsSignIn" class="ds-btn ds-btn--go news__go" href="https://api.danzstak.com/auth/login?next=%2Fnewsletters.html">Log In</a>
+      </div>
+      <p id="newsStatus" class="news__status" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+</body>
+</html>

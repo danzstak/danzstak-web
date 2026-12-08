@@ -1,0 +1,118 @@
+"use strict";
+// Newsletters (NEWS part 3; owner 8 Dec 2026: "Invite by @username"). One page for both sides:
+// - An artist writes to their own list and chooses who else may send for them: a label, manager or agency added by
+//   its @username, taken off any time.
+// - A label, manager or agency sees the artists that added it and writes to each artist's list, in that artist's name.
+// The writer itself is the one on the artist's EPK (fan-join.js, window.danzstakNewsWriter). Counts only, never an address.
+(() => {
+  const API = "https://api.danzstak.com";
+  const t = (text, values = {}) => String(window.danzstakTranslate?.(text) || text).replace(/\{(\w+)\}/g, (all, key) => key in values ? String(values[key]) : all);
+  const byId = id => document.getElementById(id);
+  const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
+  async function api(path, options = {}) {
+    const response = await fetch(API + path, { credentials: "include", cache: "no-store", ...options, ...(options.body ? { headers: { "Content-Type": "application/json" } } : {}) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(data.error || ""), { status: response.status });
+    return data;
+  }
+  const sorry = error => window.danzstakFriendlyError?.(error, t("That didn't go through. Try again in a moment.")) || error?.message || t("That didn't go through. Try again in a moment.");
+  const main = byId("newsMain"), status = byId("newsStatus");
+
+  // A button that asks once more before it acts (taking someone off can't be undone without adding them again).
+  function twoTap(label, again, act) {
+    const button = el("button", "ds-btn ds-btn--quiet news__small", label); button.type = "button";
+    let armed = false;
+    button.addEventListener("click", async () => {
+      if (!armed) { armed = true; button.textContent = again; return; }
+      button.disabled = true;
+      try { await act(); } catch (error) { status.textContent = sorry(error); button.disabled = false; armed = false; button.textContent = label; }
+    });
+    return button;
+  }
+
+  function sendersBlock(data) {
+    const block = el("section", "news__block"); block.setAttribute("aria-labelledby", "newsSendersTitle");
+    const title = el("h2", "news__title", t("Who can send for you")); title.id = "newsSendersTitle";
+    block.append(title, el("p", "news__note", t("A label, manager or agency you add writes to your list in your name. You see who sent each newsletter, and you can take them off any time.")));
+    const list = el("ul", "news__list");
+    for (const sender of data.senders) {
+      const row = el("li", "news__row"), who = el("div", "news__who");
+      who.append(el("span", "news__name", sender.name || `@${sender.handle}`));
+      if (sender.handle) who.append(el("span", "news__handle", `@${sender.handle}`));
+      row.append(who, twoTap(t("Take off"), t("Tap again to take off"), async () => draw(await api("/fans/senders", { method: "POST", body: JSON.stringify({ remove: sender.userId }) }))));
+      list.append(row);
+    }
+    if (data.senders.length) block.append(list);
+    if (data.senders.length < data.maxSenders) {
+      const form = el("form", "news__add"); form.noValidate = true;
+      const label = el("label", "news__label", t("Add by @username")), input = el("input", "news__input");
+      Object.assign(input, { id: "newsAddHandle", type: "text", autocomplete: "off", autocapitalize: "none", spellcheck: false, maxLength: 25, placeholder: "@username" }); label.htmlFor = input.id;
+      const add = el("button", "ds-btn ds-btn--go news__go", t("Add")); add.type = "submit";
+      const line = el("div", "news__add-row"); line.append(input, add);
+      form.append(label, line);
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const handle = input.value.trim().replace(/^@+/, "");
+        if (!/^[A-Za-z0-9._]{2,24}$/.test(handle)) { status.textContent = t("Type their @username."); input.focus(); return; }
+        add.disabled = true; status.textContent = "";
+        try { draw(await api("/fans/senders", { method: "POST", body: JSON.stringify({ add: handle }) })); byId("newsAddHandle")?.focus(); }
+        catch (error) { status.textContent = sorry(error); add.disabled = false; }
+      });
+      block.append(form);
+    }
+    return block;
+  }
+
+  function artistCard(artist) {
+    const card = el("article", "news__card"); card.setAttribute("aria-label", artist.act || t("An artist"));
+    card.append(el("h3", "news__act", artist.act || t("An artist")));
+    const slot = el("div", "news__writer ds-fan-join", "…"); card.append(slot);
+    api(`/fans/newsletter?for=${encodeURIComponent(artist.artistId)}`)
+      .then(news => slot.replaceChildren(window.danzstakNewsWriter({ ...news, act: news.act || artist.act }, artist.artistId)))
+      .catch(error => { slot.textContent = sorry(error); });
+    card.append(twoTap(t("Stop sending for {act}", { act: artist.act || t("this artist") }), t("Tap again to stop"), async () => draw(await api("/fans/senders", { method: "POST", body: JSON.stringify({ leave: artist.artistId }) }))));
+    return card;
+  }
+
+  function draw(data) {
+    status.textContent = "";
+    const parts = [];
+    if (data.artist) {
+      const own = el("section", "news__block"); own.setAttribute("aria-labelledby", "newsOwnTitle");
+      const title = el("h2", "news__title", t("Your list")); title.id = "newsOwnTitle";
+      const slot = el("div", "news__writer ds-fan-join", "…");
+      own.append(title, slot);
+      api("/fans/newsletter").then(news => slot.replaceChildren(window.danzstakNewsWriter(news))).catch(error => { slot.textContent = sorry(error); });
+      parts.push(own, sendersBlock(data));
+    }
+    if (data.sendsFor.length) {
+      const theirs = el("section", "news__block"); theirs.setAttribute("aria-labelledby", "newsForTitle");
+      const title = el("h2", "news__title", t("Artists you send for")); title.id = "newsForTitle";
+      theirs.append(title, el("p", "news__note", t("Up to {count} artists, free. Each newsletter goes to that artist's list, in their name.", { count: data.freeArtists })));
+      for (const artist of data.sendsFor) theirs.append(artistCard(artist));
+      parts.push(theirs);
+    }
+    if (!data.artist && !data.sendsFor.length) {
+      const empty = el("section", "news__block");
+      empty.append(el("p", "news__note", t("When an artist adds your @username, you can write to their fans here.")));
+      const make = el("a", "ds-btn ds-btn--go news__go", t("Make your EPK to start your own list")); make.href = "epk.html";
+      empty.append(make);
+      parts.push(empty);
+    }
+    main.replaceChildren(...parts, status);
+  }
+
+  function start() {
+    document.title = `${t("Newsletters")} | DanzStak`;
+    byId("newsTitle").textContent = t("Newsletters");
+    byId("newsBack").setAttribute("aria-label", t("Back to Mix"));
+    byId("newsSignInText").textContent = t("Sign in to write to your fans.");
+    byId("newsSignIn").textContent = t("Log In");
+    api("/fans/senders").then(draw).catch(error => {
+      if (error.status === 401) { byId("newsSignedOut").hidden = false; main.replaceChildren(byId("newsSignedOut")); return; }
+      status.textContent = sorry(error);
+    });
+  }
+  // i18n.js loads deferred too; wait for it so every word is in the member's language.
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();

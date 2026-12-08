@@ -68,7 +68,8 @@ const nextDayMs = ms => Date.parse(dayOf(ms) + "T00:00:00Z") + 86400000;
 // What the artist sees of a newsletter: words and counts, never an address.
 export const publicNews = job => job ? {
   id: job.id, subject: job.subject, status: job.status, total: job.total, sent: job.sent, bounced: job.bounced, complained: job.complained,
-  createdAt: job.createdAt, finishedAt: job.finishedAt || "", stoppedFor: job.stoppedFor || "", resumeAt: job.resumeAt || ""
+  createdAt: job.createdAt, finishedAt: job.finishedAt || "", stoppedFor: job.stoppedFor || "", resumeAt: job.resumeAt || "",
+  byName: job.by && job.by !== job.artistId ? job.byName || "" : ""
 } : null;
 
 // store: {
@@ -84,7 +85,10 @@ export const publicNews = job => job ? {
 //   countTest(artistId, day) → true | false       (5 tests a day)
 // }
 // mail.send({ to, act, subject, text, unsubscribeLink, tags }) → sends one email; throws { name: "TooManyRequestsException" … } when busy.
-export function createNewsletter({ authenticate, accountEmail, actOf, corsHeaders, allowedOrigins, store, mail, unsubscribeLink, newId, clock = Date.now, sleep = ms => new Promise(done => setTimeout(done, ms)), log = () => {} }) {
+// NEWS part 3: a label, manager or agency the artist added (news-senders.mjs) sends with `for: <artistId>`; the
+// newsletter goes to the artist's list in the artist's name, and the artist sees who sent it.
+// canSendFor(senderId, artistId) → boolean        paused(userId) → boolean
+export function createNewsletter({ authenticate, accountEmail, actOf, corsHeaders, allowedOrigins, store, mail, unsubscribeLink, newId, canSendFor = async () => false, paused = async () => false, nameOf = async () => "", clock = Date.now, sleep = ms => new Promise(done => setTimeout(done, ms)), log = () => {} }) {
   const reply = (event, statusCode, body) => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(body) });
   const readBody = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return null; } };
   const iso = ms => new Date(ms).toISOString();
@@ -152,41 +156,39 @@ export function createNewsletter({ authenticate, accountEmail, actOf, corsHeader
     }
   }
 
-  async function status(event, session) {
+  async function status(event, session, artistId) {
     const now = clock();
-    let job = await store.latest(session.userId);
+    let job = await store.latest(artistId);
     // A send left halfway (the server stopped, the mail service was busy) carries on when the artist looks.
-    if (job?.status === "sending" && !(job.leaseUntil > now / 1000)) job = await run(session.userId, job.id);
+    if (job?.status === "sending" && !(job.leaseUntil > now / 1000)) job = await run(artistId, job.id);
     const nextAt = job ? Date.parse(job.createdAt) + GAP_HOURS * 3600000 : 0;
-    return reply(event, 200, { fans: await store.fanCount(session.userId), last: publicNews(job), nextAt: nextAt > now ? iso(nextAt) : "", perDay: PER_DAY });
+    return reply(event, 200, { fans: await store.fanCount(artistId), last: publicNews(job), nextAt: nextAt > now ? iso(nextAt) : "", perDay: PER_DAY, ...(artistId !== session.userId ? { act: await actOf(artistId) } : {}) });
   }
 
-  async function test(event, session) {
-    const body = readBody(event);
+  async function test(event, session, artistId, body) {
     if (!body) return reply(event, 400, { error: "Bad request." });
     const written = words(body);
     if (written.error) return reply(event, 400, { error: written.error });
     const email = String(await accountEmail(session.userId) || "").trim().toLowerCase();
     if (!email) return reply(event, 409, { error: "Your account has no email we can use." });
     if (!await store.countTest(session.userId, dayOf(clock()))) return reply(event, 429, { error: "That's 5 tests today. Try again tomorrow." });
-    const act = await actOf(session.userId), language = String(body.language || "en").slice(0, 2);
-    await mail.send({ to: email, act, ...newsletterMail({ act, ...written, language: FOOTER[language] ? language : "en", unsubscribeLink: unsubscribeLink(""), test: true }), tags: { artistId: session.userId, newsId: "test", fanKey: "test" } });
+    const act = await actOf(artistId), language = String(body.language || "en").slice(0, 2);
+    await mail.send({ to: email, act, ...newsletterMail({ act, ...written, language: FOOTER[language] ? language : "en", unsubscribeLink: unsubscribeLink(""), test: true }), tags: { artistId, newsId: "test", fanKey: "test" } });
     return reply(event, 200, { tested: true });
   }
 
-  async function send(event, session) {
-    const body = readBody(event);
-    if (!body) return reply(event, 400, { error: "Bad request." });
+  async function send(event, session, artistId, body) {
     const written = words(body);
     if (written.error) return reply(event, 400, { error: written.error });
-    const total = await store.fanCount(session.userId);
+    const total = await store.fanCount(artistId);
     if (!total) return reply(event, 409, { error: "Nobody is on your list yet." });
     // The screen shows the number it goes to; a list that changed since says so instead of sending.
     if (Number.isFinite(Number(body.fans)) && Number(body.fans) !== total) return reply(event, 409, { error: "Your list changed. Check the number and send again.", fans: total });
-    const now = clock(), act = await actOf(session.userId);
-    const job = { artistId: session.userId, id: newId(now), act, ...written, status: "sending", total, sent: 0, bounced: 0, complained: 0, cursor: "", day: dayOf(now), sentToday: 0, createdAt: iso(now) };
+    const now = clock(), act = await actOf(artistId);
+    const by = artistId === session.userId ? {} : { by: session.userId, byName: String(await nameOf(session.userId) || "").slice(0, 80) };
+    const job = { artistId, id: newId(now), act, ...written, ...by, status: "sending", total, sent: 0, bounced: 0, complained: 0, cursor: "", day: dayOf(now), sentToday: 0, createdAt: iso(now) };
     if (!await store.createJob(job, now + GAP_HOURS * 3600000)) return reply(event, 429, { error: "One newsletter a day. Your next one can go out 24 hours after the last." });
-    const after = await run(session.userId, job.id, now);
+    const after = await run(artistId, job.id, now);
     return reply(event, 200, { last: publicNews(after), nextAt: iso(now + GAP_HOURS * 3600000) });
   }
 
@@ -229,10 +231,21 @@ export function createNewsletter({ authenticate, accountEmail, actOf, corsHeader
       const session = await authenticate(event);
       if (!session?.userId) return reply(event, 401, { error: "Sign in first." });
       await resumeWaiting().catch(error => log("Waiting newsletters not resumed", error?.name || "Error"));
-      if (path === "/fans/newsletter/test") return method === "POST" ? await test(event, session) : reply(event, 405, { error: "Method not allowed." });
-      if (method === "GET") return await status(event, session);
-      if (method === "POST") return await send(event, session);
-      return reply(event, 405, { error: "Method not allowed." });
+      if (method !== "GET" && method !== "POST") return reply(event, 405, { error: "Method not allowed." });
+      if (path === "/fans/newsletter/test" && method !== "POST") return reply(event, 405, { error: "Method not allowed." });
+      const body = method === "POST" ? readBody(event) : {};
+      if (!body) return reply(event, 400, { error: "Bad request." });
+      // Whose list: your own, or an artist's who added you (`for`). Checked on every call, so a removed account stops at once.
+      const asked = String((method === "GET" ? event.queryStringParameters?.for : body.for) || "");
+      let artistId = session.userId;
+      if (asked && asked !== session.userId) {
+        if (!/^[a-f0-9-]{36}$/.test(asked) || !await canSendFor(session.userId, asked)) return reply(event, 403, { error: "That artist hasn't added you to send their newsletters." });
+        if (method === "POST" && await paused(asked)) return reply(event, 409, { error: "That artist's account is paused, so their newsletters are off for now." });
+        artistId = asked;
+      }
+      if (path === "/fans/newsletter/test") return await test(event, session, artistId, body);
+      if (method === "GET") return await status(event, session, artistId);
+      return await send(event, session, artistId, body);
     } catch (error) {
       log("Newsletter unavailable", error?.name || "Error");
       return reply(event, 503, { error: "That didn't work just now. Try again in a minute." });
