@@ -11,6 +11,12 @@
 5. **"Built"** says whether the app does it today. "No" means the price is decided but the app doesn't sell it that way yet.
 6. Never put secrets, Stripe secret keys, account numbers or member data here. The repo is public.
 
+## Who DanzStak is for
+
+| Fact | Value | Since | Source |
+| --- | --- | --- | --- |
+| Audience | **Everybody**, not only musicians: anyone leaving the billionaire platforms, including makers of every kind (crafts, trinkets, jewellery, art, clothing) who sell in the Bazaar and their own shop. Music is what DanzStak knows best (its forte), so the music tools (EPK, Booking Agent, Tour Manager, record shops, radio) stay its own part, but sign-up, pages, emails and Sigmund must never turn away or talk down to someone who isn't in music. Where CLAUDE.md says "music first" or "not for…", this line wins for who is welcome. | 2026-12-08 | Owner: "danzstk is not for music users its for everybody", "not just for music makers for for all users", "all types of trinket makers and such", "all types of users", "i just know music so that what the forte is", "fisherman to astronauts … everyody has something to offer" |
+
 ## Fees (every purchase)
 
 | Fact | Value | Since | Source |
