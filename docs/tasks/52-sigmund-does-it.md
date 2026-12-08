@@ -22,6 +22,8 @@ Owner 8 Dec: "from biulding the epk to the calendar". Sigmund can take the membe
 5. **Calendar:** each confirmed show goes into the member's DanzStak calendar and Events (only if they chose "Announce on DanzStak"), with "Add to my calendar" (.ics) for their phone. Holds and offers show as pencilled in until confirmed.
 6. **Around the show:** offers the town plan (record shop in-store, radio) and reminders before load-in.
 
+**Shows DanzStak didn't book** (owner 8 Dec: "users should be able to add show to the calendar that danzstak did not book"): the Tour Manager calendar takes any show, not only clubs from the booking list. **Add a show**: date, venue name, town and address, load-in/doors/set times, fee and currency, contact, ticket link, notes, and a state (Confirmed, Hold, Offer). Marked "Booked outside DanzStak"; it counts in the route check, drive times, clashes, money in and the .ics export exactly like a DanzStak-booked show, never sends anything to the venue, and never counts as a DanzStak booking in stats or Mix "booked" cards. Built by hand on the Tour Manager screen first (queue row OWN-SHOWS), then Sigmund can add one from "I've got a gig at X on the 12th" or a pasted confirmation email (Yes card first).
+
 A run can stop at any step and pick up later; "What Sigmund did" shows where it is.
 
 ## The jobs
