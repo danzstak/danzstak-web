@@ -62,7 +62,9 @@ async function open(browser, { width, locale, who }) {
 async function centreTap(page, locator, label) {
   await locator.scrollIntoViewIfNeeded();
   const box = await locator.boundingBox();
-  assert.ok(box && box.height >= 44, `${label}: 44px target (${box?.height})`);
+  // The kit's press scale (0.97) can still be running from the tap before, so the size is read from layout.
+  const height = await locator.evaluate(node => node.offsetHeight);
+  assert.ok(box && height >= 44, `${label}: 44px target (${height})`);
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   assert.ok(await locator.evaluate((node, [px, py]) => { const top = document.elementFromPoint(px, py); return node === top || node.contains(top); }, [x, y]), `${label}: nothing covers its centre`);
   await page.touchscreen.tap(x, y);
