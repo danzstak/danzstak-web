@@ -1,0 +1,18 @@
+/* NEWS part 1: "Get emails from <act>" under the Book button on a public EPK. Its own small DanzStak card, so it reads
+   the same on every EPK look and season: ink #EDEDEA on #151517 (15.6:1), the go button green with white (5.0:1). */
+.ds-fan-join { -webkit-tap-highlight-color: transparent; box-sizing: border-box; margin: 14px 0; padding: 14px 16px; border-radius: 16px; background: #151517; color: #EDEDEA; font: 15px/22px Archivo, system-ui, sans-serif; text-align: left; }
+.ds-fan-join p { margin: 0; }
+.ds-fan-join-line { font-weight: 600; }
+.ds-fan-join .ds-fan-join-count { margin-top: 4px; color: #C9CCD1; font: 500 13px/20px "JetBrains Mono", ui-monospace, monospace; }
+.ds-fan-join-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 10px 20px; border: 0; border-radius: 999px; background: #15803D; color: #FFFFFF; font: 700 15px/20px Archivo, system-ui, sans-serif; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.ds-fan-join-go:disabled { opacity: .6; cursor: default; }
+.ds-fan-join-go svg { flex: none; }
+.ds-fan-join-quiet { min-height: 44px; margin-top: 4px; padding: 0 4px; border: 0; background: none; color: #C9CCD1; font: 500 14px/20px Archivo, system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
+.ds-fan-join-form { display: grid; gap: 8px; }
+.ds-fan-join-label { font-weight: 600; }
+.ds-fan-join-input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid #3A3A3F; border-radius: 12px; background: #0B0B0C; color: #EDEDEA; font: 16px/22px Archivo, system-ui, sans-serif; }
+.ds-fan-join-input:focus-visible, .ds-fan-join-go:focus-visible, .ds-fan-join-quiet:focus-visible { outline: 2px solid #FF5A1F; outline-offset: 2px; }
+.ds-fan-join-note { color: #C9CCD1; font-size: 13px; line-height: 19px; }
+.ds-fan-join-status:empty { display: none; }
+.ds-fan-join .ds-fan-join-status { margin-top: 8px; color: #FFB4A1; font-size: 14px; }
+@media print { .ds-fan-join { display: none; } }

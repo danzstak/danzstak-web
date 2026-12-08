@@ -244,6 +244,7 @@ jobs:
             '.\browser-checks\epk-made-with.cjs'
             '.\browser-checks\signup-waitlist.cjs'
             '.\browser-checks\sigmund.cjs'
+            '.\browser-checks\fan-join.cjs'
             '.\browser-checks\photo-frame.cjs'
             '.\browser-checks\profile-post-layout.cjs'
             '.\browser-checks\profile-interactions.cjs'
