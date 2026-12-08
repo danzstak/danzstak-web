@@ -110,6 +110,11 @@
     "status": "301"
   },
   {
+    "source": "/uk.html/",
+    "target": "/uk.html",
+    "status": "301"
+  },
+  {
     "source": "/post.html/",
     "target": "/post.html",
     "status": "301"

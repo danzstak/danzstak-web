@@ -1,0 +1,26 @@
+/* The UK sign-up page, uk.html (owner 2026-12-08: "make a uk page"). DanzStak's techno look: black, bone, hazard orange. */
+:root{--ground:#0b0b0c;--panel:#151517;--ink:#ededea;--dim:#a6a6a0;--accent:#ff5a1f;--go:#15803d;--line:#2a2a2d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ground);color:var(--ink)}
+body{min-height:100vh;font-family:Arial,Helvetica,sans-serif;line-height:1.5}
+.uk{width:100%;max-width:720px;margin:0 auto;padding:16px 16px 32px}
+.uk-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.uk-logo{display:block;width:56px;height:auto}
+.uk-stamp{margin:0;padding:6px 12px;border:2px solid var(--accent);color:var(--accent);font:700 12px/1 "Courier New",Courier,monospace;letter-spacing:3px;text-transform:uppercase;transform:rotate(-3deg)}
+.uk-hero{padding:36px 0 28px;border-bottom:1px solid var(--line)}
+.uk-kicker{margin:0;color:var(--dim);font:12px/1.6 "Courier New",Courier,monospace;letter-spacing:2px;text-transform:uppercase}
+.uk-hero h1{margin:14px 0 0;font:900 clamp(38px,11vw,72px)/0.98 Arial,Helvetica,sans-serif;letter-spacing:-0.02em;text-transform:uppercase}
+.uk-hero h1::after{content:"";display:block;width:72px;height:6px;margin-top:18px;background:var(--accent)}
+.uk-lede{margin:18px 0 0;max-width:34em;font-size:clamp(17px,4.6vw,20px)}
+.uk-go{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin-top:24px;padding:12px 30px;border-radius:999px;background:var(--go);color:#fff;font-size:17px;font-weight:bold;text-decoration:none}
+.uk-go:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.uk-places{margin:12px 0 0;color:var(--accent);font:14px "Courier New",Courier,monospace}
+.uk-stubs{list-style:none;margin:0;padding:8px 0}
+.uk-stub{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:20px 0;border-bottom:1px dashed var(--line)}
+.uk-num{color:var(--accent);font:900 28px/1 Arial,Helvetica,sans-serif}
+.uk-stub h2{margin:0;font-size:19px;line-height:1.25}
+.uk-stub p{margin:6px 0 0;color:var(--dim);font-size:16px}
+.uk-end{margin-top:24px;padding:24px 20px;border-radius:16px;background:var(--panel);text-align:center}
+.uk-doors{margin:0;font-weight:bold;font-size:18px}
+.uk-end .uk-go{margin-top:16px}
+.uk-foot{margin:20px 0 0;color:#6f6f6a;font-size:12px;text-align:center}

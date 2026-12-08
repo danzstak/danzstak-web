@@ -84,7 +84,11 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.equal(new Set(shown).size, shown.length, `${label}: a picture shows twice (${shown})`);
         const button = section.locator(".epk-8x10__download");
         if (locale === "it-IT") { assert.match(await button.innerText(), /Scarica l'8x10/); assert.match(info.foot, /Booking/); }
+        // Bring the button to the middle of the screen before tapping (Windows fonts make the page taller, and at 320px the
+        // button sat under the phone's Book bar or off the screen, so the tap landed elsewhere and no download came).
+        await button.evaluate(node => node.scrollIntoView({ block: "center" }));
         const box = await button.boundingBox(); assert.ok(box.height >= 44, `${label}: Download is ${box.height}px`);
+        assert.ok(await button.evaluate((node, [x, y]) => node.contains(document.elementFromPoint(x, y)), [box.x + box.width / 2, box.y + box.height / 2]), `${label}: something covers the Download button`);
         const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), width < 500 ? page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2) : page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)]);
         assert.match(download.suggestedFilename(), /^Night-Shift-8x10\.jpg$/);
         const bytes = fs.readFileSync(await download.path());
