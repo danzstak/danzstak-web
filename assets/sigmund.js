@@ -13,7 +13,8 @@
     kinds: { club: "Club", promoter: "Promoter", epk: "EPK", shop: "For sale" },
     left: n => (n === 1 ? "1 question left today" : `${n} questions left today`),
     soon: "Sigmund is coming soon.", down: "Sigmund isn't available right now. Try again later.", offline: "No connection. Try again when you're online.",
-    teaser: "Sigmund knows the music business: booking, touring, releases, press and more.", signup: "Sign up free to ask Sigmund"
+    teaser: "Sigmund knows the music business: booking, touring, releases, press and more.", signup: "Sign up free to ask Sigmund",
+    memory: "What Sigmund remembers", memoryIntro: "Your chats with Sigmund and these notes are kept for you only, on any device.", memoryEmpty: "Nothing yet. Tell Sigmund about your music and he keeps the main points here.", forgetNote: "Forget this", forgetAll: "Forget my chats and notes", forgetAgain: "Tap again to forget everything", forgotten: "Sigmund has forgotten your chats and notes.", backToChat: "Back to the chat"
   };
   const WORDS = {
     it: {
@@ -22,7 +23,8 @@
       kinds: { club: "Locale", promoter: "Promoter", epk: "EPK", shop: "In vendita" },
       left: n => (n === 1 ? "1 domanda rimasta oggi" : `${n} domande rimaste oggi`),
       soon: "Sigmund arriva presto.", down: "Sigmund non è disponibile ora. Riprova più tardi.", offline: "Nessuna connessione. Riprova quando sei online.",
-      teaser: "Sigmund conosce il mondo della musica: booking, tour, uscite, stampa e altro.", signup: "Iscriviti gratis per chiedere a Sigmund"
+      teaser: "Sigmund conosce il mondo della musica: booking, tour, uscite, stampa e altro.", signup: "Iscriviti gratis per chiedere a Sigmund",
+      memory: "Cosa ricorda Sigmund", memoryIntro: "Le tue chat con Sigmund e queste note sono conservate solo per te, su ogni dispositivo.", memoryEmpty: "Ancora niente. Racconta a Sigmund della tua musica e lui terrà qui i punti principali.", forgetNote: "Dimentica questa", forgetAll: "Dimentica chat e note", forgetAgain: "Tocca di nuovo per dimenticare tutto", forgotten: "Sigmund ha dimenticato le tue chat e le tue note.", backToChat: "Torna alla chat"
     },
     fr: {
       ask: "Demande à Sigmund", title: "Sigmund", role: "Ton guide de l'industrie musicale", close: "Fermer", send: "Envoyer",
@@ -30,7 +32,8 @@
       kinds: { club: "Club", promoter: "Promoteur", epk: "EPK", shop: "À vendre" },
       left: n => (n === 1 ? "1 question restante aujourd'hui" : `${n} questions restantes aujourd'hui`),
       soon: "Sigmund arrive bientôt.", down: "Sigmund n'est pas disponible pour le moment. Réessaie plus tard.", offline: "Pas de connexion. Réessaie une fois en ligne.",
-      teaser: "Sigmund connaît le business de la musique : booking, tournées, sorties, presse et plus.", signup: "Inscris-toi gratuitement pour demander à Sigmund"
+      teaser: "Sigmund connaît le business de la musique : booking, tournées, sorties, presse et plus.", signup: "Inscris-toi gratuitement pour demander à Sigmund",
+      memory: "Ce dont Sigmund se souvient", memoryIntro: "Tes conversations avec Sigmund et ces notes sont gardées pour toi seul, sur tous tes appareils.", memoryEmpty: "Rien pour l'instant. Parle de ta musique à Sigmund et il garde ici l'essentiel.", forgetNote: "Oublier", forgetAll: "Oublier mes conversations et notes", forgetAgain: "Touche encore pour tout oublier", forgotten: "Sigmund a oublié tes conversations et tes notes.", backToChat: "Retour à la conversation"
     },
     es: {
       ask: "Pregunta a Sigmund", title: "Sigmund", role: "Tu guía de la industria musical", close: "Cerrar", send: "Enviar",
@@ -38,7 +41,8 @@
       kinds: { club: "Sala", promoter: "Promotor", epk: "EPK", shop: "En venta" },
       left: n => (n === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${n} preguntas hoy`),
       soon: "Sigmund llega pronto.", down: "Sigmund no está disponible ahora. Inténtalo más tarde.", offline: "Sin conexión. Inténtalo cuando tengas conexión.",
-      teaser: "Sigmund conoce el negocio de la música: contratación, giras, lanzamientos, prensa y más.", signup: "Regístrate gratis para preguntar a Sigmund"
+      teaser: "Sigmund conoce el negocio de la música: contratación, giras, lanzamientos, prensa y más.", signup: "Regístrate gratis para preguntar a Sigmund",
+      memory: "Lo que recuerda Sigmund", memoryIntro: "Tus chats con Sigmund y estas notas se guardan solo para ti, en cualquier dispositivo.", memoryEmpty: "Nada todavía. Cuéntale a Sigmund sobre tu música y él guardará aquí lo principal.", forgetNote: "Olvidar esto", forgetAll: "Olvidar mis chats y notas", forgetAgain: "Toca otra vez para olvidarlo todo", forgotten: "Sigmund ha olvidado tus chats y notas.", backToChat: "Volver al chat"
     }
   };
   const language = () => {
@@ -50,9 +54,10 @@
   // Sigmund's face is one picture file, so it can be swapped for the owner's own picture without touching this code.
   const FACE = '<img class="sigmund-face" src="/assets/sigmund-face.jpg" alt="" width="44" height="44" decoding="async">';
   const CLOSE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7l-1.4-1.4L9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>';
+  const MEMORY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 2h11a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 2v16h11V4H6Zm2 3h7v2H8V7Zm0 4h7v2H8v-2Zm0 4h5v2H8v-2Z"/></svg>';
   const SEND = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 20.5 21.5 12 3 3.5 3 10l13 2-13 2z"/></svg>';
 
-  const history = []; // { role: "member" | "sigmund", text } for this tab only
+  const history = []; // { role: "member" | "sigmund", text }; with memory on the server it is the member's kept chat
   let dialog = null, list = null, input = null, sendButton = null, status = null, state = null, busy = false, pushed = false;
 
   async function call(path, options = {}) {
@@ -117,6 +122,8 @@
   function renderStart() {
     const words = say();
     list.replaceChildren();
+    dialog.classList.remove("sigmund-memory-on");
+    const remember = dialog.querySelector(".sigmund-memory-button"); remember.hidden = !state?.memory; remember.setAttribute("aria-pressed", "false");
     if (state?.signedOut) {
       bubble("sigmund", words.teaser);
       const join = el("a", "sigmund-join", words.signup); join.href = "/?src=sigmund";
@@ -129,10 +136,54 @@
     setStatus(off ? (state.enabled ? words.down : words.soon) : state?.asksLeftToday != null ? words.left(state.asksLeftToday) : "");
   }
 
+  // Part 3: what Sigmund remembers about the member. Each note can be forgotten; a second tap forgets every chat and note.
+  function renderMemory() {
+    const words = say();
+    dialog.classList.add("sigmund-memory-on");
+    dialog.querySelector(".sigmund-memory-button").setAttribute("aria-pressed", "true");
+    list.replaceChildren();
+    const box = el("li", "sigmund-memory");
+    box.append(el("h3", "sigmund-memory-title", words.memory), el("p", "sigmund-memory-intro", words.memoryIntro));
+    const notes = Array.isArray(state?.notes) ? state.notes : [];
+    if (!notes.length) box.append(el("p", "sigmund-memory-intro", words.memoryEmpty));
+    const rows = el("ul", "sigmund-notes");
+    for (const note of notes) {
+      const row = el("li", "sigmund-note-row"), forget = el("button", "sigmund-close sigmund-note-forget"); forget.type = "button";
+      forget.innerHTML = CLOSE; forget.setAttribute("aria-label", `${words.forgetNote}: ${note.text}`); forget.title = words.forgetNote;
+      forget.addEventListener("click", async () => {
+        forget.disabled = true;
+        const { status: code, data } = await call("/sigmund/forget", { method: "POST", body: JSON.stringify({ note: note.id }) });
+        if (code === 200) { state.notes = data.notes || []; renderMemory(); } else { forget.disabled = false; setStatus(code === 0 ? words.offline : words.down); }
+      });
+      row.append(el("span", "sigmund-note-text", note.text), forget);
+      rows.append(row);
+    }
+    if (notes.length) box.append(rows);
+    const all = el("button", "sigmund-forget-all", words.forgetAll); all.type = "button";
+    let armed = false;
+    all.addEventListener("click", async () => {
+      if (!armed) { armed = true; all.textContent = words.forgetAgain; return; }
+      all.disabled = true;
+      const { status: code } = await call("/sigmund/forget", { method: "POST", body: JSON.stringify({ all: true }) });
+      if (code === 200) { history.length = 0; state.notes = []; renderStart(); setStatus(words.forgotten); }
+      else { all.disabled = false; armed = false; all.textContent = words.forgetAll; setStatus(code === 0 ? words.offline : words.down); }
+    });
+    const back = el("button", "sigmund-back", words.backToChat); back.type = "button";
+    back.addEventListener("click", () => { renderStart(); input.focus(); });
+    if (history.length || notes.length) box.append(all);
+    box.append(back);
+    list.append(box);
+    back.focus();
+  }
+
   async function loadState() {
     const { status: code, data } = await call("/sigmund", { timeout: 8000 });
     if (code === 401) state = { signedOut: true };
-    else if (code === 200) state = data;
+    else if (code === 200) {
+      state = data;
+      // Part 3: his memory of this member's chats, on any device.
+      if (data.memory && !history.length) for (const turn of Array.isArray(data.history) ? data.history : []) if (turn?.text) history.push({ role: turn.role === "sigmund" ? "sigmund" : "member", text: turn.text, sources: turn.sources || [], cards: turn.cards || [] });
+    }
     else state = { enabled: true, available: false };
     renderStart();
   }
@@ -151,7 +202,7 @@
     if (code === 200 && data.answer) {
       history.push({ role: "member", text: question }, { role: "sigmund", text: data.answer, sources: data.sources || [], cards: data.cards || [] });
       bubble("sigmund", data.answer, data.sources, data.cards);
-      if (state) state.asksLeftToday = data.asksLeftToday;
+      if (state) { state.asksLeftToday = data.asksLeftToday; if (Array.isArray(data.notes)) state.notes = data.notes; }
       setStatus(Number.isFinite(data.asksLeftToday) ? words.left(data.asksLeftToday) : "");
     } else {
       if (code === 401) { state = { signedOut: true }; renderStart(); return; }
@@ -168,10 +219,12 @@
     const words = say();
     dialog = el("dialog", "sigmund-panel");
     dialog.setAttribute("aria-labelledby", "sigmundTitle");
-    dialog.innerHTML = `<div class="sigmund-head"><span class="sigmund-avatar">${FACE}</span><div class="sigmund-who"><h2 id="sigmundTitle"></h2><p></p></div><button type="button" class="sigmund-close">${CLOSE}</button></div><ol class="sigmund-list" aria-live="polite"></ol><form class="sigmund-form"><label class="sigmund-hidden" for="sigmundInput"></label><textarea id="sigmundInput" rows="1" maxlength="1000" enterkeyhint="send"></textarea><button type="submit" class="sigmund-send">${SEND}</button></form><p class="sigmund-status" role="status"></p><p class="sigmund-note"></p>`;
+    dialog.innerHTML = `<div class="sigmund-head"><span class="sigmund-avatar">${FACE}</span><div class="sigmund-who"><h2 id="sigmundTitle"></h2><p></p></div><button type="button" class="sigmund-close sigmund-memory-button" hidden>${MEMORY}</button><button type="button" class="sigmund-close sigmund-close-x">${CLOSE}</button></div><ol class="sigmund-list" aria-live="polite"></ol><form class="sigmund-form"><label class="sigmund-hidden" for="sigmundInput"></label><textarea id="sigmundInput" rows="1" maxlength="1000" enterkeyhint="send"></textarea><button type="submit" class="sigmund-send">${SEND}</button></form><p class="sigmund-status" role="status"></p><p class="sigmund-note"></p>`;
     dialog.querySelector("h2").textContent = words.title;
     dialog.querySelector(".sigmund-who p").textContent = words.role;
-    const close = dialog.querySelector(".sigmund-close"); close.setAttribute("aria-label", words.close); close.title = words.close;
+    const close = dialog.querySelector(".sigmund-close-x");
+    const remember = dialog.querySelector(".sigmund-memory-button"); remember.setAttribute("aria-label", words.memory); remember.title = words.memory;
+    remember.addEventListener("click", () => (dialog.classList.contains("sigmund-memory-on") ? renderStart() : renderMemory())); close.setAttribute("aria-label", words.close); close.title = words.close;
     list = dialog.querySelector(".sigmund-list"); input = dialog.querySelector("textarea"); sendButton = dialog.querySelector(".sigmund-send"); status = dialog.querySelector(".sigmund-status");
     input.placeholder = words.ask; dialog.querySelector("label").textContent = words.ask;
     sendButton.setAttribute("aria-label", words.send); sendButton.title = words.send;

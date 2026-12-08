@@ -78,7 +78,7 @@ const fs = require("fs");
   assert.equal((write.user.match(/<\/danzstak>/g) || []).length, 1, "a listing can't close the block");
   assert.match(write.system, /Never give a club's or promoter's booking email or phone/);
   const classify = calls.find(c => c.purpose === "extract");
-  assert.deepEqual(classify.schema.required, ["music", "search", "site"]);
+  assert.deepEqual(classify.schema.required, ["music", "search", "site", "notes"]);
 
   // Wiring: index.mjs gives the finder its sources and never reads email or phone from the club database.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");

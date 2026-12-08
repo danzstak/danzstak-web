@@ -75,6 +75,8 @@
       bookingWorkspace: sources.bookingWorkspace || { venues: [], artist: {} },
       // Queue 5a2: your albums, with which of your uploads are in each (the files themselves are listed, not included).
       albums: Array.isArray(sources.albums?.albums) ? sources.albums.albums : [],
+      // Sigmund's memory of you: your chats with him and the notes he keeps about you (you can clear both in his panel).
+      sigmund: { chats: Array.isArray(sources.sigmund?.history) ? sources.sigmund.history : [], notes: Array.isArray(sources.sigmund?.notes) ? sources.sigmund.notes : [] },
       // Owner 2026-12-02 ("yes" to putting the EPK in the download): every EPK you own, as the builder holds it.
       epks: Array.isArray(sources.epks) ? sources.epks : [],
       incompleteSources: Array.isArray(sources.incompleteSources) ? sources.incompleteSources : []

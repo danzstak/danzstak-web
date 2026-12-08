@@ -54,6 +54,7 @@ import { createArtistVerification, kitArtistName } from "./artist-verification.m
 import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { createNewsAi } from "./news-ai.mjs";
+import { createSigmundMemory } from "./sigmund-memory.mjs";
 import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
@@ -384,6 +385,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   search: async () => { await aiEpkHandler(); return sigmundSearch; },
   readPage: safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }),
+  memory: createSigmundMemory({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand }, tableName: toursTable }),
   findOnDanzStak: (...args) => sigmundData()(...args),
   loadPrompt: sigmundPrompt,
   log: (message, details) => console.log(message, details)
