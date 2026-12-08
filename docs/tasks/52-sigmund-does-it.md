@@ -11,6 +11,19 @@ Owner, 8 Dec 2026: "users should have the option for sigmund to take over danzst
 5. **Undo.** Each job he did shows in "What Sigmund did" (his panel) for 30 days, with Undo where the change can be undone (a field back to what it was, a listing back to draft).
 6. **Every word in the member's language** (en/it/fr/es at least). 44px buttons, tapped at the centre.
 
+## One run, from the EPK to the calendar
+
+Owner 8 Dec: "from biulding the epk to the calendar". Sigmund can take the member through the whole chain in one conversation, each step handing to the next, with a Yes at each step:
+
+1. **EPK:** builds it from the Facebook download, a PDF, links or a name and town (below). The member ticks "mine to use" and taps Publish.
+2. **Booking:** plans the run or home gigs, finds clubs, writes the pitches. The member taps Send on the batch.
+3. **Replies:** watches opens and replies, drafts answers and the 3-week follow-up. The member sends them.
+4. **Confirmed:** when a club confirms, he puts the show on the Tour Manager's calendar (date, club, address, times, fee, contact), checks the route and drive times against the other dates, and flags clashes.
+5. **Calendar:** each confirmed show goes into the member's DanzStak calendar and Events (only if they chose "Announce on DanzStak"), with "Add to my calendar" (.ics) for their phone. Holds and offers show as pencilled in until confirmed.
+6. **Around the show:** offers the town plan (record shop in-store, radio) and reminders before load-in.
+
+A run can stop at any step and pick up later; "What Sigmund did" shows where it is.
+
 ## The jobs
 
 | Job | What he does | What stays with the member |
