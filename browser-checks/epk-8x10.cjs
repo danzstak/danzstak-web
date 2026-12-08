@@ -241,6 +241,31 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.equal(await page.locator(".epk-8x10__sheet").count(), 0, "no made print when the act has its own");
         console.log("ok own 8x10");
       } catch (error) { failures.push(`own: ${error.message}`); } finally { await ctx.close(); } }
+    // A small copy for the page (owner 2026-12-08: "the 8x10 should load a copy of the orig at a lesser res to load fast",
+    // "so its not loading this fat image"): the page loads only the display copies; the original is fetched only when
+    // Download draws the print, which is still 3000 x 2400.
+    { const kit = { ...base, media: [
+        { name: "Band", role: "press-photo", contentType: "image/png", url: "https://media.test/band-full.png", displayUrl: "https://media.test/band-small.png", width: 3000, height: 2400, featured: true },
+        { name: "Logo", role: "logo", contentType: "image/png", url: "https://media.test/logo-full.png", displayUrl: "https://media.test/logo-small.png" }] };
+      const { ctx, page, errors } = await open(390, "en-US", kit), asked = [];
+      page.on("request", request => { if (/media\.test/.test(request.url())) asked.push(request.url().split("/").pop()); });
+      try {
+        const section = page.locator('[data-epk-section="8x10"]'); await section.scrollIntoViewIfNeeded();
+        await page.waitForFunction(() => [...document.querySelectorAll(".epk-8x10 img")].every(img => img.complete && img.naturalWidth > 0), null, { timeout: 8000 });
+        const shown = await page.evaluate(() => ({ photo: document.querySelector(".epk-8x10__photo img")?.src, logo: document.querySelector(".epk-8x10__band .epk-8x10__logo")?.src, hero: getComputedStyle(document.querySelector(".epk-hero")).backgroundImage, all: performance.getEntriesByType("resource").map(entry => entry.name).filter(name => /media\.test/.test(name)) }));
+        assert.match(shown.photo, /band-small\.png$/, "the sheet shows the small copy");
+        assert.match(shown.logo, /logo-small\.png$/, "the logo too");
+        assert.match(shown.hero, /band-small\.png/, "the top picture too");
+        assert.ok(!shown.all.some(name => /-full\.png/.test(name)), `the originals are not loaded with the page (${shown.all})`);
+        const button = section.locator(".epk-8x10__download"); await button.evaluate(node => node.scrollIntoView({ block: "center" }));
+        const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), button.click()]);
+        const bytes = fs.readFileSync(await download.path());
+        const size = await page.evaluate(async b64 => { const i = new Image(); i.src = `data:image/jpeg;base64,${b64}`; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, bytes.toString("base64"));
+        assert.deepEqual(size, [3000, 2400], "the print is still full size");
+        assert.ok(asked.includes("band-full.png") && asked.includes("logo-full.png"), `Download draws the originals (${asked})`);
+        assert.deepEqual(errors, []);
+        console.log("ok display copies");
+      } catch (error) { failures.push(`display copies: ${error.message}`); } finally { await ctx.close(); } }
   } finally { await browser.close(); }
   if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
   console.log("epk-8x10: all checks passed");

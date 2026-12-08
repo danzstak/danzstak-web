@@ -99,10 +99,10 @@
     const W = 2400, H = 3000, capH = p.logo ? 760 : 560, canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
     const c = smooth(canvas.getContext("2d")), serif = "Georgia, 'Times New Roman', serif", font = getComputedStyle(document.body).fontFamily || "sans-serif", photoH = H - capH;
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); c.fillStyle = "#111"; c.fillRect(0, 0, W, photoH);
-    if (p.photo) { const img = await loaded(p.photo.src), scale = Math.max(W / img.naturalWidth, photoH / img.naturalHeight), w = img.naturalWidth * scale, h = img.naturalHeight * scale; c.save(); c.beginPath(); c.rect(0, 0, W, photoH); c.clip(); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, (W - w) / 2, (photoH - h) / 3, w, h); c.restore(); }
+    if (p.photo) { const img = await loaded(p.photo.full || p.photo.src), scale = Math.max(W / img.naturalWidth, photoH / img.naturalHeight), w = img.naturalWidth * scale, h = img.naturalHeight * scale; c.save(); c.beginPath(); c.rect(0, 0, W, photoH); c.clip(); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, (W - w) / 2, (photoH - h) / 3, w, h); c.restore(); }
     else { c.fillStyle = "#fff"; c.font = `900 ${Math.min(380, W / Math.max(4, p.act.length) * 1.6)}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(p.act.toUpperCase(), W / 2, photoH / 2, W - 200); }
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#0b0b0c";
-    if (p.logo) { const logo = await loaded(p.logo.src), fit = Math.min((W - 300) / logo.naturalWidth, 560 / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit; c.drawImage(logo, (W - w) / 2, photoH + 20 + (560 - h) / 2, w, h); }
+    if (p.logo) { const logo = await loaded(p.logo.full || p.logo.src), fit = Math.min((W - 300) / logo.naturalWidth, 560 / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit; c.drawImage(logo, (W - w) / 2, photoH + 20 + (560 - h) / 2, w, h); }
     else { c.font = `400 230px ${serif}`; c.fillText(p.act.toUpperCase(), W / 2, photoH + 220, W - 200); }
     c.font = `400 50px ${serif}`; c.fillText(soloLine(p), W / 2, H - 120, W - 160);
     return jpeg300(canvas);
@@ -115,14 +115,14 @@
     const photoH = H - M - bandH - footH, inner = W - 2 * M;
     c.fillStyle = "#111"; c.fillRect(M, M, inner, photoH);
     if (p.photo) {
-      const img = await loaded(p.photo.src), scale = Math.max(inner / img.naturalWidth, photoH / img.naturalHeight);
+      const img = await loaded(p.photo.full || p.photo.src), scale = Math.max(inner / img.naturalWidth, photoH / img.naturalHeight);
       const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
       c.save(); c.beginPath(); c.rect(M, M, inner, photoH); c.clip(); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, M + (inner - w) / 2, M + (photoH - h) / 3, w, h); c.restore();
     } else { c.fillStyle = "#fff"; c.font = `900 ${Math.min(420, inner / Math.max(4, p.act.length) * 1.6)}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(p.act, W / 2, M + photoH / 2, inner - 120); }
     const bandY = M + photoH; c.fillStyle = "#0b0b0c"; c.fillRect(M, bandY, inner, bandH);
     let x = M + 70; c.textBaseline = "middle"; c.textAlign = "left";
     if (p.logo) { // on a white oval, as on the Candlebox print, so a logo on white never shows as a box
-      const logo = await loaded(p.logo.src), fit = Math.min(860 / logo.naturalWidth, (bandH - 130) / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit, ow = w + 120, oh = bandH - 70;
+      const logo = await loaded(p.logo.full || p.logo.src), fit = Math.min(860 / logo.naturalWidth, (bandH - 130) / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit, ow = w + 120, oh = bandH - 70;
       c.fillStyle = "#fff"; c.beginPath(); c.ellipse(x + ow / 2, bandY + bandH / 2, ow / 2, oh / 2, 0, 0, Math.PI * 2); c.fill();
       c.drawImage(logo, x + 60, bandY + (bandH - h) / 2, w, h); x += ow + 90; }
     else { c.fillStyle = "#fff"; c.font = `900 120px ${font}`; c.fillText(p.act, x, bandY + bandH / 2, 1100); x += Math.min(1100, c.measureText(p.act).width) + 110; }
@@ -180,10 +180,13 @@
     });
   }
 
-  function render(kit, preview, { pictures = [], heroSource = "", logoSource = "", videos = [] } = {}) {
+  // The page shows each picture's small display copy (src); the print draws the original (full), so the sheet loads fast
+  // and the download stays sharp (owner 2026-12-08: "the 8x10 should load a copy of the orig at a lesser res to load fast").
+  function render(kit, preview, { pictures = [], heroSource = "", logoSource = "", logoFull = "", videos = [] } = {}) {
     const body = preview?.querySelector(".epk-body"); if (!body) return;
     body.querySelector(':scope > [data-epk-section="8x10"]')?.remove();
     const p = parts(kit, pictures, heroSource, logoSource), section = el("section", "epk-8x10"); section.dataset.epkSection = "8x10";
+    if (p.logo && !p.logo.full) p.logo.full = logoFull || p.logo.src;
     const ownVideo = !p.own && !p.photo && videos.find(src => /^(https:\/\/|blob:)/i.test(src || ""));
     if (!p.own && !p.photo && !ownVideo) p.photo = videoStill(kit.videoLinks);
     section.append(el("h2", "", "8x10"));
@@ -215,7 +218,8 @@
     if (!p.own && sheetPhoto && !document.body.classList.contains("public-mode")) {
       const note = el("p", "epk-8x10__soft"); note.hidden = true; note.setAttribute("role", "status");
       const check = () => {
-        const dpi = printDpi(p, sheetPhoto.naturalWidth, sheetPhoto.naturalHeight);
+        // The original's own size when the page shows a smaller copy of it.
+        const original = p.photo?.width && p.photo?.height && !p.photo.fromVideo, dpi = printDpi(p, original ? p.photo.width : sheetPhoto.naturalWidth, original ? p.photo.height : sheetPhoto.naturalHeight);
         note.hidden = !(dpi && dpi < 200);
         if (!note.hidden) { const box = photoBox(p); note.textContent = say("This photo will print soft at 8x10 (about {dpi} dpi). For a sharp print use a photo at least {w} × {h} pixels.").replace("{dpi}", dpi).replace("{w}", box.w).replace("{h}", box.h); }
       };
