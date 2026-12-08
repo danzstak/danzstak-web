@@ -1,13 +1,13 @@
 "use strict";
 
-const CACHE = "danzstak-shell-v1275";
+const CACHE = "danzstak-shell-v1277";
 const SHELL = [
   "/assets/offline.js", "/assets/identity-media.js", "/assets/time-label.js", "/assets/page-missing.js", "/assets/scramble-by-seller.js", "/assets/user-content-links.js", "/assets/user-content-links.css", "/assets/invite-sharing.js", "/assets/invite-sharing.css",
   "/assets/fonts/archivo.woff2", "/assets/fonts/jetbrains-mono.woff2", "/assets/fonts/anton.woff2", "/assets/fonts/special-elite.woff2", "/assets/fonts/work-sans.woff2", "/assets/fonts/pirata-one.woff2", "/assets/fonts/oswald.woff2", "/assets/fonts/source-serif-4.woff2", "/assets/fonts/syne.woff2", "/assets/fonts/dm-sans.woff2",
   "/assets/icon-buttons.js", "/assets/icon-buttons.css", "/assets/mobile-design-system.css", "/assets/profile-app-header.css", "/assets/danzstak-original-feed.css", "/assets/responsive-media.js", "/assets/responsive-media.css",
   "/assets/media-tags.js",
   "/assets/post-sharing.js", "/assets/post-views.js",
-  "/assets/profile-sharing.js",
+  "/assets/profile-sharing.js", "/assets/profile-qr.js", "/assets/profile-qr.css", "/assets/vendor/qrcode-generator-1.4.4.js",
   "/assets/facebook-import.js", "/assets/facebook-import.css", "/assets/facebook-import-worker.js", "/assets/facebook-import-core.js", "/assets/pivot.js", "/assets/pivot.css", "/assets/vendor/fflate-0.8.3.js",
   "/assets/people-search.js", "/assets/top-search.js", "/assets/top-search.css", "/assets/sigmund.js", "/assets/sigmund.css", "/assets/sigmund-face.jpg", "/assets/buttons.css", "/assets/i18n-people.js", "/assets/app-bar.js", "/assets/app-tabs.js", "/assets/app-bar.css", "/assets/app-tabs.css", "/assets/site-chrome.js", "/assets/site-chrome.css",
   "/assets/mobile-keyboard.js",

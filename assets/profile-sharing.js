@@ -20,6 +20,8 @@
     });
     actions.appendChild(copy);
     if (extra) { const more = document.createElement('button'); more.type = 'button'; more.className = 'profile-share-switch'; more.textContent = extra.label; more.addEventListener('click', extra.run); actions.appendChild(more); }
+    // Owner 8 Dec 2026: "Each profile should have a QR code". It encodes whatever the link field holds when tapped.
+    if (/Share Profile/.test(title) && window.danzstakProfileQr) { const qr = document.createElement('button'); qr.type = 'button'; qr.className = 'profile-share-qr'; qr.textContent = window.danzstakTranslate?.('QR code') || 'QR code'; qr.addEventListener('click', () => { dialog.close(); window.danzstakProfileQr.open(link.value, opener); }); actions.appendChild(qr); }
     if (navigator.share) { const share = document.createElement('button'); share.type = 'button'; share.textContent = 'Share'; share.addEventListener('click', async () => { try { await navigator.share({title:'DanzStak',text:message,url:link.value}); } catch (error) { if (error.name !== 'AbortError') feedback.textContent = 'Use Copy link to share this link.'; } }); actions.appendChild(share); }
     const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Close'; close.addEventListener('click', () => dialog.close()); actions.appendChild(close);
     dialog.append(heading, description, ...(own ? own.build(link, feedback) : []), link, feedback, actions); dialog.onclose = () => { own?.closed(); opener.focus(); }; dialog.showModal();

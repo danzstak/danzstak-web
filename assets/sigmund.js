@@ -8,40 +8,40 @@
   if (window.danzstakSigmund) return;
   const API = "https://api.danzstak.com";
   const EN = {
-    ask: "Ask Sigmund", title: "Sigmund", role: "Your music-industry guide", close: "Close", send: "Send",
+    ask: "Ask Sigmund", title: "Sigmund", role: "Your guide to doing it indie", close: "Close", send: "Send",
      note: "Sigmund can be wrong. Check prices, dates and deals.", thinking: "Sigmund is thinking…", sources: "Sources", onDanzStak: "On DanzStak",
     kinds: { club: "Club", promoter: "Promoter", epk: "EPK", shop: "For sale" },
     left: n => (n === 1 ? "1 question left today" : `${n} questions left today`),
     soon: "Sigmund is coming soon.", down: "Sigmund isn't available right now. Try again later.", offline: "No connection. Try again when you're online.",
-    teaser: "Sigmund knows the music business: booking, touring, releases, press and more.", signup: "Sign up free to ask Sigmund",
+    teaser: "Sigmund knows how to do everything indie: music, books, film and live shows of every sort.", signup: "Sign up free to ask Sigmund",
     memory: "What Sigmund remembers", memoryIntro: "Your chats with Sigmund and these notes are kept for you only, on any device.", memoryEmpty: "Nothing yet. Tell Sigmund about your music and he keeps the main points here.", forgetNote: "Forget this", forgetAll: "Forget my chats and notes", forgetAgain: "Tap again to forget everything", forgotten: "Sigmund has forgotten your chats and notes.", backToChat: "Back to the chat"
   };
   const WORDS = {
     it: {
-      ask: "Chiedi a Sigmund", title: "Sigmund", role: "La tua guida all'industria musicale", close: "Chiudi", send: "Invia",
+      ask: "Chiedi a Sigmund", title: "Sigmund", role: "La tua guida per fare da indipendente", close: "Chiudi", send: "Invia",
        note: "Sigmund può sbagliare. Controlla prezzi, date e accordi.", thinking: "Sigmund sta pensando…", sources: "Fonti", onDanzStak: "Su DanzStak",
       kinds: { club: "Locale", promoter: "Promoter", epk: "EPK", shop: "In vendita" },
       left: n => (n === 1 ? "1 domanda rimasta oggi" : `${n} domande rimaste oggi`),
       soon: "Sigmund arriva presto.", down: "Sigmund non è disponibile ora. Riprova più tardi.", offline: "Nessuna connessione. Riprova quando sei online.",
-      teaser: "Sigmund conosce il mondo della musica: booking, tour, uscite, stampa e altro.", signup: "Iscriviti gratis per chiedere a Sigmund",
+      teaser: "Sigmund sa come fare tutto da indipendente: musica, libri, film e spettacoli dal vivo di ogni tipo.", signup: "Iscriviti gratis per chiedere a Sigmund",
       memory: "Cosa ricorda Sigmund", memoryIntro: "Le tue chat con Sigmund e queste note sono conservate solo per te, su ogni dispositivo.", memoryEmpty: "Ancora niente. Racconta a Sigmund della tua musica e lui terrà qui i punti principali.", forgetNote: "Dimentica questa", forgetAll: "Dimentica chat e note", forgetAgain: "Tocca di nuovo per dimenticare tutto", forgotten: "Sigmund ha dimenticato le tue chat e le tue note.", backToChat: "Torna alla chat"
     },
     fr: {
-      ask: "Demande à Sigmund", title: "Sigmund", role: "Ton guide de l'industrie musicale", close: "Fermer", send: "Envoyer",
+      ask: "Demande à Sigmund", title: "Sigmund", role: "Ton guide pour tout faire en indé", close: "Fermer", send: "Envoyer",
        note: "Sigmund peut se tromper. Vérifie les prix, les dates et les accords.", thinking: "Sigmund réfléchit…", sources: "Sources", onDanzStak: "Sur DanzStak",
       kinds: { club: "Club", promoter: "Promoteur", epk: "EPK", shop: "À vendre" },
       left: n => (n === 1 ? "1 question restante aujourd'hui" : `${n} questions restantes aujourd'hui`),
       soon: "Sigmund arrive bientôt.", down: "Sigmund n'est pas disponible pour le moment. Réessaie plus tard.", offline: "Pas de connexion. Réessaie une fois en ligne.",
-      teaser: "Sigmund connaît le business de la musique : booking, tournées, sorties, presse et plus.", signup: "Inscris-toi gratuitement pour demander à Sigmund",
+      teaser: "Sigmund sait tout faire en indépendant : musique, livres, cinéma et spectacles de toutes sortes.", signup: "Inscris-toi gratuitement pour demander à Sigmund",
       memory: "Ce dont Sigmund se souvient", memoryIntro: "Tes conversations avec Sigmund et ces notes sont gardées pour toi seul, sur tous tes appareils.", memoryEmpty: "Rien pour l'instant. Parle de ta musique à Sigmund et il garde ici l'essentiel.", forgetNote: "Oublier", forgetAll: "Oublier mes conversations et notes", forgetAgain: "Touche encore pour tout oublier", forgotten: "Sigmund a oublié tes conversations et tes notes.", backToChat: "Retour à la conversation"
     },
     es: {
-      ask: "Pregunta a Sigmund", title: "Sigmund", role: "Tu guía de la industria musical", close: "Cerrar", send: "Enviar",
+      ask: "Pregunta a Sigmund", title: "Sigmund", role: "Tu guía para hacerlo independiente", close: "Cerrar", send: "Enviar",
        note: "Sigmund puede equivocarse. Comprueba precios, fechas y acuerdos.", thinking: "Sigmund está pensando…", sources: "Fuentes", onDanzStak: "En DanzStak",
       kinds: { club: "Sala", promoter: "Promotor", epk: "EPK", shop: "En venta" },
       left: n => (n === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${n} preguntas hoy`),
       soon: "Sigmund llega pronto.", down: "Sigmund no está disponible ahora. Inténtalo más tarde.", offline: "Sin conexión. Inténtalo cuando tengas conexión.",
-      teaser: "Sigmund conoce el negocio de la música: contratación, giras, lanzamientos, prensa y más.", signup: "Regístrate gratis para preguntar a Sigmund",
+      teaser: "Sigmund sabe hacer todo de forma independiente: música, libros, cine y espectáculos en vivo de todo tipo.", signup: "Regístrate gratis para preguntar a Sigmund",
       memory: "Lo que recuerda Sigmund", memoryIntro: "Tus chats con Sigmund y estas notas se guardan solo para ti, en cualquier dispositivo.", memoryEmpty: "Nada todavía. Cuéntale a Sigmund sobre tu música y él guardará aquí lo principal.", forgetNote: "Olvidar esto", forgetAll: "Olvidar mis chats y notas", forgetAgain: "Toca otra vez para olvidarlo todo", forgotten: "Sigmund ha olvidado tus chats y notas.", backToChat: "Volver al chat"
     }
   };

@@ -83,7 +83,7 @@ const path = require("path");
   assert.match(sigmundSource, /Every question about using DanzStak is true/);
   // Owner 2026-12-08: "Sigmund should also know publishing weather that's books, music, trademarks, and how royalties work".
   assert.match(sigmundSource, /publishing \(music publishing and book publishing/); assert.match(sigmundSource, /royalties of every kind/);
-  assert.match(S.RULES, /trademarks/); assert.match(S.RULES, /license a track/); assert.match(S.RULES, /images and artwork/); assert.match(S.RULES, /music lawyer/); assert.match(S.FALLBACK_PROMPT, /royalties/);
+  assert.match(S.RULES, /trademarks/); assert.match(S.RULES, /license a track/); assert.match(S.RULES, /images and artwork/); assert.match(S.RULES, /entertainment lawyer/); assert.match(S.FALLBACK_PROMPT, /royalties/);
 
   // Owner 2026-12-08: "Sigmund should surf the web". He opens the top results and reads them (3 pages, a slice each,
   // a time budget); a page that won't open or is too slow keeps its snippet; a question with no query is searched as asked.
@@ -146,5 +146,29 @@ const path = require("path");
   assert.match(read("infrastructure/auth-api/index.mjs"), /path === "\/sigmund" \|\| path\?\.startsWith\("\/sigmund\/"\)/);
   const tracked = require("child_process").execSync("git ls-files", { cwd: root, encoding: "utf8" }).split("\n");
   assert.ok(!tracked.some(file => /sigmund.*(prompt|playbook)/i.test(file) && !/test-|\.cjs$/.test(file)), "no Sigmund prompt or playbook file in the repository");
-  console.log("PASS Ask Sigmund: music only, real sources, limits, cost cap, private instructions, wiring");
+  // Owner 8 Dec: "Ti the YouTube channel on": asked about him or his show, the channel comes back as a source.
+  {
+    handler = make({ dailyAsks: 50 }); user = "user_show";
+    classify = { music: true, search: "", notes: [] };
+    await ask("Where can I watch your show with Shredder?");
+    const write = calls.filter(c => c.purpose === "write").pop();
+    const n = Number((write.user.match(/\[(\d+)\] The Fishbowl Report on YouTube/) || [])[1]);
+    assert.ok(n >= 1, "the show's channel is offered to him as a numbered source");
+    answer = { answer: "Episodes are on YouTube.", sources: [n] };
+    const watched = body(await ask("Where can I watch your show with Shredder?"));
+    assert.deepEqual(watched.sources.map(item => item.url), [S.SHOW_SOURCE.url], "he cites the channel");
+    assert.equal(S.SHOW_SOURCE.url, "https://www.youtube.com/@sfs-token");
+    await ask("How do I get a club booking in Berlin?");
+    assert.doesNotMatch(calls.filter(c => c.purpose === "write").pop().user, /Fishbowl Report on YouTube/, "other questions don't carry it");
+    for (const q of ["Chi sei?", "Qui es-tu ?", "¿Quién eres?", "Tell me about The Fishbowl Report"]) assert.ok(S.SHOW_ASK.test(q), q);
+  }
+  // Owner 8 Dec: "sigmund should know how to do everything indie. books, movies, music, live performanes of all sorts".
+  for (const word of [/books/, /self-publishing/, /film/, /theatre/, /comedy/, /dance/, /poetry/, /circus/, /festivals/]) {
+    assert.match(S.FALLBACK_PROMPT, word, `his story covers ${word}`);
+    assert.match(S.CLASSIFY_SYSTEM, word, `the sorter lets ${word} through`);
+  }
+  assert.match(S.RULES, /Indie creative work only: music, books, film and video, live performance of any kind/);
+  assert.doesNotMatch(S.RULES, /^Music only:/m);
+  for (const lang of ["en", "it", "fr", "es"]) assert.doesNotMatch(S.OFF_TOPIC[lang], /stick to music|solo di musica|que de musique|Solo hablo de música/, `${lang}: refusal no longer music only`);
+  console.log("PASS Ask Sigmund: everything indie (music, books, film, live), real sources, limits, cost cap, private instructions, wiring");
 })().catch(error => { console.error(error); process.exit(1); });
