@@ -16,7 +16,7 @@ Owner, 8 Dec 2026: "users should have the option for sigmund to take over danzst
 | Job | What he does | What stays with the member |
 | --- | --- | --- |
 | Profile | Fills or updates name line, bio, home town, links, story from what the member tells him or their links (the AI profile reader). | Photos (he suggests, the member picks); Save is his after Yes. |
-| EPK | Fills empty EPK boxes, updates shows, releases, links, press; picks the press photo; suggests a look. Uses the existing AI EPK reader when the member owns an AI EPK, otherwise only what the member typed or linked. | Publish (the member taps Publish), paid AI builds. |
+| EPK | **Drives the whole build** (owner 8 Dec: "users should be able to let sigmund drive and build epks from facebook downloads and other sources. sigmund should do this work"): the member hands him a Facebook download (read on the phone, as today), an EPK PDF, their links, or just the act's name and town, and Sigmund does the rest: reads each source with the readers DanzStak already has (Facebook reader, PDF import, Find my music, Find covers, best press photo, the AI EPK search and write when the member owns one), fills every box, picks the photos and videos, sorts releases and shows, suggests the look, then shows the finished draft in one Yes card (what he filled and where each part came from). Photos and videos still need the member's "mine to use" tick. | Publish (the member taps Publish); a paid AI EPK build (he offers the Pay button, the member taps it). |
 | Booking | Finds clubs and promoters (home area or a tour route), lines up the run, adds clubs to the booking list, drafts each pitch from the published EPK. | **Send** on every pitch; credits. |
 | Shop | Writes listings from a photo and a few words (title, description, price suggestion, shipping), saves them as drafts, fixes typos and missing fields on live listings. | Making a listing live, prices (he suggests), refunds and orders. |
 | Housekeeping | Finds what needs tidying: empty or half-filled profile and EPK parts, broken links, old drafts, sold-out items still showing, duplicate photos, unanswered booking replies older than a week, past shows still listed as upcoming. Fixes what is a plain edit after Yes. | Deleting anything (he points to the screen's Delete). |
@@ -31,7 +31,7 @@ Sigmund answers from Help today (about 95 answers × 4 languages). Add, so he kn
 
 1. Nuts and bolts (knowledge base + screen notes into his answers).
 2. The switch, the Yes card, "What Sigmund did" with Undo, and the tool layer (each job is a named tool with a fixed list of the routes it may call).
-3. Profile and EPK jobs.
+3. EPK and profile jobs, EPK first: Sigmund drives the build from a Facebook download, a PDF, links or just a name and town.
 4. Booking (find, list, draft; never send).
 5. Shop (draft listings, fix live ones).
 6. Housekeeping.
