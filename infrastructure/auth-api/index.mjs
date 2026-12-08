@@ -5837,7 +5837,15 @@ function cleanEpk(data, ownerPrefix = "") {
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
     const key = text(item.key, 300), role = text(item.role, 40), name = text(item.name, 160);
     if (!ownerPrefix || !epkMediaPattern(ownerPrefix).test(key) || !epkMediaRoles.has(role) || !name) return null;
-    return { id: text(item.id, 36) || key.split("/").at(-1).split(".")[0], key, role, name, public: item.public === true, featured: item.featured === true };
+    const clean = { id: text(item.id, 36) || key.split("/").at(-1).split(".")[0], key, role, name, public: item.public === true, featured: item.featured === true };
+    // A smaller copy for the page (owner 2026-12-08: "the 8x10 should load a copy of the orig at a lesser res to load fast",
+    // "so its not loading this fat image"): a JPEG of the same owner, shown on the page; the original stays for Download
+    // and the 8x10 print. The original's size in pixels says how sharp it prints without loading it.
+    const displayKey = text(item.displayKey, 300);
+    if (displayKey && displayKey !== key && epkMediaPattern(ownerPrefix).test(displayKey) && displayKey.endsWith(".jpg") && /\.(jpg|png|webp)$/.test(key)) clean.displayKey = displayKey;
+    const pixels = value => Number.isInteger(value) && value > 0 && value <= 20000 ? value : 0;
+    if (pixels(item.width) && pixels(item.height)) { clean.width = item.width; clean.height = item.height; }
+    return clean;
   });
   if (media.length !== rawMedia.length) return null;
   const look = new Set(["techno", "punk", "metal", "house", "holiday", "christmas", "newyear", "carnival", "valentine", "winter", "spring", "summer", "halloween", "autumn"]).has(data.look) ? data.look : "techno";
@@ -5904,7 +5912,7 @@ function cleanEpk(data, ownerPrefix = "") {
   return kit.artistName ? kit : null;
 }
 
-const EPK_VIDEO_MAX_BYTES = 100 * 1024 * 1024, EPK_MEDIA_QUOTA_BYTES = 1024 * 1024 * 1024;
+const EPK_DISPLAY_MAX_BYTES = 2 * 1024 * 1024, EPK_VIDEO_MAX_BYTES = 100 * 1024 * 1024, EPK_MEDIA_QUOTA_BYTES = 1024 * 1024 * 1024;
 async function validatedEpkMedia(media) {
   let total = 0;
   for (const item of media || []) {
@@ -5919,6 +5927,13 @@ async function validatedEpkMedia(media) {
     if (!allowedType || size <= 0 || size > maximum) throw Object.assign(new Error(`${item.name} has an unsupported type or size.`), { statusCode: 422 });
     total += size;
     item.contentType = contentType; item.size = size;
+    if (item.displayKey) {
+      // The display copy is a nicety: a missing or odd one is dropped and the page shows the original.
+      const shown = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: item.displayKey })).catch(() => null);
+      const shownSize = Number(shown?.ContentLength || 0);
+      if (String(shown?.ContentType || "").toLowerCase() === "image/jpeg" && shownSize > 0 && shownSize <= EPK_DISPLAY_MAX_BYTES) total += shownSize;
+      else delete item.displayKey;
+    }
   }
   if (total > EPK_MEDIA_QUOTA_BYTES) throw Object.assign(new Error("An EPK's files can add up to 1 GB. Remove some in Press files, then save."), { statusCode: 413 });
   return media;
@@ -5932,6 +5947,7 @@ function epkForViewer(kit, publicView = false, ownerView = true, allowDownloads 
       ...item,
       url: signedMediaUrl(item.key, expires)
     };
+    if (item.displayKey) view.displayUrl = signedMediaUrl(item.displayKey, expires);
     if (allowDownloads) view.downloadUrl = signedMediaUrl(item.key, expires, { "response-content-disposition": `attachment; filename="${downloadName}"` });
     return view;
   });
@@ -5976,7 +5992,9 @@ async function validateBookingOutreachEpkLink({ userId, venueKey, outreachId, me
     && epkOutreachTokenMatches(parts.token, item?.shareHash?.S || "");
 }
 
-function epkMediaKeysOf(kit) { return [...new Set((kit?.media || []).map(item => item?.key || "").filter(Boolean))]; }
+function epkMediaKeysOf(kit) { return [...new Set((kit?.media || []).flatMap(epkItemKeys).filter(Boolean))]; }
+// Every stored object of an EPK's files: the file itself and its display copy.
+function epkItemKeys(item) { return [item?.key || "", item?.displayKey || ""]; }
 // "main" or a 10-hex id; "" when the value is neither (the caller answers 400).
 function epkIdOf(value) {
   const id = String(value ?? "").trim();
@@ -6041,7 +6059,7 @@ function epkDeletionPlan(existingItem, ownerPrefix, ownerKey, versions = [], pub
   let previousKit = {};
   try { previousKit = JSON.parse(existingItem?.plan?.S || "{}"); } catch { previousKit = {}; }
   const mediaKeys = [...new Set([
-    ...(previousKit.media || []).map(item => item?.key || ""),
+    ...(previousKit.media || []).flatMap(epkItemKeys),
     ...(existingItem?.mediaCleanup?.SS || []),
     ...versions.flatMap(version => version.mediaKeys?.SS || []),
     ...epkMediaKeysOf(publishedKit)
@@ -6281,7 +6299,7 @@ async function epkWorkspace(event, method) {
   const byNewest = [...(newVersion ? [newVersion] : []), ...priorVersions].sort((a, b) => b.tourId.S.localeCompare(a.tourId.S));
   const keptVersions = byNewest.slice(0, epkVersionsKept), prunedVersions = byNewest.slice(epkVersionsKept);
   const retained = new Set([...epkMediaKeysOf(kit), ...epkMediaKeysOf(publishedKit), ...keptVersions.flatMap(versionKeys)]);
-  const candidates = [...new Set([...(previousKit.media || []).map(item => item?.key || ""), ...prunedVersions.flatMap(versionKeys)])].filter(key => ownMedia(key) && !retained.has(key));
+  const candidates = [...new Set([...(previousKit.media || []).flatMap(epkItemKeys), ...prunedVersions.flatMap(versionKeys)])].filter(key => ownMedia(key) && !retained.has(key));
   // Spec 47 Train B: a file another EPK of the account uses (a copy shares its files) is never deleted for this one.
   const usedElsewhere = candidates.length || existing.Item?.mediaCleanup?.SS?.length ? await epkFilesUsedElsewhere(userId, epkId, summaries) : new Set();
   const removedKeys = candidates.filter(key => !usedElsewhere.has(key));

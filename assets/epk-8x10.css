@@ -24,3 +24,5 @@
 .epk-8x10__caption .epk-8x10__logo { width: 86%; max-width: 86%; height: 22cqi; max-height: 22cqi; object-fit: contain; }
 .epk-8x10__line { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(8px, 2.1cqi, 14px); letter-spacing: .02em; color: #111; overflow-wrap: anywhere; }
 .epk-8x10__add-email{display:block;margin:8px 0 0;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--ds-btn-go,#15803d);color:#fff;font-weight:800;cursor:pointer}
+/* A photo too small for a sharp 8x10 (owner 2026-12-08: "8x10 need to be pretty high def"); builder only. */
+.epk-8x10__soft{margin:8px 0 0;padding:10px 12px;border-left:3px solid #f59e0b;background:rgba(245,158,11,.12);font-size:14px;line-height:1.4}

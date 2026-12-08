@@ -52,6 +52,10 @@ const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
       const input = tab.locator(".facebook-import-dialog input[type=file]");
       assert.equal(await input.getAttribute("accept"), null, "the picker shows every file");
       assert.equal(await input.evaluate(el => el.multiple), true, "several parts can be picked at once");
+      // Owner 2026-12-08: "make the suggestion to have 500 meg or less". The tip sits right under the picker, on screen.
+      const hint = tab.locator(".facebook-import-hint");
+      assert.match(await hint.textContent(), /500 MB or less/, "the 500 MB tip is shown before a file is picked");
+      const tip = await hint.boundingBox(); assert.ok(tip && tip.x >= 0 && tip.x + tip.width <= width + 0.5, `the tip fits the screen at ${width}px`);
       // Two parts, the second without ".zip" in its name.
       await input.setInputFiles([{ name: "facebook-part-1.zip", mimeType: "application/zip", buffer: postsPart }, { name: "facebook-part-2", mimeType: "application/octet-stream", buffer: mediaPart }]);
       await tab.waitForFunction(() => /Found 1 /.test(document.querySelector(".facebook-import-status")?.textContent || ""), null, { timeout: 15000 });

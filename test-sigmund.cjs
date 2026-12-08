@@ -168,7 +168,15 @@ const path = require("path");
     assert.match(S.CLASSIFY_SYSTEM, word, `the sorter lets ${word} through`);
   }
   assert.match(S.RULES, /Indie creative work only: music, books, film and video, live performance of any kind/);
+  // Owner 8 Dec: "sigmund is an artist through and through all types of art"; "only helps with the platform to general types":
+  // every art form and craft is his, anything else he answers only when it's about using DanzStak.
+  for (const word of [/stagehands/, /riggers/, /lighting design/, /front of house/, /backline/, /stage managers/, /IATSE/, /load-in/, /generators/, /distro/, /DMX/, /chain hoists/, /painting/, /sculpture/, /photography/, /fashion/, /jewellery/, /ceramics/, /trinkets/, /craft fairs/]) {
+    assert.match(S.FALLBACK_PROMPT, word, `his story covers ${word}`);
+    assert.match(S.CLASSIFY_SYSTEM, word, `the sorter lets ${word} through`);
+  }
+  assert.match(S.RULES, /artist through and through/);
+  for (const lang of ["en", "it", "fr", "es"]) assert.match(S.OFF_TOPIC[lang], /art|arte/, `${lang}: refusal names art`);
   assert.doesNotMatch(S.RULES, /^Music only:/m);
   for (const lang of ["en", "it", "fr", "es"]) assert.doesNotMatch(S.OFF_TOPIC[lang], /stick to music|solo di musica|que de musique|Solo hablo de música/, `${lang}: refusal no longer music only`);
-  console.log("PASS Ask Sigmund: everything indie (music, books, film, live), real sources, limits, cost cap, private instructions, wiring");
+  console.log("PASS Ask Sigmund: everything indie and every art and craft, real sources, limits, cost cap, private instructions, wiring");
 })().catch(error => { console.error(error); process.exit(1); });

@@ -4,7 +4,8 @@
 // contact"). On the public EPK at 320/390/430/1280:
 // - made from the EPK: the featured photo (not the first press photo) in black and white, a black band with the logo and
 //   the members' names, the act and year and "Booking: name · email · phone" under it; a 5:4 sheet inside the screen;
-// - Download 8x10 (44px, centre tap) gives a 3000 x 2400 JPEG;
+// - Download 8x10 (44px, centre tap) gives a 3000 x 2400 JPEG that says 300 dpi; a photo too small for a sharp print is
+//   flagged in the builder (owner 2026-12-08: "8x10 need to be pretty high def");
 // - an EPK with no pictures still gets one (the act's name on the photo); an act that filed its own Bio picture shows it;
 // - a contact the artist didn't make public is not printed; Italian labels;
 // - no photo: a frame grabbed from the act's own video, else its YouTube still picture.
@@ -95,6 +96,24 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.equal(bytes[0], 0xff, `${label}: a JPEG`);
         const size = await page.evaluate(async b64 => { const img = new Image(); img.src = `data:image/jpeg;base64,${b64}`; await img.decode(); return [img.naturalWidth, img.naturalHeight]; }, bytes.toString("base64"));
         assert.deepEqual(size, [3000, 2400], `${label}: 10 x 8 inches at 300 dpi`);
+        // High def (owner 2026-12-08: "8x10 need to be pretty high def"): the file itself says 300 dpi (JFIF density), so a
+        // printer sizes it at 10 x 8 inches, not at 72 or 96 dpi.
+        assert.equal(String.fromCharCode(...bytes.slice(6, 11)), "JFIF\0", `${label}: a JFIF JPEG`);
+        assert.deepEqual([bytes[13], bytes[14] << 8 | bytes[15], bytes[16] << 8 | bytes[17]], [1, 300, 300], `${label}: the file says 300 dpi`);
+        if (width === 390) {
+          // In the builder, a photo too small for a sharp print says so; a big one doesn't.
+          const soft = await page.evaluate(async () => {
+            const api = window.danzstakEpk8x10, pv = document.createElement("div"); pv.innerHTML = '<div class="epk-body"></div>';
+            document.body.classList.remove("public-mode"); document.body.append(pv);
+            api.render({ artistName: "Night Shift", lineup: ["Ana Rossi - vocals", "Bo - drums"] }, pv, { pictures: [{ role: "press-photo", src: "https://media.test/small-photo.png" }] });
+            const img = pv.querySelector(".epk-8x10__photo img"); img.loading = "eager"; /* lazy and off-screen here */ await Promise.race([img.decode().catch(() => {}), new Promise(done => setTimeout(done, 5000))]); await new Promise(done => setTimeout(done, 300));
+            const note = pv.querySelector(".epk-8x10__soft"); const out = { shown: note && !note.hidden, text: note?.textContent || "", small: api.printDpi({ solo: false }, 800, 600), big: api.printDpi({ solo: false }, 3000, 2000), solo: api.printDpi({ solo: true, logo: null }, 2400, 2440) };
+            pv.remove(); document.body.classList.add("public-mode"); return out;
+          });
+          assert.ok(soft.shown, `${label}: an 800 x 600 photo is flagged as soft in the builder`);
+          assert.match(soft.text, /dpi|ppp/, `${label}: the note says how sharp (${soft.text})`);
+          assert.ok(soft.small < 200 && soft.big === 300 && soft.solo === 300, `${label}: print sharpness ${JSON.stringify(soft)}`);
+        }
         if (width === 390) await section.screenshot({ path: path.join(root, "docs/screenshots/epk-8x10-390.png") });
         assert.deepEqual(errors, [], `${label}: page errors`);
         console.log(`ok ${label}`);
@@ -222,6 +241,31 @@ const own = { ...base, media: [{ name: "Our 8x10", role: "biography", contentTyp
         assert.equal(await page.locator(".epk-8x10__sheet").count(), 0, "no made print when the act has its own");
         console.log("ok own 8x10");
       } catch (error) { failures.push(`own: ${error.message}`); } finally { await ctx.close(); } }
+    // A small copy for the page (owner 2026-12-08: "the 8x10 should load a copy of the orig at a lesser res to load fast",
+    // "so its not loading this fat image"): the page loads only the display copies; the original is fetched only when
+    // Download draws the print, which is still 3000 x 2400.
+    { const kit = { ...base, media: [
+        { name: "Band", role: "press-photo", contentType: "image/png", url: "https://media.test/band-full.png", displayUrl: "https://media.test/band-small.png", width: 3000, height: 2400, featured: true },
+        { name: "Logo", role: "logo", contentType: "image/png", url: "https://media.test/logo-full.png", displayUrl: "https://media.test/logo-small.png" }] };
+      const { ctx, page, errors } = await open(390, "en-US", kit), asked = [];
+      page.on("request", request => { if (/media\.test/.test(request.url())) asked.push(request.url().split("/").pop()); });
+      try {
+        const section = page.locator('[data-epk-section="8x10"]'); await section.scrollIntoViewIfNeeded();
+        await page.waitForFunction(() => [...document.querySelectorAll(".epk-8x10 img")].every(img => img.complete && img.naturalWidth > 0), null, { timeout: 8000 });
+        const shown = await page.evaluate(() => ({ photo: document.querySelector(".epk-8x10__photo img")?.src, logo: document.querySelector(".epk-8x10__band .epk-8x10__logo")?.src, hero: getComputedStyle(document.querySelector(".epk-hero")).backgroundImage, all: performance.getEntriesByType("resource").map(entry => entry.name).filter(name => /media\.test/.test(name)) }));
+        assert.match(shown.photo, /band-small\.png$/, "the sheet shows the small copy");
+        assert.match(shown.logo, /logo-small\.png$/, "the logo too");
+        assert.match(shown.hero, /band-small\.png/, "the top picture too");
+        assert.ok(!shown.all.some(name => /-full\.png/.test(name)), `the originals are not loaded with the page (${shown.all})`);
+        const button = section.locator(".epk-8x10__download"); await button.evaluate(node => node.scrollIntoView({ block: "center" }));
+        const [download] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), button.click()]);
+        const bytes = fs.readFileSync(await download.path());
+        const size = await page.evaluate(async b64 => { const i = new Image(); i.src = `data:image/jpeg;base64,${b64}`; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, bytes.toString("base64"));
+        assert.deepEqual(size, [3000, 2400], "the print is still full size");
+        assert.ok(asked.includes("band-full.png") && asked.includes("logo-full.png"), `Download draws the originals (${asked})`);
+        assert.deepEqual(errors, []);
+        console.log("ok display copies");
+      } catch (error) { failures.push(`display copies: ${error.message}`); } finally { await ctx.close(); } }
   } finally { await browser.close(); }
   if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
   console.log("epk-8x10: all checks passed");

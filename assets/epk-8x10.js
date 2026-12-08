@@ -6,7 +6,8 @@
 // and white on a white sheet, a black band with the logo (or the name) and the members' names, and under it "Act – year"
 // and the booking name and email, never a phone (owner: "With the artists name and contact", "No phone numbers"). The best photo is the one marked Featured, which
 // the AI's "Pick my best press photo" sets (owner: "Find the users best fotos and make one").
-// It is drawn in the page (crisp at any width) and, on Download, on a 3000 x 2400 canvas (10 x 8 inches at 300 dpi).
+// It is drawn in the page (crisp at any width) and, on Download, on a 3000 x 2400 canvas (10 x 8 inches at 300 dpi, marked
+// 300 dpi in the file).
 (() => {
   const say = value => window.danzstakTranslate?.(value) || value;
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
@@ -71,43 +72,64 @@
     return wrap;
   }
 
+  // High definition (owner 2026-12-08, a print chart: "8x10 need to be pretty high def"). The print is 3000 x 2400 (or
+  // 2400 x 3000) pixels, 300 dpi at 10 x 8 inches; the photo is scaled with the browser's best filter, saved at JPEG
+  // quality 0.95, and the file says 300 dpi (JFIF density), so a printer or print shop sizes it at 8 x 10 inches instead of
+  // reading the default 72 or 96 dpi. A photo too small for that is flagged in the builder (printDpi below).
+  const smooth = c => { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; return c; };
+  async function jpeg300(canvas) {
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.95));
+    return blob ? markDpi(blob, 300) : blob;
+  }
+  async function markDpi(blob, dpi) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    // SOI, then the JFIF APP0 segment: FF D8 FF E0 len(2) "JFIF\0" version(2) units(1) Xdensity(2) Ydensity(2)
+    const jfif = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff && bytes[3] === 0xe0 && String.fromCharCode(...bytes.slice(6, 11)) === "JFIF\0";
+    if (!jfif) return blob;
+    bytes[13] = 1; bytes[14] = dpi >> 8; bytes[15] = dpi & 255; bytes[16] = dpi >> 8; bytes[17] = dpi & 255;
+    return new Blob([bytes], { type: "image/jpeg" });
+  }
+  // The photo's box on the print, in print pixels (300 dpi), as draw() and drawSolo() use it.
+  const photoBox = p => p.solo ? { w: 2400, h: 3000 - (p.logo ? 760 : 560) } : { w: 3000 - 180, h: 2400 - 90 - 330 - 120 };
+  // How sharp the photo prints: 300 when it has a pixel for every print pixel, less when it is stretched.
+  const printDpi = (p, width, height) => { const box = photoBox(p); return width && height ? Math.min(300, Math.round(300 / Math.max(box.w / width, box.h / height, 1e-9))) : 0; };
   const loaded = src => new Promise((resolve, reject) => { const img = new Image(); img.crossOrigin = "anonymous"; img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
   // The same print on a canvas, 3000 x 2400. A picture another site won't share (no CORS) can't be drawn: the page prints.
   async function drawSolo(p) {
     const W = 2400, H = 3000, capH = p.logo ? 760 : 560, canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
-    const c = canvas.getContext("2d"), serif = "Georgia, 'Times New Roman', serif", font = getComputedStyle(document.body).fontFamily || "sans-serif", photoH = H - capH;
+    const c = smooth(canvas.getContext("2d")), serif = "Georgia, 'Times New Roman', serif", font = getComputedStyle(document.body).fontFamily || "sans-serif", photoH = H - capH;
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); c.fillStyle = "#111"; c.fillRect(0, 0, W, photoH);
-    if (p.photo) { const img = await loaded(p.photo.src), scale = Math.max(W / img.naturalWidth, photoH / img.naturalHeight), w = img.naturalWidth * scale, h = img.naturalHeight * scale; c.save(); c.beginPath(); c.rect(0, 0, W, photoH); c.clip(); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, (W - w) / 2, (photoH - h) / 3, w, h); c.restore(); }
+    if (p.photo) { const img = await loaded(p.photo.full || p.photo.src), scale = Math.max(W / img.naturalWidth, photoH / img.naturalHeight), w = img.naturalWidth * scale, h = img.naturalHeight * scale; c.save(); c.beginPath(); c.rect(0, 0, W, photoH); c.clip(); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, (W - w) / 2, (photoH - h) / 3, w, h); c.restore(); }
     else { c.fillStyle = "#fff"; c.font = `900 ${Math.min(380, W / Math.max(4, p.act.length) * 1.6)}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(p.act.toUpperCase(), W / 2, photoH / 2, W - 200); }
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#0b0b0c";
-    if (p.logo) { const logo = await loaded(p.logo.src), fit = Math.min((W - 300) / logo.naturalWidth, 560 / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit; c.drawImage(logo, (W - w) / 2, photoH + 20 + (560 - h) / 2, w, h); }
+    if (p.logo) { const logo = await loaded(p.logo.full || p.logo.src), fit = Math.min((W - 300) / logo.naturalWidth, 560 / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit; c.drawImage(logo, (W - w) / 2, photoH + 20 + (560 - h) / 2, w, h); }
     else { c.font = `400 230px ${serif}`; c.fillText(p.act.toUpperCase(), W / 2, photoH + 220, W - 200); }
     c.font = `400 50px ${serif}`; c.fillText(soloLine(p), W / 2, H - 120, W - 160);
-    return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    return jpeg300(canvas);
   }
   async function draw(p) {
     if (p.solo) return drawSolo(p);
     const W = 3000, H = 2400, M = 90, bandH = 330, footH = 120, canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
-    const c = canvas.getContext("2d"), font = getComputedStyle(document.body).fontFamily || "sans-serif";
+    const c = smooth(canvas.getContext("2d")), font = getComputedStyle(document.body).fontFamily || "sans-serif";
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
     const photoH = H - M - bandH - footH, inner = W - 2 * M;
     c.fillStyle = "#111"; c.fillRect(M, M, inner, photoH);
     if (p.photo) {
-      const img = await loaded(p.photo.src), scale = Math.max(inner / img.naturalWidth, photoH / img.naturalHeight);
+      const img = await loaded(p.photo.full || p.photo.src), scale = Math.max(inner / img.naturalWidth, photoH / img.naturalHeight);
       const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
       c.save(); c.beginPath(); c.rect(M, M, inner, photoH); c.clip(); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(img, M + (inner - w) / 2, M + (photoH - h) / 3, w, h); c.restore();
     } else { c.fillStyle = "#fff"; c.font = `900 ${Math.min(420, inner / Math.max(4, p.act.length) * 1.6)}px ${font}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(p.act, W / 2, M + photoH / 2, inner - 120); }
     const bandY = M + photoH; c.fillStyle = "#0b0b0c"; c.fillRect(M, bandY, inner, bandH);
     let x = M + 70; c.textBaseline = "middle"; c.textAlign = "left";
     if (p.logo) { // on a white oval, as on the Candlebox print, so a logo on white never shows as a box
-      const logo = await loaded(p.logo.src), fit = Math.min(860 / logo.naturalWidth, (bandH - 130) / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit, ow = w + 120, oh = bandH - 70;
+      const logo = await loaded(p.logo.full || p.logo.src), fit = Math.min(860 / logo.naturalWidth, (bandH - 130) / logo.naturalHeight), w = logo.naturalWidth * fit, h = logo.naturalHeight * fit, ow = w + 120, oh = bandH - 70;
       c.fillStyle = "#fff"; c.beginPath(); c.ellipse(x + ow / 2, bandY + bandH / 2, ow / 2, oh / 2, 0, 0, Math.PI * 2); c.fill();
       c.drawImage(logo, x + 60, bandY + (bandH - h) / 2, w, h); x += ow + 90; }
     else { c.fillStyle = "#fff"; c.font = `900 120px ${font}`; c.fillText(p.act, x, bandY + bandH / 2, 1100); x += Math.min(1100, c.measureText(p.act).width) + 110; }
     if (p.names.length) { const room = (M + inner - 60 - x) / p.names.length; c.fillStyle = "#fff"; c.font = `700 ${Math.min(64, room / 6)}px ${font}`; c.textAlign = "center"; p.names.forEach((name, i) => c.fillText(name, x + room * (i + 0.5), bandY + bandH / 2, room - 30)); }
     c.fillStyle = "#222"; c.font = `500 50px ${font}`; c.textAlign = "left"; c.fillText(`${p.act} – ${year()}${p.credit ? ` · © ${p.credit}` : ""}`, M, H - footH / 2, inner * 0.4);
     c.textAlign = "right"; c.fillText(p.contact ? `${say("Booking")}: ${p.contact}` : "danzstak.com", W - M, H - footH / 2, inner * 0.58);
-    return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    return jpeg300(canvas);
   }
 
   // No photo at all (owner 2026-12-03: "You can also make the 8x10 from a grab from a video", "Grab a frame and make the
@@ -158,10 +180,13 @@
     });
   }
 
-  function render(kit, preview, { pictures = [], heroSource = "", logoSource = "", videos = [] } = {}) {
+  // The page shows each picture's small display copy (src); the print draws the original (full), so the sheet loads fast
+  // and the download stays sharp (owner 2026-12-08: "the 8x10 should load a copy of the orig at a lesser res to load fast").
+  function render(kit, preview, { pictures = [], heroSource = "", logoSource = "", logoFull = "", videos = [] } = {}) {
     const body = preview?.querySelector(".epk-body"); if (!body) return;
     body.querySelector(':scope > [data-epk-section="8x10"]')?.remove();
     const p = parts(kit, pictures, heroSource, logoSource), section = el("section", "epk-8x10"); section.dataset.epkSection = "8x10";
+    if (p.logo && !p.logo.full) p.logo.full = logoFull || p.logo.src;
     const ownVideo = !p.own && !p.photo && videos.find(src => /^(https:\/\/|blob:)/i.test(src || ""));
     if (!p.own && !p.photo && !ownVideo) p.photo = videoStill(kit.videoLinks);
     section.append(el("h2", "", "8x10"));
@@ -188,8 +213,21 @@
       add.addEventListener("click", () => { show.checked = true; show.dispatchEvent(new Event("change", { bubbles: true })); show.dispatchEvent(new Event("input", { bubbles: true })); });
       figure.append(add);
     }
+    // In the builder, a photo too small for a sharp 8x10 says so, with the size it needs. Visitors never see this.
+    const sheetPhoto = figure.querySelector(".epk-8x10__photo img");
+    if (!p.own && sheetPhoto && !document.body.classList.contains("public-mode")) {
+      const note = el("p", "epk-8x10__soft"); note.hidden = true; note.setAttribute("role", "status");
+      const check = () => {
+        // The original's own size when the page shows a smaller copy of it.
+        const original = p.photo?.width && p.photo?.height && !p.photo.fromVideo, dpi = printDpi(p, original ? p.photo.width : sheetPhoto.naturalWidth, original ? p.photo.height : sheetPhoto.naturalHeight);
+        note.hidden = !(dpi && dpi < 200);
+        if (!note.hidden) { const box = photoBox(p); note.textContent = say("This photo will print soft at 8x10 (about {dpi} dpi). For a sharp print use a photo at least {w} × {h} pixels.").replace("{dpi}", dpi).replace("{w}", box.w).replace("{h}", box.h); }
+      };
+      if (sheetPhoto.complete && sheetPhoto.naturalWidth) check(); else sheetPhoto.addEventListener("load", check);
+      figure.append(note);
+    }
     section.append(figure);
     const about = body.querySelector(':scope > [data-epk-section="about"]'); about ? about.after(section) : body.append(section);
   }
-  window.danzstakEpk8x10 = { render, parts, members, draw, grabFrame, videoStill };
+  window.danzstakEpk8x10 = { render, parts, members, draw, grabFrame, videoStill, printDpi, photoBox, markDpi };
 })();

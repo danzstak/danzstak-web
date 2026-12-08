@@ -135,7 +135,7 @@
 
   const kitFromForm = (includeLocalPreviews = false) => ({
     ownEpkUrl: /^https:\/\//i.test(byId("ownEpkUrl")?.value.trim() || "") ? byId("ownEpkUrl").value.trim() : "", artistName: byId("artistName").value.trim(), hometown: byId("hometown").value.trim(), hometownSkin: hometownSkinFromForm(), actType: byId("actType").value, genres: byId("genres").value.split(",").map(item => item.trim()).filter(Boolean), look: epkLooks.has(byId("epkLook").value) ? byId("epkLook").value : "techno", shortPitch: byId("shortPitch").value.trim(), shortBio: byId("shortBio").value.trim(), bio: byId("bio").value.trim(),
-    lineup: lines(byId("lineup").value), releases: lines(byId("releases").value), notableShows: lines(byId("notableShows").value), achievements: lines(byId("achievements").value), musicLinks: linkLines(byId("musicLinks").value), videoLinks: linkLines(byId("videoLinks").value).map(item => window.danzstakEpkVideoCheck ? window.danzstakEpkVideoCheck.mark(item) : item).filter(Boolean), socialLinks: linkLines(byId("socialLinks").value), heroImage: byId("heroImage").value.trim(), logoImage: byId("logoImage").value.trim(), media: epkMedia.map(({url,previewUrl,...item}) => includeLocalPreviews ? {...item,url,previewUrl} : item), pressQuotes: quoteLines(byId("pressQuotes").value), stageRequirements: byId("stageRequirements").value.trim(), production:window.danzstakEpkProduction?.getData?.() || {plotItems:[],inputs:[]}, techRequirements: byId("techRequirements").value.trim(), hospitalityRequirements: byId("hospitalityRequirements").value.trim(), bookingName: byId("bookingName").value.trim(), bookingEmail: byId("bookingEmail").value.trim(), bookingPhone: byId("bookingPhone").value.trim(), website: byId("website").value.trim(), ...(window.danzstakEpkBooker?.fromForm() || {}), publicDetails: { bookingEmail:byId("publicBookingEmail").checked, bookingPhone:byId("publicBookingPhone").checked, technical:byId("publicTechnical").checked, hospitality:byId("publicHospitality").checked, contacts:byId("publicContacts")?.checked === true, search:byId("publicSearch")?.checked !== false }
+    lineup: lines(byId("lineup").value), releases: lines(byId("releases").value), notableShows: lines(byId("notableShows").value), achievements: lines(byId("achievements").value), musicLinks: linkLines(byId("musicLinks").value), videoLinks: linkLines(byId("videoLinks").value).map(item => window.danzstakEpkVideoCheck ? window.danzstakEpkVideoCheck.mark(item) : item).filter(Boolean), socialLinks: linkLines(byId("socialLinks").value), heroImage: byId("heroImage").value.trim(), logoImage: byId("logoImage").value.trim(), media: epkMedia.map(({url,previewUrl,displayUrl,downloadUrl,...item}) => includeLocalPreviews ? {...item,url,previewUrl,displayUrl,downloadUrl} : item), pressQuotes: quoteLines(byId("pressQuotes").value), stageRequirements: byId("stageRequirements").value.trim(), production:window.danzstakEpkProduction?.getData?.() || {plotItems:[],inputs:[]}, techRequirements: byId("techRequirements").value.trim(), hospitalityRequirements: byId("hospitalityRequirements").value.trim(), bookingName: byId("bookingName").value.trim(), bookingEmail: byId("bookingEmail").value.trim(), bookingPhone: byId("bookingPhone").value.trim(), website: byId("website").value.trim(), ...(window.danzstakEpkBooker?.fromForm() || {}), publicDetails: { bookingEmail:byId("publicBookingEmail").checked, bookingPhone:byId("publicBookingPhone").checked, technical:byId("publicTechnical").checked, hospitality:byId("publicHospitality").checked, contacts:byId("publicContacts")?.checked === true, search:byId("publicSearch")?.checked !== false }
   });
   function guideCompletion() {
     const kit = kitFromForm(true);
@@ -213,7 +213,7 @@
   }
   function setMobilePreview(open) {
     document.body.classList.toggle("epk-preview-open", open);
-    byId("toggleMobilePreview").textContent = open ? "Edit EPK" : "Preview";
+    byId("toggleMobilePreview").textContent = open ? "Edit EPK" : "Preview EPK";
     byId("toggleMobilePreview").setAttribute("aria-expanded", String(open));
     if (open) preview.scrollIntoView({ behavior:"smooth", block:"start" });
   }
@@ -583,12 +583,14 @@
     syncLookSwatches(chosen);
     const publicDetails = kit.publicDetails && typeof kit.publicDetails === "object" ? kit.publicDetails : { bookingEmail:true, bookingPhone:true, technical:true, hospitality:true };
     const imageSource = value => /^(?:https:\/\/|blob:)/i.test(value || "") ? value : "";
-    const featuredMedia = (kit.media || []).find(item => item.featured && item.contentType?.startsWith("image/") && imageSource(item.url || item.previewUrl));
-    const pressMedia = (kit.media || []).find(item => ["press-photo","artwork"].includes(item.role) && item.contentType?.startsWith("image/") && imageSource(item.url || item.previewUrl));
-    const heroSource = imageSource(kit.heroImage) || imageSource(featuredMedia?.url || featuredMedia?.previewUrl) || imageSource(pressMedia?.url || pressMedia?.previewUrl);
+    // The page shows a picture's small display copy when it has one; Download and the 8x10 print use the original (full).
+    const shownOf = item => imageSource(item?.displayUrl || item?.url || item?.previewUrl);
+    const featuredMedia = (kit.media || []).find(item => item.featured && item.contentType?.startsWith("image/") && shownOf(item));
+    const pressMedia = (kit.media || []).find(item => ["press-photo","artwork"].includes(item.role) && item.contentType?.startsWith("image/") && shownOf(item));
+    const heroSource = imageSource(kit.heroImage) || shownOf(featuredMedia) || shownOf(pressMedia);
     if (heroSource) { hero.classList.add("has-image"); hero.style.backgroundImage = `url("${heroSource.replace(/["\\]/g, "")}")`; }
-    const logoMedia = (kit.media || []).find(item => item.role === "logo" && item.contentType?.startsWith("image/") && imageSource(item.url || item.previewUrl));
-    const logoSource = imageSource(kit.logoImage) || imageSource(logoMedia?.url || logoMedia?.previewUrl);
+    const logoMedia = (kit.media || []).find(item => item.role === "logo" && item.contentType?.startsWith("image/") && shownOf(item));
+    const logoSource = imageSource(kit.logoImage) || shownOf(logoMedia);
     hero.append(text("div", "Electronic press kit", "epk-kicker"));
     // The top picture shows whole, at its own shape (owner 2026-12-01, his logo blown up behind the name: "Need to size up the
     // images"): this space holds the picture's height once it is known (epk-hero-tone.js), and the name sits under it.
@@ -599,7 +601,7 @@
     if (home) { const line = text("p", "", "epk-hometown-line"); line.append(text("span", "Out of"), " ", text("strong", home.name)); const coords = coordText(home); if (coords) { const c = text("span", coords, "epk-hometown-coords"); c.dataset.noTranslate = ""; line.append(c); } hero.append(line); }
     // The EPK's own pictures (owner 2026-11-30: "need record jackets and press foto and bio pict", "logo"): each is filed in
     // the builder's Press files as Press photo, Record jacket, Bio picture or Logo.
-    const pictures = (kit.media || []).filter(item => item.contentType?.startsWith("image/") && imageSource(item.url || item.previewUrl)).map(item => ({ ...item, src: imageSource(item.url || item.previewUrl) }));
+    const pictures = (kit.media || []).filter(item => item.contentType?.startsWith("image/") && shownOf(item)).map(item => ({ ...item, src: shownOf(item), full: imageSource(item.url || item.previewUrl) || shownOf(item) }));
     const pressPhotos = pictures.filter(item => item.role === "press-photo"), jackets = pictures.filter(item => item.role === "artwork");
     const bioPhoto = pictures.find(item => item.role === "biography") || pressPhotos.find(item => item.src !== heroSource) || null;
     const tickerBits = [kit.artistName, ...(kit.genres || [])].filter(Boolean), ticker = document.createElement("div"); ticker.className = "epk-ticker"; ticker.setAttribute("aria-hidden", "true"); ticker.dataset.noTranslate = "";
@@ -613,7 +615,7 @@
     section("Stage", kit.stageRequirements ? text("p", kit.stageRequirements) : null); if (publicDetails.technical) section(["dj","electronic"].includes(kit.actType) ? "Booth plot and input list" : "Stage plot and input list", window.danzstakEpkProduction?.renderPublic?.(kit.production, kit.actType)); section("Technical", publicDetails.technical && kit.techRequirements ? text("p", kit.techRequirements, "epk-production-note") : null); section("Hospitality", publicDetails.hospitality && kit.hospitalityRequirements ? text("p", kit.hospitalityRequirements) : null);
     const publicEmail = publicDetails.bookingEmail ? kit.bookingEmail : "", publicPhone = publicDetails.bookingPhone ? kit.bookingPhone : "", contactBits = [kit.bookingName, publicEmail, publicPhone].filter(Boolean); if (contactBits.length || kit.website) { const wrap = document.createElement("div"); wrap.className = "epk-contact"; if (kit.bookingName) wrap.append(text("p", kit.bookingName)); if (publicEmail) { const a = text("a", `Email ${kit.bookingName || "booking contact"}`, "epk-cta"); a.href = `mailto:${publicEmail}`; wrap.append(a); } if (publicPhone) { const phone = text("a", publicPhone, "epk-cta epk-cta--ghost"); if (/^\+?[0-9 ()-]{7,24}$/.test(publicPhone)) phone.href = `tel:${publicPhone.replace(/[^+\d]/g, "")}`; wrap.append(phone); } if (/^https:\/\//i.test(kit.website || "")) { const a = text("a", "Official website", "epk-cta epk-cta--ghost"); a.href = kit.website; a.target = "_blank"; a.rel = "noopener noreferrer"; wrap.append(a); } section("Booking", wrap); }
     window.danzstakEpkBooker?.render(kit, preview); // what a booker reads first (assets/epk-booker.js)
-    window.danzstakEpk8x10?.render(kit, preview, { pictures, heroSource, logoSource, videos: (kit.media || []).filter(item => item.contentType?.startsWith("video/")).map(item => imageSource(item.url || item.previewUrl)).filter(Boolean) }); // every EPK's 8x10 promo print (assets/epk-8x10.js)
+    window.danzstakEpk8x10?.render(kit, preview, { pictures, heroSource, logoSource, logoFull: imageSource(kit.logoImage) || imageSource(logoMedia?.url || logoMedia?.previewUrl) || logoSource, videos: (kit.media || []).filter(item => item.contentType?.startsWith("video/")).map(item => imageSource(item.url || item.previewUrl)).filter(Boolean) }); // every EPK's 8x10 promo print (assets/epk-8x10.js)
     window.danzstakEpkStinger?.play(kit, preview, { id: new URLSearchParams(location.search).get("id") || kit.artistName || "epk", logo: logoSource, photos: [heroSource, bioPhoto?.src, ...pressPhotos.map(item => item.src)] }); // the bumper on AI-assisted EPKs (assets/epk-stinger.js)
     window.danzstakEpkLean?.apply(kit, preview); // a booker's order, short lists, tech folded, a Book button (assets/epk-lean.js)
     window.danzstakEpkChapters?.apply(kit, preview); window.danzstakEpkStock?.apply(kit, preview); // a site's stock logo is never the act's picture (assets/epk-stock-picture.js) // each section its own colour band, "Meet <act>" (assets/epk-chapters.js)
@@ -686,9 +688,9 @@
       featured.type = "checkbox"; featured.checked = item.featured === true; featured.addEventListener("change", () => { epkMedia.forEach(entry => { entry.featured = false; }); item.featured = featured.checked; renderMediaManager(); render(kitFromForm(true)); }); featuredLabel.append(featured, document.createTextNode(" Featured"));
       up.type = down.type = remove.type = "button"; up.textContent = "↑"; down.textContent = "↓"; remove.textContent = "🗑️"; remove.className = "epk-media-delete"; remove.title = `Remove ${item.name || "file"}`; remove.setAttribute("aria-label", `Remove ${item.name || "file"} from this EPK`); up.disabled = index === 0; down.disabled = index === epkMedia.length - 1;
       up.addEventListener("click", () => { [epkMedia[index-1],epkMedia[index]] = [epkMedia[index],epkMedia[index-1]]; renderMediaManager(); render(kitFromForm(true)); }); down.addEventListener("click", () => { [epkMedia[index+1],epkMedia[index]] = [epkMedia[index],epkMedia[index+1]]; renderMediaManager(); render(kitFromForm(true)); });
-      replace.type = "file"; replace.accept = "image/jpeg,image/png,image/webp,application/pdf"; replace.setAttribute("aria-label", `Replace ${item.name}`); replace.addEventListener("change", async () => { const file = replace.files?.[0]; if (!file) return; const replacement = await uploadEpkFile(file, item.role); if (replacement) { replacement.name = item.name; replacement.public = item.public; replacement.featured = item.featured; releasePreview(item); epkMedia.splice(index,1,replacement); renderMediaManager(); render(kitFromForm(true)); } });
+      replace.type = "file"; replace.dataset.noScale = ""; /* the original, for the print */ replace.accept = "image/jpeg,image/png,image/webp,application/pdf"; replace.setAttribute("aria-label", `Replace ${item.name}`); replace.addEventListener("change", async () => { const file = replace.files?.[0]; if (!file) return; const replacement = await uploadEpkFile(file, item.role); if (replacement) { replacement.name = item.name; replacement.public = item.public; replacement.featured = item.featured; releasePreview(item); epkMedia.splice(index,1,replacement); renderMediaManager(); render(kitFromForm(true)); } });
       remove.addEventListener("click", () => { releasePreview(item); epkMedia.splice(index,1); renderMediaManager(); render(kitFromForm(true)); byId("epkUploadStatus").textContent = "File removed from this draft. Save the EPK to delete it from private storage."; });
-      const previewSource = item.url || item.previewUrl; if (previewSource && item.contentType?.startsWith("image/")) { const image = document.createElement("img"); image.src = previewSource; image.alt = ""; row.append(image); }
+      const previewSource = item.displayUrl || item.url || item.previewUrl; if (previewSource && item.contentType?.startsWith("image/")) { const image = document.createElement("img"); image.src = previewSource; image.alt = ""; row.append(image); }
       row.append(name, role, publicLabel, featuredLabel, up, down, replace, remove); listNode.append(row);
     });
     updateGuide();
@@ -701,13 +703,15 @@
     let bitmap;
     try {
       bitmap = await createImageBitmap(file);
+      // Owner 2026-12-08: "8x10 need to be pretty high def". The original is kept up to 4000 px for the print (3000 x 2400
+      // at 300 dpi); the page shows a small display copy instead (displayCopy below).
       const longest = Math.max(bitmap.width, bitmap.height);
-      if (longest <= 2400 && file.size <= 4 * 1024 * 1024) return file;
-      const scale = Math.min(1, 2400 / longest), canvas = document.createElement("canvas");
+      if (longest <= 4000 && file.size <= 10 * 1024 * 1024) return file;
+      const scale = Math.min(1, 4000 / longest), canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
       canvas.height = Math.max(1, Math.round(bitmap.height * scale));
       canvas.getContext("2d", { alpha:false }).drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.88));
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
       if (!blob) return file;
       return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type:"image/jpeg", lastModified:file.lastModified });
     } catch {
@@ -715,6 +719,37 @@
     } finally {
       bitmap?.close?.();
     }
+  }
+  // A small copy of a picture for the page (owner 2026-12-08: "the 8x10 should load a copy of the orig at a lesser res to
+  // load fast", "so its not loading this fat image"): at most 1200 px on its longest side. The original's own size in
+  // pixels comes back too, so the 8x10 knows how sharp it prints without loading the big file. A picture already small
+  // gets no copy.
+  const DISPLAY_LONGEST = 1200;
+  async function displayCopy(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== "function") return null;
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+      const size = { width: bitmap.width, height: bitmap.height }, longest = Math.max(bitmap.width, bitmap.height);
+      if (longest <= DISPLAY_LONGEST * 1.25 && file.size <= 400 * 1024) return { size, blob: null };
+      const scale = Math.min(1, DISPLAY_LONGEST / longest), canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d", { alpha:false }); context.fillStyle = "#fff"; context.fillRect(0, 0, canvas.width, canvas.height);
+      context.imageSmoothingQuality = "high"; context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
+      return { size, blob: blob && blob.size < file.size ? blob : null };
+    } catch { return null; } finally { bitmap?.close?.(); }
+  }
+  async function uploadDisplayCopy(blob) {
+    let ticket = null;
+    try {
+      const response = await request(`${api}/stories`, { method:"POST", credentials:"include", headers:{"content-type":"application/json"}, body:JSON.stringify({contentType:"image/jpeg",purpose:"epk"}) });
+      ticket = await response.json().catch(() => ({}));
+      if (!response.ok || !ticket.uploadUrl || !ticket.mediaKey) return "";
+      const put = await fetch(ticket.uploadUrl, { method:"PUT", headers:{"content-type":"image/jpeg"}, body:blob });
+      if (!put.ok) throw new Error("upload");
+      return ticket.mediaKey;
+    } catch { await discardEpkMedia(ticket?.mediaKey); return ""; }
   }
   async function discardEpkMedia(mediaKey) {
     if (!mediaKey) return;
@@ -728,7 +763,7 @@
     if (!allowed.has(file.type) || !file.size || file.size > maximum) { uploadStatus.textContent = `${file.name} is not a supported file or exceeds the size limit.`; return null; }
     uploadStatus.textContent = `Uploading ${file.name}...`;
     let ticket = null;
-    try { const response = await request(`${api}/stories`, { method:"POST", credentials:"include", headers:{"content-type":"application/json"}, body:JSON.stringify({contentType:file.type,purpose:"epk"}) }); ticket = await response.json().catch(() => ({})); if (!response.ok || !ticket.uploadUrl || !ticket.mediaKey) throw new Error(ticket.error || "Upload could not start."); await putWithProgress(ticket.uploadUrl, file); uploadStatus.textContent = `${file.name} uploaded. Save the EPK to keep it.`; return { id:ticket.mediaKey.split("/").at(-1).split(".")[0], key:ticket.mediaKey, name:file.name, role:isVideo ? "live-video" : requestedRole || (file.type === "application/pdf" ? "other" : "press-photo"), public:false, featured:false, contentType:file.type, size:file.size, previewUrl:file.type.startsWith("image/") || isVideo ? URL.createObjectURL(file) : "" }; } catch (error) { await discardEpkMedia(ticket?.mediaKey); uploadStatus.textContent = error.message; return null; }
+    try { const response = await request(`${api}/stories`, { method:"POST", credentials:"include", headers:{"content-type":"application/json"}, body:JSON.stringify({contentType:file.type,purpose:"epk"}) }); ticket = await response.json().catch(() => ({})); if (!response.ok || !ticket.uploadUrl || !ticket.mediaKey) throw new Error(ticket.error || "Upload could not start."); await putWithProgress(ticket.uploadUrl, file); const shown = await displayCopy(file), displayKey = shown?.blob ? await uploadDisplayCopy(shown.blob) : ""; uploadStatus.textContent = `${file.name} uploaded. Save the EPK to keep it.`; return { id:ticket.mediaKey.split("/").at(-1).split(".")[0], key:ticket.mediaKey, ...(displayKey ? { displayKey } : {}), ...(shown?.size ? shown.size : {}), name:file.name, role:isVideo ? "live-video" : requestedRole || (file.type === "application/pdf" ? "other" : "press-photo"), public:false, featured:false, contentType:file.type, size:file.size, previewUrl:file.type.startsWith("image/") || isVideo ? URL.createObjectURL(file) : "" }; } catch (error) { await discardEpkMedia(ticket?.mediaKey); uploadStatus.textContent = error.message; return null; }
   }
   // Owner 2026-11-16: bands already have riders and plots as files. Let them drop the file instead of retyping it.
   const riderSlots = [["epk-pdf",""],["technical-rider","publicTechnical"],["hospitality-rider","publicHospitality"],["stage-plot","publicTechnical"]];

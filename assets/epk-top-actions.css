@@ -1,0 +1,8 @@
+/* Preview and the public link at the top of the EPK builder (assets/epk-top-actions.js). */
+.epk-top-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.epk-top-actions>*{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;font:700 15px/1 inherit;font-family:inherit;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.epk-top-actions [hidden]{display:none}
+.epk-top-actions__open{background:transparent;color:inherit;border:1.5px solid currentColor}
+.epk-top-actions__copy{background:transparent;color:inherit;border:1.5px solid rgba(255,255,255,.35)}
+@media(min-width:701px){.epk-top-actions__preview{display:none}}
+.public-mode .epk-top-actions{display:none}

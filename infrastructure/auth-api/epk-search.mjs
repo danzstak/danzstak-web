@@ -24,8 +24,9 @@ export function indexEntry(publicId, kit, updatedAt = "", verified = false, proo
   const photo = media.find(item => item.featured && item.role !== "logo" && item.role !== "artwork") || media.find(item => item.role === "press-photo") || media.find(item => item.role === "biography") || null;
   const logo = media.find(item => item.role === "logo") || null;
   const linked = [kit.heroImage, kit.logoImage].map(value => String(value || "").trim()).find(value => /^https:\/\/[^\s"'<>]{4,600}$/i.test(value)) || "";
+  // Mix cards show the small display copy when the EPK has one (owner 2026-12-08: "so its not loading this fat image").
   const name = clean(kit.artistName, 120), hometown = clean(kit.hometown, 80);
-  return { publicId, name, genres, hometown, pitch: clean(kit.shortPitch, 140), pictureKey: picture?.key || "", pictureUrl: picture ? "" : linked, photoKey: photo?.key || "", logoKey: logo?.key || "", updatedAt: String(updatedAt || ""), verified: Boolean(verified), verifiedAt: verified ? String(proof.at || "") : "", verifiedUrl: verified && /^https:\/\//.test(proof.url || "") ? String(proof.url).slice(0, 600) : "",
+  return { publicId, name, genres, hometown, pitch: clean(kit.shortPitch, 140), pictureKey: picture?.displayKey || picture?.key || "", pictureUrl: picture ? "" : linked, photoKey: photo?.displayKey || photo?.key || "", logoKey: logo?.displayKey || logo?.key || "", updatedAt: String(updatedAt || ""), verified: Boolean(verified), verifiedAt: verified ? String(proof.at || "") : "", verifiedUrl: verified && /^https:\/\//.test(proof.url || "") ? String(proof.url).slice(0, 600) : "",
     words: { name: searchText(name), rest: searchText([...genres, hometown].join(" ")) } };
 }
 
