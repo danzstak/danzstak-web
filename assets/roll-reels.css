@@ -39,3 +39,5 @@
 .reels-rail.post.roll-fullscreen,.reels-rail.roll-fullscreen{padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#050508!important}
 .reels-rail.post.roll-fullscreen .reels-list,.reels-rail.roll-fullscreen .reels-list{margin:0!important;width:100%!important;max-width:none!important;padding:0!important}
 .reels-rail.roll-fullscreen .reel-details{right:0!important;padding-right:max(16px,var(--roll-safe-right,0px))!important}
+/* A detail line marked hidden stays hidden: the rules above set display with !important, which drew a DanzStak video's name twice (owner 8 Dec). */
+.reels-rail .reel-card .reel-details>[hidden][hidden]{display:none!important}

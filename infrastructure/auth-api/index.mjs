@@ -2651,6 +2651,8 @@ async function canViewProfileMedia(viewerEmail, profileEmail) {
   }));
   if (["blocked", "blocked_by"].includes(friendship.Item?.status?.S)) return false;
   if (friendship.Item?.status?.S === "friends") return true;
+  // The official DanzStak profile is public to every member (owner 8 Dec): "the danzstak profile should always be public".
+  if (await ops.isOwner(await subForEmail(profileEmail).catch(() => ""))) return true;
   const memberships = await scanAll({
     TableName: groupsTable,
     ProjectionExpression: "userEmail, groupId",

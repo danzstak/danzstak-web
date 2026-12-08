@@ -4479,7 +4479,12 @@ async function requestInternalReelMedia(reel) {
 async function loadInternalReels(posts = []) {
   const version = ++internalReelsVersion;
   const videos = posts.filter(post => !hiddenPostIds.has(String(post.postId)) && post.reel === true && post.mediaType === "video" && post.mediaKey);
+  // A video you have just posted arrives without your name (the server's reply carries none): take it from your profile, never "DanzStak member" (owner 8 Dec).
+  const viewer = videos.some(post => !post.authorName) ? await loadCommentViewerProfile().catch(() => ({})) : {};
   const resolved = await Promise.all(videos.map(async post => {
+    if (!post.authorName && String(viewer.name || "").trim() && (post.isOwner === true || !post.userId || String(post.userId) === String(viewer.memberId || viewer.userId || ""))) {
+      post = { ...post, authorName: String(viewer.name).trim(), authorPicture: post.authorPicture || viewer.picture || "" };
+    }
     const reel = { id: post.postId, postId: post.postId, mediaKey: post.mediaKey, mediaUrl: post.mediaUrl || "", platform: "DanzStak", memberId: post.userId || "", authorName: post.authorName || "DanzStak member", content: post.content || "Shared video", internal: true, isOwner: post.isOwner === true };
     if (!reel.mediaUrl) reel.mediaUrl = await requestInternalReelMedia(reel);
     return reel;
