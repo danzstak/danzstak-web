@@ -1,0 +1,45 @@
+# 52. Sigmund does it for you
+
+Owner, 8 Dec 2026: "users should have the option for sigmund to take over danzstak operations for the user", "sigmund should know every nut and bolt to danzstak". He chose the jobs on 8 Dec: **profile and EPK, booking, shop, housekeeping**. **Not** posting to Mix, **not** settings ("posts no but shop yes, setting no housekeeping yes").
+
+## Rules (every job)
+
+1. **Off until the member turns it on.** Settings → Sigmund → "Let Sigmund do jobs for me" is off at first. (The owner didn't answer this question; the default is the safe one and is easy to change.) Off, Sigmund only answers and links to the screen.
+2. **He shows, the member taps Yes.** Before every change Sigmund shows exactly what he'll do (the fields before and after, the clubs, the items, the posts to tidy) with **Do it** and **Not now**. Nothing changes without that tap. One tap covers only what was shown.
+3. **Never on his own:** spending money or credits (a paid AI build, a booking email, a contact unlock), sending anything to anyone (pitches, messages, newsletters), deleting (he can suggest "hide" or "delete"; the member taps the screen's own Delete), changing settings, privacy, sign-in, phone or payment details, posting to Mix.
+4. **Same doors as the member.** Every job calls the routes the screens already use, as the member, with the same server checks and limits. No new back door, no admin powers, never another member's things.
+5. **Undo.** Each job he did shows in "What Sigmund did" (his panel) for 30 days, with Undo where the change can be undone (a field back to what it was, a listing back to draft).
+6. **Every word in the member's language** (en/it/fr/es at least). 44px buttons, tapped at the centre.
+
+## The jobs
+
+| Job | What he does | What stays with the member |
+| --- | --- | --- |
+| Profile | Fills or updates name line, bio, home town, links, story from what the member tells him or their links (the AI profile reader). | Photos (he suggests, the member picks); Save is his after Yes. |
+| EPK | Fills empty EPK boxes, updates shows, releases, links, press; picks the press photo; suggests a look. Uses the existing AI EPK reader when the member owns an AI EPK, otherwise only what the member typed or linked. | Publish (the member taps Publish), paid AI builds. |
+| Booking | Finds clubs and promoters (home area or a tour route), lines up the run, adds clubs to the booking list, drafts each pitch from the published EPK. | **Send** on every pitch; credits. |
+| Shop | Writes listings from a photo and a few words (title, description, price suggestion, shipping), saves them as drafts, fixes typos and missing fields on live listings. | Making a listing live, prices (he suggests), refunds and orders. |
+| Housekeeping | Finds what needs tidying: empty or half-filled profile and EPK parts, broken links, old drafts, sold-out items still showing, duplicate photos, unanswered booking replies older than a week, past shows still listed as upcoming. Fixes what is a plain edit after Yes. | Deleting anything (he points to the screen's Delete). |
+
+## Knowing every nut and bolt
+
+Sigmund answers from Help today (about 95 answers × 4 languages). Add, so he knows the whole platform:
+- the knowledge base (`docs/KNOWLEDGE-BASE.md`): every price, fee and rule, copied for the server by a script like `make-sigmund-help.cjs`;
+- one short "how it works" note per screen (what it's for, each button, where it leads), kept next to the screen and checked by a test that every page in the Menu has one.
+
+## Build order (one PR each)
+
+1. Nuts and bolts (knowledge base + screen notes into his answers).
+2. The switch, the Yes card, "What Sigmund did" with Undo, and the tool layer (each job is a named tool with a fixed list of the routes it may call).
+3. Profile and EPK jobs.
+4. Booking (find, list, draft; never send).
+5. Shop (draft listings, fix live ones).
+6. Housekeeping.
+
+## Checks
+
+- With the switch off, no job runs (server refuses too).
+- No job writes before Yes; a Yes for one change can't be replayed for another.
+- Each tool calls only its listed routes; a test fails if a tool reaches a send, pay, delete, post, settings or sign-in route.
+- Undo puts a field back exactly.
+- Browser check at 320–430px in en and it: the Yes card, Do it / Not now, What Sigmund did, Undo, centre taps.
