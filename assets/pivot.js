@@ -10,7 +10,7 @@
       steps: [
         "Open Facebook Accounts Center, then Your information and permissions.",
         "Choose Download or export your information, then Export to device.",
-        "Choose JSON format, All time, and high media quality. Include profile information, posts, photos, and videos.",
+        "Choose JSON format. Keep the download to 500 MB or less: pick a date range of a year or two, and lower media quality if Facebook says it is bigger. Include profile information, posts, photos, and videos.",
         "Download the ZIP when Facebook says it is ready, then return here and choose it."
       ],
       link: "https://www.facebook.com/help/212802592074644",
