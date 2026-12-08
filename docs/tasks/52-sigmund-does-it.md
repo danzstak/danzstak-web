@@ -42,6 +42,34 @@ Sigmund answers from Help today (about 95 answers × 4 languages). Add, so he kn
 - the knowledge base (`docs/KNOWLEDGE-BASE.md`): every price, fee and rule, copied for the server by a script like `make-sigmund-help.cjs`;
 - one short "how it works" note per screen (what it's for, each button, where it leads), kept next to the screen and checked by a test that every page in the Menu has one.
 
+## Reading the act's own history, years back
+
+Owner 8 Dec, with his Facebook page (facebook.com/SFTekno): "Sigmund should be able to go through a users Facebook and pick out what goes into a epk. Should go back years to find the right assets"; then "Also the users Instagram and YouTube channels".
+
+- **How he gets in.** Facebook and Instagram pages refuse automated reads, and a member's private posts can't be read from a link. Sigmund uses what the member owns:
+  - their **Facebook download** and **Instagram download** (Accounts Center → Download your information, JSON), read on the phone as the Facebook reader does today;
+  - their **YouTube channel**, by its public link. Each video's title, date and still come through the YouTube Data API. That needs a key in Secrets Manager (`danzstak/youtube/key`), made in the same Google Cloud project as Places and restricted to the YouTube Data API v3. The channel's feed gives only the newest 15, so it isn't enough.
+  - A pasted Facebook or Instagram link starts the run and tells him whose page it is. He then asks for the download, with the steps.
+- **Years back, not just the newest.** He reads the whole download, oldest to newest:
+  - he picks the best photos, logos, flyers, live videos and shows **from every year** of the act, not only the last few months;
+  - each pick is marked with its year, so a 2016 rave photo can stand beside a 2025 one;
+  - the most-used profile picture across years is the press-photo candidate (as today).
+- **Instagram:** posts, reels and the profile pictures, the same way as Facebook.
+- **YouTube:** live sets and music videos into Watch (live first); stills as 8x10 and photo candidates. Only videos on the act's own channel count without asking; others need a tick.
+- Everything still ends in the one Yes card with "mine to use" for photos and videos. Nothing is posted back to Facebook, Instagram or YouTube.
+- Instagram and YouTube readers are queue rows IG-READ and YT-READ, after step 3 of the build order.
+
+## Sigmund runs DanzStak's operations (later)
+
+Owner 8 Dec: "I should be able to one day disconnect Claude and Sigmund can handle these tasks". This is the direction: the jobs Claude does by hand today move into Sigmund on DanzStak's own server, one at a time, each behind the owner's Admin page:
+- adding a washed list to the Christmas card queue, the daily batch and its counts report, the brake;
+- the waitlist, gift codes, reports queue and alarms (Admin → Watch);
+- the club directory upkeep and the booking-contact reads.
+
+Each becomes an owner-only Sigmund job with the same rules as members' jobs: a Yes card for anything that sends, pays or deletes, a log, and undo where it can.
+
+Sigmund still runs on an AI model through DanzStak's own AWS and Anthropic accounts. "Disconnecting Claude" means no Claude Code session is needed to run the site. Writing new code for DanzStak stays with a coding session.
+
 ## Build order (one PR each)
 
 1. Nuts and bolts (knowledge base + screen notes into his answers).
@@ -50,6 +78,8 @@ Sigmund answers from Help today (about 95 answers × 4 languages). Add, so he kn
 4. Booking: he drives it end to end (route, clubs, contacts, pitches, follow-ups, replies, Tour Manager); the member taps Send on each batch.
 5. Shop (draft listings, fix live ones).
 6. Housekeeping.
+7. Instagram and YouTube readers (IG-READ, YT-READ); YouTube needs the owner's API key.
+8. Owner operations as Sigmund jobs, one at a time.
 
 ## Checks
 
