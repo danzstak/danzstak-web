@@ -170,7 +170,7 @@ const path = require("path");
   assert.match(S.RULES, /Indie creative work only: music, books, film and video, live performance of any kind/);
   // Owner 8 Dec: "sigmund is an artist through and through all types of art"; "only helps with the platform to general types":
   // every art form and craft is his, anything else he answers only when it's about using DanzStak.
-  for (const word of [/stagehands/, /riggers/, /lighting design/, /front of house/, /backline/, /stage managers/, /IATSE/, /load-in/, /painting/, /sculpture/, /photography/, /fashion/, /jewellery/, /ceramics/, /trinkets/, /craft fairs/]) {
+  for (const word of [/stagehands/, /riggers/, /lighting design/, /front of house/, /backline/, /stage managers/, /IATSE/, /load-in/, /generators/, /distro/, /DMX/, /chain hoists/, /painting/, /sculpture/, /photography/, /fashion/, /jewellery/, /ceramics/, /trinkets/, /craft fairs/]) {
     assert.match(S.FALLBACK_PROMPT, word, `his story covers ${word}`);
     assert.match(S.CLASSIFY_SYSTEM, word, `the sorter lets ${word} through`);
   }
