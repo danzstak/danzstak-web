@@ -6,7 +6,7 @@
 // version check so two taps at once can't both take the last use.
 export const AI_USES = 3;
 export const AI_WINDOW_MS = 24 * 60 * 60 * 1000;
-export const AI_LIMIT_FEATURES = Object.freeze(["epk-start", "epk-redesign", "profile-draft", "facebook-read", "best-photo", "epk-import", "hometown"]);
+export const AI_LIMIT_FEATURES = Object.freeze(["epk-start", "epk-redesign", "profile-draft", "facebook-read", "best-photo", "epk-import", "hometown", "news-ai"]);
 
 // The member's words for a refusal; the time is relative so it reads right in every time zone.
 export function limitMessage(nextAt, now = Date.now()) {

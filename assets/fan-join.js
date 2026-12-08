@@ -93,6 +93,88 @@
     // The artist sees who sent it when a label, manager or agency did.
     return line && last.byName ? `${line} ${t("Sent by {name}.", { name: last.byName })}` : line;
   }
+  // ---- NEWS part 4: Sigmund writes it ($6.30 a newsletter; as many versions as the writer wants, 3 every 24 hours).
+  // He fills the subject and the message; the writer reads every word, can change it, and still taps Send.
+  const money = cents => new Intl.NumberFormat(document.documentElement.lang || undefined, { style: "currency", currency: "USD" }).format(cents / 100);
+  const NOTE_KEY = forId => `danzstak-news-note${forId ? "-" + forId : ""}`;
+  const keep = (forId, value) => { try { if (value) sessionStorage.setItem(NOTE_KEY(forId), value); else sessionStorage.removeItem(NOTE_KEY(forId)); } catch { /* fine without it */ } };
+  const kept = forId => { try { return sessionStorage.getItem(NOTE_KEY(forId)) || ""; } catch { return ""; } };
+  function sigmundBox(ai, forId, fill) {
+    const box = el("div", "ds-fan-news-ai");
+    const open = el("button", "ds-fan-join-quiet ds-fan-news-ai-open", t("Let Sigmund write it")); open.type = "button";
+    const face = el("img", "ds-fan-news-ai-face"); Object.assign(face, { src: "/assets/sigmund-face.jpg", alt: "", width: 28, height: 28, decoding: "async" });
+    open.prepend(face);
+    box.append(open);
+    open.addEventListener("click", () => {
+      const tag = forId ? `-${forId.slice(0, 8)}` : "";
+      const noteLabel = el("label", "ds-fan-join-label", t("What's new?")), note = el("textarea", "ds-fan-join-input ds-fan-news-ai-note");
+      Object.assign(note, { id: `dsFanNewsNote${tag}`, rows: 3, maxLength: 1500, value: kept(forId) }); noteLabel.htmlFor = note.id;
+      const hint = el("p", "ds-fan-join-note", t("Sigmund also reads your EPK: releases, upcoming shows and links."));
+      const status = el("p", "ds-fan-join-status"); status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
+      const left = el("p", "ds-fan-join-note");
+      const go = el("button", "ds-fan-join-go"); go.type = "button";
+      const panel = el("div", "ds-fan-news-ai-panel");
+      let earlier = null, checked = false, checks = 0;
+      const usesLine = () => { left.textContent = ai.usesLeft > 0 ? t(ai.usesLeft === 1 ? "1 of 3 versions left for now. Each opens again 24 hours after it was used." : "{count} of 3 versions left for now. Each opens again 24 hours after it was used.", { count: ai.usesLeft }) : (ai.nextAt ? t("The next version opens {when}.", { when: when(ai.nextAt) }) : ""); };
+      const draw = () => {
+        panel.replaceChildren(noteLabel, note, hint);
+        if (ai.open || ai.paid > 0) {
+          go.textContent = t(ai.open && ai.drafts > 0 ? "Make another version" : "Write it");
+          go.disabled = ai.usesLeft <= 0;
+          usesLine();
+          if (!ai.open) panel.append(el("p", "ds-fan-join-note", t("You have a paid newsletter ready.")));
+          panel.append(go, left, status);
+        } else if (/[?&]ai-news=paid\b/.test(location.search) && !checked) {
+          // Back from Stripe before the payment reached DanzStak: never offer to pay twice.
+          go.textContent = t("Check again"); go.disabled = false;
+          panel.append(el("p", "ds-fan-join-note", t("Your payment is still being confirmed. Try again in a moment.")), go, status);
+        } else {
+          const price = el("p", "ds-fan-join-note ds-fan-news-ai-price", t("{price} a newsletter ({base} + {fee} fee). Make as many versions of it as you want, 3 every 24 hours.", { price: money(ai.totalCents), base: money(ai.priceCents), fee: money(ai.feeCents) }));
+          const rule = el("p", "ds-fan-join-note", t("No refund once Sigmund has written it. If you don't use it, the refund is the price minus Stripe's fee."));
+          const disclaimer = el("p", "ds-fan-join-note", t(ai.disclaimer));
+          go.textContent = t("Pay {price}", { price: money(ai.totalCents) }); go.disabled = false;
+          panel.append(price, rule, disclaimer, go, status);
+        }
+      };
+      note.addEventListener("input", () => { keep(forId, note.value); status.textContent = ""; });
+      go.addEventListener("click", async () => {
+        status.textContent = ""; delete status.dataset.tone;
+        if (!(ai.open || ai.paid > 0) && /[?&]ai-news=paid\b/.test(location.search) && !checked) {
+          go.disabled = true;
+          try { const fresh = await api(`/fans/newsletter${forId ? `?for=${encodeURIComponent(forId)}` : ""}`); if (fresh.ai) ai = fresh.ai; } catch { /* try again */ }
+          if (ai.open || ai.paid > 0) checked = true; else { checks += 1; if (checks >= 3) checked = true; }
+          draw(); return;
+        }
+        if (!(ai.open || ai.paid > 0)) {
+          go.disabled = true; status.textContent = t("Opening secure checkout…"); keep(forId, note.value);
+          try {
+            const res = await api("/tour-manager/ai-epk/checkout", { method: "POST", body: JSON.stringify({ kind: "news" }) });
+            if (/^https:\/\/checkout\.stripe\.com\//.test(res.checkoutUrl || "")) { location.assign(res.checkoutUrl); return; }
+            throw new Error("Checkout couldn't start. Try again.");
+          } catch (error) { status.textContent = t(error.message || "Checkout couldn't start. Try again."); go.disabled = false; }
+          return;
+        }
+        go.disabled = true; status.textContent = t("Sigmund is writing…");
+        try {
+          const made = await api("/fans/newsletter/ai", { method: "POST", body: JSON.stringify({ note: note.value.trim(), language: language(), ...(forId ? { for: forId } : {}), ...(earlier ? { earlier } : {}) }) });
+          earlier = made.draft;
+          ai = { ...ai, open: true, paid: ai.open ? ai.paid : Math.max(0, ai.paid - 1), drafts: ai.drafts + 1, usesLeft: made.usesLeft, nextAt: made.nextAt };
+          fill(made.draft);
+          draw();
+          status.textContent = t("Sigmund wrote this. Read every word and change anything before you send."); status.dataset.tone = "ok";
+        } catch (error) {
+          if (error.status === 402) { ai = { ...ai, open: false, paid: 0 }; draw(); }
+          else { if (error.status === 429) { ai.usesLeft = 0; } draw(); }
+          status.textContent = t(error.message) || sorry(error);
+        }
+      });
+      draw();
+      open.replaceWith(panel);
+      note.focus();
+    });
+    return box;
+  }
+
   // forId: the artist whose list it is, when a label, manager or agency writes for them (NEWS part 3).
   function writer(news, forId = "") {
     const target = forId ? { for: forId } : {};
@@ -119,6 +201,10 @@
       const send = el("button", "ds-fan-join-go", t(news.fans === 1 ? "Send to 1 fan" : "Send to {count} fans", { count: news.fans })); send.type = "submit";
       const row = el("div", "ds-fan-news-row"); row.append(send, testButton);
       form.append(subjectLabel, subject, textLabel, text, counter, note, row, status);
+      if (news.ai?.available) form.prepend(sigmundBox(news.ai, forId, draft => {
+        subject.value = draft.subject; text.value = draft.text;
+        counter.textContent = `${text.value.length} / ${TEXT_MAX}`; status.textContent = ""; if (armed) disarm();
+      }));
       const words = () => ({ subject: subject.value.trim(), text: text.value.trim(), language: language(), ...target });
       const check = () => { const w = words(); delete status.dataset.tone; if (!w.subject) { status.textContent = t("Write a subject."); subject.focus(); return null; } if (!w.text) { status.textContent = t("Write your message."); text.focus(); return null; } return w; };
       let armed = false;
@@ -139,7 +225,8 @@
         send.disabled = true; testButton.disabled = true;
         try {
           const done = await api("/fans/newsletter", { method: "POST", body: JSON.stringify({ ...w, fans: news.fans }) });
-          part.replaceWith(writer({ ...news, last: done.last, nextAt: done.nextAt }, forId));
+          keep(forId, "");
+          part.replaceWith(writer({ ...news, last: done.last, nextAt: done.nextAt, ai: news.ai && { ...news.ai, open: false, drafts: 0 } }, forId));
         } catch (error) {
           if (error.status === 409 && error.fans != null) news.fans = error.fans;
           status.textContent = sorry(error); send.disabled = false; testButton.disabled = false; disarm();

@@ -71,6 +71,38 @@ const path = require("path");
   const off = await ask("Best lasagne recipe?", { language: "it-IT" });
   assert.equal(body(off).offTopic, true); assert.equal(body(off).answer, S.OFF_TOPIC.it); assert.equal(searches.length, before);
   classify = { music: true, search: "" };
+  // Owner 2026-12-08 ("Sigmund should know all about Danzstak"): a question about using DanzStak is never turned away,
+  // even when the sorter says it isn't music; a follow-up in that talk isn't either.
+  assert.equal(S.aboutDanzStak("How do I delete my post on Danzstak"), true);
+  assert.equal(S.aboutDanzStak("It's on danzstak"), true);
+  assert.equal(S.aboutDanzStak("and how do I undo it?", [{ role: "member", text: "How do I delete my post on Danzstak" }]), true);
+  assert.equal(S.aboutDanzStak("Best lasagne recipe?"), false);
+  assert.ok(S.searchHelp("en", "How do I delete a post").length > 0, "Help answers how to delete a post");
+  const sigmundSource = fs.readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8");
+  assert.match(sigmundSource, /music === false && !aboutDanzStak\(question, history\) && !helpItems\.length/, "refused only when it isn't about DanzStak and Help has nothing");
+  assert.match(sigmundSource, /Every question about using DanzStak is true/);
+  // Owner 2026-12-08: "Sigmund should also know publishing weather that's books, music, trademarks, and how royalties work".
+  assert.match(sigmundSource, /publishing \(music publishing and book publishing/); assert.match(sigmundSource, /royalties of every kind/);
+  assert.match(S.RULES, /trademarks/); assert.match(S.RULES, /license a track/); assert.match(S.RULES, /images and artwork/); assert.match(S.RULES, /music lawyer/); assert.match(S.FALLBACK_PROMPT, /royalties/);
+
+  // Owner 2026-12-08: "Sigmund should surf the web". He opens the top results and reads them (3 pages, a slice each,
+  // a time budget); a page that won't open or is too slow keeps its snippet; a question with no query is searched as asked.
+  {
+    const items = [1, 2, 3, 4].map(n => ({ url: `https://site${n}.example/`, title: `T${n}`, site: `site${n}.example`, snippet: `s${n}` }));
+    const opened = [];
+    const reader = async url => { opened.push(url); if (url.includes("site2")) throw new Error("down"); if (url.includes("site3")) return { ok: false }; return { ok: true, text: "Royalty   splits explained ".repeat(400) }; };
+    const read = await S.readTopPages(reader, items);
+    assert.equal(opened.length, 3, "only the top 3 pages are opened");
+    assert.ok(read[0].page.length <= S.PAGE_CHARS && /Royalty splits explained/.test(read[0].page));
+    assert.equal(read[1].page, undefined); assert.equal(read[2].page, undefined); assert.equal(read[3].page, undefined);
+    assert.equal(read[1].snippet, "s2", "a page that won't open keeps its snippet");
+    const started = Date.now();
+    const slow = await S.readTopPages(() => new Promise(() => {}), items, { ms: 50 });
+    assert.ok(Date.now() - started < 1000 && slow.every(item => !item.page), "a slow site never holds the answer");
+    assert.match(sigmundSource, /readPage = null/); assert.match(sigmundSource, /From the page:/);
+    assert.match(sigmundSource, /clean\(classify\.json\?\.search, 200\) \|\| \(!aboutDanzStak\(question, history\) && !helpItems\.length \? clean\(question, 200\)/);
+    assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /readPage: safeFetchPage\(/, "the guarded page reader (public addresses, robots.txt)");
+  }
 
   // A failed answer isn't counted.
   fail = true;
