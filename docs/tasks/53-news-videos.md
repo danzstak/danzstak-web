@@ -65,6 +65,16 @@ Owner 9 Dec: "There should also be a comment section with emojis for news articl
 - Members only see members' comments; nothing is sent back to YouTube or the article's site.
 - Checks: `test-news-comments.cjs` (same item from two pages shares one thread; report and erase), and the browser check opens the sheet from a Mix video slot, a desktop headline and full screen, posts a comment with an emoji, reacts, at 320-430 and 1280, en and it.
 
+## Saving, and who removes news
+
+Owner 9 Dec: "The news articles will stay as long as the administrator me doesn't delete them I should have the choice to delete from everywhere as well", "The news articles will be linked back to wherever they came from so it's up to those platforms to be deleted".
+
+- **Save:** a member can save a news video; it goes in their **Saved videos** folder on their profile (#1004), next to saved posts.
+- **Always linked to the source:** a headline opens the publisher's own page; a video plays in YouTube's own player with the channel named. DanzStak keeps only the link, title, channel, date and picture link, never a copy. If the publisher takes it down (the video is gone from YouTube, the article's page answers 404/410), DanzStak drops it the next time it reads that feed or checks the link: it vanishes from Mix, News, the desktop column and every Saved folder, with no empty space and no words.
+- **Owner's Delete everywhere:** on any news video or headline, the owner (Cognito group danzstak-owner, checked on the server) sees ⋯ → **Delete everywhere**; also on Admin. It removes the item from Mix, News, the desktop column and every member's Saved folder, deletes its comments and reactions, and adds its id to a blocked list so the feed reader never brings it back. One admin-log line (what, why). Nothing is shown in its place, and members get no notice. A second tap confirms.
+- Members can't delete news; they can unsave it, or Report a comment.
+- Checks: a deleted-at-source video and an owner-deleted headline both disappear from a Saved folder and Mix with nothing left; a non-owner gets 403 on the delete route; a blocked id never returns on the next fetch.
+
 ## Words
 
 Every label in it/fr/es (kind tags, "Watch on YouTube", filter chips, "Video unavailable here"). Titles stay as the channel wrote them.
