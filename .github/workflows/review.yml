@@ -136,6 +136,7 @@ jobs:
             '.\browser-checks\sync-back-to-mix.cjs'
             '.\browser-checks\sync-device-recheck.cjs'
             '.\browser-checks\message-read-receipt.cjs'
+            '.\browser-checks\sync-gestures-calm.cjs'
             '.\browser-checks\mix-portrait-preview.cjs'
             '.\browser-checks\original-feed-art-direction.cjs'
             '.\browser-checks\post-photos.cjs'

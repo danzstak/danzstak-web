@@ -95,7 +95,7 @@ async function shot(page, name) { try { await page.screenshot({ path: path.join(
       const y = box.y + box.height / 2, x0 = box.x + 30;
       await bubble("Old message of mine").evaluate((el, { x0, y }) => {
         const ev = (type, x) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "touch", clientX: x, clientY: y, pointerId: 7 }));
-        ev("pointerdown", x0); for (let d = 10; d <= 80; d += 10) ev("pointermove", x0 + d); ev("pointerup", x0 + 80);
+        ev("pointerdown", x0); for (let d = 10; d <= 120; d += 10) ev("pointermove", x0 + d); ev("pointerup", x0 + 120);
       }, { x0, y });
       const swiped = await page.evaluate(() => { const b = document.getElementById("messageReplyBar"); return b && !b.hidden ? b.textContent : ""; });
       if (!/Old message of mine/.test(swiped)) failures.push(`${label}: swipe right did not start a reply`);
