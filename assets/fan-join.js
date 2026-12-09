@@ -152,7 +152,77 @@
       const textLabel = el("label", "ds-fan-join-label", t("Message")), text = el("textarea", "ds-fan-join-input ds-fan-news-text");
       Object.assign(text, { id: `dsFanNewsText${tag}`, rows: 8, maxLength: TEXT_MAX }); textLabel.htmlFor = text.id;
       const counter = el("p", "ds-fan-join-note ds-fan-news-counter", `0 / ${TEXT_MAX}`);
-      const note = el("p", "ds-fan-join-note", t("Plain text. Links work. Every email ends with the fan's own unsubscribe link."));
+      const note = el("p", "ds-fan-join-note", t("A blank line starts a new paragraph. Start a line with - for a list, put **words** between two stars for bold. Links work. Every email ends with the fan's own unsubscribe link."));
+      // Owner 9 Dec: a preview line, pictures, a video and one button (newsletter-design.mjs draws the email).
+      const preheaderLabel = el("label", "ds-fan-join-label", t("Preview line")), preheader = el("input", "ds-fan-join-input");
+      Object.assign(preheader, { type: "text", id: `dsFanNewsPreheader${tag}`, maxLength: 150, autocomplete: "off", placeholder: t("Shown after the subject in the inbox") }); preheaderLabel.htmlFor = preheader.id;
+      const pictures = el("div", "ds-fan-news-pictures"), picturesLabel = el("p", "ds-fan-join-label", t("Pictures (up to 4)"));
+      const pictureInput = el("input"); Object.assign(pictureInput, { type: "file", accept: "image/jpeg,image/png,image/webp", hidden: true });
+      const addPicture = el("button", "ds-fan-join-quiet ds-fan-news-add", t("Add a picture")); addPicture.type = "button";
+      addPicture.prepend(window.danzstakIcon?.("image", { size: "sm" }) || "");
+      const images = [];
+      // Owner 9 Dec: "add links to tracks": up to 4, each a name and its link, shown in the email as play rows.
+      const tracksLabel = el("p", "ds-fan-join-label", t("Tracks (up to 4)")), trackRows = el("div", "ds-fan-news-tracks"), tracks = [];
+      const addTrack = el("button", "ds-fan-join-quiet ds-fan-news-add", t("Add a track")); addTrack.type = "button";
+      addTrack.prepend(window.danzstakIcon?.("music", { size: "sm" }) || "");
+      const drawTracks = () => {
+        trackRows.replaceChildren(...tracks.map((track, index) => {
+          const row = el("div", "ds-fan-news-track");
+          const name = el("input", "ds-fan-join-input"); Object.assign(name, { type: "text", maxLength: 80, value: track.title || "", placeholder: t("Track name"), autocomplete: "off" });
+          name.setAttribute("aria-label", t("Name of track {n}", { n: index + 1 }));
+          const link = el("input", "ds-fan-join-input"); Object.assign(link, { type: "url", inputMode: "url", value: track.url || "", placeholder: "https://", autocomplete: "off" });
+          link.setAttribute("aria-label", t("Link to track {n}", { n: index + 1 }));
+          name.addEventListener("input", () => { track.title = name.value; status.textContent = ""; if (armed) disarm(); remember(); });
+          link.addEventListener("input", () => { track.url = link.value; status.textContent = ""; if (armed) disarm(); remember(); });
+          const remove = el("button", "ds-fan-news-picture-remove"); remove.type = "button"; remove.setAttribute("aria-label", t("Remove track {n}", { n: index + 1 }));
+          remove.append(window.danzstakIcon?.("x", { size: "sm" }) || "✕");
+          remove.addEventListener("click", () => { tracks.splice(index, 1); drawTracks(); remember(); });
+          row.append(name, link, remove);
+          return row;
+        }));
+        addTrack.hidden = tracks.length >= 4;
+      };
+      addTrack.addEventListener("click", () => { tracks.push({ title: "", url: "" }); drawTracks(); trackRows.lastElementChild?.querySelector("input")?.focus(); });
+      const videoLabel = el("label", "ds-fan-join-label", t("Video link")), video = el("input", "ds-fan-join-input");
+      Object.assign(video, { type: "url", id: `dsFanNewsVideo${tag}`, inputMode: "url", autocomplete: "off", placeholder: "https://youtu.be/…" }); videoLabel.htmlFor = video.id;
+      const buttonLabel = el("label", "ds-fan-join-label", t("Button words")), buttonWords = el("input", "ds-fan-join-input");
+      Object.assign(buttonWords, { type: "text", id: `dsFanNewsButton${tag}`, maxLength: 40, autocomplete: "off", placeholder: t("Listen now") }); buttonLabel.htmlFor = buttonWords.id;
+      const buttonLinkLabel = el("label", "ds-fan-join-label", t("Button link")), buttonLink = el("input", "ds-fan-join-input");
+      Object.assign(buttonLink, { type: "url", id: `dsFanNewsButtonLink${tag}`, inputMode: "url", autocomplete: "off", placeholder: "https://" }); buttonLinkLabel.htmlFor = buttonLink.id;
+      const remember = () => saveDraft(forId, { subject: subject.value, text: text.value, preheader: preheader.value, video: video.value, buttonLabel: buttonWords.value, buttonLink: buttonLink.value, images: images.map(({ key, caption }) => ({ key, caption })), tracks: tracks.map(({ title, url }) => ({ title, url })) });
+      const drawPictures = () => {
+        pictures.replaceChildren(...images.map((image, index) => {
+          const tile = el("div", "ds-fan-news-picture");
+          const shot = image.preview ? Object.assign(el("img"), { src: image.preview, alt: "" }) : el("span", "ds-fan-news-picture-blank", String(index + 1));
+          const caption = el("input", "ds-fan-join-input ds-fan-news-caption"); Object.assign(caption, { type: "text", maxLength: 140, value: image.caption || "", placeholder: t("Caption (optional)") });
+          caption.setAttribute("aria-label", t("Caption for picture {n}", { n: index + 1 }));
+          caption.addEventListener("input", () => { image.caption = caption.value; remember(); });
+          const remove = el("button", "ds-fan-news-picture-remove"); remove.type = "button"; remove.setAttribute("aria-label", t("Remove picture {n}", { n: index + 1 }));
+          remove.append(window.danzstakIcon?.("x", { size: "sm" }) || "✕");
+          remove.addEventListener("click", () => { images.splice(index, 1); drawPictures(); remember(); });
+          tile.append(shot, caption, remove);
+          return tile;
+        }));
+        addPicture.hidden = images.length >= 4;
+      };
+      addPicture.addEventListener("click", () => pictureInput.click());
+      pictureInput.addEventListener("change", async () => {
+        const file = pictureInput.files?.[0]; pictureInput.value = "";
+        if (!file) return;
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { status.textContent = t("Pictures can be JPEG, PNG or WebP."); return; }
+        if (file.size > 10 * 1024 * 1024) { status.textContent = t("That picture is over 10 MB. Pick a smaller one."); return; }
+        addPicture.disabled = true; status.textContent = t("Uploading the picture…"); delete status.dataset.tone;
+        try {
+          const ticket = await api("/stories", { method: "POST", body: JSON.stringify({ contentType: file.type, purpose: "epk" }) });
+          if (!ticket.uploadUrl || !ticket.mediaKey) throw new Error("");
+          const put = await fetch(ticket.uploadUrl, { method: "PUT", headers: { "content-type": file.type }, body: file });
+          if (!put.ok) throw new Error("");
+          images.push({ key: ticket.mediaKey, caption: "", preview: URL.createObjectURL(file) });
+          drawPictures(); remember(); status.textContent = "";
+        } catch (error) { status.textContent = t("The picture didn't upload. Try again."); }
+        finally { addPicture.disabled = false; }
+      });
+      for (const field of [preheader, video, buttonWords, buttonLink]) field.addEventListener("input", () => { status.textContent = ""; if (armed) disarm(); remember(); });
       const status = el("p", "ds-fan-join-status"); status.setAttribute("role", "status");
       const testButton = el("button", "ds-fan-join-quiet", t("Send me a test")); testButton.type = "button";
       const send = el("button", "ds-fan-join-go", t(news.fans === 1 ? "Send to 1 fan" : "Send to {count} fans", { count: news.fans })); send.type = "submit";
@@ -166,7 +236,7 @@
       const use = item => {
         subject.value = item ? fillSlots(item.subject) : ""; text.value = item ? fillSlots(item.text) : "";
         counter.textContent = `${text.value.length} / ${TEXT_MAX}`; status.textContent = ""; delete status.dataset.tone; if (armed) disarm();
-        saveDraft(forId, { subject: subject.value, text: text.value });
+        remember();
         const mark = leftSlot(text.value) || leftSlot(subject.value);
         if (mark) { const at = text.value.indexOf(mark); if (at >= 0) { text.focus(); text.setSelectionRange(at, at + mark.length); } else { subject.focus(); } } else subject.focus();
       };
@@ -185,14 +255,21 @@
         templates.append(chip);
       }
       const later = !news.fans ? el("p", "ds-fan-join-note", t("Send it when fans join. Your draft stays on this phone.")) : null;
-      form.append(templatesTitle, templates, subjectLabel, subject, textLabel, text, counter, note, row, ...(later ? [later] : []), status);
+      const media = el("div", "ds-fan-news-media"); media.append(picturesLabel, pictures, addPicture, pictureInput, tracksLabel, trackRows, addTrack, videoLabel, video, buttonLabel, buttonWords, buttonLinkLabel, buttonLink);
+      form.append(templatesTitle, templates, subjectLabel, subject, preheaderLabel, preheader, textLabel, text, counter, note, media, row, ...(later ? [later] : []), status);
       const kept = readDraft(forId);
-      if (kept) { subject.value = String(kept.subject || "").slice(0, SUBJECT_MAX); text.value = String(kept.text || "").slice(0, TEXT_MAX); counter.textContent = `${text.value.length} / ${TEXT_MAX}`; }
+      if (kept) {
+        subject.value = String(kept.subject || "").slice(0, SUBJECT_MAX); text.value = String(kept.text || "").slice(0, TEXT_MAX); counter.textContent = `${text.value.length} / ${TEXT_MAX}`;
+        preheader.value = String(kept.preheader || "").slice(0, 150); video.value = String(kept.video || ""); buttonWords.value = String(kept.buttonLabel || "").slice(0, 40); buttonLink.value = String(kept.buttonLink || "");
+        for (const image of (Array.isArray(kept.images) ? kept.images : []).slice(0, 4)) if (/^epk\/[a-f0-9]+\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(image?.key || "")) images.push({ key: image.key, caption: String(image.caption || "") });
+      }
+      for (const track of (Array.isArray(kept?.tracks) ? kept.tracks : []).slice(0, 4)) tracks.push({ title: String(track?.title || "").slice(0, 80), url: String(track?.url || "") });
+      drawPictures(); drawTracks();
       if (news.ai?.available) form.prepend(sigmundBox(news.ai, forId, draft => {
-        subject.value = draft.subject; text.value = draft.text; saveDraft(forId, { subject: subject.value, text: text.value });
+        subject.value = draft.subject; text.value = draft.text; remember();
         counter.textContent = `${text.value.length} / ${TEXT_MAX}`; status.textContent = ""; if (armed) disarm();
       }));
-      const words = () => ({ subject: subject.value.trim(), text: text.value.trim(), language: language(), ...target });
+      const words = () => ({ subject: subject.value.trim(), text: text.value.trim(), preheader: preheader.value.trim(), images: images.map(({ key, caption }) => ({ key, caption: String(caption || "").trim() })), tracks: tracks.map(({ title, url }) => ({ title: String(title || "").trim(), url: String(url || "").trim() })).filter(track => track.title || track.url), ...(video.value.trim() ? { video: { url: video.value.trim() } } : {}), ...(buttonWords.value.trim() || buttonLink.value.trim() ? { button: { label: buttonWords.value.trim(), url: buttonLink.value.trim() } } : {}), language: language(), ...target });
       const check = () => {
         const w = words(); delete status.dataset.tone;
         if (!w.subject) { status.textContent = t("Write a subject."); subject.focus(); return null; }
@@ -203,7 +280,7 @@
       };
       let armed = false;
       const disarm = () => { armed = false; send.textContent = t(news.fans === 1 ? "Send to 1 fan" : "Send to {count} fans", { count: news.fans }); };
-      for (const field of [subject, text]) field.addEventListener("input", () => { status.textContent = ""; delete status.dataset.tone; counter.textContent = `${text.value.length} / ${TEXT_MAX}`; if (armed) disarm(); saveDraft(forId, { subject: subject.value, text: text.value }); });
+      for (const field of [subject, text]) field.addEventListener("input", () => { status.textContent = ""; delete status.dataset.tone; counter.textContent = `${text.value.length} / ${TEXT_MAX}`; if (armed) disarm(); remember(); });
       testButton.addEventListener("click", async () => {
         const w = check(); if (!w) return;
         testButton.disabled = true;

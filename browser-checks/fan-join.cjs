@@ -19,8 +19,8 @@ const output = path.resolve("docs/screenshots/fan-join");
 const me = "11111111-1111-4111-8111-111111111111", artist = "22222222-2222-4222-8222-222222222222";
 const kit = { artistName: "Eroticon", genres: ["techno"], hometown: "San Francisco", shortBio: "Techno since 1988.", shortPitch: "Peace & Happiness - Love & Friendliness", publicDetails: { bookingEmail: true, bookingPhone: false, technical: false, hospitality: false, contacts: false }, bookingEmail: "booking@example.test", bookingName: "Shawn" };
 const WORDS = {
-  en: { get: "Get emails from Eroticon", send: "Send me a link", check: "Check your email to confirm. The link works for 48 hours.", on: "You're on Eroticon's list.", stop: "Stop emails", offer: "Get Eroticon's emails too?", yes: "Yes", bad: "Enter a valid email address.", count: "3 fans on your list · 1 new this week", write: "Write to your fans", sendTo: "Send to 3 fans", again: "Tap again to send to 3", tested: "Test sent to your account's email.", done: "Last newsletter sent to 3 of 3 fans.", noSubject: "Write a subject.", listTitle: "Your email list", releaseSubject: "New release: [title]", title: "[title]", fillTitle: "Fill in [title] first.", replace: "Tap again to replace your words", writeOne: "Write a newsletter" },
-  it: { get: "Ricevi le email di Eroticon", send: "Mandami un link", check: "Controlla la tua email per confermare. Il link vale 48 ore.", on: "Sei nella lista di Eroticon.", stop: "Basta email", offer: "Vuoi ricevere anche le email di Eroticon?", yes: "Sì", bad: "Inserisci un indirizzo email valido.", count: "3 fan nella tua lista · 1 nuovo questa settimana", write: "Scrivi ai tuoi fan", sendTo: "Invia a 3 fan", again: "Tocca di nuovo per inviare a 3", tested: "Prova inviata all'email del tuo account.", done: "Ultima newsletter inviata a 3 fan su 3.", noSubject: "Scrivi un oggetto.", listTitle: "La tua lista email", releaseSubject: "Nuova uscita: [titolo]", title: "[titolo]", fillTitle: "Prima completa [titolo].", replace: "Tocca di nuovo per sostituire il tuo testo", writeOne: "Scrivi una newsletter" }
+  en: { get: "Get emails from Eroticon", send: "Send me a link", check: "Check your email to confirm. The link works for 48 hours.", on: "You're on Eroticon's list.", stop: "Stop emails", offer: "Get Eroticon's emails too?", yes: "Yes", bad: "Enter a valid email address.", count: "3 fans on your list · 1 new this week", write: "Write to your fans", sendTo: "Send to 3 fans", again: "Tap again to send to 3", tested: "Test sent to your account's email.", done: "Last newsletter sent to 3 of 3 fans.", noSubject: "Write a subject.", listTitle: "Your email list", releaseSubject: "New release: [title]", title: "[title]", fillTitle: "Fill in [title] first.", replace: "Tap again to replace your words", writeOne: "Write a newsletter", listen: "Listen now" },
+  it: { get: "Ricevi le email di Eroticon", send: "Mandami un link", check: "Controlla la tua email per confermare. Il link vale 48 ore.", on: "Sei nella lista di Eroticon.", stop: "Basta email", offer: "Vuoi ricevere anche le email di Eroticon?", yes: "Sì", bad: "Inserisci un indirizzo email valido.", count: "3 fan nella tua lista · 1 nuovo questa settimana", write: "Scrivi ai tuoi fan", sendTo: "Invia a 3 fan", again: "Tocca di nuovo per inviare a 3", tested: "Prova inviata all'email del tuo account.", done: "Ultima newsletter inviata a 3 fan su 3.", noSubject: "Scrivi un oggetto.", listTitle: "La tua lista email", releaseSubject: "Nuova uscita: [titolo]", title: "[titolo]", fillTitle: "Prima completa [titolo].", replace: "Tocca di nuovo per sostituire il tuo testo", writeOne: "Scrivi una newsletter", listen: "Ascolta ora" }
 };
 
 async function open(browser, { width, locale, url, who, noList = false, fans = 3 }) {
@@ -60,16 +60,19 @@ async function open(browser, { width, locale, url, who, noList = false, fans = 3
     if (p.startsWith("/follows/") && method === "DELETE") { state.following = false; return reply({ isFollowing: false, followers: 0 }); }
     if (p === "/friends/request") return reply({ requested: true });
     if (p.startsWith("/follows")) return reply({ memberId: artist, isOwner: false, followers: state.following ? 1 : 0, following: 0, isFollowing: Boolean(state.following), followsYou: false });
+    // Owner 9 Dec: a picture uploads through the same EPK-purpose upload as the EPK builder.
+    if (p === "/stories" && method === "POST") { calls.push({ method, p, body: request.postDataJSON() }); return reply({ uploadUrl: "https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com/put", mediaKey: `epk/${"a".repeat(24)}/11111111-1111-4111-8111-111111111111.jpg`, mediaType: "image" }); }
     if (p === "/fans/senders" && method === "GET") return reply({ artist: who === "artist", senders: [], sendsFor: [], freeArtists: 3, maxSenders: 5 });
     if (p === "/signup/status") return reply({ open: true, left: 100 });
     return reply({});
   });
+  await page.route("https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com/**", route => { calls.push({ method: route.request().method(), p: "media-put" }); return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: "" }); });
   await page.goto(`${base}${url}`, { waitUntil: "domcontentloaded" });
   return { context, page, errors, calls };
 }
 
 async function centreTap(page, locator, label) {
-  await locator.scrollIntoViewIfNeeded();
+  await locator.evaluate(node => node.scrollIntoView({ block: "center" })); // clear of the sticky header
   const box = await locator.boundingBox();
   assert.ok(box && box.height >= 44, `${label}: 44px target (${box?.height})`);
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -112,7 +115,7 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       assert.equal((await write.innerText()).trim(), w.write, `${where}: write words`);
       if (width === 390) await page.locator(".news__block").first().screenshot({ path: path.join(output, `newsletters-own-${width}-${lang}.png`) });
       await centreTap(page, write, `${where} Write to your fans`);
-      const sendNews = page.locator(".ds-fan-news-form .ds-fan-join-go"), testNews = page.locator(".ds-fan-news-form .ds-fan-join-quiet");
+      const sendNews = page.locator(".ds-fan-news-form .ds-fan-join-go"), testNews = page.locator(".ds-fan-news-row .ds-fan-join-quiet");
       await sendNews.waitFor();
       assert.equal((await sendNews.innerText()).trim(), w.sendTo, `${where}: the number it goes to`);
       // Templates (owner 9 Dec).
@@ -138,6 +141,26 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       await centreTap(page, page.locator('.ds-fan-news-chip[data-template="blank"]'), `${where} Blank (asks)`);
       await centreTap(page, page.locator('.ds-fan-news-chip[data-template="blank"]'), `${where} Blank`);
       assert.equal(await page.locator("#dsFanNewsSubject").inputValue() + await page.locator("#dsFanNewsText").inputValue(), "", `${where}: Blank empties it`);
+      // Pictures, a video and one button (owner 9 Dec).
+      const add = page.locator(".ds-fan-news-add").first();
+      const addBox = await add.boundingBox(); assert.ok(addBox.height >= 44, `${where}: Add a picture is 44px (${addBox.height})`);
+      await page.locator('.ds-fan-news-media input[type="file"]').setInputFiles({ name: "studio.jpg", mimeType: "image/jpeg", buffer: fs.readFileSync(path.join(root, "assets/sigmund-face.jpg")) });
+      await page.locator(".ds-fan-news-picture").waitFor();
+      assert.equal(calls.find(c => c.p === "/stories").body.purpose, "epk", `${where}: uploads as the EPK's pictures`);
+      assert.ok(calls.some(c => c.p === "media-put"), `${where}: the picture is put`);
+      await page.locator(".ds-fan-news-caption").fill("In the studio");
+      const removeBox = await page.locator(".ds-fan-news-picture-remove").boundingBox(); assert.ok(removeBox.width >= 44 && removeBox.height >= 44, `${where}: remove is 44px`);
+      await centreTap(page, page.locator(".ds-fan-news-add").nth(1), `${where} Add a track`);
+      const trackInputs = page.locator(".ds-fan-news-track input");
+      await trackInputs.nth(0).fill("Latch On"); await trackInputs.nth(1).fill("https://eroticon.bandcamp.com/track/latch-on");
+      for (let i = 0; i < 2; i++) { const box = await trackInputs.nth(i).boundingBox(); assert.ok(box.height >= 44, `${where}: track field ${i} 44px`); }
+      await page.locator("#dsFanNewsPreheader").fill("Out Friday");
+      await page.locator("#dsFanNewsVideo").fill("https://youtu.be/dQw4w9WgXcQ");
+      await page.locator("#dsFanNewsButton").fill(w.listen);
+      await page.locator("#dsFanNewsButtonLink").fill("https://eroticon.bandcamp.com");
+      for (const id of ["#dsFanNewsPreheader", "#dsFanNewsVideo", "#dsFanNewsButton", "#dsFanNewsButtonLink"]) { const box = await page.locator(id).boundingBox(); assert.ok(box.height >= 44, `${where}: ${id} 44px`); }
+      await noOverflow(page, `${where} media`);
+      if (width === 390) await page.locator(".ds-fan-news-media").screenshot({ path: path.join(output, `newsletters-media-${width}-${lang}.png`) });
       for (const [node, label] of [[page.locator("#dsFanNewsSubject"), "subject"], [page.locator("#dsFanNewsText"), "message"], [testNews, "test"]]) {
         const box = await node.boundingBox(); assert.ok(box.height >= 44, `${where}: ${label} is at least 44px (${box.height})`);
       }
@@ -147,6 +170,9 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       await page.locator("#dsFanNewsText").fill("Out Friday on Sleeping Dragon. https://eroticon.bandcamp.com");
       await centreTap(page, testNews, `${where} Send me a test`);
       await page.waitForFunction(text => document.querySelector(".ds-fan-news-form .ds-fan-join-status")?.textContent === text, w.tested);
+      const tested = calls.filter(c => c.p === "/fans/newsletter/test").at(-1).body;
+      assert.deepEqual(tested.tracks, [{ title: "Latch On", url: "https://eroticon.bandcamp.com/track/latch-on" }], `${where}: the test carries the track`);
+      assert.deepEqual({ preheader: tested.preheader, images: tested.images, video: tested.video, button: tested.button }, { preheader: "Out Friday", images: [{ key: `epk/${"a".repeat(24)}/11111111-1111-4111-8111-111111111111.jpg`, caption: "In the studio" }], video: { url: "https://youtu.be/dQw4w9WgXcQ" }, button: { label: w.listen, url: "https://eroticon.bandcamp.com" } }, `${where}: the test carries the picture, video and button`);
       await noOverflow(page, `${where} writer`);
       await centreTap(page, sendNews, `${where} Send (first tap)`);
       assert.equal((await sendNews.innerText()).trim(), w.again, `${where}: the first tap only asks`);
@@ -155,6 +181,7 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       await page.waitForFunction(text => [...document.querySelectorAll(".ds-fan-news-last")].some(node => node.textContent === text), w.done);
       const posted = calls.find(c => c.p === "/fans/newsletter" && c.method === "POST");
       assert.equal(posted.body.fans, 3); assert.equal(posted.body.subject, "New record");
+      assert.equal(posted.body.images.length, 1, `${where}: the send carries the picture`); assert.equal(posted.body.button.url, "https://eroticon.bandcamp.com");
       assert.equal(await page.locator(".ds-fan-news > .ds-fan-join-go").count(), 0, `${where}: one a day, no second Write`);
       assert.deepEqual(errors, [], `${where}: no page errors (artist)`);
       await context.close();
@@ -169,7 +196,7 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       assert.equal(await page.locator(".ds-fan-news-form .ds-fan-join-go").count(), 0, `${where}: no Send with no fans`);
       await page.locator("#dsFanNewsSubject").fill("Hello");
       await page.locator("#dsFanNewsText").fill("First one.");
-      await centreTap(page, page.locator(".ds-fan-news-form .ds-fan-join-quiet"), `${where} test with no fans`);
+      await centreTap(page, page.locator(".ds-fan-news-row .ds-fan-join-quiet"), `${where} test with no fans`);
       await page.waitForFunction(text => document.querySelector(".ds-fan-news-form .ds-fan-join-status")?.textContent === text, w.tested);
       if (width === 390) await page.locator(".news__block").first().screenshot({ path: path.join(output, `newsletters-no-fans-${width}-${lang}.png`) });
       await page.reload({ waitUntil: "domcontentloaded" });

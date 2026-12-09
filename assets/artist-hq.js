@@ -76,7 +76,7 @@
     grid.append(tile("Next gigs", "…", "booking-selections.html#selectedVenueCards"), tile("Booking replies", "…", bookingInboxHref()), tile("EPK opens", "…", "epk.html"), tile("Email credits", "…", "booking-selections.html"));
     // Music HQ = EPK, Booking Agent, Record shops (+ Radio stations once that directory exists): one row of shortcuts.
     const tools = node("nav", "", "artist-hq-tools"); tools.setAttribute("aria-label", tr("Music HQ tools"));
-    for (const [label, href] of [["EPK", "epk.html"], ["Booking Agent", "booking.html"], ["Record shops", "record-stores.html"]]) { const link = node("a", tr(label), "artist-hq-tool"); link.href = href; tools.append(link); }
+    for (const [label, href] of [["EPK", "epk.html"], ["Booking Agent", "booking.html"], ["Record shops", "record-stores.html"], ["Newsletters", "newsletters.html"]]) { const link = node("a", tr(label), "artist-hq-tool"); link.href = href; tools.append(link); }
     root.append(primary, grid, tools); // owner 2026-11-18: no Pivot card on Music HQ (Pivot lives in Menu)
     const [epkResult, outreachResult, bookingResult, creditsResult] = await Promise.allSettled([get("/epk"), get("/tour-manager/outreach"), get("/booking-pipeline"), get("/tour-manager/credits")]);
     if (!isCurrent()) return;
