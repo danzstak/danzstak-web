@@ -62,6 +62,26 @@ For 30 days after a send, once a day, Sigmund checks each outlet that opened the
 - Every address passes `checkBookingContact` (syntax, mail-accepting domain, not opted out, no bounce in 12 months) before it is used.
 - **Ops page:** outlet count and club count as numbers and a growth line (owner: "the ops page to show the club and outlet counts growing"), by kind and by country.
 
+### 5a. Thousands of outlets (owner 9 Dec 2026: "Should be collecting 1000s of places to send articles")
+
+**Targets.** Paid sends open only when the directory holds **at least 1,000 checked outlets, with at least 100 in each main genre** (techno/electronic, punk, metal) in the US and in Europe. Then it keeps growing past 5,000. The picker only ever shows real counts; it never promises 100 outlets where there are 40.
+
+**Where outlets come from** (every one ends with Sigmund reading the outlet's own site for its published submission address):
+1. **Sigmund's daily hunt:** web searches by genre × country × kind ("techno blog submit music", "punk zine submissions", "college radio music director", "community radio new music", in en/it/fr/es/de), within a daily cost cap; each result's own contact or submissions page is read (same rules as the club contact reader: https, public addresses, robots.txt, two pages per site, never a login).
+2. **Open station lists:** a public, free radio-station database (e.g. Radio Browser, radio-browser.info; check its terms first) gives station names, websites, countries and genre tags; Sigmund then reads each station's own site for the music director or submissions address.
+3. **Public lists of names:** Wikipedia lists of music magazines, college and community radio, and genre blogs; names and websites only, then the outlet's own site.
+4. **The owner's own book** (Indie Bible, which lists outlets as well as venues): the same rule as CLUB-REFRESH: he pastes names by city or genre on the owner screen, the server keeps an outlet only when its own site or a public source confirms it, and nothing from the book is stored. One list at a time, no bulk upload.
+5. **Outlets list themselves:** a "List your outlet on The Signal" form on `the-signal.html` (name, site, kinds, genres, countries, submission address, confirmed by an email to that address). These are the best addresses.
+6. **Members suggest one:** "Suggest an outlet" in the picker; Sigmund checks it before it counts.
+
+**What counts as an outlet.** A real blog, magazine, news site, radio station or show, or podcast that covers music; an address it publishes for submissions or news tips (never a personal address, never a bought list, never guessed `info@`); it published or broadcast in the last 6 months (the RSS feed's newest date, or the site's); one address per outlet; the same outlet found twice is one row (matched by its website's domain). Every address passes `checkBookingContact`.
+
+**Kept fresh** (as the club directory, CLUB-REFRESH): every outlet re-checked every 30 days (site up, still publishing, address still on its page); 3 failed checks or a hard bounce mark it "May have closed" and hide it; still marked after 60 days, it is deleted. An opt-out is permanent.
+
+**Ops page:** total outlets and new this week, a 30-day growth line, by kind, by genre and by country, and which genres are under 100 (so Sigmund hunts those first).
+
+**Sending rules for press addresses:** one-to-one, never BCC, an opt-out link in every email, honoured at once for every member; daily caps per outlet (no outlet gets more than 3 Signal emails a day across all members, so outlets don't turn against it). Owner to confirm with a lawyer that emailing published editorial addresses fits the CAN-SPAM and EU rules the way it's set up.
+
 ## 6. DanzStak's own news
 
 Each sent release is also posted in DanzStak's News section as a story from that member ("via The Signal") unless the member unticks it, and it can take the newsletter/EPK slot in Mix like a newsletter does. **Decided (owner 9 Dec 2026: "Ok make that as well"):** each Signal release gets a **public, indexable page** (`danzstak.com/signal/<slug>`), so Google News and search can find it, with `NewsArticle` structured data (headline, date, the act as author, DanzStak as publisher, the photo), its own link preview, and a "Join DanzStak" bar for signed-out visitors. The rest of News stays members-only. The per-outlet private links point to the same release, so the dashboard still knows which outlet opened it. A member can unpublish their release page; it then returns 410 and leaves the sitemap.
@@ -104,7 +124,7 @@ A public, indexable, translated page **`the-signal.html`** (in the SEO row's fam
 
 ## 10. Build order (one PR each)
 
-1. Outlet directory + Sigmund outlet finder + ops counts.
+1. Outlet directory + Sigmund's daily hunt, open station lists, the owner's paste screen, the outlet self-listing form, 30/60-day freshness, ops counts and growth line.
 2. Release writer + outlet picker + checkout (Test Mode).
 3. Sending + release page + dashboard steps Sent → Read.
 4. Published: "We ran it", Sigmund's daily check, Add to my EPK press.
