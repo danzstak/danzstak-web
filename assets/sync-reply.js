@@ -69,14 +69,18 @@
     // Swipe right to reply (touch only; vertical scrolling stays untouched).
     let startX = 0, startY = 0, dx = 0, tracking = false;
     item.addEventListener("pointerdown", event => { if (event.pointerType !== "touch") return; startX = event.clientX; startY = event.clientY; dx = 0; tracking = true; });
+    // Owner 2026-12-09 ("very sensitive"): the bubble only moves after a clearly sideways drag (20px, twice as far across
+    // as down), follows the finger from there, and replies at 80px; a scroll that drifts sideways does nothing.
+    let sliding = false;
+    item.addEventListener("pointerdown", () => { sliding = false; });
     item.addEventListener("pointermove", event => {
       if (!tracking) return;
       const x = event.clientX - startX, y = event.clientY - startY;
-      if (Math.abs(y) > 24 && Math.abs(y) > Math.abs(x)) { tracking = false; item.style.transform = ""; return; }
-      if (x <= 0) return;
-      dx = Math.min(x, 90); item.style.transform = `translateX(${dx}px)`; item.classList.toggle("is-swipe-ready", dx > 60);
+      if (!sliding && Math.abs(y) > 16 && Math.abs(y) > Math.abs(x)) { tracking = false; item.style.transform = ""; return; }
+      if (!sliding) { if (x > 20 && x > Math.abs(y) * 2) sliding = true; else return; }
+      dx = Math.max(0, Math.min(x - 20, 110)); item.style.transform = `translateX(${dx}px)`; item.classList.toggle("is-swipe-ready", dx >= 80);
     });
-    const end = () => { if (!tracking) return; tracking = false; item.style.transform = ""; item.classList.remove("is-swipe-ready"); if (dx > 60) start(message, context); dx = 0; };
+    const end = () => { if (!tracking) return; tracking = false; item.style.transform = ""; item.classList.remove("is-swipe-ready"); if (sliding && dx >= 80) start(message, context); dx = 0; sliding = false; };
     item.addEventListener("pointerup", end); item.addEventListener("pointercancel", () => { tracking = false; item.style.transform = ""; item.classList.remove("is-swipe-ready"); });
   }
 

@@ -76,20 +76,18 @@
       foot.append(el("span", "mix-epk__go", say("Open EPK")));
       card.append(poster, foot); return card;
     },
+    // Owner 2026-12-09, a verified card with its logo cut off in a small square and the SoundCloud link over the town:
+    // "Need to fix the scaling on the preview". A verified act gets the same poster as a new EPK (photo, link-preview
+    // card or the whole logo), a green Verified artist sticker, and the page it verified with on its own row under it.
     verified(entry) {
-      const card = el("a", "mix-slot mix-slot--verified"); card.href = entry.url;
-      const body = el("div", "mix-slot__body"), name = el("strong", "mix-slot__title", entry.name); name.dataset.noTranslate = "";
-      body.append(el("span", "mix-slot__kicker", `✓ ${say("Verified artist")}`), name);
-      if (entry.verifiedUrl) { const proof = el("span", "mix-slot__proof", `${say("Verified with")} ${siteName(entry.verifiedUrl)}`); body.append(proof); }
-      const line = [...(entry.genres || []).slice(0, 2), entry.hometown].filter(Boolean).join(" · "); if (line) { const meta = el("span", "mix-slot__meta", line); meta.dataset.noTranslate = ""; body.append(meta); }
-      body.append(el("span", "mix-slot__go", say("Open EPK")));
-      card.append(picture(entry.picture, entry.name), body);
-      if (entry.verifiedUrl) { // the page they verified with, one tap away
-        const out = el("a", "mix-slot__source", siteName(entry.verifiedUrl)); out.href = entry.verifiedUrl; out.target = "_blank"; out.rel = "noopener noreferrer"; out.dataset.noTranslate = "";
-        out.setAttribute("aria-label", `${say("Open on")} ${siteName(entry.verifiedUrl)}`); out.addEventListener("click", event => event.stopPropagation());
-        const wrap = el("article", "mix-slot-wrap"); wrap.append(card, out); return wrap;
-      }
-      return card;
+      const card = cards.epk(entry); card.classList.replace("mix-slot--epk", "mix-slot--verified"); card.classList.add("mix-epk--verified"); card.setAttribute("aria-label", `${entry.name} · ${say("Verified artist")}`);
+      const sticker = card.querySelector(".mix-epk__sticker"); if (sticker) sticker.textContent = `✓ ${say("Verified artist")}`;
+      if (!entry.verifiedUrl) return card;
+      const wrap = el("article", "mix-slot-wrap mix-verified"), row = el("div", "mix-verified__proof");
+      row.append(el("span", "mix-verified__label", say("Verified with")));
+      const out = el("a", "mix-slot__source", siteName(entry.verifiedUrl)); out.href = entry.verifiedUrl; out.target = "_blank"; out.rel = "noopener noreferrer"; out.dataset.noTranslate = "";
+      out.setAttribute("aria-label", `${say("Open on")} ${siteName(entry.verifiedUrl)}`); row.append(out);
+      wrap.append(card, row); return wrap;
     },
     // NEWS-MIX: a newsletter its writer put in Mix. Its first picture (or the act's first letter), the act, the subject,
     // the preview line; a tap opens it on news.html.

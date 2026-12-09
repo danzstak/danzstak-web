@@ -107,6 +107,10 @@ const selectedMessages = new Map();
 let cachedConversations = [];
 let activeCanContact = false;
 let reactionTimer = null;
+// How still and how long a finger must be before SYNC acts (owner 2026-12-09: the controls were "very sensitive").
+const SYNC_LONG_PRESS_MS = 600, SYNC_PRESS_SLOP = 10, SYNC_SWIPE_START = 20, SYNC_ROW_SWIPE_OPEN = 72;
+let lastPointerType = "";
+document.addEventListener?.("pointerdown", event => { lastPointerType = event.pointerType || ""; }, { capture: true, passive: true });
 let selectedMessageMedia = null;
 let selectedMessageMediaUrl = "";
 let mobileHistoryConversation = null;
@@ -832,7 +836,41 @@ function installDirectMessageMedia(item, message, mine) {
   void install();
 }
 
+// Owner 2026-12-09 ("When a user has a missed call it should say missed call from ?"): a call that rang out sits in the
+// thread as one centred line at the time it rang: "Missed voice call from Mary" with Call back for the person called,
+// "Voice call · No answer" for the caller. It has no bubble, reactions or edit; Delete chat removes it with the rest.
+function callLogItem(message) {
+  const mine = message.senderEmail === currentEmail, video = message.callMode === "video";
+  const item = document.createElement("div");
+  item.className = "message call-log" + (mine ? " is-outgoing" : " is-missed");
+  item.dataset.messageId = message.messageId;
+  if (message.createdAt) item.dataset.createdAt = message.createdAt;
+  const icon = createCallActionIcon(video ? "video" : "phone");
+  const words = document.createElement("span");
+  words.className = "call-log-text";
+  words.textContent = mine
+    ? messageTranslate(video ? "Video call · No answer" : "Voice call · No answer")
+    : messageFormat(video ? "Missed video call from {name}" : "Missed voice call from {name}", { name: activeContactName });
+  const time = document.createElement("time");
+  time.className = "call-log-time";
+  time.dateTime = message.createdAt || "";
+  time.textContent = message.createdAt ? new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  item.setAttribute("role", "note");
+  item.setAttribute("aria-label", `${words.textContent}, ${time.textContent}`);
+  item.append(icon, words, time);
+  if (!mine) {
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "call-log-back";
+    back.textContent = messageTranslate("Call back");
+    back.addEventListener("click", () => document.getElementById(video ? "headerVideo" : "headerPhone")?.click());
+    item.appendChild(back);
+  }
+  return item;
+}
+
 function directMessageItem(message) {
+  if (message.callLog === "missed") return callLogItem(message);
   const mine = message.senderEmail === currentEmail;
   const item = document.createElement("div");
   item.className = "message" + (mine ? " mine" : "");
@@ -865,9 +903,14 @@ function directMessageItem(message) {
   globalThis.danzstakSyncReply?.decorate?.(item, message, { me: currentEmail, contactName: activeContactName }); // 16-E
   updateMessageReactionBadge(item, message);
   // Long-press anywhere on the bubble opens its actions (Copy included), like the phone's messenger (task 16-A).
-  item.addEventListener("pointerdown", event => { if (event.target.closest?.("a,button,video,input,textarea")) return; reactionTimer = setTimeout(() => { window.danzstakSyncBuzz?.(15); openMessageReactions(item, message, event.clientX, event.clientY); }, 500); });
+  // Owner 2026-12-09 ("sync is kinda tweaky with the controls … very sensitive"): the menu opened while the finger was
+  // scrolling the thread. It now needs a still finger (moving more than 10px cancels it) held for 600ms.
+  let pressX = 0, pressY = 0;
+  item.addEventListener("pointerdown", event => { if (event.target.closest?.("a,button,video,input,textarea")) return; pressX = event.clientX; pressY = event.clientY; clearTimeout(reactionTimer); reactionTimer = setTimeout(() => { reactionTimer = null; window.danzstakSyncBuzz?.(15); openMessageReactions(item, message, pressX, pressY); }, SYNC_LONG_PRESS_MS); });
+  item.addEventListener("pointermove", event => { if (reactionTimer && Math.hypot(event.clientX - pressX, event.clientY - pressY) > SYNC_PRESS_SLOP) { clearTimeout(reactionTimer); reactionTimer = null; } });
   for (const type of ["pointerup","pointercancel","pointerleave"]) item.addEventListener(type, () => { clearTimeout(reactionTimer); reactionTimer = null; });
-  item.addEventListener("contextmenu", event => { if (event.target.closest?.("a,video")) return; event.preventDefault(); clearTimeout(reactionTimer); openMessageReactions(item, message, event.clientX, event.clientY); });
+  // A phone's own long-press also sends contextmenu: the timer above decides for touch, so a moving finger never opens it.
+  item.addEventListener("contextmenu", event => { if (event.target.closest?.("a,video")) return; event.preventDefault(); if (event.pointerType === "touch" || lastPointerType === "touch") return; clearTimeout(reactionTimer); openMessageReactions(item, message, event.clientX, event.clientY); });
   item.addEventListener("click", event => {
     if (!selectedMessages.size || event.target.closest?.("a,button,input,textarea,video")) return;
     event.preventDefault();
@@ -1173,6 +1216,8 @@ function appendConversationAvailabilityWarning() {
 }
 // ---- Chat list like the phone's messenger (task 16-A, owner 2026-11-17) ----
 // Time: "14:32" today, "Yesterday", weekday this week, then a short date.
+// The server writes a missed call's chat-list line in English; only these exact lines are translated here.
+const CALL_PREVIEWS = new Set(["Missed voice call", "Missed video call", "Voice call", "Video call"]);
 function chatListTime(value) {
   const date = new Date(value);
   if (!value || !Number.isFinite(date.valueOf())) return "";
@@ -1241,15 +1286,17 @@ function attachChatRowActions(row, button, conversation) {
   button.addEventListener("pointermove", event => {
     if (pointer !== event.pointerId) return;
     const dx = event.clientX - startX, dy = event.clientY - startY;
-    if (!dragging && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) { dragging = true; row.classList.add("is-dragging"); }
-    if (dragging) { const base = row.dataset.swiped === "true" ? -actions.offsetWidth : 0; row.style.setProperty("--swipe", Math.max(-actions.offsetWidth, Math.min(0, base + dx)) + "px"); }
+    // A clearly sideways drag (20px, twice as far across as down) before the row moves, so scrolling the list never nudges it.
+    if (!dragging && Math.abs(dy) > SYNC_SWIPE_START && Math.abs(dy) > Math.abs(dx)) { pointer = null; return; }
+    if (!dragging && Math.abs(dx) > SYNC_SWIPE_START && Math.abs(dx) > Math.abs(dy) * 2) { dragging = true; startX += Math.sign(dx) * SYNC_SWIPE_START; row.classList.add("is-dragging"); }
+    if (dragging) { const base = row.dataset.swiped === "true" ? -actions.offsetWidth : 0, move = event.clientX - startX; row.style.setProperty("--swipe", Math.max(-actions.offsetWidth, Math.min(0, base + move)) + "px"); }
   });
   const end = event => {
     if (pointer !== event.pointerId) return;
     pointer = null; row.classList.remove("is-dragging");
     if (!dragging) return;
     const dx = event.clientX - startX;
-    if (dx < -40) open(); else closeChatRowActions(row);
+    if (dx < -Math.max(SYNC_ROW_SWIPE_OPEN, actions.offsetWidth * 0.4)) open(); else closeChatRowActions(row);
     row.dataset.justSwiped = "1"; setTimeout(() => { delete row.dataset.justSwiped; }, 0);
   };
   button.addEventListener("pointerup", end);
@@ -1428,7 +1475,7 @@ async function loadConversations() {
       }
       const copy = document.createElement("span"); copy.className = "conversation-copy";
       const name = document.createElement("strong"); name.textContent = conversation.name || "DanzStak member";
-      const preview = document.createElement("small"); preview.textContent = conversation.typing === true ? messageTranslate("typing…") : conversation.preview || messageTranslate("Open chat");
+      const preview = document.createElement("small"); preview.textContent = conversation.typing === true ? messageTranslate("typing…") : (CALL_PREVIEWS.has(conversation.preview) ? messageTranslate(conversation.preview) : conversation.preview) || messageTranslate("Open chat");
       preview.classList.toggle("is-typing", conversation.typing === true);
       const unread = Number(conversation.unread || 0) > 0;
       button.classList.toggle("is-unread", Boolean(unread));

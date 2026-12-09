@@ -129,7 +129,7 @@ const id = () => `${String(Date.now()).padStart(13, "0")}#${require("node:crypto
   assert.match(client, /\.\.\.\(replyToId \? \{ replyToId \} : \{\}\)/);
   assert.match(client, /globalThis\.danzstakSyncReply\?\.decorate\?\.\(item, message/);
   assert.match(reply16e, /MAX_FORWARD = 5/);
-  assert.match(reply16e, /if \(dx > 60\) start\(message, context\)/, "swipe right to reply");
+  assert.match(reply16e, /if \(sliding && dx >= 80\) start\(message, context\)/, "swipe right to reply (a clear sideways drag, then 80px)");
   assert.match(reply16e, /for \(let page = 0; !target && page < 5/, "jumping to an old quote loads at most 5 earlier pages");
   assert.match(html, /<script src="assets\/sync-reply\.js\?v=\d+" defer><\/script>/);
   for (const lang of ["it", "fr", "es"]) { const b = i18n.slice(i18n.indexOf(`"${lang}": {`), i18n.indexOf("\n}", i18n.indexOf(`"${lang}": {`))); for (const k of ["Reply", "Forward", "Forwarded", "Replying to {name}", "Forward to…"]) assert.ok(b.includes(JSON.stringify(k) + ":"), `${lang}: ${k}`); }
