@@ -179,7 +179,7 @@ Owner: "Need to design a public magazine style called the signal by Danzstak", "
 This is what Part 4's newsroom looks like: not a list of posts, a **public online zine**. Every member who publishes (free, F) gets a real article in it, so someone searching Google for their new record finds it.
 
 **Look (the "Backstage" kit, magazine-grade, phone first):**
-- **Masthead:** "THE SIGNAL" set big in the display face, "by DanzStak" small under it, the issue line (week number and date), a thin rule. Sticky, slim on scroll.
+- **Masthead:** "THE SIGNAL" set big in the display face, "by DanzStak" small under it, the issue line ("Issue 4 · March 2027"), a thin rule. Sticky, slim on scroll.
 - **Front page:** a **cover story** full width (big photo or video still, headline over a dark fade, act, genre chip, dateline); then a **grid** of stories in mixed sizes (one wide, two half, a row of thirds on computers; one column with every third card wide on phones); a **"New records"** strip of record sleeves; a **"On tour"** block of ticket-stub dates; a **"Watch"** row of video stills. Sections across the top: Latest · New records · Tours · Videos · Interviews · Scenes, plus the 15 broad genres as chips and a city/country filter.
 - **Article page:** big hero (photo, gallery or video), headline in the display face, standfirst in the serif italic, byline ("By <act> · Published by The Signal by DanzStak · 9 Dec 2026 · Berlin"), body in a readable serif (18/30 on phones), pull quotes, inline photos with captions, embeds where the writer put them, a "From the act" box (logo, short bio, EPK, socials, upcoming dates), Share, "More from The Signal", and for signed-out readers one "Join DanzStak" bar at the end, never a wall.
 - **Sections and genre pages** use the same grid. Each act gets an archive page of its stories.
@@ -199,4 +199,12 @@ This is what Part 4's newsroom looks like: not a list of posts, a **public onlin
 **Terms:** `terms.html` 8C now covers the zine: public and may be listed by search engines; take-down any time (copies others made before can't be recalled); photos, video, links and music players allowed under 5/5A, never audio files; layout fitting without changing meaning; decline or remove; publishing free, sending paid.
 
 Checks: an article with a gallery, an uploaded video, a Bandcamp player and tour dates renders at all widths with no overflow; an audio file is refused; the `NewsArticle` data matches the visible text; take-down returns 410 and leaves the sitemap and feeds; a signed-out reader sees the article and one Join bar.
+
+### H. A monthly zine (owner 9 Dec, 03:09 PST: "It should be a monthly zine")
+- **One issue a month.** On the 1st of each month The Signal releases that month's issue: an issue number and month ("Issue 1 · January 2027"), a cover (the month's cover story: its photo or video still under the masthead), an editor's note (the owner writes it, or leaves it out), then every story published since the last issue, in sections (New records, Tours, Videos, Interviews, Scenes), newest first in each. The front page always shows the current issue; "Back issues" lists every issue by its cover.
+- **Stories still go online when published.** A member's story gets its own public page the day it is published (so Google can list it at once) and shows on the front page under "Coming in the <month> issue" until the 1st, when it joins that issue. Its address never changes.
+- **Cover story:** the owner picks it on the ops page before the 1st; if he hasn't, the story with the most reads that month (counts only) is the cover. A paid send never buys the cover.
+- **The fan email is monthly too:** Part 4b's "Signal weekly" digest becomes **"The Signal: <month> issue"**, one email on the 1st with the cover and the stories in the reader's genres and cities (at most 12, one per act).
+- Issue pages (`/signal/issue/<n>`) are public and indexable; each story keeps its own `NewsArticle`.
+- Checks (clock injected): a story published on the 20th shows under "Coming in the <month> issue" and is in that issue on the 1st; the issue page lists every story of the month once; back issues keep their stories; the owner's cover pick wins over the most-read story.
 
