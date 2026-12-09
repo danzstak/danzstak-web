@@ -64,7 +64,7 @@ For 30 days after a send, once a day, Sigmund checks each outlet that opened the
 
 ## 6. DanzStak's own news
 
-Each sent release is also posted in DanzStak's News section as a story from that member ("via The Signal") unless the member unticks it, and it can take the newsletter/EPK slot in Mix like a newsletter does. **Open question for the owner:** News is members-only today. Google News and search can only index public pages. Recommendation: make each Signal release page public (it's the member's own promotion), with `NewsArticle` structured data, and keep the rest of News members-only.
+Each sent release is also posted in DanzStak's News section as a story from that member ("via The Signal") unless the member unticks it, and it can take the newsletter/EPK slot in Mix like a newsletter does. **Decided (owner 9 Dec 2026: "Ok make that as well"):** each Signal release gets a **public, indexable page** (`danzstak.com/signal/<slug>`), so Google News and search can find it, with `NewsArticle` structured data (headline, date, the act as author, DanzStak as publisher, the photo), its own link preview, and a "Join DanzStak" bar for signed-out visitors. The rest of News stays members-only. The per-outlet private links point to the same release, so the dashboard still knows which outlet opened it. A member can unpublish their release page; it then returns 410 and leaves the sitemap.
 
 ## 7. Found by Google (owner: "so the scraper from Google can find it")
 
@@ -73,7 +73,7 @@ A public, indexable, translated page **`the-signal.html`** (in the SEO row's fam
 - Real words: what it does, who it's for, the price per send ($29, all-in $31.74), the outlet count (live number from the ops counter), the dashboard (opened, read, published), a short FAQ, one Start button (sign up, then The Signal).
 - JSON-LD `Service` (provider DanzStak LLC, `offers` with the price) and `FAQPage` matching the visible FAQ only. No hidden text, no keyword stuffing.
 - In `sitemap.xml`, linked from the home page footer and the booking-agent page. Link-preview rules apply (own preview image, run the preview tests).
-- Public Signal release pages (section 6, if the owner says yes) are in the sitemap too.
+- Every public Signal release page (section 6) is in the sitemap too (a news sitemap for the last 2 days, as Google News reads), and leaves it when unpublished.
 
 ## 8. Price, refunds, terms
 
@@ -95,4 +95,4 @@ A public, indexable, translated page **`the-signal.html`** (in the SEO row's fam
 2. Release writer + outlet picker + checkout (Test Mode).
 3. Sending + release page + dashboard steps Sent → Read.
 4. Published: "We ran it", Sigmund's daily check, Add to my EPK press.
-5. `the-signal.html` + sitemap + News posting.
+5. `the-signal.html`, public release pages with `NewsArticle` data, sitemap and news sitemap, News posting.
