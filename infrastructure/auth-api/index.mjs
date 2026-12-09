@@ -1647,6 +1647,15 @@ const newsletter = createNewsletter({
       return (page.Items || []).map(item => { const [artistId, id] = item.tourId.S.split("#"); return { artistId, id }; });
     },
     async unwait(artistId, id) { await db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: { S: NEWS_WAITING }, tourId: { S: `${artistId}#${id}` } } })); },
+    // The writer's own templates: one record in their tours partition (erased with the account).
+    async templates(userId) {
+      const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: "NEWS#TEMPLATES" } }, ConsistentRead: true }))).Item;
+      try { const list = JSON.parse(item?.list?.S || "[]"); return Array.isArray(list) ? list : []; } catch { return []; }
+    },
+    async saveTemplates(userId, list) {
+      if (!list.length) { await db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: "NEWS#TEMPLATES" } } })); return; }
+      await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: userId }, tourId: { S: "NEWS#TEMPLATES" }, list: { S: JSON.stringify(list) }, updatedAt: { S: new Date().toISOString() } } }));
+    },
     async countTest(artistId, day) {
       try {
         await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: `newstest#${artistId}#${day}` } }, UpdateExpression: "SET #type = :type, expiresAt = :exp ADD tries :one", ConditionExpression: "attribute_not_exists(tries) OR tries < :max", ExpressionAttributeNames: { "#type": "type" }, ExpressionAttributeValues: { ":type": { S: "news_test" }, ":exp": { N: String(Math.floor(Date.parse(day) / 1000) + 2 * 86400) }, ":one": { N: "1" }, ":max": { N: String(TESTS_PER_DAY) } } }));

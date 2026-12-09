@@ -3,7 +3,9 @@
 // - owner 9 Dec ("The newsletter is for the artist only and not the recipient of the EPK"): no EPK page carries the
 //   list, signed out, signed in or the artist's own, and it never asks the server about it;
 // - the artist's count and "Write to your fans" (a test, then Send on the second tap) are on newsletters.html;
-// - owner 9 Dec: five templates and Blank as 44px chips; a template's [brackets] block a test or a send until filled;
+// - owner 9 Dec: six templates and Blank as 44px chips; a template opens a short form (title, date, link, cover…) and
+//   "Use these" writes the subject, preview line, message, picture and button; your own saved templates are chips,
+//   saved from the writer and deleted on a second tap;
 //   over written words a chip asks first; with 0 fans the writer still opens (test only, no Send) and the draft is kept;
 // - on an artist's profile a mail icon button sits in the action row after Follow; a tap joins, a second tap leaves;
 // - 44px targets, readable (4.5:1), no sideways scroll, no page errors.
@@ -19,13 +21,13 @@ const output = path.resolve("docs/screenshots/fan-join");
 const me = "11111111-1111-4111-8111-111111111111", artist = "22222222-2222-4222-8222-222222222222";
 const kit = { artistName: "Eroticon", genres: ["techno"], hometown: "San Francisco", shortBio: "Techno since 1988.", shortPitch: "Peace & Happiness - Love & Friendliness", publicDetails: { bookingEmail: true, bookingPhone: false, technical: false, hospitality: false, contacts: false }, bookingEmail: "booking@example.test", bookingName: "Shawn" };
 const WORDS = {
-  en: { get: "Get emails from Eroticon", send: "Send me a link", check: "Check your email to confirm. The link works for 48 hours.", on: "You're on Eroticon's list.", stop: "Stop emails", offer: "Get Eroticon's emails too?", yes: "Yes", bad: "Enter a valid email address.", count: "3 fans on your list · 1 new this week", write: "Write to your fans", sendTo: "Send to 3 fans", again: "Tap again to send to 3", tested: "Test sent to your account's email.", done: "Last newsletter sent to 3 of 3 fans.", noSubject: "Write a subject.", listTitle: "Your email list", releaseSubject: "New release: [title]", title: "[title]", fillTitle: "Fill in [title] first.", replace: "Tap again to replace your words", writeOne: "Write a newsletter", listen: "Listen now" },
-  it: { get: "Ricevi le email di Eroticon", send: "Mandami un link", check: "Controlla la tua email per confermare. Il link vale 48 ore.", on: "Sei nella lista di Eroticon.", stop: "Basta email", offer: "Vuoi ricevere anche le email di Eroticon?", yes: "Sì", bad: "Inserisci un indirizzo email valido.", count: "3 fan nella tua lista · 1 nuovo questa settimana", write: "Scrivi ai tuoi fan", sendTo: "Invia a 3 fan", again: "Tocca di nuovo per inviare a 3", tested: "Prova inviata all'email del tuo account.", done: "Ultima newsletter inviata a 3 fan su 3.", noSubject: "Scrivi un oggetto.", listTitle: "La tua lista email", releaseSubject: "Nuova uscita: [titolo]", title: "[titolo]", fillTitle: "Prima completa [titolo].", replace: "Tocca di nuovo per sostituire il tuo testo", writeOne: "Scrivi una newsletter", listen: "Ascolta ora" }
+  en: { get: "Get emails from Eroticon", send: "Send me a link", check: "Check your email to confirm. The link works for 48 hours.", on: "You're on Eroticon's list.", stop: "Stop emails", offer: "Get Eroticon's emails too?", yes: "Yes", bad: "Enter a valid email address.", count: "3 fans on your list · 1 new this week", write: "Write to your fans", sendTo: "Send to 3 fans", again: "Tap again to send to 3", tested: "Test sent to your account's email.", done: "Last newsletter sent to 3 of 3 fans.", noSubject: "Write a subject.", listTitle: "Your email list", releaseSubject: "New release: Static Bloom", fillTitle: "Fill in Release title first.", https: "Links start with https://", useThese: "Use these", cancel: "Cancel", saveTemplate: "Save template", nameIt: "Give your template a name.", replace: "Tap again to replace your words", writeOne: "Write a newsletter", listen: "Listen now" },
+  it: { get: "Ricevi le email di Eroticon", send: "Mandami un link", check: "Controlla la tua email per confermare. Il link vale 48 ore.", on: "Sei nella lista di Eroticon.", stop: "Basta email", offer: "Vuoi ricevere anche le email di Eroticon?", yes: "Sì", bad: "Inserisci un indirizzo email valido.", count: "3 fan nella tua lista · 1 nuovo questa settimana", write: "Scrivi ai tuoi fan", sendTo: "Invia a 3 fan", again: "Tocca di nuovo per inviare a 3", tested: "Prova inviata all'email del tuo account.", done: "Ultima newsletter inviata a 3 fan su 3.", noSubject: "Scrivi un oggetto.", listTitle: "La tua lista email", releaseSubject: "Nuova uscita: Static Bloom", fillTitle: "Prima completa Titolo dell'uscita.", https: "I link iniziano con https://", useThese: "Usa questi", cancel: "Annulla", saveTemplate: "Salva modello", nameIt: "Dai un nome al modello.", replace: "Tocca di nuovo per sostituire il tuo testo", writeOne: "Scrivi una newsletter", listen: "Ascolta ora" }
 };
 
 async function open(browser, { width, locale, url, who, noList = false, fans = 3 }) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, locale, hasTouch: true, isMobile: true, serviceWorkers: "block", reducedMotion: "reduce" });
-  const page = await context.newPage(), errors = [], calls = [], state = { joined: false };
+  const page = await context.newPage(), errors = [], calls = [], state = { joined: false, templates: [{ id: "t0", name: "Monthly update", subject: "This month at Eroticon HQ", text: "Here's what we've been up to.", images: [], button: { label: "Shop", url: "https://shop.example.test" } }] };
   page.on("pageerror", error => errors.push(error.message));
   await page.route(`${base}/**`, route => {
     const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname));
@@ -44,7 +46,13 @@ async function open(browser, { width, locale, url, who, noList = false, fans = 3
       if (p === "/fans/me" && method === "POST") { state.joined = false; return reply({ joined: false, act: "Eroticon" }); }
       if (p === "/fans/join") { if (who === "out") return reply({ pending: true, act: "Eroticon" }); state.joined = true; return reply({ joined: true, act: "Eroticon" }); }
       if (p === "/fans/count") return reply(fans ? { fans, thisWeek: 1, pending: 2 } : { fans: 0, thisWeek: 0, pending: 0 });
-      if (p === "/fans/newsletter" && method === "GET") return reply({ fans, last: null, nextAt: "", perDay: 2000 });
+      if (p === "/fans/newsletter" && method === "GET") return reply({ fans, last: null, nextAt: "", perDay: 2000, templates: state.templates });
+      if (p === "/fans/newsletter/templates") {
+        const body = JSON.parse(request.postData() || "{}");
+        if (body.action === "save") state.templates = [...state.templates, { id: "t" + state.templates.length, name: body.name, subject: body.subject, text: body.text, images: body.images, button: body.button }];
+        else state.templates = state.templates.filter(item => item.id !== body.id);
+        return reply({ templates: state.templates });
+      }
       if (p === "/fans/newsletter/test") return reply({ tested: true });
       if (p === "/fans/newsletter" && method === "POST") return reply({ last: { id: "x", subject: "New record", status: "sent", total: 3, sent: 3, bounced: 0, complained: 0 }, nextAt: "2026-12-09T10:00:00Z" });
     }
@@ -115,29 +123,57 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       assert.equal((await write.innerText()).trim(), w.write, `${where}: write words`);
       if (width === 390) await page.locator(".news__block").first().screenshot({ path: path.join(output, `newsletters-own-${width}-${lang}.png`) });
       await centreTap(page, write, `${where} Write to your fans`);
-      const sendNews = page.locator(".ds-fan-news-form .ds-fan-join-go"), testNews = page.locator(".ds-fan-news-row .ds-fan-join-quiet");
+      const sendNews = page.locator(".ds-fan-news-form .ds-fan-join-go[type=submit]"), testNews = page.locator(".ds-fan-news-row .ds-fan-join-quiet");
       await sendNews.waitFor();
       assert.equal((await sendNews.innerText()).trim(), w.sendTo, `${where}: the number it goes to`);
-      // Templates (owner 9 Dec).
-      const chips = page.locator(".ds-fan-news-chip");
-      assert.equal(await chips.count(), 6, `${where}: five templates and Blank`);
-      for (let i = 0; i < 6; i++) { const box = await chips.nth(i).boundingBox(); assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= width, `${where}: chip ${i} 44px, inside the screen`); }
+      // Templates you fill in (owner 9 Dec: "users can just plug the info & assets into and send it").
+      const chips = page.locator(".ds-fan-news-templates:not(.ds-fan-news-mine) .ds-fan-news-chip");
+      assert.equal(await chips.count(), 7, `${where}: six templates and Blank`);
+      for (let i = 0; i < 7; i++) { const box = await chips.nth(i).boundingBox(); assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= width, `${where}: chip ${i} 44px, inside the screen`); }
       const release = page.locator('.ds-fan-news-chip[data-template="release"]');
       await centreTap(page, release, `${where} New release template`);
-      assert.equal(await page.locator("#dsFanNewsSubject").inputValue(), w.releaseSubject, `${where}: template subject`);
-      assert.ok((await page.locator("#dsFanNewsText").inputValue()).includes(w.title), `${where}: template message with its [brackets]`);
-      const testsBefore = calls.filter(c => c.p === "/fans/newsletter/test").length;
-      await centreTap(page, testNews, `${where} test with brackets left`);
-      await page.waitForFunction(text => document.querySelector(".ds-fan-news-form .ds-fan-join-status")?.textContent === text, w.fillTitle);
-      assert.equal(calls.filter(c => c.p === "/fans/newsletter/test").length, testsBefore, `${where}: nothing tested while [brackets] are left`);
+      const plug = page.locator(".ds-fan-news-plug");
+      await plug.waitFor();
+      const use = plug.getByRole("button", { name: w.useThese, exact: true });
+      await centreTap(page, use, `${where} Use these (empty)`);
+      await page.waitForFunction(text => document.querySelector(".ds-fan-news-plug .ds-fan-join-status")?.textContent === text, w.fillTitle);
+      await plug.locator('[data-plug="title"]').fill("Static Bloom");
+      await plug.locator('[data-plug="date"]').fill("2026-12-19");
+      await plug.locator('[data-plug="link"]').fill("eroticon.bandcamp.com");
+      await centreTap(page, use, `${where} Use these (bad link)`);
+      await page.waitForFunction(text => document.querySelector(".ds-fan-news-plug .ds-fan-join-status")?.textContent === text, w.https);
+      await plug.locator('[data-plug="link"]').fill("https://eroticon.bandcamp.com/album/static-bloom");
+      await plug.locator('input[type="file"]').setInputFiles({ name: "cover.jpg", mimeType: "image/jpeg", buffer: fs.readFileSync(path.join(root, "assets/sigmund-face.jpg")) });
+      await plug.locator(".ds-fan-news-plug-picture img").waitFor();
+      for (const node of await plug.locator("input:not([type=file]), textarea, button:not([hidden])").all()) { if (!await node.isVisible()) continue; const box = await node.boundingBox(); assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= width + 1, `${where}: template form control 44px, inside the screen`); }
+      await noOverflow(page, `${where} template form`);
+      if (width === 390) await plug.screenshot({ path: path.join(output, `newsletters-template-form-${width}-${lang}.png`) });
+      await centreTap(page, use, `${where} Use these`);
+      await plug.waitFor({ state: "detached" });
+      assert.equal(await page.locator("#dsFanNewsSubject").inputValue(), w.releaseSubject, `${where}: the template writes the subject`);
+      assert.ok((await page.locator("#dsFanNewsText").inputValue()).includes("Static Bloom"), `${where}: and the message`);
+      assert.ok((await page.locator("#dsFanNewsPreheader").inputValue()).length > 0, `${where}: and the preview line`);
+      assert.equal(await page.locator("#dsFanNewsButtonLink").inputValue(), "https://eroticon.bandcamp.com/album/static-bloom", `${where}: the button goes to the listen link`);
+      assert.equal(await page.locator(".ds-fan-news-media .ds-fan-news-picture").count(), 1, `${where}: the cover is in the newsletter`);
+      assert.equal(await page.locator(".ds-fan-news-caption").inputValue(), "Static Bloom", `${where}: captioned with the title`);
       const show = page.locator('.ds-fan-news-chip[data-template="show"]');
       await centreTap(page, show, `${where} Show template (asks)`);
       assert.equal((await show.innerText()).trim(), w.replace, `${where}: over written words the first tap only asks`);
       assert.equal(await page.locator("#dsFanNewsSubject").inputValue(), w.releaseSubject, `${where}: nothing replaced yet`);
       await noOverflow(page, `${where} templates`);
       if (width === 390) await page.locator(".news__block").first().screenshot({ path: path.join(output, `newsletters-templates-${width}-${lang}.png`) });
-      await centreTap(page, show, `${where} Show template (replaces)`);
-      assert.notEqual(await page.locator("#dsFanNewsSubject").inputValue(), w.releaseSubject, `${where}: the second tap replaces`);
+      await centreTap(page, show, `${where} Show template (opens its form)`);
+      await plug.waitFor();
+      await centreTap(page, plug.getByRole("button", { name: w.cancel, exact: true }), `${where} Cancel the form`);
+      await plug.waitFor({ state: "detached" });
+      assert.equal(await page.locator("#dsFanNewsSubject").inputValue(), w.releaseSubject, `${where}: Cancel changes nothing`);
+      // Your own saved template (owner 9 Dec: "create their own template that they can save").
+      const mineChip = page.locator('.ds-fan-news-mine .ds-fan-news-chip');
+      assert.equal(await mineChip.count(), 1, `${where}: the saved template is a chip`);
+      await centreTap(page, mineChip, `${where} saved template (asks)`);
+      await centreTap(page, mineChip, `${where} saved template`);
+      assert.equal(await page.locator("#dsFanNewsSubject").inputValue(), "This month at Eroticon HQ", `${where}: the saved template goes in`);
+      assert.equal(await page.locator("#dsFanNewsButton").inputValue(), "Shop", `${where}: with its button`);
       await centreTap(page, page.locator('.ds-fan-news-chip[data-template="blank"]'), `${where} Blank (asks)`);
       await centreTap(page, page.locator('.ds-fan-news-chip[data-template="blank"]'), `${where} Blank`);
       assert.equal(await page.locator("#dsFanNewsSubject").inputValue() + await page.locator("#dsFanNewsText").inputValue(), "", `${where}: Blank empties it`);
@@ -149,7 +185,7 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       assert.equal(calls.find(c => c.p === "/stories").body.purpose, "epk", `${where}: uploads as the EPK's pictures`);
       assert.ok(calls.some(c => c.p === "media-put"), `${where}: the picture is put`);
       await page.locator(".ds-fan-news-caption").fill("In the studio");
-      const removeBox = await page.locator(".ds-fan-news-picture-remove").boundingBox(); assert.ok(removeBox.width >= 44 && removeBox.height >= 44, `${where}: remove is 44px`);
+      const removeBox = await page.locator(".ds-fan-news-media .ds-fan-news-picture-remove").boundingBox(); assert.ok(removeBox.width >= 44 && removeBox.height >= 44, `${where}: remove is 44px`);
       await centreTap(page, page.locator(".ds-fan-news-add").nth(1), `${where} Add a track`);
       const trackInputs = page.locator(".ds-fan-news-track input");
       await trackInputs.nth(0).fill("Latch On"); await trackInputs.nth(1).fill("https://eroticon.bandcamp.com/track/latch-on");
@@ -174,6 +210,21 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       assert.deepEqual(tested.tracks, [{ title: "Latch On", url: "https://eroticon.bandcamp.com/track/latch-on" }], `${where}: the test carries the track`);
       assert.deepEqual({ preheader: tested.preheader, images: tested.images, video: tested.video, button: tested.button }, { preheader: "Out Friday", images: [{ key: `epk/${"a".repeat(24)}/11111111-1111-4111-8111-111111111111.jpg`, caption: "In the studio" }], video: { url: "https://youtu.be/dQw4w9WgXcQ" }, button: { label: w.listen, url: "https://eroticon.bandcamp.com" } }, `${where}: the test carries the picture, video and button`);
       await noOverflow(page, `${where} writer`);
+      await centreTap(page, page.locator(".ds-fan-news-save-open"), `${where} Save as my template`);
+      await centreTap(page, page.getByRole("button", { name: w.saveTemplate, exact: true }), `${where} Save (no name)`);
+      await page.waitForFunction(text => document.querySelector(".ds-fan-news-form > .ds-fan-join-status")?.textContent === text, w.nameIt);
+      await page.locator("input[id^=dsFanNewsTemplateName]").fill("Release day");
+      await centreTap(page, page.getByRole("button", { name: w.saveTemplate, exact: true }), `${where} Save template`);
+      await page.waitForFunction(() => document.querySelectorAll(".ds-fan-news-mine .ds-fan-news-chip").length === 2);
+      const savedBody = calls.find(c => c.p === "/fans/newsletter/templates").body;
+      assert.equal(savedBody.action, "save"); assert.equal(savedBody.name, "Release day"); assert.equal(savedBody.subject, "New record");
+      assert.equal(savedBody.images.length, 1, `${where}: the template keeps the picture`); assert.ok(!("language" in savedBody), `${where}: no language in a template`);
+      // Delete takes two taps.
+      const del = page.locator(".ds-fan-news-mine-remove").last();
+      await centreTap(page, del, `${where} delete template (asks)`);
+      assert.ok(!calls.some(c => c.p === "/fans/newsletter/templates" && c.body.action === "delete"), `${where}: the first tap only asks`);
+      await centreTap(page, del, `${where} delete template`);
+      await page.waitForFunction(() => document.querySelectorAll(".ds-fan-news-mine .ds-fan-news-chip").length === 1);
       await centreTap(page, sendNews, `${where} Send (first tap)`);
       assert.equal((await sendNews.innerText()).trim(), w.again, `${where}: the first tap only asks`);
       assert.ok(!calls.some(c => c.p === "/fans/newsletter" && c.method === "POST"), `${where}: nothing sent on the first tap`);
@@ -193,7 +244,7 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       assert.equal((await first.innerText()).trim(), w.writeOne, `${where}: Write a newsletter with no fans`);
       await centreTap(page, first, `${where} Write a newsletter`);
       await page.locator("#dsFanNewsSubject").waitFor();
-      assert.equal(await page.locator(".ds-fan-news-form .ds-fan-join-go").count(), 0, `${where}: no Send with no fans`);
+      assert.equal(await page.locator(".ds-fan-news-form .ds-fan-join-go[type=submit]").count(), 0, `${where}: no Send with no fans`);
       await page.locator("#dsFanNewsSubject").fill("Hello");
       await page.locator("#dsFanNewsText").fill("First one.");
       await centreTap(page, page.locator(".ds-fan-news-row .ds-fan-join-quiet"), `${where} test with no fans`);
