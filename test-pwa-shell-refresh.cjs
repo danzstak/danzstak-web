@@ -78,7 +78,7 @@ for (const [file, expected] of [
   ["profile.html", "assets/media-visibility.js?v=404"],
   ["messages.html", "assets/chat.js?v=487"],
   ["messages.html", "assets/chat.css?v=474"],
-  ["messages.html", "assets/direct-messages.js?v=524"],
+  ["messages.html", "assets/direct-messages.js?v=526"],
   ["profile.html", "assets/profile-sharing.js?v=422"],
   ["profile.html", "assets/profile-interactions.css?v=4"],
   ["profile.html", "assets/profile-interactions.js?v=4"],
