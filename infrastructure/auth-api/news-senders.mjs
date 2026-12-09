@@ -28,16 +28,17 @@ export const validHandle = handle => /^[A-Za-z0-9._]{2,24}$/.test(handle);
 //   remove(artistId, senderId)
 //   allowed(senderId, artistId) → true | false
 // }
-// findMember(handle) → { userId, name, handle } | null     hasEpk(userId) → boolean
+// findMember(handle) → { userId, name, handle } | null
 // actOf(userId) → the act's name                         paused(userId) → boolean
-export function createNewsSenders({ authenticate, corsHeaders, allowedOrigins, findMember, hasEpk, actOf, paused, store, clock = Date.now, log = () => {} }) {
+export function createNewsSenders({ authenticate, corsHeaders, allowedOrigins, findMember, actOf, paused, store, clock = Date.now, log = () => {} }) {
   const reply = (event, statusCode, body) => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(body) });
   const readBody = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return null; } };
 
   async function both(session) {
     const [senders, sendsFor] = await Promise.all([store.senders(session.userId), store.sendsFor(session.userId)]);
     return {
-      artist: await hasEpk(session.userId),
+      // Everyone has a list of their own (owner 9 Dec: "Should not have to create an EPK to make a newsletter").
+      artist: true,
       senders: senders.map(({ userId, name, handle, addedAt }) => ({ userId, name, handle, addedAt })),
       sendsFor: sendsFor.map(({ artistId, act, addedAt }) => ({ artistId, act, addedAt })),
       freeArtists: FREE_ARTISTS, maxSenders: MAX_SENDERS
@@ -47,7 +48,6 @@ export function createNewsSenders({ authenticate, corsHeaders, allowedOrigins, f
   async function add(event, session, value) {
     const handle = cleanHandle(value);
     if (!validHandle(handle)) return reply(event, 400, { error: "Type their @username." });
-    if (!await hasEpk(session.userId)) return reply(event, 409, { error: "Make your EPK first. Then your fans can join your list." });
     const sender = await findMember(handle);
     if (!sender || !ID.test(sender.userId)) return reply(event, 404, { error: "Nobody on DanzStak has that @username." });
     if (sender.userId === session.userId) return reply(event, 400, { error: "That's you. You can already send to your list." });
