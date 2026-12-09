@@ -26,8 +26,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="The Signal by DanzStak">
   <meta name="twitter:image" content="https://danzstak.com/assets/danzstak-share-card.jpg">
-  <link rel="stylesheet" href="/assets/signal.css?v=3">
-  <script src="/assets/signal.js?v=4" defer></script>
+  <link rel="stylesheet" href="/assets/signal.css?v=4">
+  <script src="/assets/signal.js?v=6" defer></script>
 </head>
 <body class="signal-page">
   <!-- A music magazine (owner 9 Dec 2026: "opens to a magazine", "like a spin", "mixed with" Rolling Stone's music news):
@@ -54,7 +54,7 @@
 
     <section class="signal-write" id="signalWrite" hidden aria-labelledby="signalWriteTitle">
       <h2 id="signalWriteTitle" data-t="writeTitle">Publish your news</h2>
-      <p class="signal-note" id="signalWriteNote" data-t="writeNote">Your story goes on The Signal under your act's name, with your EPK's photo and logo. Free. Up to 3 stories a day.</p>
+      <p class="signal-note" id="signalWriteNote" data-t="writeNote">Your story goes on The Signal under your name, or your act's name with your EPK's photo and logo if you have one. Free. Up to 3 stories a day.</p>
       <form class="signal-form" id="signalForm" novalidate>
         <fieldset class="signal-kinds">
           <legend data-t="kindLabel">What's the news?</legend>
@@ -77,7 +77,7 @@
       </form>
       <div class="signal-preview" id="signalPreview" hidden>
         <p class="signal-note" data-t="previewNote">This is how your story will read on The Signal. Check every word.</p>
-        <article class="signal-card signal-card--preview" id="signalPreviewCard"></article>
+        <article class="signal-zine" id="signalPreviewCard"></article>
         <div class="signal-form__actions">
           <button class="signal-button" type="button" id="signalPublish" data-t="publish">Publish to The Signal</button>
           <button class="signal-button signal-button--quiet" type="button" id="signalEdit" data-t="edit">Edit</button>
@@ -98,8 +98,8 @@
 
     <section class="signal-about" id="about" aria-labelledby="signalAboutTitle">
       <h2 class="signal-section" id="signalAboutTitle" data-t="aboutTitle">About The Signal</h2>
-      <p data-t="about1">The Signal is the news outlet of DanzStak, the home for independent artists, fans, venues and record shops. It publishes news from acts that have a published EPK on DanzStak: their releases, tours, videos and signings, in their own words.</p>
-      <p data-t="about2">Every story is written and published by the act it is about, and says so. DanzStak checks that each act has a published EPK; it does not edit stories. An act can take its story down at any time.</p>
+      <p data-t="about1">The Signal is the zine and news portal of DanzStak, the home for independent artists, fans, venues and record shops. It publishes news from DanzStak members, in their own words, and gathers the newsletters they make public.</p>
+      <p data-t="about2">Every story is written and published by the member it is about, and says so. DanzStak does not edit stories. A member can take a story down at any time.</p>
       <p data-t="about3">Corrections: if a story is wrong, write to us and we'll pass it to the act, or take it down when it breaks our rules.</p>
     </section>
     <section class="signal-about" id="contact" aria-labelledby="signalContactTitle">

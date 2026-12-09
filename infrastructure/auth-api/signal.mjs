@@ -1,5 +1,5 @@
 // The Signal by DanzStak (spec 53, Part 4; owner 9 Dec 2026: "call this service the Signal", "the Signal new outlet",
-// "kinda a newletter agrigator"). DanzStak's own news outlet: a member with a published EPK publishes a short news story
+// "kinda a newletter agrigator"). DanzStak's own news outlet: any signed-in member publishes a short news story (a published EPK adds its photo and logo)
 // (a release, a tour, a video, a signing, other news), free; it gets its own public article page at
 // danzstak.com/signal/<id> (NewsArticle structured data, a link preview with the act's photo) and appears on The
 // Signal's front page and RSS feed, newest first, next to the newsletters their writers made public (the "Also post it
@@ -111,7 +111,7 @@ export function articleJsonLd(story) {
 // itself, readable by people and by crawlers, not a redirect. story: publicStory() or null.
 export function articlePage(story) {
   if (!story) {
-    const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>The Signal by DanzStak</title><link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=3"></head><body class="signal-page"><main class="signal-article"><p class="signal-gone">This story isn't on The Signal any more.</p><p><a class="signal-home" href="${SIGNAL_SITE}/signal.html">The Signal by DanzStak</a></p></main></body></html>`;
+    const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>The Signal by DanzStak</title><link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=4"></head><body class="signal-page"><main class="signal-article"><p class="signal-gone">This story isn't on The Signal any more.</p><p><a class="signal-home" href="${SIGNAL_SITE}/signal.html">The Signal by DanzStak</a></p></main></body></html>`;
     return { statusCode: 404, headers: htmlHeaders("no-store"), body };
   }
   const words = PAGE_WORDS[story.language] || PAGE_WORDS.en;
@@ -133,7 +133,7 @@ export function articlePage(story) {
     meta("property", "article:published_time", story.createdAt), meta("property", "article:modified_time", story.updatedAt || story.createdAt),
     meta("name", "twitter:card", "summary_large_image"), meta("name", "twitter:title", story.headline), meta("name", "twitter:description", description), meta("name", "twitter:image", image),
     `<link rel="icon" href="${SIGNAL_SITE}/assets/favicon-32.png?v=3" sizes="32x32" type="image/png">`,
-    `<link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=3">`,
+    `<link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=4">`,
     `<script type="application/ld+json">${articleJsonLd(story)}</script>`
   ].join("");
   const links = [
@@ -183,9 +183,11 @@ export function rssFeed(stories, now = new Date()) {
 //   epkOf(userId) → { epkId, act, genres[], hometown, photoKey, logoKey } | null   (the member's published EPK)
 //   paused(userId) → boolean
 //   readMedia(key) → { type, bytes } | null           (an EPK picture, for the article's photo and logo)
+//   nameOf(userId) → the member's profile name, the byline when there is no published EPK
+//   mediaUrl(key) → a short-lived link to the member's own EPK picture, for the writer's preview
 //   newsletters() → [ { act, subject, preheader, picture, url, createdAt } ]   (public newsletters, the Mix ones)
 //   clock, random, log
-export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, newsletters = async () => [], clock = Date.now, random = Math.random, log = () => {} }) {
+export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, mediaUrl = () => "", nameOf = async () => "", newsletters = async () => [], clock = Date.now, random = Math.random, log = () => {} }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand } = commands;
   const json = (event, statusCode, data, cache = "no-store") => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": cache }, body: JSON.stringify(data) });
   const plain = (statusCode, cache = "no-store") => ({ statusCode, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": cache, "x-content-type-options": "nosniff" }, body: statusCode === 404 ? "Not found" : "" });
@@ -215,18 +217,21 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     const { story, error } = cleanStory(body);
     if (error) return json(event, 400, { error });
     if (await paused(session.userId)) return json(event, 409, { error: "Your account is paused, so publishing is off for now." });
-    const epk = await epkOf(session.userId);
-    if (!epk?.act || !epk.epkId) return json(event, 409, { error: "Publish your EPK first: The Signal shows your act from it.", needsEpk: true });
+    // No EPK needed (owner 9 Dec 2026: "you dont need an epk to publish a news article"): a member with a published EPK
+    // is credited as the act with its photo, logo, genres and town; anyone else by their profile name.
+    const epk = await epkOf(session.userId).catch(() => null);
+    const byline = epk?.act || await nameOf(session.userId).catch(() => "");
+    if (!byline) return json(event, 409, { error: "Choose your name in Edit profile first: The Signal credits every story by name.", needsName: true });
     const now = clock(), since = now - 86400000;
     const recent = (await mine(session.userId)).filter(entry => Date.parse(entry.createdAt) > since);
     if (recent.length >= PER_DAY) return json(event, 429, { error: `That's ${PER_DAY} stories in 24 hours. The next one can go out tomorrow.` });
     const id = newStoryId(now, random), at = new Date(now).toISOString();
     const item = {
       userId: { S: SIGNAL_PARTITION }, tourId: { S: id }, ownerId: { S: session.userId }, id: { S: id },
-      act: { S: oneLine(epk.act, 120) }, headline: { S: story.headline }, body: { S: story.body }, city: { S: story.city || oneLine(epk.hometown, CITY_MAX) },
-      kind: { S: story.kind }, language: { S: story.language }, link: { S: story.link }, epkId: { S: epk.epkId },
-      genres: { S: JSON.stringify((epk.genres || []).map(value => oneLine(value, 40)).filter(Boolean).slice(0, 4)) },
-      photoKey: { S: String(epk.photoKey || "") }, logoKey: { S: String(epk.logoKey || "") }, createdAt: { S: at }, updatedAt: { S: at }
+      act: { S: oneLine(byline, 120) }, headline: { S: story.headline }, body: { S: story.body }, city: { S: story.city || oneLine(epk?.hometown || "", CITY_MAX) },
+      kind: { S: story.kind }, language: { S: story.language }, link: { S: story.link }, epkId: { S: String(epk?.epkId || "") },
+      genres: { S: JSON.stringify((epk?.genres || []).map(value => oneLine(value, 40)).filter(Boolean).slice(0, 4)) },
+      photoKey: { S: String(epk?.photoKey || "") }, logoKey: { S: String(epk?.logoKey || "") }, createdAt: { S: at }, updatedAt: { S: at }
     };
     await db.send(new PutItemCommand({ TableName: tableName, Item: item }));
     await db.send(new PutItemCommand({ TableName: tableName, Item: { userId: { S: session.userId }, tourId: { S: SIGNAL_POINTER(id) }, id: { S: id }, createdAt: { S: at } } }));
@@ -242,9 +247,9 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
   }
 
   async function mineRoute(event, session) {
-    const [entries, epk] = await Promise.all([mine(session.userId), epkOf(session.userId).catch(() => null)]);
+    const [entries, epk, name] = await Promise.all([mine(session.userId), epkOf(session.userId).catch(() => null), nameOf(session.userId).catch(() => "")]);
     const items = await Promise.all(entries.slice(0, 20).map(entry => getStory(entry.id)));
-    return json(event, 200, { stories: items.filter(item => item && item.ownerId?.S === session.userId).map(item => publicStory(item, { withBody: false })), act: epk?.act || "", hasEpk: Boolean(epk?.epkId), perDay: PER_DAY });
+    return json(event, 200, { stories: items.filter(item => item && item.ownerId?.S === session.userId).map(item => publicStory(item, { withBody: false })), act: epk?.act || name || "", photo: epk?.photoKey ? mediaUrl(epk.photoKey) : "", logo: epk?.logoKey ? mediaUrl(epk.logoKey) : "", hasEpk: Boolean(epk?.epkId), perDay: PER_DAY });
   }
 
   // GET /share/signal/<id> (the article), /share/signal/<id>/photo and /logo (its pictures, from the act's EPK).

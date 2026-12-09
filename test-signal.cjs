@@ -15,7 +15,7 @@ const fs = require("node:fs");
 (async () => {
   const S = await import("./infrastructure/auth-api/signal.mjs");
   const origin = "https://danzstak.com";
-  const artist = "11111111-1111-4111-8111-111111111111", other = "22222222-2222-4222-8222-222222222222", noEpk = "33333333-3333-4333-8333-333333333333";
+  const artist = "11111111-1111-4111-8111-111111111111", other = "22222222-2222-4222-8222-222222222222", noEpk = "33333333-3333-4333-8333-333333333333", nameless = "44444444-4444-4444-8444-444444444444";
   const rows = new Map(); // `${userId}|${tourId}` -> item
   const key = (userId, tourId) => `${userId}|${tourId}`;
   const db = {
@@ -51,6 +51,8 @@ const fs = require("node:fs");
     authenticate: async () => session, corsHeaders: () => ({ "access-control-allow-origin": origin }), allowedOrigins: new Set([origin]),
     epkOf: async userId => epks[userId] || null, paused: async userId => paused.has(userId),
     readMedia: async k => media.get(k) || null,
+    mediaUrl: key => `https://cdn.test/${key}`,
+    nameOf: async userId => userId === noEpk ? "Mary Writer" : "",
     newsletters: async () => [{ act: "Eroticon", subject: "Tour news", preheader: "Dates", picture: "", url: "https://danzstak.com/news.html?a=x&n=y", createdAt: "2026-12-08T00:00:00Z" }],
     clock: () => now, random: (() => { let n = 0; return () => ((n += 0.37) % 1); })()
   });
@@ -68,8 +70,15 @@ const fs = require("node:fs");
     assert.equal((await call("POST", "/signal/stories", { ...good, ...change })).statusCode, 400, why);
   }
   session = { userId: noEpk };
+  const noEpkStory = await call("POST", "/signal/stories", good);
+  assert.equal(noEpkStory.statusCode, 201, "no EPK needed to publish");
+  assert.equal(json(noEpkStory).story.act, "Mary Writer", "a member without an EPK is credited by their profile name");
+  assert.equal(json(noEpkStory).story.photo, "", "and has no EPK photo");
+  session = { userId: nameless };
   const needs = await call("POST", "/signal/stories", good);
-  assert.equal(needs.statusCode, 409); assert.equal(json(needs).needsEpk, true, "a member without a published EPK is sent to publish it");
+  assert.equal(needs.statusCode, 409); assert.equal(json(needs).needsName, true, "a member with no name is asked to choose one");
+  session = { userId: noEpk };
+  assert.equal((await call("DELETE", `/signal/stories/${json(noEpkStory).story.id}`)).statusCode, 200, "and can take it down");
   session = { userId: artist };
   paused.add(artist);
   assert.equal((await call("POST", "/signal/stories", good)).statusCode, 409, "a paused account can't publish");
@@ -151,6 +160,7 @@ const fs = require("node:fs");
   session = { userId: artist };
   const mine = json(await call("GET", "/signal/mine"));
   assert.equal(mine.stories.length, 4); assert.equal(mine.hasEpk, true); assert.equal(mine.act, "Eroticon <b>");
+  assert.ok(mine.photo.startsWith("https://cdn.test/"), "the writer gets their EPK photo for the preview");
   session = { userId: other };
   assert.equal((await call("DELETE", `/signal/stories/${story.id}`)).statusCode, 404, "someone else can't take it down");
   session = { userId: artist };
