@@ -545,7 +545,7 @@
 "Every order keeps us making music.": "Ogni ordine ci aiuta a continuare a fare musica.",
 "Fill in: {name}": "Compila: {name}",
 "Fill these in and DanzStak writes the newsletter. You can change any of it before you send.": "Compila questi campi e DanzStak scrive la newsletter. Puoi cambiare tutto prima di inviarla.",
-"Flyer": "Volantino",
+"Flyer": "Flyer",
 "From all of us.": "Da tutti noi.",
 "Get tickets": "Prendi i biglietti",
 "Give date {n} a day and a city.": "Indica giorno e città per la data {n}.",
