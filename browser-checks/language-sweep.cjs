@@ -3,7 +3,7 @@
 // Spanish has to be Spanish the whole thing", "These people really don't understand English not a word".
 // QUEUE row LANG: opens every screen a tester touches as a signed-in member whose phone is set to Italian, French or
 // Spanish (390px, touch) and fails on any English UI word that is visible on screen, in a placeholder, or in the
-// accessible name of a button or link. Brand names stay (DanzStak, SYNC, Mix, The Roll, Dailies, Tribes, Bazaar, EPK,
+// accessible name of a button or link. Brand names stay (DanzStak, SYNC, Mix, The Roll, The Signal, Dailies, Tribes, Bazaar, EPK,
 // Music HQ). Member content comes from the mocks below and is written in the member's language, so anything English on
 // screen is DanzStak's own words.
 //   node browser-checks/language-sweep.cjs                 (fails on English)
@@ -87,7 +87,7 @@ const alsoLocal = { it: ["in", "camera", "date", "private", "no", "come", "dove"
 // The Dailies clapper (SCENE / TAKE) and the empty strip's film set calls ("ROLL CAMERA" … "ACTION!") are the owner's
 // film-set labels, kept as they are (CLAUDE.md "Dailies come from posts"), so they're left out of the sweep.
 // Brand names and words that are names, not English.
-const brand = /\b(DanzStak|SYNC|Mix|The Roll|Dailies|Daily|Tribes?|Bazaar|EPK|Music HQ|HQ|Pivot|Moving Day|Night Shift|Eroticon|Stripe|Phantom|Bandcamp|Discogs|SoundCloud|Mixcloud|YouTube|Instagram|Facebook|TikTok|WhatsApp|Spotify|Apple Music|Google|Android|iPhone|Chrome|Safari)\b/g;
+const brand = /\b(DanzStak|SYNC|Mix|The Roll|The Signal|Dailies|Daily|Tribes?|Bazaar|EPK|Music HQ|HQ|Pivot|Moving Day|Night Shift|Eroticon|Stripe|Phantom|Bandcamp|Discogs|SoundCloud|Mixcloud|YouTube|Instagram|Facebook|TikTok|WhatsApp|Spotify|Apple Music|Google|Android|iPhone|Chrome|Safari)\b/g;
 
 function mockApi(page, lang) {
   const words = {

@@ -1671,6 +1671,8 @@ panel.innerHTML = '<div class="edit-screen-bar"><button type="button" class="ds-
   '<label class="profile-tag-setting"><input name="searchable" type="checkbox">Let Google show my profile in search results</label><small class="profile-search-note">Shows your link-preview card, name, bio and town. Your posts stay private.</small></div></details>' +
   // Your data (owner 2026-12-02 on Edit Profile: "Need a download data and delete account"): the same full download as
   // Menu → Your data, two taps away from the profile, and Delete my account (ACCT, assets/account-delete.js).
+  // DanzStak News (owner 9 Dec 2026, opted-in only): on or off at once (assets/danzstak-news.js).
+  '<details class="profile-edit-section" data-profile-news><summary>DanzStak news</summary><div class="profile-edit-section-body" data-danzstak-news></div></details>' +
   '<details class="profile-edit-section" data-profile-data><summary>Your data</summary><div class="profile-edit-section-body">' +
   '<button type="button" class="ds-btn-tonal profile-data-download" data-profile-download>Download my data</button><p class="profile-data-status" data-profile-download-status aria-live="polite"></p><button type="button" class="ds-btn-tonal profile-data-delete" data-profile-delete>Delete my account</button></div></details>' +
   '<div class="edit-actions"><button class="secondary" type="button" data-cancel>' + profileEditorWords.cancel + '</button><button class="button" type="submit">' + profileEditorWords.save + '</button></div>';

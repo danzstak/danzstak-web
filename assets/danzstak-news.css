@@ -1,0 +1,8 @@
+/* DanzStak News sign-up: one card in Mix, one switch in Edit profile (assets/danzstak-news.js). */
+.ds-news-card{margin:12px 0;padding:16px;border-radius:16px;background:var(--ds-surface,#fff);border:1px solid var(--ds-hairline,#C9CCD1);color:var(--ds-ink,#0B0B0C)}
+.ds-news-card__title{margin:0 0 6px;font:800 18px/1.25 Archivo,system-ui,sans-serif}
+.ds-news-card__note,.ds-news-switch__note{margin:0 0 12px;font:15px/1.4 Archivo,system-ui,sans-serif;color:var(--ds-ink-soft,#3d3f44)}
+.ds-news-card__row{display:flex;flex-wrap:wrap;gap:8px}
+.ds-news-card__row .ds-btn,.ds-news-switch__button{min-height:44px}
+.ds-news-card__line,.ds-news-switch__line{margin:8px 0 0;font:14px/1.4 Archivo,system-ui,sans-serif}
+.ds-news-card__line:empty,.ds-news-switch__line:empty{display:none}

@@ -377,6 +377,7 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
 <script src="assets/account-paused.js?v=1" defer></script>
 <link rel="stylesheet" href="assets/sigmund.css?v=6">
 <script src="assets/sigmund.js?v=7" defer></script>
+<link rel="stylesheet" href="assets/danzstak-news.css?v=1">
 </head>
 
 <body class="danzstak-original">
@@ -442,6 +443,9 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
       <a href="#events" data-feature="Events"><span class="menu-icon" data-menu-icon="microphone" aria-hidden="true"></span><span class="menu-label">Events</span></a>
       <p class="menu-section-heading">Bazaar · for everybody</p>
       <a href="bazaar.html"><span class="menu-icon" data-menu-icon="store" aria-hidden="true"></span><span class="menu-label">DanzStak Bazaar</span></a>
+      <!-- The Signal, DanzStak's online music magazine (owner 9 Dec 2026: "its own menu item", "opens to a magazine"). -->
+      <p class="menu-section-heading">The Signal · for everybody</p>
+      <a href="signal.html" id="menuSignalLink"><span class="menu-icon" data-menu-icon="file" aria-hidden="true"></span><span class="menu-label">The Signal</span></a>
       <p class="menu-section-heading">Account</p>
       <!-- Owner dashboard (spec 49): shown only when the server says this member is in the danzstak-owner group. -->
       <a href="ops.html" id="menuAdminLink" hidden><span class="menu-icon" data-menu-icon="activity" aria-hidden="true"></span><span class="menu-label">Admin</span></a>
@@ -2032,6 +2036,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 <script src="assets/ops-menu.js?v=1" defer></script>
 <script src="assets/ds-emoji.js?v=1" defer></script>
 <script src="assets/mix-slots.js?v=6" defer></script>
+<script src="assets/danzstak-news.js?v=1" defer></script>
 <script src="assets/share-receive.js?v=6" defer></script>
 <script src="assets/profile-onboarding.js?v=12" defer></script>
 <script src="assets/session-activity.js?v=298" defer></script>
