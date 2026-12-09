@@ -129,8 +129,15 @@ Owner 9 Dec: "kinda a newletter agrigator", then "yes".
 - Music HQ → Signal: each send with counts (delivered, opened the EPK link, replied) and the outlets that opened or replied; the press page's views; links to coverage the member adds by hand ("I got covered: add the link").
 - Never an editor's personal address; never open-pixel tracking of individuals beyond the EPK link already used for venues.
 
-### Part 6 (later, owner decides). Outlet accounts
-Outlets get a DanzStak login to browse member EPKs by genre and region and to request interviews or premieres directly. Not built until the owner says yes.
+### Part 6. The outlet's own page (owner 9 Dec: "need to make a page for outlets that become members how to manage the distribution of danzstak aggregator")
+Every outlet that taps Yes gets its own page, **danzstak.com/signal/outlet**, to run what it receives. It is built right after the invite (queue row SIGNAL-INVITE, step 4).
+- **Getting in, no password:** the Yes page lands there; after that, every email from The Signal carries a "Manage" link, and the page has "Email me a sign-in link" (a one-time link, 30 minutes, to the outlet's joined address). An editor who is also a DanzStak member can link the outlet to their account and open it from Menu. Up to 5 colleagues can be added by email (each confirms by their own link) and removed.
+- **What we send you:** genres, regions, languages, kinds of news (new release · tour and shows · video · interview available · premiere available), and how often: **each story as it comes**, **daily digest** or **weekly digest** (default). Pause for a date range (a holiday), or Leave (one tap, the address is suppressed).
+- **Your inbox:** every story The Signal sent, newest first, searchable by genre and town, each opening the artist's public EPK, press photos and links. Per story: **Save**, **Not for us**, and **Reply to the artist**, which goes into the artist's SYNC booking thread the way a venue's reply does (the artist never sees the outlet's address unless the outlet writes it). "Request interview" and "Request premiere" are one tap each and arrive in the artist's thread as that request.
+- **Your outlet on DanzStak:** name, logo, website, what you cover (genres, regions, kinds), how you like submissions, a short note to artists ("No attachments; we review weekly"). Members see this card when they choose Press in a send (Part 3), so they know who they are reaching. Nothing private on it.
+- **Your numbers (counts only):** stories received this month, opened, saved, replied, and which genres you got most. Never which other outlets got the same story.
+- **Rules:** an outlet page sees only what was sent to that outlet and public EPKs; never members' private data, never other outlets. Every change is the outlet's own (no one at DanzStak changes an outlet's settings except Leave on a complaint). Translated (en/it/fr/es; de for outlets that joined through their form).
+- **Checks:** the sign-in link works once and expires; a colleague removed loses access at once; Leave suppresses the address and stops every send; a reply lands in the right artist's thread; an outlet never sees another outlet's inbox (tested with two fixtures); 320-1280px, centre taps.
 
 ## Radio promoter directory
 A small separate page in Music HQ → Signal: radio promoters the owner or staff added from each promoter's own website (same reader as Part 1), with genres and regions, "Contact them yourself", and a note that DanzStak takes no fee and has no deal with them.
