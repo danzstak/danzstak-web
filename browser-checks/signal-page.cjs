@@ -94,6 +94,14 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         assert.deepEqual(await page.locator("#signalList .signal-card__headline").allTextContents(), [stories[1].headline], `${where}: the genre filter`);
         await tapCentre(page, punk, width, `${where}: Punk chip again`);
         assert.equal(await page.locator("#signalList .signal-card").count(), 3, `${where}: a second tap shows all`);
+        // RSS (owner 9 Dec: "When I hit the RSS" it opened raw code): a tap stays on the page and says what to do.
+        const before = page.url();
+        await tapCentre(page, page.locator(".signal-rss"), width, `${where}: RSS feed`);
+        assert.equal(page.url(), before, `${where}: RSS tap stays on the page`);
+        const rssNote = page.locator("#signalRssNote");
+        await rssNote.waitFor({ state: "visible" });
+        assert.match(await rssNote.textContent(), italian ? /app di notizie/ : /news reader app/, `${where}: RSS explained in the visitor's language`);
+        assert.equal(await sideways(page), false, `${where}: the RSS note fits`);
         if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `signal-${width}-${locale.slice(0, 2)}.png`), fullPage: true });
         assert.deepEqual(errors, [], `${where}: no page errors`);
         await context.close();

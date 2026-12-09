@@ -18,7 +18,6 @@ const fs = require("node:fs");
   const artist = id(1), label = id(2), stranger = id(3);
   const members = new Map([["label", { userId: label, name: "Sleeping Dragon Records", handle: "label" }], ["artist", { userId: artist, name: "Eroticon", handle: "artist" }], ["stranger", { userId: stranger, name: "Stranger", handle: "stranger" }]]);
   for (let n = 10; n < 20; n += 1) members.set(`act${n}`, { userId: id(n), name: `Act ${n}`, handle: `act${n}` });
-  const epks = new Set([artist, ...Array.from({ length: 10 }, (_, k) => id(10 + k))]);
   const pausedIds = new Set();
   const pairs = new Map(); // artistId -> Map(senderId -> row)
   const store = {
@@ -33,7 +32,6 @@ const fs = require("node:fs");
     authenticate: async () => session,
     corsHeaders: () => ({}), allowedOrigins: new Set([origin]),
     findMember: async handle => members.get(handle.toLowerCase()) || null,
-    hasEpk: async userId => epks.has(userId),
     actOf: async userId => [...members.values()].find(m => m.userId === userId)?.name || "",
     paused: async userId => pausedIds.has(userId),
     store
@@ -53,7 +51,11 @@ const fs = require("node:fs");
   assert.equal((await call("POST", { add: "label" })).statusCode, 409, "a paused account can't be added");
   pausedIds.delete(label);
   session = { userId: stranger };
-  assert.equal((await call("POST", { add: "label" })).statusCode, 409, "only an artist with an EPK adds");
+  // No EPK needed (owner 9 Dec: "Should not have to create an EPK to make a newsletter").
+  const noEpk = json(await call("POST", { add: "label" }));
+  assert.equal(noEpk.artist, true, "a member without an EPK has a list too");
+  assert.equal(noEpk.senders.length, 1, "and can add a sender");
+  assert.equal(json(await call("POST", { remove: label })).senders.length, 0);
   session = { userId: artist };
   let added = json(await call("POST", { add: "@Label" }));
   assert.equal(added.senders.length, 1);
@@ -70,7 +72,7 @@ const fs = require("node:fs");
   session = { userId: label };
   const view = json(await call("GET"));
   assert.equal(view.sendsFor.length, 3, "the sender sees the artists it sends for");
-  assert.equal(view.artist, false);
+  assert.equal(view.artist, true, "everyone has a list of their own");
   // An artist has at most 5 senders.
   session = { userId: id(13) };
   for (let n = 14; n < 19; n += 1) assert.equal((await call("POST", { add: `act${n}` })).statusCode, 200);

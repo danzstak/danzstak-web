@@ -139,6 +139,13 @@ const fs = require("node:fs");
   assert.ok(rss.body.startsWith('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"'));
   assert.equal((rss.body.match(/<item>/g) || []).length, 5);
   assert.ok(rss.body.includes("<dc:creator>Eroticon &lt;b&gt;</dc:creator>"), "escaped");
+  // A browser opening the feed goes to the front page (owner: "Never land on raw code"); readers still get the feed.
+  const visit = await signal.handle({ headers: { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document", accept: "text/html,application/xml;q=0.9" } }, "GET", "/signal/rss");
+  assert.equal(visit.statusCode, 302); assert.equal(visit.headers.location, "https://danzstak.com/signal.html");
+  const reader = await signal.handle({ headers: { accept: "application/rss+xml, application/xml, text/html;q=0.5", "user-agent": "Feedly/1.0" } }, "GET", "/signal/rss");
+  assert.equal(reader.statusCode, 200, "a reader app gets the feed");
+  const fetched = await signal.handle({ headers: { "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" } }, "GET", "/signal/rss");
+  assert.equal(fetched.statusCode, 200, "a script fetch gets the feed");
 
   // Mine and take down.
   session = { userId: artist };

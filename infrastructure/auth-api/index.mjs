@@ -1473,8 +1473,8 @@ const fanList = createFanList({
       try { act = JSON.parse(found.plan?.S || "{}")?.artistName || ""; } catch { act = ""; }
       return { artistId: found.ownerId.S, act: cleanActName(act || String(found.name?.S || "").replace(/ EPK$/, "")) };
     }
-    // A profile has a list only when that member is an artist (has an EPK); everyone else's profile shows no button.
-    if (!/^[a-f0-9-]{36}$/.test(member || "") || !await memberHasEpk(member)) return null;
+    // Every member has a list (owner 9 Dec: "Anybody should be able to make a newsletter", no EPK needed).
+    if (!/^[a-f0-9-]{36}$/.test(member || "")) return null;
     const email = await accountForSub(member);
     if (!email) return null;
     const profile = (await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: email } }, ProjectionExpression: "profileName" }))).Item;
@@ -1557,7 +1557,6 @@ const newsSenders = createNewsSenders({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
   findMember: newsMemberByHandle,
-  hasEpk: userId => memberHasEpk(userId),
   actOf: newsActName,
   paused: async userId => Boolean(await accountRestriction(userId)),
   store: newsSenderStore,

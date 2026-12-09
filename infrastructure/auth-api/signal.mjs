@@ -166,6 +166,11 @@ function htmlHeaders(cache) {
 
 const xml = value => String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&apos;" })[character]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
 // The RSS 2.0 feed of the latest stories.
+export function browserVisit(event) {
+  const headers = Object.fromEntries(Object.entries(event?.headers || {}).map(([key, value]) => [key.toLowerCase(), String(value || "").toLowerCase()]));
+  return headers["sec-fetch-mode"] === "navigate" && headers["sec-fetch-dest"] === "document";
+}
+
 export function rssFeed(stories, now = new Date()) {
   const items = stories.map(story => `<item><title>${xml(story.headline)}</title><link>${xml(story.url)}</link><guid isPermaLink="true">${xml(story.url)}</guid><pubDate>${new Date(story.createdAt).toUTCString()}</pubDate><dc:creator>${xml(story.act)}</dc:creator><description>${xml(story.summary || summary(story.body, 200))}</description>${story.genres.map(genre => `<category>${xml(genre)}</category>`).join("")}</item>`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>The Signal by DanzStak</title><link>${SIGNAL_SITE}/signal.html</link><atom:link href="${SIGNAL_API}/signal/rss" rel="self" type="application/rss+xml"/><description>News from independent artists on DanzStak: releases, tours, videos and scene news.</description><language>en</language><lastBuildDate>${now.toUTCString()}</lastBuildDate>${items}</channel></rss>`;
@@ -260,8 +265,12 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
       if (path.startsWith("/share/signal/")) return method === "GET" ? await share(path) : plain(405);
       if (path === "/signal/rss") {
         if (method !== "GET") return plain(405);
+        // A person opening the feed in a browser goes to the front page, never raw code (owner 9 Dec: "Never land on
+        // raw code"). Only a browser's own page load sends Sec-Fetch-Mode: navigate with Sec-Fetch-Dest: document;
+        // news reader apps and Google don't, so they still get the feed.
+        if (browserVisit(event)) return { statusCode: 302, headers: { location: `${SIGNAL_SITE}/signal.html`, "cache-control": "no-store", vary: "Sec-Fetch-Mode, Sec-Fetch-Dest" }, body: "" };
         const list = await latest();
-        return { statusCode: 200, headers: { "content-type": "application/rss+xml; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" }, body: rssFeed(list, new Date(clock())) };
+        return { statusCode: 200, headers: { "content-type": "application/rss+xml; charset=utf-8", "cache-control": "public, max-age=300", vary: "Sec-Fetch-Mode, Sec-Fetch-Dest", "x-content-type-options": "nosniff" }, body: rssFeed(list, new Date(clock())) };
       }
       if (path === "/signal/stories" && method === "GET") return await stories(event);
       const one = path.match(/^\/signal\/story\/([^/]+)$/);

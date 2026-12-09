@@ -22,6 +22,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .signal-mast__title .signal-brand__the{display:block;font-size:0.3em;color:var(--accent);letter-spacing:0}
 .signal-mast__lede{margin:14px 0 0;max-width:32em;font-size:clamp(17px,4.6vw,20px);color:var(--soft)}
 .signal-mast__actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}
+.signal-rss-note{margin-top:8px;overflow-wrap:anywhere}
 .signal-rss{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font:700 13px "Courier New",Courier,monospace;letter-spacing:1px;text-transform:uppercase}
 
 .signal-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 22px;border:2px solid var(--go);border-radius:999px;background:var(--go);color:#fff;font:700 16px Arial,Helvetica,sans-serif;text-decoration:none;cursor:pointer}
