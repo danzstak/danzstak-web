@@ -172,3 +172,31 @@ Owner: "If users just publish with out the aggregator it only shows on danzstak"
 - **Send (paid, $31.74 all-in):** the same story also goes out: emailed to the matching joined outlets (Part 3), listed in the genre and country RSS feeds (D), and tracked on the distribution dashboard (B).
 - The publish screen says it in one line: "Free: shows on DanzStak's news page. Send to press to reach N outlets."
 - Check: a free story is on the news page and in no outlet email or outlet feed; after a paid send it is in both.
+
+### G. The Signal by DanzStak: a public online music zine (owner 9 Dec, 02:59-03:07 PST)
+Owner: "Need to design a public magazine style called the signal by Danzstak", "An online magazine", "So searches in Google looking to promote their new record or to send the news out they can at least be published in the danzstak zine", "The online zine should be able to take all sorts of media", "Also need to update the tos with the online zine".
+
+This is what Part 4's newsroom looks like: not a list of posts, a **public online zine**. Every member who publishes (free, F) gets a real article in it, so someone searching Google for their new record finds it.
+
+**Look (the "Backstage" kit, magazine-grade, phone first):**
+- **Masthead:** "THE SIGNAL" set big in the display face, "by DanzStak" small under it, the issue line (week number and date), a thin rule. Sticky, slim on scroll.
+- **Front page:** a **cover story** full width (big photo or video still, headline over a dark fade, act, genre chip, dateline); then a **grid** of stories in mixed sizes (one wide, two half, a row of thirds on computers; one column with every third card wide on phones); a **"New records"** strip of record sleeves; a **"On tour"** block of ticket-stub dates; a **"Watch"** row of video stills. Sections across the top: Latest · New records · Tours · Videos · Interviews · Scenes, plus the 15 broad genres as chips and a city/country filter.
+- **Article page:** big hero (photo, gallery or video), headline in the display face, standfirst in the serif italic, byline ("By <act> · Published by The Signal by DanzStak · 9 Dec 2026 · Berlin"), body in a readable serif (18/30 on phones), pull quotes, inline photos with captions, embeds where the writer put them, a "From the act" box (logo, short bio, EPK, socials, upcoming dates), Share, "More from The Signal", and for signed-out readers one "Join DanzStak" bar at the end, never a wall.
+- **Sections and genre pages** use the same grid. Each act gets an archive page of its stories.
+- Day and Night, 4.5:1 contrast, 44px targets, checks at 320/360/390/430/1280.
+
+**All sorts of media in a story** (owner: "should be able to take all sorts of media"), each a block the member adds in the writer:
+- photos (one, or a swipeable gallery up to 20; the 720p/display-copy rules; credit line), flyers and posters;
+- the member's own video (upload, the same video rules as posts; poster frame; muted autoplay only in the feed, sound on tap) and video embeds (YouTube, Vimeo);
+- music **players from the music services** (Bandcamp, SoundCloud, Spotify, Apple Music, Mixcloud, Deezer, Tidal; the EPK's existing player builder). **Never an audio file:** DanzStak never hosts music (README rule, Terms 5/5A); the writer says so if a member tries;
+- tour dates (from the Tour Manager), a ticket link, a pull quote, a press quote with its source, a PDF (press sheet), a link card;
+- text with headings, bold, links and lists. No custom HTML or scripts.
+
+**Google:** every article on its own address (`/signal/<slug>`), `NewsArticle` data matching the page, author = the act, publisher = The Signal by DanzStak, real dates, an image of 1200px+, the news sitemap, the About, Contact and corrections pages (Part 4). Section, genre and act pages are indexable; search inside the zine is not.
+
+**Members still decide:** publish or not, take down any time (the article returns 410 and leaves feeds and sitemaps), and the Terms 8C rules (rights to everything in it, no endorsement) apply. The member reviews every word Sigmund drafts.
+
+**Terms:** `terms.html` 8C now covers the zine: public and may be listed by search engines; take-down any time (copies others made before can't be recalled); photos, video, links and music players allowed under 5/5A, never audio files; layout fitting without changing meaning; decline or remove; publishing free, sending paid.
+
+Checks: an article with a gallery, an uploaded video, a Bandcamp player and tour dates renders at all widths with no overflow; an audio file is refused; the `NewsArticle` data matches the visible text; take-down returns 410 and leaves the sitemap and feeds; a signed-out reader sees the article and one Join bar.
+
