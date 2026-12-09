@@ -164,7 +164,7 @@ export function createOps({
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
   readAssetTotals = async () => null, listAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
-  readOutlet = async () => ({ readable: false, reason: "unreachable" }), listOutlets = async () => [], saveOutlet = async () => { throw new Error("not wired"); }, outletUnreadable = async () => {}, searchWeb = null, outletQuota = async () => ({ ok: false }),
+  readOutlet = async () => ({ readable: false, reason: "unreachable" }), listOutlets = async () => [], saveOutlet = async () => { throw new Error("not wired"); }, outletUnreadable = async () => {}, searchWeb = null, outletQuota = async () => ({ ok: false }), inviteOutlet = async () => ({ status: 503, error: "Invites aren't switched on." }),
   sha256, clock = Date.now, log = () => {}, print = line => console.log(line)
 }) {
   let owners = null, ownersAt = 0, health = null, healthAt = 0, github = null, githubAt = 0;
@@ -274,7 +274,7 @@ export function createOps({
     }
 
     // The Signal's outlets (spec 53 part 1): the owner's desk, never shown to members. GET lists them; POST reads a site
-    // (nothing saved), saves one as a candidate, or re-checks one. Nothing here emails an outlet.
+    // (nothing saved), saves one as a candidate, re-checks one, or invites one (the only email to an outlet).
     if (path === "/ops/outlets" && method === "GET") {
       const rows = (await listOutlets()).sort((a, b) => String(b.firstSeenAt).localeCompare(String(a.firstSeenAt)));
       return reply(200, { total: rows.length, outlets: rows.slice(0, OUTLET_LIST_LIMIT), more: rows.length > OUTLET_LIST_LIMIT, kinds: OUTLET_KINDS, channels: OUTLET_CHANNELS, statuses: OUTLET_STATUSES, recheckDays: RECHECK_DAYS });
@@ -302,6 +302,13 @@ export function createOps({
           if (error?.name === "ConditionalCheckFailedException") return reply(409, { error: "That site is already in the directory as something else." });
           log("Outlet not saved", error?.name || "Error"); return reply(503, { error: "That didn't save. Try again." });
         }
+      }
+      // The invite (spec 53 part 2): one Yes/No email to one outlet, ever. The outlet's own published news address only.
+      if (action === "invite") {
+        const key = String(input.key || "");
+        if (!/^outlet:[a-z0-9.-]{3,253}$/.test(key)) return reply(400, { error: "Bad request." });
+        try { const { status, ...rest } = await inviteOutlet(key, session.userId); return reply(status, rest); }
+        catch (error) { log("Outlet not invited", error?.name || "Error"); return reply(503, { error: "The invite didn't send. Try again in a minute." }); }
       }
       // Add by name (spec 53 part 1c). "paste" counts one paste of up to 500 names (20 a day); "names" checks up to 10
       // of them. The names arrive here only to be searched: they are never stored, logged or sent back except as the

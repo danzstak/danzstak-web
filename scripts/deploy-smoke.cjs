@@ -79,6 +79,13 @@ const checks = [
     status: 200,
     body: (json, text) => /<form method="post" action="\/mail\/u\/0000000000000000000000000000000a">/.test(text),
   },
+  // The Signal's outlet invite links: an unknown token answers our own "expired" page and changes nothing.
+  {
+    name: "Auth API (Signal invite link page)",
+    path: "/signal-invite/no/00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a",
+    status: 200,
+    body: (json, text) => /<h1>THE SIGNAL<\/h1>/.test(text) && !/<form/.test(text),
+  },
   {
     name: "Call-signaling (signed-out directory)",
     path: "/calls/directory",

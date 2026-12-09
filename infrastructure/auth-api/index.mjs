@@ -103,6 +103,7 @@ import { findReleases, safeFetchJson } from "./epk-streaming.mjs";
 import { researchDiscogs, safeFetchDiscogs } from "./epk-discogs.mjs";
 import { createEpkImport, createEpkFacebook, IMPORT_MAX_BYTES } from "./epk-import.mjs";
 import { createEpkBestPhoto } from "./epk-photo.mjs";
+import { createSignalInvite, INVITE_FROM, INVITE_FROM_NAME, INVITE_REPLY_TO } from "./signal-invite.mjs";
 import { createOutletReader, outletUpsert, outletUnreadable as outletUnreadableUpdate, outletView } from "./signal-outlets.mjs";
 import { ASSETS_ID, ASSET_KINDS, assetKind, totalField, addedField, removedField, kindOfPlace, countDirectory, assetRow } from "./asset-totals.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
@@ -4787,11 +4788,68 @@ function outletOps() { return {
     const item = await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: outlet.venueKey } } }));
     return outletView(item.Item || {});
   },
+  inviteOutlet: (key, by) => signalInviteService().invite(key, by),
   async outletUnreadable(venueKey) {
     try { await db.send(new UpdateItemCommand(outletUnreadableUpdate(venueDirectoryTable, venueKey, new Date().toISOString()))); }
     catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; }
   }
 }; }
+// The Signal's outlet invite (spec 53 part 2). The suppression list is the one booking mail uses (a hash of the
+// address), so an address that said No, bounced or complained is never mailed by either again.
+let signalInviteInstance = null;
+function signalInviteService() {
+  const outletKey = key => ({ venueKey: { S: key } });
+  const suppressionKey = email => ({ userId: { S: "TOUR_MANAGER#GLOBAL_SUPPRESSION" }, tourId: { S: createHash("sha256").update(String(email || "").trim().toLowerCase()).digest("hex") } });
+  return signalInviteInstance ||= createSignalInvite({
+    store: {
+      async getOutlet(key) {
+        const item = (await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: outletKey(key), ConsistentRead: true }))).Item;
+        return item?.kind?.S === "outlet" ? outletView(item) : null;
+      },
+      async markInvited(key, at, by, tokenHash) {
+        try {
+          await db.send(new UpdateItemCommand({ TableName: venueDirectoryTable, Key: outletKey(key), UpdateExpression: "SET outletStatus = :invited, invitedAt = :at, invitedBy = :by, inviteToken = :hash", ConditionExpression: "#kind = :outlet AND attribute_not_exists(invitedAt) AND (attribute_not_exists(outletStatus) OR outletStatus = :candidate)", ExpressionAttributeNames: { "#kind": "kind" }, ExpressionAttributeValues: { ":invited": { S: "invited" }, ":at": { S: at }, ":by": { S: by }, ":hash": { S: tokenHash }, ":outlet": { S: "outlet" }, ":candidate": { S: "candidate" } } }));
+          return true;
+        } catch (error) { if (error?.name === "ConditionalCheckFailedException") return false; throw error; }
+      },
+      async unmarkInvited(key) {
+        await db.send(new UpdateItemCommand({ TableName: venueDirectoryTable, Key: outletKey(key), UpdateExpression: "SET outletStatus = :candidate REMOVE invitedAt, invitedBy, inviteToken", ConditionExpression: "outletStatus = :invited", ExpressionAttributeValues: { ":candidate": { S: "candidate" }, ":invited": { S: "invited" } } }));
+      },
+      async getToken(hash) {
+        const item = (await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: `signal-invite#${hash}` } }, ConsistentRead: true }))).Item;
+        return item ? { outletKey: item.outletKey?.S || "", state: item.state?.S || "open", expiresAt: Number(item.expiresAt?.N || 0) } : null;
+      },
+      async putToken(row) {
+        await db.send(new PutItemCommand({ TableName: tableName, Item: { sessionId: { S: `signal-invite#${row.hash}` }, type: { S: "signal_invite" }, outletKey: { S: row.outletKey }, state: { S: row.state }, expiresAt: { N: String(row.expiresAt) } } }));
+      },
+      async setToken(hash, state) {
+        await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: `signal-invite#${hash}` } }, UpdateExpression: "SET #state = :state", ConditionExpression: "attribute_exists(sessionId)", ExpressionAttributeNames: { "#state": "state" }, ExpressionAttributeValues: { ":state": { S: state } } }));
+      },
+      async join(key, at) {
+        await db.send(new UpdateItemCommand({ TableName: venueDirectoryTable, Key: outletKey(key), UpdateExpression: "SET outletStatus = :joined, joinedAt = :at, frequency = if_not_exists(frequency, :weekly), consentVersion = :consent", ConditionExpression: "#kind = :outlet AND outletStatus <> :left", ExpressionAttributeNames: { "#kind": "kind" }, ExpressionAttributeValues: { ":joined": { S: "joined" }, ":at": { S: at }, ":weekly": { S: "weekly" }, ":consent": { S: "signal-invite-2026-12-09" }, ":outlet": { S: "outlet" }, ":left": { S: "left" } } }));
+      },
+      async leave(key, at) {
+        await db.send(new UpdateItemCommand({ TableName: venueDirectoryTable, Key: outletKey(key), UpdateExpression: "SET outletStatus = :left, leftAt = :at", ConditionExpression: "#kind = :outlet", ExpressionAttributeNames: { "#kind": "kind" }, ExpressionAttributeValues: { ":left": { S: "left" }, ":at": { S: at }, ":outlet": { S: "outlet" } } }));
+      },
+      async suppressed(email) {
+        const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: suppressionKey(email), ConsistentRead: true }))).Item;
+        return Boolean(item);
+      },
+      async suppress(email, at) {
+        try { await db.send(new PutItemCommand({ TableName: toursTable, Item: { ...suppressionKey(email), reason: { S: "recipient_opt_out" }, source: { S: "signal_invite" }, optedOutAt: { S: at } }, ConditionExpression: "attribute_not_exists(userId) OR reason = :bounce", ExpressionAttributeValues: { ":bounce": { S: "permanent_bounce" } } })); }
+        catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; } // already on the list
+      }
+    },
+    async send({ to, subject, html, text, unsubscribeLink, outletKey: key }) {
+      const base64 = value => Buffer.from(value).toString("base64").replace(/.{76}/g, "$&\r\n");
+      const boundary = `ds-${randomBytes(12).toString("hex")}`;
+      const lines = [`From: ${mimeWord(INVITE_FROM_NAME)} <${INVITE_FROM}>`, `Reply-To: ${INVITE_REPLY_TO}`, `To: ${mimeSafe(to)}`, `Subject: ${mimeWord(mimeSafe(subject))}`, `List-Unsubscribe: <${unsubscribeLink}>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click", "MIME-Version: 1.0",
+        `Content-Type: multipart/alternative; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", base64(text), `--${boundary}`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", base64(html), `--${boundary}--`, ""];
+      await ses.send(new SendEmailCommand({ ConfigurationSetName: "DanzStakTourManager", EmailTags: [{ Name: "DanzStakSignalInvite", Value: createHash("sha256").update(key).digest("hex").slice(0, 32) }], Content: { Raw: { Data: Buffer.from(lines.join("\r\n")) } } }));
+    },
+    log: (message, name) => console.error(message, { errorName: name })
+  });
+}
 // A function (hoisted), because createOps is wired near the top of the file.
 function assetOps() { return {
   async readAssetTotals() {
@@ -7728,6 +7786,7 @@ async function routeRequest(event) {
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path?.startsWith("/fans/")) { const fanResponse = await newsSenders.handle(event, method, path) || await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return fanResponse; }
+    if (path?.startsWith("/signal-invite/")) { const inviteResponse = await signalInviteService().handle(event, method, path); if (inviteResponse) return inviteResponse; }
     if (path?.startsWith("/signal/") || path?.startsWith("/share/signal/")) { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);
