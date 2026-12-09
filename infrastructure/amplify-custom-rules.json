@@ -125,6 +125,11 @@
     "status": "301"
   },
   {
+    "source": "/news.html/",
+    "target": "/news.html",
+    "status": "301"
+  },
+  {
     "source": "/help-fr.html/",
     "target": "/help-fr.html",
     "status": "301"

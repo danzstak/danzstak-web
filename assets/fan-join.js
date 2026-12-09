@@ -202,7 +202,20 @@
     const part = el("div", "ds-fan-news");
     const info = el("p", "ds-fan-news-last", lastLine(news.last));
     const next = news.nextAt ? el("p", "ds-fan-news-last", t("Your next newsletter can go out {when}.", { when: when(news.nextAt) })) : null;
-    if (info.textContent) part.append(info); if (next) part.append(next);
+    if (info.textContent) part.append(info);
+    // NEWS-MIX: the last newsletter's place in Mix, with one tap to take it off (or put it back).
+    if (news.last && news.last.id && news.last.status !== "draft") {
+      const mixRow = el("p", "ds-fan-news-last ds-fan-news-mixline");
+      const mixWords = el("span", "", t(news.last.mix ? "It's in Mix, where everyone on DanzStak can read it." : "It isn't in Mix."));
+      const mixButton = el("button", "ds-fan-join-quiet ds-fan-news-mixtoggle", t(news.last.mix ? "Take it off Mix" : "Put it in Mix")); mixButton.type = "button";
+      mixButton.addEventListener("click", async () => {
+        mixButton.disabled = true;
+        try { const done = await api("/fans/newsletter", { method: "POST", body: JSON.stringify({ action: news.last.mix ? "mix-off" : "mix-on", id: news.last.id, ...target }) }); part.replaceWith(writer({ ...news, last: done.last }, forId)); }
+        catch (error) { mixWords.textContent = sorry(error); mixButton.disabled = false; }
+      });
+      mixRow.append(mixWords, mixButton); part.append(mixRow);
+    }
+    if (next) part.append(next);
     if (news.nextAt) return part;
     // No fans yet: the writer still opens so the newsletter is ready (and can be tested) when they join.
     if (!news.fans) part.append(el("p", "ds-fan-news-last", t("No fans on your list yet. Write your first newsletter now and send yourself a test; you can send it when fans join.")));
@@ -322,6 +335,11 @@
       const testButton = el("button", "ds-fan-join-quiet", t("Send me a test")); testButton.type = "button";
       const send = el("button", "ds-fan-join-go", t(news.fans === 1 ? "Send to 1 fan" : "Send to {count} fans", { count: news.fans })); send.type = "submit";
       const row = el("div", "ds-fan-news-row"); if (news.fans) row.append(send); row.append(testButton);
+      // NEWS-MIX (owner 9 Dec): the newsletter also shows in Mix unless the writer turns this off.
+      const mixChoice = el("label", "ds-fan-news-mix"), mixBox = el("input"); mixBox.type = "checkbox"; mixBox.checked = true; mixBox.id = `dsFanNewsMix${tag}`;
+      const mixText = el("span", "ds-fan-news-mix-words");
+      mixText.append(el("strong", "", t("Also post it in Mix")), el("span", "", t("Everyone on DanzStak can read it there. Your fans' emails are never shown.")));
+      mixChoice.append(mixBox, mixText);
       // Templates: one row of chips. Over words already written, the first tap only asks.
       const templates = el("div", "ds-fan-news-templates"); templates.setAttribute("role", "group");
       const templatesTitle = el("p", "ds-fan-join-label", t("Start from a template")); templatesTitle.id = `dsFanNewsTemplates${tag}`;
@@ -507,7 +525,7 @@
       drawMine();
       const later = !news.fans ? el("p", "ds-fan-join-note", t("Send it when fans join. Your draft stays on this phone.")) : null;
       const media = el("div", "ds-fan-news-media"); media.append(picturesLabel, pictures, addPicture, pictureInput, tracksLabel, trackRows, addTrack, videoLabel, video, buttonLabel, buttonWords, buttonLinkLabel, buttonLink);
-      form.append(templatesTitle, templates, mineTitle, mine, subjectLabel, subject, preheaderLabel, preheader, textLabel, text, counter, note, looksTitle, looks, media, saveOpen, saveBox, row, ...(later ? [later] : []), status);
+      form.append(templatesTitle, templates, mineTitle, mine, subjectLabel, subject, preheaderLabel, preheader, textLabel, text, counter, note, looksTitle, looks, media, saveOpen, saveBox, ...(news.fans ? [mixChoice] : []), row, ...(later ? [later] : []), status);
       const kept = readDraft(forId);
       if (kept) {
         subject.value = String(kept.subject || "").slice(0, SUBJECT_MAX); text.value = String(kept.text || "").slice(0, TEXT_MAX); counter.textContent = `${text.value.length} / ${TEXT_MAX}`;
@@ -547,7 +565,7 @@
         if (!armed) { armed = true; send.textContent = t("Tap again to send to {count}", { count: news.fans }); return; }
         send.disabled = true; testButton.disabled = true;
         try {
-          const done = await api("/fans/newsletter", { method: "POST", body: JSON.stringify({ ...w, fans: news.fans }) });
+          const done = await api("/fans/newsletter", { method: "POST", body: JSON.stringify({ ...w, fans: news.fans, mix: mixBox.checked }) });
           keep(forId, ""); saveDraft(forId, null);
           part.replaceWith(writer({ ...news, last: done.last, nextAt: done.nextAt, ai: news.ai && { ...news.ai, open: false, drafts: 0 } }, forId));
         } catch (error) {

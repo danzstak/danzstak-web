@@ -5,13 +5,16 @@
 // that it's working"). Mix with 12 posts at 320/360/390/430/1280px: a card after every fourth post; the three kinds take
 // turns; no item twice; the verified card names the site it was verified with and links to it; a new visit (a new
 // seed) gives a different order; a centre tap opens the item; nothing scrolls sideways; no page errors.
+// Owner 9 Dec 2026: newsletters join the rotation, and "Shuffling the 3 products 20% of posts": still one card after
+// every fourth post, each drawn at random from Bazaar, EPK (new or verified) and newsletter, never the same kind twice in
+// a row while another has something; the newsletter card opens news.html.
 const assert = require("node:assert/strict"), path = require("node:path"), fs = require("node:fs");
 const { chromium } = require("playwright");
 const baseUrl = String(process.env.DANZSTAK_BASE_URL || "http://127.0.0.1:8132").replace(/\/$/, "");
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const ownerId = "11111111-1111-4111-8111-111111111111";
 const json = body => ({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }, body: JSON.stringify(body) });
-const posts = Array.from({ length: 12 }, (_, i) => ({ postId: `33333333-3333-4333-8333-3333333333${String(i + 10)}`, userId: "22222222-2222-4222-8222-222222222222", authorName: "Night Shift", content: `Post number ${i + 1}.`, createdAt: new Date(Date.UTC(2026, 10, 30, 12 - i)).toISOString(), audience: "public", isOwner: false, viewCount: 1 }));
+const posts = Array.from({ length: 40 }, (_, i) => ({ postId: `33333333-3333-4333-8333-3333333333${String(i + 10)}`, userId: "22222222-2222-4222-8222-222222222222", authorName: "Night Shift", content: `Post number ${i + 1}.`, createdAt: new Date(Date.UTC(2026, 10, 30, 12 - i)).toISOString(), audience: "public", isOwner: false, viewCount: 1 }));
 const products = ["Latch-On 12-inch", "Tour shirt", "Eroticon 6 LP", "Patch"].map((title, i) => ({ id: `prod${i}`, title, shopName: "Eroticon shop", priceCents: 1500 + i * 1000, imageUrl: "", available: true }));
 // Owner 2026-12-04 ("You can do better"): a new EPK is a poster. Night Circuit has a photo and a logo; Ghost Rider only its
 // link-preview card; Low Ceiling's photo is gone (404), so its preview card shows; Dead Air has only a logo.
@@ -22,6 +25,11 @@ const epks = [
   { name: "Dead Air", logo: `${baseUrl}/assets/danzstak-logo.png` }
 ].map((epk, i) => ({ publicId: `epk-${i}`, genres: ["Techno"], hometown: "Oakland", pitch: "Loud.", verified: false, url: `https://danzstak.com/e/epk-${i}`, picture: "", photo: "", logo: "", preview: "", ...epk }));
 const verified = [{ publicId: "epk-v", name: "Eroticon", genres: ["Electronic"], hometown: "San Francisco", verified: true, verifiedAt: "2026-12-01T00:00:00Z", verifiedUrl: "https://soundcloud.com/eroticon", url: "https://danzstak.com/e/epk-v", picture: "" }];
+const news = [
+  { artistId: "44444444-4444-4444-8444-444444444444", id: "mixnews0001", act: "Night Circuit", subject: "New record out Friday", preheader: "Vinyl only, 300 copies", picture: `${baseUrl}/assets/danzstak-share-card.jpg` },
+  { artistId: "55555555-5555-4555-8555-555555555555", id: "mixnews0002", act: "Dead Air", subject: "Tour dates", preheader: "", picture: "" }
+];
+const kindOf = kind => kind === "verified" ? "epk" : kind;
 const order = page => page.evaluate(() => [...document.querySelectorAll("#feed > .mix-slot-row")].map(row => { const card = row.querySelector(".mix-slot"); return `${card.className.match(/mix-slot--(\w+)/)[1]}:${card.dataset.name || card.querySelector(".mix-slot__title").textContent}`; }));
 
 (async () => {
@@ -36,12 +44,16 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
       const body = p === "/auth/session" ? { authenticated: true, user: { sub: ownerId, email: "a@example.test" } }
         : p === "/profiles" ? { profile: { memberId: ownerId, name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } }
         : p === "/secure-posts" ? { posts } : p === "/stories" ? { stories: [], reels: [] } : p === "/settings/posts" ? { hiddenPostIds: [] }
-        : p === "/marketplace/bazaar" ? { products, total: products.length } : p === "/mix/slots" ? { epks, verified } : {};
+        : p === "/marketplace/bazaar" ? { products, total: products.length } : p === "/mix/slots" ? { epks, verified, news } : {};
       return route.fulfill(json(body));
     });
     await page.route(/^https:\/\/(soundcloud\.com|danzstak\.com)\//, route => route.fulfill({ status: 200, contentType: "text/html", body: "<title>out</title>" }));
     await page.goto(`${baseUrl}/feed.html?view=feed`, { waitUntil: "domcontentloaded" });
     await page.locator("#feed > .mix-slot-row").first().waitFor({ timeout: 20000 });
+    // Mix shows more posts as the member scrolls: bring in enough for every kind to have taken a few slots.
+    // Every post is loaded before measuring, so no later load redraws the cards under the check.
+    for (let tries = 0, seen = -1, still = 0; tries < 20 && still < 2; tries += 1) { await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(500); const count = await page.locator("#feed > article.post").count(); still = count === seen ? still + 1 : 0; seen = count; }
+    await page.evaluate(() => scrollTo(0, 0));
     await page.waitForTimeout(400);
     return { page, context, errors };
   };
@@ -54,7 +66,11 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
       fail(layout.overflow <= 0, `sideways scroll ${layout.overflow}px`);
       const first = await order(page);
       const kinds = first.map(item => item.split(":")[0]);
-      fail(new Set(kinds).size === 3, `the Bazaar, a new EPK and a verified artist take turns: ${first}`);
+      const groups = kinds.map(kindOf);
+      fail(["bazaar", "epk", "news"].every(kind => groups.includes(kind)), `Bazaar, EPK and newsletter all take slots: ${first}`);
+      fail(groups.slice(0, 6).every((kind, i) => i === 0 || kind !== groups[i - 1]), `never the same kind twice in a row while others have cards: ${groups}`);
+      const letter = await page.locator(".mix-slot--news").first().evaluate(async node => { node.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => setTimeout(done, 300)); const r = node.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const img = node.querySelector("img"); return { href: node.getAttribute("href"), title: node.querySelector(".mix-slot__title")?.textContent, kicker: node.querySelector(".mix-slot__kicker")?.textContent, tap: hit?.closest("a") === node, h: Math.round(r.height), picture: !img || (img.complete && img.naturalWidth > 0) }; });
+      fail(/^news\.html\?a=[a-f0-9-]{36}&n=mixnews000\d$/.test(letter.href) && letter.kicker === "Newsletter" && letter.tap && letter.h >= 44 && letter.picture && /New record out Friday|Tour dates/.test(letter.title), `the newsletter card shows its subject and opens news.html: ${JSON.stringify(letter)}`);
       fail(new Set(first).size === first.length, `no item twice: ${first}`);
       const proof = await page.evaluate(() => { const wrap = document.querySelector(".mix-slot--verified")?.closest(".mix-slot-wrap"); return wrap ? { words: wrap.querySelector(".mix-slot__proof")?.textContent, href: wrap.querySelector(".mix-slot__source")?.href, h: wrap.querySelector(".mix-slot__source")?.getBoundingClientRect().height } : null; });
       fail(proof && /SoundCloud/.test(proof.words) && proof.href === "https://soundcloud.com/eroticon" && proof.h >= 44, `the verified card shows and links what they verified with: ${JSON.stringify(proof)}`);
@@ -95,5 +111,5 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
     }
   } finally { await browser.close(); }
   assert.deepEqual(failures, [], failures.join("\n"));
-  console.log("Mix slots: ok (320/360/390/430/1280px: a card after every fourth post; Bazaar item, new EPK and verified artist take turns; no item twice; the verified card names and links its proof page; all-in price; a new visit changes the order).");
+  console.log("Mix slots: ok (320/360/390/430/1280px: a card after every fourth post; Bazaar, EPK and newsletter shuffled, never the same kind twice in a row; the newsletter card opens news.html; no item twice; the verified card names and links its proof page; all-in price; a new visit changes the order).");
 })().catch(error => { console.error(error); process.exitCode = 1; });
