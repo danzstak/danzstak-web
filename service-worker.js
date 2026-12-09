@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "danzstak-shell-v1294";
+const CACHE = "danzstak-shell-v1295";
 const SHELL = [
   "/assets/offline.js", "/assets/identity-media.js", "/assets/time-label.js", "/assets/page-missing.js", "/assets/scramble-by-seller.js", "/assets/user-content-links.js", "/assets/user-content-links.css", "/assets/invite-sharing.js", "/assets/invite-sharing.css",
   "/assets/fonts/archivo.woff2", "/assets/fonts/jetbrains-mono.woff2", "/assets/fonts/anton.woff2", "/assets/fonts/special-elite.woff2", "/assets/fonts/work-sans.woff2", "/assets/fonts/pirata-one.woff2", "/assets/fonts/oswald.woff2", "/assets/fonts/source-serif-4.woff2", "/assets/fonts/syne.woff2", "/assets/fonts/dm-sans.woff2",
@@ -334,7 +334,11 @@ self.addEventListener("notificationclick", event => {
   // (that needs no allowance) and only focused once it has; trying windows stops after 2.5 s so the app still opens.
   const giveUpAt = Date.now() + 2500;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async found => {
-    const ours = found.filter(client => new URL(client.url).origin === self.location.origin && client.frameType !== "nested" && (!phone || client.focused || client.visibilityState === "visible"));
+    // Owner 2026-12-09: a message notification "should open the app"; it did once every app was closed, not while
+    // DanzStak sat in the background. Android can report a backgrounded (frozen) window as still "visible", so the tap
+    // spent its time navigating a window nobody could see. On a phone only the window really in front (focused) is
+    // reused; any other tap opens the address, which brings the installed app forward.
+    const ours = found.filter(client => new URL(client.url).origin === self.location.origin && client.frameType !== "nested" && (!phone || client.focused));
     const clients = syncDestination ? ours.sort((a, b) => Number(new URL(b.url).pathname.startsWith("/sync/")) - Number(new URL(a.url).pathname.startsWith("/sync/"))) : ours;
     for (const client of clients) {
       if (Date.now() >= giveUpAt) break;
