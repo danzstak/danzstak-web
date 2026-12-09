@@ -34,7 +34,7 @@ One list in code (`infrastructure/auth-api/news-video-sources.mjs`): handle, **c
 | Gear, synths, equipment | Loopop, BoBeats (@BoBeats), Bad Gear / AudioPilz, Perfect Circuit (@PerfectCircuit), That Pedal Show, Andertons Music Co |
 | Music making, production | Andrew Huang (@andrewhuang), Red Means Recording, Gabe Miller Music, You Suck at Producing, The House of Kush (@TheHouseofKushTV) |
 | Drum and guitar lessons | Drumeo (@DrumeoOfficial), 66Samus, Drum Better Daily (Stephen Taylor), Paul Davids, JustinGuitar, Marty Music |
-| Music business, booking, touring | The Manager's Playbook (@managersplaybook), MUBUTV (Music Business Television), Ari's Take (@ArisTake), Pollstar, Music Business Association (@MusicBizAssoc), Music Ally |
+| Music business, booking, touring | The Manager's Playbook (@managersplaybook), MUBUTV (Music Business Television), Ari's Take (@ArisTake), Pollstar (@pollstarlive, channel id UCTpkJ48dh_qk1F8yIqbXFng, confirmed 9 Dec), Music Business Association (@MusicBizAssoc), Music Ally |
 
 ## Server
 
