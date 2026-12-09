@@ -1,0 +1,97 @@
+# 53. The Signal: DanzStak's news outlet and wire
+
+Owner, 9 Dec 2026: "find everywhere danzstak member can send news updates", "blogs and such… 1000s where danzstak members can send their artist updates", "we want arts & entertainment outlets", "so danzstak can distribute newsletters to blogs and such for members", "yes and radio promoters", "ok i think this should be a service that danzstak does", "make the plan in claude.md for code to build", "call this service the Signal", "the Signal new outlet".
+
+Earlier decision (Dec 2026, in the planning thread): DanzStak runs its own press wire instead of members paying EIN Presswire about $50–100 a release, set apart by reaching the real underground outlets, with releases built from the artist's EPK and newsletter. The longer aim is for DanzStak news to be picked up by Google News.
+
+**Name:** **The Signal**, always with "The" (it is a publication, like "The Guardian"), and **The Signal by DanzStak** wherever it could be confused with the Signal messaging app (page titles, emails, search text, Help). Never use Signal Messenger's logo, colours or wording. The owner checks the trademark before launch (see Open questions).
+
+## What The Signal is
+
+**The Signal is DanzStak's own news outlet**: a public newsroom at `danzstak.com/signal` that publishes members' news (releases, tours, videos, scene news) as articles, alongside the music and entertainment news DanzStak already gathers (Menu → News, spec 42). It is the "music & entertainment news site" the owner wants Google to see.
+
+**It is also a wire.** Every member story The Signal publishes can be sent on to the outside outlets that subscribed to it. A member turns their news (a sent newsletter, a new release, a tour, a video) into a **news update**, reviews it, and Signal sends it to the arts & entertainment outlets that **asked to receive it**: magazines and zines, music blogs, regional arts & entertainment papers, and radio stations and shows. Each update also gets its own public press page on danzstak.com.
+
+**Signal is not a mailing list of scraped addresses.** An outlet gets The Signal's updates only after it has joined Signal and chosen what it wants. That is the product: editors who opted in to underground news actually read it. It also keeps DanzStak's mail delivered (SES suspends senders over bounces and complaints) and legal (EU ePrivacy and GDPR need consent for marketing email to named people; DanzStak runs partly from Italy).
+
+## Hard rules (every part)
+
+1. **Outlets opt in.** Updates go only to outlets with an active subscription to The Signal. Never to an outlet record that has not joined, never to an address typed in by a member, never to a bought or imported list.
+2. **The member reviews every word and taps Send.** Nothing goes out unseen, the same as booking pitches and newsletters. Sigmund may draft; he never sends (spec 52 rule 3).
+3. **No book data in DanzStak.** The owner's private Indie Bible lead lists (outlets and venues, made 9 Dec 2026 from his own copies) never go into this repo, S3, DynamoDB, logs or a prompt. The publisher forbids storing the books in a retrieval system. They are a reading list for the owner and staff only. An outlet enters Signal from **its own website** (below), the same rule as CLUB-REFRESH for venues.
+4. **Every email:** real sender name, DanzStak's postal address, a one-click unsubscribe (List-Unsubscribe + One-Click headers) that works at once and for every member, sent from `signal@danzstak.com` on a sending subdomain with SPF, DKIM and DMARC. Reuse the newsletter sender's machinery (`newsletter.mjs`: batches, lease, cursor, SES bounce/complaint routing, the brake) rather than building a second sender.
+5. **The brake.** Stop a send at 2% bounces (after 50 sent) or 1 complaint per 1,000 (the first complaint stops a send under 1,000). An outlet that bounces hard or complains leaves Signal at once and is never mailed again.
+6. **Counts only for DanzStak's own dashboards.** The member sees which outlets opened their EPK link or replied (as venues are shown today), never an editor's personal address.
+7. **Radio promoters are a paid service, not an outlet.** They appear in a directory members can hire from; they never receive The Signal's updates unless one joins as an outlet.
+8. Every word in the member's language (en/it/fr/es at least) and in the outlet's chosen language for the email frame. 44px targets, checks at 320/360/390/430px, centre taps.
+
+## Data
+
+One table of outlets, an extension of the DIR directory (spec 09, type `press`, `radio`, `blog`, `regional`), not a second directory:
+
+| Field | Notes |
+| --- | --- |
+| `outletId` | |
+| `kind` | magazine · blog · regional · radio_station · radio_show · podcast |
+| `name`, `website`, `submissionUrl` | from the outlet's own site |
+| `genres[]`, `regions[]`, `languages[]` | chosen by the outlet when it joins; before that, the staff's best reading of the site |
+| `contactEmail` | the outlet's own published submission or role address (music@, editor@, submissions@), only from its own site or from the outlet itself |
+| `channel` | email · form_only · paid_platform (SubmitHub, Groover and the like) · none |
+| `source`, `sourceUrl`, `checkedAt` | "outlet's website" or "outlet joined"; the page read and the date |
+| `status` | candidate · invited · joined · paused · left · closed? |
+| `subscription` | (after joining) genres, regions, kinds of news, frequency: each update · weekly digest (default) · monthly digest; `joinedAt`, consent text version, IP /24 |
+| `invitedAt`, `invitedBy` | one invitation, ever (a second only if the outlet asks) |
+
+Suppression list: every address that unsubscribed, bounced hard or complained, kept as a keyed hash so it is never mailed again, even if re-added.
+
+## Build, one PR each
+
+**Order:** Part 4 first (The Signal newsroom, so members can publish there at once and Google can start reading it), then Parts 1 and 2 (outlets join), then Part 3 (the wire), then Part 5. A member story needs Part 3's news-update writer, so Part 4's first PR includes the writer and "Publish to The Signal" (free); Part 3 adds "Send to outlets" (paid) on top.
+
+### Part 1. Outlet records and the staff queue (owner-only, no email)
+- Ops page (spec 49) → **Signal outlets**: the owner or staff type an outlet's website. The server reads the outlet's own home page and its one contact/submit page with the existing guarded reader (`fetchPublicPage`, `extractContacts`; robots.txt kept; 2 pages; no logins, no other sites), and fills name, submission page, role email and channel. The staff check genres, region and kind and save it as `candidate`. Nothing is copied from the book; the book is only how they think of which sites to type.
+- List with filters (kind, genre, region, channel, status), `checkedAt` shown, re-check button.
+- A 60-day re-check marks dead sites `closed?` (the CLUB-REFRESH job, shared).
+- Server-checked Cognito group `danzstak-owner`. Non-owners get 403.
+- Checks: a fixture site with `music@` on /contact gives that address and channel `email`; a site with only a form gives `form_only`; a SubmitHub link gives `paid_platform`; a private address or another site is not read; a non-owner gets 403.
+
+### Part 2. Invite and join
+- **Invite:** from the outlet list, the owner taps Invite on one `candidate` with channel `email`. One short personal email from "<owner's name>, The Signal by DanzStak" <signal@danzstak.com>: what The Signal is, that it is free for outlets, one Join link, one "not interested" link. No newsletter content in it. At most 50 invitations a day, each one tapped (no bulk button). No follow-up: no reply means no more mail.
+- **Join page** (`signal.html?join=<token>`, public, translated): the outlet confirms its name and address, picks genres, regions, languages, kinds of news (release · tour and shows · video · interview available · premiere available), frequency (weekly digest is the default) and ticks consent to receive DanzStak The Signal's updates (unticked at first). The confirmation email's link activates it (double opt-in).
+- **Self-serve join:** a public "Outlets: get The Signal by DanzStak" page anyone can use, same form, same double opt-in. Linked from Help, the footer and the SEO pages.
+- **Manage link** in every email: change genres, frequency, pause, leave.
+- Checks: invite once only; a second Invite is refused; the join link expires in 30 days; nothing is sent to an outlet before it confirms; leave works in one tap and suppresses the address.
+
+### Part 3. The member's news update and the send
+- **From a sent newsletter** (Music HQ → Newsletters, last newsletter line) and from **Music HQ → Signal**: "Send to press". Sigmund (or the member) turns it into a news update:
+  - headline: one news fact (release, tour, video, signing, milestone);
+  - first two sentences: who, what, when, where; no adjectives about the music;
+  - one stream link (never an audio file), one press photo (hosted, high-res), 80-word short bio, dates with venues and ticket links, up to two credited press quotes, contact name and reply-to (replies go to the member's SYNC thread, as booking replies do);
+  - the EPK as a per-outlet private link that records opens.
+- **Match:** the screen shows how many joined outlets match the update's genres and regions, by kind ("41 blogs, 12 magazines, 30 radio shows"), before paying.
+- **Limits:** one Signal send per member per 30 days by default; an outlet gets at most one update from the same member in 30 days; digests group every matching update of the week into one email per outlet.
+- **Form-only and paid-platform outlets** never get email: the member gets a pre-filled pitch to copy, and a link to that outlet's own submission page. DanzStak never submits forms for them.
+- Price: **not set** (see Open questions). Until the owner sets it, build the send behind Stripe Test Mode with a placeholder product and no live price.
+- Checks: an update with no genre can't be sent; a member can't add an address; the count matches the outlets that get it; a paused or left outlet gets nothing; the brake stops a fixture send at 2% bounces; replies land in SYNC.
+
+### Part 4. The Signal newsroom (the outlet itself, for readers and Google News)
+- Every member story publishes as an article in The Signal at `danzstak.com/signal/<id>`: headline, date, dateline (city), body, photo, links, the act's EPK link, "Published by The Signal". A member can publish to The Signal without paying for the wire; the wire (Part 3) is the paid step that sends it to outside outlets. Indexable, `NewsArticle` JSON-LD matching the visible text, a link preview that shows the photo and headline (run the link-preview tests: previews are locked).
+- The Signal's front page (`danzstak.com/signal`) lists the latest stories, newest first, with genre and region sections, an RSS feed, an About page (who publishes it, how stories get in, corrections) and a contact page. Public, signed out, translated. Mix shows a Signal story in the 20% slot rotation only if the owner adds it to that rotation later. The member can take their page down at any time (Delete everywhere rules).
+- Google News eligibility (clear dates, bylines, contact page, no duplicate thin pages) is checked against Google's current publisher guidelines in the PR, with the date of the page read.
+
+### Part 5. Results for the member
+- Music HQ → Signal: each send with counts (delivered, opened the EPK link, replied) and the outlets that opened or replied; the press page's views; links to coverage the member adds by hand ("I got covered: add the link").
+- Never an editor's personal address; never open-pixel tracking of individuals beyond the EPK link already used for venues.
+
+### Part 6 (later, owner decides). Outlet accounts
+Outlets get a DanzStak login to browse member EPKs by genre and region and to request interviews or premieres directly. Not built until the owner says yes.
+
+## Radio promoter directory
+A small separate page in Music HQ → Signal: radio promoters the owner or staff added from each promoter's own website (same reader as Part 1), with genres and regions, "Contact them yourself", and a note that DanzStak takes no fee and has no deal with them.
+
+## Open questions for the owner
+1. **Price per Signal send.** EIN charges about $50–100 a release. A suggested range is $15–35 all-in; the owner sets it, then it goes in the knowledge base.
+2. **Outlet accounts** (Part 6): email only for now, or a login later?
+3. **Trademark:** the owner checks "The Signal by DanzStak" against the Signal messaging app (US and EU) before the public pages go live.
+4. **Legal review** of the invitation email and consent text for the EU before the first invitation goes out.
+5. **Order in the queue** relative to the doors-open work (CLAUDE.md ▶ CURRENT PLAN).
