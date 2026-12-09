@@ -55,6 +55,16 @@ One list in code (`infrastructure/auth-api/news-video-sources.mjs`): handle, **c
 
 The right-hand RSS news column mixes these videos in by date with the headlines (a small player, muted autoplay off; tap plays it there).
 
+## Comments and reactions on news
+
+Owner 9 Dec: "There should also be a comment section with emojis for news articles."
+
+- Every news video and every news headline (the desktop RSS column and the phone News page) gets a comment count and a reaction row under it. A tap opens the **same comment sheet** as Mix posts (one comment system, no copy): newest/oldest, replies, Edit and Delete on your own, Report on anyone's, and the emoji picker and reaction palette from the Fluent Emoji set.
+- In full-screen video the Comment button sits on the right-hand rail with Like and Share (the F1a layout): the video shrinks to the top and the sheet slides up; swipe down brings it back full screen without restarting.
+- The server keys a news item by a hash of its address (YouTube video id for videos, the article's https link for headlines), never by anything about the reader. New routes `GET/POST /news/comments/{itemId}` and reactions on the existing reaction routes with kind `news`; signed in to write, anyone signed in to read. Same limits, report queue (Admin → Reports) and Delete-my-account eraser as post comments.
+- Members only see members' comments; nothing is sent back to YouTube or the article's site.
+- Checks: `test-news-comments.cjs` (same item from two pages shares one thread; report and erase), and the browser check opens the sheet from a Mix video slot, a desktop headline and full screen, posts a comment with an emoji, reacts, at 320-430 and 1280, en and it.
+
 ## Words
 
 Every label in it/fr/es (kind tags, "Watch on YouTube", filter chips, "Video unavailable here"). Titles stay as the channel wrote them.
