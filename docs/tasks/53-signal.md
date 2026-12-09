@@ -132,3 +132,37 @@ A small separate page in Music HQ → Signal: radio promoters the owner or staff
 3. **Trademark:** a web check on 9 Dec found other music publications already called "The Signal": David Katznelson's weekly music newsletter "The Signal" (Substack, since about 2020, also on Birdman Records' site, San Francisco), The Signal at thesgnl.com (music notes) and Signal Magazine (WHPK Chicago). Plus the Signal messaging app. So "The Signal" alone is not safe to own; always use **The Signal by DanzStak** (or a DanzStak-first name) in every title, email sender and page. The web check is not a USPTO/EUIPO search: the owner has a trademark lawyer run one before launch, and before any paid send goes live.
 4. **Legal review** of the invitation email and consent text for the EU before the first invitation goes out.
 5. **Order in the queue** relative to the doors-open work (CLAUDE.md ▶ CURRENT PLAN).
+
+## Owner additions (9 Dec 2026, about 02:30-02:55 PST, from the chat session that wrote Terms 8C)
+
+These add to the parts above. Where they touch the same thing, the hard rules above still hold (outlets opt in; the member reviews and taps Send).
+
+### A. Terms of Service 8C (shipped with this plan)
+"Needs to go in the tos": `terms.html` section **8C. The Signal: DanzStak Member Distribution**: members only; the member is solely responsible for the release and its accuracy; by sending they confirm rights to every text, image, video, link, quote and trademark, that it is truthful, and that it infringes nothing (sections 5 and 5A apply); DanzStak distributes but doesn't write, verify or endorse; indemnity in the form of section 13; DanzStak may review, decline or remove; payment covers distribution to the chosen outlets, never publication or coverage; a send is used once it has gone out (8A). Part 3's send screen has a required tick: "I own or have rights to everything in this release." Owner: a lawyer reads 8C before launch.
+
+### B. The distribution dashboard (extends Part 5)
+Owner: "when a user sends out 150 or whatever request to have the press release read and published they can see who's opened the files, who has read the files or published them."
+- Music HQ → Signal → each send, newest first: counts and a bar for Sent · Delivered · Opened · Read · Published, and **one row per outlet** (outlet name, kind, country) showing its furthest step.
+- **Opened:** the outlet visited its own private release link (as venues and the EPK link today; never a pixel; known link-scanners filtered).
+- **Read:** on the release page, stayed 30 s and reached the end, or downloaded the photo, logo or press PDF (which files, when).
+- **Published:** always carries a link to the coverage: the outlet tapped **"We ran it"** on the release page and pasted its link, or Sigmund found it (below), or the member added it. Never marked Published without a link. Shows who found it. One tap: **Add to my EPK press**.
+- **Not for us:** the outlet tapped it on the release page; no follow-up from that member.
+- Outlet names only, never an editor's personal address (hard rule 6). The email footer says: "The sender sees whether your outlet opened and read this release."
+- **Sigmund's coverage check:** for 30 days after a send, once a day, Sigmund checks each outlet that opened it (its RSS feed, then a web search for the headline and the act on the outlet's site); a match becomes Published "Found by Sigmund"; the member can remove a wrong match. Radio plays only from the station's "We ran it" or the member.
+- One member-approved follow-up to outlets that never opened, after 7 days, free, once.
+- Checks: link visit → Opened; 30 s + end or a download → Read; "We ran it" with a link → Published; never Published without a link; bot visits don't count; a fixture RSS item with the headline → "Found by Sigmund".
+
+### C. Genres: about 15 broad options (Part 3's match)
+Owner, in order: "Genres are gonna hold users back they will get very specific", "Make the genres real simple", "Don't let the users pick the genre", "Give them options", "And not real specific", then "that's fine" to this list: **Electronic, Techno, House, Drum & bass, Hip-hop, Rock, Punk, Metal, Indie, Pop, R&B and soul, Reggae and dub, Jazz, Folk and roots, Experimental.**
+- Members never type a genre. Sigmund reads the story, its links and the act's EPK and **pre-ticks the 1-3 that fit**; the member sees all ~15 as chips and can only tick or untick.
+- Outlets choose from the same broad genres when they join, plus **"All music"** (always included in a match).
+- One live number on the send screen as they tick: "142 outlets for your sound".
+- The coverage grid (Part 1b) and Sigmund's hunting use these same ~15.
+
+### D. RSS feeds (extends Part 4)
+Owner: "Could get danzstak the signal in news wires and in the RSS feeds". Besides the front-page feed: **one feed per broad genre** (`/signal/feed/<genre>.xml`) and **per country** (`/signal/feed/country/<code>.xml`), RSS 2.0, last 50, each item with headline, summary, link, date, the act as author, the photo and the genre; linked with `<link rel="alternate">` from the front page and every story; a taken-down story leaves the feeds at once; nothing private. Every outlet email carries one line: "Get every story in your genre: <feed link>". Check: `test-signal-feeds.cjs`.
+
+### E. Google News and wires
+- Google News no longer takes applications; it picks sites by itself (Google ended manual Publisher Center additions in 2024-2025). Part 4's checklist stays; stories must read as news (who, what, where, when), not adverts.
+- News wires (AP, Reuters, PR Newswire, Business Wire, EIN Presswire) need a business agreement with the wire, not code. **Owner decides** whether to pursue one; if so it becomes an extra choice on the send screen ("Also send to the <wire> wire, +$N").
+

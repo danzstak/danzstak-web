@@ -57,8 +57,6 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | Newsletters | Fan email list, write and send (templates, pictures, tracks, video, one button), one a day | Free | Free | Yes | 2026-12-08 |
 | AI newsletter | Sigmund writes one newsletter, as many new versions as wanted (3 every 24 hours) until it is sent; **free for an account that owns an AI EPK** (owner 9 Dec 2026) | $5.00 | **$6.30** | Yes (Test Mode) | 2026-12-09 |
 
-**Planned, not in the table until built (it needs its help article in every language first): The Signal (press send)** (owner 9 Dec 2026; spec 54): one press release or newsletter sent one-to-one to the outlets the member picks (radio, blogs, magazines, news sites; aim 100+ per send), with the distribution dashboard (opened, read, published). **$29.00, all-in $31.74.** Members only. The PR that builds checkout moves it into the table and adds its How DanzStak works article.
-
 Booking-email rules that go with the prices:
 - Emails in a pack stay on the account and are sent whenever the artist wants. Bigger packs are cheaper per email ($1.50, $1.40, $1.25).
 - **Each AI EPK bought (on its own or in a pack) is one EPK with as many AI redesigns of it as the artist wants** (owner 7 Dec 2026: "make it unlimited as well", then "per new letter or per epk" → "yes 6.30"). A new EPK (another act) is another $6.30. Replaces "1 EPK plus 2 redesigns" (2 Dec). Limit: 3 redesigns a day per EPK (owner 7 Dec 2026).
