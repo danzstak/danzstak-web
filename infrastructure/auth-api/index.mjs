@@ -4772,8 +4772,17 @@ function outletOps() { return {
     const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: "#kind = :outlet", ExpressionAttributeNames: { "#kind": "kind" }, ExpressionAttributeValues: { ":outlet": { S: "outlet" } } }, 20000);
     return items.map(item => outletView(item));
   },
-  async saveOutlet(outlet, by) {
-    const saved = await db.send(new UpdateItemCommand(outletUpsert(venueDirectoryTable, outlet, new Date().toISOString(), by)));
+  get searchWeb() { return async (query, count) => { await aiEpkHandler(); if (!sigmundSearch) throw new Error("no search"); return sigmundSearch.search(query, count); }; },
+  // Daily counts for Add by name (pastes and names checked): one small record a day, counts only, never a name.
+  async outletQuota(field, add, max) {
+    const day = new Date().toISOString().slice(0, 10);
+    try {
+      const saved = await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: `signal-paste#${day}` } }, UpdateExpression: "SET #type = :type, expiresAt = if_not_exists(expiresAt, :expires) ADD #f :add", ConditionExpression: "attribute_not_exists(#f) OR #f <= :room", ExpressionAttributeNames: { "#type": "type", "#f": field }, ExpressionAttributeValues: { ":type": { S: "signal_paste" }, ":expires": { N: String(Math.floor(Date.now() / 1000) + 3 * 86400) }, ":add": { N: String(add) }, ":room": { N: String(max - add) } }, ReturnValues: "UPDATED_NEW" }));
+      return { ok: true, used: Number(saved.Attributes?.[field]?.N || add) };
+    } catch (error) { if (error?.name === "ConditionalCheckFailedException") return { ok: false }; throw error; }
+  },
+  async saveOutlet(outlet, by, source) {
+    const saved = await db.send(new UpdateItemCommand(outletUpsert(venueDirectoryTable, outlet, new Date().toISOString(), by, source)));
     if (!saved.Attributes?.firstSeenAt) await assetChange("outlet", 1);
     const item = await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: outlet.venueKey } } }));
     return outletView(item.Item || {});

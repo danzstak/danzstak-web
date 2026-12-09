@@ -27,6 +27,8 @@
   for (const [code, list] of Object.entries(ASSET_WORDS)) for (const [key, value] of Object.entries(list)) if (!WORDS[code][key]) WORDS[code][key] = value;
   const OUTLET_WORDS = {"it": {"Outlets": "Testate", "Add an outlet": "Aggiungi una testata", "Type its website. DanzStak reads only that site (its home page and its submit or contact page) and nothing is sent to it.": "Scrivi il suo sito. DanzStak legge solo quel sito (la home e la pagina per inviare o i contatti) e non gli manda niente.", "Website": "Sito", "Read the site": "Leggi il sito", "Check and save": "Controlla e salva", "Name": "Nome", "Kind": "Tipo", "How it takes news": "Come riceve le notizie", "Its news address": "Il suo indirizzo per le notizie", "Submit page": "Pagina per inviare", "Genres": "Generi", "Regions": "Zone", "Languages": "Lingue", "Save as candidate": "Salva come candidata", "Find an outlet": "Trova una testata", "Name, genre or region": "Nome, genere o zona", "Magazine": "Rivista", "Blog": "Blog", "Regional paper": "Giornale locale", "Radio station": "Radio", "Radio show": "Programma radio", "Podcast": "Podcast", "Email": "Email", "Form only": "Solo modulo", "Paid platform": "Piattaforma a pagamento", "None found": "Nessuno trovato", "Candidate": "Candidata", "Invited": "Invitata", "Joined": "Iscritta", "Left": "Uscita", "Maybe closed": "Forse chiusa", "That isn't a website.": "Non è un sito.", "That address isn't a public website.": "Quell'indirizzo non è un sito pubblico.", "The site asks robots not to read it.": "Il sito chiede ai robot di non leggerlo.", "The site didn't answer.": "Il sito non ha risposto.", "It sends visitors to another site. Type that one.": "Manda i visitatori a un altro sito. Scrivi quello.", "Type the outlet's website.": "Scrivi il sito della testata.", "Reading the site…": "Leggo il sito…", "Read. Check it and save.": "Letto. Controlla e salva.", "Read from {page}": "Letto da {page}", "Saved: {name}": "Salvata: {name}", "Checked. Up to date.": "Controllata. È aggiornata.", "Re-check due": "Da ricontrollare", "Checked {date}": "Controllata il {date}", "Edit": "Modifica", "Re-check": "Ricontrolla", "Status": "Stato", "All": "Tutte", "{n} of {total} outlets": "{n} di {total} testate", "No outlets yet. Add the first one above.": "Ancora nessuna testata. Aggiungi la prima qui sopra.", "That site is already in the directory as something else.": "Quel sito è già nell'elenco come altro."}, "fr": {"Outlets": "Médias", "Add an outlet": "Ajouter un média", "Type its website. DanzStak reads only that site (its home page and its submit or contact page) and nothing is sent to it.": "Tape son site. DanzStak lit seulement ce site (l'accueil et la page d'envoi ou de contact) et ne lui envoie rien.", "Website": "Site", "Read the site": "Lire le site", "Check and save": "Vérifier et enregistrer", "Name": "Nom", "Kind": "Type", "How it takes news": "Comment il reçoit les infos", "Its news address": "Son adresse pour les infos", "Submit page": "Page d'envoi", "Genres": "Genres", "Regions": "Régions", "Languages": "Langues", "Save as candidate": "Enregistrer comme candidat", "Find an outlet": "Trouver un média", "Name, genre or region": "Nom, genre ou région", "Magazine": "Magazine", "Blog": "Blog", "Regional paper": "Journal régional", "Radio station": "Radio", "Radio show": "Émission de radio", "Podcast": "Podcast", "Email": "E-mail", "Form only": "Formulaire seulement", "Paid platform": "Plateforme payante", "None found": "Rien trouvé", "Candidate": "Candidat", "Invited": "Invité", "Joined": "Inscrit", "Left": "Parti", "Maybe closed": "Peut-être fermé", "That isn't a website.": "Ce n'est pas un site.", "That address isn't a public website.": "Cette adresse n'est pas un site public.", "The site asks robots not to read it.": "Le site demande aux robots de ne pas le lire.", "The site didn't answer.": "Le site n'a pas répondu.", "It sends visitors to another site. Type that one.": "Il envoie les visiteurs vers un autre site. Tape celui-là.", "Type the outlet's website.": "Tape le site du média.", "Reading the site…": "Lecture du site…", "Read. Check it and save.": "Lu. Vérifie et enregistre.", "Read from {page}": "Lu sur {page}", "Saved: {name}": "Enregistré : {name}", "Checked. Up to date.": "Vérifié. À jour.", "Re-check due": "À revérifier", "Checked {date}": "Vérifié le {date}", "Edit": "Modifier", "Re-check": "Revérifier", "Status": "État", "All": "Tous", "{n} of {total} outlets": "{n} sur {total} médias", "No outlets yet. Add the first one above.": "Aucun média pour l'instant. Ajoute le premier ci-dessus.", "That site is already in the directory as something else.": "Ce site est déjà dans l'annuaire sous une autre forme."}, "es": {"Outlets": "Medios", "Add an outlet": "Añadir un medio", "Type its website. DanzStak reads only that site (its home page and its submit or contact page) and nothing is sent to it.": "Escribe su web. DanzStak lee solo esa web (la portada y la página de envíos o contacto) y no le envía nada.", "Website": "Web", "Read the site": "Leer la web", "Check and save": "Revisar y guardar", "Name": "Nombre", "Kind": "Tipo", "How it takes news": "Cómo recibe noticias", "Its news address": "Su dirección para noticias", "Submit page": "Página de envíos", "Genres": "Géneros", "Regions": "Zonas", "Languages": "Idiomas", "Save as candidate": "Guardar como candidato", "Find an outlet": "Buscar un medio", "Name, genre or region": "Nombre, género o zona", "Magazine": "Revista", "Blog": "Blog", "Regional paper": "Periódico local", "Radio station": "Radio", "Radio show": "Programa de radio", "Podcast": "Pódcast", "Email": "Correo", "Form only": "Solo formulario", "Paid platform": "Plataforma de pago", "None found": "No se encontró", "Candidate": "Candidato", "Invited": "Invitado", "Joined": "Unido", "Left": "Se fue", "Maybe closed": "Quizá cerrado", "That isn't a website.": "Eso no es una web.", "That address isn't a public website.": "Esa dirección no es una web pública.", "The site asks robots not to read it.": "La web pide a los robots que no la lean.", "The site didn't answer.": "La web no respondió.", "It sends visitors to another site. Type that one.": "Envía a los visitantes a otra web. Escribe esa.", "Type the outlet's website.": "Escribe la web del medio.", "Reading the site…": "Leyendo la web…", "Read. Check it and save.": "Leído. Revisa y guarda.", "Read from {page}": "Leído en {page}", "Saved: {name}": "Guardado: {name}", "Checked. Up to date.": "Revisado. Al día.", "Re-check due": "Toca revisar", "Checked {date}": "Revisado el {date}", "Edit": "Editar", "Re-check": "Revisar de nuevo", "Status": "Estado", "All": "Todos", "{n} of {total} outlets": "{n} de {total} medios", "No outlets yet. Add the first one above.": "Aún no hay medios. Añade el primero arriba.", "That site is already in the directory as something else.": "Esa web ya está en el directorio como otra cosa."}};
   for (const [code, list] of Object.entries(OUTLET_WORDS)) for (const [key, value] of Object.entries(list)) WORDS[code][key] = value;
+  const PASTE_WORDS = {"it": {"Add by name": "Aggiungi per nome", "One genre and kind at a time: paste up to 500 outlet names, one per line. Sigmund looks each one up and keeps only what the outlet's own website says. The names stay on this device.": "Un genere e un tipo alla volta: incolla fino a 500 nomi di testate, uno per riga. Sigmund li cerca uno per uno e tiene solo quello che dice il sito della testata. I nomi restano su questo dispositivo.", "Genre": "Genere", "Outlet names, one per line": "Nomi delle testate, uno per riga", "Check these names": "Controlla questi nomi", "Stop and clear the list": "Ferma e svuota l'elenco", "Clear the list": "Svuota l'elenco", "Pick a genre and a kind.": "Scegli un genere e un tipo.", "Paste 1 to 500 names, one per line.": "Incolla da 1 a 500 nomi, uno per riga.", "{genre}, {kind}: checked {done} of {total} · kept {kept} · not kept {dropped}": "{genre}, {kind}: controllati {done} su {total} · tenuti {kept} · scartati {dropped}", "Done.": "Fatto.", "Not kept ({n})": "Scartati ({n})", "No site found": "Nessun sito trovato", "Takes no submissions": "Non accetta proposte", "Nothing new in 6 months": "Niente di nuovo da 6 mesi", "Not about music or arts": "Non parla di musica o arte", "Sigmund checked 1,000 names today. He carries on tomorrow.": "Oggi Sigmund ha controllato 1.000 nomi. Continua domani.", "That's 20 pastes today. Paste more tomorrow.": "Oggi sono 20 elenchi. Incollane altri domani.", "Web search isn't switched on.": "La ricerca web non è attiva."}, "fr": {"Add by name": "Ajouter par nom", "One genre and kind at a time: paste up to 500 outlet names, one per line. Sigmund looks each one up and keeps only what the outlet's own website says. The names stay on this device.": "Un genre et un type à la fois : colle jusqu'à 500 noms de médias, un par ligne. Sigmund les cherche un par un et ne garde que ce que dit le site du média. Les noms restent sur cet appareil.", "Genre": "Genre", "Outlet names, one per line": "Noms des médias, un par ligne", "Check these names": "Vérifier ces noms", "Stop and clear the list": "Arrêter et vider la liste", "Clear the list": "Vider la liste", "Pick a genre and a kind.": "Choisis un genre et un type.", "Paste 1 to 500 names, one per line.": "Colle de 1 à 500 noms, un par ligne.", "{genre}, {kind}: checked {done} of {total} · kept {kept} · not kept {dropped}": "{genre}, {kind} : {done} vérifiés sur {total} · {kept} gardés · {dropped} écartés", "Done.": "Terminé.", "Not kept ({n})": "Écartés ({n})", "No site found": "Aucun site trouvé", "Takes no submissions": "N'accepte pas d'envois", "Nothing new in 6 months": "Rien de neuf depuis 6 mois", "Not about music or arts": "Ne parle pas de musique ni d'art", "Sigmund checked 1,000 names today. He carries on tomorrow.": "Sigmund a vérifié 1 000 noms aujourd'hui. Il continue demain.", "That's 20 pastes today. Paste more tomorrow.": "Ça fait 20 listes aujourd'hui. Colle la suite demain.", "Web search isn't switched on.": "La recherche web n'est pas activée."}, "es": {"Add by name": "Añadir por nombre", "One genre and kind at a time: paste up to 500 outlet names, one per line. Sigmund looks each one up and keeps only what the outlet's own website says. The names stay on this device.": "Un género y un tipo cada vez: pega hasta 500 nombres de medios, uno por línea. Sigmund los busca uno a uno y guarda solo lo que dice la web del medio. Los nombres se quedan en este dispositivo.", "Genre": "Género", "Outlet names, one per line": "Nombres de medios, uno por línea", "Check these names": "Revisar estos nombres", "Stop and clear the list": "Parar y vaciar la lista", "Clear the list": "Vaciar la lista", "Pick a genre and a kind.": "Elige un género y un tipo.", "Paste 1 to 500 names, one per line.": "Pega de 1 a 500 nombres, uno por línea.", "{genre}, {kind}: checked {done} of {total} · kept {kept} · not kept {dropped}": "{genre}, {kind}: revisados {done} de {total} · guardados {kept} · descartados {dropped}", "Done.": "Hecho.", "Not kept ({n})": "Descartados ({n})", "No site found": "No se encontró web", "Takes no submissions": "No acepta envíos", "Nothing new in 6 months": "Nada nuevo en 6 meses", "Not about music or arts": "No trata de música ni arte", "Sigmund checked 1,000 names today. He carries on tomorrow.": "Sigmund revisó 1.000 nombres hoy. Sigue mañana.", "That's 20 pastes today. Paste more tomorrow.": "Hoy ya van 20 listas. Pega más mañana.", "Web search isn't switched on.": "La búsqueda web no está activada."}};
+  for (const [code, list] of Object.entries(PASTE_WORDS)) for (const [key, value] of Object.entries(list)) WORDS[code][key] = value;
   function language() {
     let saved = "";
     try { saved = localStorage.getItem("danzstak_language") || ""; } catch {}
@@ -65,6 +67,12 @@
     byId("opsOutletSave").textContent = t("Save as candidate");
     byId("opsOutletSearchLabel").textContent = t("Find an outlet");
     byId("opsOutletSearch").placeholder = t("Name, genre or region");
+    byId("opsPasteTitle").textContent = t("Add by name");
+    byId("opsPasteNote").textContent = t("One genre and kind at a time: paste up to 500 outlet names, one per line. Sigmund looks each one up and keeps only what the outlet's own website says. The names stay on this device.");
+    byId("opsPasteGenreLabel").textContent = t("Genre");
+    byId("opsPasteKindLegend").textContent = t("Kind");
+    byId("opsPasteNamesLabel").textContent = t("Outlet names, one per line");
+    byId("opsPasteGo").textContent = t("Check these names");
     byId("opsCodeKindLegend").textContent = t("What each code gives");
     byId("opsCodeCountLabel").textContent = t("How many codes");
     byId("opsCodeMinus").setAttribute("aria-label", t("One less"));
@@ -474,7 +482,7 @@
     if (name === "reports") loadReports();
     if (name === "waitlist") loadWaitlist();
     if (name === "codes") { codeKinds(); loadCodes(); }
-    if (name === "outlets" && !outlets) loadOutlets();
+    if (name === "outlets") { pasteForm(); if (!outlets) loadOutlets(); runPaste(); }
   }
 
   // A stale sign-in: the server asks for a fresh one, which comes back to this page.
@@ -832,6 +840,82 @@
     } catch { byId("opsOutletCount").textContent = t("Couldn't load. Try again."); }
   }
 
+  // Add by name (spec 53 part 1c): the pasted names stay on this device (this browser only) and go to the server ten at
+  // a time. Sigmund keeps only what each outlet's own site says. Checking runs while this page is open and carries on
+  // where it left off when it opens again.
+  const PASTE_KIND_LABELS = { magazine: "Magazine", blog: "Blog", regional: "Regional paper", radio_station: "Radio station" };
+  const PASTE_GENRES = ["techno", "house", "electro", "drum & bass", "dubstep", "trance", "ambient", "industrial", "synthwave", "hip hop", "r&b", "soul", "funk", "punk", "hardcore", "metal", "goth", "indie", "rock", "pop", "folk", "country", "blues", "jazz", "reggae", "latin", "world", "classical", "lo-fi"];
+  const PASTE_DROP = { not_found: "No site found", no_submissions: "Takes no submissions", inactive: "Nothing new in 6 months", not_music: "Not about music or arts" };
+  const PASTE_KEY = "danzstak_outlet_paste";
+  let pasteRunning = false;
+  const pasteRead = () => { try { return JSON.parse(localStorage.getItem(PASTE_KEY) || "null"); } catch { return null; } };
+  const pasteWrite = job => { try { if (job) localStorage.setItem(PASTE_KEY, JSON.stringify(job)); else localStorage.removeItem(PASTE_KEY); } catch {} };
+  function pasteForm() {
+    if (!byId("opsPasteKinds").childElementCount) pills(byId("opsPasteKinds"), "opsPasteKind", PASTE_KIND_LABELS, "magazine");
+    if (!byId("opsPasteGenres").childElementCount) byId("opsPasteGenres").replaceChildren(...PASTE_GENRES.map(genre => { const option = el("option"); option.value = genre; return option; }));
+    showPaste(pasteRead());
+  }
+  function showPaste(job) {
+    byId("opsPasteRun").hidden = !job;
+    byId("opsPasteGo").hidden = !!job;
+    if (!job) return;
+    const done = job.checked, total = job.total;
+    byId("opsPasteBar").style.width = `${total ? Math.round(done / total * 100) : 0}%`;
+    byId("opsPasteProgress").textContent = t("{genre}, {kind}: checked {done} of {total} · kept {kept} · not kept {dropped}", { genre: job.genre, kind: t(PASTE_KIND_LABELS[job.kind]), done: number(done), total: number(total), kept: number(job.kept), dropped: number(job.dropped.length) })
+      + (job.waitingFor ? ` · ${t(job.waitingFor)}` : "") + (!job.names.length ? ` · ${t("Done.")}` : "");
+    byId("opsPasteDroppedBox").hidden = !job.dropped.length;
+    byId("opsPasteDroppedTitle").textContent = t("Not kept ({n})", { n: number(job.dropped.length) });
+    byId("opsPasteDropped").replaceChildren(...job.dropped.slice(-300).map(([name, why]) => el("li", "", `${name} · ${t(PASTE_DROP[why] || PASTE_DROP.not_found)}`)));
+    byId("opsPasteStop").textContent = t(job.names.length ? "Stop and clear the list" : "Clear the list");
+  }
+  async function startPaste(event) {
+    event.preventDefault();
+    if (pasteRunning || pasteRead()) return;
+    const status = byId("opsPasteStatus"), genre = byId("opsPasteGenre").value.trim().toLowerCase(), kind = picked("opsPasteKind");
+    const names = [...new Set(byId("opsPasteNames").value.split(/\r?\n/).map(line => line.replace(/\s+/g, " ").trim()).filter(Boolean))];
+    if (genre.length < 2) { status.textContent = t("Pick a genre and a kind."); return; }
+    if (!names.length || names.length > 500) { status.textContent = t("Paste 1 to 500 names, one per line."); return; }
+    byId("opsPasteGo").disabled = true; status.textContent = t("Working…");
+    try {
+      const response = await api("/ops/outlets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "paste", genre, kind, count: names.length }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { status.textContent = t(data.error || "That didn't save. Try again."); return; }
+      status.textContent = "";
+      byId("opsPasteNames").value = "";
+      const job = { genre, kind, names, total: names.length, checked: 0, kept: 0, dropped: [], tries: {} };
+      pasteWrite(job); showPaste(job); runPaste();
+    } catch { status.textContent = t("That didn't save. Try again."); }
+    finally { byId("opsPasteGo").disabled = false; }
+  }
+  async function runPaste() {
+    if (pasteRunning) return;
+    pasteRunning = true;
+    try {
+      let job = pasteRead();
+      while (job && job.names.length && !byId("opsOutlets").hidden) {
+        const batch = job.names.slice(0, 10);
+        const response = await api("/ops/outlets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "names", genre: job.genre, kind: job.kind, names: batch }) }).catch(() => null);
+        const data = response ? await response.json().catch(() => ({})) : {};
+        job = pasteRead();
+        if (!job) break;
+        if (!response || !response.ok) { job.waitingFor = response?.status === 429 ? "Sigmund checked 1,000 names today. He carries on tomorrow." : "Couldn't load. Try again."; pasteWrite(job); showPaste(job); break; }
+        delete job.waitingFor;
+        let added = false;
+        (data.results || []).forEach((result, index) => {
+          const name = batch[index];
+          job.names = job.names.filter(item => item !== name);
+          if (result.status === "later" && (job.tries[name] || 0) < 2) { job.tries[name] = (job.tries[name] || 0) + 1; job.names.push(name); return; }
+          delete job.tries[name];
+          job.checked += 1;
+          if (result.status === "kept") { job.kept += 1; added = true; } else job.dropped.push([name, result.status === "later" ? "not_found" : result.status]);
+        });
+        pasteWrite(job); showPaste(job);
+        if (added) loadOutlets(true);
+      }
+    } finally { pasteRunning = false; }
+  }
+  function stopPaste() { pasteWrite(null); showPaste(null); byId("opsPasteStatus").textContent = ""; }
+
   // The admin log, newest first.
   const LOG_PRODUCTS = Object.fromEntries(PRODUCTS.map(([key, label]) => [key, label]));
   function logLine(entry) {
@@ -1026,6 +1110,8 @@
   byId("opsOutletRead").addEventListener("submit", readOutletSite);
   byId("opsOutletForm").addEventListener("submit", saveOutletForm);
   byId("opsOutletSearch").addEventListener("input", showOutlets);
+  byId("opsOutletPaste").addEventListener("submit", startPaste);
+  byId("opsPasteStop").addEventListener("click", stopPaste);
   byId("opsCodeForm").addEventListener("submit", makeCodes);
   const stepCodes = delta => { const field = byId("opsCodeCount"); field.value = String(Math.min(25, Math.max(1, (Number(field.value) || 0) + delta))); };
   byId("opsCodeMinus").addEventListener("click", () => stepCodes(-1));

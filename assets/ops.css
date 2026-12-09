@@ -203,3 +203,12 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-outlet .ops-wait__status{grid-column:1/-1;margin:0;font-size:13px}
 @media (max-width:599px){.ds .ops-outlet{grid-template-columns:1fr}.ds .ops-outlet .ops-wait__actions{justify-content:flex-start}}
 @media (prefers-color-scheme:dark){.ds .ops-outlet__meta.is-due{color:#fbbf24}}
+.ds .ops-give__field textarea{width:100%;min-height:132px;box-sizing:border-box;padding:10px 12px;border:1px solid var(--ds-hairline);border-radius:12px;background:var(--ds-surface);color:var(--ds-ink);font:inherit;line-height:22px;resize:vertical}
+.ds .ops-paste__run{margin-top:var(--ds-space-12)}
+.ds .ops-paste__bar{height:6px;border-radius:999px;background:var(--ds-hairline);overflow:hidden}
+.ds .ops-paste__bar span{display:block;height:100%;width:0;background:var(--ds-btn-go);transition:width .2s}
+.ds .ops-paste__progress{margin:8px 0;font-size:14px;line-height:20px}
+.ds .ops-paste__dropped{margin:0 0 var(--ds-space-12);font-size:13px;line-height:18px;color:var(--ds-muted)}
+.ds .ops-paste__dropped summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--ds-ink);font-weight:600}
+.ds .ops-paste__dropped ul{margin:0;padding-left:18px;max-height:220px;overflow:auto}
+@media (prefers-reduced-motion:reduce){.ds .ops-paste__bar span{transition:none}}

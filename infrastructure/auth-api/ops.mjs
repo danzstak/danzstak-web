@@ -8,7 +8,7 @@
 // never scans a table. Members active today are kept as short one-way hashes that change every day, so a hash can't
 // be followed from one day to the next. A number nobody has measured is null and the page shows "--", never a 0.
 
-import { OUTLET_KINDS, OUTLET_CHANNELS, OUTLET_STATUSES, OUTLET_LIST_LIMIT, RECHECK_DAYS, outletHost, cleanOutlet } from "./signal-outlets.mjs";
+import { OUTLET_KINDS, OUTLET_CHANNELS, OUTLET_STATUSES, OUTLET_LIST_LIMIT, RECHECK_DAYS, PASTE_KINDS, PASTE_MAX_NAMES, PASTES_PER_DAY, NAMES_PER_DAY, NAMES_PER_CALL, outletHost, cleanOutlet, checkOutletName } from "./signal-outlets.mjs";
 import { GIFT_KINDS, MAX_BATCH, DEFAULT_DAYS, MAX_DAYS } from "./gift-codes.mjs";
 import { LIST_LIMIT, assetKind, assetsOf, assetMatches } from "./asset-totals.mjs";
 export const OPS_GROUP = "danzstak-owner";
@@ -164,7 +164,7 @@ export function createOps({
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
   readAssetTotals = async () => null, listAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
-  readOutlet = async () => ({ readable: false, reason: "unreachable" }), listOutlets = async () => [], saveOutlet = async () => { throw new Error("not wired"); }, outletUnreadable = async () => {},
+  readOutlet = async () => ({ readable: false, reason: "unreachable" }), listOutlets = async () => [], saveOutlet = async () => { throw new Error("not wired"); }, outletUnreadable = async () => {}, searchWeb = null, outletQuota = async () => ({ ok: false }),
   sha256, clock = Date.now, log = () => {}, print = line => console.log(line)
 }) {
   let owners = null, ownersAt = 0, health = null, healthAt = 0, github = null, githubAt = 0;
@@ -302,6 +302,37 @@ export function createOps({
           if (error?.name === "ConditionalCheckFailedException") return reply(409, { error: "That site is already in the directory as something else." });
           log("Outlet not saved", error?.name || "Error"); return reply(503, { error: "That didn't save. Try again." });
         }
+      }
+      // Add by name (spec 53 part 1c). "paste" counts one paste of up to 500 names (20 a day); "names" checks up to 10
+      // of them. The names arrive here only to be searched: they are never stored, logged or sent back except as the
+      // owner's own list on screen. Only what each outlet's own site says is saved.
+      if (action === "paste" || action === "names") {
+        const genre = String(input.genre || "").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 40), kind = PASTE_KINDS.includes(input.kind) ? input.kind : "";
+        if (!kind || genre.length < 2) return reply(400, { error: "Pick a genre and a kind." });
+        if (action === "paste") {
+          const count = Number(input.count);
+          if (!Number.isInteger(count) || count < 1 || count > PASTE_MAX_NAMES) return reply(400, { error: "Paste 1 to 500 names, one per line." });
+          const quota = await outletQuota("pastes", 1, PASTES_PER_DAY);
+          if (!quota.ok) return reply(429, { error: "That's 20 pastes today. Paste more tomorrow.", limit: "pastes" });
+          return reply(200, { pastesLeft: Math.max(0, PASTES_PER_DAY - quota.used) });
+        }
+        const names = Array.isArray(input.names) ? input.names.slice(0, NAMES_PER_CALL).map(name => String(name || "").slice(0, 160)) : [];
+        if (!names.length) return reply(400, { error: "Bad request." });
+        if (!searchWeb) return reply(503, { error: "Web search isn't switched on." });
+        const quota = await outletQuota("names", names.length, NAMES_PER_DAY);
+        if (!quota.ok) return reply(429, { error: "Sigmund checked 1,000 names today. He carries on tomorrow.", limit: "names" });
+        const deadline = clock() + 22000;
+        const results = await Promise.all(names.map(async name => {
+          let timer;
+          const done = await Promise.race([
+            checkOutletName(name, { genre, kind }, { search: searchWeb, read: readOutlet, now: clock() }).catch(() => ({ status: "later" })),
+            new Promise(resolve => { timer = setTimeout(() => resolve({ status: "later" }), Math.max(0, deadline - clock())); })
+          ]).finally(() => clearTimeout(timer));
+          if (done.status !== "kept") return { status: done.status };
+          try { return { status: "kept", outlet: await saveOutlet(done.outlet, session.userId, "Sigmund, outlet's website") }; }
+          catch (error) { return { status: error?.name === "ConditionalCheckFailedException" ? "not_found" : "later" }; }
+        }));
+        return reply(200, { results, namesLeft: Math.max(0, NAMES_PER_DAY - quota.used) });
       }
       return reply(400, { error: "Bad request." });
     }
