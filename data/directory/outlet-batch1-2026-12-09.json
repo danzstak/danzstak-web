@@ -1,0 +1,322 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-09",
+ "scope": "News outlets and zines for The Signal, batch 1: punk, metal, electronic (US, UK, Europe)",
+ "note": "Gathered by Claude (managing session) from each outlet's own pages found by web search. Public organisation information only. Emails are not listed here: the importer reads each outlet's own site (spec 57). Paid-promotion-only sites and submission marketplaces are left out.",
+ "fields": [
+  "type",
+  "kind",
+  "name",
+  "website",
+  "submitPage",
+  "outletType",
+  "genres",
+  "region",
+  "language",
+  "notes",
+  "sources",
+  "checkedAt",
+  "status",
+  "id"
+ ],
+ "items": [
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Maximum Rocknroll",
+   "website": "https://www.maximumrocknroll.com",
+   "submitPage": "https://www.maximumrocknroll.com/submit/",
+   "outletType": "magazine",
+   "genres": [
+    "punk",
+    "hardcore"
+   ],
+   "region": "US / worldwide",
+   "language": "en",
+   "notes": "Long-running punk zine; reviews physical releases only (vinyl, cassette, CD) sent by mail; takes interviews, scene reports and columns.",
+   "sources": [
+    "https://www.maximumrocknroll.com/submit/"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-001"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Scene Point Blank",
+   "website": "https://www.scenepointblank.com",
+   "submitPage": "https://www.scenepointblank.com/page/promo-submissions",
+   "outletType": "webzine",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal"
+   ],
+   "region": "US / worldwide",
+   "language": "en",
+   "notes": "Independent webzine since 2003; reviews EPs, LPs and reissues released in the last 12 months, digital or by mail; no stream-only singles.",
+   "sources": [
+    "https://www.scenepointblank.com/page/promo-submissions"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-002"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "DIY Conspiracy",
+   "website": "https://diyconspiracy.net",
+   "submitPage": "https://diyconspiracy.net/contact/",
+   "outletType": "webzine",
+   "genres": [
+    "punk",
+    "hardcore"
+   ],
+   "region": "Europe / worldwide",
+   "language": "en",
+   "notes": "Volunteer DIY punk and hardcore zine; reviews what interests the writers.",
+   "sources": [
+    "https://diyconspiracy.net/contact/"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-003"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "5 Magazine",
+   "website": "https://5mag.net",
+   "submitPage": "https://5mag.net/?p=19",
+   "outletType": "magazine",
+   "genres": [
+    "house",
+    "techno",
+    "disco",
+    "electronic"
+   ],
+   "region": "US (Chicago) / worldwide",
+   "language": "en",
+   "notes": "Underground house and techno magazine; has submission guidelines; does not review EDM, rock or pop.",
+   "sources": [
+    "https://5mag.net/?p=19"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-004"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Magnetic Magazine",
+   "website": "https://magneticmag.com",
+   "submitPage": "https://magneticmag.com/submit-your-music-to-magnetic-magazine/",
+   "outletType": "magazine",
+   "genres": [
+    "house",
+    "techno",
+    "electronica",
+    "ambient",
+    "bass"
+   ],
+   "region": "US / worldwide",
+   "language": "en",
+   "notes": "Electronic music magazine; submission form for reviews, interviews and premieres; also sells paid promotion packages (members choose the free editorial route).",
+   "sources": [
+    "https://magneticmag.com/submit-your-music-to-magnetic-magazine/"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-005"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Synthtopia",
+   "website": "https://www.synthtopia.com",
+   "submitPage": "https://www.synthtopia.com/review-submissions/",
+   "outletType": "webzine",
+   "genres": [
+    "electronic",
+    "synth"
+   ],
+   "region": "US / worldwide",
+   "language": "en",
+   "notes": "Electronic music and synth site; takes items for review.",
+   "sources": [
+    "https://www.synthtopia.com/review-submissions/"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-006"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Harder Blogger Faster",
+   "website": "https://www.harderbloggerfaster.com",
+   "submitPage": "",
+   "outletType": "blog",
+   "genres": [
+    "dance",
+    "electronic"
+   ],
+   "region": "UK (Manchester)",
+   "language": "en",
+   "notes": "Dance music blog; prefers SubmitHub, also lists a submissions email on its own site.",
+   "sources": [
+    "https://www.harderbloggerfaster.com"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-007"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Heavy Music HQ",
+   "website": "https://heavymusichq.com",
+   "submitPage": "https://heavymusichq.com/about-heavy-music-headquarters",
+   "outletType": "webzine",
+   "genres": [
+    "metal"
+   ],
+   "region": "Worldwide",
+   "language": "en",
+   "notes": "Metal webzine since 2016; takes album submissions and press releases well before release; no singles or videos.",
+   "sources": [
+    "https://heavymusichq.com/about-heavy-music-headquarters"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-008"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Heavy Blog Is Heavy",
+   "website": "https://www.heavyblogisheavy.com",
+   "submitPage": "https://www.heavyblogisheavy.com/contact",
+   "outletType": "blog",
+   "genres": [
+    "metal",
+    "heavy"
+   ],
+   "region": "US / worldwide",
+   "language": "en",
+   "notes": "Heavy music blog; contact page lists the address for press releases and music submissions.",
+   "sources": [
+    "https://www.heavyblogisheavy.com/contact"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-009"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Ever Metal",
+   "website": "https://www.ever-metal.com",
+   "submitPage": "https://www.ever-metal.com/contact-me/",
+   "outletType": "webzine",
+   "genres": [
+    "metal",
+    "rock"
+   ],
+   "region": "UK / worldwide",
+   "language": "en",
+   "notes": "Independent underground metal magazine with submission guidelines for artists, labels and PR.",
+   "sources": [
+    "https://www.ever-metal.com/contact-me/"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-010"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "The Progressive Subway",
+   "website": "https://theprogressivesubway.com",
+   "submitPage": "https://theprogressivesubway.com/contact/",
+   "outletType": "webzine",
+   "genres": [
+    "progressive metal",
+    "metal"
+   ],
+   "region": "Worldwide",
+   "language": "en",
+   "notes": "Progressive metal reviews; contact page for promos.",
+   "sources": [
+    "https://theprogressivesubway.com/contact/"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-011"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "VM-Underground",
+   "website": "https://www.vm-underground.com",
+   "submitPage": "https://www.vm-underground.com/?p=55",
+   "outletType": "fanzine",
+   "genres": [
+    "metal",
+    "underground"
+   ],
+   "region": "Europe",
+   "language": "en",
+   "notes": "DIY metal fanzine (PDF and web); page on submitting music.",
+   "sources": [
+    "https://www.vm-underground.com/?p=55"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-012"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Mystification Zine",
+   "website": "https://mystificationzine.com",
+   "submitPage": "https://mystificationzine.com/contact",
+   "outletType": "fanzine",
+   "genres": [
+    "metal",
+    "extreme metal"
+   ],
+   "region": "Worldwide",
+   "language": "en",
+   "notes": "One-person metal zine; FAQ and contact page for promos. Contact is a personal address on the site: importer keeps the site only, no email.",
+   "sources": [
+    "https://mystificationzine.com/contact"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-013"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Moonrot zine",
+   "website": "https://moonrot.substack.com",
+   "submitPage": "",
+   "outletType": "fanzine",
+   "genres": [
+    "metal"
+   ],
+   "region": "Worldwide",
+   "language": "en",
+   "notes": "Metal reviews on Substack; promo address on its page.",
+   "sources": [
+    "https://moonrot.substack.com"
+   ],
+   "checkedAt": "2026-12-09",
+   "status": "candidate",
+   "id": "outlet-b1-014"
+  }
+ ]
+}
