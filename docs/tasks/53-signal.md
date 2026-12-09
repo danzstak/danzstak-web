@@ -129,6 +129,6 @@ A small separate page in Music HQ → Signal: radio promoters the owner or staff
 
 ## Open questions for the owner
 2. **Outlet accounts** (Part 6): email only for now, or a login later?
-3. **Trademark:** the owner checks "The Signal by DanzStak" against the Signal messaging app (US and EU) before the public pages go live.
+3. **Trademark:** a web check on 9 Dec found other music publications already called "The Signal": David Katznelson's weekly music newsletter "The Signal" (Substack, since about 2020, also on Birdman Records' site, San Francisco), The Signal at thesgnl.com (music notes) and Signal Magazine (WHPK Chicago). Plus the Signal messaging app. So "The Signal" alone is not safe to own; always use **The Signal by DanzStak** (or a DanzStak-first name) in every title, email sender and page. The web check is not a USPTO/EUIPO search: the owner has a trademark lawyer run one before launch, and before any paid send goes live.
 4. **Legal review** of the invitation email and consent text for the EU before the first invitation goes out.
 5. **Order in the queue** relative to the doors-open work (CLAUDE.md ▶ CURRENT PLAN).
