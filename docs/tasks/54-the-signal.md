@@ -75,6 +75,18 @@ A public, indexable, translated page **`the-signal.html`** (in the SEO row's fam
 - In `sitemap.xml`, linked from the home page footer and the booking-agent page. Link-preview rules apply (own preview image, run the preview tests).
 - Every public Signal release page (section 6) is in the sitemap too (a news sitemap for the last 2 days, as Google News reads), and leaves it when unpublished.
 
+## 7a. RSS feeds and wires (owner 9 Dec 2026: "Could get danzstak the signal in news wires and in the RSS feeds")
+
+- **RSS feeds** of the public Signal release pages, so news readers, blogs and radio stations can pull them by themselves:
+  - `danzstak.com/signal/feed.xml`: every public release, newest first (the last 50);
+  - one feed per genre (`/signal/feed/<genre>.xml`, e.g. techno, punk, metal) and per country (`/signal/feed/country/<code>.xml`), so an outlet takes only what fits;
+  - RSS 2.0 with each item's title, short summary, link to the release page, date, the act as author, its photo (`enclosure` / `media:content`), and the genre as `category`; an Atom copy is fine but not needed.
+  - Linked from every release page and from `the-signal.html` (`<link rel="alternate" type="application/rss+xml">`), so readers find it.
+  - A release the member unpublishes leaves the feeds at once. Nothing private in a feed (no outlet list, no member contact beyond what the release page shows).
+  - Every outlet email carries one line: "Get every release in your genre: <feed link>", so outlets subscribe.
+- **Google News:** Google now picks news sites by itself; there is no application to send. What helps: each release on its own address, `NewsArticle` data, the news sitemap, real dates, an About page saying who runs The Signal and how releases are checked, and releases that read as news (who, what, where, when), not adverts. Promotional copy may not be picked.
+- **News wires** (AP, Reuters, PR Newswire, Business Wire, EIN Presswire): getting releases onto a wire is a business agreement with that wire (a paid or reseller account), not code. **Owner decides** whether to pursue one and at what price per send; if he does, The Signal adds it as an extra outlet kind ("Also send to the <wire> wire, +$N"), sent through that wire's own submission method.
+
 ## 8. Price, refunds, terms
 
 - $29 per send, all-in **$31.74** (`docs/KNOWLEDGE-BASE.md`). One send = one release to the outlets picked at checkout.
@@ -86,6 +98,7 @@ A public, indexable, translated page **`the-signal.html`** (in the SEO row's fam
 - `test-signal-send.cjs`: checkout only via webhook; the rights box is required; one email per outlet with its own link; suppressed, opted-out and bounced addresses are skipped; a failed send restores the purchase.
 - `test-signal-dashboard.cjs`: link visit → Opened; 30 s + end, or a download → Read; "We ran it" with a link → Published; Published never without a link; bot visits don't count.
 - `test-signal-found.cjs`: a fixture RSS item with the headline → Published "Found by Sigmund"; no match → nothing.
+- `test-signal-feeds.cjs`: the main, genre and country feeds are valid RSS 2.0, newest first, hold only public releases, drop an unpublished one at once, and carry no private field.
 - `test-the-signal-page.cjs`: public page indexable, in the sitemap, JSON-LD matches visible text, price matches the knowledge base, it/fr/es translated.
 - Browser checks for the writer, the outlet picker and the dashboard at 320/360/390/430px.
 
@@ -95,4 +108,4 @@ A public, indexable, translated page **`the-signal.html`** (in the SEO row's fam
 2. Release writer + outlet picker + checkout (Test Mode).
 3. Sending + release page + dashboard steps Sent → Read.
 4. Published: "We ran it", Sigmund's daily check, Add to my EPK press.
-5. `the-signal.html`, public release pages with `NewsArticle` data, sitemap and news sitemap, News posting.
+5. `the-signal.html`, public release pages with `NewsArticle` data, RSS feeds (all, by genre, by country), sitemap and news sitemap, News posting.
