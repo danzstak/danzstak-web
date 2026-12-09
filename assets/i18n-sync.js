@@ -1536,3 +1536,60 @@
 };
  for(const [lang,words] of Object.entries(add))Object.assign(t[lang]||(t[lang]={}),words);
 })();
+// Owner 2026-12-09: missed calls in SYNC chats (direct-messages.js callLogItem and the chat list).
+(() => {
+ const t=window.danzstakTranslations||(window.danzstakTranslations={en:{}});
+ const add={
+"it": {
+"Missed voice call from {name}": "Chiamata vocale persa da {name}",
+"Missed video call from {name}": "Videochiamata persa da {name}",
+"Voice call · No answer": "Chiamata vocale · Nessuna risposta",
+"Video call · No answer": "Videochiamata · Nessuna risposta",
+"Call back": "Richiama",
+"Missed voice call": "Chiamata vocale persa",
+"Missed video call": "Videochiamata persa",
+"Voice call": "Chiamata vocale"
+},
+"fr": {
+"Missed voice call from {name}": "Appel vocal manqué de {name}",
+"Missed video call from {name}": "Appel vidéo manqué de {name}",
+"Voice call · No answer": "Appel vocal · Pas de réponse",
+"Video call · No answer": "Appel vidéo · Pas de réponse",
+"Call back": "Rappeler",
+"Missed voice call": "Appel vocal manqué",
+"Missed video call": "Appel vidéo manqué",
+"Voice call": "Appel vocal"
+},
+"es": {
+"Missed voice call from {name}": "Llamada de voz perdida de {name}",
+"Missed video call from {name}": "Videollamada perdida de {name}",
+"Voice call · No answer": "Llamada de voz · Sin respuesta",
+"Video call · No answer": "Videollamada · Sin respuesta",
+"Call back": "Devolver llamada",
+"Missed voice call": "Llamada de voz perdida",
+"Missed video call": "Videollamada perdida",
+"Voice call": "Llamada de voz"
+},
+"de": {
+"Missed voice call from {name}": "Verpasster Sprachanruf von {name}",
+"Missed video call from {name}": "Verpasster Videoanruf von {name}",
+"Voice call · No answer": "Sprachanruf · Keine Antwort",
+"Video call · No answer": "Videoanruf · Keine Antwort",
+"Call back": "Zurückrufen",
+"Missed voice call": "Verpasster Sprachanruf",
+"Missed video call": "Verpasster Videoanruf",
+"Voice call": "Sprachanruf"
+},
+"pt": {
+"Missed voice call from {name}": "Chamada de voz perdida de {name}",
+"Missed video call from {name}": "Chamada de vídeo perdida de {name}",
+"Voice call · No answer": "Chamada de voz · Sem resposta",
+"Video call · No answer": "Chamada de vídeo · Sem resposta",
+"Call back": "Ligar de volta",
+"Missed voice call": "Chamada de voz perdida",
+"Missed video call": "Chamada de vídeo perdida",
+"Voice call": "Chamada de voz"
+}
+};
+ for(const [lang,words] of Object.entries(add))Object.assign(t[lang]||(t[lang]={}),words);
+})();
