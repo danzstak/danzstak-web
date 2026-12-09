@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self'; script-src 'self'; img-src 'self' data: https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <title>The Signal by DanzStak · News from independent artists</title>
-  <meta name="description" content="The Signal by DanzStak: news from independent artists and their scenes. New releases, tours, videos and signings, straight from the acts, plus the newsletters they make public.">
+  <meta name="description" content="The Signal by DanzStak: news from independent artists and their scenes. New releases, tours, videos and signings, straight from the acts, and the newsletters DanzStak members make public, in one news portal.">
   <link rel="canonical" href="https://danzstak.com/signal">
   <link rel="alternate" type="application/rss+xml" title="The Signal by DanzStak" href="https://api.danzstak.com/signal/rss">
   <link rel="icon" href="/assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
@@ -27,7 +27,7 @@
   <meta name="twitter:title" content="The Signal by DanzStak">
   <meta name="twitter:image" content="https://danzstak.com/assets/danzstak-share-card.jpg">
   <link rel="stylesheet" href="/assets/signal.css?v=3">
-  <script src="/assets/signal.js?v=3" defer></script>
+  <script src="/assets/signal.js?v=4" defer></script>
 </head>
 <body class="signal-page">
   <!-- A music magazine (owner 9 Dec 2026: "opens to a magazine", "like a spin", "mixed with" Rolling Stone's music news):
@@ -43,7 +43,7 @@
   <nav class="signal-sections" id="signalSections" aria-label="Sections"></nav>
   <main class="signal-front" id="signalMain">
     <section class="signal-mast" aria-labelledby="signalTitle">
-      <p class="signal-mast__lede" data-t="lede">News from independent artists and their scenes: releases, tours, videos and signings, straight from the acts.</p>
+      <p class="signal-mast__lede" data-t="lede">The zine and news portal of DanzStak: articles and newsletters from DanzStak's artists, labels and members, all in one place.</p>
       <div class="signal-mast__actions">
         <button class="signal-button" type="button" id="signalWriteOpen" hidden data-t="write">Publish your news</button>
         <a class="signal-button signal-button--quiet" id="signalJoin" href="https://danzstak.com/?src=signal" hidden data-t="join">Artists: join DanzStak to publish</a>
@@ -94,10 +94,6 @@
     <section class="signal-stories" id="signalStories" aria-labelledby="signalLatest">
       <h2 class="signal-section" id="signalLatest" data-t="latest">Latest</h2>
       <div class="signal-list" id="signalList"></div>
-    </section>
-    <section class="signal-stories" id="signalNewsSection" hidden aria-labelledby="signalNewsTitle">
-      <h2 class="signal-section" id="signalNewsTitle" data-t="newsTitle">From artists' newsletters</h2>
-      <div class="signal-list signal-list--news" id="signalNews"></div>
     </section>
 
     <section class="signal-about" id="about" aria-labelledby="signalAboutTitle">
