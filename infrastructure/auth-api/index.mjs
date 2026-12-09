@@ -103,6 +103,7 @@ import { findReleases, safeFetchJson } from "./epk-streaming.mjs";
 import { researchDiscogs, safeFetchDiscogs } from "./epk-discogs.mjs";
 import { createEpkImport, createEpkFacebook, IMPORT_MAX_BYTES } from "./epk-import.mjs";
 import { createEpkBestPhoto } from "./epk-photo.mjs";
+import { createOutletReader, outletUpsert, outletUnreadable as outletUnreadableUpdate, outletView } from "./signal-outlets.mjs";
 import { ASSETS_ID, ASSET_KINDS, assetKind, totalField, addedField, removedField, kindOfPlace, countDirectory, assetRow } from "./asset-totals.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
@@ -1780,6 +1781,7 @@ const ops = createOps({
   },
   ...opsAdmin(),
   ...assetOps(),
+  ...outletOps(),
   log: (message, detail) => console.error(message, { errorName: detail })
 });
 
@@ -4762,6 +4764,25 @@ async function countScan(request) {
   } while (start);
   return total;
 }
+// The Signal's outlets (spec 53 part 1), in the club directory with kind "outlet". Read and saved only from the owner's desk.
+let outletReader = null;
+function outletOps() { return {
+  readOutlet: website => (outletReader ||= createOutletReader())(website),
+  async listOutlets() {
+    const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: "#kind = :outlet", ExpressionAttributeNames: { "#kind": "kind" }, ExpressionAttributeValues: { ":outlet": { S: "outlet" } } }, 20000);
+    return items.map(item => outletView(item));
+  },
+  async saveOutlet(outlet, by) {
+    const saved = await db.send(new UpdateItemCommand(outletUpsert(venueDirectoryTable, outlet, new Date().toISOString(), by)));
+    if (!saved.Attributes?.firstSeenAt) await assetChange("outlet", 1);
+    const item = await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: outlet.venueKey } } }));
+    return outletView(item.Item || {});
+  },
+  async outletUnreadable(venueKey) {
+    try { await db.send(new UpdateItemCommand(outletUnreadableUpdate(venueDirectoryTable, venueKey, new Date().toISOString()))); }
+    catch (error) { if (error?.name !== "ConditionalCheckFailedException") throw error; }
+  }
+}; }
 // A function (hoisted), because createOps is wired near the top of the file.
 function assetOps() { return {
   async readAssetTotals() {

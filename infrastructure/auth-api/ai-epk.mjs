@@ -305,7 +305,7 @@ export function braveSearch({ apiKey, fetcher = fetch, timeoutMs = 6000 }) {
 
 // Public pages only, through the existing SSRF guard, robots.txt respected, with timeouts and size limits.
 const robotsCache = new Map();
-function robotsAllows(robots, path) {
+export function robotsAllows(robots, path) {
   let applies = false, allowed = true, best = -1;
   for (const raw of String(robots || "").split(/\r?\n/)) {
     const line = raw.replace(/#.*/, "").trim(), [field, ...rest] = line.split(":"), value = rest.join(":").trim();

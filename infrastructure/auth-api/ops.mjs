@@ -8,6 +8,7 @@
 // never scans a table. Members active today are kept as short one-way hashes that change every day, so a hash can't
 // be followed from one day to the next. A number nobody has measured is null and the page shows "--", never a 0.
 
+import { OUTLET_KINDS, OUTLET_CHANNELS, OUTLET_STATUSES, OUTLET_LIST_LIMIT, RECHECK_DAYS, outletHost, cleanOutlet } from "./signal-outlets.mjs";
 import { GIFT_KINDS, MAX_BATCH, DEFAULT_DAYS, MAX_DAYS } from "./gift-codes.mjs";
 import { LIST_LIMIT, assetKind, assetsOf, assetMatches } from "./asset-totals.mjs";
 export const OPS_GROUP = "danzstak-owner";
@@ -163,6 +164,7 @@ export function createOps({
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
   readAssetTotals = async () => null, listAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
+  readOutlet = async () => ({ readable: false, reason: "unreachable" }), listOutlets = async () => [], saveOutlet = async () => { throw new Error("not wired"); }, outletUnreadable = async () => {},
   sha256, clock = Date.now, log = () => {}, print = line => console.log(line)
 }) {
   let owners = null, ownersAt = 0, health = null, healthAt = 0, github = null, githubAt = 0;
@@ -241,14 +243,14 @@ export function createOps({
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets"]);
   const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report"]);
   const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
     if (!ROUTES.has(path)) return null;
     const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store" };
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
-    if (path === "/ops/waitlist" || path === "/ops/codes" || path === "/ops/assets" ? !["GET", "POST"].includes(method) : method !== (POSTS.has(path) ? "POST" : "GET")) return reply(405, { error: "Method not allowed." });
+    if (path === "/ops/waitlist" || path === "/ops/codes" || path === "/ops/assets" || path === "/ops/outlets" ? !["GET", "POST"].includes(method) : method !== (POSTS.has(path) ? "POST" : "GET")) return reply(405, { error: "Method not allowed." });
     const session = await authenticate(event);
     if (!session?.userId) return reply(401, { error: "Authentication required." });
     if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Not found" });
@@ -269,6 +271,39 @@ export function createOps({
     if (path === "/ops/assets" && method === "POST") {
       try { return reply(200, { counted: await recountAssets() }); }
       catch (error) { log("Assets could not be counted", error?.name || "Error"); return reply(503, { error: "That didn't count. Try again." }); }
+    }
+
+    // The Signal's outlets (spec 53 part 1): the owner's desk, never shown to members. GET lists them; POST reads a site
+    // (nothing saved), saves one as a candidate, or re-checks one. Nothing here emails an outlet.
+    if (path === "/ops/outlets" && method === "GET") {
+      const rows = (await listOutlets()).sort((a, b) => String(b.firstSeenAt).localeCompare(String(a.firstSeenAt)));
+      return reply(200, { total: rows.length, outlets: rows.slice(0, OUTLET_LIST_LIMIT), more: rows.length > OUTLET_LIST_LIMIT, kinds: OUTLET_KINDS, channels: OUTLET_CHANNELS, statuses: OUTLET_STATUSES, recheckDays: RECHECK_DAYS });
+    }
+    if (path === "/ops/outlets") {
+      let input = {};
+      try { input = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return reply(400, { error: "Bad request." }); }
+      const action = String(input.action || "");
+      if (action === "read") {
+        if (!outletHost(input.website)) return reply(400, { error: "Type the outlet's website." });
+        const found = await readOutlet(input.website).catch(() => ({ readable: false, reason: "unreachable" }));
+        return reply(200, { found });
+      }
+      if (action === "save" || action === "recheck") {
+        let outlet = cleanOutlet(input.outlet || {});
+        if (!outlet) return reply(400, { error: "Type the outlet's website." });
+        let found = null;
+        if (action === "recheck") {
+          found = await readOutlet(outlet.website).catch(() => ({ readable: false, reason: "unreachable" }));
+          if (!found.readable) { await outletUnreadable(outlet.venueKey); return reply(200, { found, outlet: null }); }
+          outlet = cleanOutlet({ ...input.outlet, name: found.name, submissionUrl: found.submissionUrl, contactEmail: found.contactEmail || input.outlet?.contactEmail, channel: found.channel, sourceUrl: found.sourceUrl });
+        }
+        try { return reply(200, { found, outlet: await saveOutlet(outlet, session.userId) }); }
+        catch (error) {
+          if (error?.name === "ConditionalCheckFailedException") return reply(409, { error: "That site is already in the directory as something else." });
+          log("Outlet not saved", error?.name || "Error"); return reply(503, { error: "That didn't save. Try again." });
+        }
+      }
+      return reply(400, { error: "Bad request." });
     }
 
     // Every member: name, @username, joined, newest first. No email, phone or anything private.

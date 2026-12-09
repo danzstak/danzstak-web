@@ -25,6 +25,8 @@
   // Our assets (spec 49 Part 6, owner 2026-12-09: "the dbase is the knowledge of the business").
   const ASSET_WORDS = {"it": {"Our assets": "I nostri asset", "The directory": "La directory", "On DanzStak": "Su DanzStak", "Clubs": "Club", "Promoters": "Promoter", "Record shops": "Negozi di dischi", "Radio stations": "Stazioni radio", "News outlets": "Testate", "Places to sleep": "Dove dormire", "+{n} today": "+{n} oggi", "+{n} this week": "+{n} questa settimana", "{n} removed": "{n} tolti", "No growth in 7 days": "Nessuna crescita in 7 giorni", "Verified {n}": "Verificati {n}", "With a booking email {n}": "Con email di booking {n}", "Website only {n}": "Solo sito {n}", "Pay-to-play {n}": "Pay-to-play {n}", "Counted {date}": "Contati il {date}", "Not counted yet": "Non ancora contati", "Count again": "Conta di nuovo", "Counting…": "Sto contando…", "Counted.": "Contati.", "That didn't count. Try again.": "Il conteggio non è riuscito. Riprova.", "Members": "Membri", "Artists with an EPK": "Artisti con un EPK", "Verified artists": "Artisti verificati", "Shop items": "Articoli in vendita", "Shops": "Negozi", "Fans on lists": "Fan nelle liste", "Tribes": "Tribes", "Search": "Cerca", "Name or town": "Nome o città", "Download CSV": "Scarica CSV", "{n} listed": "{n} in elenco", "Showing {n} of {m}": "{n} di {m} mostrati", "Nothing here yet.": "Ancora niente qui.", "Loading…": "Carico…", "Open the list of {kind}": "Apri l'elenco: {kind}", "Added {date}": "Aggiunto il {date}"}, "fr": {"Our assets": "Nos actifs", "The directory": "L'annuaire", "On DanzStak": "Sur DanzStak", "Clubs": "Clubs", "Promoters": "Promoteurs", "Record shops": "Disquaires", "Radio stations": "Radios", "News outlets": "Médias", "Places to sleep": "Où dormir", "+{n} today": "+{n} aujourd'hui", "+{n} this week": "+{n} cette semaine", "{n} removed": "{n} retirés", "No growth in 7 days": "Aucune croissance en 7 jours", "Verified {n}": "Vérifiés {n}", "With a booking email {n}": "Avec e-mail de booking {n}", "Website only {n}": "Site seulement {n}", "Pay-to-play {n}": "Pay-to-play {n}", "Counted {date}": "Comptés le {date}", "Not counted yet": "Pas encore comptés", "Count again": "Recompter", "Counting…": "Comptage…", "Counted.": "Comptés.", "That didn't count. Try again.": "Le comptage a échoué. Réessaie.", "Members": "Membres", "Artists with an EPK": "Artistes avec un EPK", "Verified artists": "Artistes vérifiés", "Shop items": "Articles en vente", "Shops": "Boutiques", "Fans on lists": "Fans inscrits", "Tribes": "Tribes", "Search": "Rechercher", "Name or town": "Nom ou ville", "Download CSV": "Télécharger le CSV", "{n} listed": "{n} dans la liste", "Showing {n} of {m}": "{n} sur {m} affichés", "Nothing here yet.": "Rien ici pour l'instant.", "Loading…": "Chargement…", "Open the list of {kind}": "Ouvrir la liste : {kind}", "Added {date}": "Ajouté le {date}"}, "es": {"Our assets": "Nuestros activos", "The directory": "El directorio", "On DanzStak": "En DanzStak", "Clubs": "Clubes", "Promoters": "Promotores", "Record shops": "Tiendas de discos", "Radio stations": "Emisoras de radio", "News outlets": "Medios", "Places to sleep": "Dónde dormir", "+{n} today": "+{n} hoy", "+{n} this week": "+{n} esta semana", "{n} removed": "{n} quitados", "No growth in 7 days": "Sin crecimiento en 7 días", "Verified {n}": "Verificados {n}", "With a booking email {n}": "Con correo de booking {n}", "Website only {n}": "Solo web {n}", "Pay-to-play {n}": "Pay-to-play {n}", "Counted {date}": "Contados el {date}", "Not counted yet": "Aún sin contar", "Count again": "Contar de nuevo", "Counting…": "Contando…", "Counted.": "Contados.", "That didn't count. Try again.": "No se pudo contar. Inténtalo de nuevo.", "Members": "Miembros", "Artists with an EPK": "Artistas con un EPK", "Verified artists": "Artistas verificados", "Shop items": "Artículos en venta", "Shops": "Tiendas", "Fans on lists": "Fans en listas", "Tribes": "Tribes", "Search": "Buscar", "Name or town": "Nombre o ciudad", "Download CSV": "Descargar CSV", "{n} listed": "{n} en la lista", "Showing {n} of {m}": "Mostrando {n} de {m}", "Nothing here yet.": "Aún no hay nada aquí.", "Loading…": "Cargando…", "Open the list of {kind}": "Abrir la lista: {kind}", "Added {date}": "Añadido el {date}"}};
   for (const [code, list] of Object.entries(ASSET_WORDS)) for (const [key, value] of Object.entries(list)) if (!WORDS[code][key]) WORDS[code][key] = value;
+  const OUTLET_WORDS = {"it": {"Outlets": "Testate", "Add an outlet": "Aggiungi una testata", "Type its website. DanzStak reads only that site (its home page and its submit or contact page) and nothing is sent to it.": "Scrivi il suo sito. DanzStak legge solo quel sito (la home e la pagina per inviare o i contatti) e non gli manda niente.", "Website": "Sito", "Read the site": "Leggi il sito", "Check and save": "Controlla e salva", "Name": "Nome", "Kind": "Tipo", "How it takes news": "Come riceve le notizie", "Its news address": "Il suo indirizzo per le notizie", "Submit page": "Pagina per inviare", "Genres": "Generi", "Regions": "Zone", "Languages": "Lingue", "Save as candidate": "Salva come candidata", "Find an outlet": "Trova una testata", "Name, genre or region": "Nome, genere o zona", "Magazine": "Rivista", "Blog": "Blog", "Regional paper": "Giornale locale", "Radio station": "Radio", "Radio show": "Programma radio", "Podcast": "Podcast", "Email": "Email", "Form only": "Solo modulo", "Paid platform": "Piattaforma a pagamento", "None found": "Nessuno trovato", "Candidate": "Candidata", "Invited": "Invitata", "Joined": "Iscritta", "Left": "Uscita", "Maybe closed": "Forse chiusa", "That isn't a website.": "Non è un sito.", "That address isn't a public website.": "Quell'indirizzo non è un sito pubblico.", "The site asks robots not to read it.": "Il sito chiede ai robot di non leggerlo.", "The site didn't answer.": "Il sito non ha risposto.", "It sends visitors to another site. Type that one.": "Manda i visitatori a un altro sito. Scrivi quello.", "Type the outlet's website.": "Scrivi il sito della testata.", "Reading the site…": "Leggo il sito…", "Read. Check it and save.": "Letto. Controlla e salva.", "Read from {page}": "Letto da {page}", "Saved: {name}": "Salvata: {name}", "Checked. Up to date.": "Controllata. È aggiornata.", "Re-check due": "Da ricontrollare", "Checked {date}": "Controllata il {date}", "Edit": "Modifica", "Re-check": "Ricontrolla", "Status": "Stato", "All": "Tutte", "{n} of {total} outlets": "{n} di {total} testate", "No outlets yet. Add the first one above.": "Ancora nessuna testata. Aggiungi la prima qui sopra.", "That site is already in the directory as something else.": "Quel sito è già nell'elenco come altro."}, "fr": {"Outlets": "Médias", "Add an outlet": "Ajouter un média", "Type its website. DanzStak reads only that site (its home page and its submit or contact page) and nothing is sent to it.": "Tape son site. DanzStak lit seulement ce site (l'accueil et la page d'envoi ou de contact) et ne lui envoie rien.", "Website": "Site", "Read the site": "Lire le site", "Check and save": "Vérifier et enregistrer", "Name": "Nom", "Kind": "Type", "How it takes news": "Comment il reçoit les infos", "Its news address": "Son adresse pour les infos", "Submit page": "Page d'envoi", "Genres": "Genres", "Regions": "Régions", "Languages": "Langues", "Save as candidate": "Enregistrer comme candidat", "Find an outlet": "Trouver un média", "Name, genre or region": "Nom, genre ou région", "Magazine": "Magazine", "Blog": "Blog", "Regional paper": "Journal régional", "Radio station": "Radio", "Radio show": "Émission de radio", "Podcast": "Podcast", "Email": "E-mail", "Form only": "Formulaire seulement", "Paid platform": "Plateforme payante", "None found": "Rien trouvé", "Candidate": "Candidat", "Invited": "Invité", "Joined": "Inscrit", "Left": "Parti", "Maybe closed": "Peut-être fermé", "That isn't a website.": "Ce n'est pas un site.", "That address isn't a public website.": "Cette adresse n'est pas un site public.", "The site asks robots not to read it.": "Le site demande aux robots de ne pas le lire.", "The site didn't answer.": "Le site n'a pas répondu.", "It sends visitors to another site. Type that one.": "Il envoie les visiteurs vers un autre site. Tape celui-là.", "Type the outlet's website.": "Tape le site du média.", "Reading the site…": "Lecture du site…", "Read. Check it and save.": "Lu. Vérifie et enregistre.", "Read from {page}": "Lu sur {page}", "Saved: {name}": "Enregistré : {name}", "Checked. Up to date.": "Vérifié. À jour.", "Re-check due": "À revérifier", "Checked {date}": "Vérifié le {date}", "Edit": "Modifier", "Re-check": "Revérifier", "Status": "État", "All": "Tous", "{n} of {total} outlets": "{n} sur {total} médias", "No outlets yet. Add the first one above.": "Aucun média pour l'instant. Ajoute le premier ci-dessus.", "That site is already in the directory as something else.": "Ce site est déjà dans l'annuaire sous une autre forme."}, "es": {"Outlets": "Medios", "Add an outlet": "Añadir un medio", "Type its website. DanzStak reads only that site (its home page and its submit or contact page) and nothing is sent to it.": "Escribe su web. DanzStak lee solo esa web (la portada y la página de envíos o contacto) y no le envía nada.", "Website": "Web", "Read the site": "Leer la web", "Check and save": "Revisar y guardar", "Name": "Nombre", "Kind": "Tipo", "How it takes news": "Cómo recibe noticias", "Its news address": "Su dirección para noticias", "Submit page": "Página de envíos", "Genres": "Géneros", "Regions": "Zonas", "Languages": "Idiomas", "Save as candidate": "Guardar como candidato", "Find an outlet": "Buscar un medio", "Name, genre or region": "Nombre, género o zona", "Magazine": "Revista", "Blog": "Blog", "Regional paper": "Periódico local", "Radio station": "Radio", "Radio show": "Programa de radio", "Podcast": "Pódcast", "Email": "Correo", "Form only": "Solo formulario", "Paid platform": "Plataforma de pago", "None found": "No se encontró", "Candidate": "Candidato", "Invited": "Invitado", "Joined": "Unido", "Left": "Se fue", "Maybe closed": "Quizá cerrado", "That isn't a website.": "Eso no es una web.", "That address isn't a public website.": "Esa dirección no es una web pública.", "The site asks robots not to read it.": "La web pide a los robots que no la lean.", "The site didn't answer.": "La web no respondió.", "It sends visitors to another site. Type that one.": "Envía a los visitantes a otra web. Escribe esa.", "Type the outlet's website.": "Escribe la web del medio.", "Reading the site…": "Leyendo la web…", "Read. Check it and save.": "Leído. Revisa y guarda.", "Read from {page}": "Leído en {page}", "Saved: {name}": "Guardado: {name}", "Checked. Up to date.": "Revisado. Al día.", "Re-check due": "Toca revisar", "Checked {date}": "Revisado el {date}", "Edit": "Editar", "Re-check": "Revisar de nuevo", "Status": "Estado", "All": "Todos", "{n} of {total} outlets": "{n} de {total} medios", "No outlets yet. Add the first one above.": "Aún no hay medios. Añade el primero arriba.", "That site is already in the directory as something else.": "Esa web ya está en el directorio como otra cosa."}};
+  for (const [code, list] of Object.entries(OUTLET_WORDS)) for (const [key, value] of Object.entries(list)) WORDS[code][key] = value;
   function language() {
     let saved = "";
     try { saved = localStorage.getItem("danzstak_language") || ""; } catch {}
@@ -46,6 +48,23 @@
     byId("opsTabReports").firstChild.textContent = t("Reports");
     byId("opsTabWaitlist").textContent = t("Waitlist");
     byId("opsTabCodes").textContent = t("Codes");
+    byId("opsTabOutlets").textContent = t("Outlets");
+    byId("opsOutletAddTitle").textContent = t("Add an outlet");
+    byId("opsOutletAddNote").textContent = t("Type its website. DanzStak reads only that site (its home page and its submit or contact page) and nothing is sent to it.");
+    byId("opsOutletSiteLabel").textContent = t("Website");
+    byId("opsOutletReadGo").textContent = t("Read the site");
+    byId("opsOutletFormTitle").textContent = t("Check and save");
+    byId("opsOutletNameLabel").textContent = t("Name");
+    byId("opsOutletKindLegend").textContent = t("Kind");
+    byId("opsOutletChannelLegend").textContent = t("How it takes news");
+    byId("opsOutletEmailLabel").textContent = t("Its news address");
+    byId("opsOutletSubmitLabel").textContent = t("Submit page");
+    byId("opsOutletGenresLabel").textContent = t("Genres");
+    byId("opsOutletRegionsLabel").textContent = t("Regions");
+    byId("opsOutletLangsLabel").textContent = t("Languages");
+    byId("opsOutletSave").textContent = t("Save as candidate");
+    byId("opsOutletSearchLabel").textContent = t("Find an outlet");
+    byId("opsOutletSearch").placeholder = t("Name, genre or region");
     byId("opsCodeKindLegend").textContent = t("What each code gives");
     byId("opsCodeCountLabel").textContent = t("How many codes");
     byId("opsCodeMinus").setAttribute("aria-label", t("One less"));
@@ -443,6 +462,8 @@
     byId("opsWaitlist").hidden = name !== "waitlist";
     byId("opsTabCodes").setAttribute("aria-selected", String(name === "codes"));
     byId("opsCodes").hidden = name !== "codes";
+    byId("opsTabOutlets").setAttribute("aria-selected", String(name === "outlets"));
+    byId("opsOutlets").hidden = name !== "outlets";
     byId("opsBody").hidden = !watch;
     byId("opsUpdated").hidden = !watch;
     byId("opsMembers").hidden = name !== "members";
@@ -453,6 +474,7 @@
     if (name === "reports") loadReports();
     if (name === "waitlist") loadWaitlist();
     if (name === "codes") { codeKinds(); loadCodes(); }
+    if (name === "outlets" && !outlets) loadOutlets();
   }
 
   // A stale sign-in: the server asks for a fresh one, which comes back to this page.
@@ -672,6 +694,144 @@
     } catch { byId("opsWaitCount").textContent = t("Couldn't load. Try again."); }
   }
 
+  // The Signal's outlets (spec 53 part 1): type a site, check what was read, save it as a candidate. Nothing is sent.
+  const OUTLET_KIND_LABELS = { magazine: "Magazine", blog: "Blog", regional: "Regional paper", radio_station: "Radio station", radio_show: "Radio show", podcast: "Podcast" };
+  const OUTLET_CHANNEL_LABELS = { email: "Email", form_only: "Form only", paid_platform: "Paid platform", none: "None found" };
+  const OUTLET_STATUS_LABELS = { candidate: "Candidate", invited: "Invited", joined: "Joined", paused: "Paused", left: "Left", "closed?": "Maybe closed" };
+  const OUTLET_REASONS = { bad_address: "That isn't a website.", not_public: "That address isn't a public website.", robots: "The site asks robots not to read it.", unreachable: "The site didn't answer.", other_site: "It sends visitors to another site. Type that one." };
+  let outlets = null, outletFilter = { kind: "", channel: "", status: "" }, outletSource = "", outletBusy = false;
+  function pills(box, name, labels, selected) {
+    box.replaceChildren(...Object.entries(labels).map(([value, label]) => {
+      const row = el("label", "ops-pill"), input = el("input");
+      input.type = "radio"; input.name = name; input.value = value; input.checked = value === selected;
+      row.append(input, el("span", "", t(label)));
+      return row;
+    }));
+  }
+  const picked = name => document.querySelector(`input[name="${name}"]:checked`)?.value || "";
+  function fillOutletForm(outlet) {
+    byId("opsOutletForm").hidden = false;
+    byId("opsOutletName").value = outlet.name || "";
+    pills(byId("opsOutletKinds"), "opsOutletKind", OUTLET_KIND_LABELS, outlet.kind || "magazine");
+    pills(byId("opsOutletChannels"), "opsOutletChannel", OUTLET_CHANNEL_LABELS, outlet.channel || "none");
+    byId("opsOutletEmail").value = outlet.contactEmail || "";
+    byId("opsOutletSubmit").value = outlet.submissionUrl || "";
+    byId("opsOutletGenres").value = (outlet.genres || []).join(", ");
+    byId("opsOutletRegions").value = (outlet.regions || []).join(", ");
+    byId("opsOutletLangs").value = (outlet.languages || []).join(", ");
+    outletSource = outlet.sourceUrl || "";
+    byId("opsOutletSource").textContent = outletSource ? t("Read from {page}", { page: outletSource.replace(/^https:\/\//, "") }) : "";
+    byId("opsOutletSaveStatus").textContent = "";
+    byId("opsOutletForm").dataset.site = outlet.website || "";
+  }
+  async function readOutletSite(event) {
+    event.preventDefault();
+    if (outletBusy) return;
+    const site = byId("opsOutletSite").value.trim(), status = byId("opsOutletReadStatus");
+    if (!site) { status.textContent = t("Type the outlet's website."); return; }
+    outletBusy = true; byId("opsOutletReadGo").disabled = true; status.textContent = t("Reading the site…");
+    try {
+      const response = await api("/ops/outlets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "read", website: site }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { status.textContent = t(data.error || "Couldn't load. Try again."); return; }
+      const found = data.found || {};
+      if (!found.readable) { status.textContent = t(OUTLET_REASONS[found.reason] || OUTLET_REASONS.unreachable); return; }
+      status.textContent = t("Read. Check it and save.");
+      const known = (outlets || []).find(row => row.host === found.host);
+      fillOutletForm({ ...(known || {}), ...found, kind: known?.kind });
+      byId("opsOutletName").focus();
+    } catch { status.textContent = t("Couldn't load. Try again."); }
+    finally { outletBusy = false; byId("opsOutletReadGo").disabled = false; }
+  }
+  const outletInput = () => ({
+    website: byId("opsOutletForm").dataset.site, name: byId("opsOutletName").value, outletKind: picked("opsOutletKind"), channel: picked("opsOutletChannel"),
+    contactEmail: byId("opsOutletEmail").value, submissionUrl: byId("opsOutletSubmit").value, genres: byId("opsOutletGenres").value, regions: byId("opsOutletRegions").value, languages: byId("opsOutletLangs").value, sourceUrl: outletSource
+  });
+  async function saveOutletForm(event) {
+    event.preventDefault();
+    if (outletBusy) return;
+    const status = byId("opsOutletSaveStatus");
+    outletBusy = true; byId("opsOutletSave").disabled = true; status.textContent = t("Working…");
+    try {
+      const response = await api("/ops/outlets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "save", outlet: outletInput() }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { status.textContent = t(data.error || "That didn't save. Try again."); return; }
+      status.textContent = t("Saved: {name}", { name: data.outlet?.name || "" });
+      byId("opsOutletSite").value = ""; byId("opsOutletReadStatus").textContent = "";
+      await loadOutlets();
+    } catch { status.textContent = t("That didn't save. Try again."); }
+    finally { outletBusy = false; byId("opsOutletSave").disabled = false; }
+  }
+  async function recheckOutlet(row, status, button) {
+    if (outletBusy) return;
+    outletBusy = true; button.disabled = true; status.textContent = t("Reading the site…");
+    try {
+      const response = await api("/ops/outlets", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "recheck", outlet: { website: row.website, name: row.name, outletKind: row.kind, contactEmail: row.contactEmail, genres: row.genres, regions: row.regions, languages: row.languages } }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { status.textContent = t(data.error || "That didn't save. Try again."); return; }
+      status.textContent = data.found?.readable ? t("Checked. Up to date.") : t(OUTLET_REASONS[data.found?.reason] || OUTLET_REASONS.unreachable);
+      outletBusy = false;
+      await loadOutlets(true);
+    } catch { status.textContent = t("That didn't save. Try again."); }
+    finally { outletBusy = false; button.disabled = false; }
+  }
+  function outletRow(row) {
+    const item = el("li", "ops-outlet"), text = el("div", "ops-outlet__text"), name = el("a", "ops-outlet__name", row.name || row.host);
+    name.href = row.website; name.target = "_blank"; name.rel = "noopener noreferrer";
+    const chip = el("span", `ops-outlet__status is-${row.status === "closed?" ? "closed" : row.status}`, t(OUTLET_STATUS_LABELS[row.status] || row.status));
+    text.append(name, chip,
+      el("span", "ops-outlet__meta", [row.host, t(OUTLET_KIND_LABELS[row.kind] || row.kind), t(OUTLET_CHANNEL_LABELS[row.channel] || row.channel)].join(" · ")));
+    if (row.contactEmail) text.append(el("span", "ops-outlet__meta ops-outlet__email", row.contactEmail));
+    const tags = [...row.genres, ...row.regions].join(" · ");
+    if (tags) text.append(el("span", "ops-outlet__meta", tags));
+    text.append(el("span", `ops-outlet__meta${row.recheckDue ? " is-due" : ""}`, row.recheckDue ? t("Re-check due") : t("Checked {date}", { date: day(row.checkedAt) })));
+    const actions = el("div", "ops-wait__actions"), status = el("p", "ops-wait__status");
+    status.setAttribute("aria-live", "polite");
+    const edit = el("button", "ds-btn ops-wait__out", t("Edit")), again = el("button", "ds-btn ops-wait__out", t("Re-check"));
+    edit.type = "button"; again.type = "button";
+    edit.setAttribute("aria-label", `${t("Edit")}: ${row.name || row.host}`); again.setAttribute("aria-label", `${t("Re-check")}: ${row.name || row.host}`);
+    edit.addEventListener("click", () => { fillOutletForm(row); byId("opsOutletForm").scrollIntoView({ block: "start" }); byId("opsOutletName").focus({ preventScroll: true }); });
+    again.addEventListener("click", () => recheckOutlet(row, status, again));
+    actions.append(edit, again);
+    item.append(text, actions, status);
+    return item;
+  }
+  function outletFilters() {
+    const box = byId("opsOutletFilters");
+    const group = (key, labels) => {
+      const row = el("div", "ops-pills ops-outlet__filter"), name = `opsOutletFilter_${key}`;
+      row.setAttribute("role", "radiogroup");
+      row.setAttribute("aria-label", t({ kind: "Kind", channel: "How it takes news", status: "Status" }[key]));
+      for (const [value, label] of [["", "All"], ...Object.entries(labels)]) {
+        const pill = el("label", "ops-pill"), input = el("input");
+        input.type = "radio"; input.name = name; input.value = value; input.checked = outletFilter[key] === value;
+        input.addEventListener("change", () => { outletFilter[key] = value; showOutlets(); });
+        pill.append(input, el("span", "", t(label)));
+        row.append(pill);
+      }
+      return row;
+    };
+    box.replaceChildren(group("kind", OUTLET_KIND_LABELS), group("channel", OUTLET_CHANNEL_LABELS), group("status", OUTLET_STATUS_LABELS));
+  }
+  function showOutlets() {
+    if (!outlets) return;
+    const query = byId("opsOutletSearch").value.trim().toLowerCase();
+    const rows = outlets.filter(row => (!outletFilter.kind || row.kind === outletFilter.kind) && (!outletFilter.channel || row.channel === outletFilter.channel) && (!outletFilter.status || row.status === outletFilter.status)
+      && (!query || [row.name, row.host, ...row.genres, ...row.regions].join(" ").toLowerCase().includes(query)));
+    byId("opsOutletList").replaceChildren(...rows.map(outletRow));
+    byId("opsOutletCount").textContent = outlets.length ? t("{n} of {total} outlets", { n: number(rows.length), total: number(outlets.length) }) : t("No outlets yet. Add the first one above.");
+  }
+  async function loadOutlets(keepStatus) {
+    if (!keepStatus) byId("opsOutletCount").textContent = t("Searching…");
+    try {
+      const response = await api("/ops/outlets");
+      if (!response.ok) throw new Error("outlets");
+      outlets = (await response.json()).outlets || [];
+      if (!byId("opsOutletFilters").childElementCount) outletFilters();
+      showOutlets();
+    } catch { byId("opsOutletCount").textContent = t("Couldn't load. Try again."); }
+  }
+
   // The admin log, newest first.
   const LOG_PRODUCTS = Object.fromEntries(PRODUCTS.map(([key, label]) => [key, label]));
   function logLine(entry) {
@@ -862,6 +1022,10 @@
   byId("opsTabReports").addEventListener("click", () => selectTab("reports"));
   byId("opsTabWaitlist").addEventListener("click", () => selectTab("waitlist"));
   byId("opsTabCodes").addEventListener("click", () => selectTab("codes"));
+  byId("opsTabOutlets").addEventListener("click", () => selectTab("outlets"));
+  byId("opsOutletRead").addEventListener("submit", readOutletSite);
+  byId("opsOutletForm").addEventListener("submit", saveOutletForm);
+  byId("opsOutletSearch").addEventListener("input", showOutlets);
   byId("opsCodeForm").addEventListener("submit", makeCodes);
   const stepCodes = delta => { const field = byId("opsCodeCount"); field.value = String(Math.min(25, Math.max(1, (Number(field.value) || 0) + delta))); };
   byId("opsCodeMinus").addEventListener("click", () => stepCodes(-1));
@@ -888,5 +1052,6 @@
   if (location.hash === "#reports") selectTab("reports");
   if (location.hash === "#waitlist") selectTab("waitlist");
   if (location.hash === "#codes") selectTab("codes");
+  if (location.hash === "#outlets") selectTab("outlets");
   load();
 })();
