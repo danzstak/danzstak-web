@@ -2,7 +2,7 @@
 // The Signal by DanzStak (spec 53, Part 4): the front page (signal.html) and the article page the server draws.
 // At 320/360/390/430 (touch) and 1280, English and Italian:
 // - the stories list, newest first, the lead story big, nothing sideways; a genre chip (centre tap) filters;
-// - the public newsletters show under their own heading;
+// - articles and the public newsletters share one river, with a Newsletters tab;
 // - signed out: "Artists: join DanzStak to publish"; signed in without an EPK: the line to publish the EPK first;
 // - signed in with an EPK: Publish your news → write → Preview (every word shown) → Publish sends exactly what was typed
 //   and opens the story; a short headline is refused on the page; Your stories lists them with Take down (two taps);
@@ -23,6 +23,7 @@ const stories = [
   { id: "0000000b1-bbbbbbbb", url: "https://danzstak.com/signal/0000000b1-bbbbbbbb", act: "Le Gatte Nere", headline: "Le Gatte Nere in tour in Italia a gennaio", city: "Bologna", kind: "tour", language: "it", genres: ["Punk"], createdAt: "2026-12-08T10:00:00Z", photo: "", logo: "", summary: "Dieci date tra Bologna, Milano e Roma." },
   { id: "0000000b0-cccccccc", url: "https://danzstak.com/signal/0000000b0-cccccccc", act: "Night Drive", headline: "Night Drive share a live video from Paris", city: "Paris", kind: "video", language: "en", genres: ["Techno"], createdAt: "2026-12-07T10:00:00Z", photo: "https://api.danzstak.com/share/signal/0000000b0-cccccccc/photo?v=1", logo: "", summary: "Filmed at a warehouse show." }
 ];
+const photoData = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#c8102e"/></svg>');
 const newsletters = [{ act: "Eroticon", subject: "January dates are in", preheader: "Berlin, Paris, Bologna", picture: "", url: "https://danzstak.com/news.html?a=x&n=y", createdAt: "2026-12-08T00:00:00Z" }];
 
 async function open(browser, width, locale, who) {
@@ -40,7 +41,7 @@ async function open(browser, width, locale, who) {
       if (url.pathname === "/signal/stories" && request.method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories, newsletters }) });
       if (url.pathname === "/signal/mine") {
         if (who === "out") return route.fulfill({ status: 401, headers: cors, body: JSON.stringify({ error: "Sign in first." }) });
-        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories: mine, act: who === "writer" ? "Eroticon" : "", hasEpk: who === "writer", perDay: 3 }) });
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories: mine, act: who === "writer" ? "Eroticon" : "", photo: who === "writer" ? photoData : "", hasEpk: who === "writer", perDay: 3 }) });
       }
       if (url.pathname === "/signal/stories" && request.method() === "POST") {
         posted.push(JSON.parse(request.postData()));
@@ -83,9 +84,14 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         const { context, page, errors } = await open(browser, width, locale, "out");
         await page.waitForSelector("#signalList .signal-card");
         assert.equal(await sideways(page), false, `${where}: nothing sideways`);
-        assert.deepEqual(await page.locator("#signalList .signal-card__headline").allTextContents(), stories.map(story => story.headline), `${where}: newest first`);
+        const river = [...stories.map(story => ({ headline: story.headline, at: story.createdAt })), ...newsletters.map(item => ({ headline: item.subject, at: item.createdAt }))].sort((a, b) => b.at.localeCompare(a.at)).map(item => item.headline);
+        assert.deepEqual(await page.locator("#signalList .signal-card__headline").allTextContents(), river, `${where}: articles and newsletters in one river, newest first`);
         assert.equal(await page.locator("#signalList .signal-card--lead").count(), 1, `${where}: one lead story`);
-        assert.equal(await page.locator("#signalNews .signal-card").count(), 1, `${where}: the public newsletter`);
+        assert.equal(await page.locator("#signalNews").count(), 0, `${where}: no separate newsletter box`);
+        const newsTab = page.locator(".signal-tab", { hasText: italian ? "Newsletter" : "Newsletters" });
+        await tapCentre(page, newsTab, width, `${where}: Newsletters tab`);
+        assert.deepEqual(await page.locator("#signalList .signal-card__headline").allTextContents(), newsletters.map(item => item.subject), `${where}: the Newsletters tab`);
+        await tapCentre(page, page.locator(".signal-tab").first(), width, `${where}: All news tab`);
         assert.equal(await page.locator("#signalJoin").isVisible(), true, `${where}: signed out sees the join link`);
         assert.equal(await page.locator("#signalWriteOpen").isVisible(), false);
         assert.equal(await page.locator("#signalLatest").textContent(), italian ? "Ultime" : "Latest", `${where}: translated`);
@@ -93,7 +99,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         await tapCentre(page, punk, width, `${where}: Punk chip`);
         assert.deepEqual(await page.locator("#signalList .signal-card__headline").allTextContents(), [stories[1].headline], `${where}: the genre filter`);
         await tapCentre(page, punk, width, `${where}: Punk chip again`);
-        assert.equal(await page.locator("#signalList .signal-card").count(), 3, `${where}: a second tap shows all`);
+        assert.equal(await page.locator("#signalList .signal-card").count(), stories.length + newsletters.length, `${where}: a second tap shows all`);
         // RSS (owner 9 Dec: "When I hit the RSS" it opened raw code): a tap stays on the page and says what to do.
         const before = page.url();
         await tapCentre(page, page.locator(".signal-rss"), width, `${where}: RSS feed`);
@@ -121,6 +127,10 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         await tapCentre(page, page.locator("#signalPreviewButton"), width, `${where}: Preview`);
         assert.equal(await page.locator("#signalPreview").isVisible(), true, `${where}: the preview shows`);
         assert.match(await page.locator("#signalPreviewCard").textContent(), /Eroticon announces a January tour[\s\S]*Latch-On EP/, `${where}: every word in the preview`);
+        assert.equal(await page.locator("#signalPreviewCard .signal-zine__mast").isVisible(), true, `${where}: the preview is a page of the zine`);
+        assert.equal(await page.locator("#signalPreviewCard .signal-headline").count(), 1, `${where}: the article's own headline`);
+        assert.equal(await page.locator("#signalPreviewCard .signal-photo img").isVisible(), true, `${where}: the EPK photo in the preview`);
+        assert.equal(await page.locator("#signalPreviewCard .signal-body p").first().evaluate(node => getComputedStyle(node, "::first-letter").float), "left", `${where}: the drop cap`);
         assert.equal(await sideways(page), false, `${where}: preview, nothing sideways`);
         if (width === 390) await page.screenshot({ path: path.join(output, `signal-preview-${locale.slice(0, 2)}.png`), fullPage: true });
         await Promise.all([page.waitForURL(`${base}/published-story`), tapCentre(page, page.locator("#signalPublish"), width, `${where}: Publish`)]);
@@ -143,11 +153,11 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       await context.close();
     }
     {
-      const { context, page, errors } = await open(browser, 360, "it-IT", "noepk");
+      const { context, page, errors } = await open(browser, 360, "it-IT", "noname");
       await page.waitForSelector("#signalWrite:not([hidden])");
-      assert.match(await page.locator("#signalWriteNote").textContent(), /Pubblica prima il tuo EPK/);
+      assert.match(await page.locator("#signalWriteNote").textContent(), /scegli il tuo nome/);
       assert.equal(await page.locator("#signalForm").isHidden(), true);
-      assert.equal(await page.locator("#signalWriteNote a").getAttribute("href"), "/epk.html");
+      assert.equal(await page.locator("#signalWriteNote a").getAttribute("href"), "/profile.html");
       assert.deepEqual(errors, []);
       await context.close();
     }
@@ -167,7 +177,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         return route.abort();
       });
       await page.goto(`${base}/signal/article`, { waitUntil: "networkidle" });
-      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(241, 235, 223)", `${width}px: the zine stylesheet loads`);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(255, 255, 255)", `${width}px: the magazine stylesheet loads`);
       assert.equal(await sideways(page), false, `${width}px: the article, nothing sideways`);
       for (const link of await page.locator(".signal-links a, .signal-foot a").all()) assert.ok((await link.boundingBox()).height >= 44, `${width}px: links are 44px`);
       if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `signal-article-${width}.png`), fullPage: true });
