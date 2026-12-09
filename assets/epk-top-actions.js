@@ -13,7 +13,7 @@
   const row = document.createElement("div"), preview = document.createElement("button"), open = document.createElement("a"), copyTop = document.createElement("button");
   row.className = "epk-top-actions"; row.id = "epkTopActions";
   preview.type = "button"; preview.id = "epkTopPreview"; preview.className = "epk-top-actions__preview";
-  open.id = "epkTopOpen"; open.className = "epk-top-actions__open"; open.target = "_blank"; open.rel = "noopener noreferrer"; open.textContent = "Open my EPK";
+  open.id = "epkTopOpen"; open.className = "epk-top-actions__open"; open.textContent = "Open my EPK";
   copyTop.type = "button"; copyTop.id = "epkTopCopy"; copyTop.className = "epk-top-actions__copy"; copyTop.textContent = "Copy link";
   preview.addEventListener("click", () => { toggle.click(); if (document.body.classList.contains("epk-preview-open")) document.getElementById("epkPreview")?.scrollIntoView({ block: "start" }); else window.scrollTo({ top: 0 }); });
   copyTop.addEventListener("click", () => copy.click());

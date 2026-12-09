@@ -106,7 +106,7 @@ const rgbOf = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
       fail(state.cta.height >= 48 && state.cta.hit && state.cta.href === "mailto:booking@example.com", `booking button: ${JSON.stringify(state.cta)}`);
       fail(contrast(rgbOf(state.cta.ink), rgbOf(state.cta.ground)) >= 4.5, `booking button contrast ${contrast(rgbOf(state.cta.ink), rgbOf(state.cta.ground)).toFixed(2)}`);
       fail(state.links.length >= 3 && state.links.every(height => height >= 44), `link buttons under 44px: ${state.links}`);
-      fail(state.toolbar.length === 4 && state.toolbar.every(height => height >= 44), `top buttons: ${state.toolbar}`);
+      fail(state.toolbar.length === 2 && state.toolbar.every(height => height >= 44), `PDF buttons: ${state.toolbar}`); // owner 9 Dec: Copy link and QR live in the builder, not on the sent EPK
       fail(state.noticeHidden, 'a visitor still sees the "Published EPK." banner');
       const extra = await page.evaluate(async () => {
         const box = node => node.getBoundingClientRect(), about = document.querySelector('.epk-body section[data-epk-section="about"]'), booking = document.querySelector('.epk-body section[data-epk-section="booking"]'), more = document.querySelector(".epk-more");
