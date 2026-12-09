@@ -161,7 +161,11 @@
     finally { clearTimeout(timer); }
   }
 
+  // A public, pitch or past-version EPK is only the EPK: no search, bell or SYNC over it (owner 9 Dec: "the search bar should
+  // not be there in the sent EPK").
+  const epkOnly = () => document.body.dataset.topSearch === "epk" && [...new URLSearchParams(location.search).keys()].some(key => ["id", "share", "outreach", "version"].includes(key));
   async function start() {
+    if (epkOnly()) { document.querySelector("body > header")?.remove(); return; }
     if (signedInOnly && !(await signedIn())) return;
     document.body.classList.add("ds-has-app-bar");
     const topbar = document.querySelector("header.topbar");

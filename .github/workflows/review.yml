@@ -222,6 +222,7 @@ jobs:
             '.\browser-checks\epk-seasons.cjs'
             '.\browser-checks\epk-print.cjs'
             '.\browser-checks\epk-search.cjs'
+            '.\browser-checks\epk-sent-clean.cjs'
             '.\browser-checks\epk-covers.cjs'
             '.\browser-checks\epk-mixes.cjs'
             '.\browser-checks\epk-photo-fit.cjs'

@@ -312,3 +312,4 @@ body.public-mode .epk-preview[data-look]{overflow:clip}
 .epk-listen-more{margin-top:12px}
 .epk-listen-more-title{margin:0 0 6px;font-family:var(--epk-detail,monospace);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
 .epk-preview[data-look] .epk-media-card.has-jacket[data-player-active="true"]>.epk-media-jacket{display:none}
+body.public-mode>header{display:none!important}

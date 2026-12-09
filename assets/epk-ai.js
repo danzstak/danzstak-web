@@ -661,6 +661,8 @@
 
   // ---------- start ----------
   async function load() {
+    // Never on a public, pitch or past-version EPK: that page is only the EPK (owner 9 Dec: "the edits should not be there").
+    if ([...new URLSearchParams(location.search).keys()].some(key => ["id", "share", "outreach", "version"].includes(key))) return;
     const res = await call("/epk/ai");
     if (!res.ok) return; // signed out or offline: the builder works by hand as before
     offer = res.data;
