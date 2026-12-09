@@ -1,0 +1,13 @@
+/* NEWS-MIX: a newsletter its writer put in Mix, as a web page. */
+*{box-sizing:border-box}
+html,body{margin:0;background:#f4f4f2;color:#0b0b0c}
+body{min-height:100vh;font:15px/22px Archivo,Arial,sans-serif}
+.nv-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:rgba(255,255,255,.92);border-bottom:1px solid #c9ccd1}
+.nv-home{display:inline-flex;min-width:44px;min-height:44px;align-items:center}
+.nv-home img{width:40px;height:40px}
+.nv-back{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;color:#0b0b0c;font-weight:700;text-decoration:none}
+.nv-main{max-width:640px;margin:0 auto;padding:0 0 96px}
+.nv-status{margin:24px 16px;color:#4b4f56;text-align:center}
+.nv-frame{display:block;width:100%;min-height:60vh;border:0;background:transparent}
+.nv-frame[hidden],.nv-status[hidden]{display:none}
+.nv-back:focus-visible,.nv-home:focus-visible{outline:3px solid #ff5a1f;outline-offset:2px}

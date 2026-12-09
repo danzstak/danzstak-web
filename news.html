@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <title>A newsletter on DanzStak</title>
+  <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="assets/news-view.css?v=1">
+  <link rel="stylesheet" href="assets/join-bar.css?v=1">
+  <script src="assets/join-bar.js?v=1" defer></script>
+  <script src="assets/news-view.js?v=1" defer></script>
+</head>
+<body>
+  <header class="nv-top">
+    <a class="nv-home" href="/" aria-label="DanzStak"><img src="assets/danzstak-logo.png" width="40" height="40" alt="DanzStak"></a>
+    <a class="nv-back" id="nvBack" href="/" data-t="signin">Log in</a>
+  </header>
+  <main class="nv-main">
+    <p class="nv-status" id="nvStatus" data-t="loading">Opening the newsletter…</p>
+    <iframe class="nv-frame" id="nvFrame" title="Newsletter" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+  </main>
+</body>
+</html>

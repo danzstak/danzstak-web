@@ -21,8 +21,8 @@ const output = path.resolve("docs/screenshots/fan-join");
 const me = "11111111-1111-4111-8111-111111111111", artist = "22222222-2222-4222-8222-222222222222";
 const kit = { artistName: "Eroticon", genres: ["techno"], hometown: "San Francisco", shortBio: "Techno since 1988.", shortPitch: "Peace & Happiness - Love & Friendliness", publicDetails: { bookingEmail: true, bookingPhone: false, technical: false, hospitality: false, contacts: false }, bookingEmail: "booking@example.test", bookingName: "Shawn" };
 const WORDS = {
-  en: { get: "Get emails from Eroticon", send: "Send me a link", check: "Check your email to confirm. The link works for 48 hours.", on: "You're on Eroticon's list.", stop: "Stop emails", offer: "Get Eroticon's emails too?", yes: "Yes", bad: "Enter a valid email address.", count: "3 fans on your list · 1 new this week", write: "Write to your fans", sendTo: "Send to 3 fans", again: "Tap again to send to 3", tested: "Test sent to your account's email.", done: "Last newsletter sent to 3 of 3 fans.", noSubject: "Write a subject.", listTitle: "Your email list", releaseSubject: "New release: Static Bloom", fillTitle: "Fill in Release title first.", https: "Links start with https://", useThese: "Use these", cancel: "Cancel", saveTemplate: "Save template", nameIt: "Give your template a name.", replace: "Tap again to replace your words", writeOne: "Write a newsletter", listen: "Listen now" },
-  it: { get: "Ricevi le email di Eroticon", send: "Mandami un link", check: "Controlla la tua email per confermare. Il link vale 48 ore.", on: "Sei nella lista di Eroticon.", stop: "Basta email", offer: "Vuoi ricevere anche le email di Eroticon?", yes: "Sì", bad: "Inserisci un indirizzo email valido.", count: "3 fan nella tua lista · 1 nuovo questa settimana", write: "Scrivi ai tuoi fan", sendTo: "Invia a 3 fan", again: "Tocca di nuovo per inviare a 3", tested: "Prova inviata all'email del tuo account.", done: "Ultima newsletter inviata a 3 fan su 3.", noSubject: "Scrivi un oggetto.", listTitle: "La tua lista email", releaseSubject: "Nuova uscita: Static Bloom", fillTitle: "Prima completa Titolo dell'uscita.", https: "I link iniziano con https://", useThese: "Usa questi", cancel: "Annulla", saveTemplate: "Salva modello", nameIt: "Dai un nome al modello.", replace: "Tocca di nuovo per sostituire il tuo testo", writeOne: "Scrivi una newsletter", listen: "Ascolta ora" }
+  en: { get: "Get emails from Eroticon", send: "Send me a link", check: "Check your email to confirm. The link works for 48 hours.", on: "You're on Eroticon's list.", stop: "Stop emails", offer: "Get Eroticon's emails too?", yes: "Yes", bad: "Enter a valid email address.", count: "3 fans on your list · 1 new this week", write: "Write to your fans", sendTo: "Send to 3 fans", again: "Tap again to send to 3", tested: "Test sent to your account's email.", done: "Last newsletter sent to 3 of 3 fans.", noSubject: "Write a subject.", listTitle: "Your email list", releaseSubject: "New release: Static Bloom", fillTitle: "Fill in Release title first.", https: "Links start with https://", useThese: "Use these", cancel: "Cancel", saveTemplate: "Save template", nameIt: "Give your template a name.", replace: "Tap again to replace your words", writeOne: "Write a newsletter", listen: "Listen now", mixOff: "Take it off Mix", mixOn: "Put it in Mix" },
+  it: { get: "Ricevi le email di Eroticon", send: "Mandami un link", check: "Controlla la tua email per confermare. Il link vale 48 ore.", on: "Sei nella lista di Eroticon.", stop: "Basta email", offer: "Vuoi ricevere anche le email di Eroticon?", yes: "Sì", bad: "Inserisci un indirizzo email valido.", count: "3 fan nella tua lista · 1 nuovo questa settimana", write: "Scrivi ai tuoi fan", sendTo: "Invia a 3 fan", again: "Tocca di nuovo per inviare a 3", tested: "Prova inviata all'email del tuo account.", done: "Ultima newsletter inviata a 3 fan su 3.", noSubject: "Scrivi un oggetto.", listTitle: "La tua lista email", releaseSubject: "Nuova uscita: Static Bloom", fillTitle: "Prima completa Titolo dell'uscita.", https: "I link iniziano con https://", useThese: "Usa questi", cancel: "Annulla", saveTemplate: "Salva modello", nameIt: "Dai un nome al modello.", replace: "Tocca di nuovo per sostituire il tuo testo", writeOne: "Scrivi una newsletter", listen: "Ascolta ora", mixOff: "Toglila dal Mix", mixOn: "Mettila nel Mix" }
 };
 
 async function open(browser, { width, locale, url, who, noList = false, fans = 3 }) {
@@ -54,7 +54,7 @@ async function open(browser, { width, locale, url, who, noList = false, fans = 3
         return reply({ templates: state.templates });
       }
       if (p === "/fans/newsletter/test") return reply({ tested: true });
-      if (p === "/fans/newsletter" && method === "POST") return reply({ last: { id: "x", subject: "New record", status: "sent", total: 3, sent: 3, bounced: 0, complained: 0 }, nextAt: "2026-12-09T10:00:00Z" });
+      if (p === "/fans/newsletter" && method === "POST") { const sent = request.postDataJSON() || {}; const mix = sent.action ? sent.action === "mix-on" : sent.mix !== false; return reply({ last: { id: "x", subject: "New record", status: "sent", total: 3, sent: 3, bounced: 0, complained: 0, mix }, nextAt: "2026-12-09T10:00:00Z" }); }
     }
     if (p === "/auth/refresh" && who === "out") return reply({ error: "Sign in first." }, 401);
     if (p === "/auth/session") return who === "out" ? reply({}, 401) : reply({ authenticated: true, user: { sub: who === "artist" ? artist : me, email: "a@example.test" } });
@@ -237,6 +237,10 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       assert.ok(!calls.some(c => c.p === "/fans/newsletter/templates" && c.body.action === "delete"), `${where}: the first tap only asks`);
       await centreTap(page, del, `${where} delete template`);
       await page.waitForFunction(() => document.querySelectorAll(".ds-fan-news-mine .ds-fan-news-chip").length === 1);
+      // NEWS-MIX: "Also post it in Mix" is on by default, a 44px row.
+      const mixRow = page.locator(".ds-fan-news-mix");
+      assert.equal(await mixRow.locator("input").isChecked(), true, `${where}: Also post it in Mix is on`);
+      assert.ok((await mixRow.boundingBox()).height >= 44, `${where}: the Mix choice is 44px`);
       await centreTap(page, sendNews, `${where} Send (first tap)`);
       assert.equal((await sendNews.innerText()).trim(), w.again, `${where}: the first tap only asks`);
       assert.ok(!calls.some(c => c.p === "/fans/newsletter" && c.method === "POST"), `${where}: nothing sent on the first tap`);
@@ -244,6 +248,14 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       await page.waitForFunction(text => [...document.querySelectorAll(".ds-fan-news-last")].some(node => node.textContent === text), w.done);
       const posted = calls.find(c => c.p === "/fans/newsletter" && c.method === "POST");
       assert.equal(posted.body.fans, 3); assert.equal(posted.body.subject, "New record");
+      assert.equal(posted.body.mix, true, `${where}: the send puts it in Mix`);
+      // The last newsletter's line: in Mix, with one tap to take it off and one to put it back.
+      const mixToggle = page.locator(".ds-fan-news-mixtoggle");
+      assert.equal((await mixToggle.innerText()).trim(), w.mixOff, `${where}: Take it off Mix`);
+      assert.ok((await mixToggle.boundingBox()).height >= 44, `${where}: the Mix button is 44px`);
+      await centreTap(page, mixToggle, `${where} Take it off Mix`);
+      await page.waitForFunction(text => document.querySelector(".ds-fan-news-mixtoggle")?.textContent === text, w.mixOn);
+      assert.deepEqual(calls.filter(c => c.p === "/fans/newsletter" && c.body?.action).map(c => [c.body.action, c.body.id]), [["mix-off", "x"]], `${where}: one mix-off call`);
       assert.equal(posted.body.images.length, 1, `${where}: the send carries the picture`); assert.equal(posted.body.look, "neon", `${where}: and the design`); assert.equal(posted.body.button.url, "https://eroticon.bandcamp.com");
       assert.equal(await page.locator(".ds-fan-news > .ds-fan-join-go").count(), 0, `${where}: one a day, no second Write`);
       assert.deepEqual(errors, [], `${where}: no page errors (artist)`);

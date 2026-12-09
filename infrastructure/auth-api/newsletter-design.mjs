@@ -118,14 +118,14 @@ const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => key in v
 
 // The email. images: [{ url, caption }] with url already public; video: { url }; button: { label, url };
 // epkUrl: the act's public EPK (optional).
-export function newsletterHtml({ act, subject, text, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, language = "en", unsubscribeLink, epkUrl = "", test = false, look = "backstage" }) {
+export function newsletterHtml({ act, subject, text, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, language = "en", unsubscribeLink, epkUrl = "", test = false, look = "backstage", web = false }) {
   const w = wordsFor(language), name = act || "DanzStak", lang = WORDS[language] ? language : "en", L = LOOKS[cleanLook(look)];
   const thumb = video ? youtubeId(video.url) : "";
   const parts = [], pad = "24px", dash = L.dashed ? `border:2px dashed ${L.line};` : "";
   const picture = (image, edge) => `<img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.caption || w.picture)}" width="${edge ? 600 : 552}" style="display:block;width:100%;max-width:${edge ? 600 : 552}px;height:auto;border:0;border-radius:${edge ? 0 : L.imageRadius}px${L.dashed && !edge ? `;outline:2px solid ${L.ink}` : ""}">`;
   const caption = image => image.caption ? `<div style="margin-top:6px;font-size:14px;line-height:20px;color:${L.muted}">${escapeHtml(image.caption)}</div>` : "";
   const label = words => `<div style="margin:0 0 8px;font-family:'Courier New',monospace;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${L.muted}">${escapeHtml(words)}</div>`;
-  parts.push(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escapeHtml(subject)}</title></head>`);
+  parts.push(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">${web ? '<base target="_blank">' : ""}<title>${escapeHtml(subject)}</title></head>`);
   parts.push(`<body style="margin:0;padding:0;background:${L.page};color:${L.ink};font-family:${L.font}">`);
   // The preheader: shown by mail apps after the subject, hidden in the email itself.
   if (preheader) parts.push(`<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escapeHtml(preheader)}${"&#847;&zwnj;&nbsp;".repeat(30)}</div>`);
@@ -156,8 +156,9 @@ export function newsletterHtml({ act, subject, text, preheader = "", images = []
   // Footer.
   parts.push(`<tr><td style="padding:18px ${pad} 24px;border-top:1px ${L.dashed ? "dashed" : "solid"} ${L.line};font-size:13px;line-height:20px;color:${L.muted}">`);
   if (epkUrl) parts.push(`<div style="margin-bottom:8px"><a href="${escapeHtml(epkUrl)}" style="color:${L.ink};font-weight:700">${escapeHtml(fill(w.epk, { act: name }))}</a></div>`);
-  parts.push(`<div>${escapeHtml(fill(w.why, { act: name }))}</div>`);
-  parts.push(`<div style="margin-top:8px"><a href="${escapeHtml(unsubscribeLink)}" style="color:${L.muted};text-decoration:underline">${escapeHtml(w.unsubscribe)}</a> · <a href="https://danzstak.com/?src=news" style="color:${L.muted};text-decoration:underline">${escapeHtml(w.sent)}</a></div>`);
+  // The web copy (NEWS-MIX) has no fan: no "why you got this", no unsubscribe link.
+  if (!web) parts.push(`<div>${escapeHtml(fill(w.why, { act: name }))}</div>`);
+  parts.push(`<div style="margin-top:8px">${web ? "" : `<a href="${escapeHtml(unsubscribeLink)}" style="color:${L.muted};text-decoration:underline">${escapeHtml(w.unsubscribe)}</a> · `}<a href="https://danzstak.com/?src=news" style="color:${L.muted};text-decoration:underline">${escapeHtml(w.sent)}</a></div>`);
   parts.push(`</td></tr></table></td></tr></table></body></html>`);
   return parts.join("");
 }

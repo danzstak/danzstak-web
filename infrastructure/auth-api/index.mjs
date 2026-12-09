@@ -66,7 +66,7 @@ import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag, visitField } from "./ops.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
-import { createNewsletter, isNewsletterRecord, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
+import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
 import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTITION, TRIES_PER_HOUR } from "./gift-codes.mjs";
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
@@ -1502,7 +1502,7 @@ const fanList = createFanList({
 // NEWS part 2: newsletters to the fan list (newsletter.mjs). Free; one a day; batches with a brake.
 const newsJson = (value, fallback) => { try { return value?.S ? JSON.parse(value.S) : fallback; } catch { return fallback; } };
 const newsAttr = value => value?.N !== undefined ? Number(value.N) : value?.S ?? "";
-const newsJob = item => item ? { artistId: item.userId.S.slice(5), id: item.tourId.S, act: newsAttr(item.act), subject: newsAttr(item.subject), text: newsAttr(item.text), status: newsAttr(item.status), total: newsAttr(item.total) || 0, sent: newsAttr(item.sent) || 0, bounced: newsAttr(item.bounced) || 0, complained: newsAttr(item.complained) || 0, cursor: newsAttr(item.cursor), day: newsAttr(item.day), sentToday: newsAttr(item.sentToday) || 0, createdAt: newsAttr(item.createdAt), finishedAt: newsAttr(item.finishedAt), stoppedFor: newsAttr(item.stoppedFor), resumeAt: newsAttr(item.resumeAt), leaseUntil: newsAttr(item.leaseUntil) || 0, by: newsAttr(item.by), byName: newsAttr(item.byName), preheader: newsAttr(item.preheader), images: newsJson(item.images, []), tracks: newsJson(item.tracks, []), video: newsJson(item.video, null), button: newsJson(item.button, null), issue: newsAttr(item.issue) || 0, look: newsAttr(item.look) || "backstage" } : null;
+const newsJob = item => item ? { artistId: item.userId.S.slice(5), id: item.tourId.S, act: newsAttr(item.act), subject: newsAttr(item.subject), text: newsAttr(item.text), status: newsAttr(item.status), total: newsAttr(item.total) || 0, sent: newsAttr(item.sent) || 0, bounced: newsAttr(item.bounced) || 0, complained: newsAttr(item.complained) || 0, cursor: newsAttr(item.cursor), day: newsAttr(item.day), sentToday: newsAttr(item.sentToday) || 0, createdAt: newsAttr(item.createdAt), finishedAt: newsAttr(item.finishedAt), stoppedFor: newsAttr(item.stoppedFor), resumeAt: newsAttr(item.resumeAt), leaseUntil: newsAttr(item.leaseUntil) || 0, by: newsAttr(item.by), byName: newsAttr(item.byName), preheader: newsAttr(item.preheader), images: newsJson(item.images, []), tracks: newsJson(item.tracks, []), video: newsJson(item.video, null), button: newsJson(item.button, null), issue: newsAttr(item.issue) || 0, look: newsAttr(item.look) || "backstage", mix: newsAttr(item.mix) } : null;
 const newsKey = (artistId, id) => ({ userId: { S: NEWS_PARTITION(artistId) }, tourId: { S: id } });
 const newsValue = value => typeof value === "number" ? { N: String(value) } : { S: String(value ?? "") };
 const mimeWord = value => /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer.from(value).toString("base64")}?=`;
@@ -1610,7 +1610,7 @@ const newsletter = createNewsletter({
     async getJob(artistId, id) { return newsJob((await db.send(new GetItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), ConsistentRead: true }))).Item); },
     async createJob(job, gateUntilMs) {
       const item = { ...newsKey(job.artistId, job.id) };
-      for (const field of ["act", "subject", "text", "status", "total", "sent", "bounced", "complained", "day", "sentToday", "createdAt", "preheader", "issue", "look"]) item[field] = newsValue(job[field]);
+      for (const field of ["act", "subject", "text", "status", "total", "sent", "bounced", "complained", "day", "sentToday", "createdAt", "preheader", "issue", "look", "mix"]) item[field] = newsValue(job[field]);
       for (const field of ["images", "tracks", "video", "button"]) if (job[field] && (!Array.isArray(job[field]) || job[field].length)) item[field] = { S: JSON.stringify(job[field]) };
       if (job.by) { item.by = { S: job.by }; item.byName = { S: job.byName || "" }; }
       try {
@@ -1647,6 +1647,14 @@ const newsletter = createNewsletter({
       return (page.Items || []).map(item => { const [artistId, id] = item.tourId.S.split("#"); return { artistId, id }; });
     },
     async unwait(artistId, id) { await db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: { S: NEWS_WAITING }, tourId: { S: `${artistId}#${id}` } } })); },
+    // NEWS-MIX: one public record per newsletter put in Mix ("news-mix", newest first by its time-ordered id).
+    async mixAdd(entry) {
+      const item = { userId: { S: NEWS_MIX_PARTITION }, tourId: { S: `${entry.id}#${entry.artistId}` }, ownerId: { S: entry.artistId } };
+      for (const field of ["id", "act", "subject", "preheader", "createdAt", "picture"]) item[field] = { S: String(entry[field] || "") };
+      await db.send(new PutItemCommand({ TableName: toursTable, Item: item }));
+    },
+    async setMix(artistId, id, value) { await db.send(new UpdateItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), UpdateExpression: "SET mix = :mix", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeValues: { ":mix": { S: value } } })); },
+    async mixRemove(artistId, id) { await db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: { S: NEWS_MIX_PARTITION }, tourId: { S: `${id}#${artistId}` } } })); },
     // The writer's own templates: one record in their tours partition (erased with the account).
     async templates(userId) {
       const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: "NEWS#TEMPLATES" } }, ConsistentRead: true }))).Item;
@@ -5743,8 +5751,21 @@ const epkCoversService = () => epkCoversInstance ||= createEpkCovers({ fetchPage
 async function mixSlots(event) {
   const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "public, max-age=60" };
   if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
-  const { status, body } = await epkSearchService().recent();
-  return { statusCode: status, headers, body: JSON.stringify(body) };
+  const [{ status, body }, news] = await Promise.all([epkSearchService().recent(), mixNewsletters().catch(error => { console.warn("Mix newsletters unavailable", { errorName: error?.name || "Error" }); return []; })]);
+  return { statusCode: status, headers, body: JSON.stringify(status === 200 ? { ...body, news } : body) };
+}
+// NEWS-MIX (owner 9 Dec 2026): newsletters their writers put in Mix, newest first, the last 30 days, one per act.
+async function mixNewsletters() {
+  const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: NEWS_MIX_PARTITION } }, ScanIndexForward: false, Limit: 60 }));
+  const since = Date.now() - MIX_DAYS * 86400000, acts = new Set(), out = [];
+  for (const item of page.Items || []) {
+    const artistId = item.ownerId?.S || "", id = item.id?.S || "", createdAt = item.createdAt?.S || "";
+    if (!/^[a-f0-9-]{36}$/.test(artistId) || !/^[a-z0-9-]{8,40}$/.test(id) || !(Date.parse(createdAt) >= since) || acts.has(artistId)) continue;
+    acts.add(artistId);
+    out.push({ artistId, id, act: item.act?.S || "", subject: item.subject?.S || "", preheader: item.preheader?.S || "", picture: /^https:\/\/api\.danzstak\.com\/fans\/img\//.test(item.picture?.S || "") ? item.picture.S : "", createdAt, url: `https://danzstak.com/news.html?a=${artistId}&n=${id}` });
+    if (out.length >= 20) break;
+  }
+  return out;
 }
 let epkMixesInstance;
 // Read the artist's own uploaded EPK PDF and fill the builder from it (epk-import.mjs): their own file only, 4.5 MB, 3 a day.

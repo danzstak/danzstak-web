@@ -20,6 +20,7 @@ import { cleanExtras, newsletterHtml, extrasText } from "./newsletter-design.mjs
 
 export const NEWS_PARTITION = artistId => `news#${artistId}`;
 export const NEWS_GATE = "news-gate";
+export const NEWS_MIX_PARTITION = "news-mix";
 export const NEWS_WAITING = "news-waiting";
 export const SUBJECT_MAX = 120;
 export const TEXT_MAX = 8000;
@@ -80,8 +81,18 @@ const nextDayMs = ms => Date.parse(dayOf(ms) + "T00:00:00Z") + 86400000;
 export const publicNews = job => job ? {
   id: job.id, subject: job.subject, issue: job.issue || 0, status: job.status, total: job.total, sent: job.sent, bounced: job.bounced, complained: job.complained,
   createdAt: job.createdAt, finishedAt: job.finishedAt || "", stoppedFor: job.stoppedFor || "", resumeAt: job.resumeAt || "",
-  byName: job.by && job.by !== job.artistId ? job.byName || "" : ""
+  byName: job.by && job.by !== job.artistId ? job.byName || "" : "", mix: job.mix === "yes"
 } : null;
+
+// NEWS-MIX (owner 9 Dec 2026: "add publish newsletter to the mix as well showing up in the rotation with bazaar items
+// and epks"): a sent newsletter the writer left on "Also post it in Mix" gets one public record that Mix rotates with
+// Bazaar items and EPKs; danzstak.com/news.html?a=<artist>&n=<id> shows it (words, pictures, tracks, video, button),
+// never a fan's address. The artist (or the account that sent it) takes it off Mix any time.
+export const MIX_DAYS = 30;
+export const mixEntry = (job, imageLink) => ({
+  artistId: job.artistId, id: job.id, act: job.act, subject: job.subject, preheader: job.preheader || "", createdAt: job.createdAt,
+  picture: (job.images || []).length ? imageLink(job.artistId, job.id, 0) : ""
+});
 
 // store: {
 //   fansPage(artistId, afterKey, limit) → { items: [{ emailKey, email, status, language, unsubToken }], next }
@@ -95,6 +106,8 @@ export const publicNews = job => job ? {
 //   waiting(job, resumeMs) / dueWaiting(nowMs) → [{ artistId, id }] / unwait(artistId, id)
 //   countTest(artistId, day) → true | false       (5 tests a day)
 //   templates(userId) → [saved template]          saveTemplates(userId, list)   (the writer's own templates)
+//   mixAdd(entry) / mixRemove(artistId, id)       (NEWS-MIX: the newsletter's public record Mix rotates)
+//   setMix(artistId, id, "yes" | "no")             (the newsletter's own mark; leaves a running send alone)
 // }
 // mail.send({ to, act, subject, text, html, unsubscribeLink, tags }) → sends one email; throws { name: "TooManyRequestsException" … } when busy.
 // NEWS part 3: a label, manager or agency the artist added (news-senders.mjs) sends with `for: <artistId>`; the
@@ -216,10 +229,13 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
     const now = clock(), act = await actOf(artistId);
     const by = artistId === session.userId ? {} : { by: session.userId, byName: String(await nameOf(session.userId) || "").slice(0, 80) };
     const latest = await store.latest(artistId);
-    const job = { artistId, id: newId(now), act, ...written, ...added, issue: (latest?.issue || 0) + 1, ...by, status: "sending", total, sent: 0, bounced: 0, complained: 0, cursor: "", day: dayOf(now), sentToday: 0, createdAt: iso(now) };
+    const mix = body.mix === false ? "no" : "yes";
+    const job = { artistId, id: newId(now), act, ...written, ...added, issue: (latest?.issue || 0) + 1, ...by, mix, status: "sending", total, sent: 0, bounced: 0, complained: 0, cursor: "", day: dayOf(now), sentToday: 0, createdAt: iso(now) };
     if (!await store.createJob(job, now + GAP_HOURS * 3600000)) return reply(event, 429, { error: "One newsletter a day. Your next one can go out 24 hours after the last." });
     // NEWS part 4: sending closes the newsletter Sigmund was writing for this list; the next one is a new purchase.
     if (ai) await ai.close(session.userId, artistId);
+    // NEWS-MIX: a newsletter that can't be put in Mix still goes out; the writer can try again from its line.
+    if (mix === "yes") await Promise.resolve().then(() => store.mixAdd(mixEntry(job, imageLink))).catch(error => { log("Newsletter not put in Mix", error?.name || "Error"); });
     const after = await run(artistId, job.id, now);
     return reply(event, 200, { last: publicNews(after), nextAt: iso(now + GAP_HOURS * 3600000) });
   }
@@ -281,6 +297,30 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
     return reply(event, 200, { templates: next, saved: item.id });
   }
 
+  // POST /fans/newsletter { action: "mix-off" | "mix-on", id }: take a sent newsletter off Mix, or put it back.
+  async function mixRoute(event, artistId, body) {
+    const id = String(body.id || "");
+    const job = /^[a-z0-9-]{8,40}$/.test(id) ? await store.getJob(artistId, id) : null;
+    if (!job || job.status === "draft") return reply(event, 404, { error: "That newsletter isn't here." });
+    // Its own write (never progress(), which ends a running send's lease).
+    if (body.action === "mix-off") { await store.mixRemove(artistId, id); await store.setMix(artistId, id, "no"); }
+    else { await store.mixAdd(mixEntry(job, imageLink)); await store.setMix(artistId, id, "yes"); }
+    return reply(event, 200, { last: publicNews({ ...job, mix: body.action === "mix-off" ? "no" : "yes" }) });
+  }
+
+  // GET /fans/view/<artistId>/<newsId>?lang=: a newsletter its writer put in Mix, as a web page (no fan's link or address).
+  // Public, like a shared post: anyone may read what the artist chose to show everyone.
+  async function view(event, path) {
+    const match = path.match(/^\/fans\/view\/([a-f0-9-]{36})\/([a-z0-9-]{8,40})$/);
+    const job = match ? await store.getJob(match[1], match[2]).catch(() => null) : null;
+    const headers = { ...corsHeaders(event), "content-type": "application/json", "cache-control": "public, max-age=60" };
+    if (!job || job.mix !== "yes" || job.status === "draft") return { statusCode: 404, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify({ error: "This newsletter isn't public." }) };
+    const language = String(event.queryStringParameters?.lang || "en").slice(0, 2);
+    const look = { ...mailExtras(job, index => imageLink(job.artistId, job.id, index)), epkUrl: await epkUrlOf(job.artistId).catch(() => "") };
+    const html = newsletterHtml({ act: job.act, subject: job.subject, text: job.text, language, web: true, ...look });
+    return { statusCode: 200, headers, body: JSON.stringify({ news: { artistId: job.artistId, id: job.id, act: job.act, subject: job.subject, issue: job.issue || 0, createdAt: job.createdAt, html } }) };
+  }
+
   // GET /fans/img/<artistId>/<newsId>/<index>: a picture in a sent newsletter, for the fans' mail apps. Public (mail
   // apps aren't signed in), but only a picture that newsletter carries; it answers with a fresh address to the picture.
   async function picture(event, path) {
@@ -295,6 +335,7 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
   }
 
   async function handle(event, method, path) {
+    if (path.startsWith("/fans/view/")) return method === "GET" ? await view(event, path).catch(() => ({ statusCode: 503, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify({ error: "That didn't work just now. Try again in a minute." }) })) : { statusCode: 405, headers: { "cache-control": "no-store" }, body: "" };
     if (path.startsWith("/fans/img/")) return method === "GET" ? await picture(event, path).catch(() => ({ statusCode: 404, headers: { "cache-control": "no-store" }, body: "" })) : { statusCode: 405, headers: { "cache-control": "no-store" }, body: "" };
     if (path !== "/fans/newsletter" && path !== "/fans/newsletter/test" && path !== "/fans/newsletter/ai" && path !== "/fans/newsletter/templates") return null;
     try {
@@ -324,6 +365,7 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
         return reply(event, made.status, made.body);
       }
       if (method === "GET") return await status(event, session, artistId);
+      if (body.action === "mix-off" || body.action === "mix-on") return await mixRoute(event, artistId, body);
       return await send(event, session, artistId, body);
     } catch (error) {
       log("Newsletter unavailable", error?.name || "Error");

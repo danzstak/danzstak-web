@@ -7,6 +7,10 @@
 // published EPK, a newly verified artist. The order is new each visit (a seed kept for this browser session, renewed
 // after 30 minutes away), the same item never shows twice on a page, and a kind with nothing to show is skipped.
 // Never paid, never an ad: members' own items and pages, clearly labelled.
+// Owner 9 Dec 2026: "add publish newsletter to the mix as well showing up in the rotation with bazaar items and epks",
+// then "Shuffling the 3 products 20% of posts": still one slot in five (20%), and each slot is drawn at random from three
+// kinds: a Bazaar item, an EPK (newly published, or a verified artist) and a newsletter its writer put in Mix. The same
+// kind never takes two slots in a row while another kind has something to show: every three slots hold one of each.
 (() => {
   const API = "https://api.danzstak.com", EVERY = 4, SEED_KEY = "danzstak_mix_seed", AWAY_MS = 30 * 60 * 1000;
   const feed = document.getElementById("feed"); if (!feed) return;
@@ -86,6 +90,18 @@
         const wrap = el("article", "mix-slot-wrap"); wrap.append(card, out); return wrap;
       }
       return card;
+    },
+    // NEWS-MIX: a newsletter its writer put in Mix. Its first picture (or the act's first letter), the act, the subject,
+    // the preview line; a tap opens it on news.html.
+    news(entry) {
+      const card = el("a", "mix-slot mix-slot--news"); card.href = `news.html?a=${encodeURIComponent(entry.artistId)}&n=${encodeURIComponent(entry.id)}`;
+      card.setAttribute("aria-label", `${entry.act} · ${say("Newsletter")}: ${entry.subject}`);
+      const body = el("div", "mix-slot__body"), act = el("span", "mix-slot__meta", entry.act), title = el("strong", "mix-slot__title", entry.subject);
+      act.dataset.noTranslate = ""; title.dataset.noTranslate = "";
+      body.append(el("span", "mix-slot__kicker", say("Newsletter")), title, act);
+      if (entry.preheader) { const line = el("p", "mix-slot__pitch", entry.preheader); line.dataset.noTranslate = ""; body.append(line); }
+      body.append(el("span", "mix-slot__go", say("Read it")));
+      card.append(picture(entry.picture, entry.act), body); return card;
     }
   };
 
@@ -93,31 +109,45 @@
   async function load() {
     const get = url => fetch(url, { credentials: "include", cache: "no-store" }).then(response => response.ok ? response.json() : null).catch(() => null);
     const [bazaar, slots] = await Promise.all([get(`${API}/marketplace/bazaar?seed=${seed}&limit=24`), get(`${API}/mix/slots`)]);
+    // A verified act is shown as verified, not also as a new EPK on the same page; both are the EPK kind.
+    const verified = ((slots && slots.verified) || []).map(entry => ({ ...entry, card: "verified" }));
+    const shown = new Set(verified.map(entry => entry.publicId));
+    const epks = ((slots && slots.epks) || []).filter(entry => !shown.has(entry.publicId)).map(entry => ({ ...entry, card: "epk" }));
     pools = {
       bazaar: shuffle(((bazaar && bazaar.products) || []).filter(product => product && product.id && product.available !== false)),
-      epk: shuffle((slots && slots.epks) || []),
-      verified: shuffle((slots && slots.verified) || [])
+      epk: shuffle([...verified, ...epks]),
+      news: shuffle(((slots && slots.news) || []).filter(entry => entry && /^[a-f0-9-]{36}$/.test(entry.artistId || "") && /^[a-z0-9-]{8,40}$/.test(entry.id || "") && entry.subject))
     };
-    // A verified act is shown as verified, not also as a new EPK on the same page.
-    const shown = new Set(pools.verified.map(entry => entry.publicId)); pools.epk = pools.epk.filter(entry => !shown.has(entry.publicId));
   }
-  const KINDS = ["bazaar", "epk", "verified"];
+  const KINDS = ["bazaar", "epk", "news"];
   function place() {
     if (!pools) return;
     observer.disconnect();
     feed.querySelectorAll(":scope > .mix-slot-row").forEach(node => node.remove());
     const posts = [...feed.querySelectorAll(":scope > article.post")];
-    const used = { bazaar: 0, epk: 0, verified: 0 }; let turn = Math.floor(random() * KINDS.length) % KINDS.length;
+    // The same draw each time place() runs for this visit (posts load as the member scrolls), new on the next visit.
+    state = startState;
+    // A shuffled bag: every three slots carry one of each kind with something to show, in a new random order each round,
+    // and a round never starts with the kind that ended the last one.
+    const used = { bazaar: 0, epk: 0, news: 0 }; let last = "", bag = [];
     for (let index = EVERY - 1; index < posts.length; index += EVERY) {
-      let card = null;
-      for (let tries = 0; tries < KINDS.length && !card; tries++) { const kind = KINDS[turn % KINDS.length]; turn += 1; const item = pools[kind][used[kind]]; if (item) { used[kind] += 1; card = cards[kind](item); } }
-      if (!card) break; // nothing left to show
+      const has = kind => Boolean(pools[kind][used[kind]]);
+      bag = bag.filter(has);
+      if (!bag.length) {
+        bag = shuffle(KINDS.filter(has));
+        if (bag.length > 1 && bag[0] === last) bag.push(bag.shift());
+      }
+      if (!bag.length) break; // nothing left to show
+      const kind = bag.shift(), item = pools[kind][used[kind]];
+      used[kind] += 1; last = kind;
+      const card = cards[item.card || kind](item);
       const row = el("div", "mix-slot-row"); row.append(card); posts[index].after(row);
     }
     observer.observe(feed, { childList: true });
   }
   const observer = new MutationObserver(() => { clearTimeout(place.timer); place.timer = setTimeout(place, 60); });
   observer.observe(feed, { childList: true });
-  loading = load().then(place);
+  let startState = 0;
+  loading = load().then(() => { startState = state; place(); });
   window.danzstakMixSlots = { ready: () => loading, place };
 })();

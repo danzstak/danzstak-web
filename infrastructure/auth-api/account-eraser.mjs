@@ -190,7 +190,7 @@ export function createAccountEraser(deps) {
       for (const partition of [`epkv#${m.userId}`, `ALBUMS#${m.userId}`, `call-translate#${m.userId}`, `news#${m.userId}`]) if (!(await wipe(partition))) return false;
       for (const partition of ["news-gate", "news-waiting"]) for (const row of await store.query(tours, { pk: ["userId", partition], sk: ["tourId", m.userId] })) { if (!more()) return false; await store.del(tours, { userId: row.userId, tourId: row.tourId }); }
       // Public copies of the member's EPKs and share cards.
-      for (const partition of ["epk-public", "epk-private-share", "epk-outreach-share", "epk-share-card"]) {
+      for (const partition of ["epk-public", "epk-private-share", "epk-outreach-share", "epk-share-card", "news-mix"]) {
         for (const row of await store.query(tours, { pk: ["userId", partition] })) if (s(row, "ownerId") === m.userId) { if (!more()) return false; await store.del(tours, { userId: row.userId, tourId: row.tourId }); m.count("epkCopies"); }
       }
       for (const row of await store.query(tours, { pk: ["userId", "ARTIST_VERIFICATION#REVIEWS"], sk: ["tourId", m.userId + "#"] })) { if (!more()) return false; await store.del(tours, { userId: row.userId, tourId: row.tourId }); }
