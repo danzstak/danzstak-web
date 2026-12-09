@@ -285,3 +285,13 @@ The issue needs more than members' own news: show reviews, record reviews, inter
 
 > Kept from PR #1010 (owner, 9 Dec, early morning). Where these differ from the parts above, the parts above win: they were decided later the same day (every member writes and sends, Part 7; any kind of article; translation, Part 3b; outlets portal, Part 6; Google, Part 4c). Terms 8C in `terms.html` is the current text.
 
+
+## Part 4d. DanzStak publishes its own weekly update (owner 9 Dec: "every 7-10 danzstak should publish a updates for the platform in the signal", "danzstak publishes to the signal")
+
+Every 7 days DanzStak publishes "What's new on DanzStak" on The Signal as the official DanzStak account, by itself, with no paste step.
+
+- **Who writes it:** the weekly scheduled task "DanzStak weekly: newsletter + Signal update" (Wednesdays 3:23 PM Pacific). It reads the PRs merged in the last 7 days, keeps only what is live (deployed), checks prices against the knowledge base and links against the repo, and writes the story (Kind News, Town San Francisco, English, headline under 90 characters, 300-600 words, one danzstak.com link).
+- **How it publishes (Code builds this):** the Auth API takes a direct Lambda invoke with no HTTP request (like the hourly eraser): `{"source":"danzstak.signal-update","story":{kind,headline,town,body,link,language}}`. Only an AWS principal with lambda:InvokeFunction can send it; the public API has no route for it. It publishes through the same `signal.mjs` path as a member's story (same cleaning, same page, same translation and sitemap), as the account in the danzstak-owner group (the oldest, as DanzStak News uses), tagged `official: true` and shown with the DanzStak logo and "From DanzStak". It refuses: a second official update within 6 days, a body over 8,000 characters, any link that isn't https://danzstak.com/... , a missing field. It answers {ok, id, url}. Every one is written to the admin log.
+- **Take down:** the owner sees it under Admin → Signal desk and on his own Your stories, and can take it down with two taps like any story.
+- **Checks:** `test-signal-official-update.cjs` (publishes as the official account, refuses a second within 6 days, refuses outside links and an HTTP request carrying the same shape, appears with the DanzStak byline, take-down works).
+- Until this ships and is deployed, the weekly task sends the story to the owner as a draft to publish by hand.
