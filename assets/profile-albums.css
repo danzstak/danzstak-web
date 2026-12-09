@@ -31,6 +31,8 @@
 .profile-album-empty,.profile-album-note{margin:10px 12px;color:var(--ds-muted,#667085);font-size:14px}
 .profile-album-select{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
 .profile-album-pick{position:relative;aspect-ratio:1/1;padding:0;border:0;background:#dfe6ee;cursor:pointer}
+/* A site-wide button rule shrank these to 38px on wide screens (seen 2026-12-09): each pick fills its grid cell. */
+.profile-album-select .profile-album-pick{display:block;width:100%;min-width:0;height:auto;min-height:0}
 .profile-album-pick img,.profile-album-pick video{width:100%;height:100%;object-fit:cover;display:block}
 .profile-album-pick[aria-pressed=true]::after{content:"✓";position:absolute;inset:6px 6px auto auto;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ds-accent,#ef6c20);color:#fff;font-weight:900}
 .profile-album-pick[aria-pressed=true] img,.profile-album-pick[aria-pressed=true] video{opacity:.7}

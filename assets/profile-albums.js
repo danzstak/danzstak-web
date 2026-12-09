@@ -277,7 +277,7 @@
   //   or back to Mobile uploads / Computer uploads;
   // - Remove / Make cover: for photos uploaded straight into a named album.
   // items: [{ mediaUrl, postId } | { mediaUrl, itemId }]; album: the named album open, or null.
-  function selectMode(page, { items, album = null, status, reopen }) {
+  function selectMode(page, { items, album = null, status, reopen, saved = false }) {
     const { kind } = state, chosen = new Set();
     page.querySelector(".profile-video-grid, .profile-album-select, .profile-album-bar")?.remove();
     page.querySelector(".profile-album-bar")?.remove();
@@ -341,6 +341,24 @@
       catch (error) { say(error.message, true); }
     });
     done.addEventListener("click", () => reopen());
+    if (saved) { // the Saved folder: only Remove from Saved, a whole post at a time
+      const out = el("button", "danger", "Remove from Saved"); out.type = "button";
+      const paint = () => { const count = new Set(picked().map(item => item.postId)).size; out.disabled = !count; out.textContent = count ? `Remove from Saved (${count})` : "Remove from Saved"; };
+      grid.addEventListener("click", paint);
+      out.addEventListener("click", async () => {
+        const postIds = [...new Set(picked().map(item => item.postId).filter(Boolean))];
+        if (!postIds.length) return;
+        out.disabled = true; status.textContent = "Removing…";
+        const failed = await unsave(postIds);
+        if (failed) say(`${failed} could not be removed. Try again.`, true);
+        await loadSaved();
+        for (const postId of postIds) window.dispatchEvent(new CustomEvent("danzstak:post-saved", { detail: { postId, saved: false, fromFolder: true } }));
+        openSaved();
+      });
+      bar.append(out, done); paint();
+      page.querySelector(".profile-album-empty")?.remove(); page.querySelector(".profile-album-note")?.remove();
+      page.append(grid, bar); return;
+    }
     bar.append(move, ...(album ? [remove, cover] : []), done); update();
     page.querySelector(".profile-album-empty")?.remove();
     page.querySelector(".profile-album-note")?.remove();
@@ -489,10 +507,26 @@
   }
   function openSaved() {
     if (!state.saved.length) { showAlbums(); return; } // nothing left: no empty folder, no words
-    openView(savedName(), kindWord(state.saved.length), { items: state.saved, note: "Only you can see this folder." });
+    // Owner, same day: "Users can delete from their saved folder". Select → Remove from Saved takes the post out of the
+    // member's own Saved (the post itself stays where it is); nothing is left in its place.
+    const actions = el("div", "profile-album-actions"), select = el("button", "", "Select"); select.type = "button";
+    select.addEventListener("click", () => selectMode(page, { items: state.saved, saved: true, status, reopen: openSaved }));
+    actions.append(select);
+    const status = el("p", "profile-album-status"); status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
+    const page = openView(savedName(), kindWord(state.saved.length), { actions, items: state.saved, status, note: "Only you can see this folder." });
   }
-  window.addEventListener("danzstak:post-saved", async () => {
-    if (!state?.isOwner || !state.container?.isConnected) return;
+  async function unsave(postIds) {
+    let failed = 0;
+    for (const postId of postIds) {
+      try {
+        await api("/settings/posts", { method: "POST", body: JSON.stringify({ postId, preference: "saved", enabled: false }) });
+        try { const key = "danzstak-post-preferences", all = JSON.parse(localStorage.getItem(key) || "{}"); all[postId] = { ...(all[postId] || {}), saved: false }; localStorage.setItem(key, JSON.stringify(all)); } catch {}
+      } catch { failed += 1; }
+    }
+    return failed;
+  }
+  window.addEventListener("danzstak:post-saved", async event => {
+    if (event.detail?.fromFolder || !state?.isOwner || !state.container?.isConnected) return;
     await loadSaved();
     const open = state.container.querySelector(".profile-album-page");
     if (!open) showAlbums(); else if (open.getAttribute("aria-label") === savedName()) openSaved();

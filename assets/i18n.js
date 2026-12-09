@@ -781,13 +781,13 @@
  };
  for(const [language,values] of Object.entries(albumGuidance))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(albumKeys.map((key,index)=>[key,values[index]])));
  // Saved videos on the owner's Videos tab (owner 2026-12-09: "Should be a folder called saved videos").
- const savedVideoKeys=["Saved videos","Videos you save show here.","Only you can see this folder.","Saved photos","Photos you save show here."];
+ const savedVideoKeys=["Saved videos","Videos you save show here.","Only you can see this folder.","Saved photos","Photos you save show here.","Remove from Saved","Removing…"];
  const savedVideoGuidance={
-  it:["Video salvati","I video che salvi compaiono qui.","Solo tu puoi vedere questa cartella.","Foto salvate","Le foto che salvi compaiono qui."],
-  fr:["Vidéos enregistrées","Les vidéos que vous enregistrez apparaissent ici.","Vous seul pouvez voir ce dossier.","Photos enregistrées","Les photos que vous enregistrez apparaissent ici."],
-  es:["Videos guardados","Los videos que guardas aparecen aquí.","Solo tú puedes ver esta carpeta.","Fotos guardadas","Las fotos que guardas aparecen aquí."],
-  de:["Gespeicherte Videos","Videos, die du speicherst, erscheinen hier.","Nur du kannst diesen Ordner sehen.","Gespeicherte Fotos","Fotos, die du speicherst, erscheinen hier."],
-  pt:["Vídeos salvos","Os vídeos que você salva aparecem aqui.","Só você pode ver esta pasta.","Fotos salvas","As fotos que você salva aparecem aqui."]
+  it:["Video salvati","I video che salvi compaiono qui.","Solo tu puoi vedere questa cartella.","Foto salvate","Le foto che salvi compaiono qui.","Togli dai salvati","Rimozione…"],
+  fr:["Vidéos enregistrées","Les vidéos que vous enregistrez apparaissent ici.","Vous seul pouvez voir ce dossier.","Photos enregistrées","Les photos que vous enregistrez apparaissent ici.","Retirer des enregistrements","Retrait…"],
+  es:["Videos guardados","Los videos que guardas aparecen aquí.","Solo tú puedes ver esta carpeta.","Fotos guardadas","Las fotos que guardas aparecen aquí.","Quitar de guardados","Quitando…"],
+  de:["Gespeicherte Videos","Videos, die du speicherst, erscheinen hier.","Nur du kannst diesen Ordner sehen.","Gespeicherte Fotos","Fotos, die du speicherst, erscheinen hier.","Aus Gespeichert entfernen","Wird entfernt …"],
+  pt:["Vídeos salvos","Os vídeos que você salva aparecem aqui.","Só você pode ver esta pasta.","Fotos salvas","As fotos que você salva aparecem aqui.","Remover dos salvos","Removendo…"]
  };
  for(const [language,values] of Object.entries(savedVideoGuidance))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(savedVideoKeys.map((key,index)=>[key,values[index]])));
  const callMediaKeys=["Camera and microphone access is blocked. Allow both in your browser or device settings, then try again.","Microphone access is blocked. Allow it in your browser or device settings, then try again.","No camera or microphone was found on this device.","No microphone was found on this device.","The camera or microphone is being used by another app. Close it and try again.","The microphone is being used by another app. Close it and try again.","The camera or microphone could not start. Check device permissions and try again.","The microphone could not start. Check device permissions and try again."];

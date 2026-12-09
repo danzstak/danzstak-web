@@ -41,6 +41,7 @@ const posts = [
         if (url.pathname === "/auth/session") return reply({ authenticated: true, user: { sub: ME } });
         if (url.pathname === "/profiles") return reply(visitor ? { memberId: MARA, isOwner: false, name: "Mara Voss", handle: "maravoss" } : { memberId: ME, isOwner: true, name: "Sam Ortiz", handle: "samortiz" });
         if (url.pathname === "/secure-posts") return reply({ posts });
+        if (url.pathname === "/settings/posts" && route.request().method() === "POST") { const body = route.request().postDataJSON(); if (body.preference === "saved" && body.enabled === false) savedIds = savedIds.filter(id => id !== body.postId); return reply({ preference: "saved", enabled: body.enabled }); }
         if (url.pathname === "/settings/posts") return reply({ saved: savedIds, hidden: [], pinned: [], muted: [] });
         if (url.pathname === "/albums") return reply({ isOwner: !visitor, albums: [], automatic: { mobile: "Mobile uploads", computer: "Computer uploads" }, renamed: [] });
         return reply({});
@@ -61,6 +62,18 @@ const posts = [
         const tiles = await page.locator(".profile-album-page [role=list] > *").count();
         fail(tiles === 2, `the folder holds the 2 saved videos (${tiles})`);
         fail(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, "no sideways scroll");
+        // "Users can delete from their saved folder": Select → pick one → Remove from Saved; it leaves the folder at once.
+        const select = page.locator(".profile-album-actions button").first();
+        await select.click();
+        const pick = page.locator(".profile-album-pick").first(); await pick.evaluate(node => node.scrollIntoView({ block: "center" })); const pickBox = await pick.boundingBox();
+        fail(pickBox && pickBox.width >= 80 && pickBox.height >= 80, `the Select tiles fill their cells (${pickBox && Math.round(pickBox.width)}px)`);
+        await page.mouse.click(pickBox.x + pickBox.width / 2, pickBox.y + pickBox.height / 2);
+        const out = page.locator(".profile-album-bar button.danger");
+        const outBox = await out.boundingBox();
+        fail(outBox && outBox.height >= 44, "Remove from Saved is at least 44px tall");
+        await out.click();
+        await page.waitForFunction(() => document.querySelectorAll(".profile-album-page [role=list] > *").length === 1, null, { timeout: 5000 }).catch(() => {});
+        fail(await page.locator(".profile-album-page [role=list] > *").count() === 1, "removing one leaves the other saved video, with nothing in its place");
         if (process.env.DANZSTAK_SCREENSHOTS && width === 390) { fs.mkdirSync(output, { recursive: true }); await page.screenshot({ path: path.join(output, `saved-videos-${lang}-390.png`) }); }
         await page.locator(".profile-album-back").click({ timeout: 3000 }).catch(() => {});
       }
@@ -88,5 +101,5 @@ const posts = [
     }
   } finally { await browser.close(); }
   if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
-  console.log("Profile saved videos: ok (320/360/390/430/1280px; the owner's Videos tab has a Saved videos folder with only saved videos; centre tap opens it; Saved photos on the Photos tab; Menu → Saved opens it; deleted posts vanish with no trace; visitors never see it; Italian).");
+  console.log("Profile saved videos: ok (320/360/390/430/1280px; the owner's Videos tab has a Saved videos folder with only saved videos; centre tap opens it; Saved photos on the Photos tab; Menu → Saved opens it; Remove from Saved works; deleted posts vanish with no trace; visitors never see it; Italian).");
 })();
