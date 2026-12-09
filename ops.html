@@ -13,9 +13,9 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=8">
+  <link rel="stylesheet" href="assets/ops.css?v=9">
   <script src="assets/languages.js?v=231" defer></script>
-  <script src="assets/ops.js?v=13" defer></script>
+  <script src="assets/ops.js?v=14" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
 <script src="assets/ds-looks.js?v=1"></script>
 </head>
@@ -137,6 +137,17 @@
           <label class="ops-give__field"><span id="opsNoteLabel" class="ops-give__label">Reason</span><input id="opsNote" type="text" maxlength="200" autocomplete="off" placeholder="Tester, contest winner, apology…"></label>
           <p id="opsGiveStatus" class="ops-give__status" aria-live="polite"></p>
           <button type="button" id="opsGiveSend" class="ds-btn ds-btn--go ops-give__send">Give</button>
+        </div>
+      </div>
+      <div id="opsList" class="ops-give" role="dialog" aria-modal="true" aria-labelledby="opsListTitle" hidden>
+        <div class="ops-give__sheet ops-list__sheet">
+          <div class="ops-give__head">
+            <h2 id="opsListTitle" class="ops-give__title">Clubs</h2>
+            <button type="button" id="opsListClose" class="ds-icon-btn" aria-label="Close"><svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#x"></use></svg></button>
+          </div>
+          <label class="ops-give__field"><span id="opsListSearchLabel" class="ops-give__label">Search</span><input id="opsListSearch" type="search" autocomplete="off" placeholder="Name or town"></label>
+          <div class="ops-list__bar"><p id="opsListCount" class="ops-give__status" aria-live="polite"></p><button type="button" id="opsListCsv" class="ds-btn ds-btn--quiet ops-list__csv">Download CSV</button></div>
+          <ul id="opsListRows" class="ops-list__rows"></ul>
         </div>
       </div>
       <div id="opsBody"><div class="ops-skeleton" aria-hidden="true"></div><div class="ops-skeleton" aria-hidden="true"></div><div class="ops-skeleton" aria-hidden="true"></div></div>

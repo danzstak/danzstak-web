@@ -22,6 +22,9 @@
   const CODE_WORDS = {"it": {"Codes": "Codici", "What each code gives": "Cosa dà ogni codice", "How many codes": "Quanti codici", "Good for (days)": "Validi per (giorni)", "Make codes": "Crea i codici", "New codes: copy them now": "Codici nuovi: copiali ora", "They show only this once. DanzStak keeps a fingerprint, not the codes.": "Si vedono solo questa volta. DanzStak tiene un'impronta, non i codici.", "Copy all links": "Copia tutti i link", "Links copied.": "Link copiati.", "Couldn't copy. Select the codes and copy them.": "Non si è potuto copiare. Seleziona i codici e copiali.", "AI EPK": "EPK con AI", "AI Shop Manager": "AI Shop Manager", "SYNC Translation, 30 minutes": "Traduzione SYNC, 30 minuti", "AI profile": "Profilo con AI", "One EPK, with AI redesigns and 1 booking email": "Un EPK, con i restyling con AI e 1 email di booking", "Setup and up to 10 listings": "Configurazione e fino a 10 annunci", "Live captions in calls": "Sottotitoli in diretta nelle chiamate", "One AI-written profile": "Un profilo scritto dall'AI", "Made {n} codes.": "Creati {n} codici.", "Make 1 to 25 codes at a time.": "Crea da 1 a 25 codici alla volta.", "Codes last 1 to 365 days.": "I codici durano da 1 a 365 giorni.", "Choose what the codes give.": "Scegli cosa danno i codici.", "{n} unused · {m} used": "{n} da usare · {m} usati", "No codes yet.": "Ancora nessun codice.", "Unused": "Da usare", "Used": "Usato", "Cancelled": "Annullato", "Expired": "Scaduto", "Made {date} · ends {end}": "Creato il {date} · scade il {end}", "Used by {name} on {date}": "Usato da {name} il {date}", "Cancel": "Annulla", "Tap again to cancel": "Tocca di nuovo per annullare", "Cancelled.": "Annullato.", "That code was already used.": "Quel codice è già stato usato.", "No such code.": "Codice non trovato.", "Made {n} × {product} codes": "Creati {n} codici {product}", "Cancelled a {product} code {tail}": "Annullato un codice {product} {tail}", "{name} used a {product} code {tail}": "{name} ha usato un codice {product} {tail}", "Share": "Condividi"}, "fr": {"Codes": "Codes", "What each code gives": "Ce que donne chaque code", "How many codes": "Combien de codes", "Good for (days)": "Valables (jours)", "Make codes": "Créer les codes", "New codes: copy them now": "Nouveaux codes : copie-les maintenant", "They show only this once. DanzStak keeps a fingerprint, not the codes.": "Ils ne s'affichent qu'une fois. DanzStak garde une empreinte, pas les codes.", "Copy all links": "Copier tous les liens", "Links copied.": "Liens copiés.", "Couldn't copy. Select the codes and copy them.": "Copie impossible. Sélectionne les codes et copie-les.", "AI EPK": "EPK avec IA", "AI Shop Manager": "AI Shop Manager", "SYNC Translation, 30 minutes": "Traduction SYNC, 30 minutes", "AI profile": "Profil avec IA", "One EPK, with AI redesigns and 1 booking email": "Un EPK, avec les refontes par IA et 1 e-mail de booking", "Setup and up to 10 listings": "Mise en place et jusqu'à 10 annonces", "Live captions in calls": "Sous-titres en direct dans les appels", "One AI-written profile": "Un profil écrit par l'IA", "Made {n} codes.": "{n} codes créés.", "Make 1 to 25 codes at a time.": "Crée de 1 à 25 codes à la fois.", "Codes last 1 to 365 days.": "Les codes durent de 1 à 365 jours.", "Choose what the codes give.": "Choisis ce que donnent les codes.", "{n} unused · {m} used": "{n} à utiliser · {m} utilisés", "No codes yet.": "Pas encore de codes.", "Unused": "À utiliser", "Used": "Utilisé", "Cancelled": "Annulé", "Expired": "Expiré", "Made {date} · ends {end}": "Créé le {date} · expire le {end}", "Used by {name} on {date}": "Utilisé par {name} le {date}", "Cancel": "Annuler", "Tap again to cancel": "Touche encore pour annuler", "Cancelled.": "Annulé.", "That code was already used.": "Ce code a déjà été utilisé.", "No such code.": "Code introuvable.", "Made {n} × {product} codes": "{n} codes {product} créés", "Cancelled a {product} code {tail}": "Code {product} {tail} annulé", "{name} used a {product} code {tail}": "{name} a utilisé un code {product} {tail}", "Share": "Partager"}, "es": {"Codes": "Códigos", "What each code gives": "Qué da cada código", "How many codes": "Cuántos códigos", "Good for (days)": "Válidos por (días)", "Make codes": "Crear los códigos", "New codes: copy them now": "Códigos nuevos: cópialos ahora", "They show only this once. DanzStak keeps a fingerprint, not the codes.": "Solo se ven esta vez. DanzStak guarda una huella, no los códigos.", "Copy all links": "Copiar todos los enlaces", "Links copied.": "Enlaces copiados.", "Couldn't copy. Select the codes and copy them.": "No se pudo copiar. Selecciona los códigos y cópialos.", "AI EPK": "EPK con IA", "AI Shop Manager": "AI Shop Manager", "SYNC Translation, 30 minutes": "Traducción SYNC, 30 minutos", "AI profile": "Perfil con IA", "One EPK, with AI redesigns and 1 booking email": "Un EPK, con los rediseños con IA y 1 correo de contratación", "Setup and up to 10 listings": "Configuración y hasta 10 anuncios", "Live captions in calls": "Subtítulos en directo en las llamadas", "One AI-written profile": "Un perfil escrito por la IA", "Made {n} codes.": "{n} códigos creados.", "Make 1 to 25 codes at a time.": "Crea de 1 a 25 códigos a la vez.", "Codes last 1 to 365 days.": "Los códigos duran de 1 a 365 días.", "Choose what the codes give.": "Elige qué dan los códigos.", "{n} unused · {m} used": "{n} sin usar · {m} usados", "No codes yet.": "Todavía no hay códigos.", "Unused": "Sin usar", "Used": "Usado", "Cancelled": "Cancelado", "Expired": "Caducado", "Made {date} · ends {end}": "Creado el {date} · caduca el {end}", "Used by {name} on {date}": "Usado por {name} el {date}", "Cancel": "Cancelar", "Tap again to cancel": "Toca otra vez para cancelar", "Cancelled.": "Cancelado.", "That code was already used.": "Ese código ya se usó.", "No such code.": "No se encontró el código.", "Made {n} × {product} codes": "{n} códigos {product} creados", "Cancelled a {product} code {tail}": "Cancelado un código {product} {tail}", "{name} used a {product} code {tail}": "{name} usó un código {product} {tail}", "Share": "Compartir"}};
   for (const [code, words] of Object.entries(CODE_WORDS)) for (const [key, value] of Object.entries(words)) if (!WORDS[code][key]) WORDS[code][key] = value;
   for (const [code, words] of Object.entries(REPORT_WORDS)) Object.assign(WORDS[code], { ...words, "Close": WORDS[code]["Close"] || words["Close"], "by {name}": WORDS[code]["by {name}"] || words["by {name}"] });
+  // Our assets (spec 49 Part 6, owner 2026-12-09: "the dbase is the knowledge of the business").
+  const ASSET_WORDS = {"it": {"Our assets": "I nostri asset", "The directory": "La directory", "On DanzStak": "Su DanzStak", "Clubs": "Club", "Promoters": "Promoter", "Record shops": "Negozi di dischi", "Radio stations": "Stazioni radio", "News outlets": "Testate", "Places to sleep": "Dove dormire", "+{n} today": "+{n} oggi", "+{n} this week": "+{n} questa settimana", "{n} removed": "{n} tolti", "No growth in 7 days": "Nessuna crescita in 7 giorni", "Verified {n}": "Verificati {n}", "With a booking email {n}": "Con email di booking {n}", "Website only {n}": "Solo sito {n}", "Pay-to-play {n}": "Pay-to-play {n}", "Counted {date}": "Contati il {date}", "Not counted yet": "Non ancora contati", "Count again": "Conta di nuovo", "Counting…": "Sto contando…", "Counted.": "Contati.", "That didn't count. Try again.": "Il conteggio non è riuscito. Riprova.", "Members": "Membri", "Artists with an EPK": "Artisti con un EPK", "Verified artists": "Artisti verificati", "Shop items": "Articoli in vendita", "Shops": "Negozi", "Fans on lists": "Fan nelle liste", "Tribes": "Tribes", "Search": "Cerca", "Name or town": "Nome o città", "Download CSV": "Scarica CSV", "{n} listed": "{n} in elenco", "Showing {n} of {m}": "{n} di {m} mostrati", "Nothing here yet.": "Ancora niente qui.", "Loading…": "Carico…", "Open the list of {kind}": "Apri l'elenco: {kind}", "Added {date}": "Aggiunto il {date}"}, "fr": {"Our assets": "Nos actifs", "The directory": "L'annuaire", "On DanzStak": "Sur DanzStak", "Clubs": "Clubs", "Promoters": "Promoteurs", "Record shops": "Disquaires", "Radio stations": "Radios", "News outlets": "Médias", "Places to sleep": "Où dormir", "+{n} today": "+{n} aujourd'hui", "+{n} this week": "+{n} cette semaine", "{n} removed": "{n} retirés", "No growth in 7 days": "Aucune croissance en 7 jours", "Verified {n}": "Vérifiés {n}", "With a booking email {n}": "Avec e-mail de booking {n}", "Website only {n}": "Site seulement {n}", "Pay-to-play {n}": "Pay-to-play {n}", "Counted {date}": "Comptés le {date}", "Not counted yet": "Pas encore comptés", "Count again": "Recompter", "Counting…": "Comptage…", "Counted.": "Comptés.", "That didn't count. Try again.": "Le comptage a échoué. Réessaie.", "Members": "Membres", "Artists with an EPK": "Artistes avec un EPK", "Verified artists": "Artistes vérifiés", "Shop items": "Articles en vente", "Shops": "Boutiques", "Fans on lists": "Fans inscrits", "Tribes": "Tribes", "Search": "Rechercher", "Name or town": "Nom ou ville", "Download CSV": "Télécharger le CSV", "{n} listed": "{n} dans la liste", "Showing {n} of {m}": "{n} sur {m} affichés", "Nothing here yet.": "Rien ici pour l'instant.", "Loading…": "Chargement…", "Open the list of {kind}": "Ouvrir la liste : {kind}", "Added {date}": "Ajouté le {date}"}, "es": {"Our assets": "Nuestros activos", "The directory": "El directorio", "On DanzStak": "En DanzStak", "Clubs": "Clubes", "Promoters": "Promotores", "Record shops": "Tiendas de discos", "Radio stations": "Emisoras de radio", "News outlets": "Medios", "Places to sleep": "Dónde dormir", "+{n} today": "+{n} hoy", "+{n} this week": "+{n} esta semana", "{n} removed": "{n} quitados", "No growth in 7 days": "Sin crecimiento en 7 días", "Verified {n}": "Verificados {n}", "With a booking email {n}": "Con correo de booking {n}", "Website only {n}": "Solo web {n}", "Pay-to-play {n}": "Pay-to-play {n}", "Counted {date}": "Contados el {date}", "Not counted yet": "Aún sin contar", "Count again": "Contar de nuevo", "Counting…": "Contando…", "Counted.": "Contados.", "That didn't count. Try again.": "No se pudo contar. Inténtalo de nuevo.", "Members": "Miembros", "Artists with an EPK": "Artistas con un EPK", "Verified artists": "Artistas verificados", "Shop items": "Artículos en venta", "Shops": "Tiendas", "Fans on lists": "Fans en listas", "Tribes": "Tribes", "Search": "Buscar", "Name or town": "Nombre o ciudad", "Download CSV": "Descargar CSV", "{n} listed": "{n} en la lista", "Showing {n} of {m}": "Mostrando {n} de {m}", "Nothing here yet.": "Aún no hay nada aquí.", "Loading…": "Cargando…", "Open the list of {kind}": "Abrir la lista: {kind}", "Added {date}": "Añadido el {date}"}};
+  for (const [code, list] of Object.entries(ASSET_WORDS)) for (const [key, value] of Object.entries(list)) if (!WORDS[code][key]) WORDS[code][key] = value;
   function language() {
     let saved = "";
     try { saved = localStorage.getItem("danzstak_language") || ""; } catch {}
@@ -73,6 +76,10 @@
     byId("opsGiveSend").textContent = t("Give");
     byId("opsBack").setAttribute("aria-label", t("Back to Mix"));
     byId("opsRefresh").setAttribute("aria-label", t("Refresh"));
+    byId("opsListClose").setAttribute("aria-label", t("Close"));
+    byId("opsListSearchLabel").textContent = t("Search");
+    byId("opsListSearch").placeholder = t("Name or town");
+    byId("opsListCsv").textContent = t("Download CSV");
   }
 
   // A small line of the last 14 days. Unknown days are left out of the line, not drawn as 0.
@@ -198,9 +205,99 @@
     return wrap;
   }
 
+
+  // Our assets: what DanzStak knows (the directory, by kind) and what is on DanzStak. A directory tile opens its list.
+  const ASSET_KINDS = [["club", "Clubs"], ["promoter", "Promoters"], ["record_shop", "Record shops"], ["radio", "Radio stations"], ["outlet", "News outlets"], ["lodging", "Places to sleep"]];
+  const shortDate = iso => iso ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short" }).format(new Date(iso)) : "";
+  function assetTile(kind, label, data, clubs) {
+    const node = tile({ label: t(label), value: data?.total ?? null, series: data?.series });
+    const lines = el("span", "ops-tile__sub ops-asset__moves");
+    if (data && data.total !== null) {
+      lines.append(el("span", "", t("+{n} today", { n: number(data.today) })), el("span", "", t("+{n} this week", { n: number(data.week) })));
+      if (data.removedWeek) lines.append(el("span", "", t("{n} removed", { n: number(data.removedWeek) })));
+    }
+    if (lines.childNodes.length) node.querySelector(".ops-tile__value").after(lines);
+    if (kind === "club" && clubs) {
+      const split = el("span", "ops-tile__sub ops-asset__split");
+      split.append(...[["Verified {n}", clubs.verified], ["With a booking email {n}", clubs.withEmail], ["Website only {n}", clubs.websiteOnly], ["Pay-to-play {n}", clubs.payToPlay]].map(([words, n]) => el("span", "", t(words, { n: number(n) }))));
+      lines.after(split);
+    }
+    if (data?.flat) { node.classList.add("is-flat"); node.append(el("span", "ops-asset__flat", t("No growth in 7 days"))); }
+    const open = el("button", "ops-asset__open");
+    open.type = "button";
+    open.setAttribute("aria-label", t("Open the list of {kind}", { kind: t(label) }));
+    open.addEventListener("click", () => openList(kind, label));
+    node.classList.add("ops-asset");
+    node.append(open);
+    return node;
+  }
+  function assetsSection(assets) {
+    const kinds = assets?.kinds || {}, b = assets?.business || {};
+    const wrap = section(t("Our assets"), [
+      ...ASSET_KINDS.map(([kind, label]) => assetTile(kind, label, kinds[kind], assets?.clubs)),
+      tile({ label: t("Members"), value: b.members ?? null, sub: b.waitlist !== null && b.waitlist !== undefined ? `${t("Waitlist")} ${number(b.waitlist)}` : "" }),
+      tile({ label: t("Artists with an EPK"), value: b.epksPublished ?? null }), tile({ label: t("Verified artists"), value: b.epksVerified ?? null }),
+      tile({ label: t("Shop items"), value: b.shopItems ?? null }), tile({ label: t("Shops"), value: b.shops ?? null }),
+      tile({ label: t("Fans on lists"), value: b.fans ?? null }), tile({ label: t("Tribes"), value: b.tribes ?? null })
+    ]);
+    const foot = el("div", "ops-asset__foot");
+    const when = el("p", "ops-note", assets?.countedAt ? t("Counted {date}", { date: shortDate(assets.countedAt) }) : t("Not counted yet"));
+    const again = el("button", "ds-btn ds-btn--quiet ops-asset__count", t("Count again"));
+    again.type = "button";
+    again.addEventListener("click", async () => {
+      again.disabled = true; when.textContent = t("Counting…");
+      try { const reply = await api("/ops/assets", { method: "POST" }); if (!reply.ok) throw new Error("count"); when.textContent = t("Counted."); load(); }
+      catch { when.textContent = t("That didn't count. Try again."); }
+      finally { again.disabled = false; }
+    });
+    foot.append(when, again);
+    wrap.append(foot);
+    return wrap;
+  }
+  let listRows = [], listKind = "", listTimer = 0;
+  function drawList() {
+    const box = byId("opsListRows"), query = byId("opsListSearch").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const shown = listRows.filter(row => query.every(word => `${row.name} ${row.locality} ${row.address} ${row.website}`.toLowerCase().includes(word)));
+    box.replaceChildren(...shown.slice(0, 300).map(row => {
+      const item = el("li", "ops-list__row");
+      item.append(el("strong", "ops-list__name", row.name || "--"), el("span", "ops-list__meta", [row.locality, row.website.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""), row.firstSeenAt ? t("Added {date}", { date: shortDate(row.firstSeenAt) }) : ""].filter(Boolean).join(" · ")));
+      return item;
+    }));
+    byId("opsListCount").textContent = !listRows.length ? t("Nothing here yet.") : shown.length > 300 ? t("Showing {n} of {m}", { n: number(300), m: number(shown.length) }) : t("{n} listed", { n: number(shown.length) });
+  }
+  async function openList(kind, label) {
+    listKind = kind; listRows = [];
+    byId("opsListTitle").textContent = t(label);
+    byId("opsListSearch").value = "";
+    byId("opsListRows").replaceChildren();
+    byId("opsListCount").textContent = t("Loading…");
+    byId("opsList").hidden = false;
+    document.body.classList.add("ops-sheet-open");
+    byId("opsListClose").focus();
+    try {
+      const reply = await api(`/ops/assets?kind=${encodeURIComponent(kind)}`);
+      if (!reply.ok) throw new Error("list");
+      const data = await reply.json();
+      if (listKind !== kind) return;
+      listRows = Array.isArray(data.rows) ? data.rows : [];
+      drawList();
+    } catch { byId("opsListCount").textContent = t("Couldn't load. Try again."); }
+  }
+  function closeList() { byId("opsList").hidden = true; document.body.classList.remove("ops-sheet-open"); listKind = ""; }
+  const CSV_COLUMNS = ["kind", "name", "locality", "address", "website", "email", "phone", "sourceName", "firstSeenAt", "lastSeenAt", "tier"];
+  function downloadCsv() {
+    const cell = value => { const text = String(value ?? ""); const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
+    const csv = [CSV_COLUMNS.join(","), ...listRows.map(row => CSV_COLUMNS.map(column => cell(row[column])).join(","))].join("\n");
+    const link = el("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    link.download = `danzstak-${listKind || "assets"}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
   function render(data) {
     const body = byId("opsBody"), c = data.counts || {};
     body.replaceChildren(
+      ...(data.assets ? [assetsSection(data.assets)] : []),
       el("h2", "ds-sr-only", t("Health")), healthStrip(data.health),
       section(t("Doors"), [
         tile({ label: t("Places taken"), value: data.doors?.taken ?? null, sub: data.doors?.cap ? t("of {n}", { n: number(data.doors.cap) }) : "" }),
@@ -777,7 +874,11 @@
   byId("opsMemberSearch").addEventListener("input", showMembers);
   byId("opsGiveClose").addEventListener("click", closeGive);
   byId("opsGive").addEventListener("click", event => { if (event.target === byId("opsGive")) closeGive(); });
-  document.addEventListener("keydown", event => { if (event.key !== "Escape") return; if (!byId("opsGive").hidden) closeGive(); if (!byId("opsAct").hidden) closeAct(); });
+  byId("opsListClose").addEventListener("click", closeList);
+  byId("opsList").addEventListener("click", event => { if (event.target === byId("opsList")) closeList(); });
+  byId("opsListSearch").addEventListener("input", () => { clearTimeout(listTimer); listTimer = setTimeout(drawList, 120); });
+  byId("opsListCsv").addEventListener("click", downloadCsv);
+  document.addEventListener("keydown", event => { if (event.key !== "Escape") return; if (!byId("opsList").hidden) closeList(); if (!byId("opsGive").hidden) closeGive(); if (!byId("opsAct").hidden) closeAct(); });
   byId("opsQtyMinus").addEventListener("click", () => { byId("opsQty").value = String(Number(byId("opsQty").value) - qtyStep()); clampQty(); });
   byId("opsQtyPlus").addEventListener("click", () => { byId("opsQty").value = String(Number(byId("opsQty").value) + qtyStep()); clampQty(); });
   byId("opsQty").addEventListener("change", clampQty);

@@ -34,7 +34,8 @@ export function clubFromPlace(place) {
   if (!name) return null;
   return {
     venueKey: place.venueKey,
-    kind: place.kind === "promoter" ? "promoter" : "club",
+    // Clubs and promoters, and what the other finders save: record shops, radio, news outlets, places to sleep.
+    kind: ["promoter", "record_shop", "radio", "outlet", "lodging"].includes(place.kind) ? place.kind : "club",
     name,
     address: text(place.address, 300),
     locality: text(place.locality || place.city, 120),
@@ -68,7 +69,9 @@ export function clubUpsert(tableName, club, at) {
     // An owner-reviewed listing keeps the owner's wording; searches never overwrite it.
     ConditionExpression: "attribute_not_exists(#status) OR #status <> :approved",
     ExpressionAttributeNames: { "#status": "status", "#name": "name", "#kind": "kind" },
-    ExpressionAttributeValues: { ...values, ":approved": { S: "approved" } }
+    ExpressionAttributeValues: { ...values, ":approved": { S: "approved" } },
+    // The old firstSeenAt tells whether this place is new to the directory (then the running total goes up by one).
+    ReturnValues: "UPDATED_OLD"
   };
 }
 

@@ -35,6 +35,18 @@ const SUMMARY = {
   },
   active: { today: 14, busiestDayThisWeek: 17, series: [null, null, null, null, null, null, 9, 11, 8, 17, 10, 12, 13, 14] },
   sources: { signup: { week: { shop: 2, direct: 1 }, month: { shop: 5, tiktok: 3, direct: 4 } }, waitlist: { week: {}, month: { "xmas-card": 2, other: 1 } } },
+  assets: {
+    kinds: {
+      club: { total: 1102, today: 2, week: 102, removedWeek: 1, series: [null, null, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1100, 1100, 1100, 1102], flat: false },
+      promoter: { total: 80, today: 0, week: 0, removedWeek: 0, series: [80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80], flat: true },
+      record_shop: { total: 40, today: 40, week: 40, removedWeek: 0, series: [...Array(13).fill(null), 40], flat: false },
+      radio: { total: null, today: 0, week: 0, removedWeek: 0, series: Array(14).fill(null), flat: false },
+      outlet: { total: null, today: 0, week: 0, removedWeek: 0, series: Array(14).fill(null), flat: false },
+      lodging: { total: 12, today: 3, week: 12, removedWeek: 0, series: [...Array(12).fill(null), 9, 12], flat: false }
+    },
+    clubs: { verified: 3, withEmail: 200, websiteOnly: 700, payToPlay: 2 }, countedAt: "2026-12-06T10:00:00.000Z",
+    business: { members: 31, waitlist: 4, epksPublished: 9, epksVerified: 2, shopItems: 30, shops: 5, fans: 40, tribes: 7 }
+  },
   money: null,
   health: { lambda: { authApi: { errors: 2, invocations: 1800, throttles: 0, p95Ms: 420 }, callSignaling: { errors: 0, invocations: 600, throttles: 0, p95Ms: 120 } }, mail: { sent24h: 612, bounceRate: 0.002, complaintRate: 0 }, deploy: { number: 64, status: "completed", conclusion: "success", at: "2026-12-06T10:00:00Z", url: "https://github.com/danzstak/danzstak-web/actions/runs/1" }, liveCheck: null, alarms: { total: 9, firing: ["DanzStak-Api-5xx-Rate", "DanzStak-Sms-Failures"] } }
 };
@@ -56,6 +68,11 @@ const CODES = { unused: 1, redeemed: 1, kinds: ["aiEpk", "aiShop", "translation"
   { id: "d".repeat(64), kind: "aiEpk", tail: "7K2Q", state: "unused", createdAt: "2026-12-06T10:00:00.000Z", expiresAt: "2027-02-04T10:00:00.000Z", redeemedAt: "", redeemedBy: null },
   { id: "e".repeat(64), kind: "translation", tail: "M4XP", state: "redeemed", createdAt: "2026-12-05T10:00:00.000Z", expiresAt: "2027-02-03T10:00:00.000Z", redeemedAt: "2026-12-06T09:00:00.000Z", redeemedBy: { id: "33333333-3333-4333-8333-333333333333", name: "Night Shift With A Very Long Band Name Indeed", handle: "nightshift" } }
 ] };
+const ASSET_ROWS = [
+  { kind: "record_shop", name: "Amoeba Music", locality: "San Francisco", address: "1855 Haight St", website: "https://www.amoeba.com/", email: "", phone: "", sourceName: "OpenStreetMap", firstSeenAt: "2026-12-06T10:00:00.000Z", lastSeenAt: "2026-12-06T10:00:00.000Z", tier: "found", venueKey: "osm-node-1" },
+  { kind: "record_shop", name: "Rasputin Music", locality: "Berkeley", address: "2401 Telegraph Ave", website: "https://www.rasputinmusic.com", email: "", phone: "", sourceName: "AWS Places", firstSeenAt: "2026-12-05T10:00:00.000Z", lastSeenAt: "2026-12-06T10:00:00.000Z", tier: "found", venueKey: "aws-2" },
+  { kind: "record_shop", name: "=Formula Records, \"Quoted\"", locality: "Oakland", address: "", website: "", email: "", phone: "", sourceName: "", firstSeenAt: "2026-12-04T10:00:00.000Z", lastSeenAt: "", tier: "found", venueKey: "aws-3" }
+];
 const MADE = ["AB12-CD34-EF56-GH78", "JK90-MN12-PQ34-RS56"];
 const BALANCES = { aiEpk: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10 };
 
@@ -102,6 +119,11 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         const body = JSON.parse(route.request().postData() || "{}"); calls.codes.push(body);
         return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(body.action === "make" ? { made: MADE.length, kind: body.kind, expiresAt: "2027-02-04T10:00:00.000Z", codes: MADE.map((code, index) => ({ id: String(index).repeat(64), code, link: `https://danzstak.com/?gift=${code}` })) } : { done: "cancel" }) });
       }
+      if (url.pathname === "/ops/assets" && who === "owner") {
+        if (route.request().method() === "POST") { calls.counts = (calls.counts || 0) + 1; return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ counted: { totals: {} } }) }); }
+        calls.lists = [...(calls.lists || []), url.searchParams.get("kind")];
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ kind: url.searchParams.get("kind"), total: ASSET_ROWS.length, rows: ASSET_ROWS, more: false }) });
+      }
       if (url.pathname === "/ops/me") return route.fulfill(who ? { status: 200, headers: cors, body: JSON.stringify({ owner: who === "owner" }) } : { status: 401, headers: cors, body: "{}" });
       if (file !== "ops.html") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
       return route.fulfill({ status: 401, headers: cors, body: '{"error":"Authentication required."}' });
@@ -127,7 +149,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.waitForSelector(".ops-health .ops-chip", { timeout: 15000 });
         await page.evaluate(() => document.fonts?.ready);
         assert.equal(await page.locator("#opsTitle").textContent(), italian ? "Amministrazione" : "Admin");
-        assert.equal(await page.locator(".ops-section").count(), 8, "Doors, Visitors, Where people come from, People, Content, SYNC, Money, Reports");
+        assert.equal(await page.locator(".ops-section").count(), 9, "Our assets, Doors, Visitors, Where people come from, People, Content, SYNC, Money, Reports");
         // GROWTH part 3: sign-ups and waitlist joins by source, most first, 7 and 30 days, inside the screen.
         const sources = await page.evaluate(() => {
           const rows = [...document.querySelectorAll(".ops-sources__table tbody tr")].map(row => [...row.children].map(cell => cell.textContent.trim()));
@@ -176,6 +198,58 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         const text = await page.locator("body").innerText();
         assert.ok(!/@[a-z]|\+\d{6,}/i.test(text), "no email or phone number on the page");
         if (italian) assert.ok(!/\b(Places taken|Waitlist|Posts reported|Errors)\b/.test(text), "Italian page has no English labels");
+        // Our assets (spec 49 Part 6): first, each directory kind with its total, what came in, a line; amber when flat.
+        const assets = await page.evaluate(() => {
+          const view = document.documentElement.clientWidth, section = document.querySelector(".ops-section");
+          return {
+            first: section.querySelector(".ops-section__title").textContent,
+            tiles: [...section.querySelectorAll(".ops-asset")].map(node => ({ label: node.querySelector(".ops-tile__label").textContent, value: node.querySelector(".ops-tile__value").textContent, moves: node.querySelector(".ops-asset__moves")?.textContent || "", split: node.querySelector(".ops-asset__split")?.textContent || "", flat: node.classList.contains("is-flat"), flatWords: node.querySelector(".ops-asset__flat")?.textContent || "", spark: Boolean(node.querySelector(".ops-spark polyline")), button: (() => { const box = node.querySelector(".ops-asset__open").getBoundingClientRect(), tile = node.getBoundingClientRect(); return [Math.round(box.width), Math.round(tile.width), Math.round(box.height), getComputedStyle(node.querySelector(".ops-asset__open")).position]; })(), inside: node.getBoundingClientRect().right <= view + 0.5 })),
+            business: [...section.querySelectorAll(".ops-tile:not(.ops-asset)")].map(node => [node.querySelector(".ops-tile__label").textContent, node.querySelector(".ops-tile__value").textContent]),
+            counted: section.querySelector(".ops-asset__foot .ops-note").textContent
+          };
+        });
+        assert.equal(assets.first, label("Our assets", "I nostri asset"), "Our assets comes first");
+        assert.deepEqual(assets.tiles.map(tile => tile.label), italian ? ["Club", "Promoter", "Negozi di dischi", "Stazioni radio", "Testate", "Dove dormire"] : ["Clubs", "Promoters", "Record shops", "Radio stations", "News outlets", "Places to sleep"]);
+        assert.deepEqual(assets.tiles.map(tile => tile.value), italian ? ["1102", "80", "40", "--", "--", "12"] : ["1,102", "80", "40", "--", "--", "12"], "totals, and -- for a kind nothing has counted");
+        assert.match(assets.tiles[0].moves, italian ? /\+2 oggi.*\+102 questa settimana.*1 tolti/ : /\+2 today.*\+102 this week.*1 removed/);
+        assert.match(assets.tiles[0].split, italian ? /Verificati 3.*Con email di booking 200.*Solo sito 700.*Pay-to-play 2/ : /Verified 3.*With a booking email 200.*Website only 700.*Pay-to-play 2/, "clubs split, pay-to-play kept apart");
+        assert.ok(assets.tiles[0].spark, "clubs have a 14-day line");
+        assert.deepEqual(assets.tiles.map(tile => tile.flat), [false, true, false, false, false, false], "only the kind that didn't grow in 7 days is amber");
+        assert.equal(assets.tiles[1].flatWords, label("No growth in 7 days", "Nessuna crescita in 7 giorni"));
+        assert.equal(assets.tiles[3].moves, "", "an unknown kind shows no week's number");
+        assert.ok(assets.tiles.every(tile => tile.button[0] >= tile.button[1] - 2 && tile.button[2] >= 44 && tile.inside), `every directory tile is one 44px+ tap target inside the screen ${JSON.stringify(assets.tiles.map(x => [x.button, x.inside]))}`);
+        assert.deepEqual(Object.fromEntries(assets.business), Object.fromEntries(italian ? [["Membri", "31"], ["Artisti con un EPK", "9"], ["Artisti verificati", "2"], ["Articoli in vendita", "30"], ["Negozi", "5"], ["Fan nelle liste", "40"], ["Tribes", "7"]] : [["Members", "31"], ["Artists with an EPK", "9"], ["Verified artists", "2"], ["Shop items", "30"], ["Shops", "5"], ["Fans on lists", "40"], ["Tribes", "7"]]));
+        assert.match(assets.counted, italian ? /^Contati il / : /^Counted /);
+        if (width === 320 || width === 1280) {
+          // A tile opens its list: search narrows it, CSV downloads it (a cell starting = is kept as text), Esc closes.
+          await centreTap(page, ".ops-asset:nth-child(3) .ops-asset__open");
+          await page.waitForSelector("#opsList:not([hidden]) .ops-list__row", { timeout: 5000 });
+          assert.deepEqual(calls.lists, ["record_shop"], "the record shop tile asks for record shops only");
+          assert.equal(await page.locator("#opsListTitle").textContent(), label("Record shops", "Negozi di dischi"));
+          assert.equal(await page.locator(".ops-list__row").count(), 3);
+          assert.ok(await page.evaluate(() => { const box = document.querySelector(".ops-list__sheet").getBoundingClientRect(); return box.left >= 0 && box.right <= document.documentElement.clientWidth + 0.5; }), "the list sits inside the screen");
+          await page.fill("#opsListSearch", "berk");
+          await page.waitForFunction(() => document.querySelectorAll(".ops-list__row").length === 1);
+          assert.match(await page.locator(".ops-list__row").textContent(), /Rasputin Music.*Berkeley.*rasputinmusic\.com/);
+          await page.fill("#opsListSearch", "");
+          await page.waitForFunction(() => document.querySelectorAll(".ops-list__row").length === 3);
+          const [download] = await Promise.all([page.waitForEvent("download"), centreTap(page, "#opsListCsv")]);
+          const csv = fs.readFileSync(await download.path(), "utf8").split("\n");
+          assert.equal(csv[0], "kind,name,locality,address,website,email,phone,sourceName,firstSeenAt,lastSeenAt,tier");
+          assert.equal(csv.length, 4, "every row in the CSV");
+          const formula = 'record_shop,"\'=Formula Records, ""Quoted""",Oakland';
+          assert.ok(csv[3].startsWith(formula), `a cell that starts like a formula stays text, quotes escaped (${csv[3]})`);
+          assert.match(download.suggestedFilename(), /^danzstak-record_shop-\d{4}-\d{2}-\d{2}\.csv$/);
+          await page.keyboard.press("Escape");
+          assert.ok(await page.locator("#opsList").isHidden(), "Esc closes the list");
+          const reloads = calls.summary;
+          await centreTap(page, ".ops-asset__count");
+          await page.waitForFunction(() => !document.querySelector(".ops-asset__count") || !document.querySelector(".ops-asset__count").disabled);
+          for (let i = 0; i < 50 && calls.summary === reloads; i += 1) await page.waitForTimeout(100);
+          assert.equal(calls.counts, 1, "Count again asks the server to count once");
+          assert.ok(calls.summary > reloads, "and the page loads the new totals");
+          await page.waitForSelector(".ops-asset", { timeout: 5000 });
+        }
         const before = calls.summary;
         await centreTap(page, "#opsRefresh");
         await page.waitForFunction(n => document.querySelector("#opsMain").getAttribute("aria-busy") === "false", before);

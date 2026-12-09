@@ -15,7 +15,7 @@ async function run(fail, genre = "DIY Punk") {
     budgetRooms: require("./assets/budget-rooms.js").budgetRooms,
     withVenueFreshness: async venues => venues,
     // Club ranking is covered by test-club-directory.cjs; pass venues through here.
-    withClubRecords: venues => venues, clubRecords: async () => new Map(), saveFoundClubs: async () => {}, refreshClubStatsIfDue: async () => {}, webPromoterResearch: async () => ({ skipped: true, promoters: [] }), trustedPromotersNear: () => [], reviewedVenueDirectoryRecords: async () => [],
+    withClubRecords: venues => venues, clubRecords: async () => new Map(), saveFoundClubs: async () => {}, saveFoundPlaces: async () => {}, refreshClubStatsIfDue: async () => {}, webPromoterResearch: async () => ({ skipped: true, promoters: [] }), trustedPromotersNear: () => [], reviewedVenueDirectoryRecords: async () => [],
     mapLimit: async (items, limit, worker) => {
       const results = new Array(items.length);
       let next = 0;
