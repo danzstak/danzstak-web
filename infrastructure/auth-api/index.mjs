@@ -1695,6 +1695,16 @@ const newsletter = createNewsletter({
       if (!list.length) { await db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: "NEWS#TEMPLATES" } } })); return; }
       await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: userId }, tourId: { S: "NEWS#TEMPLATES" }, list: { S: JSON.stringify(list) }, updatedAt: { S: new Date().toISOString() } } }));
     },
+    // The act's sign-off: one record in the artist's tours partition (erased with the account).
+    async signoff(artistId) {
+      const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: artistId }, tourId: { S: "NEWS#SIGNOFF" } } }))).Item;
+      return item?.text?.S || "";
+    },
+    async saveSignoff(artistId, text) {
+      const key = { userId: { S: artistId }, tourId: { S: "NEWS#SIGNOFF" } };
+      if (!text) { await db.send(new DeleteItemCommand({ TableName: toursTable, Key: key })); return; }
+      await db.send(new PutItemCommand({ TableName: toursTable, Item: { ...key, text: { S: text }, updatedAt: { S: new Date().toISOString() } } }));
+    },
     async countTest(artistId, day) {
       try {
         await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: `newstest#${artistId}#${day}` } }, UpdateExpression: "SET #type = :type, expiresAt = :exp ADD tries :one", ConditionExpression: "attribute_not_exists(tries) OR tries < :max", ExpressionAttributeNames: { "#type": "type" }, ExpressionAttributeValues: { ":type": { S: "news_test" }, ":exp": { N: String(Math.floor(Date.parse(day) / 1000) + 2 * 86400) }, ":one": { N: "1" }, ":max": { N: String(TESTS_PER_DAY) } } }));
