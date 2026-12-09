@@ -291,9 +291,9 @@ function fakeBrowser({ playAllowed = () => true, contextStartsRunning = false, r
   // ---------- 8. Server: cancel push, reason, test call push; inline code still parses ----------
   assert.ok(template.includes("async function notifyCallResolved(recipientEmail,callId,answeredByDeviceId){const targets=await callPushTargets(recipientEmail,answeredByDeviceId)"), "signature pinned by test-infrastructure.ps1");
   assert.match(template, /\{type:'call-resolved',tag:`call-\$\{callId\}`,callId,reason:answeredByDeviceId\?'answered':'declined'\}/);
-  assert.match(template, /async function notifyCallCancelled\(recipientEmail,callId\)\{const targets=await callPushTargets\(recipientEmail\);[^\n]*reason:'cancelled'/);
+  assert.match(template, /async function notifyCallCancelled\(recipientEmail,callId,missed=null\)\{const \[targets,preferences\]=await Promise\.all\(\[callPushTargets\(recipientEmail\),[^\n]*reason:'cancelled'/);
   assert.match(template, /async function unansweredOffer\(recipientEmail,senderEmail,callId\)\{[^\n]*FilterExpression:'expiresAt > :n AND callId = :c AND signalType = :o AND senderEmail = :s'/);
-  assert.match(template, /if\(signalType==='hangup'&&\['phone','video'\]\.includes\(mode\)&&await unansweredOffer\(recipientEmail,user\.email,callId\)\.catch\(\(\)=>false\)\)await notifyCallCancelled\(recipientEmail,callId\)/, "a caller who hangs up before an answer stops the callee's lock-screen ring");
+  assert.match(template, /if\(signalType==='hangup'&&\['phone','video'\]\.includes\(mode\)\)\{const missed=await unansweredOffer\(recipientEmail,user\.email,callId\)\.catch\(\(\)=>null\);if\(missed\)\{[^\n]*?await notifyCallCancelled\(recipientEmail,callId,/, "a caller who hangs up before an answer stops the callee's lock-screen ring (and test-missed-call-log.cjs checks the missed-call line)");
   assert.match(template, /if\(body\.kind==='call'\)\{const device=deviceId\?await authenticatedCallingDevice\(event,user,\{allowDisabled:true\}\):null,mine=device\?items\.filter\(item=>item\.deviceId\?\.S===deviceId\):\[\]/, "the test call goes to this registered phone only");
   assert.match(template, /\{type:'call',test:true,\.\.\.copy,tag:'call-test',url:'\/messages\.html'\}/);
   {

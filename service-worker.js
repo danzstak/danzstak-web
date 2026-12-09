@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "danzstak-shell-v1293";
+const CACHE = "danzstak-shell-v1294";
 const SHELL = [
   "/assets/offline.js", "/assets/identity-media.js", "/assets/time-label.js", "/assets/page-missing.js", "/assets/scramble-by-seller.js", "/assets/user-content-links.js", "/assets/user-content-links.css", "/assets/invite-sharing.js", "/assets/invite-sharing.css",
   "/assets/fonts/archivo.woff2", "/assets/fonts/jetbrains-mono.woff2", "/assets/fonts/anton.woff2", "/assets/fonts/special-elite.woff2", "/assets/fonts/work-sans.woff2", "/assets/fonts/pirata-one.woff2", "/assets/fonts/oswald.woff2", "/assets/fonts/source-serif-4.woff2", "/assets/fonts/syne.woff2", "/assets/fonts/dm-sans.woff2",
@@ -168,6 +168,25 @@ function callButton(mark, words) {
   const text = String(words).replace(/^[\u{1F7E2}\u{1F534}]\s*/u, "");
   return `${mark} ${text}`.slice(0, 40);
 }
+// Owner 2026-12-09 ("When a user has a missed call it should say missed call from ?"): a call that rang out or was hung up
+// before it was answered leaves "Missed voice call from Mary" in place of the ring, in the member's language (the server
+// writes the words). Opening it goes to that chat. Answered or declined calls leave nothing.
+function missedCallNotice(payload, callId) {
+  if (payload.reason !== "cancelled" || !payload.title || !payload.body) return undefined;
+  let url = "/messages.html";
+  try {
+    const candidate = new URL(String(payload.url || url), self.location.origin);
+    if (candidate.origin === self.location.origin && candidate.pathname === "/messages.html") url = candidate.pathname + candidate.search;
+  } catch { /* the chat list */ }
+  return self.registration.showNotification(String(payload.title).slice(0, 80), {
+    body: String(payload.body).slice(0, 240),
+    icon: "/assets/favicon-192.png",
+    badge: "/assets/notification-badge.png",
+    tag: `missed-${callId}`,
+    vibrate: [120],
+    data: { url, type: "notification", callId: "", memberId: "" }
+  });
+}
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data?.json() || {}; }
@@ -182,7 +201,7 @@ self.addEventListener("push", event => {
         .then(notifications => notifications.forEach(notification => notification.close())),
       self.clients.matchAll({ type: "window", includeUncontrolled: true })
         .then(clients => clients.forEach(client => client.postMessage(reason ? { type: "DANZSTAK_CALL_RESOLVED", callId, reason } : { type: "DANZSTAK_CALL_RESOLVED", callId })))
-    ]));
+    ]).then(() => missedCallNotice(payload, callId)));
     return;
   }
   const title = String(payload.title || "DanzStak").slice(0, 80);

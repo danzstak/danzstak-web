@@ -832,7 +832,41 @@ function installDirectMessageMedia(item, message, mine) {
   void install();
 }
 
+// Owner 2026-12-09 ("When a user has a missed call it should say missed call from ?"): a call that rang out sits in the
+// thread as one centred line at the time it rang: "Missed voice call from Mary" with Call back for the person called,
+// "Voice call · No answer" for the caller. It has no bubble, reactions or edit; Delete chat removes it with the rest.
+function callLogItem(message) {
+  const mine = message.senderEmail === currentEmail, video = message.callMode === "video";
+  const item = document.createElement("div");
+  item.className = "message call-log" + (mine ? " is-outgoing" : " is-missed");
+  item.dataset.messageId = message.messageId;
+  if (message.createdAt) item.dataset.createdAt = message.createdAt;
+  const icon = createCallActionIcon(video ? "video" : "phone");
+  const words = document.createElement("span");
+  words.className = "call-log-text";
+  words.textContent = mine
+    ? messageTranslate(video ? "Video call · No answer" : "Voice call · No answer")
+    : messageFormat(video ? "Missed video call from {name}" : "Missed voice call from {name}", { name: activeContactName });
+  const time = document.createElement("time");
+  time.className = "call-log-time";
+  time.dateTime = message.createdAt || "";
+  time.textContent = message.createdAt ? new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  item.setAttribute("role", "note");
+  item.setAttribute("aria-label", `${words.textContent}, ${time.textContent}`);
+  item.append(icon, words, time);
+  if (!mine) {
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "call-log-back";
+    back.textContent = messageTranslate("Call back");
+    back.addEventListener("click", () => document.getElementById(video ? "headerVideo" : "headerPhone")?.click());
+    item.appendChild(back);
+  }
+  return item;
+}
+
 function directMessageItem(message) {
+  if (message.callLog === "missed") return callLogItem(message);
   const mine = message.senderEmail === currentEmail;
   const item = document.createElement("div");
   item.className = "message" + (mine ? " mine" : "");
@@ -1173,6 +1207,8 @@ function appendConversationAvailabilityWarning() {
 }
 // ---- Chat list like the phone's messenger (task 16-A, owner 2026-11-17) ----
 // Time: "14:32" today, "Yesterday", weekday this week, then a short date.
+// The server writes a missed call's chat-list line in English; only these exact lines are translated here.
+const CALL_PREVIEWS = new Set(["Missed voice call", "Missed video call", "Voice call", "Video call"]);
 function chatListTime(value) {
   const date = new Date(value);
   if (!value || !Number.isFinite(date.valueOf())) return "";
@@ -1428,7 +1464,7 @@ async function loadConversations() {
       }
       const copy = document.createElement("span"); copy.className = "conversation-copy";
       const name = document.createElement("strong"); name.textContent = conversation.name || "DanzStak member";
-      const preview = document.createElement("small"); preview.textContent = conversation.typing === true ? messageTranslate("typing…") : conversation.preview || messageTranslate("Open chat");
+      const preview = document.createElement("small"); preview.textContent = conversation.typing === true ? messageTranslate("typing…") : (CALL_PREVIEWS.has(conversation.preview) ? messageTranslate(conversation.preview) : conversation.preview) || messageTranslate("Open chat");
       preview.classList.toggle("is-typing", conversation.typing === true);
       const unread = Number(conversation.unread || 0) > 0;
       button.classList.toggle("is-unread", Boolean(unread));

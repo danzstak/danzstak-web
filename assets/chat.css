@@ -184,3 +184,13 @@ body.is-conversation-open>.install-app-button,body.is-conversation-open>.app-upd
 .message-camera:disabled{cursor:not-allowed;opacity:.55}
 .dark-mode .message-capture-menu{background:#253247;color:#f5f7fb}
 .dark-mode .message-capture-menu button:hover,.dark-mode .message-capture-menu button:active,.dark-mode .message-capture-menu button:focus-visible{background:#303c4f}
+/* Owner 2026-12-09: a missed call sits in the thread as one centred line, not a bubble (direct-messages.js callLogItem). */
+.message.call-log{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 8px;width:fit-content;max-width:min(92%,460px);margin:12px auto;padding:6px 8px 6px 14px;border:1px solid #dce2ea;border-radius:18px;background:#fff;color:#172033;box-shadow:0 1px 3px #24344c1f;font-size:14px;line-height:1.3;text-align:center}
+.message.call-log .call-action-icon{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.message.call-log.is-missed .call-action-icon{color:#c81e1e}
+.message.call-log.is-outgoing{padding-right:14px}
+.message.call-log .call-log-text{font-weight:700;overflow-wrap:anywhere}
+.message.call-log .call-log-time{color:#526173;font-size:12px}
+.message.call-log .call-log-back{min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:999px;background:#15803d;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.message.call-log .call-log-back:focus-visible{outline:3px solid #ff5a1f;outline-offset:2px}
+.dark-mode .message.call-log{background:#1f2937;color:#f5f7fb;border-color:#3b4658}.dark-mode .message.call-log .call-log-time{color:#b8c2d1}.dark-mode .message.call-log.is-missed .call-action-icon{color:#f87171}
