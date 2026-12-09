@@ -56,6 +56,7 @@ function fixture(url) {
   if (["/notifications", "/engagement-notifications"].includes(route)) return { notifications: [] };
   if (route === "/groups") return { groups: [] };
   if (route === "/news") return { articles: [] };
+  if (route === "/fans/me") return { joined: true }; // no DanzStak news card between the two posts this check measures
   if (route === "/profile-posts") return { posts: [] };
   if (route === "/profile-friends") return { friends: [] };
   if (route === "/activity") return { items: [] };

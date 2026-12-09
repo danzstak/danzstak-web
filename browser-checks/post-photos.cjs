@@ -178,6 +178,9 @@ async function postFromMix(browser, width, { oldServer = false, count = 3 } = {}
         }, frame);
         check(Math.abs(square.height - square.width) <= 2, `${width}px: on the square second photo the frame is not square (${JSON.stringify(square)})`);
         check(Math.abs(square.img[0]) <= 1 && Math.abs(square.img[1] - square.width) <= 1 && Math.abs(square.img[2] - square.height) <= 1, `${width}px: the second photo does not fill its frame (${JSON.stringify(square)})`);
+        // Bring the photo into view first, as a person would (a card above Mix can push it under the tab bar).
+        await page.evaluate(selector => document.querySelector(selector).scrollIntoView({ block: "center" }), frame);
+        await page.waitForTimeout(200);
         const second = await page.locator(`${frame} img[data-photo-index="1"]`).boundingBox();
         await page.touchscreen.tap(second.x + second.width / 2, second.y + second.height / 2);
         await page.waitForTimeout(500);

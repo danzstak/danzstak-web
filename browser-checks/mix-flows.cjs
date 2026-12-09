@@ -35,7 +35,7 @@ const POSTS = Array.from({ length: 30 }, (_, index) => ({
       await page.waitForSelector("#feed article.post", { timeout: 8000 });
       const state = () => page.evaluate(() => ({
         posts: [...document.querySelectorAll("#feed > article.post")].map(post => post.querySelector(".post-content")?.textContent.trim()),
-        buttons: [...document.querySelectorAll("#feed button, #feed [role=button]")].filter(node => !node.closest("article.post, .reels-rail") && node.getClientRects().length).map(node => node.className || node.getAttribute("aria-label")),
+        buttons: [...document.querySelectorAll("#feed button, #feed [role=button]")].filter(node => !node.closest("article.post, .reels-rail, .ds-news-card") && node.getClientRects().length).map(node => node.className || node.getAttribute("aria-label")),
         loadMore: Boolean(document.querySelector(".load-more-posts")),
         end: document.querySelector("#feed > .feed-caught-up")?.textContent.trim() || "",
         last: document.querySelector("#feed")?.lastElementChild?.className || "",
