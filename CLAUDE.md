@@ -134,6 +134,10 @@ If block B still runs late, the order to drop is: C3 first, then paid translatio
 ### 4. Standing rules (unchanged, gathered in one place)
 
 - **One coder.** Claude Code writes code. The planning session plans, merges planning PRs and lands green PRs Code leaves. Nobody pushes to a branch another session pushed in the last 90 minutes.
+- **Claude (the managing session) runs the content and the data; Code builds the features** (owner 9 Dec: "you make the newsletters not code", "you maintain the dbase and tell code what to add an what to pull. you are in controll of the assets code make them you manage them").
+  - **Claude writes** DanzStak's own newsletters, the weekly Signal update and DanzStak's own Signal stories (scheduled task "DanzStak weekly: newsletter + Signal update", Wednesdays 3:23 PM Pacific). Code builds the newsletter and Signal tools, never their words.
+  - **Claude maintains the database of assets** (clubs, promoters, record shops, radio stations, news outlets and zines, rooms; the totals on Admin → Watch "Our assets"): checks them, adds what is missing, marks what is closed or wrong, keeps duplicates out, through the owner's admin tools and the finders, never a blind bulk write. Claude tells Code in QUEUE.md what to add (a finder, a field, a fix) and what to pull (a source, a list, a feature to remove). Code builds the tools that make and show the assets; Claude manages what is in them.
+  - The same rules hold: never invent an address or a contact, never copy a listing site, the owner's Indie Bible lists never enter the repo, S3, the database or logs.
 - **Test before the PR:** `node scripts/run-all-tests.cjs`, plus every browser check the change touches at 320/360/390/430px, tapping the centre of icons. A fix without a check that would have caught the bug is unfinished. Say what was not verified.
 - **Every word in the member's language** (it/fr/es at least). `language-sweep.cjs` must stay at zero English words.
 - **Kit screens:** rebuild one screen at a time and delete its old CSS in the same PR.
