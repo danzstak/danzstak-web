@@ -111,11 +111,12 @@ export function createOutletReader({ fetcher = fetch, resolver = lookup } = {}) 
     const home = await page(`https://${host}/`, host);
     if (!home.html) return { readable: false, reason: home.reason, host };
     const links = outletLinks(home.html, home.url);
-    let emails = outletEmails(home.html), form = false, paid = links.paid, sourceUrl = home.url;
+    let emails = outletEmails(home.html), form = false, paid = links.paid, sourceUrl = home.url, pages = [home.html];
     const second = links.submit || links.contact;
     if (second) {
       const next = await page(second, host);
       if (next.html) {
+        pages.push(next.html);
         emails = [...new Set([...outletEmails(next.html), ...emails])].sort((a, b) => roleRank(a) - roleRank(b));
         form = hasForm(next.html);
         paid ||= outletLinks(next.html, next.url).paid;
@@ -125,7 +126,8 @@ export function createOutletReader({ fetcher = fetch, resolver = lookup } = {}) 
     return {
       readable: true, host, name: outletName(home.html, host), website: `https://${host}/`,
       submissionUrl: links.submit || (form ? second : "") || paid || "",
-      contactEmail: emails[0] || "", channel: outletChannel({ emails, paid, form }), sourceUrl
+      contactEmail: emails[0] || "", channel: outletChannel({ emails, paid, form }), sourceUrl,
+      ...siteSignals(pages)
     };
   };
 }
@@ -150,10 +152,10 @@ export function cleanOutlet(input = {}) {
 
 // Save as a candidate (a new outlet) or update one, keeping its status, invitation and join untouched. The old
 // firstSeenAt comes back so a new outlet raises the "News outlets" total once.
-export function outletUpsert(tableName, outlet, at, by) {
+export function outletUpsert(tableName, outlet, at, by, source = "outlet's website") {
   const values = {
     ":kind": { S: "outlet" }, ":candidate": { S: "candidate" }, ":at": { S: at }, ":name": { S: outlet.name }, ":website": { S: outlet.website },
-    ":okind": { S: outlet.outletKind }, ":channel": { S: outlet.channel }, ":source": { S: "outlet's website" }, ":by": { S: String(by || "") }, ":one": { N: "1" }
+    ":okind": { S: outlet.outletKind }, ":channel": { S: outlet.channel }, ":source": { S: source }, ":by": { S: String(by || "") }, ":one": { N: "1" }
   };
   const sets = ["#kind = :kind", "outletStatus = if_not_exists(outletStatus, :candidate)", "firstSeenAt = if_not_exists(firstSeenAt, :at)", "addedBy = if_not_exists(addedBy, :by)", "lastSeenAt = :at", "checkedAt = :at", "#name = :name", "website = :website", "outletKind = :okind", "channel = :channel", "sourceName = :source"];
   const removes = [];
@@ -189,4 +191,75 @@ export function outletView(item = {}, now = Date.now()) {
     genres: split(s("genres")), regions: split(s("regions")), languages: split(s("languages")), sourceUrl: s("sourceUrl"),
     checkedAt, firstSeenAt: s("firstSeenAt"), recheckDue: !checkedAt || now - Date.parse(checkedAt) > RECHECK_DAYS * 86400000
   };
+}
+
+// What the site's own pages say about it, for Sigmund's checks (Part 1b/1c): the newest date it shows, whether it covers
+// music or the arts, whether it refuses submissions, and the words it uses (to keep only genres the site itself names).
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11, gen: 0, febb: 1, mag: 4, giu: 5, lug: 6, ago: 7, set: 8, ott: 9, dic: 11, janv: 0, fev: 1, févr: 1, mars: 2, avr: 3, mai: 4, juin: 5, juil: 6, aout: 7, août: 7, sept: 8, déc: 11, ene: 0, abr: 3, ago_: 7 };
+export function pageText(html) {
+  return decodeHtml(String(html || "").replace(/<(script|style|noscript|svg|template)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+}
+export function newestDate(html, now = Date.now()) {
+  const page = String(html || ""), found = [];
+  for (const match of page.matchAll(/(?:datetime|content)=["'](\d{4}-\d{2}-\d{2})/gi)) found.push(Date.parse(match[1]));
+  const plain = pageText(page);
+  for (const match of plain.matchAll(/\b(20\d\d)[-/.](\d{1,2})[-/.](\d{1,2})\b/g)) found.push(Date.UTC(+match[1], +match[2] - 1, +match[3]));
+  for (const match of plain.matchAll(/\b(\d{1,2})(?:st|nd|rd|th|er|º)?\.?\s+(?:de\s+)?([a-zàéûô]{3,9})\.?\s+(?:de\s+)?(20\d\d)\b/gi)) { const month = MONTHS[match[2].toLowerCase().slice(0, 4)] ?? MONTHS[match[2].toLowerCase().slice(0, 3)]; if (month !== undefined) found.push(Date.UTC(+match[3], month, +match[1])); }
+  for (const match of plain.matchAll(/\b([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d\d)\b/gi)) { const month = MONTHS[match[1].toLowerCase().slice(0, 3)]; if (month !== undefined) found.push(Date.UTC(+match[3], month, +match[2])); }
+  const past = found.filter(time => Number.isFinite(time) && time <= now + 86400000);
+  return past.length ? Math.max(...past) : 0;
+}
+const MUSIC = /\b(music|musica|musique|música|musik|band|bands|album|albums|ep|single|record|records|vinyl|gig|gigs|concert|concerts|concerti|tour|dj|djs|festival|radio|playlist|live|scene|arts?|entertainment|club|techno|house|punk|metal|rock|jazz|hip hop|electronic)\b/i;
+const REFUSES = /no unsolicited|not (?:currently )?accept(?:ing)? (?:any )?(?:unsolicited |music |new )?submissions|submissions are (?:currently |now )?closed|(?:do not|don't|doesn't|does not) accept (?:unsolicited |music )?submissions|non accettiamo (?:proposte|invii)|nous n'acceptons pas/i;
+export function siteSignals(pages, now = Date.now()) {
+  const text = pages.map(pageText).join(" ").slice(0, 60000);
+  return { activeAt: Math.max(0, ...pages.map(html => newestDate(html, now))), music: MUSIC.test(text), refuses: REFUSES.test(text), words: text.toLowerCase() };
+}
+
+// Part 1c: the owner pastes outlet names, one genre and kind at a time. The names stay on the owner's device and come
+// here 10 at a time; each is searched, the outlet's own site is opened, and only what that site says is kept.
+export const PASTE_MAX_NAMES = 500, PASTES_PER_DAY = 20, NAMES_PER_DAY = 1000, NAMES_PER_CALL = 10, ACTIVE_DAYS = 183;
+export const PASTE_KINDS = Object.freeze(["magazine", "blog", "regional", "radio_station"]);
+// Sites that are never an outlet's own: social media, stores, streaming, encyclopaedias, directories and paid platforms.
+const NOT_OWN_SITE = /(^|\.)(facebook|instagram|x|twitter|tiktok|youtube|youtu|linkedin|reddit|pinterest|threads|bsky|soundcloud|bandcamp|spotify|apple|deezer|tidal|discogs|wikipedia|wikidata|amazon|ebay|imdb|last|allmusic|musicbrainz|tumblr|medium|substack|linktr|yelp|tripadvisor|google|bing|duckduckgo|submithub|groover|musosoup|indiebible|feedspot|muckrack)\.[a-z.]+$/i;
+const tokens = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").split(/[^a-z0-9]+/).filter(word => word.length > 1 && !["the", "and", "of", "magazine", "mag", "blog", "radio", "fm", "online", "zine", "music", "news"].includes(word));
+// The search result that is the outlet's own site: not a social or directory site, and its title or address carries
+// the outlet's name.
+export function pickOutletSite(results = [], name) {
+  const wanted = tokens(name);
+  if (!wanted.length) return "";
+  let best = "", bestScore = 0;
+  for (const result of results.slice(0, 8)) {
+    const host = outletHost(result.url);
+    if (!host || NOT_OWN_SITE.test(host)) continue;
+    const have = new Set([...tokens(result.title), ...tokens(host.replace(/\.[a-z]+$/, "")), tokens(host.split(".")[0]).join("")]);
+    const joined = wanted.join("");
+    const hits = wanted.filter(word => have.has(word)).length + (have.has(joined) ? wanted.length : 0);
+    const score = hits / wanted.length;
+    if (score > bestScore) { best = result.url; bestScore = score; }
+  }
+  return bestScore >= 1 ? best : "";
+}
+// One pasted name, checked: "kept" with the outlet as its own site gives it, or why it was dropped. The pasted name
+// itself is never part of what is kept (the outlet's name is the one its site writes).
+export async function checkOutletName(name, { genre = "", kind = "magazine" } = {}, { search, read, now = Date.now() }) {
+  const clean = text(name, 160);
+  if (tokens(clean).length === 0) return { status: "not_found" };
+  const label = { magazine: "magazine", blog: "music blog", regional: "arts entertainment newspaper", radio_station: "radio station" }[kind] || "";
+  let results = [];
+  try { results = await search(`"${clean}" ${genre} ${label}`.trim(), 8); } catch { return { status: "later" }; }
+  const site = pickOutletSite(results, clean);
+  if (!site) return { status: "not_found" };
+  const found = await read(site);
+  if (!found?.readable) return { status: "not_found" };
+  if (found.refuses) return { status: "no_submissions" };
+  if (!found.music) return { status: "not_music" };
+  if (!found.activeAt || now - found.activeAt > ACTIVE_DAYS * 86400000) return { status: "inactive" };
+  if (found.channel === "none") return { status: "no_submissions" };
+  const genreWord = text(genre, 40).toLowerCase();
+  const outlet = cleanOutlet({
+    website: found.website, name: found.name, outletKind: kind, channel: found.channel, contactEmail: found.contactEmail, submissionUrl: found.submissionUrl, sourceUrl: found.sourceUrl,
+    genres: genreWord && found.words.includes(genreWord) ? [genreWord] : []
+  });
+  return outlet ? { status: "kept", outlet } : { status: "not_found" };
 }
