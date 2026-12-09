@@ -14,7 +14,7 @@ The Signal is a **function inside DanzStak**, sold under the DanzStak name ("The
 ## 1. What a member does
 
 1. **Write the release.** From Music HQ → The Signal (and from the newsletter writer: "Send this to press"). Headline, the story, up to 3 photos from the member's own media, links (EPK, tracks, video), contact line. Sigmund can draft it from the EPK and the last newsletter (same rules as the AI newsletter: the member reads every word, nothing goes out unseen). Never audio files (DanzStak never hosts music).
-2. **Pick outlets.** Filters: kind (radio, blogs, magazines, news sites, podcasts that take music news), country and language; the sound is one of Sigmund's options (section 5a). Quick picks: "All radio for my sound", "All press for my sound", "Everything". The count shows live ("142 outlets"). A send needs at least 1 outlet and offers at least 100 when the directory has them.
+2. **Pick outlets.** Filters: kind (radio, blogs, magazines, news sites, podcasts that take music news), the broad genre chips Sigmund pre-ticks (section 5a), country and language. Quick picks: "All radio for my sound", "All press for my sound", "Everything". The count shows live ("142 outlets"). A send needs at least 1 outlet and offers at least 100 when the directory has them.
 3. **Preview** the email an outlet gets and the release page, in the outlet's language where the directory knows it.
 4. **Confirm and pay.** The rights checkbox from Terms 8C ("I own or have rights to everything in this release"), then the purchase pop-up with the all-in price ($29 + 6% + $1 = **$31.74**). Entitlement only from the Stripe webhook, as every product.
 5. **Watch the dashboard** (section 3).
@@ -66,13 +66,9 @@ For 30 days after a send, once a day, Sigmund checks each outlet that opened the
 
 **Targets.** Paid sends open only when the directory holds **at least 1,000 checked outlets** in the US and in Europe. Then it keeps growing past 5,000. The picker only ever shows real counts; it never promises 100 outlets where there are 40.
 
-**Genres are a tree, not a short list** (owner 9 Dec 2026: "Genres are gonna hold users back they will get very specific"). **Members don't type or browse genres; Sigmund gives them options** (owner 9 Dec 2026: "Don't let the users pick the genre", then "Give them options"). Sigmund reads the release's words, its links and the act's EPK, music links and past releases, and offers **3 to 5 genre options** as chips, as specific as the music calls for (e.g. darksynth · synthwave · industrial techno · electronic), his best match ticked first. The member ticks one or more of those options and nothing else: no free text, no long list, no tree. Outlets are tagged the same way, as specifically as their own site says. One genre tree links each specific genre to its parents (crust punk → hardcore punk → punk; darksynth → synthwave → electronic), seeded from an open genre list (MusicBrainz's genre list and Wikidata's "subclass of" links; check their terms) and grown by Sigmund when a new tag appears. Matching works outward from the member's own words:
-1. outlets that cover that exact genre;
-2. then its parent and sibling genres;
-3. then outlets that cover all music in that country or language.
-**For the member it stays real simple** (owner 9 Dec 2026: "Make the genres real simple"): no typing, no list, no tree on screen. One row of Sigmund's 3-5 option chips under "Your sound", and one number that updates as they tick: "142 outlets for your sound". The tree and the rings work behind it. A small "See who" opens the list of outlets, nearest match first, where any can be unticked. A specific genre is never a dead end.
+**Genres: a few broad options** (owner 9 Dec 2026: "Genres are gonna hold users back they will get very specific", "Make the genres real simple", "Don't let the users pick the genre", "Give them options", "And not real specific"). A narrow genre shrinks the list of outlets, so The Signal works with **about 15 broad genres only**: Electronic, Techno, House, Drum & bass, Hip-hop, Rock, Punk, Metal, Indie, Pop, R&B and soul, Reggae and dub, Jazz, Folk and roots, Experimental. Members never type a genre. Sigmund reads the release, its links and the act's EPK and **pre-ticks the 1-3 broad options that fit**; the member sees all ~15 as chips and can tick or untick, nothing else. Outlets are tagged with the same broad genres, plus "All music" for outlets that cover everything (always included). One live number: "142 outlets for your sound".
 
-**Coverage follows members.** The ops page lists the genres members actually use in EPKs and releases that have fewer than 25 outlets in their first two rings; Sigmund hunts those first.
+**Coverage:** the ops page shows outlets per broad genre and country; any genre under 100 is hunted first.
 
 **Where outlets come from** (every one ends with Sigmund reading the outlet's own site for its published submission address):
 1. **Sigmund's daily hunt:** web searches by genre × country × kind ("techno blog submit music", "punk zine submissions", "college radio music director", "community radio new music", in en/it/fr/es/de), within a daily cost cap; each result's own contact or submissions page is read (same rules as the club contact reader: https, public addresses, robots.txt, two pages per site, never a login).
@@ -86,7 +82,7 @@ For 30 days after a send, once a day, Sigmund checks each outlet that opened the
 
 **Kept fresh** (as the club directory, CLUB-REFRESH): every outlet re-checked every 30 days (site up, still publishing, address still on its page); 3 failed checks or a hard bounce mark it "May have closed" and hide it; still marked after 60 days, it is deleted. An opt-out is permanent.
 
-**Ops page:** total outlets and new this week, a 30-day growth line, by kind, by genre and by country, and the members' genres with fewer than 25 outlets nearby (so Sigmund hunts those first).
+**Ops page:** total outlets and new this week, a 30-day growth line, by kind, by genre and by country, and the broad genres under 100 outlets (so Sigmund hunts those first).
 
 **Sending rules for press addresses:** one-to-one, never BCC, an opt-out link in every email, honoured at once for every member; daily caps per outlet (no outlet gets more than 3 Signal emails a day across all members, so outlets don't turn against it). Owner to confirm with a lawyer that emailing published editorial addresses fits the CAN-SPAM and EU rules the way it's set up.
 
@@ -107,7 +103,7 @@ A public, indexable, translated page **`the-signal.html`** (in the SEO row's fam
 
 - **RSS feeds** of the public Signal release pages, so news readers, blogs and radio stations can pull them by themselves:
   - `danzstak.com/signal/feed.xml`: every public release, newest first (the last 50);
-  - one feed per genre at any level of the tree (`/signal/feed/<genre>.xml`: `darksynth` holds only darksynth, `electronic` holds everything under it) and per country (`/signal/feed/country/<code>.xml`), so an outlet takes only what fits;
+  - one feed per broad genre (`/signal/feed/<genre>.xml`, e.g. techno, punk, metal) and per country (`/signal/feed/country/<code>.xml`), so an outlet takes only what fits;
   - RSS 2.0 with each item's title, short summary, link to the release page, date, the act as author, its photo (`enclosure` / `media:content`), and the genre as `category`; an Atom copy is fine but not needed.
   - Linked from every release page and from `the-signal.html` (`<link rel="alternate" type="application/rss+xml">`), so readers find it.
   - A release the member unpublishes leaves the feeds at once. Nothing private in a feed (no outlet list, no member contact beyond what the release page shows).
