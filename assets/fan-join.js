@@ -31,7 +31,7 @@
     // The artist sees who sent it when a label, manager or agency did.
     return line && last.byName ? `${line} ${t("Sent by {name}.", { name: last.byName })}` : line;
   }
-  // ---- NEWS part 4: Sigmund writes it ($6.30 a newsletter; as many versions as the writer wants, 3 every 24 hours).
+  // ---- NEWS part 4: Sigmund writes it ($6.30 a newsletter, free with an AI EPK; as many versions as the writer wants, 3 every 24 hours).
   // He fills the subject and the message; the writer reads every word, can change it, and still taps Send.
   const money = cents => new Intl.NumberFormat(document.documentElement.lang || undefined, { style: "currency", currency: "USD" }).format(cents / 100);
   const NOTE_KEY = forId => `danzstak-news-note${forId ? "-" + forId : ""}`;
@@ -56,11 +56,11 @@
       const usesLine = () => { left.textContent = ai.usesLeft > 0 ? t(ai.usesLeft === 1 ? "1 of 3 versions left for now. Each opens again 24 hours after it was used." : "{count} of 3 versions left for now. Each opens again 24 hours after it was used.", { count: ai.usesLeft }) : (ai.nextAt ? t("The next version opens {when}.", { when: when(ai.nextAt) }) : ""); };
       const draw = () => {
         panel.replaceChildren(noteLabel, note, hint);
-        if (ai.open || ai.paid > 0) {
+        if (ai.open || ai.free || ai.paid > 0) {
           go.textContent = t(ai.open && ai.drafts > 0 ? "Make another version" : "Write it");
           go.disabled = ai.usesLeft <= 0;
           usesLine();
-          if (!ai.open) panel.append(el("p", "ds-fan-join-note", t("You have a paid newsletter ready.")));
+          if (!ai.open) panel.append(el("p", "ds-fan-join-note", t(ai.free ? "Free with your AI EPK." : "You have a paid newsletter ready.")));
           panel.append(go, left, status);
         } else if (/[?&]ai-news=paid\b/.test(location.search) && !checked) {
           // Back from Stripe before the payment reached DanzStak: never offer to pay twice.
@@ -68,22 +68,23 @@
           panel.append(el("p", "ds-fan-join-note", t("Your payment is still being confirmed. Try again in a moment.")), go, status);
         } else {
           const price = el("p", "ds-fan-join-note ds-fan-news-ai-price", t("{price} a newsletter ({base} + {fee} fee). Make as many versions of it as you want, 3 every 24 hours.", { price: money(ai.totalCents), base: money(ai.priceCents), fee: money(ai.feeCents) }));
+          const freeLine = el("p", "ds-fan-join-note", t("Free for anyone with an AI EPK."));
           const rule = el("p", "ds-fan-join-note", t("No refund once Sigmund has written it. If you don't use it, the refund is the price minus Stripe's fee."));
           const disclaimer = el("p", "ds-fan-join-note", t(ai.disclaimer));
           go.textContent = t("Pay {price}", { price: money(ai.totalCents) }); go.disabled = false;
-          panel.append(price, rule, disclaimer, go, status);
+          panel.append(price, freeLine, rule, disclaimer, go, status);
         }
       };
       note.addEventListener("input", () => { keep(forId, note.value); status.textContent = ""; });
       go.addEventListener("click", async () => {
         status.textContent = ""; delete status.dataset.tone;
-        if (!(ai.open || ai.paid > 0) && /[?&]ai-news=paid\b/.test(location.search) && !checked) {
+        if (!(ai.open || ai.free || ai.paid > 0) && /[?&]ai-news=paid\b/.test(location.search) && !checked) {
           go.disabled = true;
           try { const fresh = await api(`/fans/newsletter${forId ? `?for=${encodeURIComponent(forId)}` : ""}`); if (fresh.ai) ai = fresh.ai; } catch { /* try again */ }
-          if (ai.open || ai.paid > 0) checked = true; else { checks += 1; if (checks >= 3) checked = true; }
+          if (ai.open || ai.free || ai.paid > 0) checked = true; else { checks += 1; if (checks >= 3) checked = true; }
           draw(); return;
         }
-        if (!(ai.open || ai.paid > 0)) {
+        if (!(ai.open || ai.free || ai.paid > 0)) {
           go.disabled = true; status.textContent = t("Opening secure checkout…"); keep(forId, note.value);
           try {
             const res = await api("/tour-manager/ai-epk/checkout", { method: "POST", body: JSON.stringify({ kind: "news" }) });
@@ -96,7 +97,7 @@
         try {
           const made = await api("/fans/newsletter/ai", { method: "POST", body: JSON.stringify({ note: note.value.trim(), language: language(), ...(forId ? { for: forId } : {}), ...(earlier ? { earlier } : {}) }) });
           earlier = made.draft;
-          ai = { ...ai, open: true, paid: ai.open ? ai.paid : Math.max(0, ai.paid - 1), drafts: ai.drafts + 1, usesLeft: made.usesLeft, nextAt: made.nextAt };
+          ai = { ...ai, open: true, paid: ai.open || ai.free ? ai.paid : Math.max(0, ai.paid - 1), drafts: ai.drafts + 1, usesLeft: made.usesLeft, nextAt: made.nextAt };
           fill(made.draft);
           draw();
           status.textContent = t("Sigmund wrote this. Read every word and change anything before you send."); status.dataset.tone = "ok";

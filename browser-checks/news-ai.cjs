@@ -15,8 +15,8 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const output = path.resolve("docs/screenshots/newsletters");
 const WORDS = {
-  en: { write: "Write to your fans", sigmund: "Let Sigmund write it", note: "What's new?", pay: /^Pay \$6\.30$/, writeIt: "Write it", another: "Make another version", wrote: "Sigmund wrote this", check: "Check again", sendTo: "Send to 3 fans", sendAgain: "Tap again to send to 3", price: "a newsletter" },
-  it: { write: "Scrivi ai tuoi fan", sigmund: "Fallo scrivere a Sigmund", note: "Che novità ci sono?", pay: /^Paga /, writeIt: "Scrivila", another: "Fai un'altra versione", wrote: "L'ha scritta Sigmund", check: "Controlla di nuovo", sendTo: "Invia a 3 fan", sendAgain: "Tocca di nuovo per inviare a 3", price: "a newsletter" }
+  en: { write: "Write to your fans", sigmund: "Let Sigmund write it", note: "What's new?", pay: /^Pay \$6\.30$/, writeIt: "Write it", another: "Make another version", wrote: "Sigmund wrote this", check: "Check again", sendTo: "Send to 3 fans", sendAgain: "Tap again to send to 3", price: "a newsletter", freeLine: "Free with your AI EPK." },
+  it: { write: "Scrivi ai tuoi fan", sigmund: "Fallo scrivere a Sigmund", note: "Che novità ci sono?", pay: /^Paga /, writeIt: "Scrivila", another: "Fai un'altra versione", wrote: "L'ha scritta Sigmund", check: "Controlla di nuovo", sendTo: "Invia a 3 fan", sendAgain: "Tocca di nuovo per inviare a 3", price: "a newsletter", freeLine: "Gratis con il tuo EPK AI." }
 };
 const AI = { available: true, paid: 0, open: false, drafts: 0, usesLeft: 3, nextAt: "", priceCents: 500, feeCents: 130, totalCents: 630, disclaimer: "AI drafts can be wrong or out of date. DanzStak doesn't verify them. You must review every word, and you're responsible for what you publish or send. No guarantee of bookings or press. We never train AI on your content." };
 
@@ -109,6 +109,23 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
           assert.deepEqual(errors, [], `${tag}: no page errors`);
           await context.close();
         }
+        // Free with an AI EPK (owner 9 Dec): no price, no Pay; Write it right away.
+        {
+          const { context, page, errors, calls } = await open(browser, { width, locale, ai: { ...AI, free: true } });
+          await centreTap(page, page.getByRole("button", { name: w.write }), `${tag} Write`);
+          await centreTap(page, page.getByRole("button", { name: w.sigmund }), `${tag} Sigmund`);
+          await page.getByLabel(w.note).fill("Our new 7-inch is out Friday.");
+          await page.locator(".ds-fan-news-ai-panel", { hasText: w.freeLine }).waitFor();
+          assert.equal(await page.getByRole("button", { name: w.pay }).count(), 0, `${tag}: no Pay with an AI EPK`);
+          assert.equal(await page.locator(".ds-fan-news-ai-price").count(), 0, `${tag}: no price with an AI EPK`);
+          await centreTap(page, page.getByRole("button", { name: w.writeIt, exact: true }), `${tag} free Write it`);
+          await page.locator(".ds-fan-news-ai-panel .ds-fan-join-status", { hasText: w.wrote }).waitFor();
+          assert.ok(!calls.some(c => c.path === "/tour-manager/ai-epk/checkout"), `${tag}: no checkout`);
+          await noOverflow(page, `${tag} free`);
+          if (width === 390) await page.screenshot({ path: path.join(output, `sigmund-free-${width}-${lang}.png`), fullPage: true });
+          assert.deepEqual(errors, [], `${tag}: no page errors`);
+          await context.close();
+        }
         // Back from Stripe before the payment arrived: Check again, never Pay.
         {
           const { context, page, errors } = await open(browser, { width, locale, ai: AI, query: "?ai-news=paid" });
@@ -122,6 +139,6 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
         }
       }
     }
-    console.log("AI newsletter by Sigmund: pay, write, another version, send twice, no second Pay after Stripe; 320-430, en + it");
+    console.log("AI newsletter by Sigmund: pay, free with an AI EPK, write, another version, send twice, no second Pay after Stripe; 320-430, en + it");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

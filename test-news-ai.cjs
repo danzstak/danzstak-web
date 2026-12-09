@@ -11,6 +11,7 @@ class GetItemCommand extends Command {}
 class UpdateItemCommand extends Command {}
 class TransactWriteItemsCommand extends Command {}
 class DeleteItemCommand extends Command {}
+class PutItemCommand extends Command {}
 
 // Just enough DynamoDB for the expressions news-ai.mjs writes.
 function fakeDb() {
@@ -39,7 +40,15 @@ function fakeDb() {
         if (!check(input.ConditionExpression, records.get(keyOf(input.Key)), input.ExpressionAttributeValues || {})) throw Object.assign(new Error("no"), { name: "ConditionalCheckFailedException" });
         records.set(keyOf(input.Key), update(input)); return {};
       }
-      if (command instanceof DeleteItemCommand) { records.delete(keyOf(input.Key)); return {}; }
+      if (command instanceof DeleteItemCommand) {
+        if (!check(input.ConditionExpression, records.get(keyOf(input.Key)), input.ExpressionAttributeValues || {})) throw Object.assign(new Error("no"), { name: "ConditionalCheckFailedException" });
+        records.delete(keyOf(input.Key)); return {};
+      }
+      if (command instanceof PutItemCommand) {
+        const key = { userId: input.Item.userId, tourId: input.Item.tourId };
+        if (!check(input.ConditionExpression, records.get(keyOf(key)), {})) throw Object.assign(new Error("no"), { name: "ConditionalCheckFailedException" });
+        records.set(keyOf(key), structuredClone(input.Item)); return {};
+      }
       if (command instanceof TransactWriteItemsCommand) {
         const steps = input.TransactItems.map(step => {
           const [kind, op] = Object.entries(step)[0], key = op.Key || { userId: op.Item.userId, tourId: op.Item.tourId };
@@ -168,6 +177,35 @@ function fakeLimit() {
   assert.equal((await off.checkoutReady()).ok, false);
   assert.equal((await ai.checkoutReady()).ok, true);
 
+  // Owner 9 Dec ("Free with AI EPK"): a writer who owns an AI EPK gets Sigmund's newsletters free; paid ones untouched.
+  {
+    const owner = "aaaaaaaa-0000-4000-8000-00000000000f";
+    db.records.set(`${owner}|AI_NEWS#CREDITS`, { userId: { S: owner }, tourId: { S: "AI_NEWS#CREDITS" }, available: { N: "1" } });
+    let failNext = false;
+    const flaky = { complete: async (args) => { if (failNext) { failNext = false; throw new Error("model down"); } return llm.complete(args); } };
+    const freeAi = A.createNewsAi({ db, commands: { GetItemCommand, UpdateItemCommand, TransactWriteItemsCommand, DeleteItemCommand, PutItemCommand }, tableName: "Tours", llm: flaky, limit, kitOf: async () => kit, ownsAiEpk: async userId => userId === owner, clock: () => now });
+    limit.used.clear();
+    let st = await freeAi.status(owner, artist);
+    assert.equal(st.free, true, "an AI EPK owner is told it's free");
+    assert.equal((await freeAi.status(writer, artist)).free, false, "everyone else still pays");
+    failNext = true;
+    assert.equal((await freeAi.draft(owner, artist, { note: "New single out" })).status, 502);
+    assert.equal(db.records.has(`${owner}|AI_NEWS#OPEN#${artist}`), false, "a failed free draft leaves nothing open");
+    const first = await freeAi.draft(owner, artist, { note: "New single out" });
+    assert.equal(first.status, 200, "free with the AI EPK: no payment asked");
+    assert.equal(db.records.get(`${owner}|AI_NEWS#OPEN#${artist}`).free.N, "1");
+    st = await freeAi.status(owner, artist);
+    assert.equal(st.paid, 1, "a paid newsletter isn't used up by a free one");
+    await freeAi.close(owner, artist);
+    assert.equal((await freeAi.draft(owner, artist, { note: "Next" })).status, 200, "the next one is free too");
+    // Without an AI EPK and without a paid newsletter: the 402 names both ways.
+    const refused = await freeAi.draft("aaaaaaaa-0000-4000-8000-00000000000e", artist, { note: "x" });
+    assert.equal(refused.status, 402); assert.equal(refused.body.error, A.AI_NEWS_PAY);
+    const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
+    assert.match(index, /ownsAiEpk: async userId => ownsAiEpk\(/, "the Lambda checks the writer's AI EPK");
+    assert.match(fs.readFileSync("assets/fan-join.js", "utf8"), /ai\.free \? "Free with your AI EPK\."/);
+  }
+
   // Wiring: the route, sending closes it, the checkout kind, the webhook grant and refund, the deploy list.
   const newsletter = fs.readFileSync("infrastructure/auth-api/newsletter.mjs", "utf8");
   assert.match(newsletter, /path === "\/fans\/newsletter\/ai"/);
@@ -186,7 +224,7 @@ function fakeLimit() {
   const browser = fs.readFileSync("assets/fan-join.js", "utf8");
   assert.match(browser, /\/fans\/newsletter\/ai/); assert.match(browser, /kind: "news"/);
   const i18n = fs.readFileSync("assets/i18n-people.js", "utf8");
-  for (const words of ["Let Sigmund write it", "What's new?", "Make another version", "Sigmund wrote this. Read every word and change anything before you send.", "A newsletter by Sigmund is $6.30."]) {
+  for (const words of ["Let Sigmund write it", "What's new?", "Make another version", "Sigmund wrote this. Read every word and change anything before you send.", "A newsletter by Sigmund is $6.30.", "Free with your AI EPK.", "Free for anyone with an AI EPK.", "A newsletter by Sigmund is $6.30, or free with an AI EPK."]) {
     assert.equal(i18n.split(JSON.stringify(words) + ":").length - 1, 3, `${words} in it, fr and es`);
   }
   console.log("AI newsletter by Sigmund: $6.30 a newsletter, versions 3 every 24 hours, sending closes it, failures not counted, only given links");

@@ -3,6 +3,9 @@
 //
 // - $6.30 per newsletter ($5 + the buyer fee, the AI EPK's price), the same for artists and for the labels, managers
 //   and agencies who send for them. The account that writes pays.
+// - Owner 9 Dec 2026 ("gonna have to change the pricing in the newsletter" → "Free with AI EPK"): a writer whose
+//   account owns an AI EPK (bought and not refunded, or gifted; ownsAiEpk) gets Sigmund's newsletters free, every one,
+//   with the same 3-every-24-hours limit. Everyone else still pays $6.30. A free newsletter never touches paid ones.
 // - The first draft of a newsletter uses one paid newsletter. From then on that newsletter can be made again as many
 //   times as the writer wants (3 every 24 hours, the shared AI limit), until it is sent: sending closes it, and the
 //   next AI newsletter is a new $6.30.
@@ -13,7 +16,7 @@
 //
 // Records (tours table, the writer's own partition):
 //   AI_NEWS#CREDITS          purchased, gifted, refunded, available (paid newsletters not started yet), started
-//   AI_NEWS#OPEN#<artistId>  the newsletter Sigmund is writing for that list: startedAt, drafts
+//   AI_NEWS#OPEN#<artistId>  the newsletter Sigmund is writing for that list: startedAt, drafts, free (1 when it came with the AI EPK)
 import { AI_EPK_DISCLAIMER, AI_EPK_FEE_CENTS, AI_EPK_PRICE_CENTS, AI_EPK_TOTAL_CENTS } from "./ai-epk.mjs";
 import { SUBJECT_MAX, TEXT_MAX, cleanSubject, cleanText } from "./newsletter.mjs";
 
@@ -77,18 +80,20 @@ export function validateNews(raw, allowedLinks) {
 }
 
 // db + commands: DynamoDB (GetItem, UpdateItem, TransactWriteItems, DeleteItem); llm: the AI EPK's provider (or null);
-// kitOf(artistId) → the artist's EPK kit or null; limit: the shared AI limiter (ai-limits.mjs).
-export function createNewsAi({ db, commands, tableName, llm = null, kitOf, limit, clock = Date.now, log = () => {} }) {
-  const { GetItemCommand, TransactWriteItemsCommand, UpdateItemCommand, DeleteItemCommand } = commands;
+// kitOf(artistId) → the artist's EPK kit or null; limit: the shared AI limiter (ai-limits.mjs);
+// ownsAiEpk(userId) → true when the writer's account owns an AI EPK (then Sigmund's newsletters are free).
+export const AI_NEWS_PAY = "A newsletter by Sigmund is $6.30, or free with an AI EPK.";
+export function createNewsAi({ db, commands, tableName, llm = null, kitOf, limit, ownsAiEpk = async () => false, clock = Date.now, log = () => {} }) {
+  const { GetItemCommand, TransactWriteItemsCommand, UpdateItemCommand, DeleteItemCommand, PutItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const read = async (userId, tourId) => (await db.send(new GetItemCommand({ TableName: tableName, Key: key(userId, tourId), ConsistentRead: true }))).Item || null;
   const n = (item, field) => Number(item?.[field]?.N || 0);
 
   // What the writer sees in the newsletter screen.
   async function status(userId, artistId) {
-    const [credits, open, uses] = await Promise.all([read(userId, AI_NEWS_KEYS.credits), read(userId, AI_NEWS_KEYS.open(artistId)), limit.status(userId, "news-ai")]);
+    const [credits, open, uses, free] = await Promise.all([read(userId, AI_NEWS_KEYS.credits), read(userId, AI_NEWS_KEYS.open(artistId)), limit.status(userId, "news-ai"), ownsAiEpk(userId).catch(() => false)]);
     return {
-      available: Boolean(llm), paid: Math.max(0, n(credits, "available")), open: Boolean(open), drafts: n(open, "drafts"),
+      available: Boolean(llm), free: Boolean(free), paid: Math.max(0, n(credits, "available")), open: Boolean(open), drafts: n(open, "drafts"),
       usesLeft: uses.usesLeft, nextAt: uses.nextAt ? iso(uses.nextAt) : "",
       priceCents: AI_EPK_PRICE_CENTS, feeCents: AI_EPK_FEE_CENTS, totalCents: AI_EPK_TOTAL_CENTS, disclaimer: AI_EPK_DISCLAIMER
     };
@@ -108,8 +113,23 @@ export function createNewsAi({ db, commands, tableName, llm = null, kitOf, limit
       throw error;
     }
   }
-  // A first draft that failed gives its paid newsletter back.
-  async function unstart(userId, artistId) {
+  // Start a newsletter that comes with the AI EPK: no paid newsletter used.
+  async function startFree(userId, artistId) {
+    try {
+      await db.send(new PutItemCommand({ TableName: tableName, Item: { ...key(userId, AI_NEWS_KEYS.open(artistId)), startedAt: { S: iso(clock()) }, drafts: { N: "0" }, free: { N: "1" } }, ConditionExpression: "attribute_not_exists(userId)" }));
+      return true;
+    } catch (error) {
+      if (error?.name === "ConditionalCheckFailedException") return false;
+      throw error;
+    }
+  }
+  // A first draft that failed gives its paid newsletter back (a free one is only closed).
+  async function unstart(userId, artistId, free = false) {
+    if (free) {
+      try { await db.send(new DeleteItemCommand({ TableName: tableName, Key: key(userId, AI_NEWS_KEYS.open(artistId)), ConditionExpression: "drafts = :zero", ExpressionAttributeValues: { ":zero": { N: "0" } } })); }
+      catch (error) { if (error?.name !== "ConditionalCheckFailedException") log("AI newsletter not closed", error?.name || "Error"); }
+      return;
+    }
     try {
       await db.send(new TransactWriteItemsCommand({ TransactItems: [
         { Delete: { TableName: tableName, Key: key(userId, AI_NEWS_KEYS.open(artistId)), ConditionExpression: "drafts = :zero", ExpressionAttributeValues: { ":zero": { N: "0" } } } },
@@ -127,14 +147,15 @@ export function createNewsAi({ db, commands, tableName, llm = null, kitOf, limit
     const epk = epkForNews(kit, clock());
     if (!note && !epk.text) return { status: 400, body: { error: "Tell Sigmund what's new." } };
     let open = await read(userId, AI_NEWS_KEYS.open(artistId));
-    if (!open && !(n(await read(userId, AI_NEWS_KEYS.credits), "available") > 0)) return { status: 402, body: { error: "A newsletter by Sigmund is $6.30.", needsPayment: true, totalCents: AI_EPK_TOTAL_CENTS } };
+    const free = open ? false : await ownsAiEpk(userId).catch(() => false);
+    if (!open && !free && !(n(await read(userId, AI_NEWS_KEYS.credits), "available") > 0)) return { status: 402, body: { error: AI_NEWS_PAY, needsPayment: true, totalCents: AI_EPK_TOTAL_CENTS } };
     const use = await limit.take(userId, "news-ai");
     if (!use.ok) return { status: 429, body: { ...limit.refusal(use.nextAt) } };
     let started = false;
     if (!open) {
-      started = await start(userId, artistId);
+      started = free ? await startFree(userId, artistId) : await start(userId, artistId);
       open = await read(userId, AI_NEWS_KEYS.open(artistId));
-      if (!open) { await limit.giveBack(userId, "news-ai", use.usedAt); return { status: 402, body: { error: "A newsletter by Sigmund is $6.30.", needsPayment: true, totalCents: AI_EPK_TOTAL_CENTS } }; }
+      if (!open) { await limit.giveBack(userId, "news-ai", use.usedAt); return { status: 402, body: { error: AI_NEWS_PAY, needsPayment: true, totalCents: AI_EPK_TOTAL_CENTS } }; }
     }
     const earlier = body?.earlier && typeof body.earlier === "object" ? { subject: cleanSubject(body.earlier.subject), text: cleanText(body.earlier.text).slice(0, TEXT_MAX) } : null;
     const allowed = [...new Set([...epk.links, ...urlsIn(note).map(trimUrl).filter(url => /^https:\/\//.test(url))])];
@@ -154,7 +175,7 @@ export function createNewsAi({ db, commands, tableName, llm = null, kitOf, limit
     } catch (error) {
       log("AI newsletter draft failed", error?.message || "Error");
       await limit.giveBack(userId, "news-ai", use.usedAt);
-      if (started) await unstart(userId, artistId);
+      if (started) await unstart(userId, artistId, free);
       return { status: 502, body: { error: "Sigmund's draft didn't work. It wasn't counted. Try again." } };
     }
   }

@@ -54,7 +54,7 @@ import {
 } from "@aws-sdk/client-geo-routes";
 import { createTourManagerBilling } from "./tour-manager-billing.mjs";
 import { createArtistVerification, kitArtistName } from "./artist-verification.mjs";
-import { BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
+import { AI_EPK_KEYS, BEDROCK_MODELS, anthropicLlm, bedrockLlm, braveSearch, createAiEpk, decodeHtml, ownsAiEpk, routedLlm, safeFetchPage, safeFetchPicture } from "./ai-epk.mjs";
 import { createAiProfile } from "./ai-profile.mjs";
 import { createNewsAi } from "./news-ai.mjs";
 import { createSigmundMemory } from "./sigmund-memory.mjs";
@@ -1561,13 +1561,15 @@ const newsSenders = createNewsSenders({
   store: newsSenderStore,
   log: (message, name) => console.error(message, { errorName: name })
 });
-// NEWS part 4: Sigmund writes the newsletter ($6.30 each; news-ai.mjs). Made once the AI provider is loaded.
+// NEWS part 4: Sigmund writes the newsletter ($6.30 each, free with an AI EPK; news-ai.mjs). Made once the AI provider is loaded.
 let newsAiShared = null;
 async function newsAiHandler() {
   if (newsAiShared) return newsAiShared;
   await aiEpkHandler().catch(() => null); // loads the AI provider (the same one the AI EPK uses)
   return newsAiShared = createNewsAi({
-    db, commands: { GetItemCommand, TransactWriteItemsCommand, UpdateItemCommand, DeleteItemCommand }, tableName: toursTable, llm: aiLlmClient, limit: aiLimit(),
+    db, commands: { GetItemCommand, TransactWriteItemsCommand, UpdateItemCommand, DeleteItemCommand, PutItemCommand }, tableName: toursTable, llm: aiLlmClient, limit: aiLimit(),
+    // Owner 9 Dec: Sigmund's newsletters are free for a writer who owns an AI EPK.
+    ownsAiEpk: async userId => ownsAiEpk((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: AI_EPK_KEYS.credits } }, ConsistentRead: true }))).Item),
     kitOf: async artistId => { try { return JSON.parse((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: artistId }, tourId: { S: epkWorkspaceId } }, ConsistentRead: true }))).Item?.plan?.S || "null"); } catch { return null; } },
     log: (message, details) => console.warn(message, details)
   });
