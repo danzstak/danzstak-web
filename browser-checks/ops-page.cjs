@@ -132,6 +132,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         if (route.request().method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ total: OUTLETS.length, outlets: OUTLETS, more: false }) });
         const body = JSON.parse(route.request().postData() || "{}"); calls.outlets = [...(calls.outlets || []), body];
         if (body.action === "read") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ found: body.website.includes("gone") ? { readable: false, reason: "robots" } : { readable: true, host: "noisemag.example", name: "Noise Mag", website: "https://noisemag.example/", contactEmail: "music@noisemag.example", channel: "email", submissionUrl: "", sourceUrl: "https://noisemag.example/contact" } }) });
+        if (body.action === "invite") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ invited: true, invitedAt: "2026-12-10T10:00:00.000Z", language: "en" }) });
         if (body.action === "paste") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ pastesLeft: 19 }) });
         if (body.action === "names") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ results: body.names.map(name => /^Kept/.test(name) ? { status: "kept", outlet: { name } } : { status: /^Old/.test(name) ? "inactive" : "not_found" }) }) });
         if (body.action === "recheck") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ found: { readable: true }, outlet: OUTLETS[0] }) });
@@ -445,6 +446,17 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         assert.ok(await page.locator("#opsOutletForm").isHidden(), "no form before a site is read");
         assert.equal(await page.locator("#opsOutletList .ops-outlet").count(), 2);
         assert.match(await page.locator("#opsOutletList .ops-outlet:nth-child(2)").innerText(), italian ? /Da ricontrollare/ : /Re-check due/);
+        // The invite (spec 53 part 2): only the candidate with a news address has it; the first tap only asks.
+        assert.equal(await page.locator("#opsOutletList .ops-outlet__invite").count(), 1, "only a candidate with an email gets Invite");
+        await centreTap(page, "#opsOutletList .ops-outlet:first-child .ops-outlet__invite");
+        assert.equal((calls.outlets || []).filter(body => body.action === "invite").length, 0, "the first Invite tap sends nothing");
+        assert.match(await page.locator("#opsOutletList .ops-outlet:first-child .ops-outlet__invite").innerText(), italian ? /Tocca di nuovo/ : /Tap again/);
+        const inviteBox = await page.locator("#opsOutletList .ops-outlet:first-child .ops-outlet__invite").boundingBox();
+        assert.ok(inviteBox.height >= 44 && inviteBox.x + inviteBox.width <= width + 0.5, "Invite is 44px and inside the screen");
+        await centreTap(page, "#opsOutletList .ops-outlet:first-child .ops-outlet__invite");
+        await page.waitForTimeout(150);
+        const invited = calls.outlets.filter(body => body.action === "invite");
+        assert.deepEqual(invited.map(body => body.key), ["outlet:noisemag.example"], "the second tap sends one invite for that outlet");
         await page.fill("#opsOutletSite", "gone.example");
         await centreTap(page, "#opsOutletReadGo");
         await page.waitForFunction(() => /robots|robot/.test(document.querySelector("#opsOutletReadStatus")?.textContent || ""));

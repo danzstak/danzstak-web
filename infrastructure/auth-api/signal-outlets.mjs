@@ -189,7 +189,7 @@ export function outletView(item = {}, now = Date.now()) {
     key: s("venueKey"), host: s("venueKey").replace(/^outlet:/, ""), name: s("name"), website: s("website"), kind: s("outletKind") || "magazine",
     submissionUrl: s("submissionUrl"), contactEmail: s("contactEmail"), channel: s("channel") || "none", status: s("outletStatus") || "candidate",
     genres: split(s("genres")), regions: split(s("regions")), languages: split(s("languages")), sourceUrl: s("sourceUrl"),
-    checkedAt, firstSeenAt: s("firstSeenAt"), recheckDue: !checkedAt || now - Date.parse(checkedAt) > RECHECK_DAYS * 86400000
+    checkedAt, firstSeenAt: s("firstSeenAt"), invitedAt: s("invitedAt"), joinedAt: s("joinedAt"), recheckDue: !checkedAt || now - Date.parse(checkedAt) > RECHECK_DAYS * 86400000
   };
 }
 

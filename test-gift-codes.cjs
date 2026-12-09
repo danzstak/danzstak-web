@@ -163,7 +163,7 @@ const crypto = require("node:crypto");
   assert.match(index, /if \(path === "\/gift\/redeem"\) return await giftRedeem\(event, method, path\);/);
   assert.match(index, /path === "\/ops\.html" \|\| path === "\/redeem\.html"/, "signing in comes back to Redeem a code");
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
-  assert.ok(deploy.includes('"GET /ops/codes", "POST /ops/codes", "GET /ops/assets", "POST /ops/assets", "GET /ops/outlets", "POST /ops/outlets", "GET /gift/redeem", "POST /gift/redeem"'));
+  assert.ok(deploy.includes('"GET /ops/codes", "POST /ops/codes", "GET /ops/assets", "POST /ops/assets", "GET /ops/outlets", "POST /ops/outlets", "GET /signal-invite/{kind}/{token}", "POST /signal-invite/{kind}/{token}", "GET /gift/redeem", "POST /gift/redeem"'));
   assert.match(fs.readFileSync("scripts/deploy-smoke.cjs", "utf8"), /\["Gift codes", "\/gift\/redeem"\]/);
   assert.match(fs.readFileSync("feed.html", "utf8"), /href="redeem\.html" id="menuRedeemLink"/, "Menu → Redeem a code");
   assert.match(fs.readFileSync("assets/home.js", "utf8"), /location\.replace\(`redeem\.html\?code=/, "a ?gift= link opens Redeem a code");
