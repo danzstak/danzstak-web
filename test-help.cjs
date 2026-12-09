@@ -96,7 +96,8 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
     "EPK builder": "epk", "AI EPK": "aiEpk", "AI redesign": "aiRedesign", "AI profile": "aiProfile", "AI shop": "aiShop",
     "Shop Manager AI": "shopManager", "Single booking email": "email", "Starter Pack": "packs", "Club Pack": "packs", "Tour Pack": "packs",
     "Tour Itinerary (alone)": "tour", "Venue contact unlock": "unlock", "DS number": "ds", "SYNC Translation, 30 min": "translate",
-    "SYNC Translation, 90 min": "translate", "SYNC Translation, 240 min": "translate", "SYNC calls": "sync"
+    "SYNC Translation, 90 min": "translate", "SYNC Translation, 240 min": "translate", "SYNC calls": "sync",
+    "Newsletters": "newsletter", "AI newsletter": "newsletter"
   };
   const FREE = { en: "Free", it: "Gratis", fr: "Gratuit", es: "Gratis" };
   const local = (code, dollars) => code === "fr" ? `${dollars.replace("$", "").replace(".", ",")} $` : dollars;
