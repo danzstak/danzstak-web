@@ -90,7 +90,7 @@ export function fanPage({ path, view, language = "en", act = "" }) {
 // target({ epk, member }) → { artistId, act } | null     the list a button belongs to (a published EPK or a member's profile)
 // keyOf(email) → hex                                      keyed hash of the address (the record's sort key)
 // countJoin(event, emailKey) → true | false               the signed-out limits; false means "too many"
-export function createFanList({ authenticate, accountEmail, corsHeaders, allowedOrigins, target, store, keyOf, sendConfirm, randomToken, countJoin, clock = Date.now, log = () => {} }) {
+export function createFanList({ onUnsubscribe = async () => {}, authenticate, accountEmail, corsHeaders, allowedOrigins, target, store, keyOf, sendConfirm, randomToken, countJoin, clock = Date.now, log = () => {} }) {
   const reply = (event, statusCode, body) => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(body) });
   const readBody = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return null; } };
   const busy = event => reply(event, 503, { error: "That didn't work just now. Try again in a minute." });
@@ -160,7 +160,9 @@ export function createFanList({ authenticate, accountEmail, corsHeaders, allowed
 
   // The links in emails: /fans/confirm/<token> and /fans/u/<token>.
   async function page(event, method, kind, token) {
-    const language = fanLanguage(event.headers?.["accept-language"]), path = `/fans/${kind}/${token}`;
+    // NEWS-DASHBOARD: an unsubscribe link from a newsletter names it (?n=), and the form keeps it for the POST.
+    const newsId = kind === "u" && /^[a-z0-9-]{8,40}$/.test(String(event.queryStringParameters?.n || "")) ? event.queryStringParameters.n : "";
+    const language = fanLanguage(event.headers?.["accept-language"]), path = `/fans/${kind}/${token}${newsId ? `?n=${newsId}` : ""}`;
     const row = validFanToken(token) ? await store.getToken(token) : null;
     const wanted = kind === "confirm" ? "confirm" : "u";
     const record = row && row.kind === wanted ? await store.get(row.artistId, row.emailKey) : null;
@@ -174,7 +176,10 @@ export function createFanList({ authenticate, accountEmail, corsHeaders, allowed
       return fanPage({ path, view: "done-yes", language, act });
     }
     if (method !== "POST") return fanPage({ path, view: "ask-off", language, act });
-    if (record && record.status !== "off") await store.setStatus(row.artistId, row.emailKey, { status: "off", offAt: iso() });
+    if (record && record.status !== "off") {
+      await store.setStatus(row.artistId, row.emailKey, { status: "off", offAt: iso() });
+      if (newsId) await Promise.resolve().then(() => onUnsubscribe(row.artistId, newsId)).catch(() => {}); // a count never stops the unsubscribe
+    }
     return fanPage({ path, view: "done-off", language, act });
   }
 

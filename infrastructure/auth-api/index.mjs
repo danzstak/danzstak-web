@@ -1459,6 +1459,7 @@ const fanStore = {
   }
 };
 const fanList = createFanList({
+  onUnsubscribe: (artistId, newsId) => newsletter.unsubscribed(artistId, newsId),
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   accountEmail: userId => accountForSub(userId),
   corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
@@ -1502,7 +1503,7 @@ const fanList = createFanList({
 // NEWS part 2: newsletters to the fan list (newsletter.mjs). Free; one a day; batches with a brake.
 const newsJson = (value, fallback) => { try { return value?.S ? JSON.parse(value.S) : fallback; } catch { return fallback; } };
 const newsAttr = value => value?.N !== undefined ? Number(value.N) : value?.S ?? "";
-const newsJob = item => item ? { artistId: item.userId.S.slice(5), id: item.tourId.S, act: newsAttr(item.act), subject: newsAttr(item.subject), text: newsAttr(item.text), status: newsAttr(item.status), total: newsAttr(item.total) || 0, sent: newsAttr(item.sent) || 0, bounced: newsAttr(item.bounced) || 0, complained: newsAttr(item.complained) || 0, cursor: newsAttr(item.cursor), day: newsAttr(item.day), sentToday: newsAttr(item.sentToday) || 0, createdAt: newsAttr(item.createdAt), finishedAt: newsAttr(item.finishedAt), stoppedFor: newsAttr(item.stoppedFor), resumeAt: newsAttr(item.resumeAt), leaseUntil: newsAttr(item.leaseUntil) || 0, by: newsAttr(item.by), byName: newsAttr(item.byName), preheader: newsAttr(item.preheader), images: newsJson(item.images, []), tracks: newsJson(item.tracks, []), video: newsJson(item.video, null), button: newsJson(item.button, null), issue: newsAttr(item.issue) || 0, look: newsAttr(item.look) || "backstage", mix: newsAttr(item.mix) } : null;
+const newsJob = item => item ? { artistId: item.userId.S.slice(5), id: item.tourId.S, act: newsAttr(item.act), subject: newsAttr(item.subject), text: newsAttr(item.text), status: newsAttr(item.status), total: newsAttr(item.total) || 0, sent: newsAttr(item.sent) || 0, bounced: newsAttr(item.bounced) || 0, complained: newsAttr(item.complained) || 0, cursor: newsAttr(item.cursor), day: newsAttr(item.day), sentToday: newsAttr(item.sentToday) || 0, createdAt: newsAttr(item.createdAt), finishedAt: newsAttr(item.finishedAt), stoppedFor: newsAttr(item.stoppedFor), resumeAt: newsAttr(item.resumeAt), leaseUntil: newsAttr(item.leaseUntil) || 0, by: newsAttr(item.by), byName: newsAttr(item.byName), preheader: newsAttr(item.preheader), images: newsJson(item.images, []), tracks: newsJson(item.tracks, []), video: newsJson(item.video, null), button: newsJson(item.button, null), issue: newsAttr(item.issue) || 0, look: newsAttr(item.look) || "backstage", mix: newsAttr(item.mix), opens: newsAttr(item.opens) || 0, unsubs: newsAttr(item.unsubs) || 0, taps: Object.fromEntries(Object.entries(item).filter(([key]) => /^tap_[a-z]+_\d+$/.test(key)).map(([key, value]) => [key, Number(value.N || 0)])) } : null;
 const newsKey = (artistId, id) => ({ userId: { S: NEWS_PARTITION(artistId) }, tourId: { S: id } });
 const newsValue = value => typeof value === "number" ? { N: String(value) } : { S: String(value ?? "") };
 const mimeWord = value => /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer.from(value).toString("base64")}?=`;
@@ -1584,6 +1585,9 @@ const newsletter = createNewsletter({
   // Pictures (owner 9 Dec): the writer's own EPK-purpose uploads; a sent newsletter's pictures through GET /fans/img/….
   imagePrefix: userId => mediaOwnerPrefixForUser(userId),
   imageLink: (artistId, newsId, index) => `https://api.danzstak.com/fans/img/${artistId}/${newsId}/${index}`,
+  // NEWS-DASHBOARD: counted taps and opens (counts only).
+  tapLink: (artistId, newsId, kind, index) => `https://api.danzstak.com/fans/go/${artistId}/${newsId}/${kind}/${index}`,
+  openLink: (artistId, newsId) => `https://api.danzstak.com/fans/o/${artistId}/${newsId}`,
   signImage: key => signedMediaUrl(key, 7 * 86400),
   epkUrlOf: async artistId => {
     const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", FilterExpression: "ownerId = :o", ExpressionAttributeValues: { ":p": { S: epkPublicPartition }, ":o": { S: artistId } }, ProjectionExpression: "tourId" }));
@@ -1598,7 +1602,8 @@ const newsletter = createNewsletter({
   actOf: newsActName,
   corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
   // A test has no list record: its link opens the unsubscribe page and changes nothing.
-  unsubscribeLink: token => fanUnsubscribeLink(token || "0".repeat(32)),
+  // A sent newsletter's link names it (?n=), so its unsubscribes are counted against it.
+  unsubscribeLink: (token, newsId) => fanUnsubscribeLink(token || "0".repeat(32)) + (newsId && /^[a-z0-9-]{8,40}$/.test(newsId) ? `?n=${newsId}` : ""),
   newId: ms => `${ms.toString(36).padStart(9, "0")}-${randomBytes(4).toString("hex")}`,
   store: {
     async fansPage(artistId, afterKey, limit) {
@@ -1653,6 +1658,8 @@ const newsletter = createNewsletter({
       for (const field of ["id", "act", "subject", "preheader", "createdAt", "picture"]) item[field] = { S: String(entry[field] || "") };
       await db.send(new PutItemCommand({ TableName: toursTable, Item: item }));
     },
+    async count(artistId, id, field) { await db.send(new UpdateItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), UpdateExpression: "ADD #field :one", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeNames: { "#field": field }, ExpressionAttributeValues: { ":one": { N: "1" } } })); },
+    async history(artistId, limit) { return ((await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: NEWS_PARTITION(artistId) } }, ScanIndexForward: false, Limit: limit }))).Items || []).map(newsJob); },
     async setMix(artistId, id, value) { await db.send(new UpdateItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), UpdateExpression: "SET mix = :mix", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeValues: { ":mix": { S: value } } })); },
     async mixRemove(artistId, id) { await db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: { S: NEWS_MIX_PARTITION }, tourId: { S: `${id}#${artistId}` } } })); },
     // The writer's own templates: one record in their tours partition (erased with the account).

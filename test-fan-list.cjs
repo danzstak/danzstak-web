@@ -15,9 +15,10 @@ const fs = require("node:fs");
   const F = await import("./infrastructure/auth-api/fan-list.mjs");
   const origin = "https://danzstak.com", artist = "11111111-1111-4111-8111-111111111111", fan = "22222222-2222-4222-8222-222222222222";
   let clock = Date.parse("2026-12-08T10:00:00Z"), session = null, allowed = true, tokenCount = 0;
-  const records = new Map(), tokens = new Map(), sent = [];
+  const records = new Map(), tokens = new Map(), sent = [], unsubs = [];
   const emails = { [fan]: "fan@example.test", [artist]: "artist@example.test" };
   const list = F.createFanList({
+    onUnsubscribe: async (artistId, newsId) => { unsubs.push([artistId, newsId]); },
     authenticate: async () => session,
     accountEmail: async userId => emails[userId] || "",
     corsHeaders: () => ({ "access-control-allow-origin": origin }),
@@ -106,10 +107,13 @@ const fs = require("node:fs");
 
   // ---- Unsubscribe link: GET asks, POST records it.
   const row = records.get(artist + "|k-new@example.test");
-  r = await call("GET", `/fans/u/${row.unsubToken}`);
-  assert.match(r.body, /<form method="post"/); assert.equal(records.get(artist + "|k-new@example.test").status, "yes");
-  await call("POST", `/fans/u/${row.unsubToken}`);
+  // A newsletter's link names it (?n=): the form keeps it, and the unsubscribe counts against that newsletter, once.
+  r = await call("GET", `/fans/u/${row.unsubToken}`, null, { n: "mf3k2a1-00000001" });
+  assert.match(r.body, /<form method="post" action="\/fans\/u\/[0-9a-f]{32}\?n=mf3k2a1-00000001"/); assert.equal(records.get(artist + "|k-new@example.test").status, "yes");
+  await call("POST", `/fans/u/${row.unsubToken}`, null, { n: "mf3k2a1-00000001" });
   assert.equal(records.get(artist + "|k-new@example.test").status, "off");
+  await call("POST", `/fans/u/${row.unsubToken}`, null, { n: "mf3k2a1-00000001" });
+  assert.deepEqual(unsubs, [[artist, "mf3k2a1-00000001"]], "counted once, against that newsletter");
   // A confirm token can't unsubscribe and an unsubscribe token can't confirm.
   r = await call("POST", `/fans/confirm/${row.unsubToken}`); assert.equal(records.get(artist + "|k-new@example.test").status, "off");
 
