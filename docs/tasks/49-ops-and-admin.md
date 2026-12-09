@@ -65,6 +65,40 @@ Today and the last 7 days, each with a small sparkline, from one route `GET /ops
 
 Those stay off, whatever the page grows into.
 
+## Part 6: Our assets (owner 9 Dec 2026: "i should see in the ops page the number of clubs in the dbase and the number of news outlets in the dbase and number of radio stations, and record stores in the dbase. i should see what our assets are as far as business goes. the dbase is the knowledge of the business")
+
+Admin → Watch gets an **Our assets** section above the health strip: what DanzStak knows and owns, as counts. Every tile shows **verified / total** (owner 9 Dec: "all checked and verified real"; spec 54), added today, added this week, removed this week, and a 14-day line of the total. A tile whose total did not grow in 7 days turns amber with the reason (job stopped, cap hit, more cleaned than found).
+
+**The directory (what DanzStak knows):**
+- **Clubs** (club directory, kind `club`, no pay-to-play report), split: verified on DanzStak · with a booking email · website only.
+- **Pay-to-play** (owner 9 Dec: "keep separate the pay to play"): clubs members reported as pay-to-play, kept apart from Clubs (spec 54).
+- **Promoters** (club directory, kind `promoter`).
+- **Record stores** (directory kind `record_shop`).
+- **Radio stations** (directory kind `radio`), split: college/community · commercial · online · shows.
+- **News outlets** (The Signal, spec 53), split by kind: magazines · blogs · regional papers, and by state: candidate · invited · joined.
+- **Radio promoters** (spec 53 directory).
+- **Places to sleep** (directory kind `lodging`, from the tour planner).
+
+**The business (who and what is on DanzStak):**
+- **Members** (of the 250 places, plus the waitlist).
+- **Artists with a published EPK**, and how many are verified.
+- **Shop items listed** and **shops** in the Bazaar.
+- **Fans on artists' lists** (all fan lists together) and **The Signal weekly readers** (once built).
+- **Tribes**.
+
+**Rules:**
+- **Every finder saves everything it finds (owner 9 Dec: "finders need to save all they find").** No search shows a result it doesn't also save to the directory, with its kind, the way `clubUpsert` saves clubs (deduplicated by name and place; a second sighting updates `lastSeenAt` and fills empty fields, never overwrites; only what the place's own website or the map gives, never a private list). Checked in code on 9 Dec: `POST /venues/search` and the tour planner save clubs and promoters; **these don't save yet and must:**
+  - `POST /record-stores/search` (the record shop finder) → kind `record_shop`;
+  - the Booking town plan's record shops and radio stations → `record_shop`, `radio`;
+  - the tour plan's places to sleep (`budget-rooms.mjs`) → kind `lodging` (hostels, motels, budget inns; its own tile);
+  - Sigmund's DanzStak lookups and web answers that name a club, store, station or outlet with its own site → the matching kind, after the same own-site check;
+  - The Signal's outlet finder (spec 53 Part 1b) → `outlet`.
+  A test calls each finder with a fixture and fails if any shown result is missing from the directory afterwards.
+- Counts come from running totals raised where a row is written and lowered where one is deleted (`ops.mjs` daily counters plus one stored total per kind), never a table scan on load. A one-time backfill job counts what already exists (clubs today: about 1,100) and writes the starting totals.
+- Each tile opens a plain list (name, town, kind, added on, source) the owner can search and download as CSV, like the existing club CSV. Never a member's private data in any of them.
+- Counts only for business tiles: no names of members or fans.
+- Translated (en/it/fr/es). Checks: totals move when a row is added or deleted; backfill matches a fixture table; amber after 7 flat days; a non-owner gets 403; no Scan on page load.
+
 ## Look
 
 - On the UI kit, in Day and Night.
