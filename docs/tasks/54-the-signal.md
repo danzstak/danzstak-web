@@ -1,0 +1,98 @@
+# 54. The Signal: DanzStak member press distribution
+
+Owner, 9 Dec 2026, in his words:
+- "The Signal": DanzStak's own news outlet that also sends members' news and newsletters out to blogs, press and radio.
+- Priced per send like EIN Presswire, **$29 per send**, at least **100 outlets per send**, thousands of outlets across many genres. Members choose radio stations, news outlets, or many at once.
+- Sigmund keeps finding new outlets; the ops page shows the club and outlet counts growing.
+- "It's members of danzstak distribution nobody else": only signed-in members can send.
+- "Users can use the signal to distribute their press" → "Yes a disclaimer" → "Needs to go in the tos" (Terms 8C, PR `terms/the-signal`).
+- "There needs to be a distribution dashboard as well so when a user sends out 150 or whatever request to have the press release read and published they can see who's opened the files who is read the files or published them."
+- "Put all this in Claude MD so code can build it and also so the scraper from Google can find it this function."
+
+The Signal is a **function inside DanzStak**, sold under the DanzStak name ("The Signal by DanzStak"). It is not a separate brand. A different company owns THE SIGNAL as a registered mark for news podcasts, so: never make a Signal podcast or audio show, and always show "by DanzStak" next to the name anywhere outside the app (release footers, the public page).
+
+## 1. What a member does
+
+1. **Write the release.** From Music HQ → The Signal (and from the newsletter writer: "Send this to press"). Headline, the story, up to 3 photos from the member's own media, links (EPK, tracks, video), contact line. Sigmund can draft it from the EPK and the last newsletter (same rules as the AI newsletter: the member reads every word, nothing goes out unseen). Never audio files (DanzStak never hosts music).
+2. **Pick outlets.** Filters: kind (radio, blogs, magazines, news sites, podcasts that take music news), genre, country, language. Quick picks: "All radio for this genre", "All press for this genre", "Everything". The count shows live ("142 outlets"). A send needs at least 1 outlet and offers at least 100 when the directory has them.
+3. **Preview** the email an outlet gets and the release page, in the outlet's language where the directory knows it.
+4. **Confirm and pay.** The rights checkbox from Terms 8C ("I own or have rights to everything in this release"), then the purchase pop-up with the all-in price ($29 + 6% + $1 = **$31.74**). Entitlement only from the Stripe webhook, as every product.
+5. **Watch the dashboard** (section 3).
+
+## 2. What an outlet gets
+
+- **One email per outlet**, one to one, never BCC: the headline, two lines, one photo, a button "Read the release", and the member's contact. Sent through the booking-mail infrastructure (SES, verified domain), the same suppression list, bounce and complaint handling, daily caps and opt-out link as booking emails. "Distributed via The Signal by DanzStak" in the footer.
+- **A private release link per outlet** (like the per-venue EPK link), so the dashboard knows which outlet opened it. No account needed.
+- **The release page**: the full text, photos to download in press size, the links, the member's EPK button, and two buttons for the outlet: **"We ran it"** (paste the article or broadcast link) and **"Not for us"** (optional; stops follow-ups to that outlet for this member).
+- An outlet that opts out never gets another Signal email from anyone.
+
+## 3. The distribution dashboard
+
+Music HQ → The Signal → each send, newest first. Owner's words: "who's opened the files, who has read the files or published them."
+
+**Top of each send:** sent · delivered · opened · read · published, as counts and as a bar, plus the date sent and the outlets picked.
+
+**One row per outlet** (outlet name, kind, country), with its furthest step:
+
+| Step | What it means | How we know it |
+|---|---|---|
+| Sent | The email left DanzStak | SES accepted it |
+| Delivered | It reached the outlet's mail server | SES delivery event |
+| Bounced | Address dead | SES bounce (address leaves the directory after a hard bounce) |
+| Opened | The outlet opened the release | Their private release link was visited (not a pixel: mail apps that load pictures by themselves make pixel opens unreliable; known link-scanner and bot visits are filtered out) |
+| Read | The outlet read it | On the release page: stayed at least 30 s and reached the end, or downloaded a photo or the press PDF |
+| Downloaded | Press files taken | Which files and when |
+| Published | The outlet ran it | A link: the outlet tapped "We ran it", Sigmund found it (section 4), or the member added it. **Never marked Published without a link to the coverage.** |
+| Not for us | The outlet passed | Their tap |
+
+- Rows sort by furthest step, then name. Filters: Opened, Read, Published, Not opened.
+- **Published** rows show the link, the date and who found it ("Outlet confirmed" / "Found by Sigmund" / "Added by you"). One tap: **Add to my EPK press** (fills the EPK's press section with the outlet name, headline and link).
+- **Follow-up:** one member-approved follow-up to outlets that never opened, after 7 days, free, once. Nothing automatic.
+- Outlets are businesses, so the member sees the outlet name, never a journalist's personal details beyond what the outlet publishes as its contact. The email footer says: "The sender sees whether your outlet opened and read this release."
+- Translated (it/fr/es), kit screen, 320/360/390/430px.
+
+## 4. Finding publications (Sigmund)
+
+For 30 days after a send, once a day, Sigmund checks each outlet that opened the release: its RSS feed (when the directory has one) and a web search for the headline and the act's name on the outlet's site. A match becomes Published with "Found by Sigmund" and the link. The member can remove a wrong match. Radio plays can only come from the station's "We ran it" or the member. Never claims coverage it can't link to.
+
+## 5. The outlet directory
+
+- One directory table (alongside the club directory): name, kind, genres, countries, languages, submission email, website, RSS, source and date found, last bounce, opt-out.
+- **Sigmund keeps finding outlets** (owner): from public submission pages and contact pages of blogs, magazines, radio and college/community stations, with the same page-reading rules as the club contact process (https, public addresses, robots.txt, at most two pages per site, never a login). Only addresses an outlet publishes for submissions or news tips; never personal addresses, never bought lists.
+- Every address passes `checkBookingContact` (syntax, mail-accepting domain, not opted out, no bounce in 12 months) before it is used.
+- **Ops page:** outlet count and club count as numbers and a growth line (owner: "the ops page to show the club and outlet counts growing"), by kind and by country.
+
+## 6. DanzStak's own news
+
+Each sent release is also posted in DanzStak's News section as a story from that member ("via The Signal") unless the member unticks it, and it can take the newsletter/EPK slot in Mix like a newsletter does. **Open question for the owner:** News is members-only today. Google News and search can only index public pages. Recommendation: make each Signal release page public (it's the member's own promotion), with `NewsArticle` structured data, and keep the rest of News members-only.
+
+## 7. Found by Google (owner: "so the scraper from Google can find it")
+
+A public, indexable, translated page **`the-signal.html`** (in the SEO row's family, task 50):
+- Title and description aimed at what people search: "Press release distribution for independent artists and labels: The Signal by DanzStak", "music PR", "send your press release to radio and music blogs".
+- Real words: what it does, who it's for, the price per send ($29, all-in $31.74), the outlet count (live number from the ops counter), the dashboard (opened, read, published), a short FAQ, one Start button (sign up, then The Signal).
+- JSON-LD `Service` (provider DanzStak LLC, `offers` with the price) and `FAQPage` matching the visible FAQ only. No hidden text, no keyword stuffing.
+- In `sitemap.xml`, linked from the home page footer and the booking-agent page. Link-preview rules apply (own preview image, run the preview tests).
+- Public Signal release pages (section 6, if the owner says yes) are in the sitemap too.
+
+## 8. Price, refunds, terms
+
+- $29 per send, all-in **$31.74** (`docs/KNOWLEDGE-BASE.md`). One send = one release to the outlets picked at checkout.
+- Terms 8C: the member is responsible for the release; rights confirmation; no endorsement; indemnity; DanzStak may decline or remove; payment covers distribution, never coverage. A send is used once it has gone out (8A refund rules). If DanzStak can't send it (no outlets left after checks, a DanzStak error), the whole price comes back.
+- A release can be declined before sending (spam, rights, hate, impersonation); then nothing is charged or the full price is refunded.
+
+## 9. Checks
+
+- `test-signal-send.cjs`: checkout only via webhook; the rights box is required; one email per outlet with its own link; suppressed, opted-out and bounced addresses are skipped; a failed send restores the purchase.
+- `test-signal-dashboard.cjs`: link visit → Opened; 30 s + end, or a download → Read; "We ran it" with a link → Published; Published never without a link; bot visits don't count.
+- `test-signal-found.cjs`: a fixture RSS item with the headline → Published "Found by Sigmund"; no match → nothing.
+- `test-the-signal-page.cjs`: public page indexable, in the sitemap, JSON-LD matches visible text, price matches the knowledge base, it/fr/es translated.
+- Browser checks for the writer, the outlet picker and the dashboard at 320/360/390/430px.
+
+## 10. Build order (one PR each)
+
+1. Outlet directory + Sigmund outlet finder + ops counts.
+2. Release writer + outlet picker + checkout (Test Mode).
+3. Sending + release page + dashboard steps Sent → Read.
+4. Published: "We ran it", Sigmund's daily check, Add to my EPK press.
+5. `the-signal.html` + sitemap + News posting.

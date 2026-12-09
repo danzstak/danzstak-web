@@ -55,6 +55,7 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | SYNC Translation, 240 min | Same | $20.00 | **$22.20** | No | 2026-12-01 |
 | SYNC calls | Free | Free | Free | Yes | 2026-11-17 |
 | Newsletters | Fan email list, write and send (templates, pictures, tracks, video, one button), one a day | Free | Free | Yes | 2026-12-08 |
+| The Signal (press send) | One press release or newsletter sent one-to-one to the outlets the member picks (radio, blogs, magazines, news sites; aim 100+ per send), with the distribution dashboard: opened, read, published (owner 9 Dec 2026; spec 54) | $29.00 | **$31.74** | No | 2026-12-09 |
 | AI newsletter | Sigmund writes one newsletter, as many new versions as wanted (3 every 24 hours) until it is sent; **free for an account that owns an AI EPK** (owner 9 Dec 2026) | $5.00 | **$6.30** | Yes (Test Mode) | 2026-12-09 |
 
 Booking-email rules that go with the prices:
