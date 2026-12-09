@@ -1,0 +1,65 @@
+# 53. News videos in Mix (NEWS-VIDEOS)
+
+Owner, 9 Dec 2026, in this order:
+- "pull and embed music news videos from YouTube channels" (two lists of channels, then a third list: gear, music making, drum and guitar lessons, world music news).
+- "The news videos should go in rotation also at that 20% ratio."
+- "And the news videos should mix with the RSS feed on desktop."
+- "Videos should AutoPlay in danzstak."
+- Tap → full screen; "scroll up to see the next news video and the next news video after that", and leaving full screen goes "back to their spot in the mix".
+- "artist interviews and News videos of what's going on in scenes today and many different types of music from punk to metal to techno to pop", "Reggae hip hop all that everything African music Latin music".
+- "There should be subtitles for different types of foreign languages."
+- "The rotation should pull one video from one of the links for every time that a slot comes up for a video. So the link … will rotate as well", "So it's always something different coming up."
+
+Build **after** the newsletter PRs (#997-#1001) merge.
+
+## What it is
+
+A fourth kind in Mix's one-in-five slot (today: Bazaar item, EPK, newsletter). Each video slot shows **one** video from **the next channel** in a shuffled round of channels, so two video slots in a row never come from the same channel, and a channel comes back only after every channel with a new video has had its turn. Videos this phone has already shown are remembered on the phone (video ids only, last 500) and skipped.
+
+Never hosted: YouTube's own player (`youtube-nocookie.com/embed/<id>`), never a download or copy. Never ranked by anything about the member; chronological within a channel (newest first).
+
+## Sources
+
+One list in code (`infrastructure/auth-api/news-video-sources.mjs`): handle, **channel id (checked at build time against the channel's own page; never guessed)**, name, region tags, genre or topic tags, and kind (News, Interview, Gear, Lesson, Making music). A channel whose id can't be confirmed stays out until it is.
+
+| Group | Channels |
+|---|---|
+| Electronic | Billboard Dance (Katie Bain), Resident Advisor, Boiler Room, FACT, Underdog Electronic Music School (@OscarUnderdog) |
+| Punk, alt, rock | Punk Rock MBA, Trash Theory, Professor of Rock, KEXP |
+| Indie and mainstream, critics | Best New Indie, The FADER, Billboard (@Billboard), NME, Consequence, SPIN, Pitchfork, theneedledrop (Anthony Fantano), Rick Beato, CULTR, NPR Music (Tiny Desk, Alt.Latino) |
+| Africa | BBC News Africa (This Is Africa), Afropop Worldwide, AfrobeatsGlobal |
+| Latin America | Billboard Latin (@billboardlatin, Cafecito Con), Remezcla |
+| Asia | Arirang News, Music180, DIVE Studios, 88rising |
+| World, reggae, dancehall, MENA | WORLD MUSIC VIEWS |
+| Gear, synths, equipment | Loopop, BoBeats (@BoBeats), Bad Gear / AudioPilz, Perfect Circuit (@PerfectCircuit), That Pedal Show, Andertons Music Co |
+| Music making, production | Andrew Huang (@andrewhuang), Red Means Recording, Gabe Miller Music, You Suck at Producing, The House of Kush (@TheHouseofKushTV) |
+| Drum and guitar lessons | Drumeo (@DrumeoOfficial), 66Samus, Drum Better Daily (Stephen Taylor), Paul Davids, JustinGuitar, Marty Music |
+
+## Server
+
+- `GET https://www.youtube.com/feeds/videos.xml?channel_id=<id>` for each channel, **every 30 minutes** (an hourly-or-better schedule, or read on demand and kept 30 minutes; no API key needed). Keep the newest 15 per channel: video id, title, published date, channel. Nothing about members.
+- Drop Shorts and live streams that haven't happened yet. A video whose uploader turned off embedding (checked once through `youtube.com/oembed?url=…`, 401/403) is kept as a link card only (picture, title, "Watch on YouTube").
+- `GET /mix/slots` adds `videos` (the newest per channel across all channels, up to 60); the browser does the rotation.
+- One failed feed never fails the rest; a source failing for 24 h shows in Admin → Watch.
+
+## Mix
+
+- The slot bag (`assets/mix-slots.js`) becomes `["bazaar","epk","news","video"]`, one of each kind per round, shuffled, never starting a round with the kind that ended the last one. Still one slot in five posts.
+- Video card: the player at the video's own shape, **autoplays muted** when at least half on screen, one player at a time with every other video in Mix (`media-visibility.js` rules), sound toggle lower right; channel name, a small kind tag (News, Interview, Gear, Lesson, Making music), the title, "x hours ago".
+- **Subtitles:** `cc_load_policy=1&cc_lang_pref=<member language>&hl=<member language>`, so YouTube's own captions (and its auto-translate) show in the member's language when the video has them.
+- **Tap → full screen** with up/down swipe through more news videos (the next channels in the same rotation), the same full-screen viewer as The Roll; ✕, swipe down or Back returns to the exact spot in Mix.
+- **Filters:** in full screen, chips for region (Africa, Latin America, Asia, Europe, North America, World) and kind or genre (punk, metal, techno, pop, reggae, hip-hop, gear, lessons…), kept on the phone.
+
+## Desktop
+
+The right-hand RSS news column mixes these videos in by date with the headlines (a small player, muted autoplay off; tap plays it there).
+
+## Words
+
+Every label in it/fr/es (kind tags, "Watch on YouTube", filter chips, "Video unavailable here"). Titles stay as the channel wrote them.
+
+## Checks
+
+- `test-news-video-sources.cjs`: every source has a 24-character `UC…` id, a name, at least one region and one tag; no duplicates.
+- `test-news-videos.cjs`: feed XML fixture → items; Shorts dropped; a failed feed leaves the others; embedding refused → link card.
+- `browser-checks/mix-news-videos.cjs` (CI): 320/360/390/430 + 1280, en and it: four kinds in the rotation, two video slots never from the same channel, autoplay muted with one player, captions in the member's language in the embed address, full screen up-swipe gives a new video, Back lands at the same scroll spot, centre taps.
