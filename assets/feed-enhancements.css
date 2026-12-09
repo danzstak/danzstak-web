@@ -447,3 +447,6 @@ a.comment-avatar::after{content:"";position:absolute;inset:-6px;border-radius:50
 .commentList .comment-action-left .deleteCommentBtn{color:#8a94a3;background:transparent;border-color:transparent}
 /* A post opened from a link: a post-sized column on a computer, not the whole window (owner 2026-11-30). */
 @media(min-width:701px){.post-link-view.content-only .layout{max-width:680px}}
+
+/* A menu row marked hidden stays hidden: ".menu a" sets display, which would otherwise draw the owner-only Admin row for everyone (owner 8 Dec). */
+.menu a[hidden]{display:none}
