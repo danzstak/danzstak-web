@@ -31,6 +31,9 @@ export const TESTS_PER_DAY = 5;
 export const RUN_MS = 12000;
 export const LEASE_SECONDS = 60;
 export const FROM_ADDRESS = "news@danzstak.com";
+// Owner 9 Dec: "Users should be able to create their own template that they can save". Kept on the writer's account.
+export const TEMPLATES_MAX = 12;
+export const TEMPLATE_NAME_MAX = 40;
 
 const clean = value => String(value ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
 export const cleanSubject = value => clean(value).replace(/\s+/g, " ").trim().slice(0, SUBJECT_MAX);
@@ -91,6 +94,7 @@ export const publicNews = job => job ? {
 //   fanOff(artistId, emailKey, why)               (a bounced or complaining address leaves the list)
 //   waiting(job, resumeMs) / dueWaiting(nowMs) → [{ artistId, id }] / unwait(artistId, id)
 //   countTest(artistId, day) → true | false       (5 tests a day)
+//   templates(userId) → [saved template]          saveTemplates(userId, list)   (the writer's own templates)
 // }
 // mail.send({ to, act, subject, text, html, unsubscribeLink, tags }) → sends one email; throws { name: "TooManyRequestsException" … } when busy.
 // NEWS part 3: a label, manager or agency the artist added (news-senders.mjs) sends with `for: <artistId>`; the
@@ -180,7 +184,8 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
     if (job?.status === "sending" && !(job.leaseUntil > now / 1000)) job = await run(artistId, job.id);
     const nextAt = job ? Date.parse(job.createdAt) + GAP_HOURS * 3600000 : 0;
     const sigmund = ai ? await ai.status(session.userId, artistId).catch(() => null) : null;
-    return reply(event, 200, { fans: await store.fanCount(artistId), last: publicNews(job), nextAt: nextAt > now ? iso(nextAt) : "", perDay: PER_DAY, ...(artistId !== session.userId ? { act: await actOf(artistId) } : {}), ...(sigmund ? { ai: sigmund } : {}) });
+    const templates = await Promise.resolve().then(() => store.templates(session.userId)).catch(() => []);
+    return reply(event, 200, { templates, fans: await store.fanCount(artistId), last: publicNews(job), nextAt: nextAt > now ? iso(nextAt) : "", perDay: PER_DAY, ...(artistId !== session.userId ? { act: await actOf(artistId) } : {}), ...(sigmund ? { ai: sigmund } : {}) });
   }
 
   async function test(event, session, artistId, body) {
@@ -250,6 +255,32 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
     return handled;
   }
 
+  // POST /fans/newsletter/templates: { action: "save", name, subject, text, preheader, images, tracks, video, button }
+  // saves the writer's own template (same name replaces it); { action: "delete", id } removes one. → { templates }
+  async function templatesRoute(event, session, body) {
+    const list = await store.templates(session.userId);
+    if (body.action === "delete") {
+      const next = list.filter(item => item.id !== String(body.id || ""));
+      if (next.length === list.length) return reply(event, 404, { error: "That template isn't here." });
+      await store.saveTemplates(session.userId, next);
+      return reply(event, 200, { templates: next });
+    }
+    if (body.action !== "save") return reply(event, 400, { error: "Bad request." });
+    const name = clean(body.name).replace(/\s+/g, " ").trim().slice(0, TEMPLATE_NAME_MAX);
+    if (!name) return reply(event, 400, { error: "Give your template a name." });
+    const subject = cleanSubject(body.subject), text = cleanText(body.text);
+    if (!subject && !text) return reply(event, 400, { error: "Write something before you save it as a template." });
+    if (text.length > TEXT_MAX) return reply(event, 400, { error: `Keep it under ${TEXT_MAX} characters.` });
+    const added = await extras(body, session.userId);
+    if (added.error) return reply(event, 400, { error: added.error });
+    const same = list.find(item => item.name.toLowerCase() === name.toLowerCase());
+    if (!same && list.length >= TEMPLATES_MAX) return reply(event, 409, { error: `You can keep ${TEMPLATES_MAX} templates. Delete one first.` });
+    const item = { id: same?.id || newId(clock()), name, subject, text, ...added, savedAt: iso(clock()) };
+    const next = same ? list.map(old => old.id === same.id ? item : old) : [...list, item];
+    await store.saveTemplates(session.userId, next);
+    return reply(event, 200, { templates: next, saved: item.id });
+  }
+
   // GET /fans/img/<artistId>/<newsId>/<index>: a picture in a sent newsletter, for the fans' mail apps. Public (mail
   // apps aren't signed in), but only a picture that newsletter carries; it answers with a fresh address to the picture.
   async function picture(event, path) {
@@ -265,7 +296,7 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
 
   async function handle(event, method, path) {
     if (path.startsWith("/fans/img/")) return method === "GET" ? await picture(event, path).catch(() => ({ statusCode: 404, headers: { "cache-control": "no-store" }, body: "" })) : { statusCode: 405, headers: { "cache-control": "no-store" }, body: "" };
-    if (path !== "/fans/newsletter" && path !== "/fans/newsletter/test" && path !== "/fans/newsletter/ai") return null;
+    if (path !== "/fans/newsletter" && path !== "/fans/newsletter/test" && path !== "/fans/newsletter/ai" && path !== "/fans/newsletter/templates") return null;
     try {
       const origin = event.headers?.origin || event.headers?.Origin || "";
       if (method !== "GET" && !allowedOrigins.has(origin)) return reply(event, 403, { error: "Forbidden." });
@@ -273,9 +304,11 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
       if (!session?.userId) return reply(event, 401, { error: "Sign in first." });
       await resumeWaiting().catch(error => log("Waiting newsletters not resumed", error?.name || "Error"));
       if (method !== "GET" && method !== "POST") return reply(event, 405, { error: "Method not allowed." });
-      if ((path === "/fans/newsletter/test" || path === "/fans/newsletter/ai") && method !== "POST") return reply(event, 405, { error: "Method not allowed." });
+      if ((path === "/fans/newsletter/test" || path === "/fans/newsletter/ai" || path === "/fans/newsletter/templates") && method !== "POST") return reply(event, 405, { error: "Method not allowed." });
       const body = method === "POST" ? readBody(event) : {};
       if (!body) return reply(event, 400, { error: "Bad request." });
+      // A template is the writer's own, whichever list they write to.
+      if (path === "/fans/newsletter/templates") return await templatesRoute(event, session, body);
       // Whose list: your own, or an artist's who added you (`for`). Checked on every call, so a removed account stops at once.
       const asked = String((method === "GET" ? event.queryStringParameters?.for : body.for) || "");
       let artistId = session.userId;

@@ -40,6 +40,7 @@
       { id: "newsletter", q: "How do newsletters work?", a: [
         { price: "Free" },
         "Fans join your email list from the mail button on your profile, or say yes right after they follow you. In Music HQ → Newsletters you write to them: start from a template (new release, show, tour dates, merch, thank you) or a blank page, add a preview line, up to 4 pictures, up to 4 track links, a video and one button, send yourself a test, then send. It goes out as a designed email from \"<your act> via DanzStak\" with an issue number and each fan's own unsubscribe link. Writing and sending are free, one newsletter a day.",
+        "Start from a template: New release, Show coming up, Tour dates, Merch drop, New video or Thank you. Fill in a few boxes (title, date, link, cover or flyer) and DanzStak writes the subject, preview line, message, pictures and button; change anything before you send. Save as my template keeps your own (up to 12) for next time.",
         "Let Sigmund write it for $6.30 a newsletter (free if you have an AI EPK), with as many new versions as you want, 3 every 24 hours. A label, manager or agency you add by @username can send for you, and you see who sent each one.",
         "You see counts only (sent, bounced, spam reports), never a fan's address." ] },
       { id: "tour", q: "What do the Tour Manager and the Tour Itinerary do?", a: [
