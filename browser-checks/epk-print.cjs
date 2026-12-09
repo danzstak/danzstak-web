@@ -56,7 +56,7 @@ const links = page => page.evaluate(() => document.querySelectorAll(".epk-lean-m
     await page.evaluate(() => { document.body.dataset.epkPrint = "full"; dispatchEvent(new Event("beforeprint")); });
     await page.emulateMedia({ media: "print" });
     assert.equal(await page.evaluate(() => document.querySelector("details.epk-more")?.open), true, "the full biography is folded on paper");
-    const printed = await page.evaluate(() => ({ bar: getComputedStyle(document.querySelector("body > header")).display, hero: getComputedStyle(document.querySelector(".epk-hero")).backgroundImage, hometown: document.querySelector(".epk-preview").dataset.hometown || "" }));
+    const printed = await page.evaluate(() => ({ bar: document.querySelector("body > header") ? getComputedStyle(document.querySelector("body > header")).display : "none", hero: getComputedStyle(document.querySelector(".epk-hero")).backgroundImage, hometown: document.querySelector(".epk-preview").dataset.hometown || "" }));
     assert.equal(printed.bar, "none", "DanzStak's own bar is on the paper");
     assert.ok(printed.hometown, "the fixture has a home-town look");
     assert.match(printed.hero, /media\.test\/photo\.png/, "the hero lost its photo in print");

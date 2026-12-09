@@ -25,7 +25,7 @@ const results = [{ publicId: "eroticon-epk2", name: "Eroticon", genres: ["Electr
         if (url.pathname.startsWith("/epk/public/")) return route.fulfill({ json: { kit: { artistName: "Eroticon", genres: ["Techno"], hometown: "San Francisco", shortBio: "Techno." } } });
         return route.fulfill({ status: 401, json: { error: "Authentication required" } });
       });
-      await page.goto(`${base}/epk.html?id=eroticon-epk2`, { waitUntil: "networkidle" });
+      await page.goto(`${base}/epk.html`, { waitUntil: "networkidle" });
       const button = page.locator(".ds-top-search-button");
       await button.waitFor();
       await page.waitForFunction(text => document.querySelector(".ds-top-search-placeholder")?.textContent === text, label, { timeout: 8000 }).catch(() => {});
@@ -48,5 +48,5 @@ const results = [{ publicId: "eroticon-epk2", name: "Eroticon", genres: ["Electr
       await context.close();
     }
   } finally { await browser.close(); }
-  console.log("EPK search on the EPK page: 'Search EPKs' (and Italian), centre tap opens it, typing lists published EPKs as rows that open each EPK (320-430px).");
+  console.log("EPK search in the EPK builder's bar (a sent EPK has no bar, owner 9 Dec): 'Search EPKs' (and Italian), centre tap opens it, typing lists published EPKs as rows that open each EPK (320-430px).");
 })().catch(error => { console.error(error); process.exit(1); });
