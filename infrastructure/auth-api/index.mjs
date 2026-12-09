@@ -1500,8 +1500,9 @@ const fanList = createFanList({
 });
 
 // NEWS part 2: newsletters to the fan list (newsletter.mjs). Free; one a day; batches with a brake.
+const newsJson = (value, fallback) => { try { return value?.S ? JSON.parse(value.S) : fallback; } catch { return fallback; } };
 const newsAttr = value => value?.N !== undefined ? Number(value.N) : value?.S ?? "";
-const newsJob = item => item ? { artistId: item.userId.S.slice(5), id: item.tourId.S, act: newsAttr(item.act), subject: newsAttr(item.subject), text: newsAttr(item.text), status: newsAttr(item.status), total: newsAttr(item.total) || 0, sent: newsAttr(item.sent) || 0, bounced: newsAttr(item.bounced) || 0, complained: newsAttr(item.complained) || 0, cursor: newsAttr(item.cursor), day: newsAttr(item.day), sentToday: newsAttr(item.sentToday) || 0, createdAt: newsAttr(item.createdAt), finishedAt: newsAttr(item.finishedAt), stoppedFor: newsAttr(item.stoppedFor), resumeAt: newsAttr(item.resumeAt), leaseUntil: newsAttr(item.leaseUntil) || 0, by: newsAttr(item.by), byName: newsAttr(item.byName) } : null;
+const newsJob = item => item ? { artistId: item.userId.S.slice(5), id: item.tourId.S, act: newsAttr(item.act), subject: newsAttr(item.subject), text: newsAttr(item.text), status: newsAttr(item.status), total: newsAttr(item.total) || 0, sent: newsAttr(item.sent) || 0, bounced: newsAttr(item.bounced) || 0, complained: newsAttr(item.complained) || 0, cursor: newsAttr(item.cursor), day: newsAttr(item.day), sentToday: newsAttr(item.sentToday) || 0, createdAt: newsAttr(item.createdAt), finishedAt: newsAttr(item.finishedAt), stoppedFor: newsAttr(item.stoppedFor), resumeAt: newsAttr(item.resumeAt), leaseUntil: newsAttr(item.leaseUntil) || 0, by: newsAttr(item.by), byName: newsAttr(item.byName), preheader: newsAttr(item.preheader), images: newsJson(item.images, []), tracks: newsJson(item.tracks, []), video: newsJson(item.video, null), button: newsJson(item.button, null), issue: newsAttr(item.issue) || 0 } : null;
 const newsKey = (artistId, id) => ({ userId: { S: NEWS_PARTITION(artistId) }, tourId: { S: id } });
 const newsValue = value => typeof value === "number" ? { N: String(value) } : { S: String(value ?? "") };
 const mimeWord = value => /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${Buffer.from(value).toString("base64")}?=`;
@@ -1578,6 +1579,15 @@ const newsAi = {
 };
 const newsletter = createNewsletter({
   ai: newsAi,
+  // Pictures (owner 9 Dec): the writer's own EPK-purpose uploads; a sent newsletter's pictures through GET /fans/img/….
+  imagePrefix: userId => mediaOwnerPrefixForUser(userId),
+  imageLink: (artistId, newsId, index) => `https://api.danzstak.com/fans/img/${artistId}/${newsId}/${index}`,
+  signImage: key => signedMediaUrl(key, 7 * 86400),
+  epkUrlOf: async artistId => {
+    const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", FilterExpression: "ownerId = :o", ExpressionAttributeValues: { ":p": { S: epkPublicPartition }, ":o": { S: artistId } }, ProjectionExpression: "tourId" }));
+    const id = page.Items?.[0]?.tourId?.S || "";
+    return /^[a-z0-9-]{6,64}$/i.test(id) ? `https://danzstak.com/e/${id}` : "";
+  },
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   canSendFor: (senderId, artistId) => newsSenderStore.allowed(senderId, artistId),
   paused: async userId => Boolean(await accountRestriction(userId)),
@@ -1598,7 +1608,8 @@ const newsletter = createNewsletter({
     async getJob(artistId, id) { return newsJob((await db.send(new GetItemCommand({ TableName: toursTable, Key: newsKey(artistId, id), ConsistentRead: true }))).Item); },
     async createJob(job, gateUntilMs) {
       const item = { ...newsKey(job.artistId, job.id) };
-      for (const field of ["act", "subject", "text", "status", "total", "sent", "bounced", "complained", "day", "sentToday", "createdAt"]) item[field] = newsValue(job[field]);
+      for (const field of ["act", "subject", "text", "status", "total", "sent", "bounced", "complained", "day", "sentToday", "createdAt", "preheader", "issue"]) item[field] = newsValue(job[field]);
+      for (const field of ["images", "tracks", "video", "button"]) if (job[field] && (!Array.isArray(job[field]) || job[field].length)) item[field] = { S: JSON.stringify(job[field]) };
       if (job.by) { item.by = { S: job.by }; item.byName = { S: job.byName || "" }; }
       try {
         await db.send(new TransactWriteItemsCommand({ TransactItems: [
@@ -1642,9 +1653,15 @@ const newsletter = createNewsletter({
     }
   },
   mail: {
-    async send({ to, act, subject, text, unsubscribeLink, tags }) {
+    async send({ to, act, subject, text, html, unsubscribeLink, tags }) {
       const from = String(act || "DanzStak").replace(/[\r\n"<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "DanzStak";
-      const lines = [`From: ${mimeWord(`${from} via DanzStak`)} <${FROM_ADDRESS}>`, `To: ${mimeSafe(to)}`, `Subject: ${mimeWord(mimeSafe(subject))}`, `List-Unsubscribe: <${unsubscribeLink}>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click", "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", Buffer.from(text).toString("base64").replace(/.{76}/g, "$&\r\n"), ""];
+      const base64 = value => Buffer.from(value).toString("base64").replace(/.{76}/g, "$&\r\n");
+      const boundary = `ds-${randomBytes(12).toString("hex")}`;
+      // The designed email with its plain-text copy (multipart/alternative); plain text alone when there's no HTML.
+      const content = html
+        ? [`Content-Type: multipart/alternative; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", base64(text), `--${boundary}`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", base64(html), `--${boundary}--`, ""]
+        : ["Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", base64(text), ""];
+      const lines = [`From: ${mimeWord(`${from} via DanzStak`)} <${FROM_ADDRESS}>`, `To: ${mimeSafe(to)}`, `Subject: ${mimeWord(mimeSafe(subject))}`, `List-Unsubscribe: <${unsubscribeLink}>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click", "MIME-Version: 1.0", ...content];
       await ses.send(new SendEmailCommand({ ConfigurationSetName: "DanzStakTourManager", EmailTags: [{ Name: "DanzStakNewsArtist", Value: tags.artistId }, { Name: "DanzStakNewsId", Value: tags.newsId }, { Name: "DanzStakNewsFan", Value: tags.fanKey }], Content: { Raw: { Data: Buffer.from(lines.join("\r\n")) } } }));
     }
   },

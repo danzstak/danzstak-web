@@ -47,3 +47,20 @@
 .ds-fan-news-chip { min-height: 44px; padding: 0 16px; border: 1px solid #5A5A60; border-radius: 999px; background: transparent; color: #EDEDEA; font: 600 14px/20px Archivo, system-ui, sans-serif; cursor: pointer; }
 .ds-fan-news-chip:active { background: #26262A; }
 .ds-fan-news-chip:focus-visible { outline: 2px solid #FF5A1F; outline-offset: 2px; }
+/* Owner 9 Dec: pictures, a video link and one button in the writer. */
+.ds-fan-news-media { display: grid; gap: 8px; margin-top: 4px; }
+.ds-fan-news-pictures { display: grid; gap: 8px; }
+.ds-fan-news-pictures:empty { display: none; }
+.ds-fan-news-picture { display: grid; grid-template-columns: 64px 1fr 44px; align-items: center; gap: 8px; }
+.ds-fan-news-picture img, .ds-fan-news-picture-blank { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: #26262A; }
+.ds-fan-news-picture-blank { display: grid; place-items: center; color: #C9CCD1; font-weight: 700; }
+.ds-fan-news-picture-remove { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: #EDEDEA; cursor: pointer; }
+.ds-fan-news-picture-remove:focus-visible { outline: 2px solid #FF5A1F; outline-offset: 2px; }
+.ds-fan-news-add { display: inline-flex; align-items: center; gap: 8px; justify-self: start; }
+.ds-fan-news-add[hidden] { display: none; }
+/* Owner 9 Dec: track links, a name and its link per row. */
+.ds-fan-news-tracks { display: grid; gap: 8px; }
+.ds-fan-news-tracks:empty { display: none; }
+.ds-fan-news-track { display: grid; grid-template-columns: 1fr 44px; gap: 6px 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #2A2A2F; }
+.ds-fan-news-track > input { grid-column: 1; }
+.ds-fan-news-track > button { grid-column: 2; grid-row: 1 / span 2; }

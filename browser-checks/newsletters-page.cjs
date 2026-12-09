@@ -126,7 +126,7 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
           const write = page.getByRole("button", { name: w.writeFor });
           await centreTap(page, write, `${tag} Write for`);
           const card = page.locator(".news__card").first();
-          await card.locator("input[type=text]").fill("New record");
+          await card.locator("input[id^=dsFanNewsSubject]").fill("New record");
           await card.locator("textarea").fill("Out Friday.");
           await centreTap(page, card.getByRole("button", { name: w.sendTo }), `${tag} Send`);
           await centreTap(page, card.getByRole("button", { name: w.sendAgain }), `${tag} Send again`);
@@ -162,6 +162,11 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       }
     }
     assert.ok(fs.readFileSync("feed.html", "utf8").includes('href="newsletters.html" id="menuNewsLink"'), "Menu row");
+    // Owner 9 Dec: "Newsletters should go in the music hq": the row sits in the Menu's Music HQ section, and the HQ
+    // dashboard lists it with the other tools.
+    { const feed = fs.readFileSync("feed.html", "utf8"), hq = feed.indexOf("Music HQ · for musicians"), events = feed.indexOf("Events · for promoters"), row = feed.indexOf('id="menuNewsLink"');
+      assert.ok(hq > 0 && row > hq && row < events, "Newsletters is in the Music HQ section of the Menu");
+      assert.ok(fs.readFileSync("assets/artist-hq.js", "utf8").includes('["Newsletters", "newsletters.html"]'), "Newsletters is a Music HQ tool"); }
     console.log("Newsletters page passed at 320/360/390/430 in English and Italian.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

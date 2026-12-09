@@ -21,6 +21,9 @@ const checks = [
   // One signed-out route per route family that only the deploy script creates: API Gateway answers 500 (never 401)
   // when it has no permission to invoke the function for that path. Owner 2026-11-26: live translation said
   // "isn't available right now" on two phones for exactly that reason.
+  // Newsletter pictures (owner 9 Dec): public for mail apps; an unknown newsletter answers our own JSON 404, never
+  // API Gateway's "Not Found".
+  { name: "Auth API (Newsletter pictures route reaches the function)", path: "/fans/img/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/smoke0000/0", status: code => code === 404, expected: "our own 404", body: json => json?.error === "That picture isn't here." },
   ...[["Live translation", "/call-translate"], ["AI profile", "/profile/ai"], ["AI shop", "/shop/ai"], ["Albums", "/albums"], ["Follow", "/follows"], ["Delete my account", "/account/deletion"], ["EPK covers", "/epk/covers/picture"], ["EPK mixes", "/epk/mixes"], ["EPK import", "/epk/import"], ["EPK from Facebook", "/epk/facebook"], ["EPK best photo", "/epk/best-photo"], ["EPK song previews", "/epk/player"], ["EPK SoundCloud pictures", "/epk/preview"], ["Hometown look", "/hometown-look"], ["Owner dashboard", "/ops/summary"], ["Gift codes", "/gift/redeem"], ["Ask Sigmund", "/sigmund"], ["Fan email lists", "/fans/count"], ["Fan newsletters", "/fans/newsletter"], ["Newsletter senders", "/fans/senders"]].map(([label, path]) => ({
     name: `Auth API (${label} route reaches the function)`,
     path,

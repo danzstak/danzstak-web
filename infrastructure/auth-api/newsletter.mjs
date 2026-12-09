@@ -16,6 +16,8 @@
 //   news#<artistId> / <sortable newsId>   one per newsletter: subject, text, status, counts, cursor, lease
 //   news-gate / <artistId>                 when this artist may send the next newsletter
 //   news-waiting / <artistId>#<newsId>     a send that hit the day's limit, and when it may carry on
+import { cleanExtras, newsletterHtml, extrasText } from "./newsletter-design.mjs";
+
 export const NEWS_PARTITION = artistId => `news#${artistId}`;
 export const NEWS_GATE = "news-gate";
 export const NEWS_WAITING = "news-waiting";
@@ -49,10 +51,16 @@ export function footer(language, act, link) {
   return words.replaceAll("{act}", act || "DanzStak").replace("{link}", link);
 }
 
-// The whole email, as the fan gets it.
-export function newsletterMail({ act, subject, text, language, unsubscribeLink, test = false }) {
+// The whole email, as the fan gets it: the designed HTML (newsletter-design.mjs) and a plain-text copy.
+// images: [{ url, caption }] already public; video, button, preheader, issue and epkUrl are optional.
+export function newsletterMail({ act, subject, text, language, unsubscribeLink, test = false, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, epkUrl = "" }) {
   const lead = test ? `${TEST_LINE[language] || TEST_LINE.en}\n\n` : "";
-  return { subject, text: `${lead}${text}\n\n--\n${footer(language, act, unsubscribeLink)}`, unsubscribeLink };
+  const html = newsletterHtml({ act, subject, text, preheader, images, tracks, video, button, issue, language, unsubscribeLink, epkUrl, test });
+  return { subject, text: `${lead}${text}${extrasText({ images, tracks, video, button, language })}\n\n--\n${footer(language, act, unsubscribeLink)}`, html, unsubscribeLink };
+}
+// A stored newsletter's extras as the email needs them; imageUrl(index, key) gives each picture's public address.
+export function mailExtras(job, imageUrl) {
+  return { preheader: job.preheader || "", images: (job.images || []).map((image, index) => ({ url: imageUrl(index, image.key), caption: image.caption || "" })), tracks: job.tracks || [], video: job.video || null, button: job.button || null, issue: job.issue || 0 };
 }
 
 // The brake, on the newsletter's own counts.
@@ -67,7 +75,7 @@ const nextDayMs = ms => Date.parse(dayOf(ms) + "T00:00:00Z") + 86400000;
 
 // What the artist sees of a newsletter: words and counts, never an address.
 export const publicNews = job => job ? {
-  id: job.id, subject: job.subject, status: job.status, total: job.total, sent: job.sent, bounced: job.bounced, complained: job.complained,
+  id: job.id, subject: job.subject, issue: job.issue || 0, status: job.status, total: job.total, sent: job.sent, bounced: job.bounced, complained: job.complained,
   createdAt: job.createdAt, finishedAt: job.finishedAt || "", stoppedFor: job.stoppedFor || "", resumeAt: job.resumeAt || "",
   byName: job.by && job.by !== job.artistId ? job.byName || "" : ""
 } : null;
@@ -84,11 +92,14 @@ export const publicNews = job => job ? {
 //   waiting(job, resumeMs) / dueWaiting(nowMs) → [{ artistId, id }] / unwait(artistId, id)
 //   countTest(artistId, day) → true | false       (5 tests a day)
 // }
-// mail.send({ to, act, subject, text, unsubscribeLink, tags }) → sends one email; throws { name: "TooManyRequestsException" … } when busy.
+// mail.send({ to, act, subject, text, html, unsubscribeLink, tags }) → sends one email; throws { name: "TooManyRequestsException" … } when busy.
 // NEWS part 3: a label, manager or agency the artist added (news-senders.mjs) sends with `for: <artistId>`; the
 // newsletter goes to the artist's list in the artist's name, and the artist sees who sent it.
 // canSendFor(senderId, artistId) → boolean        paused(userId) → boolean
-export function createNewsletter({ authenticate, accountEmail, actOf, corsHeaders, allowedOrigins, store, mail, unsubscribeLink, newId, ai = null, canSendFor = async () => false, paused = async () => false, nameOf = async () => "", clock = Date.now, sleep = ms => new Promise(done => setTimeout(done, ms)), log = () => {} }) {
+// Pictures (owner 9 Dec): imagePrefix(userId) → the writer's own media prefix (a picture must be one of their uploads);
+// imageLink(artistId, newsId, index) → the picture's lasting public address in a sent newsletter (GET /fans/img/…);
+// signImage(key) → a picture's address for a test; epkUrlOf(artistId) → the act's public EPK, or "".
+export function createNewsletter({ imagePrefix = async () => "", imageLink = () => "", signImage = () => "", epkUrlOf = async () => "", authenticate, accountEmail, actOf, corsHeaders, allowedOrigins, store, mail, unsubscribeLink, newId, ai = null, canSendFor = async () => false, paused = async () => false, nameOf = async () => "", clock = Date.now, sleep = ms => new Promise(done => setTimeout(done, ms)), log = () => {} }) {
   const reply = (event, statusCode, body) => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(body) });
   const readBody = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return null; } };
   const iso = ms => new Date(ms).toISOString();
@@ -100,11 +111,17 @@ export function createNewsletter({ authenticate, accountEmail, actOf, corsHeader
     if (text.length > TEXT_MAX) return { error: `Keep it under ${TEXT_MAX} characters.` };
     return { subject, text };
   }
+  async function extras(body, userId) {
+    const prefix = await imagePrefix(userId);
+    const pattern = prefix ? new RegExp(`^epk/${prefix}/[a-f0-9-]{36}\\.(jpg|png|webp)$`) : null;
+    return cleanExtras(body, key => Boolean(pattern?.test(key)));
+  }
 
   // Send what this invocation has time for. Returns the job as it stands.
   async function run(artistId, id, started = clock()) {
     let job = await store.claim(artistId, id, clock());
     if (!job) return store.getJob(artistId, id);
+    const look = { ...mailExtras(job, index => imageLink(artistId, id, index)), epkUrl: await epkUrlOf(artistId).catch(() => "") };
     for (;;) {
       const now = clock(), today = dayOf(now);
       const sentToday = job.day === today ? job.sentToday : 0;
@@ -122,7 +139,7 @@ export function createNewsletter({ authenticate, accountEmail, actOf, corsHeader
       for (let at = 0; at < fans.length && !stop; at += AT_ONCE) {
         const group = fans.slice(at, at + AT_ONCE), tick = clock();
         const results = await Promise.allSettled(group.map(fan => mail.send({
-          to: fan.email, act: job.act, ...newsletterMail({ act: job.act, subject: job.subject, text: job.text, language: fan.language, unsubscribeLink: unsubscribeLink(fan.unsubToken) }),
+          to: fan.email, act: job.act, ...newsletterMail({ act: job.act, subject: job.subject, text: job.text, language: fan.language, unsubscribeLink: unsubscribeLink(fan.unsubToken), ...look }),
           tags: { artistId, newsId: id, fanKey: fan.emailKey }
         })));
         // Keep the cursor at the last fan who was sent (or failed for good); a busy mail service stops the batch there.
@@ -170,24 +187,31 @@ export function createNewsletter({ authenticate, accountEmail, actOf, corsHeader
     if (!body) return reply(event, 400, { error: "Bad request." });
     const written = words(body);
     if (written.error) return reply(event, 400, { error: written.error });
+    const added = await extras(body, session.userId);
+    if (added.error) return reply(event, 400, { error: added.error });
     const email = String(await accountEmail(session.userId) || "").trim().toLowerCase();
     if (!email) return reply(event, 409, { error: "Your account has no email we can use." });
     if (!await store.countTest(session.userId, dayOf(clock()))) return reply(event, 429, { error: "That's 5 tests today. Try again tomorrow." });
     const act = await actOf(artistId), language = String(body.language || "en").slice(0, 2);
-    await mail.send({ to: email, act, ...newsletterMail({ act, ...written, language: FOOTER[language] ? language : "en", unsubscribeLink: unsubscribeLink(""), test: true }), tags: { artistId, newsId: "test", fanKey: "test" } });
+    const latest = await store.latest(artistId);
+    const look = { ...mailExtras({ ...added, issue: (latest?.issue || 0) + 1 }, (index, key) => signImage(key)), epkUrl: await epkUrlOf(artistId).catch(() => "") };
+    await mail.send({ to: email, act, ...newsletterMail({ act, ...written, language: FOOTER[language] ? language : "en", unsubscribeLink: unsubscribeLink(""), test: true, ...look }), tags: { artistId, newsId: "test", fanKey: "test" } });
     return reply(event, 200, { tested: true });
   }
 
   async function send(event, session, artistId, body) {
     const written = words(body);
     if (written.error) return reply(event, 400, { error: written.error });
+    const added = await extras(body, session.userId);
+    if (added.error) return reply(event, 400, { error: added.error });
     const total = await store.fanCount(artistId);
     if (!total) return reply(event, 409, { error: "Nobody is on your list yet." });
     // The screen shows the number it goes to; a list that changed since says so instead of sending.
     if (Number.isFinite(Number(body.fans)) && Number(body.fans) !== total) return reply(event, 409, { error: "Your list changed. Check the number and send again.", fans: total });
     const now = clock(), act = await actOf(artistId);
     const by = artistId === session.userId ? {} : { by: session.userId, byName: String(await nameOf(session.userId) || "").slice(0, 80) };
-    const job = { artistId, id: newId(now), act, ...written, ...by, status: "sending", total, sent: 0, bounced: 0, complained: 0, cursor: "", day: dayOf(now), sentToday: 0, createdAt: iso(now) };
+    const latest = await store.latest(artistId);
+    const job = { artistId, id: newId(now), act, ...written, ...added, issue: (latest?.issue || 0) + 1, ...by, status: "sending", total, sent: 0, bounced: 0, complained: 0, cursor: "", day: dayOf(now), sentToday: 0, createdAt: iso(now) };
     if (!await store.createJob(job, now + GAP_HOURS * 3600000)) return reply(event, 429, { error: "One newsletter a day. Your next one can go out 24 hours after the last." });
     // NEWS part 4: sending closes the newsletter Sigmund was writing for this list; the next one is a new purchase.
     if (ai) await ai.close(session.userId, artistId);
@@ -226,7 +250,21 @@ export function createNewsletter({ authenticate, accountEmail, actOf, corsHeader
     return handled;
   }
 
+  // GET /fans/img/<artistId>/<newsId>/<index>: a picture in a sent newsletter, for the fans' mail apps. Public (mail
+  // apps aren't signed in), but only a picture that newsletter carries; it answers with a fresh address to the picture.
+  async function picture(event, path) {
+    const match = path.match(/^\/fans\/img\/([a-f0-9-]{36})\/([a-z0-9-]{8,40})\/([0-3])$/);
+    const notFound = { statusCode: 404, headers: { "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify({ error: "That picture isn't here." }) };
+    if (!match) return notFound;
+    const job = await store.getJob(match[1], match[2]).catch(() => null);
+    const image = job && job.status !== "draft" ? (job.images || [])[Number(match[3])] : null;
+    const url = image ? signImage(image.key) : "";
+    if (!url) return notFound;
+    return { statusCode: 302, headers: { location: url, "cache-control": "public, max-age=3600" }, body: "" };
+  }
+
   async function handle(event, method, path) {
+    if (path.startsWith("/fans/img/")) return method === "GET" ? await picture(event, path).catch(() => ({ statusCode: 404, headers: { "cache-control": "no-store" }, body: "" })) : { statusCode: 405, headers: { "cache-control": "no-store" }, body: "" };
     if (path !== "/fans/newsletter" && path !== "/fans/newsletter/test" && path !== "/fans/newsletter/ai") return null;
     try {
       const origin = event.headers?.origin || event.headers?.Origin || "";
