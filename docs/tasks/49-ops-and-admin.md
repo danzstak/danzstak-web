@@ -76,6 +76,7 @@ Admin → Watch gets an **Our assets** section above the health strip: what Danz
 - **Radio stations** (directory kind `radio`), split: college/community · commercial · online · shows.
 - **News outlets** (The Signal, spec 53), split by kind: magazines · blogs · regional papers, and by state: candidate · invited · joined.
 - **Radio promoters** (spec 53 directory).
+- **Places to sleep** (directory kind `lodging`, from the tour planner).
 
 **The business (who and what is on DanzStak):**
 - **Members** (of the 250 places, plus the waitlist).
@@ -85,7 +86,13 @@ Admin → Watch gets an **Our assets** section above the health strip: what Danz
 - **Tribes**.
 
 **Rules:**
-- Record stores and radio stations found by any search (Booking's town plan, Sigmund, the record shop finder) are saved to the same directory as clubs, with their kind, the way `clubUpsert` saves clubs: only what the place's own website or the map gives, never a private list.
+- **Every finder saves everything it finds (owner 9 Dec: "finders need to save all they find").** No search shows a result it doesn't also save to the directory, with its kind, the way `clubUpsert` saves clubs (deduplicated by name and place; a second sighting updates `lastSeenAt` and fills empty fields, never overwrites; only what the place's own website or the map gives, never a private list). Checked in code on 9 Dec: `POST /venues/search` and the tour planner save clubs and promoters; **these don't save yet and must:**
+  - `POST /record-stores/search` (the record shop finder) → kind `record_shop`;
+  - the Booking town plan's record shops and radio stations → `record_shop`, `radio`;
+  - the tour plan's places to sleep (`budget-rooms.mjs`) → kind `lodging` (hostels, motels, budget inns; its own tile);
+  - Sigmund's DanzStak lookups and web answers that name a club, store, station or outlet with its own site → the matching kind, after the same own-site check;
+  - The Signal's outlet finder (spec 53 Part 1b) → `outlet`.
+  A test calls each finder with a fixture and fails if any shown result is missing from the directory afterwards.
 - Counts come from running totals raised where a row is written and lowered where one is deleted (`ops.mjs` daily counters plus one stored total per kind), never a table scan on load. A one-time backfill job counts what already exists (clubs today: about 1,100) and writes the starting totals.
 - Each tile opens a plain list (name, town, kind, added on, source) the owner can search and download as CSV, like the existing club CSV. Never a member's private data in any of them.
 - Counts only for business tiles: no names of members or fans.
