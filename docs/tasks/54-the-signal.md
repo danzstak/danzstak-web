@@ -14,7 +14,7 @@ The Signal is a **function inside DanzStak**, sold under the DanzStak name ("The
 ## 1. What a member does
 
 1. **Write the release.** From Music HQ → The Signal (and from the newsletter writer: "Send this to press"). Headline, the story, up to 3 photos from the member's own media, links (EPK, tracks, video), contact line. Sigmund can draft it from the EPK and the last newsletter (same rules as the AI newsletter: the member reads every word, nothing goes out unseen). Never audio files (DanzStak never hosts music).
-2. **Pick outlets.** Filters: kind (radio, blogs, magazines, news sites, podcasts that take music news), genre (the member's own, as specific as they like, filled from the EPK, matched outward through the genre tree in section 5a), country, language. Quick picks: "All radio for my sound", "All press for my sound", "Everything". The count shows live ("142 outlets"). A send needs at least 1 outlet and offers at least 100 when the directory has them.
+2. **Pick outlets.** Filters: kind (radio, blogs, magazines, news sites, podcasts that take music news), "Your sound" (one line filled from the EPK, in their own words; matched behind the scenes, section 5a), country, language. Quick picks: "All radio for my sound", "All press for my sound", "Everything". The count shows live ("142 outlets"). A send needs at least 1 outlet and offers at least 100 when the directory has them.
 3. **Preview** the email an outlet gets and the release page, in the outlet's language where the directory knows it.
 4. **Confirm and pay.** The rights checkbox from Terms 8C ("I own or have rights to everything in this release"), then the purchase pop-up with the all-in price ($29 + 6% + $1 = **$31.74**). Entitlement only from the Stripe webhook, as every product.
 5. **Watch the dashboard** (section 3).
@@ -70,7 +70,7 @@ For 30 days after a send, once a day, Sigmund checks each outlet that opened the
 1. outlets that cover that exact genre;
 2. then its parent and sibling genres;
 3. then outlets that cover all music in that country or language.
-The picker shows each ring with its count ("9 cover darksynth · 46 more cover synthwave and electronic · 120 cover all new music in Italy"), all ticked by default, any ring can be unticked. A specific genre is never a dead end.
+**For the member it stays real simple** (owner 9 Dec 2026: "Make the genres real simple"): no genre list to pick from, no tree on screen. One line, "Your sound", already filled from the EPK (they can type over it in their own words), and one number: "142 outlets for your sound". The tree and the rings work behind it. A small "See who" opens the list of outlets, nearest match first, where any can be unticked. A specific genre is never a dead end.
 
 **Coverage follows members.** The ops page lists the genres members actually use in EPKs and releases that have fewer than 25 outlets in their first two rings; Sigmund hunts those first.
 
