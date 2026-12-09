@@ -22,12 +22,17 @@
   const markAsked = () => { try { localStorage.setItem(ASKED, "1"); } catch { /* private mode: asked again next visit */ } };
   const WHAT = "Every 7-10 days: new on DanzStak, stories from The Signal, shows and finds from the Bazaar. Stop any time.";
 
+  // The card arrives a moment after Mix, above the posts. Never move the page under a finger: once the member has
+  // touched, scrolled or typed, it waits for the next visit (not marked as asked).
+  let touched = false;
+  for (const type of ["pointerdown", "touchstart", "keydown", "wheel", "scroll"]) addEventListener(type, () => { touched = true; }, { once: true, passive: true, capture: true });
   async function mixCard() {
     const feed = document.getElementById("feed");
     if (!feed || asked()) return;
     let me;
     try { me = await status(); } catch { return; } // signed out or offline: nothing
     if (me.joined || me.own) { markAsked(); return; }
+    if (touched) return;
     const card = el("section", "ds-news-card");
     card.setAttribute("aria-labelledby", "dsNewsTitle");
     const title = el("h2", "ds-news-card__title", t("Get DanzStak news?")); title.id = "dsNewsTitle";
