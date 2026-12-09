@@ -111,6 +111,16 @@ function showAccountLeaving(params) {
   return true;
 }
 
+// Counts this visit once per browser tab for Admin → Watch (owner 2026-12-09); nothing about the visitor is sent.
+function visitQuery(page) {
+  try {
+    const key = "danzstak_visit_" + page;
+    if (sessionStorage.getItem(key)) return "";
+    sessionStorage.setItem(key, "1");
+    return "?visit=" + page;
+  } catch { return ""; }
+}
+
 async function checkPlaces(params) {
   // A let-in link from the waitlist (spec 49 part 4) carries a one-time pass: Sign Up stays open and takes it along,
   // so the server lets this person in even when every place is taken.
@@ -123,7 +133,7 @@ async function checkPlaces(params) {
   }
   if (params.get("signup") === "full") { showWaitlist(); return; }
   try {
-    const response = await homeFetch("/signup/status", { method: "GET", cache: "no-store" }, 6000);
+    const response = await homeFetch("/signup/status" + visitQuery("landing"), { method: "GET", cache: "no-store" }, 6000);
     const places = response.ok ? await response.json() : null;
     if (places?.open === false) { showWaitlist(); return; }
     // Say how many places are left while there are some (owner 2026-12-03: "do what it takes to get users").

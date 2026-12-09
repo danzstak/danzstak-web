@@ -30,7 +30,8 @@ const SUMMARY = {
     posts: counted([3, 5, 2, 6, 4, 3, 4, 6, 3, 8, 2, 5, 7, 12]),
     photos: counted([null, null, null, null, null, null, 2, 3, 1, 4, 1, 2, 3, 6]),
     videos: counted([null, null, null, null, null, null, 0, 1, 0, 1, 0, 0, 1, 2]),
-    dailies: counted(none), roll: counted(none), epks: counted(none), smsSent: counted(none), smsFailed: counted(none), reports: counted(none)
+    dailies: counted(none), roll: counted(none), epks: counted(none), smsSent: counted(none), smsFailed: counted(none), reports: counted(none),
+    visitsLanding: counted([null, null, null, null, null, null, 40, 52, 38, 61, 47, 55, 49, 72]), visitsUk: counted(none)
   },
   active: { today: 14, busiestDayThisWeek: 17, series: [null, null, null, null, null, null, 9, 11, 8, 17, 10, 12, 13, 14] },
   sources: { signup: { week: { shop: 2, direct: 1 }, month: { shop: 5, tiktok: 3, direct: 4 } }, waitlist: { week: {}, month: { "xmas-card": 2, other: 1 } } },
@@ -126,7 +127,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.waitForSelector(".ops-health .ops-chip", { timeout: 15000 });
         await page.evaluate(() => document.fonts?.ready);
         assert.equal(await page.locator("#opsTitle").textContent(), italian ? "Amministrazione" : "Admin");
-        assert.equal(await page.locator(".ops-section").count(), 7, "Doors, Where people come from, People, Content, SYNC, Money, Reports");
+        assert.equal(await page.locator(".ops-section").count(), 8, "Doors, Visitors, Where people come from, People, Content, SYNC, Money, Reports");
         // GROWTH part 3: sign-ups and waitlist joins by source, most first, 7 and 30 days, inside the screen.
         const sources = await page.evaluate(() => {
           const rows = [...document.querySelectorAll(".ops-sources__table tbody tr")].map(row => [...row.children].map(cell => cell.textContent.trim()));
@@ -154,6 +155,10 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         assert.equal(tiles[label("Places taken", "Posti presi")].value, "31");
         assert.equal(tiles[label("SYNC devices", "Dispositivi SYNC")].value, "--", "an unmeasured number is --, never 0");
         assert.equal(tiles[label("Calls", "Chiamate")].value, "--");
+        assert.equal(tiles[label("Landing page", "Pagina iniziale")].value, "72", "landing page visits today");
+        assert.ok(tiles[label("Landing page", "Pagina iniziale")].spark, "and a 14-day line");
+        assert.equal(tiles[label("UK page", "Pagina UK")].value, "--", "not counted yet: --");
+        assert.equal(tiles[label("Europe page", "Pagina Europa")].value, "--", "missing from the summary: --");
         assert.equal(tiles[label("Posts", "Post")].value, "12");
         assert.match(tiles[label("Posts", "Post")].change, /^▲ \d+%$/, "posts compared with last week");
         assert.ok(tiles[label("Posts", "Post")].spark, "posts have a 14-day line");

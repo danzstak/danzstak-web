@@ -11,7 +11,7 @@
 import { GIFT_KINDS, MAX_BATCH, DEFAULT_DAYS, MAX_DAYS } from "./gift-codes.mjs";
 export const OPS_GROUP = "danzstak-owner";
 export const OPS_DAYS = 14;
-export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports"]);
+export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports", "visitsLanding", "visitsUk", "visitsEu"]);
 export const OPS_DAY_PREFIX = "ops#day#";
 
 // Give credits (owner 2026-12-06: "i should be able to give accounts credits for the products", "to give minutes of
@@ -122,6 +122,11 @@ export function activeOf(days, records) {
 export const SOURCE_TAGS = Object.freeze(["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu"]);
 export const SOURCE_KINDS = Object.freeze(["signup", "waitlist"]);
 export const SOURCE_DAYS = 30;
+// Page visits (owner 2026-12-09: "how many landing page hits", "put that in the admin panel"): the landing, UK and EU
+// pages ask /signup/status once per browser tab with ?visit=<page>; only signed-out visitors reach that call, and a page
+// that runs no script (most bots) never sends it. Nothing about the visitor is kept, only the day's count.
+export const VISIT_FIELDS = Object.freeze({ landing: "visitsLanding", uk: "visitsUk", eu: "visitsEu" });
+export const visitField = value => Object.hasOwn(VISIT_FIELDS, String(value || "")) ? VISIT_FIELDS[value] : "";
 export function sourceTag(value) {
   const tag = String(value ?? "").trim().toLowerCase();
   if (!tag) return "direct";

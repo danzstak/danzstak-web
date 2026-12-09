@@ -63,7 +63,7 @@ import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
-import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag } from "./ops.mjs";
+import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag, visitField } from "./ops.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -1109,6 +1109,8 @@ const signupCap = createSignupCap({
 // GET /signup/status: whether a place is free (the landing page asks before it offers Sign Up).
 async function signupStatus(event) {
   const headers = corsHeaders(event.headers?.origin);
+  const visit = visitField(event.queryStringParameters?.visit);
+  if (visit) await ops.bump({ [visit]: 1 });
   const { open, left } = await signupCap.status();
   // How many places are left, so the landing page can say so (owner 2026-12-03: "do what it takes to get users").
   return { statusCode: 200, headers: { ...headers, "cache-control": "no-store" }, body: JSON.stringify(Number.isFinite(left) ? { open, left } : { open }) };
