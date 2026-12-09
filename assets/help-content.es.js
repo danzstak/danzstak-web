@@ -102,7 +102,7 @@
         "Tócalo. Desliza hacia arriba o hacia abajo para pasar por las otras fotos de ese miembro (desde una foto) o por sus videos (desde un video). Pellizca para ampliar una foto. Toca ✕, desliza hacia abajo o pulsa Atrás para cerrar." ] },
       { id: "react", q: "¿Cómo funcionan las reacciones, los comentarios y guardar?", a: [
         "Debajo de cada publicación puedes reaccionar (Me gusta, No me gusta, Me encanta, Me río, Guau, Triste, Fuego), comentar (hasta 2.000 caracteres) y responder a un comentario. Los comentarios se muestran de más nuevo a más antiguo o al revés, nunca clasificados.",
-        "Guardar deja la publicación en Menú → Guardado." ] },
+        "Guardar deja una publicación para ti. Los videos guardados van a la carpeta Videos guardados de la pestaña Videos de tu perfil, y las fotos guardadas a Fotos guardadas en la pestaña Fotos. Solo tú ves estas carpetas. Menú → Guardado abre Videos guardados. Toca otra vez Guardado en una publicación para quitarla." ] },
       { id: "share", q: "¿Cómo comparto una publicación?", a: [
         "Toca Compartir en la publicación. Puedes compartirla en tu Mix o en una Tribe a la que te hayas unido, o copiar su enlace y enviarlo a SFScoop, WhatsApp, Facebook y otras apps.",
         "Solo las publicaciones Públicas se pueden compartir fuera de DanzStak. El autor original siempre aparece acreditado." ] },

@@ -780,6 +780,16 @@
   id:["Album", "Pilih album", "Album", "Memuat album kamu…", "Nama album", "Nama album baru", "+ Album baru", "Beri nama album ini.", "Album tidak bisa dibuat. Coba lagi.", "Album kamu tidak bisa dimuat. Kamu tetap bisa membuat album baru.", "Unggahan seluler", "Unggahan komputer", "+ Buat album", "Semua foto", "Semua video", "← Album", "Pilih", "Pindahkan ke album", "Ganti nama album"]
  };
  for(const [language,values] of Object.entries(albumGuidance))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(albumKeys.map((key,index)=>[key,values[index]])));
+ // Saved videos on the owner's Videos tab (owner 2026-12-09: "Should be a folder called saved videos").
+ const savedVideoKeys=["Saved videos","Videos you save show here.","Only you can see this folder.","Saved photos","Photos you save show here."];
+ const savedVideoGuidance={
+  it:["Video salvati","I video che salvi compaiono qui.","Solo tu puoi vedere questa cartella.","Foto salvate","Le foto che salvi compaiono qui."],
+  fr:["Vidéos enregistrées","Les vidéos que vous enregistrez apparaissent ici.","Vous seul pouvez voir ce dossier.","Photos enregistrées","Les photos que vous enregistrez apparaissent ici."],
+  es:["Videos guardados","Los videos que guardas aparecen aquí.","Solo tú puedes ver esta carpeta.","Fotos guardadas","Las fotos que guardas aparecen aquí."],
+  de:["Gespeicherte Videos","Videos, die du speicherst, erscheinen hier.","Nur du kannst diesen Ordner sehen.","Gespeicherte Fotos","Fotos, die du speicherst, erscheinen hier."],
+  pt:["Vídeos salvos","Os vídeos que você salva aparecem aqui.","Só você pode ver esta pasta.","Fotos salvas","As fotos que você salva aparecem aqui."]
+ };
+ for(const [language,values] of Object.entries(savedVideoGuidance))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(savedVideoKeys.map((key,index)=>[key,values[index]])));
  const callMediaKeys=["Camera and microphone access is blocked. Allow both in your browser or device settings, then try again.","Microphone access is blocked. Allow it in your browser or device settings, then try again.","No camera or microphone was found on this device.","No microphone was found on this device.","The camera or microphone is being used by another app. Close it and try again.","The microphone is being used by another app. Close it and try again.","The camera or microphone could not start. Check device permissions and try again.","The microphone could not start. Check device permissions and try again."];
  const callMediaGuidance={
   es:["El acceso a la cámara y al micrófono está bloqueado. Permite ambos en la configuración del navegador o del dispositivo y vuelve a intentarlo.","El acceso al micrófono está bloqueado. Permítelo en la configuración del navegador o del dispositivo y vuelve a intentarlo.","No se encontró ninguna cámara ni micrófono en este dispositivo.","No se encontró ningún micrófono en este dispositivo.","Otra aplicación está usando la cámara o el micrófono. Ciérrala y vuelve a intentarlo.","Otra aplicación está usando el micrófono. Ciérrala y vuelve a intentarlo.","No se pudo iniciar la cámara o el micrófono. Comprueba los permisos del dispositivo y vuelve a intentarlo.","No se pudo iniciar el micrófono. Comprueba los permisos del dispositivo y vuelve a intentarlo."],
