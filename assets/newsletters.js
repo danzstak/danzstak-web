@@ -3,7 +3,7 @@
 // - An artist writes to their own list and chooses who else may send for them: a label, manager or agency added by
 //   its @username, taken off any time.
 // - A label, manager or agency sees the artists that added it and writes to each artist's list, in that artist's name.
-// The writer itself is the one on the artist's EPK (fan-join.js, window.danzstakNewsWriter). Counts only, never an address.
+// The writer is fan-join.js's window.danzstakNewsWriter; the EPK no longer carries it (owner 9 Dec). Counts only, never an address.
 (() => {
   const API = "https://api.danzstak.com";
   const t = (text, values = {}) => String(window.danzstakTranslate?.(text) || text).replace(/\{(\w+)\}/g, (all, key) => key in values ? String(values[key]) : all);
@@ -83,6 +83,9 @@
       const slot = el("div", "news__writer ds-fan-join", "…");
       own.append(title, slot);
       api("/fans/newsletter").then(news => slot.replaceChildren(window.danzstakNewsWriter(news))).catch(error => { slot.textContent = sorry(error); });
+      // The count moved here from the EPK (owner 9 Dec: the EPK goes to bookers; the list is the artist's own).
+      const count = el("p", "news__count");
+      api("/fans/count").then(c => { count.textContent = t(c.fans === 1 ? "1 fan on your list" : "{count} fans on your list", { count: c.fans }) + (c.thisWeek ? " · " + t(c.thisWeek === 1 ? "1 new this week" : "{count} new this week", { count: c.thisWeek }) : ""); title.after(count); }).catch(() => {});
       parts.push(own, sendersBlock(data));
     }
     if (data.sendsFor.length) {
