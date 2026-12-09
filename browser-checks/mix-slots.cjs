@@ -21,7 +21,7 @@ const epks = [
   { name: "Low Ceiling", photo: `${baseUrl}/assets/missing-photo.jpg`, preview: `${baseUrl}/assets/danzstak-share-card.jpg` },
   { name: "Dead Air", logo: `${baseUrl}/assets/danzstak-logo.png` }
 ].map((epk, i) => ({ publicId: `epk-${i}`, genres: ["Techno"], hometown: "Oakland", pitch: "Loud.", verified: false, url: `https://danzstak.com/e/epk-${i}`, picture: "", photo: "", logo: "", preview: "", ...epk }));
-const verified = [{ publicId: "epk-v", name: "Eroticon", genres: ["Electronic"], hometown: "San Francisco", verified: true, verifiedAt: "2026-12-01T00:00:00Z", verifiedUrl: "https://soundcloud.com/eroticon", url: "https://danzstak.com/e/epk-v", picture: "" }];
+const verified = [{ publicId: "epk-v", name: "Eroticon", genres: ["Electronic"], hometown: "San Francisco", verified: true, verifiedAt: "2026-12-01T00:00:00Z", verifiedUrl: "https://soundcloud.com/eroticon", url: "https://danzstak.com/e/epk-v", picture: "", photo: "", preview: "", logo: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="600" height="300" fill="#fff"/><text x="300" y="190" font-size="140" text-anchor="middle">EROTICON</text></svg>') }];
 const order = page => page.evaluate(() => [...document.querySelectorAll("#feed > .mix-slot-row")].map(row => { const card = row.querySelector(".mix-slot"); return `${card.className.match(/mix-slot--(\w+)/)[1]}:${card.dataset.name || card.querySelector(".mix-slot__title").textContent}`; }));
 
 (async () => {
@@ -56,7 +56,10 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
       const kinds = first.map(item => item.split(":")[0]);
       fail(new Set(kinds).size === 3, `the Bazaar, a new EPK and a verified artist take turns: ${first}`);
       fail(new Set(first).size === first.length, `no item twice: ${first}`);
-      const proof = await page.evaluate(() => { const wrap = document.querySelector(".mix-slot--verified")?.closest(".mix-slot-wrap"); return wrap ? { words: wrap.querySelector(".mix-slot__proof")?.textContent, href: wrap.querySelector(".mix-slot__source")?.href, h: wrap.querySelector(".mix-slot__source")?.getBoundingClientRect().height } : null; });
+      const proof = await page.evaluate(() => { const wrap = document.querySelector(".mix-slot--verified")?.closest(".mix-slot-wrap"); return wrap ? { words: wrap.querySelector(".mix-verified__proof")?.textContent, href: wrap.querySelector(".mix-slot__source")?.href, h: wrap.querySelector(".mix-slot__source")?.getBoundingClientRect().height } : null; });
+      // Owner 2026-12-09: the verified card's logo was cut off in a small square and the SoundCloud link sat over the town.
+      const fit = await page.evaluate(() => { const card = document.querySelector(".mix-slot--verified"), logo = card?.querySelector(".mix-epk__logo"), poster = card?.querySelector(".mix-epk__poster"), wrap = card?.closest(".mix-slot-wrap"), link = wrap?.querySelector(".mix-slot__source"); if (!logo || !poster || !link) return null; const l = logo.getBoundingClientRect(), p = poster.getBoundingClientRect(), c = card.getBoundingClientRect(), s = link.getBoundingClientRect(); return { inside: l.left >= p.left - 1 && l.right <= p.right + 1 && l.top >= p.top - 1 && l.bottom <= p.bottom + 1, ratio: Math.abs(l.width / l.height - logo.naturalWidth / logo.naturalHeight), wide: p.width / c.width, below: s.top >= c.bottom - 1, sticker: card.querySelector(".mix-epk__sticker")?.textContent }; });
+      fail(fit && fit.inside && fit.ratio < 0.05 && fit.wide > 0.95 && fit.below && /Verified/.test(fit.sticker), `the verified card shows the whole logo on a full-width poster, the proof under it: ${JSON.stringify(fit)}`);
       fail(proof && /SoundCloud/.test(proof.words) && proof.href === "https://soundcloud.com/eroticon" && proof.h >= 44, `the verified card shows and links what they verified with: ${JSON.stringify(proof)}`);
       const price = await page.locator(".mix-slot--bazaar .mix-slot__price").first().textContent();
       fail(/incl\. fees|\$\d/.test(price), `the Bazaar card shows the all-in price (${price})`);

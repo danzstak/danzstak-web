@@ -16,7 +16,7 @@
 .mix-slot__price{font-size:15px;font-weight:850}
 .mix-slot__go{margin-top:2px;font-size:13px;font-weight:800;color:#c2410c}
 .mix-slot__go::after{content:" ›"}
-.mix-slot__source{position:absolute;right:0;bottom:0;display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-size:13px;font-weight:800;color:#15803d;text-decoration:underline;text-underline-offset:3px}
+.mix-slot__source{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-size:13px;font-weight:800;color:#15803d;text-decoration:underline;text-underline-offset:3px}
 .mix-slot:focus-visible,.mix-slot__source:focus-visible{outline:3px solid #ff5a1f;outline-offset:3px;border-radius:12px}
 @media (min-width:701px){.mix-slot{grid-template-columns:120px minmax(0,1fr)}.mix-slot__picture{width:120px;height:120px}}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) .mix-slot__meta{color:#a3a3a3}html:not([data-theme="light"]) .mix-slot__proof{color:#d4d4d4}}
@@ -46,3 +46,8 @@
 .mix-epk__go::after{content:"›";font-size:20px;line-height:1}
 @media (min-width:701px){.mix-epk__poster.is-photo{aspect-ratio:16/11}}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) .mix-epk__foot .mix-epk__meta{color:#ff8a5c}}
+/* Verified artist (owner 2026-12-09): the EPK poster with a green sticker, and the page it verified with on its own row. */
+.mix-epk--verified .mix-epk__sticker{background:#15803d;color:#fff}
+.mix-verified__proof{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin-top:4px;font-size:13px;color:#344054}
+.mix-verified__label{font-weight:700}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .mix-verified__proof{color:#d4d4d4}}
