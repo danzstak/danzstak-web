@@ -166,3 +166,9 @@ Owner: "Could get danzstak the signal in news wires and in the RSS feeds". Besid
 - Google News no longer takes applications; it picks sites by itself (Google ended manual Publisher Center additions in 2024-2025). Part 4's checklist stays; stories must read as news (who, what, where, when), not adverts.
 - News wires (AP, Reuters, PR Newswire, Business Wire, EIN Presswire) need a business agreement with the wire, not code. **Owner decides** whether to pursue one; if so it becomes an extra choice on the send screen ("Also send to the <wire> wire, +$N").
 
+### F. Free publish stays on DanzStak; the paid send goes out
+Owner: "If users just publish with out the aggregator it only shows on danzstak", "Our news page".
+- **Publish (free):** the story appears only on DanzStak's own news page (The Signal newsroom, `danzstak.com/signal`, and Menu → News). Nothing is emailed, and it is not in the genre or country RSS feeds that outlets pull.
+- **Send (paid, $31.74 all-in):** the same story also goes out: emailed to the matching joined outlets (Part 3), listed in the genre and country RSS feeds (D), and tracked on the distribution dashboard (B).
+- The publish screen says it in one line: "Free: shows on DanzStak's news page. Send to press to reach N outlets."
+- Check: a free story is on the news page and in no outlet email or outlet feed; after a paid send it is in both.
