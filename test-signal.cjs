@@ -1,0 +1,180 @@
+"use strict";
+// The Signal by DanzStak (spec 53, Part 4). Checks:
+// - only a signed-in member with a published EPK publishes, from DanzStak's own pages; a paused account can't;
+// - the headline, story, kind and link are checked; the act, genres, town, photo and logo come from the EPK;
+// - 3 stories in 24 hours, then refused; only the author takes a story down, and it goes from every list;
+// - the front page lists stories newest first (with a genre filter) and the public newsletters;
+// - the article page is the article itself: escaped, NewsArticle data matching the page, a link preview, canonical
+//   danzstak.com/signal/<id>; an unknown story is a 404 page that isn't indexed;
+// - the RSS feed is valid-looking and escaped; pictures come only from the story's own EPK keys;
+// - routes are in the deploy list and smoke check, the link rules send danzstak.com/signal/<id> to the article, the
+//   account eraser removes the member's stories, and the front page and writer read in it/fr/es/de.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+(async () => {
+  const S = await import("./infrastructure/auth-api/signal.mjs");
+  const origin = "https://danzstak.com";
+  const artist = "11111111-1111-4111-8111-111111111111", other = "22222222-2222-4222-8222-222222222222", noEpk = "33333333-3333-4333-8333-333333333333";
+  const rows = new Map(); // `${userId}|${tourId}` -> item
+  const key = (userId, tourId) => `${userId}|${tourId}`;
+  const db = {
+    async send(command) {
+      const input = command.input, name = command.constructor.name;
+      if (name === "PutItemCommand") { rows.set(key(input.Item.userId.S, input.Item.tourId.S), input.Item); return {}; }
+      if (name === "GetItemCommand") return { Item: rows.get(key(input.Key.userId.S, input.Key.tourId.S)) };
+      if (name === "DeleteItemCommand") { rows.delete(key(input.Key.userId.S, input.Key.tourId.S)); return {}; }
+      if (name === "QueryCommand") {
+        const partition = input.ExpressionAttributeValues[":p"]?.S || input.ExpressionAttributeValues[":u"]?.S;
+        const prefix = input.ExpressionAttributeValues[":s"]?.S || "";
+        let items = [...rows.values()].filter(item => item.userId.S === partition && item.tourId.S.startsWith(prefix)).sort((a, b) => a.tourId.S.localeCompare(b.tourId.S));
+        if (input.ScanIndexForward === false) items.reverse();
+        return { Items: items.slice(0, input.Limit || 1000) };
+      }
+      throw new Error(`unexpected ${name}`);
+    }
+  };
+  class GetItemCommand { constructor(input) { this.input = input; } }
+  class PutItemCommand { constructor(input) { this.input = input; } }
+  class QueryCommand { constructor(input) { this.input = input; } }
+  class DeleteItemCommand { constructor(input) { this.input = input; } }
+  let session = { userId: artist };
+  let now = Date.parse("2026-12-09T12:00:00Z");
+  const paused = new Set();
+  const epks = {
+    [artist]: { epkId: "eroticon-sf", act: "Eroticon <b>", genres: ["Techno", "Industrial"], hometown: "San Francisco", photoKey: "epk/aaa/photo.jpg", logoKey: "epk/aaa/logo.png" },
+    [other]: { epkId: "other-act", act: "Other Act", genres: ["Punk"], hometown: "Bologna", photoKey: "", logoKey: "" }
+  };
+  const media = new Map([["epk/aaa/photo.jpg", { type: "image/jpeg", bytes: new Uint8Array([1, 2, 3]) }], ["epk/aaa/logo.png", { type: "image/png", bytes: new Uint8Array([4, 5]) }]]);
+  const signal = S.createSignal({
+    db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand }, tableName: "tours",
+    authenticate: async () => session, corsHeaders: () => ({ "access-control-allow-origin": origin }), allowedOrigins: new Set([origin]),
+    epkOf: async userId => epks[userId] || null, paused: async userId => paused.has(userId),
+    readMedia: async k => media.get(k) || null,
+    newsletters: async () => [{ act: "Eroticon", subject: "Tour news", preheader: "Dates", picture: "", url: "https://danzstak.com/news.html?a=x&n=y", createdAt: "2026-12-08T00:00:00Z" }],
+    clock: () => now, random: (() => { let n = 0; return () => ((n += 0.37) % 1); })()
+  });
+  const call = (method, path, body, from = origin, query) => signal.handle({ headers: { origin: from }, body: body ? JSON.stringify(body) : undefined, queryStringParameters: query }, method, path);
+  const json = response => JSON.parse(response.body);
+  const good = { kind: "release", headline: "Eroticon drops Latch-On on Sleeping Dragon", body: "SAN FRANCISCO techno act Eroticon releases the Latch-On EP on 14 January.\n\nThe record was cut at Dubplates & Mastering in Berlin.", city: "", link: "https://eroticon.bandcamp.com/album/latch-on", language: "en" };
+
+  assert.equal(await call("GET", "/signal/other"), null, "other paths aren't answered");
+  session = null;
+  assert.equal((await call("POST", "/signal/stories", good)).statusCode, 401, "signed out can't publish");
+  assert.equal((await call("GET", "/signal/mine")).statusCode, 401, "signed out has no stories");
+  session = { userId: artist };
+  assert.equal((await call("POST", "/signal/stories", good, "https://evil.test")).statusCode, 403, "other sites can't publish");
+  for (const [change, why] of [[{ headline: "Short" }, "a headline under 8 characters"], [{ body: "Too short." }, "a story under 40 characters"], [{ kind: "ad" }, "an unknown kind"], [{ link: "http://plain.test/x" }, "a link that isn't https"], [{ headline: "x".repeat(121) }, "a headline over 120"], [{ body: "y".repeat(3001) }, "a story over 3000"]]) {
+    assert.equal((await call("POST", "/signal/stories", { ...good, ...change })).statusCode, 400, why);
+  }
+  session = { userId: noEpk };
+  const needs = await call("POST", "/signal/stories", good);
+  assert.equal(needs.statusCode, 409); assert.equal(json(needs).needsEpk, true, "a member without a published EPK is sent to publish it");
+  session = { userId: artist };
+  paused.add(artist);
+  assert.equal((await call("POST", "/signal/stories", good)).statusCode, 409, "a paused account can't publish");
+  paused.delete(artist);
+
+  const first = await call("POST", "/signal/stories", good);
+  assert.equal(first.statusCode, 201);
+  const story = json(first).story;
+  assert.ok(S.validStoryId(story.id), "a time-ordered story id");
+  assert.equal(story.act, "Eroticon <b>", "the act comes from the EPK");
+  assert.equal(story.city, "San Francisco", "an empty town takes the EPK's home town");
+  assert.deepEqual(story.genres, ["Techno", "Industrial"]);
+  assert.equal(story.url, `https://danzstak.com/signal/${story.id}`);
+  assert.equal(story.epk, "https://danzstak.com/e/eroticon-sf");
+  assert.match(story.photo, new RegExp(`^https://api\\.danzstak\\.com/share/signal/${story.id}/photo\\?v=\\d+$`));
+  assert.ok(!JSON.stringify(story).includes(artist), "the author's account id never leaves the server");
+  now += 60000; assert.equal((await call("POST", "/signal/stories", { ...good, kind: "tour", headline: "Eroticon tour across Europe" })).statusCode, 201);
+  now += 60000; assert.equal((await call("POST", "/signal/stories", { ...good, kind: "video", headline: "Eroticon live video from Berlin" })).statusCode, 201);
+  now += 60000; assert.equal((await call("POST", "/signal/stories", good)).statusCode, 429, "a fourth story in 24 hours is refused");
+  now += 86400000; assert.equal((await call("POST", "/signal/stories", { ...good, kind: "news", headline: "Eroticon news the next day" })).statusCode, 201, "a day later it opens again");
+  session = { userId: other };
+  now += 60000; assert.equal((await call("POST", "/signal/stories", { ...good, headline: "Other Act signs to a punk label", language: "it" })).statusCode, 201);
+
+  // Front page.
+  const front = json(await call("GET", "/signal/stories", null, origin));
+  assert.equal(front.stories.length, 5);
+  assert.equal(front.stories[0].act, "Other Act", "newest first");
+  assert.ok(front.stories.every(entry => !("body" in entry) && typeof entry.summary === "string"), "the list carries summaries, not whole stories");
+  assert.equal(front.newsletters.length, 1, "public newsletters on the front page");
+  const punk = json(await call("GET", "/signal/stories", null, origin, { genre: "punk" }));
+  assert.deepEqual(punk.stories.map(entry => entry.act), ["Other Act"], "the genre filter");
+  assert.equal(json(await call("GET", `/signal/story/${story.id}`)).story.body, good.body, "one story with its words");
+  assert.equal((await call("GET", "/signal/story/000000000-00000000")).statusCode, 404);
+  assert.equal(json(await call("GET", "/signal/story/000000000-00000000")).error, "This story isn't on The Signal.", "the smoke check's own 404");
+
+  // The article page.
+  const page = await call("GET", `/share/signal/${story.id}`);
+  assert.equal(page.statusCode, 200);
+  assert.match(page.headers["content-type"], /text\/html/);
+  assert.ok(page.body.includes(`<link rel="canonical" href="https://danzstak.com/signal/${story.id}">`), "canonical address");
+  assert.ok(page.body.includes("Eroticon &lt;b&gt;") && !page.body.includes("Eroticon <b>"), "the act's name is escaped");
+  assert.ok(page.body.includes('<meta property="og:title" content="Eroticon drops Latch-On on Sleeping Dragon">'), "link preview title");
+  assert.ok(page.body.includes(`og:image" content="https://api.danzstak.com/share/signal/${story.id}/photo?v=`), "link preview photo");
+  const ld = JSON.parse(page.body.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+  assert.equal(ld["@type"], "NewsArticle");
+  assert.equal(ld.headline, good.headline);
+  assert.equal(ld.datePublished, story.createdAt);
+  assert.equal(ld.author[0].name, "Eroticon <b>");
+  assert.equal(ld.dateline, "San Francisco");
+  assert.ok(page.body.includes("SAN FRANCISCO</span> — "), "the dateline is on the page too");
+  assert.ok(page.body.includes(`<h1 class="signal-headline">${good.headline}</h1>`), "the headline in the data is the one on the page");
+  assert.ok(page.body.includes("Published by The Signal by DanzStak"));
+  assert.ok(!/<script(?! type="application\/ld\+json")/.test(page.body), "no script on the article page");
+  const italian = front.stories[0];
+  assert.match((await call("GET", `/share/signal/${italian.id}`)).body, /<html lang="it">[\s\S]*Pubblicato da The Signal by DanzStak/, "the page frame in the story's language");
+  const gone = await call("GET", "/share/signal/000000000-00000000");
+  assert.equal(gone.statusCode, 404); assert.match(gone.body, /noindex/, "an unknown story isn't indexed");
+  const photo = await call("GET", `/share/signal/${story.id}/photo`);
+  assert.equal(photo.statusCode, 200); assert.equal(photo.isBase64Encoded, true); assert.equal(photo.headers["content-type"], "image/jpeg");
+  assert.equal((await call("GET", `/share/signal/${story.id}/logo`)).headers["content-type"], "image/png");
+  assert.equal((await call("GET", `/share/signal/${italian.id}/photo`)).statusCode, 404, "no photo on the EPK, no photo");
+  assert.equal((await call("GET", `/share/signal/${story.id}/../secret`)).statusCode, 404);
+
+  // RSS.
+  const rss = await call("GET", "/signal/rss");
+  assert.match(rss.headers["content-type"], /application\/rss\+xml/);
+  assert.ok(rss.body.startsWith('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"'));
+  assert.equal((rss.body.match(/<item>/g) || []).length, 5);
+  assert.ok(rss.body.includes("<dc:creator>Eroticon &lt;b&gt;</dc:creator>"), "escaped");
+
+  // Mine and take down.
+  session = { userId: artist };
+  const mine = json(await call("GET", "/signal/mine"));
+  assert.equal(mine.stories.length, 4); assert.equal(mine.hasEpk, true); assert.equal(mine.act, "Eroticon <b>");
+  session = { userId: other };
+  assert.equal((await call("DELETE", `/signal/stories/${story.id}`)).statusCode, 404, "someone else can't take it down");
+  session = { userId: artist };
+  assert.equal((await call("DELETE", `/signal/stories/${story.id}`, null, "https://evil.test")).statusCode, 403);
+  assert.equal((await call("DELETE", `/signal/stories/${story.id}`)).statusCode, 200);
+  assert.equal((await call("GET", `/signal/story/${story.id}`)).statusCode, 404, "gone from the open web");
+  assert.equal((await call("GET", `/share/signal/${story.id}`)).statusCode, 404, "its page is gone");
+  assert.equal(json(await call("GET", "/signal/mine")).stories.length, 3, "and from the author's list");
+  assert.ok(![...rows.keys()].some(k => k.includes(story.id)), "both records deleted");
+
+  // Wiring.
+  const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
+  for (const route of ["GET /signal/stories", "POST /signal/stories", "DELETE /signal/stories/{storyId}", "GET /signal/story/{storyId}", "GET /signal/mine", "GET /signal/rss", "GET /share/signal/{storyId}", "GET /share/signal/{storyId}/{picture}"]) assert.ok(deploy.includes(`"${route}"`), `deploy route ${route}`);
+  const smoke = fs.readFileSync("scripts/deploy-smoke.cjs", "utf8");
+  assert.ok(smoke.includes('"/signal/story/000000000-00000000"') && smoke.includes('"/signal/mine"'), "smoke checks");
+  const rules = JSON.parse(fs.readFileSync("infrastructure/amplify-custom-rules.json", "utf8"));
+  const rule = source => rules.find(entry => entry.source === source);
+  assert.equal(rule("/signal/<id>")?.target, "https://api.danzstak.com/share/signal/<id>");
+  assert.equal(rule("/signal/<id>")?.status, "200");
+  assert.equal(rule("/signal")?.target, "/signal.html");
+  assert.ok(rules.indexOf(rule("/signal/<id>")) < rules.findIndex(entry => entry.source === "/<*>") || rules.findIndex(entry => entry.source === "/<*>") === -1, "before any catch-all");
+  assert.match(fs.readFileSync("infrastructure/auth-api/account-eraser.mjs", "utf8"), /"news-mix", "signal"\]/, "the eraser removes the member's stories");
+  const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
+  assert.ok(index.includes("signalService().handle(event, method, path)"), "routed");
+  const js = fs.readFileSync("assets/signal.js", "utf8"), html = fs.readFileSync("signal.html", "utf8");
+  const keys = [...html.matchAll(/data-t="([^"]+)"/g)].map(match => match[1]);
+  for (const language of ["it", "fr", "es", "de"]) {
+    const block = js.match(new RegExp(`\\r?\\n    ${language}: \\{(.*)\\},?\\r?\\n`))[1];
+    for (const k of keys) assert.ok(new RegExp(`(^|[ {,])${k}: "`).test(block), `${language} has ${k}`);
+  }
+  assert.ok(html.includes('href="https://api.danzstak.com/signal/rss"'), "RSS linked");
+  assert.ok(html.includes('id="about"') && html.includes('id="contact"'), "About and Contact (Google News publisher pages)");
+  console.log("The Signal checks passed.");
+})().catch(error => { console.error(error); process.exit(1); });

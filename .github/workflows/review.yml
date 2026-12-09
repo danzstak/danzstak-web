@@ -245,6 +245,7 @@ jobs:
             '.\browser-checks\redeem-code.cjs'
             '.\browser-checks\christmas-page.cjs'
             '.\browser-checks\uk-page.cjs'
+            '.\browser-checks\signal-page.cjs'
             '.\browser-checks\eu-page.cjs'
             '.\browser-checks\epk-google-switch.cjs'
             '.\browser-checks\shared-links-signed-out.cjs'

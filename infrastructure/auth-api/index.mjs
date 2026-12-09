@@ -92,7 +92,8 @@ import { isDirectoryEditor, parseTrustedContact, trustedContactItems, trustedCon
 import { publicError, sanitizeErrorResponse } from "./public-errors.mjs";
 import { createAlbums } from "./albums.mjs";
 import { createFollows } from "./follows.mjs";
-import { createEpkSearch } from "./epk-search.mjs";
+import { createEpkSearch, indexEntry as epkIndexEntry } from "./epk-search.mjs";
+import { createSignal } from "./signal.mjs";
 import { createEpkCovers } from "./epk-covers.mjs";
 import { budgetRooms } from "./budget-rooms.mjs";
 import { createEpkPlayer } from "./epk-player.mjs";
@@ -5774,6 +5775,31 @@ async function mixNewsletters() {
   }
   return out;
 }
+// The Signal by DanzStak (spec 53, Part 4; owner 9 Dec 2026: "the Signal new outlet"): members' news stories as public
+// articles at danzstak.com/signal/<id>, a front page and an RSS feed, next to the newsletters made public. Built on first use.
+let signalInstance = null;
+const signalService = () => signalInstance ||= createSignal({
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand }, tableName: toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
+  // The member's published EPK: the act, genres and town, and its photo and logo (never a draft).
+  epkOf: async userId => {
+    const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", FilterExpression: "ownerId = :o", ExpressionAttributeValues: { ":p": { S: epkPublicPartition }, ":o": { S: userId } }, ProjectionExpression: "tourId, #plan, updatedAt", ExpressionAttributeNames: { "#plan": "plan" } }));
+    const item = (page.Items || []).sort((a, b) => String(b.updatedAt?.S || "").localeCompare(String(a.updatedAt?.S || "")))[0];
+    if (!item) return null;
+    let kit = null; try { kit = JSON.parse(item.plan?.S || "null"); } catch { kit = null; }
+    const entry = epkIndexEntry(item.tourId?.S || "", kit, item.updatedAt?.S);
+    return entry ? { epkId: entry.publicId, act: entry.name, genres: entry.genres, hometown: entry.hometown, photoKey: entry.photoKey, logoKey: entry.logoKey } : null;
+  },
+  paused: async userId => Boolean(await accountRestriction(userId)),
+  readMedia: async key => {
+    const object = await s3.send(new GetObjectCommand({ Bucket: mediaBucket, Key: key }));
+    if (Number(object.ContentLength || 0) > 4 * 1024 * 1024) return null;
+    return { type: String(object.ContentType || ""), bytes: await object.Body.transformToByteArray() };
+  },
+  newsletters: () => mixNewsletters(),
+  log: (message, name) => console.warn(message, { errorName: name })
+});
 let epkMixesInstance;
 // Read the artist's own uploaded EPK PDF and fill the builder from it (epk-import.mjs): their own file only, 4.5 MB, 3 a day.
 async function ownEpkPdf(userId, key) {
@@ -7573,6 +7599,7 @@ async function routeRequest(event) {
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path?.startsWith("/fans/")) { const fanResponse = await newsSenders.handle(event, method, path) || await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return fanResponse; }
+    if (path?.startsWith("/signal/") || path?.startsWith("/share/signal/")) { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);
     if (method === "GET" && path === "/account/deletion") return await accountDeletionStatus(event);

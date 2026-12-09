@@ -95,7 +95,7 @@ const fs = require("node:fs");
   assert.match(index, /MIX_DAYS \* 86400000/);
   assert.match(index, /acts\.has\(artistId\)/, "one newsletter per act in Mix");
   assert.match(index, /\.\.\.body, news \}/, "Mix slots carry newsletters");
-  assert.match(fs.readFileSync("infrastructure/auth-api/account-eraser.mjs", "utf8"), /"epk-share-card", "news-mix"\]/, "the eraser removes Mix newsletters");
+  assert.match(fs.readFileSync("infrastructure/auth-api/account-eraser.mjs", "utf8"), /"epk-share-card", "news-mix"[,\]]/, "the eraser removes Mix newsletters");
   assert.match(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), /"GET \/fans\/view\/\{artistId\}\/\{newsId\}"/);
   assert.match(fs.readFileSync("scripts/deploy-smoke.cjs", "utf8"), /\/fans\/view\/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\/smoke0000/);
   console.log("Newsletter in Mix checks passed.");

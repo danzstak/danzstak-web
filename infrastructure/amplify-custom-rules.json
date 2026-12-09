@@ -50,6 +50,31 @@
     "status": "200"
   },
   {
+    "source": "/signal",
+    "target": "/signal.html",
+    "status": "200"
+  },
+  {
+    "source": "/signal/",
+    "target": "/signal.html",
+    "status": "200"
+  },
+  {
+    "source": "/signal/<id>",
+    "target": "https://api.danzstak.com/share/signal/<id>",
+    "status": "200"
+  },
+  {
+    "source": "/signal/<id>/",
+    "target": "https://api.danzstak.com/share/signal/<id>",
+    "status": "200"
+  },
+  {
+    "source": "/signal.html/",
+    "target": "/signal.html",
+    "status": "301"
+  },
+  {
     "source": "/answer.html/",
     "target": "/answer.html",
     "status": "301"
