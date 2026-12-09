@@ -1474,6 +1474,9 @@ const fanList = createFanList({
       try { act = JSON.parse(found.plan?.S || "{}")?.artistName || ""; } catch { act = ""; }
       return { artistId: found.ownerId.S, act: cleanActName(act || String(found.name?.S || "").replace(/ EPK$/, "")) };
     }
+    // DanzStak News (owner 9 Dec: "danzstak should be putting out a newsletter every 7-10 days"): the list of
+    // DanzStak's own account (@danzstak), joined from Mix and Edit profile.
+    if (member === "danzstak") { const official = await danzstakNewsAccount(); return official ? { artistId: official, act: "DanzStak" } : null; }
     // Every member has a list (owner 9 Dec: "Anybody should be able to make a newsletter", no EPK needed).
     if (!/^[a-f0-9-]{36}$/.test(member || "")) return null;
     const email = await accountForSub(member);
@@ -1545,6 +1548,24 @@ const newsSenderStore = {
     return Boolean((await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: SENDERS_PARTITION(artistId) }, tourId: { S: senderId } }, ConsistentRead: true }))).Item);
   }
 };
+// DanzStak's own account: the oldest account in the owner group (the official DanzStak profile), kept 10 minutes.
+let danzstakNewsCache = { at: 0, id: "" };
+async function danzstakNewsAccount() {
+  if (danzstakNewsCache.id && Date.now() - danzstakNewsCache.at < 600000) return danzstakNewsCache.id;
+  let id = "";
+  try {
+    const users = []; let token;
+    do {
+      const result = await cognito.send(new ListUsersInGroupCommand({ UserPoolId: userPoolId, GroupName: OPS_GROUP, Limit: 60, ...(token ? { NextToken: token } : {}) }));
+      users.push(...(result.Users || [])); token = result.NextToken;
+    } while (token);
+    users.sort((a, b) => new Date(a.UserCreateDate || 0) - new Date(b.UserCreateDate || 0));
+    const sub = users[0]?.Attributes?.find(attribute => attribute.Name === "sub")?.Value || "";
+    id = /^[a-f0-9-]{36}$/.test(sub) ? sub : "";
+  } catch (error) { console.error("DanzStak news account not found:", error.name); }
+  danzstakNewsCache = { at: Date.now(), id };
+  return id;
+}
 async function newsMemberByHandle(handle) {
   const claim = await db.send(new GetItemCommand({ TableName: "DanzStak-ProfileNames", Key: { claim: { S: "handle#" + opsClaim(handle) } } }));
   const email = claim.Item?.userEmail?.S;
@@ -5873,6 +5894,8 @@ const signalService = () => signalInstance ||= createSignal({
     if (Number(object.ContentLength || 0) > 4 * 1024 * 1024) return null;
     return { type: String(object.ContentType || ""), bytes: await object.Body.transformToByteArray() };
   },
+  mediaUrl: key => signedMediaUrl(key),
+  nameOf: newsActName,
   newsletters: () => mixNewsletters(),
   log: (message, name) => console.warn(message, { errorName: name })
 });

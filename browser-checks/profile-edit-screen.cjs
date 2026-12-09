@@ -96,7 +96,8 @@ async function open(browser, width) {
         const privacy = panel.locator(".profile-edit-section summary").filter({ hasText: "Privacy and tagging" });
         await privacy.click();
         const row = panel.locator("label.profile-tag-setting").filter({ has: page.locator('input[name="searchable"]') });
-        await row.scrollIntoViewIfNeeded();
+        // Centre it, as a person would: at the edge it sits under the sticky Save bar.
+        await row.evaluate(node => node.scrollIntoView({ block: "center" }));
         const input = row.locator('input[name="searchable"]');
         assert.equal(await input.isChecked(), false, `${label}: Google switch off by default`);
         const box = await row.boundingBox();
