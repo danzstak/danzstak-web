@@ -34,6 +34,7 @@
       { id: "newsletter", q: "¿Cómo funcionan las newsletters?", a: [
         { price: "Gratis" },
         "Los fans se apuntan a tu lista de correo con el botón del sobre de tu perfil, o dicen que sí justo después de seguirte. En Music HQ → Boletines les escribes: empieza con una plantilla (nuevo lanzamiento, concierto, fechas de gira, merch, gracias) o una página en blanco, añade una línea de vista previa, hasta 4 fotos, hasta 4 enlaces a temas, un vídeo y un botón, envíate una prueba y luego envía. Sale como un correo diseñado de \"<tu proyecto> via DanzStak\", con un número de edición y el enlace de cada fan para darse de baja. Escribir y enviar es gratis, una newsletter al día.",
+        "Empieza con una plantilla: Nuevo lanzamiento, Próximo concierto, Fechas de gira, Merch nuevo, Nuevo vídeo o Gracias. Rellena unos campos (título, fecha, enlace, portada o flyer) y DanzStak escribe el asunto, la línea de vista previa, el mensaje, las imágenes y el botón; puedes cambiarlo todo antes de enviar. Guardar como mi plantilla conserva las tuyas (hasta 12) para la próxima vez.",
         "Deja que Sigmund la escriba por $6.30 la newsletter (gratis si tienes un EPK de IA), con todas las versiones nuevas que quieras, 3 cada 24 horas. Un sello, un mánager o una agencia que añadas por su @usuario puede enviar por ti, y ves quién envió cada una.",
         "Solo ves números (enviados, rebotados, marcados como spam), nunca la dirección de un fan." ] },
       { id: "tour", q: "¿Qué hacen el Tour Manager y el Tour Itinerary?", a: [

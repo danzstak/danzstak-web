@@ -114,19 +114,73 @@
     return box;
   }
 
-  // Owner 9 Dec: "a couple templates and users can make their own or have ai assisted news letters".
-  // A template fills the subject and the message; the parts in [brackets] are the writer's to fill, and nothing is
-  // sent or tested while one is left. Blank starts from nothing; Sigmund (NEWS part 4) writes one for a price.
+  // Owner 9 Dec: "a couple templates and users can make their own or have ai assisted news letters", then "make a good
+  // newsletter templates that users can just plug the info & assets into and send it". A template is a short form of
+  // plain fields (title, date, link, venue…) and picture slots; "Use these" writes the whole newsletter from them in the
+  // member's language: subject, preview line, message, pictures, button and video. The writer can change any of it.
+  // Blank starts from nothing; Sigmund (NEWS part 4) writes one from a note.
+  const nice = value => String(value || "").trim();
+  const day = value => { const at = /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? new Date(`${value}T12:00:00`) : null; return at && !Number.isNaN(at.getTime()) ? new Intl.DateTimeFormat(document.documentElement.lang || undefined, { weekday: "short", day: "numeric", month: "short" }).format(at) : nice(value); };
+  const paragraphs = (...parts) => parts.map(nice).filter(Boolean).join("\n\n");
   const TEMPLATES = [
-    { id: "release", name: "New release", subject: "New release: {title}", text: "Our new release {title} is out {date}.\n\nListen here: {link}\n\nThank you for listening." },
-    { id: "show", name: "Show coming up", subject: "We're playing {city} on {date}", text: "We're playing {venue}, {city} on {date}.\n\nTickets: {link}\n\nHope to see you there." },
-    { id: "tour", name: "Tour dates", subject: "Tour dates", text: "We're on the road. Here's where to find us:\n\n{date} · {city} · {venue}\n{date} · {city} · {venue}\n\nTickets: {link}" },
-    { id: "merch", name: "Merch drop", subject: "New merch is in", text: "New {item} just landed in the shop.\n\nGet yours: {link}\n\nEvery order keeps us making music." },
-    { id: "thanks", name: "Thank you", subject: "Thank you", text: "Thank you for being on this list and for coming out to the shows.\n\n{news}\n\nSee you soon." }
+    { id: "release", name: "New release", fields: [
+      { key: "title", label: "Release title", required: true },
+      { key: "date", label: "Out on", type: "date", required: true },
+      { key: "link", label: "Where to listen (link)", type: "url", required: true },
+      { key: "cover", label: "Cover art", type: "picture", max: 1 },
+      { key: "about", label: "A few words about it (optional)", type: "textarea" },
+      { key: "video", label: "Video link (optional)", type: "url" }],
+      build: v => ({ subject: t("New release: {title}", v), preheader: t("Out {date}. Listen now.", { date: day(v.date) }),
+        text: paragraphs(t("{title} is out {date}.", { title: v.title, date: day(v.date) }), v.about, t("Thank you for listening.")),
+        images: v.cover.map(image => ({ ...image, caption: v.title })), button: { label: t("Listen now"), url: v.link }, video: v.video }) },
+    { id: "show", name: "Show coming up", fields: [
+      { key: "venue", label: "Venue", required: true },
+      { key: "city", label: "City", required: true },
+      { key: "date", label: "Date", type: "date", required: true },
+      { key: "time", label: "Doors (optional)", type: "time" },
+      { key: "with", label: "Playing with (optional)" },
+      { key: "link", label: "Tickets link (optional)", type: "url" },
+      { key: "flyer", label: "Flyer", type: "picture", max: 1 },
+      { key: "about", label: "A few words (optional)", type: "textarea" }],
+      build: v => ({ subject: t("{city}, {date}: we're playing {venue}", { city: v.city, venue: v.venue, date: day(v.date) }), preheader: t(v.link ? "Tickets are on sale now." : "Hope to see you there."),
+        text: paragraphs(t("We're playing {venue} in {city} on {date}.", { venue: v.venue, city: v.city, date: day(v.date) }) + (v.time ? " " + t("Doors at {time}.", v) : "") + (v.with ? " " + t("With {with}.", v) : ""), v.about, t("Hope to see you there.")),
+        images: v.flyer.map(image => ({ ...image, caption: `${v.venue} · ${day(v.date)}` })), button: v.link ? { label: t("Get tickets"), url: v.link } : null }) },
+    { id: "tour", name: "Tour dates", fields: [
+      { key: "dates", label: "Dates", type: "rows", required: true },
+      { key: "link", label: "Tickets link (optional)", type: "url" },
+      { key: "poster", label: "Tour poster", type: "picture", max: 1 },
+      { key: "about", label: "A few words (optional)", type: "textarea" }],
+      build: v => {
+        const rows = v.dates, first = rows[0], last = rows[rows.length - 1];
+        return { subject: rows.length > 1 ? t("Tour dates: {first} to {last}", { first: first.city, last: last.city }) : t("{city}, {date}: we're playing {venue}", { city: first.city, venue: first.venue, date: day(first.date) }),
+          preheader: t(rows.length === 1 ? "1 date. Find yours." : "{count} dates. Find yours.", { count: rows.length }),
+          text: paragraphs(t("We're on the road. Here's where to find us:"), rows.map(row => `- ${[day(row.date), row.city, row.venue].filter(Boolean).join(" · ")}`).join("\n"), v.about, t("See you out there.")),
+          images: v.poster.map(image => ({ ...image, caption: "" })), button: v.link ? { label: t("Get tickets"), url: v.link } : null };
+      } },
+    { id: "merch", name: "Merch drop", fields: [
+      { key: "item", label: "What's new in the shop", required: true },
+      { key: "price", label: "Price (optional)" },
+      { key: "link", label: "Shop link", type: "url", required: true },
+      { key: "photos", label: "Photos (up to 4)", type: "picture", max: 4 },
+      { key: "about", label: "A few words (optional)", type: "textarea" }],
+      build: v => ({ subject: t("New in the shop: {item}", v), preheader: v.price ? t("{item}, {price}. While they last.", v) : t("While they last."),
+        text: paragraphs(t("{item} just landed in the shop.", v) + (v.price ? " " + t("Price: {price}.", v) : ""), v.about, t("Every order keeps us making music.")),
+        images: v.photos.map(image => ({ ...image, caption: v.item })), button: { label: t("Shop now"), url: v.link } }) },
+    { id: "video", name: "New video", fields: [
+      { key: "title", label: "Video title", required: true },
+      { key: "video", label: "Video link", type: "url", required: true },
+      { key: "about", label: "A few words (optional)", type: "textarea" }],
+      build: v => ({ subject: t("New video: {title}", v), preheader: t("Watch it now."),
+        text: paragraphs(t("Our new video for {title} is out now.", v), v.about, t("Thank you for watching.")), video: v.video, button: { label: t("Watch the video"), url: v.video } }) },
+    { id: "thanks", name: "Thank you", fields: [
+      { key: "next", label: "What's next (optional)", type: "textarea" },
+      { key: "photo", label: "A photo (optional)", type: "picture", max: 1 }],
+      build: v => ({ subject: t("Thank you"), preheader: t("From all of us."),
+        text: paragraphs(t("Thank you for being on this list and for coming out to the shows."), v.next, t("See you soon.")), images: v.photo.map(image => ({ ...image, caption: "" })) }) }
   ];
+  // Newsletters written from the old [bracket] templates: nothing is sent or tested while a bracket is left.
   const SLOTS = { title: "[title]", date: "[date]", link: "[link]", city: "[city]", venue: "[venue]", item: "[item]", news: "[what's next]" };
   const slot = key => t(SLOTS[key]);
-  const fillSlots = text => t(text).replace(/\{(\w+)\}/g, (all, key) => key in SLOTS ? slot(key) : all);
   const leftSlot = value => Object.keys(SLOTS).map(slot).find(mark => value.includes(mark)) || "";
   const DRAFT_KEY = forId => `danzstak-news-draft${forId ? "-" + forId : ""}`;
   const readDraft = forId => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY(forId)) || "null"); } catch { return null; } };
@@ -207,20 +261,24 @@
         addPicture.hidden = images.length >= 4;
       };
       addPicture.addEventListener("click", () => pictureInput.click());
-      pictureInput.addEventListener("change", async () => {
-        const file = pictureInput.files?.[0]; pictureInput.value = "";
-        if (!file) return;
-        if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { status.textContent = t("Pictures can be JPEG, PNG or WebP."); return; }
-        if (file.size > 10 * 1024 * 1024) { status.textContent = t("That picture is over 10 MB. Pick a smaller one."); return; }
-        addPicture.disabled = true; status.textContent = t("Uploading the picture…"); delete status.dataset.tone;
+      // One upload for the writer and the template forms: → { key, preview }, or throws with the words to show.
+      async function upload(file) {
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error(t("Pictures can be JPEG, PNG or WebP."));
+        if (file.size > 10 * 1024 * 1024) throw new Error(t("That picture is over 10 MB. Pick a smaller one."));
         try {
           const ticket = await api("/stories", { method: "POST", body: JSON.stringify({ contentType: file.type, purpose: "epk" }) });
           if (!ticket.uploadUrl || !ticket.mediaKey) throw new Error("");
           const put = await fetch(ticket.uploadUrl, { method: "PUT", headers: { "content-type": file.type }, body: file });
           if (!put.ok) throw new Error("");
-          images.push({ key: ticket.mediaKey, caption: "", preview: URL.createObjectURL(file) });
-          drawPictures(); remember(); status.textContent = "";
-        } catch (error) { status.textContent = t("The picture didn't upload. Try again."); }
+          return { key: ticket.mediaKey, preview: URL.createObjectURL(file) };
+        } catch { throw new Error(t("The picture didn't upload. Try again.")); }
+      }
+      pictureInput.addEventListener("change", async () => {
+        const file = pictureInput.files?.[0]; pictureInput.value = "";
+        if (!file) return;
+        addPicture.disabled = true; status.textContent = t("Uploading the picture…"); delete status.dataset.tone;
+        try { images.push({ ...await upload(file), caption: "" }); drawPictures(); remember(); status.textContent = ""; }
+        catch (error) { status.textContent = error.message; }
         finally { addPicture.disabled = false; }
       });
       for (const field of [preheader, video, buttonWords, buttonLink]) field.addEventListener("input", () => { status.textContent = ""; if (armed) disarm(); remember(); });
@@ -233,16 +291,126 @@
       const templatesTitle = el("p", "ds-fan-join-label", t("Start from a template")); templatesTitle.id = `dsFanNewsTemplates${tag}`;
       templates.setAttribute("aria-labelledby", templatesTitle.id);
       let asking = null;
-      const chipWords = (chip, item) => { chip.textContent = t(item ? item.name : "Blank"); };
-      const use = item => {
-        subject.value = item ? fillSlots(item.subject) : ""; text.value = item ? fillSlots(item.text) : "";
+      const chipWords = (chip, item) => { chip.textContent = item ? (item.fields ? t(item.name) : item.name) : t("Blank"); };
+      // Put a built newsletter into the writer (every part replaced; a part the template has none of is emptied).
+      const apply = made => {
+        subject.value = String(made.subject || "").slice(0, SUBJECT_MAX); text.value = String(made.text || "").slice(0, TEXT_MAX);
+        preheader.value = String(made.preheader || "").slice(0, 150); video.value = made.video || "";
+        buttonWords.value = made.button?.label || ""; buttonLink.value = made.button?.url || "";
+        images.splice(0, images.length, ...(made.images || []).slice(0, 4).map(({ key, caption, preview }) => ({ key, caption: caption || "", preview })));
+        tracks.splice(0, tracks.length, ...(made.tracks || []).slice(0, 4));
+        drawPictures(); drawTracks();
         counter.textContent = `${text.value.length} / ${TEXT_MAX}`; status.textContent = ""; delete status.dataset.tone; if (armed) disarm();
         remember();
-        const mark = leftSlot(text.value) || leftSlot(subject.value);
-        if (mark) { const at = text.value.indexOf(mark); if (at >= 0) { text.focus(); text.setSelectionRange(at, at + mark.length); } else { subject.focus(); } } else subject.focus();
       };
-      for (const item of [...TEMPLATES, null]) {
-        const chip = el("button", "ds-fan-news-chip"); chip.type = "button"; chip.dataset.template = item ? item.id : "blank"; chipWords(chip, item);
+      // The template's form: plain fields and picture slots, then "Use these".
+      const plug = item => {
+        form.querySelector(".ds-fan-news-plug")?.remove();
+        const panel = el("div", "ds-fan-news-plug"), values = {}, pics = {}, rows = [];
+        const heading = el("p", "ds-fan-news-plug-title", t("Fill in: {name}", { name: t(item.name) }));
+        const help = el("p", "ds-fan-join-note", t("Fill these in and DanzStak writes the newsletter. You can change any of it before you send."));
+        const plugStatus = el("p", "ds-fan-join-status"); plugStatus.setAttribute("role", "status"); plugStatus.setAttribute("aria-live", "polite");
+        panel.append(heading, help);
+        for (const field of item.fields) {
+          const id = `dsFanPlug-${item.id}-${field.key}${tag}`;
+          if (field.type === "picture") {
+            pics[field.key] = [];
+            const label = el("p", "ds-fan-join-label", t(field.label)), list = el("div", "ds-fan-news-pictures");
+            const input = el("input"); Object.assign(input, { type: "file", accept: "image/jpeg,image/png,image/webp", hidden: true });
+            const add = el("button", "ds-fan-join-quiet ds-fan-news-add", t(field.max > 1 ? "Add a picture" : "Choose a picture")); add.type = "button"; add.dataset.plug = field.key;
+            add.prepend(window.danzstakIcon?.("image", { size: "sm" }) || "");
+            const draw = () => {
+              list.replaceChildren(...pics[field.key].map((image, index) => {
+                const tile = el("div", "ds-fan-news-picture ds-fan-news-plug-picture");
+                const remove = el("button", "ds-fan-news-picture-remove"); remove.type = "button"; remove.setAttribute("aria-label", t("Remove picture {n}", { n: index + 1 }));
+                remove.append(window.danzstakIcon?.("x", { size: "sm" }) || "✕");
+                remove.addEventListener("click", () => { pics[field.key].splice(index, 1); draw(); });
+                tile.append(Object.assign(el("img"), { src: image.preview, alt: "" }), remove);
+                return tile;
+              }));
+              add.hidden = pics[field.key].length >= field.max;
+            };
+            add.addEventListener("click", () => input.click());
+            input.addEventListener("change", async () => {
+              const file = input.files?.[0]; input.value = ""; if (!file) return;
+              add.disabled = true; plugStatus.textContent = t("Uploading the picture…"); delete plugStatus.dataset.tone;
+              try { pics[field.key].push(await upload(file)); draw(); plugStatus.textContent = ""; }
+              catch (error) { plugStatus.textContent = error.message; }
+              finally { add.disabled = false; }
+            });
+            draw();
+            panel.append(label, list, add, input);
+          } else if (field.type === "rows") {
+            const label = el("p", "ds-fan-join-label", t(field.label)), list = el("div", "ds-fan-news-plug-rows");
+            const add = el("button", "ds-fan-join-quiet ds-fan-news-add", t("Add a date")); add.type = "button";
+            add.prepend(window.danzstakIcon?.("plus", { size: "sm" }) || "");
+            const addRow = () => {
+              const n = rows.length + 1, row = el("div", "ds-fan-news-plug-row"), entry = {};
+              for (const [key, words, type] of [["date", "Date {n}", "date"], ["city", "City {n}", "text"], ["venue", "Venue {n}", "text"]]) {
+                const input = el("input", "ds-fan-join-input"); Object.assign(input, { type, autocomplete: "off", maxLength: 80, placeholder: type === "text" ? t(key === "city" ? "City" : "Venue") : "" });
+                input.setAttribute("aria-label", t(words, { n })); input.dataset.plug = `${key}-${n}`;
+                entry[key] = input; row.append(input);
+              }
+              rows.push(entry); list.append(row); add.hidden = rows.length >= 8;
+            };
+            add.addEventListener("click", () => { addRow(); rows[rows.length - 1].date.focus(); });
+            addRow(); addRow();
+            panel.append(label, list, add);
+          } else {
+            const label = el("label", "ds-fan-join-label", t(field.label));
+            const input = el(field.type === "textarea" ? "textarea" : "input", "ds-fan-join-input");
+            if (field.type === "textarea") Object.assign(input, { rows: 3, maxLength: 1200 });
+            else Object.assign(input, { type: field.type || "text", autocomplete: "off", maxLength: field.type === "url" ? 500 : 100, ...(field.type === "url" ? { inputMode: "url", placeholder: "https://" } : {}) });
+            input.id = id; label.htmlFor = id; input.dataset.plug = field.key;
+            values[field.key] = input;
+            panel.append(label, input);
+          }
+        }
+        const go = el("button", "ds-fan-join-go", t("Use these")); go.type = "button";
+        const cancel = el("button", "ds-fan-join-quiet", t("Cancel")); cancel.type = "button";
+        const buttons = el("div", "ds-fan-news-actions"); buttons.append(go, cancel);
+        panel.append(buttons, plugStatus);
+        const close = () => { panel.remove(); templates.hidden = false; templatesTitle.hidden = false; drawMine(); };
+        cancel.addEventListener("click", () => { close(); templates.querySelector(`[data-template="${item.id}"]`)?.focus(); });
+        go.addEventListener("click", () => {
+          const v = {}; delete plugStatus.dataset.tone;
+          for (const field of item.fields) {
+            if (field.type === "picture") { v[field.key] = pics[field.key].slice(); continue; }
+            if (field.type === "rows") {
+              v[field.key] = rows.map(row => ({ date: row.date.value, city: nice(row.city.value), venue: nice(row.venue.value) })).filter(row => row.date || row.city || row.venue);
+              if (field.required && !v[field.key].length) { plugStatus.textContent = t("Fill in {part} first.", { part: t(field.label) }); rows[0].date.focus(); return; }
+              const half = v[field.key].findIndex(row => !row.date || !row.city);
+              if (half >= 0) { plugStatus.textContent = t("Give date {n} a day and a city.", { n: half + 1 }); (rows.find((row, index) => index >= half && (!row.date.value || !row.city.value.trim()))?.[!v[field.key][half].date ? "date" : "city"])?.focus(); return; }
+              continue;
+            }
+            const value = nice(values[field.key].value);
+            if (field.required && !value) { plugStatus.textContent = t("Fill in {part} first.", { part: t(field.label) }); values[field.key].focus(); return; }
+            if (value && field.type === "url" && !/^https:\/\/[^\s]+\.[^\s]+/.test(value)) { plugStatus.textContent = t("Links start with https://"); values[field.key].focus(); return; }
+            v[field.key] = value;
+          }
+          apply(item.build(v));
+          close();
+          status.textContent = t("Your newsletter is written. Read it, change anything you like, send yourself a test, then send."); status.dataset.tone = "ok";
+          subject.focus();
+        });
+        templates.hidden = true; templatesTitle.hidden = true; mine.hidden = true; mineTitle.hidden = true;
+        templates.after(panel);
+        (panel.querySelector("[data-plug]:not([type=file])"))?.focus();
+      };
+      const use = item => {
+        if (item?.fields) { plug(item); return; }
+        form.querySelector(".ds-fan-news-plug")?.remove();
+        // A saved template (owner 9 Dec: "create their own template that they can save") goes straight in; Blank empties.
+        apply(item ? { ...item, video: item.video?.url || "" } : {});
+        if (item) { status.textContent = t("Template {name} is in. Change what's new, then send.", { name: item.name }); status.dataset.tone = "ok"; }
+        subject.focus();
+      };
+      // Your own templates: a chip each (with a delete button), and Save as my template under the writer.
+      let saved = Array.isArray(news.templates) ? news.templates : [];
+      const mineTitle = el("p", "ds-fan-join-label", t("Your templates")); mineTitle.id = `dsFanNewsMine${tag}`;
+      const mine = el("div", "ds-fan-news-templates ds-fan-news-mine"); mine.setAttribute("role", "group"); mine.setAttribute("aria-labelledby", mineTitle.id);
+      const chipFor = item => {
+        const chip = el("button", "ds-fan-news-chip"); chip.type = "button"; chip.dataset.template = item ? (item.fields ? item.id : `mine-${item.id}`) : "blank"; chipWords(chip, item);
         chip.addEventListener("click", () => {
           const written = subject.value.trim() || text.value.trim();
           if (written && asking?.chip !== chip) {
@@ -253,11 +421,56 @@
           if (asking) { chipWords(asking.chip, asking.item); asking = null; }
           use(item);
         });
-        templates.append(chip);
-      }
+        return chip;
+      };
+      const drawMine = () => {
+        mine.replaceChildren(...saved.map(item => {
+          const pair = el("span", "ds-fan-news-mine-item");
+          const remove = el("button", "ds-fan-news-picture-remove ds-fan-news-mine-remove"); remove.type = "button";
+          remove.setAttribute("aria-label", t("Delete template {name}", { name: item.name }));
+          remove.append(window.danzstakIcon?.("x", { size: "sm" }) || "✕");
+          let sure = false;
+          remove.addEventListener("click", async () => {
+            if (!sure) { sure = true; remove.setAttribute("aria-label", t("Tap again to delete {name}", { name: item.name })); status.textContent = t("Tap again to delete {name}", { name: item.name }); delete status.dataset.tone; return; }
+            remove.disabled = true;
+            try { saved = (await api("/fans/newsletter/templates", { method: "POST", body: JSON.stringify({ action: "delete", id: item.id }) })).templates || []; drawMine(); status.textContent = t("Template deleted."); status.dataset.tone = "ok"; }
+            catch (error) { remove.disabled = false; status.textContent = sorry(error); }
+          });
+          pair.append(chipFor(item), remove);
+          return pair;
+        }));
+        mine.hidden = mineTitle.hidden = !saved.length;
+      };
+      const saveOpen = el("button", "ds-fan-join-quiet ds-fan-news-save-open", t("Save as my template")); saveOpen.type = "button";
+      saveOpen.prepend(window.danzstakIcon?.("bookmark", { size: "sm" }) || "");
+      const saveBox = el("div", "ds-fan-news-save"); saveBox.hidden = true;
+      const saveLabel = el("label", "ds-fan-join-label", t("Template name")), saveName = el("input", "ds-fan-join-input");
+      Object.assign(saveName, { type: "text", id: `dsFanNewsTemplateName${tag}`, maxLength: 40, autocomplete: "off", placeholder: t("Monthly update") }); saveLabel.htmlFor = saveName.id;
+      const saveGo = el("button", "ds-fan-join-go", t("Save template")); saveGo.type = "button";
+      const saveCancel = el("button", "ds-fan-join-quiet", t("Cancel")); saveCancel.type = "button";
+      const saveRow = el("div", "ds-fan-news-actions"); saveRow.append(saveGo, saveCancel);
+      saveBox.append(saveLabel, saveName, el("p", "ds-fan-join-note", t("Saves the words, pictures, tracks, video and button so you can start the next newsletter from them.")), saveRow);
+      saveOpen.addEventListener("click", () => { saveOpen.hidden = true; saveBox.hidden = false; saveName.focus(); });
+      saveCancel.addEventListener("click", () => { saveBox.hidden = true; saveOpen.hidden = false; saveOpen.focus(); });
+      saveGo.addEventListener("click", async () => {
+        const name = saveName.value.trim(), w = words(); delete status.dataset.tone;
+        if (!name) { status.textContent = t("Give your template a name."); saveName.focus(); return; }
+        if (!w.subject && !w.text) { status.textContent = t("Write something before you save it as a template."); subject.focus(); return; }
+        saveGo.disabled = true;
+        try {
+          const { language: _language, for: _for, ...content } = w;
+          const done = await api("/fans/newsletter/templates", { method: "POST", body: JSON.stringify({ action: "save", name, ...content }) });
+          saved = done.templates || saved; drawMine();
+          saveBox.hidden = true; saveOpen.hidden = false; saveName.value = "";
+          status.textContent = t("Saved as {name}. It's under Your templates.", { name }); status.dataset.tone = "ok";
+        } catch (error) { status.textContent = sorry(error); }
+        finally { saveGo.disabled = false; }
+      });
+      for (const item of [...TEMPLATES, null]) templates.append(chipFor(item));
+      drawMine();
       const later = !news.fans ? el("p", "ds-fan-join-note", t("Send it when fans join. Your draft stays on this phone.")) : null;
       const media = el("div", "ds-fan-news-media"); media.append(picturesLabel, pictures, addPicture, pictureInput, tracksLabel, trackRows, addTrack, videoLabel, video, buttonLabel, buttonWords, buttonLinkLabel, buttonLink);
-      form.append(templatesTitle, templates, subjectLabel, subject, preheaderLabel, preheader, textLabel, text, counter, note, media, row, ...(later ? [later] : []), status);
+      form.append(templatesTitle, templates, mineTitle, mine, subjectLabel, subject, preheaderLabel, preheader, textLabel, text, counter, note, media, saveOpen, saveBox, row, ...(later ? [later] : []), status);
       const kept = readDraft(forId);
       if (kept) {
         subject.value = String(kept.subject || "").slice(0, SUBJECT_MAX); text.value = String(kept.text || "").slice(0, TEXT_MAX); counter.textContent = `${text.value.length} / ${TEXT_MAX}`;

@@ -21,7 +21,7 @@
 .ds-fan-news-text { min-height: 168px; resize: vertical; }
 .ds-fan-news .ds-fan-news-counter { text-align: right; font: 500 12px/16px "JetBrains Mono", ui-monospace, monospace; }
 .ds-fan-join .ds-fan-join-status[data-tone="ok"] { color: #86EFAC; }
-.ds-fan-news-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ds-fan-news-row, .ds-fan-news-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 @media print { .ds-fan-join { display: none; } }
 /* NEWS part 3: the link to newsletters.html under the writer. */
 .ds-fan-news-senders { display: inline-flex; align-items: center; }
@@ -64,3 +64,15 @@
 .ds-fan-news-track { display: grid; grid-template-columns: 1fr 44px; gap: 6px 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #2A2A2F; }
 .ds-fan-news-track > input { grid-column: 1; }
 .ds-fan-news-track > button { grid-column: 2; grid-row: 1 / span 2; }
+/* Templates you fill in (owner 9 Dec: "users can just plug the info & assets into and send it"). */
+.ds-fan-news-plug { display: grid; gap: 8px; padding: 16px; margin: 4px 0 8px; border: 1px solid #3A3A40; border-radius: 16px; background: #151517; }
+.ds-fan-news-plug-title { margin: 0; color: #EDEDEA; font: 800 18px/24px Archivo, system-ui, sans-serif; }
+.ds-fan-news-plug-rows { display: grid; gap: 8px; }
+.ds-fan-news-plug-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ds-fan-news-plug-row input[type=date] { grid-column: 1 / -1; }
+.ds-fan-news-plug-picture { grid-template-columns: 96px 44px; }
+.ds-fan-news-plug-picture img { width: 96px; height: 96px; }
+.ds-fan-news-plug .ds-fan-news-actions { margin-top: 4px; }
+.ds-fan-news-mine-item { display: inline-flex; align-items: center; gap: 2px; }
+.ds-fan-news-save { display: grid; gap: 8px; }
+.ds-fan-news-save[hidden], .ds-fan-news-mine[hidden] { display: none; }
