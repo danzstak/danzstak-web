@@ -37,6 +37,11 @@
         { list: ["Starter Pack: an AI EPK and 11 booking emails, $22.20.", "Club Pack: an AI EPK and 21 booking emails, $34.98.", "Tour Pack: an AI EPK, 31 booking emails and the Tour Itinerary, $45.05."] },
         "The emails stay on your account until you send them.",
         { soon: "The packs aren't on sale yet. Single booking emails are." } ] },
+      { id: "newsletter", q: "How do newsletters work?", a: [
+        { price: "Free" },
+        "Fans join your email list from the mail button on your profile, or say yes right after they follow you. In Music HQ → Newsletters you write to them: start from a template (new release, show, tour dates, merch, thank you) or a blank page, add a preview line, up to 4 pictures, up to 4 track links, a video and one button, send yourself a test, then send. It goes out as a designed email from \"<your act> via DanzStak\" with an issue number and each fan's own unsubscribe link. Writing and sending are free, one newsletter a day.",
+        "Let Sigmund write it for $6.30 a newsletter, with as many new versions as you want, 3 every 24 hours. A label, manager or agency you add by @username can send for you, and you see who sent each one.",
+        "You see counts only (sent, bounced, spam reports), never a fan's address." ] },
       { id: "tour", q: "What do the Tour Manager and the Tour Itinerary do?", a: [
         { price: "Free" },
         "Once your pitches are out, the Tour Manager shows offered, held and confirmed dates on a calendar, puts the gigs in a line on the map and adds up the costs. It is free.",

@@ -31,6 +31,11 @@
         { list: ["Starter Pack: un EPK con IA y 11 correos de contratación, $22.20.", "Club Pack: un EPK con IA y 21 correos de contratación, $34.98.", "Tour Pack: un EPK con IA, 31 correos de contratación y el Tour Itinerary, $45.05."] },
         "Los correos se quedan en tu cuenta hasta que los envíes.",
         { soon: "Los paquetes todavía no están a la venta. Los correos de contratación sueltos, sí." } ] },
+      { id: "newsletter", q: "¿Cómo funcionan las newsletters?", a: [
+        { price: "Gratis" },
+        "Los fans se apuntan a tu lista de correo con el botón del sobre de tu perfil, o dicen que sí justo después de seguirte. En Music HQ → Boletines les escribes: empieza con una plantilla (nuevo lanzamiento, concierto, fechas de gira, merch, gracias) o una página en blanco, añade una línea de vista previa, hasta 4 fotos, hasta 4 enlaces a temas, un vídeo y un botón, envíate una prueba y luego envía. Sale como un correo diseñado de \"<tu proyecto> via DanzStak\", con un número de edición y el enlace de cada fan para darse de baja. Escribir y enviar es gratis, una newsletter al día.",
+        "Deja que Sigmund la escriba por $6.30 la newsletter, con todas las versiones nuevas que quieras, 3 cada 24 horas. Un sello, un mánager o una agencia que añadas por su @usuario puede enviar por ti, y ves quién envió cada una.",
+        "Solo ves números (enviados, rebotados, marcados como spam), nunca la dirección de un fan." ] },
       { id: "tour", q: "¿Qué hacen el Tour Manager y el Tour Itinerary?", a: [
         { price: "Gratis" },
         "Cuando tus propuestas han salido, el Tour Manager muestra las fechas ofrecidas, reservadas y confirmadas en un calendario, pone los conciertos en fila en el mapa y suma los costes. Es gratis.",

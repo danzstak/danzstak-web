@@ -54,6 +54,8 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | SYNC Translation, 90 min | Same | $10.00 | **$11.60** | No | 2026-12-01 |
 | SYNC Translation, 240 min | Same | $20.00 | **$22.20** | No | 2026-12-01 |
 | SYNC calls | Free | Free | Free | Yes | 2026-11-17 |
+| Newsletters | Fan email list, write and send (templates, pictures, tracks, video, one button), one a day | Free | Free | Yes | 2026-12-08 |
+| AI newsletter | Sigmund writes one newsletter, as many new versions as wanted (3 every 24 hours) until it is sent | $5.00 | **$6.30** | Yes (Test Mode) | 2026-12-08 |
 
 Booking-email rules that go with the prices:
 - Emails in a pack stay on the account and are sent whenever the artist wants. Bigger packs are cheaper per email ($1.50, $1.40, $1.25).
