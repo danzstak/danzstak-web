@@ -1,7 +1,7 @@
 # 53. News videos in Mix (NEWS-VIDEOS)
 
 Owner, 9 Dec 2026, in this order:
-- "pull and embed music news videos from YouTube channels" (two lists of channels, then a third list: gear, music making, drum and guitar lessons, world music news).
+- "pull and embed music news videos from YouTube channels" (two lists of channels, then a third list: gear, music making, drum and guitar lessons, world music news; then a fourth: music business, booking agents, tour managers).
 - "The news videos should go in rotation also at that 20% ratio."
 - "And the news videos should mix with the RSS feed on desktop."
 - "Videos should AutoPlay in danzstak."
@@ -20,7 +20,7 @@ Never hosted: YouTube's own player (`youtube-nocookie.com/embed/<id>`), never a 
 
 ## Sources
 
-One list in code (`infrastructure/auth-api/news-video-sources.mjs`): handle, **channel id (checked at build time against the channel's own page; never guessed)**, name, region tags, genre or topic tags, and kind (News, Interview, Gear, Lesson, Making music). A channel whose id can't be confirmed stays out until it is.
+One list in code (`infrastructure/auth-api/news-video-sources.mjs`): handle, **channel id (checked at build time against the channel's own page; never guessed)**, name, region tags, genre or topic tags, and kind (News, Interview, Gear, Lesson, Making music, Business). A channel whose id can't be confirmed stays out until it is.
 
 | Group | Channels |
 |---|---|
@@ -34,6 +34,7 @@ One list in code (`infrastructure/auth-api/news-video-sources.mjs`): handle, **c
 | Gear, synths, equipment | Loopop, BoBeats (@BoBeats), Bad Gear / AudioPilz, Perfect Circuit (@PerfectCircuit), That Pedal Show, Andertons Music Co |
 | Music making, production | Andrew Huang (@andrewhuang), Red Means Recording, Gabe Miller Music, You Suck at Producing, The House of Kush (@TheHouseofKushTV) |
 | Drum and guitar lessons | Drumeo (@DrumeoOfficial), 66Samus, Drum Better Daily (Stephen Taylor), Paul Davids, JustinGuitar, Marty Music |
+| Music business, booking, touring | The Manager's Playbook (@managersplaybook), MUBUTV (Music Business Television), Ari's Take (@ArisTake), Pollstar, Music Business Association (@MusicBizAssoc), Music Ally |
 
 ## Server
 
@@ -45,10 +46,10 @@ One list in code (`infrastructure/auth-api/news-video-sources.mjs`): handle, **c
 ## Mix
 
 - The slot bag (`assets/mix-slots.js`) becomes `["bazaar","epk","news","video"]`, one of each kind per round, shuffled, never starting a round with the kind that ended the last one. Still one slot in five posts.
-- Video card: the player at the video's own shape, **autoplays muted** when at least half on screen, one player at a time with every other video in Mix (`media-visibility.js` rules), sound toggle lower right; channel name, a small kind tag (News, Interview, Gear, Lesson, Making music), the title, "x hours ago".
+- Video card: the player at the video's own shape, **autoplays muted** when at least half on screen, one player at a time with every other video in Mix (`media-visibility.js` rules), sound toggle lower right; channel name, a small kind tag (News, Interview, Gear, Lesson, Making music, Business), the title, "x hours ago".
 - **Subtitles:** `cc_load_policy=1&cc_lang_pref=<member language>&hl=<member language>`, so YouTube's own captions (and its auto-translate) show in the member's language when the video has them.
 - **Tap → full screen** with up/down swipe through more news videos (the next channels in the same rotation), the same full-screen viewer as The Roll; ✕, swipe down or Back returns to the exact spot in Mix.
-- **Filters:** in full screen, chips for region (Africa, Latin America, Asia, Europe, North America, World) and kind or genre (punk, metal, techno, pop, reggae, hip-hop, gear, lessons…), kept on the phone.
+- **Filters:** in full screen, chips for region (Africa, Latin America, Asia, Europe, North America, World) and kind or genre (punk, metal, techno, pop, reggae, hip-hop, gear, lessons, business…), kept on the phone.
 
 ## Desktop
 
