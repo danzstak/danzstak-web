@@ -27,7 +27,7 @@ assert.match(paletteSource, /copyDirectMessage\(item, message\)/, "the Copy acti
 const itemSource = messages.slice(itemStart, itemEnd);
 // Task 16-A (owner 2026-11-17): like the phone's messenger, long-press anywhere on a bubble opens its actions (Copy is
 // one of them) instead of the system text selection; links and controls keep their own behavior.
-assert.match(itemSource, /pointerdown", event => \{ if \(event\.target\.closest\?\.\("a,button,video,input,textarea"\)\) return; reactionTimer = setTimeout/, "long-press on a bubble, text included, opens its actions");
+assert.match(itemSource, /pointerdown", event => \{ if \(event\.target\.closest\?\.\("a,button,video,input,textarea"\)\) return; pressX = event\.clientX; pressY = event\.clientY; clearTimeout\(reactionTimer\); reactionTimer = setTimeout\([\s\S]*?SYNC_LONG_PRESS_MS\)/, "long-press on a bubble, text included, opens its actions");
 assert.match(fs.readFileSync("assets/sync-shell.css", "utf8"), /body\.messages-page \.message\{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none/, "no system text selection on long-press; Copy lives in the message's actions");
 assert.match(itemSource, /contextmenu", event => \{ if \(event\.target\.closest\?\.\("a,video"\)\) return; event\.preventDefault\(\)/, "right-click / long-press on a bubble opens its actions; links and video keep the native menu");
 

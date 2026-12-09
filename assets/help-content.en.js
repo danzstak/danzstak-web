@@ -109,7 +109,7 @@
         "Tap it. Swipe up or down to move through that member's other photos (from a photo) or videos (from a video). Pinch to zoom a photo. Tap ✕, swipe down or press Back to close." ] },
       { id: "react", q: "How do reactions, comments and saving work?", a: [
         "Under each post you can react (Like, Dislike, Love, Laugh, Wow, Sad, Fire), comment (up to 2,000 characters) and reply to a comment. Comments are shown newest or oldest first, never ranked.",
-        "Save keeps a post under Menu → Saved." ] },
+        "Save keeps a post for you. Saved videos go in a Saved videos folder on your profile's Videos tab, and saved photos in Saved photos on the Photos tab. Only you see these folders. Menu → Saved opens Saved videos. Tap Saved again on a post to take it out." ] },
       { id: "share", q: "How do I share a post?", a: [
         "Tap Share on the post. You can share it to Your Mix or to a Tribe you joined, or copy its link and send it to SFScoop, WhatsApp, Facebook and other apps.",
         "Only Public posts can be shared outside DanzStak. The original author always stays credited." ] },

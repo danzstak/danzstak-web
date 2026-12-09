@@ -23,7 +23,7 @@
   const el = (tag, className = "", text = "") => { const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node; };
   const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
   const say = (message, urgent = false) => window.danzstakShowFeedback?.(message, urgent ? { urgent: true } : undefined);
-  let state = null; // { kind, container, profile, albums, isOwner, renamed }
+  let state = null; // { kind, container, profile, albums, isOwner, renamed, saved }
   const AUTOMATIC = { mobile: "Mobile uploads", computer: "Computer uploads" };
 
   async function api(path, options = {}) {
@@ -101,7 +101,7 @@
     for (const node of [...container.childNodes]) if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) node.replaceWith(el("p", "profile-album-empty", node.textContent));
     const automatic = Object.keys(AUTOMATIC).map(source => ({ source, items: automaticItems(source) })).filter(album => album.items.length);
     // A visitor of a member with no albums at all sees the photos themselves.
-    if (!albums.length && !automatic.length && !(state.renamed || []).some(album => renamedItems(album).length) && !isOwner) { hideLoose(false); return false; }
+    if (!albums.length && !automatic.length && !(isOwner && state.saved?.length) && !(state.renamed || []).some(album => renamedItems(album).length) && !isOwner) { hideLoose(false); return false; }
     const section = el("section", "profile-albums"); section.setAttribute("aria-label", "Albums");
     const head = el("div", "profile-albums-head");
     head.append(el("h3", "", "Albums"));
@@ -115,6 +115,7 @@
     const newest = looseNodes().map(child => child.matches?.("img,video") ? child : child.querySelector?.("img,video")).find(Boolean);
     if (newest) grid.append(tile(kind === "image" ? "All photos" : "All videos", "Everything", () => openEverything(), { url: newest.currentSrc || newest.src, mediaType: newest.tagName === "VIDEO" ? "video" : "image" }));
     for (const { source, items } of automatic) grid.append(tile(automaticName(source), kindWord(items.length), () => openAutomatic(source), { url: items[0].mediaUrl, mediaType: kind }));
+    if (isOwner && state.saved?.length) grid.append(tile(savedName(), kindWord(state.saved.length), openSaved, { url: state.saved[0].mediaUrl, mediaType: kind }));
     for (const album of [...(state.renamed || [])].reverse()) {
       const items = renamedItems(album);
       if (items.length) grid.append(tile(album.name, kindWord(items.length), () => openRenamed(album), { url: items[0].mediaUrl, mediaType: kind }));
@@ -276,7 +277,7 @@
   //   or back to Mobile uploads / Computer uploads;
   // - Remove / Make cover: for photos uploaded straight into a named album.
   // items: [{ mediaUrl, postId } | { mediaUrl, itemId }]; album: the named album open, or null.
-  function selectMode(page, { items, album = null, status, reopen }) {
+  function selectMode(page, { items, album = null, status, reopen, saved = false }) {
     const { kind } = state, chosen = new Set();
     page.querySelector(".profile-video-grid, .profile-album-select, .profile-album-bar")?.remove();
     page.querySelector(".profile-album-bar")?.remove();
@@ -340,6 +341,24 @@
       catch (error) { say(error.message, true); }
     });
     done.addEventListener("click", () => reopen());
+    if (saved) { // the Saved folder: only Remove from Saved, a whole post at a time
+      const out = el("button", "danger", "Remove from Saved"); out.type = "button";
+      const paint = () => { const count = new Set(picked().map(item => item.postId)).size; out.disabled = !count; out.textContent = count ? `Remove from Saved (${count})` : "Remove from Saved"; };
+      grid.addEventListener("click", paint);
+      out.addEventListener("click", async () => {
+        const postIds = [...new Set(picked().map(item => item.postId).filter(Boolean))];
+        if (!postIds.length) return;
+        out.disabled = true; status.textContent = "Removing…";
+        const failed = await unsave(postIds);
+        if (failed) say(`${failed} could not be removed. Try again.`, true);
+        await loadSaved();
+        for (const postId of postIds) window.dispatchEvent(new CustomEvent("danzstak:post-saved", { detail: { postId, saved: false, fromFolder: true } }));
+        openSaved();
+      });
+      bar.append(out, done); paint();
+      page.querySelector(".profile-album-empty")?.remove(); page.querySelector(".profile-album-note")?.remove();
+      page.append(grid, bar); return;
+    }
     bar.append(move, ...(album ? [remove, cover] : []), done); update();
     page.querySelector(".profile-album-empty")?.remove();
     page.querySelector(".profile-album-note")?.remove();
@@ -467,6 +486,52 @@
     dialog.showModal(); name.focus();
   }
 
+  // Owner 2026-12-09: "When the user saves the video where does it go there should be a saved folder in the videos folder
+  // in the profile page", "Should be a folder called saved videos", then "there should be a folder in the videos on the
+  // profile page that the user could just go and watch saved videos or look at saved images". Only the owner sees them:
+  // "Saved videos" on the Videos tab and "Saved photos" on the Photos tab, the media of posts they saved (theirs or
+  // anyone's they can still see), newest post first. Unsaving takes it out. Menu → Saved opens Saved videos.
+  // Owner, same day: "if a user deletes the video from everywhere and somebody has saved it in there saved folder that
+  // link goes away so they don't have an empty space there or some words or anything it all vanishes", "no warnings".
+  // The folders are built only from posts that still exist and this member can still see, so a deleted (or no longer
+  // shared) post leaves no tile, no gap and no words; a folder with nothing left in it isn't shown at all.
+  const savedName = () => state.kind === "video" ? "Saved videos" : "Saved photos";
+  async function loadSaved() {
+    if (!state.isOwner) { state.saved = []; return; }
+    try {
+      const [prefs, feed] = await Promise.all([api("/settings/posts"), api("/secure-posts")]);
+      const ids = new Set(prefs.saved || []);
+      state.saved = (feed.posts || []).filter(post => ids.has(String(post.postId || "")) && post.mediaType === state.kind && post.mediaUrl)
+        .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).flatMap(postItems);
+    } catch { state.saved = state.saved || []; }
+  }
+  function openSaved() {
+    if (!state.saved.length) { showAlbums(); return; } // nothing left: no empty folder, no words
+    // Owner, same day: "Users can delete from their saved folder". Select → Remove from Saved takes the post out of the
+    // member's own Saved (the post itself stays where it is); nothing is left in its place.
+    const actions = el("div", "profile-album-actions"), select = el("button", "", "Select"); select.type = "button";
+    select.addEventListener("click", () => selectMode(page, { items: state.saved, saved: true, status, reopen: openSaved }));
+    actions.append(select);
+    const status = el("p", "profile-album-status"); status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
+    const page = openView(savedName(), kindWord(state.saved.length), { actions, items: state.saved, status, note: "Only you can see this folder." });
+  }
+  async function unsave(postIds) {
+    let failed = 0;
+    for (const postId of postIds) {
+      try {
+        await api("/settings/posts", { method: "POST", body: JSON.stringify({ postId, preference: "saved", enabled: false }) });
+        try { const key = "danzstak-post-preferences", all = JSON.parse(localStorage.getItem(key) || "{}"); all[postId] = { ...(all[postId] || {}), saved: false }; localStorage.setItem(key, JSON.stringify(all)); } catch {}
+      } catch { failed += 1; }
+    }
+    return failed;
+  }
+  window.addEventListener("danzstak:post-saved", async event => {
+    if (event.detail?.fromFolder || !state?.isOwner || !state.container?.isConnected) return;
+    await loadSaved();
+    const open = state.container.querySelector(".profile-album-page");
+    if (!open) showAlbums(); else if (open.getAttribute("aria-label") === savedName()) openSaved();
+  });
+
   async function refreshAlbums() {
     try { const data = await api(`/albums?kind=${state.kind}${memberQuery(state.profile, "&")}`); state.albums = data.albums || []; state.isOwner = data.isOwner === true; state.renamed = Array.isArray(data.renamed) ? data.renamed : []; }
     catch { /* keep what is shown */ }
@@ -475,12 +540,16 @@
   window.addEventListener("danzstak:profile-media-tab", async event => {
     const { mediaType, container } = event.detail || {};
     if (!container || !["image", "video"].includes(mediaType)) return;
-    state = { kind: mediaType, container, profile: window.danzstakCurrentProfile || {}, albums: [], isOwner: window.danzstakCurrentProfile?.isOwner === true, renamed: [] };
+    state = { kind: mediaType, container, profile: window.danzstakCurrentProfile || {}, albums: [], isOwner: window.danzstakCurrentProfile?.isOwner === true, renamed: [], saved: [] };
     // The automatic albums need no server: show the albums at once, then again with the member's own albums.
     viewInHistory = false;
     showAlbums();
     await refreshAlbums();
-    if (state.container === container && container.isConnected && !container.querySelector(".profile-album-page")) showAlbums();
+    await loadSaved();
+    if (state.container === container && container.isConnected && !container.querySelector(".profile-album-page")) {
+      showAlbums();
+      if (new URLSearchParams(location.search).get("saved") === "1" && state.isOwner && state.saved.length) openSaved(); // Menu → Saved
+    }
   });
   window.DanzStakProfileAlbums = { countLine, formatDate }; // read by tests
 })();

@@ -103,7 +103,7 @@
         "Toccalo. Scorri in su o in giù per passare alle altre foto di quel membro (da una foto) o ai suoi video (da un video). Pizzica per ingrandire una foto. Tocca ✕, scorri in giù o premi Indietro per chiudere." ] },
       { id: "react", q: "Come funzionano reazioni, commenti e salvataggi?", a: [
         "Sotto ogni post puoi reagire (Mi piace, Non mi piace, Adoro, Risata, Wow, Triste, Fuoco), commentare (fino a 2.000 caratteri) e rispondere a un commento. I commenti si vedono dal più recente o dal più vecchio, mai in classifica.",
-        "Salva conserva un post in Menu → Salvati." ] },
+        "Salva conserva un post per te. I video salvati vanno nella cartella Video salvati nella scheda Video del tuo profilo, le foto salvate in Foto salvate nella scheda Foto. Solo tu vedi queste cartelle. Menu → Salvati apre Video salvati. Tocca di nuovo Salvato su un post per toglierlo." ] },
       { id: "share", q: "Come condivido un post?", a: [
         "Tocca Condividi sul post. Puoi condividerlo nel tuo Mix o in una Tribe di cui fai parte, oppure copiare il link e mandarlo su SFScoop, WhatsApp, Facebook e altre app.",
         "Solo i post con visibilità Pubblico si possono condividere fuori da DanzStak. L'autore originale resta sempre indicato." ] },

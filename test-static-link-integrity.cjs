@@ -28,8 +28,10 @@ for (const page of pages) {
     const escapedFragment = fragment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const hasTarget = new RegExp(`\\bid=["']${escapedFragment}["']`, "i").test(targetHtml);
     const isScriptedWorkspace = target === "feed.html" && new RegExp(`href=["']#${escapedFragment}["'][^>]+data-feature=`, "i").test(targetHtml);
+    // profile.html's tabs are opened by its script from the hash (profileTabRoutes in assets/profile-editor.js).
+    const isProfileTab = target === "profile.html" && /^(?:posts|about|friends|photos|videos|more|shop)$/.test(fragment) && fs.readFileSync(path.join(root, "assets/profile-editor.js"), "utf8").includes(`["${fragment}", `);
     const isInstallAction = fragment === "install-danzstak" && /data-app-platform=["']apple["']/i.test(markup);
-    assert.ok(hasTarget || isScriptedWorkspace || isInstallAction, `${page} points to unresolved fragment ${raw}`);
+    assert.ok(hasTarget || isScriptedWorkspace || isProfileTab || isInstallAction, `${page} points to unresolved fragment ${raw}`);
   }
 
   for (const button of markup.matchAll(/<button\b([^>]*)>/gi)) {

@@ -103,7 +103,7 @@
         "Touche-la. Balaie vers le haut ou le bas pour parcourir les autres photos (depuis une photo) ou vidéos (depuis une vidéo) de ce membre. Pince pour zoomer sur une photo. Touche ✕, balaie vers le bas ou appuie sur Retour pour fermer." ] },
       { id: "react", q: "Comment marchent les réactions, les commentaires et l'enregistrement ?", a: [
         "Sous chaque post, tu peux réagir (J'aime, Je n'aime pas, J'adore, Haha, Wow, Triste, Feu), commenter (jusqu'à 2 000 caractères) et répondre à un commentaire. Les commentaires s'affichent du plus récent au plus ancien ou l'inverse, jamais classés.",
-        "Enregistrer garde un post dans Menu → Enregistré." ] },
+        "Enregistrer garde un post pour toi. Les vidéos enregistrées vont dans le dossier Vidéos enregistrées de l'onglet Vidéos de ton profil, les photos dans Photos enregistrées de l'onglet Photos. Toi seul vois ces dossiers. Menu → Enregistré ouvre Vidéos enregistrées. Touche de nouveau Enregistré sur un post pour le retirer." ] },
       { id: "share", q: "Comment partager un post ?", a: [
         "Touche Partager sur le post. Tu peux le partager dans ton Mix ou dans une Tribe que tu as rejointe, ou copier son lien et l'envoyer sur SFScoop, WhatsApp, Facebook et d'autres apps.",
         "Seuls les posts Public peuvent être partagés en dehors de DanzStak. L'auteur d'origine reste toujours crédité." ] },
