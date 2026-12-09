@@ -1,6 +1,6 @@
 # 53. The Signal: DanzStak's news outlet and wire
 
-Owner, 9 Dec 2026: "find everywhere danzstak member can send news updates", "blogs and such… 1000s where danzstak members can send their artist updates", "we want arts & entertainment outlets", "so danzstak can distribute newsletters to blogs and such for members", "yes and radio promoters", "ok i think this should be a service that danzstak does", "make the plan in claude.md for code to build", "call this service the Signal", "the Signal new outlet".
+Owner, 9 Dec 2026: "find everywhere danzstak member can send news updates", "blogs and such… 1000s where danzstak members can send their artist updates", "we want arts & entertainment outlets", "so danzstak can distribute newsletters to blogs and such for members", "yes and radio promoters", "ok i think this should be a service that danzstak does", "make the plan in claude.md for code to build", "call this service the Signal", "the Signal new outlet", "and program sigmund to find allthese resources to send to".
 
 Earlier decision (Dec 2026, in the planning thread): DanzStak runs its own press wire instead of members paying EIN Presswire about $50–100 a release, set apart by reaching the real underground outlets, with releases built from the artist's EPK and newsletter. The longer aim is for DanzStak news to be picked up by Google News.
 
@@ -46,7 +46,7 @@ Suppression list: every address that unsubscribed, bounced hard or complained, k
 
 ## Build, one PR each
 
-**Order:** Part 4 first (The Signal newsroom, so members can publish there at once and Google can start reading it), then Parts 1 and 2 (outlets join), then Part 3 (the wire), then Part 5. A member story needs Part 3's news-update writer, so Part 4's first PR includes the writer and "Publish to The Signal" (free); Part 3 adds "Send to outlets" (paid) on top.
+**Order:** Part 4 first (The Signal newsroom, so members can publish there at once and Google can start reading it), then Parts 1, 1b and 2 (outlets found by staff and Sigmund, then join), then Part 3 (the wire), then Part 5. A member story needs Part 3's news-update writer, so Part 4's first PR includes the writer and "Publish to The Signal" (free); Part 3 adds "Send to outlets" (paid) on top.
 
 ### Part 1. Outlet records and the staff queue (owner-only, no email)
 - Ops page (spec 49) → **Signal outlets**: the owner or staff type an outlet's website. The server reads the outlet's own home page and its one contact/submit page with the existing guarded reader (`fetchPublicPage`, `extractContacts`; robots.txt kept; 2 pages; no logins, no other sites), and fills name, submission page, role email and channel. The staff check genres, region and kind and save it as `candidate`. Nothing is copied from the book; the book is only how they think of which sites to type.
@@ -54,6 +54,17 @@ Suppression list: every address that unsubscribed, bounced hard or complained, k
 - A 60-day re-check marks dead sites `closed?` (the CLUB-REFRESH job, shared).
 - Server-checked Cognito group `danzstak-owner`. Non-owners get 403.
 - Checks: a fixture site with `music@` on /contact gives that address and channel `email`; a site with only a form gives `form_only`; a SubmitHub link gives `paid_platform`; a private address or another site is not read; a non-owner gets 403.
+
+### Part 1b. Sigmund finds the outlets
+Owner 9 Dec: "program sigmund to find allthese resources to send to". Sigmund fills the outlet queue so nobody types thousands of websites by hand.
+- **Finding:** a scheduled job (daily, small batch, its own cost cap shown on the ops page) and an owner button "Find outlets for <genre> in <region>". Sigmund runs web searches by kind, genre and place ("techno blog submit music", "radio show electronic submissions Berlin", "arts and entertainment weekly Seattle music editor", in en/it/fr/es/de), the same way he already searches and reads the top pages for member questions (guarded reader, robots.txt kept, 6 s budget per page).
+- **Reading:** for each result he opens only the outlet's own home page and its one contact/submission page (Part 1's reader) and keeps an outlet only when the site shows it is active (a post or show in the last 6 months), covers music or arts, and takes submissions. He fills name, kind, genres, region, language, submission page, role email and channel, and writes one line on why it fits ("Posts techno reviews weekly; asks for SoundCloud links at music@").
+- **Kinds he looks for:** magazines and zines, music blogs, regional arts & entertainment papers, college and community radio stations, radio shows and podcasts, plus radio promoters for the directory. Underground and electronic first, then every genre members' EPKs list.
+- **Never:** inventing an address or guessing one (`music@` + domain), reading social media pages, logins or paid databases, using the owner's Indie Bible lists, or a personal address that the outlet does not publish for submissions. A page that says "no unsolicited submissions" means the outlet is skipped and marked so.
+- **Candidates only.** Everything Sigmund finds lands as `candidate` with `source: "Sigmund, outlet's website"`. The owner or staff check it and tap Invite (Part 2). Sigmund never invites, emails or subscribes anyone.
+- **Duplicates:** one record per website domain; a re-found outlet only refreshes `checkedAt`.
+- **For members:** when a member writes a story, Sigmund lists the joined outlets that match it and, for form-only or paid-platform outlets that fit, a pre-filled pitch and the outlet's own submission link (Part 3). He never submits for them.
+- Checks: fixture search results give candidates with the site's own address; a site with "no unsolicited submissions" is skipped; a social-media result is not read; a guessed address never appears; the daily cap stops the job; nothing is emailed by the job.
 
 ### Part 2. Invite and join
 - **Invite:** from the outlet list, the owner taps Invite on one `candidate` with channel `email`. One short personal email from "<owner's name>, The Signal by DanzStak" <signal@danzstak.com>: what The Signal is, that it is free for outlets, one Join link, one "not interested" link. No newsletter content in it. At most 50 invitations a day, each one tapped (no bulk button). No follow-up: no reply means no more mail.
