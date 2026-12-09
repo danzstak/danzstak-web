@@ -56,14 +56,14 @@ export function footer(language, act, link) {
 
 // The whole email, as the fan gets it: the designed HTML (newsletter-design.mjs) and a plain-text copy.
 // images: [{ url, caption }] already public; video, button, preheader, issue and epkUrl are optional.
-export function newsletterMail({ act, subject, text, language, unsubscribeLink, test = false, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, epkUrl = "" }) {
+export function newsletterMail({ act, subject, text, language, unsubscribeLink, test = false, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, epkUrl = "", look = "backstage" }) {
   const lead = test ? `${TEST_LINE[language] || TEST_LINE.en}\n\n` : "";
-  const html = newsletterHtml({ act, subject, text, preheader, images, tracks, video, button, issue, language, unsubscribeLink, epkUrl, test });
+  const html = newsletterHtml({ act, subject, text, preheader, images, tracks, video, button, issue, language, unsubscribeLink, epkUrl, test, look });
   return { subject, text: `${lead}${text}${extrasText({ images, tracks, video, button, language })}\n\n--\n${footer(language, act, unsubscribeLink)}`, html, unsubscribeLink };
 }
 // A stored newsletter's extras as the email needs them; imageUrl(index, key) gives each picture's public address.
 export function mailExtras(job, imageUrl) {
-  return { preheader: job.preheader || "", images: (job.images || []).map((image, index) => ({ url: imageUrl(index, image.key), caption: image.caption || "" })), tracks: job.tracks || [], video: job.video || null, button: job.button || null, issue: job.issue || 0 };
+  return { preheader: job.preheader || "", images: (job.images || []).map((image, index) => ({ url: imageUrl(index, image.key), caption: image.caption || "" })), tracks: job.tracks || [], video: job.video || null, button: job.button || null, issue: job.issue || 0, look: job.look || "backstage" };
 }
 
 // The brake, on the newsletter's own counts.
@@ -255,7 +255,7 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
     return handled;
   }
 
-  // POST /fans/newsletter/templates: { action: "save", name, subject, text, preheader, images, tracks, video, button }
+  // POST /fans/newsletter/templates: { action: "save", name, subject, text, preheader, images, tracks, video, button, look }
   // saves the writer's own template (same name replaces it); { action: "delete", id } removes one. → { templates }
   async function templatesRoute(event, session, body) {
     const list = await store.templates(session.userId);

@@ -76,3 +76,14 @@
 .ds-fan-news-mine-item { display: inline-flex; align-items: center; gap: 2px; }
 .ds-fan-news-save { display: grid; gap: 8px; }
 .ds-fan-news-save[hidden], .ds-fan-news-mine[hidden] { display: none; }
+/* Email designs to pick from (owner 9 Dec). */
+.ds-fan-news-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ds-fan-news-look { display: grid; gap: 6px; justify-items: center; min-height: 44px; padding: 8px 6px; border: 1px solid #3A3A40; border-radius: 12px; background: transparent; color: #EDEDEA; font: 600 13px/18px Archivo, system-ui, sans-serif; cursor: pointer; }
+.ds-fan-news-look[aria-checked="true"] { border: 2px solid #FF5A1F; padding: 7px 5px; }
+.ds-fan-news-look:focus-visible { outline: 2px solid #FF5A1F; outline-offset: 2px; }
+.ds-fan-news-look-mini { display: grid; width: 100%; max-width: 88px; aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15); }
+.ds-fan-news-look-head { display: grid; place-items: center; font: 900 12px/1 Archivo, system-ui, sans-serif; }
+.ds-fan-news-look-body { display: grid; align-content: space-between; justify-items: center; padding: 6px; }
+.ds-fan-news-look-bar { width: 100%; height: 4px; border-radius: 2px; }
+.ds-fan-news-look-pill { width: 60%; height: 10px; border-radius: 999px; }
+.ds-fan-news-look-mini { grid-template-rows: 2fr 3fr; }

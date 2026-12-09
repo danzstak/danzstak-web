@@ -123,7 +123,7 @@
   const day = value => { const at = /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? new Date(`${value}T12:00:00`) : null; return at && !Number.isNaN(at.getTime()) ? new Intl.DateTimeFormat(document.documentElement.lang || undefined, { weekday: "short", day: "numeric", month: "short" }).format(at) : nice(value); };
   const paragraphs = (...parts) => parts.map(nice).filter(Boolean).join("\n\n");
   const TEMPLATES = [
-    { id: "release", name: "New release", fields: [
+    { id: "release", look: "poster", name: "New release", fields: [
       { key: "title", label: "Release title", required: true },
       { key: "date", label: "Out on", type: "date", required: true },
       { key: "link", label: "Where to listen (link)", type: "url", required: true },
@@ -133,7 +133,7 @@
       build: v => ({ subject: t("New release: {title}", v), preheader: t("Out {date}. Listen now.", { date: day(v.date) }),
         text: paragraphs(t("{title} is out {date}.", { title: v.title, date: day(v.date) }), v.about, t("Thank you for listening.")),
         images: v.cover.map(image => ({ ...image, caption: v.title })), button: { label: t("Listen now"), url: v.link }, video: v.video }) },
-    { id: "show", name: "Show coming up", fields: [
+    { id: "show", look: "poster", name: "Show coming up", fields: [
       { key: "venue", label: "Venue", required: true },
       { key: "city", label: "City", required: true },
       { key: "date", label: "Date", type: "date", required: true },
@@ -145,7 +145,7 @@
       build: v => ({ subject: t("{city}, {date}: we're playing {venue}", { city: v.city, venue: v.venue, date: day(v.date) }), preheader: t(v.link ? "Tickets are on sale now." : "Hope to see you there."),
         text: paragraphs(t("We're playing {venue} in {city} on {date}.", { venue: v.venue, city: v.city, date: day(v.date) }) + (v.time ? " " + t("Doors at {time}.", v) : "") + (v.with ? " " + t("With {with}.", v) : ""), v.about, t("Hope to see you there.")),
         images: v.flyer.map(image => ({ ...image, caption: `${v.venue} · ${day(v.date)}` })), button: v.link ? { label: t("Get tickets"), url: v.link } : null }) },
-    { id: "tour", name: "Tour dates", fields: [
+    { id: "tour", look: "zine", name: "Tour dates", fields: [
       { key: "dates", label: "Dates", type: "rows", required: true },
       { key: "link", label: "Tickets link (optional)", type: "url" },
       { key: "poster", label: "Tour poster", type: "picture", max: 1 },
@@ -157,7 +157,7 @@
           text: paragraphs(t("We're on the road. Here's where to find us:"), rows.map(row => `- ${[day(row.date), row.city, row.venue].filter(Boolean).join(" · ")}`).join("\n"), v.about, t("See you out there.")),
           images: v.poster.map(image => ({ ...image, caption: "" })), button: v.link ? { label: t("Get tickets"), url: v.link } : null };
       } },
-    { id: "merch", name: "Merch drop", fields: [
+    { id: "merch", look: "studio", name: "Merch drop", fields: [
       { key: "item", label: "What's new in the shop", required: true },
       { key: "price", label: "Price (optional)" },
       { key: "link", label: "Shop link", type: "url", required: true },
@@ -166,17 +166,27 @@
       build: v => ({ subject: t("New in the shop: {item}", v), preheader: v.price ? t("{item}, {price}. While they last.", v) : t("While they last."),
         text: paragraphs(t("{item} just landed in the shop.", v) + (v.price ? " " + t("Price: {price}.", v) : ""), v.about, t("Every order keeps us making music.")),
         images: v.photos.map(image => ({ ...image, caption: v.item })), button: { label: t("Shop now"), url: v.link } }) },
-    { id: "video", name: "New video", fields: [
+    { id: "video", look: "neon", name: "New video", fields: [
       { key: "title", label: "Video title", required: true },
       { key: "video", label: "Video link", type: "url", required: true },
       { key: "about", label: "A few words (optional)", type: "textarea" }],
       build: v => ({ subject: t("New video: {title}", v), preheader: t("Watch it now."),
         text: paragraphs(t("Our new video for {title} is out now.", v), v.about, t("Thank you for watching.")), video: v.video, button: { label: t("Watch the video"), url: v.video } }) },
-    { id: "thanks", name: "Thank you", fields: [
+    { id: "thanks", look: "festival", name: "Thank you", fields: [
       { key: "next", label: "What's next (optional)", type: "textarea" },
       { key: "photo", label: "A photo (optional)", type: "picture", max: 1 }],
       build: v => ({ subject: t("Thank you"), preheader: t("From all of us."),
         text: paragraphs(t("Thank you for being on this list and for coming out to the shows."), v.next, t("See you soon.")), images: v.photo.map(image => ({ ...image, caption: "" })) }) }
+  ];
+  // Owner 9 Dec: email designs to pick from. Colours for the swatches only; the email itself is drawn on the server
+  // (newsletter-design.mjs LOOKS, the same names and colours).
+  const LOOKS = [
+    { id: "backstage", name: "Backstage", head: "#0B0B0C", headInk: "#EDEDEA", card: "#FFFFFF", accent: "#FF5A1F", button: "#15803D" },
+    { id: "poster", name: "Poster", head: "#FF5A1F", headInk: "#0B0B0C", card: "#151517", accent: "#0B0B0C", button: "#FF5A1F" },
+    { id: "zine", name: "Zine", head: "#FBF7EE", headInk: "#121110", card: "#FBF7EE", accent: "#E5452E", button: "#121110" },
+    { id: "studio", name: "Studio", head: "#FFFFFF", headInk: "#0F766E", card: "#FFFFFF", accent: "#E6E8EC", button: "#0F766E" },
+    { id: "neon", name: "Neon", head: "#120A24", headInk: "#FF4FD8", card: "#120A24", accent: "#00E5FF", button: "#00E5FF" },
+    { id: "festival", name: "Festival", head: "#0F2E26", headInk: "#FFC93C", card: "#FFF4E0", accent: "#FF6FA8", button: "#0F2E26" }
   ];
   // Newsletters written from the old [bracket] templates: nothing is sent or tested while a bracket is left.
   const SLOTS = { title: "[title]", date: "[date]", link: "[link]", city: "[city]", venue: "[venue]", item: "[item]", news: "[what's next]" };
@@ -244,7 +254,33 @@
       Object.assign(buttonWords, { type: "text", id: `dsFanNewsButton${tag}`, maxLength: 40, autocomplete: "off", placeholder: t("Listen now") }); buttonLabel.htmlFor = buttonWords.id;
       const buttonLinkLabel = el("label", "ds-fan-join-label", t("Button link")), buttonLink = el("input", "ds-fan-join-input");
       Object.assign(buttonLink, { type: "url", id: `dsFanNewsButtonLink${tag}`, inputMode: "url", autocomplete: "off", placeholder: "https://" }); buttonLinkLabel.htmlFor = buttonLink.id;
-      const remember = () => saveDraft(forId, { subject: subject.value, text: text.value, preheader: preheader.value, video: video.value, buttonLabel: buttonWords.value, buttonLink: buttonLink.value, images: images.map(({ key, caption }) => ({ key, caption })), tracks: tracks.map(({ title, url }) => ({ title, url })) });
+      // The design: one swatch per look, a small picture of the email (masthead, card, button).
+      let look = "backstage";
+      const looksTitle = el("p", "ds-fan-join-label", t("Design")); looksTitle.id = `dsFanNewsLooks${tag}`;
+      const looks = el("div", "ds-fan-news-looks"); looks.setAttribute("role", "radiogroup"); looks.setAttribute("aria-labelledby", looksTitle.id);
+      const pickLook = id => {
+        look = LOOKS.some(item => item.id === id) ? id : "backstage";
+        for (const swatch of looks.children) { const on = swatch.dataset.look === look; swatch.setAttribute("aria-checked", String(on)); swatch.tabIndex = on ? 0 : -1; }
+      };
+      for (const item of LOOKS) {
+        const swatch = el("button", "ds-fan-news-look"); swatch.type = "button"; swatch.dataset.look = item.id; swatch.setAttribute("role", "radio");
+        const mini = el("span", "ds-fan-news-look-mini"); mini.setAttribute("aria-hidden", "true");
+        const head = el("span", "ds-fan-news-look-head"); head.style.background = item.head; head.style.color = item.headInk; head.textContent = "Aa";
+        const body = el("span", "ds-fan-news-look-body"); body.style.background = item.card;
+        const bar = el("span", "ds-fan-news-look-bar"); bar.style.background = item.accent;
+        const pill = el("span", "ds-fan-news-look-pill"); pill.style.background = item.button;
+        body.append(bar, pill); mini.append(head, body);
+        swatch.append(mini, el("span", "ds-fan-news-look-name", t(item.name)));
+        swatch.addEventListener("click", () => { pickLook(item.id); if (armed) disarm(); remember(); });
+        swatch.addEventListener("keydown", event => {
+          const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]; if (!step) return;
+          event.preventDefault(); const at = (LOOKS.findIndex(entry => entry.id === look) + step + LOOKS.length) % LOOKS.length;
+          pickLook(LOOKS[at].id); looks.children[at].focus(); remember();
+        });
+        looks.append(swatch);
+      }
+      pickLook("backstage");
+      const remember = () => saveDraft(forId, { look, subject: subject.value, text: text.value, preheader: preheader.value, video: video.value, buttonLabel: buttonWords.value, buttonLink: buttonLink.value, images: images.map(({ key, caption }) => ({ key, caption })), tracks: tracks.map(({ title, url }) => ({ title, url })) });
       const drawPictures = () => {
         pictures.replaceChildren(...images.map((image, index) => {
           const tile = el("div", "ds-fan-news-picture");
@@ -299,6 +335,7 @@
         buttonWords.value = made.button?.label || ""; buttonLink.value = made.button?.url || "";
         images.splice(0, images.length, ...(made.images || []).slice(0, 4).map(({ key, caption, preview }) => ({ key, caption: caption || "", preview })));
         tracks.splice(0, tracks.length, ...(made.tracks || []).slice(0, 4));
+        if (made.look) pickLook(made.look);
         drawPictures(); drawTracks();
         counter.textContent = `${text.value.length} / ${TEXT_MAX}`; status.textContent = ""; delete status.dataset.tone; if (armed) disarm();
         remember();
@@ -388,7 +425,7 @@
             if (value && field.type === "url" && !/^https:\/\/[^\s]+\.[^\s]+/.test(value)) { plugStatus.textContent = t("Links start with https://"); values[field.key].focus(); return; }
             v[field.key] = value;
           }
-          apply(item.build(v));
+          apply({ look: item.look, ...item.build(v) });
           close();
           status.textContent = t("Your newsletter is written. Read it, change anything you like, send yourself a test, then send."); status.dataset.tone = "ok";
           subject.focus();
@@ -470,10 +507,11 @@
       drawMine();
       const later = !news.fans ? el("p", "ds-fan-join-note", t("Send it when fans join. Your draft stays on this phone.")) : null;
       const media = el("div", "ds-fan-news-media"); media.append(picturesLabel, pictures, addPicture, pictureInput, tracksLabel, trackRows, addTrack, videoLabel, video, buttonLabel, buttonWords, buttonLinkLabel, buttonLink);
-      form.append(templatesTitle, templates, mineTitle, mine, subjectLabel, subject, preheaderLabel, preheader, textLabel, text, counter, note, media, saveOpen, saveBox, row, ...(later ? [later] : []), status);
+      form.append(templatesTitle, templates, mineTitle, mine, subjectLabel, subject, preheaderLabel, preheader, textLabel, text, counter, note, looksTitle, looks, media, saveOpen, saveBox, row, ...(later ? [later] : []), status);
       const kept = readDraft(forId);
       if (kept) {
         subject.value = String(kept.subject || "").slice(0, SUBJECT_MAX); text.value = String(kept.text || "").slice(0, TEXT_MAX); counter.textContent = `${text.value.length} / ${TEXT_MAX}`;
+        pickLook(kept.look);
         preheader.value = String(kept.preheader || "").slice(0, 150); video.value = String(kept.video || ""); buttonWords.value = String(kept.buttonLabel || "").slice(0, 40); buttonLink.value = String(kept.buttonLink || "");
         for (const image of (Array.isArray(kept.images) ? kept.images : []).slice(0, 4)) if (/^epk\/[a-f0-9]+\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(image?.key || "")) images.push({ key: image.key, caption: String(image.caption || "") });
       }
@@ -483,7 +521,7 @@
         subject.value = draft.subject; text.value = draft.text; remember();
         counter.textContent = `${text.value.length} / ${TEXT_MAX}`; status.textContent = ""; if (armed) disarm();
       }));
-      const words = () => ({ subject: subject.value.trim(), text: text.value.trim(), preheader: preheader.value.trim(), images: images.map(({ key, caption }) => ({ key, caption: String(caption || "").trim() })), tracks: tracks.map(({ title, url }) => ({ title: String(title || "").trim(), url: String(url || "").trim() })).filter(track => track.title || track.url), ...(video.value.trim() ? { video: { url: video.value.trim() } } : {}), ...(buttonWords.value.trim() || buttonLink.value.trim() ? { button: { label: buttonWords.value.trim(), url: buttonLink.value.trim() } } : {}), language: language(), ...target });
+      const words = () => ({ look, subject: subject.value.trim(), text: text.value.trim(), preheader: preheader.value.trim(), images: images.map(({ key, caption }) => ({ key, caption: String(caption || "").trim() })), tracks: tracks.map(({ title, url }) => ({ title: String(title || "").trim(), url: String(url || "").trim() })).filter(track => track.title || track.url), ...(video.value.trim() ? { video: { url: video.value.trim() } } : {}), ...(buttonWords.value.trim() || buttonLink.value.trim() ? { button: { label: buttonWords.value.trim(), url: buttonLink.value.trim() } } : {}), language: language(), ...target });
       const check = () => {
         const w = words(); delete status.dataset.tone;
         if (!w.subject) { status.textContent = t("Write a subject."); subject.focus(); return null; }

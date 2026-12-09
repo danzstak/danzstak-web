@@ -70,26 +70,40 @@ export function cleanExtras(body, keyOk) {
     if (!url) return { error: "The button link has to start with https://." };
     button = { label, url };
   }
-  return { preheader, images, tracks, video, button };
+  return { preheader, images, tracks, video, button, look: cleanLook(body?.look) };
 }
+
+// Owner 9 Dec (with email template galleries: "There are many"): the writer picks one of these looks. Each is a set
+// of colours, a heading face and a layout (where the first picture goes, how the masthead sits). Original designs;
+// web-safe fonts only, so every mail app shows them. Contrast of ink on card and of the button words ≥ 4.5:1.
+export const LOOKS = Object.freeze({
+  backstage: { page: "#F4F4F2", card: "#FFFFFF", ink: "#0B0B0C", muted: "#55585E", line: "#E4E4E0", link: "#C2410C", headBg: "#0B0B0C", headInk: "#EDEDEA", headMuted: "#C9CCD1", rule: "#FF5A1F", play: "#FF5A1F", button: "#15803D", buttonInk: "#FFFFFF", font: "Arial,Helvetica,sans-serif", heading: "Arial Black,Arial,Helvetica,sans-serif", align: "left", hero: false, radius: 12, imageRadius: 8, upper: true },
+  poster: { page: "#0B0B0C", card: "#151517", ink: "#EDEDEA", muted: "#A6A9AF", line: "#2E2E33", link: "#FF8A5B", headBg: "#FF5A1F", headInk: "#0B0B0C", headMuted: "#2A0E02", rule: "#0B0B0C", play: "#FF5A1F", button: "#FF5A1F", buttonInk: "#0B0B0C", font: "Arial,Helvetica,sans-serif", heading: "Impact,Arial Black,Arial,sans-serif", align: "center", hero: true, radius: 0, imageRadius: 0, upper: true },
+  zine: { page: "#E6DDCB", card: "#FBF7EE", ink: "#121110", muted: "#4A4540", line: "#121110", link: "#B3261E", headBg: "#FBF7EE", headInk: "#121110", headMuted: "#4A4540", rule: "#E5452E", play: "#E5452E", button: "#121110", buttonInk: "#FBF7EE", font: "Georgia,'Times New Roman',serif", heading: "'Courier New',Courier,monospace", align: "left", hero: false, radius: 0, imageRadius: 0, upper: true, dashed: true },
+  studio: { page: "#FFFFFF", card: "#FFFFFF", ink: "#16181D", muted: "#5B606B", line: "#E6E8EC", link: "#0F766E", headBg: "#FFFFFF", headInk: "#0F766E", headMuted: "#5B606B", rule: "#E6E8EC", play: "#0F766E", button: "#0F766E", buttonInk: "#FFFFFF", font: "'Helvetica Neue',Helvetica,Arial,sans-serif", heading: "'Helvetica Neue',Helvetica,Arial,sans-serif", align: "center", hero: true, radius: 16, imageRadius: 12, upper: false },
+  neon: { page: "#07040F", card: "#120A24", ink: "#F1ECFF", muted: "#B9ADD9", line: "#2B1D4D", link: "#00E5FF", headBg: "#120A24", headInk: "#FF4FD8", headMuted: "#B9ADD9", rule: "#00E5FF", play: "#FF4FD8", button: "#00E5FF", buttonInk: "#07040F", font: "Arial,Helvetica,sans-serif", heading: "'Arial Black',Arial,sans-serif", align: "center", hero: true, radius: 14, imageRadius: 10, upper: true },
+  festival: { page: "#0F2E26", card: "#FFF4E0", ink: "#14241F", muted: "#4E5D57", line: "#E8D9BC", link: "#9A3412", headBg: "#0F2E26", headInk: "#FFC93C", headMuted: "#FFE7A8", rule: "#FF6FA8", play: "#C2410C", button: "#0F2E26", buttonInk: "#FFC93C", font: "Verdana,Geneva,sans-serif", heading: "'Trebuchet MS',Verdana,sans-serif", align: "left", hero: false, radius: 24, imageRadius: 20, upper: false }
+});
+export const LOOK_IDS = Object.freeze(Object.keys(LOOKS));
+export const cleanLook = value => LOOK_IDS.includes(String(value || "")) ? String(value) : "backstage";
 
 const LINK = /https:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g;
 // One line of the writer's words: escaped, **bold**, links made into links.
-function inline(text) {
+function inline(text, link = "#C2410C") {
   let html = "", at = 0;
   for (const match of String(text).matchAll(LINK)) {
-    html += escapeHtml(text.slice(at, match.index)) + `<a href="${escapeHtml(match[0])}" style="color:#C2410C;text-decoration:underline">${escapeHtml(match[0])}</a>`;
+    html += escapeHtml(text.slice(at, match.index)) + `<a href="${escapeHtml(match[0])}" style="color:${link};text-decoration:underline">${escapeHtml(match[0])}</a>`;
     at = match.index + match[0].length;
   }
   html += escapeHtml(text.slice(at));
   return html.replace(/\*\*([^*\n]{1,200})\*\*/g, "<strong>$1</strong>");
 }
 // The words: paragraphs on blank lines, "- " bullets, single line breaks kept.
-export function bodyHtml(text) {
+export function bodyHtml(text, link) {
   return String(text || "").split(/\n{2,}/).map(block => {
     const lines = block.split("\n");
-    if (lines.every(line => /^\s*[-•]\s+/.test(line))) return `<ul style="margin:0 0 16px;padding-left:22px">${lines.map(line => `<li style="margin:0 0 6px">${inline(line.replace(/^\s*[-•]\s+/, ""))}</li>`).join("")}</ul>`;
-    return `<p style="margin:0 0 16px">${lines.map(inline).join("<br>")}</p>`;
+    if (lines.every(line => /^\s*[-•]\s+/.test(line))) return `<ul style="margin:0 0 16px;padding-left:22px">${lines.map(line => `<li style="margin:0 0 6px">${inline(line.replace(/^\s*[-•]\s+/, ""), link)}</li>`).join("")}</ul>`;
+    return `<p style="margin:0 0 16px">${lines.map(line => inline(line, link)).join("<br>")}</p>`;
   }).join("");
 }
 
@@ -104,44 +118,46 @@ const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => key in v
 
 // The email. images: [{ url, caption }] with url already public; video: { url }; button: { label, url };
 // epkUrl: the act's public EPK (optional).
-export function newsletterHtml({ act, subject, text, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, language = "en", unsubscribeLink, epkUrl = "", test = false }) {
-  const w = wordsFor(language), name = act || "DanzStak", lang = WORDS[language] ? language : "en";
+export function newsletterHtml({ act, subject, text, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, language = "en", unsubscribeLink, epkUrl = "", test = false, look = "backstage" }) {
+  const w = wordsFor(language), name = act || "DanzStak", lang = WORDS[language] ? language : "en", L = LOOKS[cleanLook(look)];
   const thumb = video ? youtubeId(video.url) : "";
-  const parts = [];
+  const parts = [], pad = "24px", dash = L.dashed ? `border:2px dashed ${L.line};` : "";
+  const picture = (image, edge) => `<img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.caption || w.picture)}" width="${edge ? 600 : 552}" style="display:block;width:100%;max-width:${edge ? 600 : 552}px;height:auto;border:0;border-radius:${edge ? 0 : L.imageRadius}px${L.dashed && !edge ? `;outline:2px solid ${L.ink}` : ""}">`;
+  const caption = image => image.caption ? `<div style="margin-top:6px;font-size:14px;line-height:20px;color:${L.muted}">${escapeHtml(image.caption)}</div>` : "";
+  const label = words => `<div style="margin:0 0 8px;font-family:'Courier New',monospace;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${L.muted}">${escapeHtml(words)}</div>`;
   parts.push(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escapeHtml(subject)}</title></head>`);
-  parts.push(`<body style="margin:0;padding:0;background:#F4F4F2;color:#0B0B0C;font-family:Arial,Helvetica,sans-serif">`);
+  parts.push(`<body style="margin:0;padding:0;background:${L.page};color:${L.ink};font-family:${L.font}">`);
   // The preheader: shown by mail apps after the subject, hidden in the email itself.
   if (preheader) parts.push(`<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escapeHtml(preheader)}${"&#847;&zwnj;&nbsp;".repeat(30)}</div>`);
-  parts.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F4F2"><tr><td align="center" style="padding:16px 8px">`);
-  parts.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border-radius:12px;overflow:hidden">`);
-  if (test) parts.push(`<tr><td style="padding:10px 24px;background:#FFF4E0;color:#7C2D12;font-size:14px">${escapeHtml(w.test)}</td></tr>`);
+  parts.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${L.page}"><tr><td align="center" style="padding:16px 8px">`);
+  parts.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${L.card};border-radius:${L.radius}px;overflow:hidden;${dash}">`);
+  if (test) parts.push(`<tr><td style="padding:10px ${pad};background:#FFF4E0;color:#7C2D12;font-size:14px">${escapeHtml(w.test)}</td></tr>`);
   // Masthead.
-  parts.push(`<tr><td style="padding:22px 24px 18px;background:#0B0B0C;color:#EDEDEA"><div style="font-size:26px;line-height:30px;font-weight:900;letter-spacing:1px;text-transform:uppercase">${escapeHtml(name)}</div>`);
-  if (issue > 0) parts.push(`<div style="margin-top:6px;font-family:'Courier New',monospace;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#C9CCD1">${escapeHtml(fill(w.issue, { n: issue }))}</div>`);
-  parts.push(`</td></tr><tr><td style="height:4px;background:#FF5A1F;font-size:0;line-height:0">&nbsp;</td></tr>`);
+  parts.push(`<tr><td align="${L.align}" style="padding:22px ${pad} 18px;background:${L.headBg};color:${L.headInk};text-align:${L.align}${L.headBg === L.card ? `;border-bottom:${L.dashed ? `2px dashed ${L.line}` : `1px solid ${L.line}`}` : ""}"><div style="font-family:${L.heading};font-size:${L.align === "center" ? 30 : 26}px;line-height:34px;font-weight:900;letter-spacing:1px;${L.upper ? "text-transform:uppercase" : ""}">${escapeHtml(name)}</div>`);
+  if (issue > 0) parts.push(`<div style="margin-top:6px;font-family:'Courier New',monospace;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${L.headMuted}">${escapeHtml(fill(w.issue, { n: issue }))}</div>`);
+  parts.push(`</td></tr><tr><td style="height:4px;background:${L.rule};font-size:0;line-height:0">&nbsp;</td></tr>`);
+  // A hero look puts the first picture edge to edge under the masthead.
+  const rest = L.hero && images.length ? images.slice(1) : images;
+  if (rest !== images) parts.push(`<tr><td style="padding:0">${picture(images[0], true)}${images[0].caption ? `<div style="padding:6px ${pad} 0;font-size:14px;line-height:20px;color:${L.muted}">${escapeHtml(images[0].caption)}</div>` : ""}</td></tr>`);
   // Lead: the subject as the headline, then the words.
-  parts.push(`<tr><td style="padding:24px 24px 8px;font-size:16px;line-height:25px"><h1 style="margin:0 0 16px;font-size:24px;line-height:30px">${escapeHtml(subject)}</h1>${bodyHtml(text)}</td></tr>`);
-  for (const image of images) {
-    parts.push(`<tr><td style="padding:0 24px 16px"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.caption || w.picture)}" width="552" style="display:block;width:100%;max-width:552px;height:auto;border:0;border-radius:8px">`);
-    if (image.caption) parts.push(`<div style="margin-top:6px;font-size:14px;line-height:20px;color:#55585E">${escapeHtml(image.caption)}</div>`);
-    parts.push(`</td></tr>`);
-  }
+  parts.push(`<tr><td style="padding:24px ${pad} 8px;font-size:16px;line-height:25px;color:${L.ink}"><h1 style="margin:0 0 16px;font-family:${L.heading};font-size:24px;line-height:30px;color:${L.ink};text-align:${L.align}">${escapeHtml(subject)}</h1>${bodyHtml(text, L.link)}</td></tr>`);
+  for (const image of rest) parts.push(`<tr><td style="padding:0 ${pad} 16px">${picture(image, false)}${caption(image)}</td></tr>`);
   if (tracks.length) {
-    parts.push(`<tr><td style="padding:0 24px 16px"><div style="margin:0 0 8px;font-family:'Courier New',monospace;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#55585E">${escapeHtml(w.listen)}</div>`);
-    for (const track of tracks) parts.push(`<a href="${escapeHtml(track.url)}" style="display:block;margin:0 0 8px;padding:12px 14px;border:1px solid #E4E4E0;border-radius:10px;color:#0B0B0C;font-weight:700;text-decoration:none"><span style="color:#FF5A1F">&#9654;</span>&nbsp; ${escapeHtml(track.title || track.url)}</a>`);
+    parts.push(`<tr><td style="padding:0 ${pad} 16px">${label(w.listen)}`);
+    for (const track of tracks) parts.push(`<a href="${escapeHtml(track.url)}" style="display:block;margin:0 0 8px;padding:12px 14px;border:1px ${L.dashed ? "dashed" : "solid"} ${L.line};border-radius:${Math.min(L.imageRadius, 10)}px;color:${L.ink};font-weight:700;text-decoration:none"><span style="color:${L.play}">&#9654;</span>&nbsp; ${escapeHtml(track.title || track.url)}</a>`);
     parts.push(`</td></tr>`);
   }
   if (video) {
-    parts.push(`<tr><td style="padding:0 24px 16px">`);
-    if (thumb) parts.push(`<a href="${escapeHtml(video.url)}" style="display:block;position:relative;text-decoration:none"><img src="https://i.ytimg.com/vi/${thumb}/hqdefault.jpg" alt="${escapeHtml(w.watch)}" width="552" style="display:block;width:100%;max-width:552px;height:auto;border:0;border-radius:8px"></a>`);
-    parts.push(`<a href="${escapeHtml(video.url)}" style="display:inline-block;margin-top:8px;padding:12px 18px;border-radius:999px;background:#0B0B0C;color:#FFFFFF;font-weight:700;text-decoration:none">&#9654; ${escapeHtml(w.watch)}</a></td></tr>`);
+    parts.push(`<tr><td style="padding:0 ${pad} 16px">`);
+    if (thumb) parts.push(`<a href="${escapeHtml(video.url)}" style="display:block;position:relative;text-decoration:none"><img src="https://i.ytimg.com/vi/${thumb}/hqdefault.jpg" alt="${escapeHtml(w.watch)}" width="552" style="display:block;width:100%;max-width:552px;height:auto;border:0;border-radius:${L.imageRadius}px"></a>`);
+    parts.push(`<a href="${escapeHtml(video.url)}" style="display:inline-block;margin-top:8px;padding:12px 18px;border-radius:999px;background:${L.ink};color:${L.card};font-weight:700;text-decoration:none">&#9654; ${escapeHtml(w.watch)}</a></td></tr>`);
   }
-  if (button) parts.push(`<tr><td align="center" style="padding:8px 24px 24px"><a href="${escapeHtml(button.url)}" style="display:inline-block;min-width:200px;padding:14px 24px;border-radius:999px;background:#15803D;color:#FFFFFF;font-size:16px;font-weight:700;text-align:center;text-decoration:none">${escapeHtml(button.label)}</a></td></tr>`);
+  if (button) parts.push(`<tr><td align="center" style="padding:8px ${pad} 24px"><a href="${escapeHtml(button.url)}" style="display:inline-block;min-width:200px;padding:14px 24px;border-radius:${L.radius === 0 ? 0 : 999}px;background:${L.button};color:${L.buttonInk};font-size:16px;font-weight:700;text-align:center;text-decoration:none;${L.upper ? "text-transform:uppercase;letter-spacing:1px" : ""}">${escapeHtml(button.label)}</a></td></tr>`);
   // Footer.
-  parts.push(`<tr><td style="padding:18px 24px 24px;border-top:1px solid #E4E4E0;font-size:13px;line-height:20px;color:#55585E">`);
-  if (epkUrl) parts.push(`<div style="margin-bottom:8px"><a href="${escapeHtml(epkUrl)}" style="color:#0B0B0C;font-weight:700">${escapeHtml(fill(w.epk, { act: name }))}</a></div>`);
+  parts.push(`<tr><td style="padding:18px ${pad} 24px;border-top:1px ${L.dashed ? "dashed" : "solid"} ${L.line};font-size:13px;line-height:20px;color:${L.muted}">`);
+  if (epkUrl) parts.push(`<div style="margin-bottom:8px"><a href="${escapeHtml(epkUrl)}" style="color:${L.ink};font-weight:700">${escapeHtml(fill(w.epk, { act: name }))}</a></div>`);
   parts.push(`<div>${escapeHtml(fill(w.why, { act: name }))}</div>`);
-  parts.push(`<div style="margin-top:8px"><a href="${escapeHtml(unsubscribeLink)}" style="color:#55585E;text-decoration:underline">${escapeHtml(w.unsubscribe)}</a> · <a href="https://danzstak.com/?src=news" style="color:#55585E;text-decoration:underline">${escapeHtml(w.sent)}</a></div>`);
+  parts.push(`<div style="margin-top:8px"><a href="${escapeHtml(unsubscribeLink)}" style="color:${L.muted};text-decoration:underline">${escapeHtml(w.unsubscribe)}</a> · <a href="https://danzstak.com/?src=news" style="color:${L.muted};text-decoration:underline">${escapeHtml(w.sent)}</a></div>`);
   parts.push(`</td></tr></table></td></tr></table></body></html>`);
   return parts.join("");
 }

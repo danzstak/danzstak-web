@@ -156,6 +156,7 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       assert.equal(await page.locator("#dsFanNewsButtonLink").inputValue(), "https://eroticon.bandcamp.com/album/static-bloom", `${where}: the button goes to the listen link`);
       assert.equal(await page.locator(".ds-fan-news-media .ds-fan-news-picture").count(), 1, `${where}: the cover is in the newsletter`);
       assert.equal(await page.locator(".ds-fan-news-caption").inputValue(), "Static Bloom", `${where}: captioned with the title`);
+      assert.equal(await page.locator('.ds-fan-news-look[aria-checked="true"]').getAttribute("data-look"), "poster", `${where}: New release starts on the Poster design`);
       const show = page.locator('.ds-fan-news-chip[data-template="show"]');
       await centreTap(page, show, `${where} Show template (asks)`);
       assert.equal((await show.innerText()).trim(), w.replace, `${where}: over written words the first tap only asks`);
@@ -209,6 +210,17 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       const tested = calls.filter(c => c.p === "/fans/newsletter/test").at(-1).body;
       assert.deepEqual(tested.tracks, [{ title: "Latch On", url: "https://eroticon.bandcamp.com/track/latch-on" }], `${where}: the test carries the track`);
       assert.deepEqual({ preheader: tested.preheader, images: tested.images, video: tested.video, button: tested.button }, { preheader: "Out Friday", images: [{ key: `epk/${"a".repeat(24)}/11111111-1111-4111-8111-111111111111.jpg`, caption: "In the studio" }], video: { url: "https://youtu.be/dQw4w9WgXcQ" }, button: { label: w.listen, url: "https://eroticon.bandcamp.com" } }, `${where}: the test carries the picture, video and button`);
+      // Email designs (owner 9 Dec): six swatches, 44px, one picked.
+      const swatches = page.locator(".ds-fan-news-look");
+      assert.equal(await swatches.count(), 6, `${where}: six designs`);
+      for (let i = 0; i < 6; i++) { const box = await swatches.nth(i).boundingBox(); assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= width, `${where}: design ${i} 44px, inside the screen`); }
+      await centreTap(page, page.locator('.ds-fan-news-look[data-look="neon"]'), `${where} Neon design`);
+      assert.equal(await page.locator('.ds-fan-news-look[aria-checked="true"]').count(), 1, `${where}: one design picked`);
+      if (width === 390) await page.locator(".ds-fan-news-looks").screenshot({ path: path.join(output, `newsletters-designs-${width}-${lang}.png`) });
+      await centreTap(page, testNews, `${where} test in Neon`);
+      await page.waitForFunction(() => document.querySelectorAll(".ds-fan-news-form > .ds-fan-join-status").length);
+      await page.waitForTimeout(300);
+      assert.equal(calls.filter(c => c.p === "/fans/newsletter/test").at(-1).body.look, "neon", `${where}: the test is in the picked design`);
       await noOverflow(page, `${where} writer`);
       await centreTap(page, page.locator(".ds-fan-news-save-open"), `${where} Save as my template`);
       await centreTap(page, page.getByRole("button", { name: w.saveTemplate, exact: true }), `${where} Save (no name)`);
@@ -218,7 +230,7 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       await page.waitForFunction(() => document.querySelectorAll(".ds-fan-news-mine .ds-fan-news-chip").length === 2);
       const savedBody = calls.find(c => c.p === "/fans/newsletter/templates").body;
       assert.equal(savedBody.action, "save"); assert.equal(savedBody.name, "Release day"); assert.equal(savedBody.subject, "New record");
-      assert.equal(savedBody.images.length, 1, `${where}: the template keeps the picture`); assert.ok(!("language" in savedBody), `${where}: no language in a template`);
+      assert.equal(savedBody.images.length, 1, `${where}: the template keeps the picture`); assert.equal(savedBody.look, "neon", `${where}: and the design`); assert.ok(!("language" in savedBody), `${where}: no language in a template`);
       // Delete takes two taps.
       const del = page.locator(".ds-fan-news-mine-remove").last();
       await centreTap(page, del, `${where} delete template (asks)`);
@@ -232,7 +244,7 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
       await page.waitForFunction(text => [...document.querySelectorAll(".ds-fan-news-last")].some(node => node.textContent === text), w.done);
       const posted = calls.find(c => c.p === "/fans/newsletter" && c.method === "POST");
       assert.equal(posted.body.fans, 3); assert.equal(posted.body.subject, "New record");
-      assert.equal(posted.body.images.length, 1, `${where}: the send carries the picture`); assert.equal(posted.body.button.url, "https://eroticon.bandcamp.com");
+      assert.equal(posted.body.images.length, 1, `${where}: the send carries the picture`); assert.equal(posted.body.look, "neon", `${where}: and the design`); assert.equal(posted.body.button.url, "https://eroticon.bandcamp.com");
       assert.equal(await page.locator(".ds-fan-news > .ds-fan-join-go").count(), 0, `${where}: one a day, no second Write`);
       assert.deepEqual(errors, [], `${where}: no page errors (artist)`);
       await context.close();
