@@ -40,3 +40,4 @@
 .ds .news__tap-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ds .news__tap-count{flex:none;font-weight:800}
 .ds .news__fine{font-size:12px;line-height:18px}
+.news__signal{margin:0;padding:0 16px 24px}

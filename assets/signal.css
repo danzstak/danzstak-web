@@ -1,0 +1,109 @@
+/* The Signal by DanzStak (spec 53; owner 9 Dec 2026: "the signal also will be an online magazine", "its own online zine").
+   A photocopied-zine look: paper, black ink, one hazard-orange accent, typewriter kickers, dashed rules. Used by the
+   front page (signal.html) and by every article page the server draws (danzstak.com/signal/<id>). */
+:root{--paper:#f1ebdf;--sheet:#fbf8f2;--ink:#121110;--soft:#4a4640;--accent:#d63f12;--go:#15803d;--rule:#1211102e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body.signal-page{min-height:100vh;font:17px/1.6 Georgia,"Times New Roman",serif;overflow-x:hidden}
+a{color:inherit}
+/* A hidden button stays hidden (the button styles below set display). */
+.signal-page [hidden]{display:none}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+.signal-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 16px;background:var(--ink);color:var(--sheet)}
+.signal-brand{display:inline-flex;align-items:baseline;gap:6px;min-height:44px;align-items:center;color:var(--sheet);font:900 22px/1 Arial,Helvetica,sans-serif;letter-spacing:-0.01em;text-decoration:none;text-transform:uppercase}
+.signal-brand__the{font:italic 400 0.62em Georgia,serif;text-transform:none;color:#f6a27f}
+.signal-brand__by{font:700 11px "Courier New",Courier,monospace;letter-spacing:2px;color:#c9c2b4}
+.signal-bar__home{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:#c9c2b4;font:700 13px "Courier New",Courier,monospace;letter-spacing:2px;text-transform:uppercase;text-decoration:none}
+
+.signal-front,.signal-article{width:100%;max-width:760px;margin:0 auto;padding:16px 16px 40px}
+.signal-mast{padding:28px 0 24px;border-bottom:3px solid var(--ink)}
+.signal-mast__title{margin:0;font:900 clamp(56px,19vw,120px)/0.86 Arial,Helvetica,sans-serif;letter-spacing:-0.04em;text-transform:uppercase}
+.signal-mast__title .signal-brand__the{display:block;font-size:0.3em;color:var(--accent);letter-spacing:0}
+.signal-mast__lede{margin:14px 0 0;max-width:32em;font-size:clamp(17px,4.6vw,20px);color:var(--soft)}
+.signal-mast__actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}
+.signal-rss{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font:700 13px "Courier New",Courier,monospace;letter-spacing:1px;text-transform:uppercase}
+
+.signal-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 22px;border:2px solid var(--go);border-radius:999px;background:var(--go);color:#fff;font:700 16px Arial,Helvetica,sans-serif;text-decoration:none;cursor:pointer}
+.signal-button--quiet{background:transparent;border-color:var(--ink);color:var(--ink)}
+.signal-button--small{min-height:44px;padding:6px 14px;font-size:14px}
+.signal-button:disabled{opacity:.6;cursor:default}
+
+.signal-section{margin:32px 0 8px;padding-bottom:6px;border-bottom:1px dashed var(--ink);font:900 14px "Courier New",Courier,monospace;letter-spacing:3px;text-transform:uppercase}
+.signal-kicker{margin:0;color:var(--accent);font:700 12px/1.5 "Courier New",Courier,monospace;letter-spacing:2px;text-transform:uppercase}
+.signal-status{margin:12px 0 0;color:var(--soft);font:14px "Courier New",Courier,monospace;min-height:1em}
+.signal-empty{margin:12px 0;color:var(--soft)}
+.signal-note{margin:8px 0;color:var(--soft);font-size:15px}
+
+.signal-genres{display:flex;gap:8px;margin-top:16px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.signal-chip{flex:none;min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font:700 14px Arial,Helvetica,sans-serif;cursor:pointer}
+.signal-chip[aria-pressed="true"]{background:var(--ink);color:var(--sheet)}
+
+.signal-list{display:grid;gap:0}
+.signal-card{border-bottom:1px dashed var(--rule)}
+.signal-card__link{display:grid;grid-template-columns:96px 1fr;gap:14px;padding:16px 0;color:inherit;text-decoration:none}
+.signal-card__link:not(:has(.signal-card__photo)){grid-template-columns:1fr}
+.signal-card__photo{width:96px;height:96px;object-fit:cover;filter:grayscale(1) contrast(1.15);background:#d9d2c4}
+.signal-card__text{min-width:0}
+.signal-card__headline{margin:4px 0 0;font:900 21px/1.15 Arial,Helvetica,sans-serif;overflow-wrap:anywhere}
+.signal-card__summary{margin:6px 0 0;color:var(--soft);font-size:16px}
+.signal-card__meta{display:flex;align-items:center;gap:8px;margin:8px 0 0;color:var(--soft);font:13px "Courier New",Courier,monospace}
+.signal-card__logo{width:24px;height:24px;object-fit:contain;flex:none}
+.signal-card__link:hover .signal-card__headline{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px}
+.signal-card--lead .signal-card__link{grid-template-columns:1fr;gap:12px;padding-top:20px}
+.signal-card--lead .signal-card__photo{width:100%;height:auto;aspect-ratio:16/10;transform:rotate(-0.6deg);box-shadow:4px 4px 0 var(--ink)}
+.signal-card--lead .signal-card__headline{font-size:clamp(28px,8vw,44px);line-height:1.02;text-transform:uppercase;letter-spacing:-0.02em}
+.signal-card--preview{padding:16px;background:var(--sheet);border:2px dashed var(--ink)}
+.signal-card__body{margin:10px 0 0}
+
+.signal-write{margin-top:20px;padding:18px 16px;background:var(--sheet);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.signal-write h2{margin:0;font:900 24px Arial,Helvetica,sans-serif;text-transform:uppercase}
+.signal-form{display:grid;gap:14px;margin-top:10px}
+.signal-kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0}
+.signal-kinds legend{margin-bottom:8px;font:700 14px Arial,Helvetica,sans-serif}
+.signal-kind{position:relative;display:inline-flex}
+.signal-kind input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.signal-kind span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:999px;font:700 14px Arial,Helvetica,sans-serif}
+.signal-kind input:checked+span{background:var(--ink);color:var(--sheet)}
+.signal-kind input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.signal-field{display:grid;gap:6px;font:700 14px Arial,Helvetica,sans-serif}
+.signal-field input,.signal-field textarea,.signal-field select{width:100%;min-height:44px;padding:10px 12px;border:2px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);font:400 16px/1.5 Georgia,serif;appearance:none}
+.signal-field textarea{resize:vertical}
+.signal-hint{color:var(--soft);font:400 13px Arial,Helvetica,sans-serif}
+.signal-error{margin:0;color:#a3200b;font-weight:700}
+.signal-form__actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.signal-preview{display:grid;gap:12px;margin-top:10px}
+
+.signal-mine{margin-top:8px}
+.signal-mine__list{list-style:none;margin:0;padding:0}
+.signal-mine__row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:10px 0;border-bottom:1px dashed var(--rule)}
+.signal-mine__headline{display:flex;align-items:center;min-height:44px;font-weight:700;overflow-wrap:anywhere}
+.signal-mine__date{grid-column:1;color:var(--soft);font:13px "Courier New",Courier,monospace}
+.signal-mine__row .signal-button{grid-column:2;grid-row:1 / span 2}
+
+.signal-about p{margin:10px 0;max-width:36em}
+.signal-about a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:700}
+
+/* The article page */
+.signal-article article{padding-top:12px}
+.signal-headline{margin:8px 0 0;font:900 clamp(32px,9vw,56px)/1.0 Arial,Helvetica,sans-serif;letter-spacing:-0.02em;text-transform:uppercase;overflow-wrap:anywhere}
+.signal-meta{display:flex;align-items:center;gap:10px;margin:14px 0 0;color:var(--soft);font:14px "Courier New",Courier,monospace}
+.signal-meta__logo{width:40px;height:40px;object-fit:contain;flex:none}
+.signal-meta__by{font-weight:700;color:var(--ink)}
+.signal-photo{margin:20px 0 0}
+.signal-photo img{display:block;width:100%;height:auto;filter:grayscale(1) contrast(1.12);box-shadow:5px 5px 0 var(--ink)}
+.signal-body{margin-top:20px}
+.signal-body p{margin:0 0 1em}
+.signal-dateline{font:900 15px Arial,Helvetica,sans-serif;letter-spacing:1px}
+.signal-links{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 0}
+.signal-published{margin:28px 0 0;padding-top:10px;border-top:1px dashed var(--ink);color:var(--soft);font:13px "Courier New",Courier,monospace;letter-spacing:1px;text-transform:uppercase}
+.signal-gone{font-size:20px;margin-top:40px}
+.signal-home{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:700}
+.signal-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;max-width:760px;margin:0 auto;padding:16px 16px 32px;border-top:3px solid var(--ink)}
+.signal-foot a{display:inline-flex;align-items:center;min-height:44px;font:700 13px "Courier New",Courier,monospace;letter-spacing:1px;text-transform:uppercase}
+
+@media (min-width:640px){
+  .signal-card__link{grid-template-columns:150px 1fr}
+  .signal-card__photo{width:150px;height:110px}
+}
+@media (prefers-reduced-motion:reduce){.signal-card--lead .signal-card__photo{transform:none}}

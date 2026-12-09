@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self'; script-src 'self'; img-src 'self' data: https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="no-referrer">
+  <title>The Signal by DanzStak · News from independent artists</title>
+  <meta name="description" content="The Signal by DanzStak: news from independent artists and their scenes. New releases, tours, videos and signings, straight from the acts, plus the newsletters they make public.">
+  <link rel="canonical" href="https://danzstak.com/signal">
+  <link rel="alternate" type="application/rss+xml" title="The Signal by DanzStak" href="https://api.danzstak.com/signal/rss">
+  <link rel="icon" href="/assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <!-- Link preview (spec 53 Part 4). Static tags, read by crawlers with no server route. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="The Signal by DanzStak">
+  <meta property="og:title" content="The Signal by DanzStak">
+  <meta property="og:description" content="News from independent artists and their scenes: releases, tours, videos and signings, straight from the acts.">
+  <meta property="og:url" content="https://danzstak.com/signal">
+  <meta property="og:image" content="https://danzstak.com/assets/danzstak-share-card.jpg">
+  <meta property="og:image:secure_url" content="https://danzstak.com/assets/danzstak-share-card.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Signal by DanzStak">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The Signal by DanzStak">
+  <meta name="twitter:image" content="https://danzstak.com/assets/danzstak-share-card.jpg">
+  <link rel="stylesheet" href="/assets/signal.css?v=1">
+  <script src="/assets/signal.js?v=1" defer></script>
+</head>
+<body class="signal-page">
+  <header class="signal-bar">
+    <a class="signal-brand" href="/signal.html"><span class="signal-brand__the">The</span> Signal <span class="signal-brand__by">by DanzStak</span></a>
+    <a class="signal-bar__home" href="/feed.html" data-t="home">DanzStak</a>
+  </header>
+  <main class="signal-front" id="signalMain">
+    <section class="signal-mast" aria-labelledby="signalTitle">
+      <h1 id="signalTitle" class="signal-mast__title"><span class="signal-brand__the">The</span> Signal</h1>
+      <p class="signal-mast__lede" data-t="lede">News from independent artists and their scenes: releases, tours, videos and signings, straight from the acts.</p>
+      <div class="signal-mast__actions">
+        <button class="signal-button" type="button" id="signalWriteOpen" hidden data-t="write">Publish your news</button>
+        <a class="signal-button signal-button--quiet" id="signalJoin" href="https://danzstak.com/?src=signal" hidden data-t="join">Artists: join DanzStak to publish</a>
+        <a class="signal-rss" href="https://api.danzstak.com/signal/rss" data-t="rss">RSS feed</a>
+      </div>
+    </section>
+
+    <section class="signal-write" id="signalWrite" hidden aria-labelledby="signalWriteTitle">
+      <h2 id="signalWriteTitle" data-t="writeTitle">Publish your news</h2>
+      <p class="signal-note" id="signalWriteNote" data-t="writeNote">Your story goes on The Signal under your act's name, with your EPK's photo and logo. Free. Up to 3 stories a day.</p>
+      <form class="signal-form" id="signalForm" novalidate>
+        <fieldset class="signal-kinds">
+          <legend data-t="kindLabel">What's the news?</legend>
+          <label class="signal-kind"><input type="radio" name="kind" value="release" checked><span data-t="kind_release">Release</span></label>
+          <label class="signal-kind"><input type="radio" name="kind" value="tour"><span data-t="kind_tour">Tour and shows</span></label>
+          <label class="signal-kind"><input type="radio" name="kind" value="video"><span data-t="kind_video">Video</span></label>
+          <label class="signal-kind"><input type="radio" name="kind" value="signing"><span data-t="kind_signing">Signing</span></label>
+          <label class="signal-kind"><input type="radio" name="kind" value="news"><span data-t="kind_news">Other news</span></label>
+        </fieldset>
+        <label class="signal-field"><span data-t="headline">Headline</span><input id="signalHeadline" name="headline" maxlength="120" required autocomplete="off"><small class="signal-hint" data-t="headlineHint">One line that says what happened.</small></label>
+        <label class="signal-field"><span data-t="city">Town</span><input id="signalCity" name="city" maxlength="60" autocomplete="off"><small class="signal-hint" data-t="cityHint">Where the news is from. Leave it empty for your home town.</small></label>
+        <label class="signal-field"><span data-t="body">Story</span><textarea id="signalBody" name="body" rows="8" maxlength="3000" required></textarea><small class="signal-hint"><span data-t="bodyHint">Start with who, what, when and where.</span> <span id="signalCount">0 / 3000</span></small></label>
+        <label class="signal-field"><span data-t="link">Link (optional)</span><input id="signalLink" name="link" type="url" inputmode="url" maxlength="600" placeholder="https://" autocomplete="off"><small class="signal-hint" data-t="linkHint">Where to listen, watch or buy tickets.</small></label>
+        <label class="signal-field"><span data-t="language">Language of the story</span><select id="signalLanguage" name="language"><option value="en">English</option><option value="it">Italiano</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option></select></label>
+        <p class="signal-error" id="signalError" role="alert" hidden></p>
+        <div class="signal-form__actions">
+          <button class="signal-button" type="submit" id="signalPreviewButton" data-t="preview">Preview</button>
+          <button class="signal-button signal-button--quiet" type="button" id="signalCancel" data-t="cancel">Cancel</button>
+        </div>
+      </form>
+      <div class="signal-preview" id="signalPreview" hidden>
+        <p class="signal-note" data-t="previewNote">This is how your story will read on The Signal. Check every word.</p>
+        <article class="signal-card signal-card--preview" id="signalPreviewCard"></article>
+        <div class="signal-form__actions">
+          <button class="signal-button" type="button" id="signalPublish" data-t="publish">Publish to The Signal</button>
+          <button class="signal-button signal-button--quiet" type="button" id="signalEdit" data-t="edit">Edit</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="signal-mine" id="signalMine" hidden aria-labelledby="signalMineTitle">
+      <h2 class="signal-section" id="signalMineTitle" data-t="mineTitle">Your stories</h2>
+      <ul class="signal-mine__list" id="signalMineList"></ul>
+    </section>
+    <p class="signal-status" id="signalStatus" role="status"></p>
+    <nav class="signal-genres" id="signalGenres" aria-label="Genres" hidden></nav>
+    <section class="signal-stories" id="signalStories" aria-labelledby="signalLatest">
+      <h2 class="signal-section" id="signalLatest" data-t="latest">Latest</h2>
+      <div class="signal-list" id="signalList"></div>
+    </section>
+    <section class="signal-stories" id="signalNewsSection" hidden aria-labelledby="signalNewsTitle">
+      <h2 class="signal-section" id="signalNewsTitle" data-t="newsTitle">From artists' newsletters</h2>
+      <div class="signal-list signal-list--news" id="signalNews"></div>
+    </section>
+
+    <section class="signal-about" id="about" aria-labelledby="signalAboutTitle">
+      <h2 class="signal-section" id="signalAboutTitle" data-t="aboutTitle">About The Signal</h2>
+      <p data-t="about1">The Signal is the news outlet of DanzStak, the home for independent artists, fans, venues and record shops. It publishes news from acts that have a published EPK on DanzStak: their releases, tours, videos and signings, in their own words.</p>
+      <p data-t="about2">Every story is written and published by the act it is about, and says so. DanzStak checks that each act has a published EPK; it does not edit stories. An act can take its story down at any time.</p>
+      <p data-t="about3">Corrections: if a story is wrong, write to us and we'll pass it to the act, or take it down when it breaks our rules.</p>
+    </section>
+    <section class="signal-about" id="contact" aria-labelledby="signalContactTitle">
+      <h2 class="signal-section" id="signalContactTitle" data-t="contactTitle">Contact</h2>
+      <p><span data-t="contact1">News tips, corrections and press questions:</span> <a href="mailto:support@danzstak.com">support@danzstak.com</a></p>
+      <p class="signal-note">DanzStak LLC · danzstak.com</p>
+    </section>
+  </main>
+</body>
+</html>

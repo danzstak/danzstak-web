@@ -128,7 +128,7 @@
       api("/fans/newsletter").then(news => slot.replaceChildren(window.danzstakNewsWriter(news))).catch(error => { slot.textContent = sorry(error); });
       // The count moved here from the EPK (owner 9 Dec: the EPK goes to bookers; the list is the artist's own).
       const count = el("p", "news__count");
-      api("/fans/count").then(c => { count.textContent = t(c.fans === 1 ? "1 fan on your list" : "{count} fans on your list", { count: c.fans }) + (c.thisWeek ? " · " + t(c.thisWeek === 1 ? "1 new this week" : "{count} new this week", { count: c.thisWeek }) : ""); title.after(count); }).catch(() => {});
+      api("/fans/count").then(c => { if (typeof c?.fans !== "number") return; count.textContent = t(c.fans === 1 ? "1 fan on your list" : "{count} fans on your list", { count: c.fans }) + (c.thisWeek ? " · " + t(c.thisWeek === 1 ? "1 new this week" : "{count} new this week", { count: c.thisWeek }) : ""); title.after(count); }).catch(() => {});
       parts.push(own, historyBlock(), sendersBlock(data));
     }
     if (data.sendsFor.length) {
@@ -156,6 +156,7 @@
     byId("newsTitle").textContent = t("Newsletters");
     byId("newsBack").setAttribute("aria-label", t("Back to Mix"));
     byId("newsSignInText").textContent = t("Sign in to write to your fans.");
+    byId("newsSignal").textContent = t("The Signal: publish your news");
     byId("newsSignIn").textContent = t("Log In");
     api("/fans/senders").then(draw).catch(error => {
       if (error.status === 401) { byId("newsSignedOut").hidden = false; main.replaceChildren(byId("newsSignedOut")); return; }

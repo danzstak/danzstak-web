@@ -8,6 +8,8 @@ Earlier decision (Dec 2026, in the planning thread): DanzStak runs its own press
 
 ## What The Signal is
 
+**Owner 9 Dec 2026 (3 am): "the signal also will be an online magazine", "distrobutiion and its own online zine".** The Signal is two things under one name: **its own online zine** (the newsroom: front page, article pages, RSS, a photocopied-zine look; Part 4, built first) and **distribution** (the wire to outside outlets; Part 3, paid).
+
 **The Signal is DanzStak's own news outlet**: a public newsroom at `danzstak.com/signal` that publishes members' news (releases, tours, videos, scene news) as articles, alongside the music and entertainment news DanzStak already gathers (Menu → News, spec 42). It is the "music & entertainment news site" the owner wants Google to see.
 
 **It is also a wire.** Every member story The Signal publishes can be sent on to the outside outlets that subscribed to it. A member turns their news (a sent newsletter, a new release, a tour, a video) into a **news update**, reviews it, and Signal sends it to the arts & entertainment outlets that **asked to receive it**: magazines and zines, music blogs, regional arts & entertainment papers, and radio stations and shows. Each update also gets its own public press page on danzstak.com.
