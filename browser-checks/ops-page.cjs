@@ -76,6 +76,10 @@ const ASSET_ROWS = [
 const MADE = ["AB12-CD34-EF56-GH78", "JK90-MN12-PQ34-RS56"];
 const BALANCES = { aiEpk: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10 };
 
+const OUTLETS = [
+  { key: "outlet:noisemag.example", host: "noisemag.example", name: "Noise Mag", website: "https://noisemag.example/", kind: "blog", channel: "email", status: "candidate", contactEmail: "music@noisemag.example", submissionUrl: "", genres: ["techno", "punk"], regions: ["bay area"], languages: ["en"], checkedAt: "2026-12-08T10:00:00.000Z", firstSeenAt: "2026-12-08T10:00:00.000Z", recheckDue: false },
+  { key: "outlet:radiofuori.example", host: "radiofuori.example", name: "Radio Fuori Onda With A Very Long Name For The Smallest Screens", website: "https://radiofuori.example/", kind: "radio_station", channel: "form_only", status: "joined", contactEmail: "", submissionUrl: "https://radiofuori.example/invia", genres: ["metal"], regions: ["italy"], languages: ["it"], checkedAt: "2026-09-01T10:00:00.000Z", firstSeenAt: "2026-12-01T10:00:00.000Z", recheckDue: true }
+];
 async function centreTap(page, selector) {
   const target = page.locator(selector).first();
   await target.scrollIntoViewIfNeeded();
@@ -123,6 +127,13 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         if (route.request().method() === "POST") { calls.counts = (calls.counts || 0) + 1; return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ counted: { totals: {} } }) }); }
         calls.lists = [...(calls.lists || []), url.searchParams.get("kind")];
         return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ kind: url.searchParams.get("kind"), total: ASSET_ROWS.length, rows: ASSET_ROWS, more: false }) });
+      }
+      if (url.pathname === "/ops/outlets" && who === "owner") {
+        if (route.request().method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ total: OUTLETS.length, outlets: OUTLETS, more: false }) });
+        const body = JSON.parse(route.request().postData() || "{}"); calls.outlets = [...(calls.outlets || []), body];
+        if (body.action === "read") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ found: body.website.includes("gone") ? { readable: false, reason: "robots" } : { readable: true, host: "noisemag.example", name: "Noise Mag", website: "https://noisemag.example/", contactEmail: "music@noisemag.example", channel: "email", submissionUrl: "", sourceUrl: "https://noisemag.example/contact" } }) });
+        if (body.action === "recheck") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ found: { readable: true }, outlet: OUTLETS[0] }) });
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ outlet: { name: body.outlet.name } }) });
       }
       if (url.pathname === "/ops/me") return route.fulfill(who ? { status: 200, headers: cors, body: JSON.stringify({ owner: who === "owner" }) } : { status: 401, headers: cors, body: "{}" });
       if (file !== "ops.html") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
@@ -425,6 +436,44 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await centreTap(page, "#opsCodeList .ops-code:first-child .ops-code__cancel");
         await page.waitForFunction(() => /Cancelled\.|Annullato\./.test(document.querySelector("#opsCodeList .ops-code:first-child .ops-code__status")?.textContent || ""));
         assert.deepEqual([calls.codes[1].action, calls.codes[1].id], ["cancel", CODES.codes[0].id]);
+        // Outlets (spec 53 part 1): read a site, check and save it as a candidate; filter; re-check. Nothing is sent.
+        await centreTap(page, "#opsTabOutlets");
+        await page.waitForSelector("#opsOutletList .ops-outlet", { timeout: 5000 });
+        assert.ok(await page.locator("#opsCodes").isHidden(), "Codes hides while Outlets shows");
+        assert.ok(await page.locator("#opsOutletForm").isHidden(), "no form before a site is read");
+        assert.equal(await page.locator("#opsOutletList .ops-outlet").count(), 2);
+        assert.match(await page.locator("#opsOutletList .ops-outlet:nth-child(2)").innerText(), italian ? /Da ricontrollare/ : /Re-check due/);
+        await page.fill("#opsOutletSite", "gone.example");
+        await centreTap(page, "#opsOutletReadGo");
+        await page.waitForFunction(() => /robots|robot/.test(document.querySelector("#opsOutletReadStatus")?.textContent || ""));
+        assert.ok(await page.locator("#opsOutletForm").isHidden(), "a site that can't be read opens no form");
+        await page.fill("#opsOutletSite", "noisemag.example");
+        await centreTap(page, "#opsOutletReadGo");
+        await page.waitForSelector("#opsOutletForm:not([hidden])", { timeout: 5000 });
+        assert.equal(await page.locator("#opsOutletName").inputValue(), "Noise Mag");
+        assert.equal(await page.locator("#opsOutletEmail").inputValue(), "music@noisemag.example");
+        assert.equal(await page.locator('input[name="opsOutletChannel"]:checked').getAttribute("value"), "email");
+        assert.equal(await page.locator('input[name="opsOutletKind"]:checked').getAttribute("value"), "blog", "a known outlet keeps its kind");
+        await centreTap(page, '#opsOutletKinds .ops-pill:nth-child(3)');
+        await page.fill("#opsOutletGenres", "techno, punk");
+        assert.equal(calls.outlets.filter(body => body.action === "save").length, 0, "a read saves nothing");
+        await centreTap(page, "#opsOutletSave");
+        await page.waitForFunction(() => /Noise Mag/.test(document.querySelector("#opsOutletSaveStatus")?.textContent || ""));
+        const saved = calls.outlets.find(body => body.action === "save");
+        assert.deepEqual([saved.outlet.website, saved.outlet.outletKind, saved.outlet.channel, saved.outlet.genres], ["https://noisemag.example/", "regional", "email", "techno, punk"]);
+        await centreTap(page, '#opsOutletFilters .ops-outlet__filter:nth-child(3) .ops-pill:nth-child(4)');
+        assert.equal(await page.locator("#opsOutletList .ops-outlet").count(), 1, "the Joined filter shows one");
+        await centreTap(page, '#opsOutletFilters .ops-outlet__filter:nth-child(3) .ops-pill:nth-child(1)');
+        await page.fill("#opsOutletSearch", "metal");
+        assert.equal(await page.locator("#opsOutletList .ops-outlet").count(), 1, "search reads genres");
+        await page.fill("#opsOutletSearch", "");
+        await centreTap(page, "#opsOutletList .ops-outlet:first-child .ops-wait__actions button:nth-child(2)");
+        await page.waitForFunction(() => (window.__recheck = document.querySelectorAll("#opsOutletList .ops-outlet").length) === 2);
+        assert.ok(calls.outlets.some(body => body.action === "recheck" && body.outlet.website === "https://noisemag.example/"));
+        const outletLayout = await page.evaluate(() => { const view = document.documentElement.clientWidth; return { overflow: document.documentElement.scrollWidth - view, targets: [...document.querySelectorAll("#opsOutlets button, #opsOutlets .ops-pill span, #opsOutlets input:not([type=radio])")].filter(node => node.offsetParent && !node.closest(".ops-outlet__filter")).filter(node => { const box = node.getBoundingClientRect(); return box.height < 44 || box.right > view + 0.5; }).map(node => node.id || node.textContent) }; });
+        assert.ok(outletLayout.overflow <= 0, "nothing overflows sideways on Outlets");
+        assert.deepEqual(outletLayout.targets, [], "every Outlets target is 44px and inside the screen");
+        if (width < 900) await page.screenshot({ path: path.join(output, `outlets-${italian ? "it" : "en"}-${scheme}-${width}.png`), fullPage: true });
         await centreTap(page, "#opsTabWatch");
         assert.deepEqual(errors, [], "no page errors");
       } catch (error) { failures.push(`${name}: ${error.message}`); }

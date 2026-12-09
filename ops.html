@@ -36,6 +36,7 @@
         <button type="button" role="tab" id="opsTabReports" class="ops-tab" aria-selected="false" aria-controls="opsReports">Reports<span id="opsReportBadge" class="ops-tab__badge" hidden></span></button>
         <button type="button" role="tab" id="opsTabWaitlist" class="ops-tab" aria-selected="false" aria-controls="opsWaitlist">Waitlist</button>
         <button type="button" role="tab" id="opsTabCodes" class="ops-tab" aria-selected="false" aria-controls="opsCodes">Codes</button>
+        <button type="button" role="tab" id="opsTabOutlets" class="ops-tab" aria-selected="false" aria-controls="opsOutlets">Outlets</button>
         <button type="button" role="tab" id="opsTabLog" class="ops-tab" aria-selected="false" aria-controls="opsLog">Log</button>
       </div>
       <section id="opsMembers" class="ops-members" role="tabpanel" aria-labelledby="opsTabMembers" hidden>
@@ -89,6 +90,37 @@
         </div>
         <p id="opsCodeCount2" class="ops-member-count" aria-live="polite"></p>
         <ul id="opsCodeList" class="ops-member-list"></ul>
+      </section>
+      <section id="opsOutlets" class="ops-members" role="tabpanel" aria-labelledby="opsTabOutlets" hidden>
+        <form id="opsOutletRead" class="ops-codes__make" novalidate>
+          <h2 id="opsOutletAddTitle" class="ops-section__title">Add an outlet</h2>
+          <p id="opsOutletAddNote" class="ops-codes__note">Type its website. DanzStak reads only that site (its home page and its submit or contact page) and nothing is sent to it.</p>
+          <label class="ops-give__field"><span id="opsOutletSiteLabel" class="ops-give__label">Website</span><input id="opsOutletSite" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="noisemag.com" maxlength="300"></label>
+          <p id="opsOutletReadStatus" class="ops-give__status" aria-live="polite"></p>
+          <button type="submit" id="opsOutletReadGo" class="ds-btn ds-btn--go ops-give__send">Read the site</button>
+        </form>
+        <form id="opsOutletForm" class="ops-codes__make ops-outlet__form" novalidate hidden>
+          <h2 id="opsOutletFormTitle" class="ops-section__title">Check and save</h2>
+          <label class="ops-give__field"><span id="opsOutletNameLabel" class="ops-give__label">Name</span><input id="opsOutletName" type="text" maxlength="120" autocomplete="off"></label>
+          <fieldset class="ops-products ops-outlet__group"><legend id="opsOutletKindLegend" class="ops-give__label">Kind</legend><div id="opsOutletKinds" class="ops-pills"></div></fieldset>
+          <fieldset class="ops-products ops-outlet__group"><legend id="opsOutletChannelLegend" class="ops-give__label">How it takes news</legend><div id="opsOutletChannels" class="ops-pills"></div></fieldset>
+          <label class="ops-give__field"><span id="opsOutletEmailLabel" class="ops-give__label">Its news address</span><input id="opsOutletEmail" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254"></label>
+          <label class="ops-give__field"><span id="opsOutletSubmitLabel" class="ops-give__label">Submit page</span><input id="opsOutletSubmit" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500"></label>
+          <label class="ops-give__field"><span id="opsOutletGenresLabel" class="ops-give__label">Genres</span><input id="opsOutletGenres" type="text" maxlength="400" autocomplete="off" placeholder="techno, punk, metal"></label>
+          <label class="ops-give__field"><span id="opsOutletRegionsLabel" class="ops-give__label">Regions</span><input id="opsOutletRegions" type="text" maxlength="400" autocomplete="off" placeholder="Bay Area, Italy, worldwide"></label>
+          <label class="ops-give__field"><span id="opsOutletLangsLabel" class="ops-give__label">Languages</span><input id="opsOutletLangs" type="text" maxlength="40" autocomplete="off" autocapitalize="off" placeholder="en, it"></label>
+          <p id="opsOutletSource" class="ops-codes__note"></p>
+          <p id="opsOutletSaveStatus" class="ops-give__status" aria-live="polite"></p>
+          <button type="submit" id="opsOutletSave" class="ds-btn ds-btn--go ops-give__send">Save as candidate</button>
+        </form>
+        <div class="ds-search ops-search ops-outlet__search">
+          <label class="ds-sr-only" for="opsOutletSearch" id="opsOutletSearchLabel">Find an outlet</label>
+          <svg class="ds-icon ds-icon--sm" aria-hidden="true"><use href="assets/icons.svg#search"></use></svg>
+          <input id="opsOutletSearch" type="search" placeholder="Name, genre or region" autocomplete="off" enterkeyhint="search">
+        </div>
+        <div id="opsOutletFilters" class="ops-outlet__filters"></div>
+        <p id="opsOutletCount" class="ops-member-count" aria-live="polite"></p>
+        <ul id="opsOutletList" class="ops-member-list"></ul>
       </section>
       <section id="opsLog" class="ops-members" role="tabpanel" aria-labelledby="opsTabLog" hidden>
         <p id="opsLogCount" class="ops-member-count" aria-live="polite"></p>
