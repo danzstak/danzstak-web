@@ -1,6 +1,6 @@
 "use strict";
 // DanzStak News sign-up (owner 9 Dec 2026: "danzstak should be putting out a newsletter every 7-10 days"; opted-in only).
-// Mix at 320/360/390/430/1280px in English and Italian: a signed-in member not on the list sees one card above the posts;
+// Mix at 320/360/390/430/1280px in English and Italian: a signed-in member not on the list sees one card in Mix that never moves the posts on screen;
 // a centre tap on Yes joins DanzStak's list (POST /fans/join, member "danzstak") and the card says so; the next visit asks
 // nothing; Not now hides it and it isn't asked again; a member already on the list never sees it; signed out, nothing.
 // Edit profile has a DanzStak news switch: on, off. 44px targets, nothing sideways, no page errors.
@@ -66,7 +66,8 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         const card = page.locator(".ds-news-card");
         await card.waitFor({ timeout: 15000 });
         assert.equal(await card.locator(".ds-news-card__title").textContent(), italian ? "Vuoi le notizie di DanzStak?" : "Get DanzStak news?", `${where}: asks in the member's language`);
-        assert.ok(await card.evaluate(node => { const feed = document.getElementById("feed"); return node.nextElementSibling === feed; }), `${where}: the card sits above the posts`);
+        // Never moving what is on screen: above Mix when no post has drawn, else after the posts in view.
+        assert.ok(await card.evaluate(node => { const feed = document.getElementById("feed"), next = node.nextElementSibling; return next === feed && !feed.querySelector(".post") || node.previousElementSibling === feed || (next?.classList.contains("post") && next.getBoundingClientRect().top >= node.getBoundingClientRect().bottom - 1); }), `${where}: the card sits in Mix without moving the posts on screen`);
         assert.equal(await sideways(page), false, `${where}: nothing sideways`);
         if (width === 390) await page.screenshot({ path: path.join(output, `mix-card-390-${locale.slice(0, 2)}.png`) });
         await tapCentre(page, card.locator(".ds-news-card__yes"), `${where}: Yes`);
@@ -119,6 +120,6 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       assert.deepEqual(errors, [], `${locale}: no page errors`);
       await context.close();
     }
-    console.log("DanzStak News sign-up passed at 320-1280px in English and Italian: one card above Mix, Yes joins DanzStak's list and isn't asked again, Not now is remembered, no card when on the list or signed out; the Edit profile switch turns it on and off.");
+    console.log("DanzStak News sign-up passed at 320-1280px in English and Italian: one card in Mix that never moves the posts on screen, Yes joins DanzStak's list and isn't asked again, Not now is remembered, no card when on the list or signed out; the Edit profile switch turns it on and off.");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

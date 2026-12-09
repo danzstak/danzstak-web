@@ -49,7 +49,12 @@
       catch (error) { yes.disabled = no.disabled = false; line.textContent = window.danzstakFriendlyError?.(error, t("That didn't go through. Try again in a moment.")) || t("That didn't go through. Try again in a moment."); }
     });
     no.addEventListener("click", () => { markAsked(); card.remove(); });
-    feed.before(card);
+    // Never move what is on screen: above the posts only when none have drawn yet; otherwise just below the bottom
+    // edge of the screen, before the first post that starts there, or after Mix when every post is in view.
+    const below = [...feed.querySelectorAll(".post")].find(post => post.getBoundingClientRect().top > innerHeight);
+    if (!feed.querySelector(".post")) feed.before(card);
+    else if (below) below.before(card);
+    else feed.after(card);
   }
 
   async function paintSwitch(box) {
