@@ -61,7 +61,7 @@ const fs = require("node:fs");
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.match(index, /tourId: \{ S: "NEWS#TEMPLATES" \}/, "kept in the writer's own tours partition (erased with the account)");
   const browser = fs.readFileSync("assets/fan-join.js", "utf8");
-  for (const template of ["release", "show", "tour", "merch", "video", "thanks"]) assert.match(browser, new RegExp(`\\{ id: "${template}", name: "[^"]+", fields: \\[`), `${template} is a fill-in template`);
+  for (const template of ["release", "show", "tour", "merch", "video", "thanks"]) assert.match(browser, new RegExp(`\\{ id: "${template}", look: "[a-z]+", name: "[^"]+", fields: \\[`), `${template} is a fill-in template`);
   assert.match(browser, /\/fans\/newsletter\/templates/);
   const i18n = fs.readFileSync("assets/i18n-people.js", "utf8");
   for (const words of ["Use these", "Save as my template", "Your templates", "Release title", "Fill these in and DanzStak writes the newsletter. You can change any of it before you send.", "{title} is out {date}.", "We're playing {venue} in {city} on {date}."]) {
