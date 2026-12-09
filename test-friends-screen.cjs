@@ -40,6 +40,7 @@ const context = {
   cognito: { send: async request => { const email = /email = "([^"]+)"/.exec(request.input.Filter)?.[1]; const sub = Object.entries(emailOf).find(([, value]) => value === email)?.[0]; return { Users: sub ? [{ Attributes: [{ Name: "email", Value: email }, { Name: "sub", Value: sub }] }] : [] }; } },
   publicProfile: async (email, account) => ({ memberId: context.attr(account, "sub"), name: email.split("@")[0].replace(/^./, char => char.toUpperCase()), picture: email.startsWith("ines") ? "" : `https://media.example/${email.split("@")[0]}.jpg` }),
   canContact: async (a, b) => links.get(`${a}|${b}`) === "friends" || (groups[a] || []).some(group => (groups[b] || []).includes(group)),
+  canSeeProfile: async (a, b) => a === b || links.get(`${a}|${b}`) === "friends" || (groups[a] || []).some(group => (groups[b] || []).includes(group)),
   groupIds: async email => new Set(groups[email] || []),
   groupExists: async groupId => groupId !== "gone",
   db: { send: async request => {

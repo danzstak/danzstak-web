@@ -383,6 +383,10 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         else await page.waitForTimeout(1500);
         assert.equal(await page.evaluate(() => document.getElementById("menuAdminLink").hidden), who !== "owner", `Admin row ${who === "owner" ? "shown" : "hidden"} for the ${who}`);
         assert.equal(await page.locator("#menuAdminLink").getAttribute("href"), "ops.html");
+        // The attribute alone isn't enough: a menu rule with its own display would still draw the row (owner 8 Dec: "users
+        // that are not danzstak should not see the admin button"). What counts is what the page paints.
+        const shown = await page.evaluate(() => { const row = document.getElementById("menuAdminLink"); return getComputedStyle(row).display !== "none"; });
+        assert.equal(shown, who === "owner", `Admin row ${who === "owner" ? "drawn" : "never drawn"} for the ${who}`);
       } catch (error) { failures.push(`menu ${who}: ${error.message}`); }
       await context.close();
     }
