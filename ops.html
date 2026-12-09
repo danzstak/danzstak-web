@@ -113,6 +113,22 @@
           <p id="opsOutletSaveStatus" class="ops-give__status" aria-live="polite"></p>
           <button type="submit" id="opsOutletSave" class="ds-btn ds-btn--go ops-give__send">Save as candidate</button>
         </form>
+        <form id="opsOutletPaste" class="ops-codes__make" novalidate>
+          <h2 id="opsPasteTitle" class="ops-section__title">Add by name</h2>
+          <p id="opsPasteNote" class="ops-codes__note">One genre and kind at a time: paste up to 500 outlet names, one per line. Sigmund looks each one up and keeps only what the outlet's own website says. The names stay on this device.</p>
+          <label class="ops-give__field"><span id="opsPasteGenreLabel" class="ops-give__label">Genre</span><input id="opsPasteGenre" type="text" maxlength="40" autocomplete="off" list="opsPasteGenres" placeholder="techno"></label>
+          <datalist id="opsPasteGenres"></datalist>
+          <fieldset class="ops-products ops-outlet__group"><legend id="opsPasteKindLegend" class="ops-give__label">Kind</legend><div id="opsPasteKinds" class="ops-pills"></div></fieldset>
+          <label class="ops-give__field"><span id="opsPasteNamesLabel" class="ops-give__label">Outlet names, one per line</span><textarea id="opsPasteNames" rows="6" autocomplete="off" spellcheck="false"></textarea></label>
+          <p id="opsPasteStatus" class="ops-give__status" aria-live="polite"></p>
+          <button type="submit" id="opsPasteGo" class="ds-btn ds-btn--go ops-give__send">Check these names</button>
+          <div id="opsPasteRun" class="ops-paste__run" hidden>
+            <div class="ops-paste__bar" aria-hidden="true"><span id="opsPasteBar"></span></div>
+            <p id="opsPasteProgress" class="ops-paste__progress" aria-live="polite"></p>
+            <details id="opsPasteDroppedBox" class="ops-paste__dropped" hidden><summary id="opsPasteDroppedTitle">Not kept</summary><ul id="opsPasteDropped"></ul></details>
+            <button type="button" id="opsPasteStop" class="ds-btn ds-btn--quiet ops-give__send">Stop and clear the list</button>
+          </div>
+        </form>
         <div class="ds-search ops-search ops-outlet__search">
           <label class="ds-sr-only" for="opsOutletSearch" id="opsOutletSearchLabel">Find an outlet</label>
           <svg class="ds-icon ds-icon--sm" aria-hidden="true"><use href="assets/icons.svg#search"></use></svg>

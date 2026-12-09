@@ -132,6 +132,8 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         if (route.request().method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ total: OUTLETS.length, outlets: OUTLETS, more: false }) });
         const body = JSON.parse(route.request().postData() || "{}"); calls.outlets = [...(calls.outlets || []), body];
         if (body.action === "read") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ found: body.website.includes("gone") ? { readable: false, reason: "robots" } : { readable: true, host: "noisemag.example", name: "Noise Mag", website: "https://noisemag.example/", contactEmail: "music@noisemag.example", channel: "email", submissionUrl: "", sourceUrl: "https://noisemag.example/contact" } }) });
+        if (body.action === "paste") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ pastesLeft: 19 }) });
+        if (body.action === "names") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ results: body.names.map(name => /^Kept/.test(name) ? { status: "kept", outlet: { name } } : { status: /^Old/.test(name) ? "inactive" : "not_found" }) }) });
         if (body.action === "recheck") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ found: { readable: true }, outlet: OUTLETS[0] }) });
         return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ outlet: { name: body.outlet.name } }) });
       }
@@ -470,6 +472,21 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await centreTap(page, "#opsOutletList .ops-outlet:first-child .ops-wait__actions button:nth-child(2)");
         await page.waitForFunction(() => (window.__recheck = document.querySelectorAll("#opsOutletList .ops-outlet").length) === 2);
         assert.ok(calls.outlets.some(body => body.action === "recheck" && body.outlet.website === "https://noisemag.example/"));
+        // Add by name: the list stays on this device, goes out 10 at a time, and shows what was kept and why the rest weren't.
+        await page.fill("#opsPasteGenre", "techno");
+        await centreTap(page, "#opsPasteKinds .ops-pill:nth-child(2)");
+        await page.fill("#opsPasteNames", ["Kept One", "Old Zine", "Nobody", "Kept Two", "Kept One", ...Array.from({ length: 10 }, (_, index) => `Nobody ${index}`)].join("\n"));
+        await centreTap(page, "#opsPasteGo");
+        await page.waitForFunction(() => /14/.test(document.querySelector("#opsPasteProgress")?.textContent || "") && /(Done|Fatto)\./.test(document.querySelector("#opsPasteProgress")?.textContent || ""), null, { timeout: 8000 });
+        const pastes = calls.outlets.filter(body => body.action === "paste"), batches = calls.outlets.filter(body => body.action === "names");
+        assert.deepEqual([pastes.length, pastes[0].count, pastes[0].kind, pastes[0].genre], [1, 14, "blog", "techno"], "one paste of 14 names (a repeat counts once)");
+        assert.deepEqual(batches.map(body => body.names.length), [10, 4], "ten at a time");
+        assert.match(await page.locator("#opsPasteProgress").innerText(), italian ? /tenuti 2 · scartati 12/ : /kept 2 · not kept 12/);
+        assert.match(await page.locator("#opsPasteDropped").textContent(), italian ? /Old Zine · Niente di nuovo da 6 mesi/ : /Old Zine · Nothing new in 6 months/);
+        assert.equal(await page.locator("#opsPasteNames").inputValue(), "", "the box empties once the list is taken");
+        await centreTap(page, "#opsPasteStop");
+        assert.ok(await page.locator("#opsPasteRun").isHidden());
+        assert.equal(await page.evaluate(() => localStorage.getItem("danzstak_outlet_paste")), null, "Clear leaves nothing on the device");
         const outletLayout = await page.evaluate(() => { const view = document.documentElement.clientWidth; return { overflow: document.documentElement.scrollWidth - view, targets: [...document.querySelectorAll("#opsOutlets button, #opsOutlets .ops-pill span, #opsOutlets input:not([type=radio])")].filter(node => node.offsetParent && !node.closest(".ops-outlet__filter")).filter(node => { const box = node.getBoundingClientRect(); return box.height < 44 || box.right > view + 0.5; }).map(node => node.id || node.textContent) }; });
         assert.ok(outletLayout.overflow <= 0, "nothing overflows sideways on Outlets");
         assert.deepEqual(outletLayout.targets, [], "every Outlets target is 44px and inside the screen");

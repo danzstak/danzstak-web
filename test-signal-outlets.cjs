@@ -125,6 +125,61 @@ const fs = require("node:fs");
   assert.equal(saved.at(-1).outlet.contactEmail, "music@noisemag.example", "and takes the site's address");
   assert.equal(recheck.found.readable, true);
 
+
+  // Part 1c: names pasted by the owner. Only what the outlet's own site says is kept; the pasted name never is.
+  const now = Date.parse("2026-12-09T12:00:00Z");
+  const SITES = {
+    "https://rivettomag.example/": { readable: true, website: "https://rivettomag.example/", name: "RIVETTO — Techno Magazine", channel: "email", contactEmail: "music@rivettomag.example", submissionUrl: "", sourceUrl: "https://rivettomag.example/contatti", activeAt: Date.parse("2026-11-28"), music: true, refuses: false, words: "rivetto techno reviews and news" },
+    "https://closedzine.example/": { readable: true, website: "https://closedzine.example/", name: "Closed Zine", channel: "email", contactEmail: "info@closedzine.example", activeAt: Date.parse("2026-12-01"), music: true, refuses: true, words: "" },
+    "https://sleepyblog.example/": { readable: true, website: "https://sleepyblog.example/", name: "Sleepy Blog", channel: "email", contactEmail: "music@sleepyblog.example", activeAt: Date.parse("2025-01-10"), music: true, refuses: false, words: "" },
+    "https://cookingnews.example/": { readable: true, website: "https://cookingnews.example/", name: "Cooking News", channel: "email", contactEmail: "tips@cookingnews.example", activeAt: Date.parse("2026-12-01"), music: false, refuses: false, words: "" }
+  };
+  const searches = { "rivetto": [{ url: "https://www.instagram.com/rivetto", title: "Rivetto" }, { url: "https://rivettomag.example/", title: "Rivetto | Techno" }], "closed zine": [{ url: "https://closedzine.example/", title: "Closed Zine" }], "sleepy blog": [{ url: "https://sleepyblog.example/", title: "Sleepy Blog" }], "cooking news": [{ url: "https://cookingnews.example/", title: "Cooking News" }], "nowhere fm": [{ url: "https://en.wikipedia.org/wiki/Nowhere_FM", title: "Nowhere FM" }] };
+  const search = async query => searches[Object.keys(searches).find(key => query.toLowerCase().includes(`"${key}`)) || ""] || [];
+  const readSite = async url => SITES[url] || { readable: false, reason: "unreachable" };
+  const check = name => S.checkOutletName(name, { genre: "techno", kind: "magazine" }, { search, read: readSite, now });
+  let checked = await check("Rivetto");
+  assert.equal(checked.status, "kept", "an active music site that takes news is kept");
+  assert.deepEqual([checked.outlet.name, checked.outlet.website, checked.outlet.contactEmail, checked.outlet.genres], ["RIVETTO — Techno Magazine", "https://rivettomag.example/", "music@rivettomag.example", ["techno"]], "the site's own name, never a social profile");
+  assert.ok(!Object.values(checked.outlet).some(value => value === "Rivetto"), "no stored field is the pasted text");
+  assert.equal((await check("Closed Zine")).status, "no_submissions", "\"no unsolicited submissions\" is skipped");
+  assert.equal((await check("Sleepy Blog")).status, "inactive", "nothing posted in 6 months");
+  assert.equal((await check("Cooking News")).status, "not_music");
+  assert.equal((await check("Nowhere FM")).status, "not_found", "an encyclopaedia page is never the outlet's site");
+  assert.equal((await check("Unknown Thing")).status, "not_found");
+  assert.equal((await S.checkOutletName("Rivetto", { genre: "jazz", kind: "blog" }, { search, read: readSite, now })).outlet.genres.length, 0, "a genre the site never names isn't kept");
+  assert.equal(S.newestDate(`<time datetime="2026-11-30">x</time> Posted 3 dicembre 2026`, now), Date.UTC(2026, 11, 3));
+  assert.equal(S.siteSignals([`<p>Sorry, we do not accept unsolicited submissions.</p>`]).refuses, true);
+
+  // The route: owner only; 20 pastes a day; 1,000 names a day; nothing logged.
+  const quota = { pastes: 0, names: 0 }, logged = [];
+  const desk = O.createOps({
+    authenticate: async event => event.who ? { userId: event.who, authenticatedAt: Math.floor(Date.now() / 1000) - 60 } : null, ownerSubs: async () => [owner],
+    corsHeaders: () => ({}), allowedOrigins: new Set([origin]), sha256: x => x, clock: () => now, log: (...line) => logged.push(JSON.stringify(line)),
+    getDay: async () => null, addToDay: async () => {}, markActive: async () => {}, places: async () => null, waitlist: async () => null, epksPublished: async () => null, lambdaHealth: async () => null, emailHealth: async () => null, githubRuns: async () => null,
+    readOutlet: readSite, searchWeb: search,
+    saveOutlet: async (outlet, by, source) => { saved.push({ outlet, by, source }); return { key: outlet.venueKey, name: outlet.name }; },
+    outletQuota: async (field, add, max) => { if (quota[field] + add > max) return { ok: false }; quota[field] += add; return { ok: true, used: quota[field] }; }
+  });
+  const post = (who, body) => desk.handle({ who, headers: { origin }, body: JSON.stringify(body), queryStringParameters: {} }, "POST", "/ops/outlets");
+  assert.equal((await post(member, { action: "paste", genre: "techno", kind: "magazine", count: 3 })).statusCode, 403);
+  assert.equal((await post(member, { action: "names", genre: "techno", kind: "magazine", names: ["Rivetto"] })).statusCode, 403);
+  assert.equal((await post(owner, { action: "paste", genre: "techno", kind: "podcast", count: 3 })).statusCode, 400, "the four kinds only");
+  assert.equal((await post(owner, { action: "paste", genre: "techno", kind: "magazine", count: 501 })).statusCode, 400, "500 names at most");
+  for (let paste = 1; paste <= 20; paste += 1) assert.equal((await post(owner, { action: "paste", genre: "techno", kind: "magazine", count: 5 })).statusCode, 200);
+  assert.equal((await post(owner, { action: "paste", genre: "techno", kind: "magazine", count: 5 })).statusCode, 429, "a 21st paste in a day is refused");
+  const before = saved.length;
+  const names = json(await post(owner, { action: "names", genre: "techno", kind: "magazine", names: ["Rivetto", "Closed Zine", "Nowhere FM", "x", "a", "b", "c", "d", "e", "f", "g", "h"] }));
+  assert.equal(names.results.length, 10, "10 names a call");
+  assert.deepEqual(names.results.slice(0, 3).map(result => result.status), ["kept", "no_submissions", "not_found"]);
+  assert.equal(saved.length - before, 1);
+  assert.equal(saved.at(-1).source, "Sigmund, outlet's website");
+  quota.names = 995;
+  assert.equal((await post(owner, { action: "names", genre: "techno", kind: "magazine", names: Array(10).fill("Rivetto") })).statusCode, 429, "1,000 names a day; the rest wait");
+  assert.ok(!logged.some(line => /Rivetto|Closed Zine|Nowhere/.test(line)), "no pasted name reaches a log line");
+  const opsSource = fs.readFileSync("infrastructure/auth-api/ops.mjs", "utf8");
+  assert.ok(!/log\([^)]*(names|input)\b/.test(opsSource), "the request body is never logged");
+
   // Deploy list and smoke check carry the route; the directory's other readers never treat an outlet as a club.
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), smoke = fs.readFileSync("scripts/deploy-smoke.cjs", "utf8"), index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.ok(deploy.includes('"GET /ops/outlets", "POST /ops/outlets"'));
