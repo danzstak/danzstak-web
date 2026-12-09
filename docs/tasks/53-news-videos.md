@@ -20,7 +20,7 @@ Never hosted: YouTube's own player (`youtube-nocookie.com/embed/<id>`), never a 
 
 ## Sources
 
-One list in code (`infrastructure/auth-api/news-video-sources.mjs`): handle, **channel id (checked at build time against the channel's own page; never guessed)**, name, region tags, genre or topic tags, and kind (News, Interview, Gear, Lesson, Making music, Business). A channel whose id can't be confirmed stays out until it is.
+One list in code (`infrastructure/auth-api/news-video-sources.mjs`): handle, **channel id (checked at build time against the channel's own page; never guessed)**, name, region tags, genre or topic tags, and kind (News, Interview, Gear, Lesson, Making music, Business). A channel whose id can't be confirmed stays out until it is, except **Pollstar** (owner 9 Dec: "a necessity in the music business"): it must be in the first build; if its channel can't be confirmed, ask the owner for the link instead of leaving it out. Pollstar's videos also come up in their turn more often in the Business group, and the desktop news column carries Pollstar's headlines (its public news feed, if it has one).
 
 | Group | Channels |
 |---|---|
