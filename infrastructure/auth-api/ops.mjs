@@ -9,6 +9,7 @@
 // be followed from one day to the next. A number nobody has measured is null and the page shows "--", never a 0.
 
 import { GIFT_KINDS, MAX_BATCH, DEFAULT_DAYS, MAX_DAYS } from "./gift-codes.mjs";
+import { LIST_LIMIT, assetKind, assetsOf, assetMatches } from "./asset-totals.mjs";
 export const OPS_GROUP = "danzstak-owner";
 export const OPS_DAYS = 14;
 export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports", "visitsLanding", "visitsUk", "visitsEu"]);
@@ -161,6 +162,7 @@ export function createOps({
   makeCodes = async () => { throw new Error("not wired"); }, listCodes = async () => [], cancelCode = async () => { throw new Error("not wired"); },
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
+  readAssetTotals = async () => null, listAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
   sha256, clock = Date.now, log = () => {}, print = line => console.log(line)
 }) {
   let owners = null, ownersAt = 0, health = null, healthAt = 0, github = null, githubAt = 0;
@@ -218,28 +220,35 @@ export function createOps({
       health = { lambda, mail: email, alarms: alarmsOf(alarms) }; healthAt = clock();
     }
     if (!github || clock() - githubAt > GITHUB_CACHE_MS) { github = await settle(githubRuns); githubAt = clock(); }
-    const [seats, waiting, epks] = await Promise.all([settle(places), settle(waitlist), settle(epksPublished)]);
+    const [seats, waiting, epks, assetTotals, more] = await Promise.all([settle(places), settle(waitlist), settle(epksPublished), settle(readAssetTotals), settle(business)]);
     return {
       generatedAt: new Date(clock()).toISOString(),
       days,
       doors: { taken: seats?.taken ?? null, cap: seats?.cap ?? null, waitlist: waiting ?? null },
-      totals: { epksPublished: epks ?? null, syncDevices: null, tribes: null, events: null, listings: null },
+      totals: { epksPublished: epks ?? null, syncDevices: null, tribes: assetTotals?.business?.tribes ?? null, events: null, listings: more?.shopItems ?? null },
       counts: Object.fromEntries(COUNTER_FIELDS.map(field => [field, summarise(seriesOf(days, records, field))])),
       active: activeOf(days, records),
       sources: sourcesOf(monthDays, records),
+      // Our assets (spec 49 Part 6): the directory by kind from running totals, the club splits from the last count,
+      // and what is on DanzStak (members, EPKs; a business count nobody measures yet stays null, shown as "--").
+      assets: {
+        kinds: assetsOf(days, records, assetTotals),
+        clubs: assetTotals?.clubs ?? null, countedAt: String(assetTotals?.countedAt || ""),
+        business: { members: seats?.taken ?? null, waitlist: waiting ?? null, epksPublished: epks ?? null, epksVerified: more?.epksVerified ?? null, shopItems: more?.shopItems ?? null, shops: assetTotals?.business?.shops ?? null, fans: assetTotals?.business?.fans ?? null, tribes: assetTotals?.business?.tribes ?? null }
+      },
       money: null,
       health: { ...health, deploy: github?.deploy ?? null, liveCheck: github?.liveCheck ?? null }
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets"]);
   const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report"]);
   const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
     if (!ROUTES.has(path)) return null;
     const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store" };
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
-    if (path === "/ops/waitlist" || path === "/ops/codes" ? !["GET", "POST"].includes(method) : method !== (POSTS.has(path) ? "POST" : "GET")) return reply(405, { error: "Method not allowed." });
+    if (path === "/ops/waitlist" || path === "/ops/codes" || path === "/ops/assets" ? !["GET", "POST"].includes(method) : method !== (POSTS.has(path) ? "POST" : "GET")) return reply(405, { error: "Method not allowed." });
     const session = await authenticate(event);
     if (!session?.userId) return reply(401, { error: "Authentication required." });
     if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Not found" });
@@ -247,6 +256,20 @@ export function createOps({
     if (path === "/ops/me") return reply(200, { owner });
     if (!owner) return reply(403, { error: "Not found" });
     if (path === "/ops/summary") return reply(200, await summary());
+
+    // One kind of the directory as a plain list (public business listings only), read when the owner opens a tile.
+    if (path === "/ops/assets" && method === "GET") {
+      const kind = assetKind(event.queryStringParameters?.kind);
+      if (!kind) return reply(400, { error: "Choose a kind." });
+      const query = String(event.queryStringParameters?.q || "").slice(0, 80);
+      const rows = (await listAssets(kind)).filter(row => assetMatches(row, query)).sort((a, b) => String(b.firstSeenAt).localeCompare(String(a.firstSeenAt)));
+      return reply(200, { kind, total: rows.length, rows: rows.slice(0, LIST_LIMIT), more: rows.length > LIST_LIMIT });
+    }
+    // Count again: read the directory once and set every running total (the one backfill, and later a check).
+    if (path === "/ops/assets" && method === "POST") {
+      try { return reply(200, { counted: await recountAssets() }); }
+      catch (error) { log("Assets could not be counted", error?.name || "Error"); return reply(503, { error: "That didn't count. Try again." }); }
+    }
 
     // Every member: name, @username, joined, newest first. No email, phone or anything private.
     if (path === "/ops/members") {

@@ -63,7 +63,7 @@ import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
-import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag, visitField } from "./ops.mjs";
+import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -103,6 +103,7 @@ import { findReleases, safeFetchJson } from "./epk-streaming.mjs";
 import { researchDiscogs, safeFetchDiscogs } from "./epk-discogs.mjs";
 import { createEpkImport, createEpkFacebook, IMPORT_MAX_BYTES } from "./epk-import.mjs";
 import { createEpkBestPhoto } from "./epk-photo.mjs";
+import { ASSETS_ID, ASSET_KINDS, assetKind, totalField, addedField, removedField, kindOfPlace, countDirectory, assetRow } from "./asset-totals.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -1757,6 +1758,7 @@ const ops = createOps({
     return { deploy, liveCheck };
   },
   ...opsAdmin(),
+  ...assetOps(),
   log: (message, detail) => console.error(message, { errorName: detail })
 });
 
@@ -4564,6 +4566,7 @@ async function searchRecordStores(event) {
     const page = Math.max(0, Math.min(20, Math.trunc(Number(data?.page) || 0)));
     const radiusMiles = Math.max(5, Math.min(60, Number(data?.radiusMiles) || 30));
     const discovery = await recordStoreCandidates(point, radiusMiles);
+    await saveFoundPlaces(discovery.stores, "record_shop"); // every shop found, not only this page (owner 2026-12-09)
     const offset = page * 20, stores = discovery.stores.slice(offset, offset + 20);
     return reply(200, { location: point, stores, providers: discovery.providers, page, hasMore: discovery.stores.length > offset + stores.length, canExpand: radiusMiles < 60, radiusMiles });
   } catch (error) {
@@ -4702,16 +4705,88 @@ function withClubRecords(venues, records) {
   }).filter(venue => venue.club.tier !== "removed");
   return sortByClubTier(annotated);
 }
-async function saveFoundClubs(venues) {
+// Every finder saves everything it finds (owner 2026-12-09: "finders need to save all they find"): clubs and promoters,
+// record shops, radio, places to sleep, each with its kind. A place new to the directory raises its kind's running total
+// (Admin → Watch, "Our assets"); a second sighting only refreshes it and fills empty fields.
+async function saveFoundPlaces(places, finderKind = "") {
   if (clubWritesBlocked) return;
-  const at = new Date().toISOString(), clubs = venues.map(clubFromPlace).filter(Boolean);
-  if (!clubs.length) return;
-  const work = mapLimit(clubs.slice(0, 400), 12, async club => {
-    try { await db.send(new UpdateItemCommand(clubUpsert(venueDirectoryTable, club, at))); }
-    catch (error) { if (error.name !== "ConditionalCheckFailedException" && !clubWriteDenied(error)) console.error("Club not saved:", error.name); }
+  const at = new Date().toISOString(), seen = new Set();
+  const found = (places || []).map(place => clubFromPlace({ ...place, kind: kindOfPlace(place, finderKind) })).filter(club => club && !seen.has(club.venueKey) && seen.add(club.venueKey));
+  if (!found.length) return;
+  const work = mapLimit(found.slice(0, 400), 12, async club => {
+    try {
+      const saved = await db.send(new UpdateItemCommand(clubUpsert(venueDirectoryTable, club, at)));
+      if (!saved.Attributes?.firstSeenAt) await assetChange(club.kind, 1);
+    } catch (error) { if (error.name !== "ConditionalCheckFailedException" && !clubWriteDenied(error)) console.error("Place not saved:", error.name); }
   });
   await Promise.race([work, new Promise(resolve => setTimeout(resolve, 4000))]);
 }
+const saveFoundClubs = venues => saveFoundPlaces(venues);
+
+// Running totals of the directory (spec 49 Part 6): one record with a total per kind, and the day's record with what was
+// added or removed and the total as it stood. Never fails what it counts.
+async function assetChange(kind, delta) {
+  if (!assetKind(kind) || !Number.isInteger(delta) || !delta) return;
+  try {
+    const total = await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: ASSETS_ID } }, UpdateExpression: "SET #type = :type ADD #total :delta", ExpressionAttributeNames: { "#type": "type", "#total": totalField(kind) }, ExpressionAttributeValues: { ":type": { S: "ops_assets" }, ":delta": { N: String(delta) } }, ReturnValues: "UPDATED_NEW" }));
+    const day = opsDay(Date.now()), now = Number(total.Attributes?.[totalField(kind)]?.N);
+    await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: opsDayId(day) } }, UpdateExpression: "SET #type = :type, expiresAt = if_not_exists(expiresAt, :expires), #snap = :total ADD #moved :one", ExpressionAttributeNames: { "#type": "type", "#snap": totalField(kind), "#moved": delta > 0 ? addedField(kind) : removedField(kind) }, ExpressionAttributeValues: { ":type": { S: "ops_day" }, ":expires": { N: String(Math.floor(Date.parse(day) / 1000) + 120 * 86400) }, ":total": { N: String(Number.isFinite(now) ? now : 0) }, ":one": { N: String(Math.abs(delta)) } } }));
+  } catch (error) { console.error("Asset total not saved:", error.name); }
+}
+async function countScan(request) {
+  let total = 0, start;
+  do {
+    const page = await db.send(new ScanCommand({ ...request, Select: "COUNT", ...(start ? { ExclusiveStartKey: start } : {}) }));
+    total += page.Count || 0; start = page.LastEvaluatedKey;
+  } while (start);
+  return total;
+}
+// A function (hoisted), because createOps is wired near the top of the file.
+function assetOps() { return {
+  async readAssetTotals() {
+    const item = (await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: ASSETS_ID } } }))).Item;
+    if (!item) return null;
+    const n = name => item[name]?.N === undefined ? null : Number(item[name].N);
+    return {
+      ...Object.fromEntries(ASSET_KINDS.map(kind => [totalField(kind), n(totalField(kind))]).filter(([, value]) => value !== null)),
+      clubs: item.countedAt ? { verified: n("club_verified"), withEmail: n("club_withEmail"), websiteOnly: n("club_websiteOnly"), payToPlay: n("club_payToPlay") } : null,
+      business: item.countedAt ? { shops: n("count_shops"), fans: n("count_fans"), tribes: n("count_tribes") } : null,
+      countedAt: item.countedAt?.S || ""
+    };
+  },
+  async business() {
+    const count = async request => { let total = 0, start; do { const page = await db.send(new QueryCommand({ ...request, Select: "COUNT", ...(start ? { ExclusiveStartKey: start } : {}) })); total += page.Count || 0; start = page.LastEvaluatedKey; } while (start); return total; };
+    const [epksVerified, shopItems] = await Promise.all([
+      count({ TableName: toursTable, KeyConditionExpression: "userId = :p", FilterExpression: "attribute_exists(verifiedAt)", ExpressionAttributeValues: { ":p": { S: "epk-public" } } }).catch(() => null),
+      count({ TableName: marketplaceTable, KeyConditionExpression: "pk = :p", FilterExpression: "#status = :live", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":p": { S: "BAZAAR" }, ":live": { S: "published" } } }).catch(() => null)
+    ]);
+    return { epksVerified, shopItems };
+  },
+  // One kind of the directory, read when the owner opens its tile (rows with no kind are clubs saved before kinds).
+  async listAssets(kind) {
+    const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: (kind === "club" ? "(attribute_not_exists(#kind) OR #kind = :kind)" : "#kind = :kind") + " AND (attribute_not_exists(#status) OR #status <> :rejected) AND NOT begins_with(venueKey, :meta)", ExpressionAttributeNames: { "#kind": "kind", "#status": "status" }, ExpressionAttributeValues: { ":kind": { S: kind }, ":rejected": { S: "rejected" }, ":meta": { S: "meta-" } } }, 20000);
+    return items.map(assetRow);
+  },
+  // Count again (the one backfill, and the owner's check any time): read the directory once, set every running total
+  // and the club splits, and count shops, fans on lists and Tribes, which have no running total yet.
+  async recountAssets() {
+    const items = await scanAll({ TableName: venueDirectoryTable, ProjectionExpression: "venueKey, #kind, #status, tier, email, website, payToPlayTickets, payToPlayFee", ExpressionAttributeNames: { "#kind": "kind", "#status": "status" } }, 50000);
+    const { totals, clubs } = countDirectory(items);
+    const [shops, fans, tribes] = await Promise.all([
+      countScan({ TableName: marketplaceTable, FilterExpression: "entityType = :shop AND #status = :live", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":shop": { S: "shop" }, ":live": { S: "published" } } }).catch(() => null),
+      countScan({ TableName: toursTable, FilterExpression: "begins_with(userId, :fans) AND #status = :yes", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":fans": { S: "fans#" }, ":yes": { S: "yes" } } }).catch(() => null),
+      countScan({ TableName: groupsTable, FilterExpression: "begins_with(userEmail, :group) AND groupId = :meta AND attribute_not_exists(deletionState)", ExpressionAttributeValues: { ":group": { S: "GROUP#" }, ":meta": { S: "META" } } }).catch(() => null)
+    ]);
+    const at = new Date().toISOString(), fields = { ...Object.fromEntries(ASSET_KINDS.map(kind => [totalField(kind), totals[kind]])), club_verified: clubs.verified, club_withEmail: clubs.withEmail, club_websiteOnly: clubs.websiteOnly, club_payToPlay: clubs.payToPlay, ...(shops === null ? {} : { count_shops: shops }), ...(fans === null ? {} : { count_fans: fans }), ...(tribes === null ? {} : { count_tribes: tribes }) };
+    const names = Object.keys(fields);
+    const sets = names.map((name, index) => `#f${index} = :v${index}`);
+    const attrNames = Object.fromEntries(names.map((name, index) => [`#f${index}`, name])), attrValues = Object.fromEntries(names.map((name, index) => [`:v${index}`, { N: String(fields[name]) }]));
+    await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: ASSETS_ID } }, UpdateExpression: `SET #type = :type, countedAt = :at, ${sets.join(", ")}`, ExpressionAttributeNames: { "#type": "type", ...attrNames }, ExpressionAttributeValues: { ":type": { S: "ops_assets" }, ":at": { S: at }, ...attrValues } }));
+    const day = opsDay(Date.now()), dayNames = ASSET_KINDS.map(totalField);
+    await db.send(new UpdateItemCommand({ TableName: tableName, Key: { sessionId: { S: opsDayId(day) } }, UpdateExpression: `SET #type = :type, expiresAt = if_not_exists(expiresAt, :expires), ${dayNames.map((name, index) => `#d${index} = :d${index}`).join(", ")}`, ExpressionAttributeNames: { "#type": "type", ...Object.fromEntries(dayNames.map((name, index) => [`#d${index}`, name])) }, ExpressionAttributeValues: { ":type": { S: "ops_day" }, ":expires": { N: String(Math.floor(Date.parse(day) / 1000) + 120 * 86400) }, ...Object.fromEntries(ASSET_KINDS.map((kind, index) => [`:d${index}`, { N: String(totals[kind]) }])) } }));
+    return { totals, clubs, business: { shops, fans, tribes }, countedAt: at };
+  }
+}; }
 // Recount every club from the stored pitches and booking lists, at most every 30 minutes.
 async function refreshClubStatsIfDue() {
   if (clubWritesBlocked || Date.now() - clubStatsRun < CLUB_STATS_EVERY_MS) return;
@@ -5434,8 +5509,10 @@ async function tourCandidates(point, genre = "", excludedVenueKeys = new Set(), 
   const mapPromoters = deduplicateVenues(venueBatches.flat().filter(place => nearby(place, 60) && isPromoterName(place.name) && place.businessStatus !== "CLOSED_PERMANENTLY")).map(mapPromoterLead).slice(0, 6);
   const webPromoters = [...mapPromoters, ...((await promoterSearch).promoters || [])].filter((lead, index, all) => !trusted.some(known => known.name.toLowerCase() === String(lead.name || "").toLowerCase()) && all.findIndex(other => String(other.name || "").toLowerCase() === String(lead.name || "").toLowerCase()) === index);
   const promoters = [...trusted.map(lead => ({ ...lead, club: { venueKey: lead.venueKey, tier: "found", trusted: true, label: "Known to DanzStak" } })), ...withClubRecords(webPromoters, await clubRecords())];
-  await Promise.all([saveFoundClubs([...venuePool, ...webPromoters]), statsRefresh]); // every club found, not only the 60 shown (owner 2026-12-01)
-  const hotels = budgetRooms(hotelResults.filter(place => nearby(place, 35))).slice(0, 2); // hostels, motels and budget inns only, cheapest kind first
+  const rooms = budgetRooms(hotelResults.filter(place => nearby(place, 35))); // hostels, motels and budget inns only, cheapest kind first
+  // Every club, record shop and place to sleep found is saved, not only the ones shown (owner 2026-12-01, 2026-12-09).
+  await Promise.all([saveFoundClubs([...venuePool, ...webPromoters]), saveFoundPlaces(recordDiscovery.stores || [], "record_shop"), saveFoundPlaces(rooms, "lodging"), statsRefresh]);
+  const hotels = rooms.slice(0, 2);
   const vanStops = vanRestResults.filter(place => nearby(place, 25)).sort((left, right) => (left.distanceMiles ?? 999) - (right.distanceMiles ?? 999)).slice(0, 2);
   return { stop: point.label, position: point.position, venues, promoters, hotels, vanStops, recordStores: recordDiscovery.stores || [], researchLeads: osmVenueDiscovery.researchLeads || [], providerStatus: [...(osmVenueDiscovery.providers || []), ...(recordDiscovery.providers || [])] };
 }
