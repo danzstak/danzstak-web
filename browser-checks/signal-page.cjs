@@ -167,7 +167,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         return route.abort();
       });
       await page.goto(`${base}/signal/article`, { waitUntil: "networkidle" });
-      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(241, 235, 223)", `${width}px: the zine stylesheet loads`);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(255, 255, 255)", `${width}px: the magazine stylesheet loads`);
       assert.equal(await sideways(page), false, `${width}px: the article, nothing sideways`);
       for (const link of await page.locator(".signal-links a, .signal-foot a").all()) assert.ok((await link.boundingBox()).height >= 44, `${width}px: links are 44px`);
       if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `signal-article-${width}.png`), fullPage: true });

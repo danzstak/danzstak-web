@@ -26,17 +26,23 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="The Signal by DanzStak">
   <meta name="twitter:image" content="https://danzstak.com/assets/danzstak-share-card.jpg">
-  <link rel="stylesheet" href="/assets/signal.css?v=2">
-  <script src="/assets/signal.js?v=2" defer></script>
+  <link rel="stylesheet" href="/assets/signal.css?v=3">
+  <script src="/assets/signal.js?v=3" defer></script>
 </head>
 <body class="signal-page">
-  <header class="signal-bar">
-    <a class="signal-brand" href="/signal.html"><span class="signal-brand__the">The</span> Signal <span class="signal-brand__by">by DanzStak</span></a>
+  <!-- A music magazine (owner 9 Dec 2026: "opens to a magazine", "like a spin", "mixed with" Rolling Stone's music news):
+       a black top line, the masthead, then the sections. An original design; no other magazine's name or logo. -->
+  <div class="signal-top">
+    <span class="signal-top__date" id="signalToday"></span>
     <a class="signal-bar__home" href="/feed.html" data-t="home">DanzStak</a>
+  </div>
+  <header class="signal-masthead">
+    <h1 class="signal-logo" id="signalTitle"><a href="/signal.html"><span class="signal-logo__the">The</span> <span class="signal-logo__name">Signal</span></a></h1>
+    <p class="signal-logo__by">by DanzStak</p>
   </header>
+  <nav class="signal-sections" id="signalSections" aria-label="Sections"></nav>
   <main class="signal-front" id="signalMain">
     <section class="signal-mast" aria-labelledby="signalTitle">
-      <h1 id="signalTitle" class="signal-mast__title"><span class="signal-brand__the">The</span> Signal</h1>
       <p class="signal-mast__lede" data-t="lede">News from independent artists and their scenes: releases, tours, videos and signings, straight from the acts.</p>
       <div class="signal-mast__actions">
         <button class="signal-button" type="button" id="signalWriteOpen" hidden data-t="write">Publish your news</button>
