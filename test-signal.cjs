@@ -171,7 +171,7 @@ const fs = require("node:fs");
   const js = fs.readFileSync("assets/signal.js", "utf8"), html = fs.readFileSync("signal.html", "utf8");
   const keys = [...html.matchAll(/data-t="([^"]+)"/g)].map(match => match[1]);
   for (const language of ["it", "fr", "es", "de"]) {
-    const block = js.match(new RegExp(`\\n    ${language}: \\{(.*)\\},?\\n`))[1];
+    const block = js.match(new RegExp(`\\r?\\n    ${language}: \\{(.*)\\},?\\r?\\n`))[1];
     for (const k of keys) assert.ok(new RegExp(`(^|[ {,])${k}: "`).test(block), `${language} has ${k}`);
   }
   assert.ok(html.includes('href="https://api.danzstak.com/signal/rss"'), "RSS linked");
