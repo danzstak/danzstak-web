@@ -1,0 +1,42 @@
+# 54. The music knowledge base
+
+Owner, 9 Dec 2026: "the dbase is the knowledge of the business", "finders need to save all they find", "i want danzstak to have the fattest dbase of music knowledge on the planet".
+
+**Goal:** DanzStak's directory becomes the biggest, freshest map of the music world: every artist, label, release, club, promoter, festival, record store, radio station and news outlet, linked together. It is DanzStak's main business asset: it makes the AI EPK, the Booking Agent, Sigmund and The Signal better than anyone else's, and it grows by itself.
+
+## Three sources, in this order of value
+
+1. **What only DanzStak knows (the moat).** Facts that come from members using DanzStak, which no other database has: which clubs reply, how fast, what they pay, pay-to-play, tech specs and backline, door times, which outlets ran which story, which shops stock which records, which radio stations play which genres. Saved as counts and facts on the place, never a member's private message. Already partly stored (club replies, opens, bookings, medianReplyHours, payToPlay); every new feature adds its facts.
+2. **Everything the finders find** (spec 49 Part 6): every search saves every result with its kind, deduplicated, refreshed on each sighting.
+3. **Open data imports** (only sources whose licence allows a commercial database; each checked and recorded in the knowledge base before import):
+   - **MusicBrainz** (core data CC0): artists, aliases, groups and members, labels, releases, recordings, links to each artist's own sites.
+   - **Discogs monthly data dumps** (CC0): releases, labels, credits, formats, pressing info.
+   - **Wikidata** (CC0): venues, festivals, labels, radio stations, record shops with websites and coordinates.
+   - **Radio Browser** (community internet-radio directory, public API): radio stations and streams. Licence checked before import.
+   - **OpenStreetMap** (ODbL): already used for clubs at search time. A bulk import makes DanzStak's venue database a derivative that must be shared under ODbL if published, so keep OSM to search-time use unless the owner decides otherwise.
+   - Not imported: anything behind a login, any paid or private list (the Indie Bible stays a private reading list, spec 53 Part 1c), anything a site's terms or robots.txt forbid.
+
+## Shape
+- One directory, one row per thing, with `kind` (artist, label, release, club, promoter, festival, record_shop, radio, outlet, lodging), name, place, own website, ids in each open source (MusicBrainz id, Discogs id, Wikidata id), `firstSeenAt`, `lastSeenAt`, `source`, and links between rows (artist → label, release → artist, club → town, outlet → genres).
+- Refreshed: imports re-run monthly (the dumps' own schedule); places re-checked every 30 days (Sigmund); closed places marked, cleaned at 60 days.
+- Every count on the ops page "Our assets" (spec 49 Part 6), plus artists, labels, releases and festivals tiles.
+
+## What it powers
+- **AI EPK:** the act's full discography, members, labels and credits from MusicBrainz and Discogs before any web search (faster, cheaper, complete).
+- **Booking:** every club and promoter with DanzStak's own reply and pay facts.
+- **Sigmund:** answers from DanzStak's own data first, with cards.
+- **The Signal:** outlets by genre and region.
+- **SEO:** public pages for venues, labels and stations (later, owner decides), each a door into DanzStak.
+
+## Build order (one PR each, after OPS-ASSETS and SIGNAL-INVITE)
+1. Directory shape: kinds, open-source ids, links; migrate clubs and promoters.
+2. MusicBrainz import (artists, labels, releases; monthly).
+3. Discogs dump import (credits, formats; monthly).
+4. Wikidata import (venues, festivals, record shops, radio).
+5. Radio Browser import (after its licence check).
+6. The AI EPK and Sigmund read the directory first.
+
+## Checks
+- Each import is idempotent (a second run changes nothing), keeps the source id and licence on every row, and never overwrites a fact a member or the place's own site gave.
+- Import jobs run in the background with a daily budget; ops page shows rows added per source.
+- No member's private data in the directory, ever.
