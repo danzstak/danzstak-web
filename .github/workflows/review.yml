@@ -399,6 +399,7 @@ jobs:
             '.\browser-checks\mix-flows.cjs'
             '.\browser-checks\mix-slots.cjs'
             '.\browser-checks\news-view.cjs'
+            '.\browser-checks\newsletter-dashboard.cjs'
           )
       - name: Report the runner's network
         if: always()

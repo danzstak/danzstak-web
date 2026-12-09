@@ -30,6 +30,48 @@
     return button;
   }
 
+  // NEWS-DASHBOARD (task 45): each newsletter sent to a list, newest first, with what it did. Counts only, never who.
+  const day = iso => { try { return new Date(iso).toLocaleDateString(document.documentElement.lang || undefined, { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; } };
+  const TAP_WORDS = { track: "Track", video: "Video", button: "Button", epk: "EPK", link: "Link" };
+  function pastCard(news) {
+    const card = el("article", "news__past");
+    const head = el("div", "news__past-head"), subject = el("h3", "news__past-subject", news.subject); subject.dataset.noTranslate = "";
+    head.append(subject);
+    if (news.mix) head.append(el("span", "news__past-tag", t("In Mix")));
+    const meta = [day(news.createdAt), news.issue ? t("Issue {n}", { n: news.issue }) : "", news.byName ? t("Sent by {name}.", { name: news.byName }) : ""].filter(Boolean).join(" · ");
+    card.append(head, el("p", "news__past-meta", meta));
+    const stats = el("dl", "news__stats");
+    const stat = (label, value) => { const box = el("div", "news__stat"); box.append(el("dt", "", label), el("dd", "", String(value))); stats.append(box); };
+    stat(t("Sent to"), news.total ? t("{sent} of {total}", { sent: news.sent, total: news.total }) : news.sent);
+    stat(t("Opened"), news.opens); stat(t("Taps"), news.tapped); stat(t("Unsubscribed"), news.unsubs);
+    stat(t("Bounced"), news.bounced); stat(t("Spam reports"), news.complained);
+    card.append(stats);
+    if (news.taps?.length) {
+      const more = el("details", "news__taps"), summary = el("summary", "", t("Taps on each link")), list = el("ul", "news__tap-list");
+      for (const tap of news.taps) {
+        const row = el("li", "news__tap"), what = el("span", "news__tap-what");
+        what.append(el("span", "news__tap-kind", t(TAP_WORDS[tap.kind] || "Link")));
+        if (tap.label) { const label = el("span", "news__tap-label", tap.label); label.dataset.noTranslate = ""; what.append(label); }
+        row.append(what, el("span", "news__tap-count", String(tap.count))); list.append(row);
+      }
+      more.append(summary, list); card.append(more);
+    }
+    return card;
+  }
+  function historyBlock(forId = "") {
+    const block = el("section", "news__block news__history"), titleId = `newsHistoryTitle${forId ? "-" + forId.slice(0, 8) : ""}`;
+    const title = el(forId ? "h3" : "h2", "news__title", t("Your newsletters")); title.id = titleId; block.setAttribute("aria-labelledby", titleId);
+    if (forId) title.textContent = t("Newsletters sent");
+    const slot = el("div", "news__past-list", "…");
+    block.append(title, slot);
+    api(`/fans/newsletter/history${forId ? `?for=${encodeURIComponent(forId)}` : ""}`).then(data => {
+      const list = data.newsletters || [];
+      if (!list.length) { slot.replaceChildren(el("p", "news__note", t("Your sent newsletters show here, with how many opened them and tapped their links."))); return; }
+      slot.replaceChildren(...list.map(pastCard), el("p", "news__note news__fine", t("Opens are a guide: some mail apps load pictures by themselves, and that counts as an open. Opens and taps are counted, never who.")));
+    }).catch(error => { slot.textContent = sorry(error); });
+    return block;
+  }
+
   function sendersBlock(data) {
     const block = el("section", "news__block"); block.setAttribute("aria-labelledby", "newsSendersTitle");
     const title = el("h2", "news__title", t("Who can send for you")); title.id = "newsSendersTitle";
@@ -70,6 +112,7 @@
     api(`/fans/newsletter?for=${encodeURIComponent(artist.artistId)}`)
       .then(news => slot.replaceChildren(window.danzstakNewsWriter({ ...news, act: news.act || artist.act }, artist.artistId)))
       .catch(error => { slot.textContent = sorry(error); });
+    card.append(historyBlock(artist.artistId));
     card.append(twoTap(t("Stop sending for {act}", { act: artist.act || t("this artist") }), t("Tap again to stop"), async () => draw(await api("/fans/senders", { method: "POST", body: JSON.stringify({ leave: artist.artistId }) }))));
     return card;
   }
@@ -86,7 +129,7 @@
       // The count moved here from the EPK (owner 9 Dec: the EPK goes to bookers; the list is the artist's own).
       const count = el("p", "news__count");
       api("/fans/count").then(c => { count.textContent = t(c.fans === 1 ? "1 fan on your list" : "{count} fans on your list", { count: c.fans }) + (c.thisWeek ? " · " + t(c.thisWeek === 1 ? "1 new this week" : "{count} new this week", { count: c.thisWeek }) : ""); title.after(count); }).catch(() => {});
-      parts.push(own, sendersBlock(data));
+      parts.push(own, historyBlock(), sendersBlock(data));
     }
     if (data.sendsFor.length) {
       const theirs = el("section", "news__block"); theirs.setAttribute("aria-labelledby", "newsForTitle");
