@@ -67,7 +67,7 @@ Those stay off, whatever the page grows into.
 
 ## Part 6: Our assets (owner 9 Dec 2026: "i should see in the ops page the number of clubs in the dbase and the number of news outlets in the dbase and number of radio stations, and record stores in the dbase. i should see what our assets are as far as business goes. the dbase is the knowledge of the business")
 
-Admin → Watch gets an **Our assets** section above the health strip: what DanzStak knows and owns, as counts. Every tile shows the total, added today, added this week, removed this week, and a 14-day line of the total. A tile whose total did not grow in 7 days turns amber with the reason (job stopped, cap hit, more cleaned than found).
+Admin → Watch gets an **Our assets** section above the health strip: what DanzStak knows and owns, as counts. Every tile shows **verified / total** (owner 9 Dec: "all checked and verified real"; spec 54), added today, added this week, removed this week, and a 14-day line of the total. A tile whose total did not grow in 7 days turns amber with the reason (job stopped, cap hit, more cleaned than found).
 
 **The directory (what DanzStak knows):**
 - **Clubs** (club directory, kind `club`), split: verified on DanzStak · with a booking email · website only.

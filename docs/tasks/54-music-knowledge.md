@@ -16,6 +16,13 @@ Owner, 9 Dec 2026: "the dbase is the knowledge of the business", "finders need t
    - **OpenStreetMap** (ODbL): already used for clubs at search time. A bulk import makes DanzStak's venue database a derivative that must be shared under ODbL if published, so keep OSM to search-time use unless the owner decides otherwise.
    - Not imported: anything behind a login, any paid or private list (the Indie Bible stays a private reading list, spec 53 Part 1c), anything a site's terms or robots.txt forbid.
 
+## Checked and verified real (owner 9 Dec: "all checked and verified real")
+- Every row carries a state: **verified** (its own website or official page was opened by Sigmund in the last 30 days and shows the place or act active, or a member did business with it: a booking reply, a sale, a joined outlet), **imported** (from an open-data source, not yet checked), **closed?** (site gone, closed notice, no activity a year), **removed** (cleaned at 60 days).
+- Imported rows are checked by Sigmund in the background (a daily budget, oldest first) and only count as **verified** after that check. Nothing invented, nothing guessed: no row is created from a model's answer without a real page behind it.
+- Each verified row keeps the page it was checked on and the date. Members, Booking, Sigmund and The Signal see and use verified rows first; imported rows are marked "not yet checked".
+- The ops page shows every count as **verified / total**, so the real number is the headline.
+- Check: a fixture row with a dead site turns closed?, a live one verified; an imported row never counts as verified before its check.
+
 ## Shape
 - One directory, one row per thing, with `kind` (artist, label, release, club, promoter, festival, record_shop, radio, outlet, lodging), name, place, own website, ids in each open source (MusicBrainz id, Discogs id, Wikidata id), `firstSeenAt`, `lastSeenAt`, `source`, and links between rows (artist → label, release → artist, club → town, outlet → genres).
 - Refreshed: imports re-run monthly (the dumps' own schedule); places re-checked every 30 days (Sigmund); closed places marked, cleaned at 60 days.
