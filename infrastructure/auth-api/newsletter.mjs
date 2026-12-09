@@ -16,7 +16,7 @@
 //   news#<artistId> / <sortable newsId>   one per newsletter: subject, text, status, counts, cursor, lease
 //   news-gate / <artistId>                 when this artist may send the next newsletter
 //   news-waiting / <artistId>#<newsId>     a send that hit the day's limit, and when it may carry on
-import { cleanExtras, newsletterHtml, extrasText } from "./newsletter-design.mjs";
+import { cleanExtras, newsletterHtml, extrasText, textLinks } from "./newsletter-design.mjs";
 
 export const NEWS_PARTITION = artistId => `news#${artistId}`;
 export const NEWS_GATE = "news-gate";
@@ -57,9 +57,9 @@ export function footer(language, act, link) {
 
 // The whole email, as the fan gets it: the designed HTML (newsletter-design.mjs) and a plain-text copy.
 // images: [{ url, caption }] already public; video, button, preheader, issue and epkUrl are optional.
-export function newsletterMail({ act, subject, text, language, unsubscribeLink, test = false, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, epkUrl = "", look = "backstage" }) {
+export function newsletterMail({ act, subject, text, language, unsubscribeLink, test = false, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, epkUrl = "", look = "backstage", track = null, openPixel = "" }) {
   const lead = test ? `${TEST_LINE[language] || TEST_LINE.en}\n\n` : "";
-  const html = newsletterHtml({ act, subject, text, preheader, images, tracks, video, button, issue, language, unsubscribeLink, epkUrl, test, look });
+  const html = newsletterHtml({ act, subject, text, preheader, images, tracks, video, button, issue, language, unsubscribeLink, epkUrl, test, look, track, openPixel });
   return { subject, text: `${lead}${text}${extrasText({ images, tracks, video, button, language })}\n\n--\n${footer(language, act, unsubscribeLink)}`, html, unsubscribeLink };
 }
 // A stored newsletter's extras as the email needs them; imageUrl(index, key) gives each picture's public address.
@@ -84,6 +84,34 @@ export const publicNews = job => job ? {
   byName: job.by && job.by !== job.artistId ? job.byName || "" : "", mix: job.mix === "yes"
 } : null;
 
+// NEWS-DASHBOARD (task 45): what each newsletter did, counts only. Opens come from a 1-pixel picture (a mail app that
+// loads pictures by itself counts too, so it is a guide); a tap goes through /fans/go/…, which counts it and sends the
+// reader on to that link (only a link the newsletter itself carries, never one from the address). Unsubscribes are
+// counted against the newsletter whose link was used. Nobody is ever named.
+export const TAP_KINDS = { track: 4, video: 1, button: 1, epk: 1, link: 20 };
+export const tapField = (kind, index) => Number.isInteger(index) && index >= 0 && index < (TAP_KINDS[kind] || 0) ? `tap_${kind}_${index}` : "";
+export const COUNT_FIELDS = new Set(["opens", "unsubs"]);
+const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
+// Where a tap goes: a link this newsletter carries, by its kind and place. "" when there is none.
+export function tapTarget(job, kind, index, epkUrl = "") {
+  if (!tapField(kind, index)) return "";
+  if (kind === "track") return job.tracks?.[index]?.url || "";
+  if (kind === "video") return job.video?.url || "";
+  if (kind === "button") return job.button?.url || "";
+  if (kind === "epk") return epkUrl;
+  return textLinks(job.text)[index] || "";
+}
+export function newsStats(job, epkUrl = "") {
+  const taps = [];
+  for (const [kind, max] of Object.entries(TAP_KINDS)) for (let index = 0; index < max; index += 1) {
+    const count = Number(job.taps?.[tapField(kind, index)] || 0), url = tapTarget(job, kind, index, epkUrl);
+    if (!url) continue; // a link the newsletter no longer carries isn't shown
+    const label = kind === "track" ? job.tracks[index].title || hostOf(url) : kind === "button" ? job.button.label || hostOf(url) : kind === "link" ? hostOf(url) : "";
+    taps.push({ kind, label, count });
+  }
+  return { opens: Number(job.opens || 0), unsubs: Number(job.unsubs || 0), taps, tapped: taps.reduce((sum, tap) => sum + tap.count, 0) };
+}
+
 // NEWS-MIX (owner 9 Dec 2026: "add publish newsletter to the mix as well showing up in the rotation with bazaar items
 // and epks"): a sent newsletter the writer left on "Also post it in Mix" gets one public record that Mix rotates with
 // Bazaar items and EPKs; danzstak.com/news.html?a=<artist>&n=<id> shows it (words, pictures, tracks, video, button),
@@ -106,6 +134,8 @@ export const mixEntry = (job, imageLink) => ({
 //   waiting(job, resumeMs) / dueWaiting(nowMs) → [{ artistId, id }] / unwait(artistId, id)
 //   countTest(artistId, day) → true | false       (5 tests a day)
 //   templates(userId) → [saved template]          saveTemplates(userId, list)   (the writer's own templates)
+//   count(artistId, id, field) → ADD 1 to a counter (opens, unsubs, tap_<kind>_<n>) on a sent newsletter
+//   history(artistId, limit) → [job] newest first
 //   mixAdd(entry) / mixRemove(artistId, id)       (NEWS-MIX: the newsletter's public record Mix rotates)
 //   setMix(artistId, id, "yes" | "no")             (the newsletter's own mark; leaves a running send alone)
 // }
@@ -116,7 +146,7 @@ export const mixEntry = (job, imageLink) => ({
 // Pictures (owner 9 Dec): imagePrefix(userId) → the writer's own media prefix (a picture must be one of their uploads);
 // imageLink(artistId, newsId, index) → the picture's lasting public address in a sent newsletter (GET /fans/img/…);
 // signImage(key) → a picture's address for a test; epkUrlOf(artistId) → the act's public EPK, or "".
-export function createNewsletter({ imagePrefix = async () => "", imageLink = () => "", signImage = () => "", epkUrlOf = async () => "", authenticate, accountEmail, actOf, corsHeaders, allowedOrigins, store, mail, unsubscribeLink, newId, ai = null, canSendFor = async () => false, paused = async () => false, nameOf = async () => "", clock = Date.now, sleep = ms => new Promise(done => setTimeout(done, ms)), log = () => {} }) {
+export function createNewsletter({ tapLink = null, openLink = null, imagePrefix = async () => "", imageLink = () => "", signImage = () => "", epkUrlOf = async () => "", authenticate, accountEmail, actOf, corsHeaders, allowedOrigins, store, mail, unsubscribeLink, newId, ai = null, canSendFor = async () => false, paused = async () => false, nameOf = async () => "", clock = Date.now, sleep = ms => new Promise(done => setTimeout(done, ms)), log = () => {} }) {
   const reply = (event, statusCode, body) => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(body) });
   const readBody = event => { try { return JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return null; } };
   const iso = ms => new Date(ms).toISOString();
@@ -139,6 +169,8 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
     let job = await store.claim(artistId, id, clock());
     if (!job) return store.getJob(artistId, id);
     const look = { ...mailExtras(job, index => imageLink(artistId, id, index)), epkUrl: await epkUrlOf(artistId).catch(() => "") };
+    if (tapLink) look.track = (kind, index) => tapLink(artistId, id, kind, index);
+    if (openLink) look.openPixel = openLink(artistId, id);
     for (;;) {
       const now = clock(), today = dayOf(now);
       const sentToday = job.day === today ? job.sentToday : 0;
@@ -156,7 +188,7 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
       for (let at = 0; at < fans.length && !stop; at += AT_ONCE) {
         const group = fans.slice(at, at + AT_ONCE), tick = clock();
         const results = await Promise.allSettled(group.map(fan => mail.send({
-          to: fan.email, act: job.act, ...newsletterMail({ act: job.act, subject: job.subject, text: job.text, language: fan.language, unsubscribeLink: unsubscribeLink(fan.unsubToken), ...look }),
+          to: fan.email, act: job.act, ...newsletterMail({ act: job.act, subject: job.subject, text: job.text, language: fan.language, unsubscribeLink: unsubscribeLink(fan.unsubToken, id), ...look }),
           tags: { artistId, newsId: id, fanKey: fan.emailKey }
         })));
         // Keep the cursor at the last fan who was sent (or failed for good); a busy mail service stops the batch there.
@@ -297,6 +329,37 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
     return reply(event, 200, { templates: next, saved: item.id });
   }
 
+  // GET /fans/o/<artist>/<id>: the open counter, a 1-pixel GIF. Always the same picture, whatever the address.
+  const PIXEL = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
+  async function opened(path) {
+    const match = path.match(/^\/fans\/o\/([a-f0-9-]{36})\/([a-z0-9-]{8,40})$/);
+    if (match) await counted(match[1], match[2], "opens");
+    return { statusCode: 200, headers: { "content-type": "image/gif", "cache-control": "no-store, max-age=0" }, isBase64Encoded: true, body: PIXEL.toString("base64") };
+  }
+  // GET /fans/go/<artist>/<id>/<kind>/<n>: count the tap, then on to the link the newsletter carries there.
+  async function tapped(event, path) {
+    const match = path.match(/^\/fans\/go\/([a-f0-9-]{36})\/([a-z0-9-]{8,40})\/([a-z]{3,8})\/(\d{1,2})$/);
+    const job = match ? await store.getJob(match[1], match[2]).catch(() => null) : null;
+    const kind = match?.[3] || "", index = Number(match?.[4]);
+    const url = job && job.status !== "draft" ? tapTarget(job, kind, index, kind === "epk" ? await epkUrlOf(job.artistId).catch(() => "") : "") : "";
+    if (!/^https:\/\//.test(url)) return { statusCode: 404, headers: { "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify({ error: "That link isn't here." }) };
+    await counted(job.artistId, job.id, tapField(kind, index));
+    return { statusCode: 302, headers: { location: url, "cache-control": "no-store", "referrer-policy": "no-referrer" }, body: "" };
+  }
+  // A count never stops the reader: a failed write is only logged.
+  async function counted(artistId, id, field) {
+    if (!field || !(COUNT_FIELDS.has(field) || field.startsWith("tap_"))) return;
+    await Promise.resolve().then(() => store.count(artistId, id, field)).catch(error => { if (error?.name !== "ConditionalCheckFailedException") log("Newsletter count not kept", error?.name || "Error"); });
+  }
+  // GET /fans/newsletter/history[?for=]: the newsletters sent to this list, newest first, with their counts.
+  async function history(event, artistId) {
+    const epkUrl = await epkUrlOf(artistId).catch(() => "");
+    const jobs = (await store.history(artistId, 20)).filter(job => job && job.status !== "draft");
+    return reply(event, 200, { newsletters: jobs.map(job => ({ ...publicNews(job), ...newsStats(job, epkUrl) })) });
+  }
+  // From the unsubscribe page (fan-list.mjs): count it against the newsletter whose link was used.
+  async function unsubscribed(artistId, id) { if (/^[a-f0-9-]{36}$/.test(artistId) && /^[a-z0-9-]{8,40}$/.test(id)) await counted(artistId, id, "unsubs"); }
+
   // POST /fans/newsletter { action: "mix-off" | "mix-on", id }: take a sent newsletter off Mix, or put it back.
   async function mixRoute(event, artistId, body) {
     const id = String(body.id || "");
@@ -335,9 +398,11 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
   }
 
   async function handle(event, method, path) {
+    if (path.startsWith("/fans/o/")) return method === "GET" ? await opened(path) : { statusCode: 405, headers: { "cache-control": "no-store" }, body: "" };
+    if (path.startsWith("/fans/go/")) return method === "GET" ? await tapped(event, path).catch(() => ({ statusCode: 404, headers: { "cache-control": "no-store" }, body: "" })) : { statusCode: 405, headers: { "cache-control": "no-store" }, body: "" };
     if (path.startsWith("/fans/view/")) return method === "GET" ? await view(event, path).catch(() => ({ statusCode: 503, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify({ error: "That didn't work just now. Try again in a minute." }) })) : { statusCode: 405, headers: { "cache-control": "no-store" }, body: "" };
     if (path.startsWith("/fans/img/")) return method === "GET" ? await picture(event, path).catch(() => ({ statusCode: 404, headers: { "cache-control": "no-store" }, body: "" })) : { statusCode: 405, headers: { "cache-control": "no-store" }, body: "" };
-    if (path !== "/fans/newsletter" && path !== "/fans/newsletter/test" && path !== "/fans/newsletter/ai" && path !== "/fans/newsletter/templates") return null;
+    if (path !== "/fans/newsletter" && path !== "/fans/newsletter/test" && path !== "/fans/newsletter/ai" && path !== "/fans/newsletter/templates" && path !== "/fans/newsletter/history") return null;
     try {
       const origin = event.headers?.origin || event.headers?.Origin || "";
       if (method !== "GET" && !allowedOrigins.has(origin)) return reply(event, 403, { error: "Forbidden." });
@@ -364,6 +429,7 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
         const made = await ai.draft(session.userId, artistId, body);
         return reply(event, made.status, made.body);
       }
+      if (path === "/fans/newsletter/history") return method === "GET" ? await history(event, artistId) : reply(event, 405, { error: "Method not allowed." });
       if (method === "GET") return await status(event, session, artistId);
       if (body.action === "mix-off" || body.action === "mix-on") return await mixRoute(event, artistId, body);
       return await send(event, session, artistId, body);
@@ -373,7 +439,7 @@ export function createNewsletter({ imagePrefix = async () => "", imageLink = () 
     }
   }
 
-  return { handle, events, run };
+  return { handle, events, run, unsubscribed };
 }
 
 // Is this SNS record a newsletter's mail event? (So the booking mail handler never sees it.)

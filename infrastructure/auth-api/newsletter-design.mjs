@@ -89,36 +89,43 @@ export const cleanLook = value => LOOK_IDS.includes(String(value || "")) ? Strin
 
 const LINK = /https:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g;
 // One line of the writer's words: escaped, **bold**, links made into links.
-function inline(text, link = "#C2410C") {
+// wrap(url) gives the address the link points to (NEWS-DASHBOARD: a counted tap); without it, the link itself.
+function inline(text, link = "#C2410C", wrap = url => url) {
   let html = "", at = 0;
   for (const match of String(text).matchAll(LINK)) {
-    html += escapeHtml(text.slice(at, match.index)) + `<a href="${escapeHtml(match[0])}" style="color:${link};text-decoration:underline">${escapeHtml(match[0])}</a>`;
+    html += escapeHtml(text.slice(at, match.index)) + `<a href="${escapeHtml(wrap(match[0]))}" style="color:${link};text-decoration:underline">${escapeHtml(match[0])}</a>`;
     at = match.index + match[0].length;
   }
   html += escapeHtml(text.slice(at));
   return html.replace(/\*\*([^*\n]{1,200})\*\*/g, "<strong>$1</strong>");
 }
 // The words: paragraphs on blank lines, "- " bullets, single line breaks kept.
-export function bodyHtml(text, link) {
+// The links in the words, in order (a counted tap names its link by this place).
+export const textLinks = text => [...String(text || "").matchAll(LINK)].map(match => match[0]);
+export function bodyHtml(text, link, track = null) {
+  let n = 0;
+  const wrap = track ? url => track("link", n++, url) : url => url;
   return String(text || "").split(/\n{2,}/).map(block => {
     const lines = block.split("\n");
-    if (lines.every(line => /^\s*[-•]\s+/.test(line))) return `<ul style="margin:0 0 16px;padding-left:22px">${lines.map(line => `<li style="margin:0 0 6px">${inline(line.replace(/^\s*[-•]\s+/, ""), link)}</li>`).join("")}</ul>`;
-    return `<p style="margin:0 0 16px">${lines.map(line => inline(line, link)).join("<br>")}</p>`;
+    if (lines.every(line => /^\s*[-•]\s+/.test(line))) return `<ul style="margin:0 0 16px;padding-left:22px">${lines.map(line => `<li style="margin:0 0 6px">${inline(line.replace(/^\s*[-•]\s+/, ""), link, wrap)}</li>`).join("")}</ul>`;
+    return `<p style="margin:0 0 16px">${lines.map(line => inline(line, link, wrap)).join("<br>")}</p>`;
   }).join("");
 }
 
 const WORDS = {
-  en: { listen: "Listen", issue: "Issue {n}", watch: "Watch the video", epk: "{act} on DanzStak", sent: "Sent with DanzStak", unsubscribe: "Unsubscribe", why: "You're getting this because you joined {act}'s list on DanzStak.", test: "This is a test. Only you got it.", picture: "Picture" },
-  it: { listen: "Ascolta", issue: "Numero {n}", watch: "Guarda il video", epk: "{act} su DanzStak", sent: "Inviata con DanzStak", unsubscribe: "Annulla l'iscrizione", why: "Ricevi questa email perché ti sei iscritto alla lista di {act} su DanzStak.", test: "Questa è una prova. L'hai ricevuta solo tu.", picture: "Foto" },
-  fr: { listen: "Écouter", issue: "Numéro {n}", watch: "Voir la vidéo", epk: "{act} sur DanzStak", sent: "Envoyée avec DanzStak", unsubscribe: "Se désabonner", why: "Vous recevez cet e-mail parce que vous êtes inscrit à la liste de {act} sur DanzStak.", test: "Ceci est un test. Vous seul l'avez reçu.", picture: "Photo" },
-  es: { listen: "Escuchar", issue: "Número {n}", watch: "Ver el vídeo", epk: "{act} en DanzStak", sent: "Enviada con DanzStak", unsubscribe: "Darse de baja", why: "Recibes este correo porque te apuntaste a la lista de {act} en DanzStak.", test: "Esto es una prueba. Solo te ha llegado a ti.", picture: "Foto" }
+  en: { listen: "Listen", issue: "Issue {n}", watch: "Watch the video", epk: "{act} on DanzStak", sent: "Sent with DanzStak", unsubscribe: "Unsubscribe", why: "You're getting this because you joined {act}'s list on DanzStak.", test: "This is a test. Only you got it.", picture: "Picture", counted: "{act} sees how many opened this and tapped its links, never who." },
+  it: { listen: "Ascolta", issue: "Numero {n}", watch: "Guarda il video", epk: "{act} su DanzStak", sent: "Inviata con DanzStak", unsubscribe: "Annulla l'iscrizione", why: "Ricevi questa email perché ti sei iscritto alla lista di {act} su DanzStak.", test: "Questa è una prova. L'hai ricevuta solo tu.", picture: "Foto", counted: "{act} vede quanti hanno aperto questa email e toccato i link, mai chi." },
+  fr: { listen: "Écouter", issue: "Numéro {n}", watch: "Voir la vidéo", epk: "{act} sur DanzStak", sent: "Envoyée avec DanzStak", unsubscribe: "Se désabonner", why: "Vous recevez cet e-mail parce que vous êtes inscrit à la liste de {act} sur DanzStak.", test: "Ceci est un test. Vous seul l'avez reçu.", picture: "Photo", counted: "{act} voit combien ont ouvert cet e-mail et touché ses liens, jamais qui." },
+  es: { listen: "Escuchar", issue: "Número {n}", watch: "Ver el vídeo", epk: "{act} en DanzStak", sent: "Enviada con DanzStak", unsubscribe: "Darse de baja", why: "Recibes este correo porque te apuntaste a la lista de {act} en DanzStak.", test: "Esto es una prueba. Solo te ha llegado a ti.", picture: "Foto", counted: "{act} ve cuántos abrieron este correo y tocaron sus enlaces, nunca quién." }
 };
 export const wordsFor = language => WORDS[language] || WORDS.en;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => key in values ? values[key] : all);
 
 // The email. images: [{ url, caption }] with url already public; video: { url }; button: { label, url };
 // epkUrl: the act's public EPK (optional).
-export function newsletterHtml({ act, subject, text, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, language = "en", unsubscribeLink, epkUrl = "", test = false, look = "backstage", web = false }) {
+export function newsletterHtml({ act, subject, text, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, language = "en", unsubscribeLink, epkUrl = "", test = false, look = "backstage", web = false, track = null, openPixel = "" }) {
+  // NEWS-DASHBOARD: track(kind, index, url) gives a counted tap's address; openPixel counts an open. Counts only, never who.
+  const go = (kind, index, url) => track ? track(kind, index, url) : url;
   const w = wordsFor(language), name = act || "DanzStak", lang = WORDS[language] ? language : "en", L = LOOKS[cleanLook(look)];
   const thumb = video ? youtubeId(video.url) : "";
   const parts = [], pad = "24px", dash = L.dashed ? `border:2px dashed ${L.line};` : "";
@@ -140,26 +147,27 @@ export function newsletterHtml({ act, subject, text, preheader = "", images = []
   const rest = L.hero && images.length ? images.slice(1) : images;
   if (rest !== images) parts.push(`<tr><td style="padding:0">${picture(images[0], true)}${images[0].caption ? `<div style="padding:6px ${pad} 0;font-size:14px;line-height:20px;color:${L.muted}">${escapeHtml(images[0].caption)}</div>` : ""}</td></tr>`);
   // Lead: the subject as the headline, then the words.
-  parts.push(`<tr><td style="padding:24px ${pad} 8px;font-size:16px;line-height:25px;color:${L.ink}"><h1 style="margin:0 0 16px;font-family:${L.heading};font-size:24px;line-height:30px;color:${L.ink};text-align:${L.align}">${escapeHtml(subject)}</h1>${bodyHtml(text, L.link)}</td></tr>`);
+  parts.push(`<tr><td style="padding:24px ${pad} 8px;font-size:16px;line-height:25px;color:${L.ink}"><h1 style="margin:0 0 16px;font-family:${L.heading};font-size:24px;line-height:30px;color:${L.ink};text-align:${L.align}">${escapeHtml(subject)}</h1>${bodyHtml(text, L.link, track)}</td></tr>`);
   for (const image of rest) parts.push(`<tr><td style="padding:0 ${pad} 16px">${picture(image, false)}${caption(image)}</td></tr>`);
   if (tracks.length) {
     parts.push(`<tr><td style="padding:0 ${pad} 16px">${label(w.listen)}`);
-    for (const track of tracks) parts.push(`<a href="${escapeHtml(track.url)}" style="display:block;margin:0 0 8px;padding:12px 14px;border:1px ${L.dashed ? "dashed" : "solid"} ${L.line};border-radius:${Math.min(L.imageRadius, 10)}px;color:${L.ink};font-weight:700;text-decoration:none"><span style="color:${L.play}">&#9654;</span>&nbsp; ${escapeHtml(track.title || track.url)}</a>`);
+    for (const [index, item] of tracks.entries()) parts.push(`<a href="${escapeHtml(go("track", index, item.url))}" style="display:block;margin:0 0 8px;padding:12px 14px;border:1px ${L.dashed ? "dashed" : "solid"} ${L.line};border-radius:${Math.min(L.imageRadius, 10)}px;color:${L.ink};font-weight:700;text-decoration:none"><span style="color:${L.play}">&#9654;</span>&nbsp; ${escapeHtml(item.title || item.url)}</a>`);
     parts.push(`</td></tr>`);
   }
   if (video) {
     parts.push(`<tr><td style="padding:0 ${pad} 16px">`);
-    if (thumb) parts.push(`<a href="${escapeHtml(video.url)}" style="display:block;position:relative;text-decoration:none"><img src="https://i.ytimg.com/vi/${thumb}/hqdefault.jpg" alt="${escapeHtml(w.watch)}" width="552" style="display:block;width:100%;max-width:552px;height:auto;border:0;border-radius:${L.imageRadius}px"></a>`);
-    parts.push(`<a href="${escapeHtml(video.url)}" style="display:inline-block;margin-top:8px;padding:12px 18px;border-radius:999px;background:${L.ink};color:${L.card};font-weight:700;text-decoration:none">&#9654; ${escapeHtml(w.watch)}</a></td></tr>`);
+    if (thumb) parts.push(`<a href="${escapeHtml(go("video", 0, video.url))}" style="display:block;position:relative;text-decoration:none"><img src="https://i.ytimg.com/vi/${thumb}/hqdefault.jpg" alt="${escapeHtml(w.watch)}" width="552" style="display:block;width:100%;max-width:552px;height:auto;border:0;border-radius:${L.imageRadius}px"></a>`);
+    parts.push(`<a href="${escapeHtml(go("video", 0, video.url))}" style="display:inline-block;margin-top:8px;padding:12px 18px;border-radius:999px;background:${L.ink};color:${L.card};font-weight:700;text-decoration:none">&#9654; ${escapeHtml(w.watch)}</a></td></tr>`);
   }
-  if (button) parts.push(`<tr><td align="center" style="padding:8px ${pad} 24px"><a href="${escapeHtml(button.url)}" style="display:inline-block;min-width:200px;padding:14px 24px;border-radius:${L.radius === 0 ? 0 : 999}px;background:${L.button};color:${L.buttonInk};font-size:16px;font-weight:700;text-align:center;text-decoration:none;${L.upper ? "text-transform:uppercase;letter-spacing:1px" : ""}">${escapeHtml(button.label)}</a></td></tr>`);
+  if (button) parts.push(`<tr><td align="center" style="padding:8px ${pad} 24px"><a href="${escapeHtml(go("button", 0, button.url))}" style="display:inline-block;min-width:200px;padding:14px 24px;border-radius:${L.radius === 0 ? 0 : 999}px;background:${L.button};color:${L.buttonInk};font-size:16px;font-weight:700;text-align:center;text-decoration:none;${L.upper ? "text-transform:uppercase;letter-spacing:1px" : ""}">${escapeHtml(button.label)}</a></td></tr>`);
   // Footer.
   parts.push(`<tr><td style="padding:18px ${pad} 24px;border-top:1px ${L.dashed ? "dashed" : "solid"} ${L.line};font-size:13px;line-height:20px;color:${L.muted}">`);
-  if (epkUrl) parts.push(`<div style="margin-bottom:8px"><a href="${escapeHtml(epkUrl)}" style="color:${L.ink};font-weight:700">${escapeHtml(fill(w.epk, { act: name }))}</a></div>`);
+  if (epkUrl) parts.push(`<div style="margin-bottom:8px"><a href="${escapeHtml(go("epk", 0, epkUrl))}" style="color:${L.ink};font-weight:700">${escapeHtml(fill(w.epk, { act: name }))}</a></div>`);
   // The web copy (NEWS-MIX) has no fan: no "why you got this", no unsubscribe link.
   if (!web) parts.push(`<div>${escapeHtml(fill(w.why, { act: name }))}</div>`);
+  if (track || openPixel) parts.push(`<div style="margin-top:6px">${escapeHtml(fill(w.counted, { act: name }))}</div>`);
   parts.push(`<div style="margin-top:8px">${web ? "" : `<a href="${escapeHtml(unsubscribeLink)}" style="color:${L.muted};text-decoration:underline">${escapeHtml(w.unsubscribe)}</a> · `}<a href="https://danzstak.com/?src=news" style="color:${L.muted};text-decoration:underline">${escapeHtml(w.sent)}</a></div>`);
-  parts.push(`</td></tr></table></td></tr></table></body></html>`);
+  parts.push(`</td></tr></table></td></tr></table>${openPixel ? `<img src="${escapeHtml(openPixel)}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0">` : ""}</body></html>`);
   return parts.join("");
 }
 
