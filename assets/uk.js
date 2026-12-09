@@ -20,7 +20,7 @@
     document.title = `DanzStak UK · ${words.title}`;
   }
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 5000);
-  fetch("https://api.danzstak.com/signup/status", { cache: "no-store", signal: controller.signal })
+  fetch("https://api.danzstak.com/signup/status" + (() => { try { if (sessionStorage.getItem("danzstak_visit_uk")) return ""; sessionStorage.setItem("danzstak_visit_uk", "1"); return "?visit=uk"; } catch { return ""; } })(), { cache: "no-store", signal: controller.signal })
     .then(response => response.ok ? response.json() : null)
     .then(status => {
       const line = document.getElementById("ukPlaces");
