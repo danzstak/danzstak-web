@@ -5817,6 +5817,8 @@ const signalService = () => signalInstance ||= createSignal({
     if (Number(object.ContentLength || 0) > 4 * 1024 * 1024) return null;
     return { type: String(object.ContentType || ""), bytes: await object.Body.transformToByteArray() };
   },
+  mediaUrl: key => signedMediaUrl(key),
+  nameOf: newsActName,
   newsletters: () => mixNewsletters(),
   log: (message, name) => console.warn(message, { errorName: name })
 });
