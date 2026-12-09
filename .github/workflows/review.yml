@@ -149,6 +149,7 @@ jobs:
             '.\browser-checks\video-crop.cjs'
             '.\browser-checks\data-download.cjs'
             '.\browser-checks\roll-spacing.cjs'
+            '.\browser-checks\roll-names.cjs'
             '.\browser-checks\language-sweep.cjs'
             '.\browser-checks\share-target.cjs'
             '.\browser-checks\post-menu-fit.cjs'

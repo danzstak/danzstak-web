@@ -82,7 +82,7 @@ function harness(item = {}, { friends = true } = {}) {
     Date: class extends Date { constructor(...args) { super(...(args.length ? args : [Date.UTC(2026, 10, 19, 12, 0, clock++)])); } },
     randomUUID: () => `00000000-0000-4000-a000-${String(++sequence).padStart(12, "0")}`,
     scanAll: async () => [], getProfile: async () => ({ statusCode: 200 }), console: { ...console, error() {} },
-    canContact: async () => friends, attr: (account, name) => account.Attributes.find(entry => entry.Name === name)?.Value || "",
+    canContact: async () => friends, canSeeProfile: async (a, b) => a === b || friends, attr: (account, name) => account.Attributes.find(entry => entry.Name === name)?.Value || "",
     cognito: { send: async () => ({ Users: [{ Attributes: [{ Name: "email", Value: "artist@example.com" }, { Name: "sub", Value: "22222222-2222-4222-a222-222222222222" }] }] }) },
     signedMediaUrl: (method, mediaKey) => `https://cdn.example/${mediaKey}?signed`,
     s3: { send: async command => {

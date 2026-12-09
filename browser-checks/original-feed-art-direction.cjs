@@ -197,7 +197,7 @@ async function createPortraitVideo(browser) {
           };
         };
         const firstPostTop = document.querySelector("#feed .post")?.getBoundingClientRect().top || 0;
-        const menuRows = [...document.querySelectorAll(".left .menu a,.left .menu .menu-action")].map(row => ({
+        const menuRows = [...document.querySelectorAll(".left .menu a,.left .menu .menu-action")].filter(row => getComputedStyle(row).display !== "none" /* a row not drawn (Admin for members) has no tap target to measure */).map(row => ({
           label: row.textContent.trim(),
           className: row.className,
           height: row.getBoundingClientRect().height,
