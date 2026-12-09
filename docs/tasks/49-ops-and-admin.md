@@ -70,7 +70,8 @@ Those stay off, whatever the page grows into.
 Admin → Watch gets an **Our assets** section above the health strip: what DanzStak knows and owns, as counts. Every tile shows **verified / total** (owner 9 Dec: "all checked and verified real"; spec 54), added today, added this week, removed this week, and a 14-day line of the total. A tile whose total did not grow in 7 days turns amber with the reason (job stopped, cap hit, more cleaned than found).
 
 **The directory (what DanzStak knows):**
-- **Clubs** (club directory, kind `club`), split: verified on DanzStak · with a booking email · website only.
+- **Clubs** (club directory, kind `club`, no pay-to-play report), split: verified on DanzStak · with a booking email · website only.
+- **Pay-to-play** (owner 9 Dec: "keep separate the pay to play"): clubs members reported as pay-to-play, kept apart from Clubs (spec 54).
 - **Promoters** (club directory, kind `promoter`).
 - **Record stores** (directory kind `record_shop`).
 - **Radio stations** (directory kind `radio`), split: college/community · commercial · online · shows.

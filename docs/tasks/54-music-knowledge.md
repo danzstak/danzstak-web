@@ -23,6 +23,15 @@ Owner, 9 Dec 2026: "the dbase is the knowledge of the business", "finders need t
 - The ops page shows every count as **verified / total**, so the real number is the headline.
 - Check: a fixture row with a dead site turns closed?, a live one verified; an imported row never counts as verified before its check.
 
+## Pay-to-play kept separate (owner 9 Dec: "keep separate the pay to play")
+- A club with any pay-to-play report (a member reported it asked the act to sell tickets or pay a fee: the existing `payToPlay.tickets` / `payToPlay.fee` counts) is a **pay-to-play** place, kept apart from clubs that pay acts.
+- **Ops page:** its own tile "Pay-to-play", never counted in Clubs; the Clubs tile counts only clubs with no pay-to-play report.
+- **Booking and the club finder:** pay-to-play places never mix with the other results: they sit in their own section at the end, "Pay-to-play (reported by members)", folded closed, each with what was reported (sell tickets, pay a fee) and how many members said so. They are never in a tour plan's picks or a "Plan my run" route unless the artist adds one by hand.
+- **Sigmund:** never suggests a pay-to-play place as a gig; if asked about one, says it's reported as pay-to-play.
+- **The CSV and lists:** a separate list and download.
+- A place leaves the list only when the owner clears it (a wrong report), with a line in the admin log.
+- Check: one report moves a club from Clubs to Pay-to-play on the ops page and to the folded section in search; a tour plan never picks it.
+
 ## Shape
 - One directory, one row per thing, with `kind` (artist, label, release, club, promoter, festival, record_shop, radio, outlet, lodging), name, place, own website, ids in each open source (MusicBrainz id, Discogs id, Wikidata id), `firstSeenAt`, `lastSeenAt`, `source`, and links between rows (artist → label, release → artist, club → town, outlet → genres).
 - Refreshed: imports re-run monthly (the dumps' own schedule); places re-checked every 30 days (Sigmund); closed places marked, cleaned at 60 days.
