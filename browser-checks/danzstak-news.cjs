@@ -6,7 +6,10 @@
 // Edit profile has a DanzStak news switch: on, off. 44px targets, nothing sideways, no page errors.
 const assert = require("node:assert/strict"), path = require("node:path"), fs = require("node:fs");
 const { chromium } = require("playwright");
-const baseUrl = String(process.env.DANZSTAK_BASE_URL || "http://127.0.0.1:8132").replace(/\/$/, "");
+// The check serves the site's own files itself, so it needs no page server.
+const baseUrl = "https://review.danzstak.test";
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".json": "application/json", ".webmanifest": "application/manifest+json" };
+const root = path.join(__dirname, "..");
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const me = "11111111-1111-4111-8111-111111111111";
 const json = (body, status = 200) => ({ status, contentType: "application/json", headers: { "access-control-allow-origin": baseUrl, "access-control-allow-credentials": "true" }, body: JSON.stringify(body) });
@@ -17,6 +20,11 @@ async function open(browser, width, locale, state) {
   await context.addInitScript(language => { try { localStorage.setItem("danzstak_language", language); } catch {} }, locale.slice(0, 2));
   const page = await context.newPage(), errors = [], calls = [];
   page.on("pageerror", error => errors.push(error.message));
+  await page.route(`${baseUrl}/**`, route => {
+    const local = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname));
+    if (!local.startsWith(root) || !fs.existsSync(local) || fs.statSync(local).isDirectory()) return route.fulfill({ status: 404, body: "" });
+    return route.fulfill({ status: 200, contentType: types[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
+  });
   await page.route("https://api.danzstak.com/**", route => {
     const request = route.request(), url = new URL(request.url()), p = url.pathname;
     if (p.startsWith("/fans/")) {
