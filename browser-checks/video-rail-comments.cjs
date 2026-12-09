@@ -1,8 +1,12 @@
 "use strict";
 // Directive F1a (owner 2026-11-19): full-screen video with the actions on the right and the comments in a sheet below
 // the video. Checks with real touch at 360/390px, from a Mix video (shared media viewer) and from The Roll:
-// - the rail sits on the right edge above the sound toggle: the author's photo, Like, Comment, Save and Share, each a
-//   44px+ target with its count/label under it; the author's name and caption sit bottom-left; nothing overlaps;
+// - laid out like the familiar short-video apps (owner 2026-12-09, with a screenshot of one): the rail on the right edge
+//   above the sound toggle: Like, Comment, Save and Share, each a 44px+ target with its count/label under it;
+//   bottom-left the author's photo, name and a Follow pill beside the name (owner 2026-12-09), the caption under them,
+//   a thin played line and an "Add a comment" bar beside the sound toggle; nothing overlaps;
+// - a tap on the centre of Follow follows (POST /follows) and the pill shows a check; never on your own video;
+// - "Add a comment" opens the comments sheet with the box focused;
 // - a tap on the centre of the Like icon likes the post (count +1, sent to the server);
 // - a tap on the centre of the Comment icon: the video ends in the top half and the sheet sits below it with the
 //   "Comment as …" box (own photo) on screen; comments are Newest first and Oldest on tap (never ranked); replies are
@@ -31,7 +35,7 @@ function store() {
       { commentId: "c-reply", content: "Same here", createdAt: hoursAgo(4), parentCommentId: "c-old", replyToName: "Ana Riot", authorName: "Bo Static", authorMemberId: "55555555-5555-4555-8555-555555555555", authorPicture: "", reactionCounts: {}, reactionTotal: 0, myReaction: "" },
       { commentId: "c-new", content: "Loud and perfect", createdAt: hoursAgo(1), authorName: "Cy Noise", authorMemberId: "66666666-6666-4666-8666-666666666666", authorPicture: photo("#22aa66"), reactionCounts: {}, reactionTotal: 0, myReaction: "" }
     ],
-    sent: []
+    sent: [], following: false
   };
 }
 
@@ -81,6 +85,8 @@ async function open(browser, width, clip, data, pagePath = "feed.html?view=feed"
       data.comments.push(comment); data.sent.push({ type: "comment", ...body });
       return json({ comment });
     }
+    if (url.pathname === "/follows" && method === "GET") return json({ memberId: url.searchParams.get("member"), isOwner: url.searchParams.get("member") === me, followers: data.following ? 1 : 0, following: 0, isFollowing: data.following, followsYou: false });
+    if (url.pathname === "/follows" && method === "POST") { data.sent.push({ type: "follow", ...body }); data.following = true; return json({ isFollowing: true, followers: 1 }); }
     if (url.pathname === "/settings/posts" && method === "POST") { data.sent.push({ type: "save", ...body }); return json({ ok: true }); }
     return json({});
   });
@@ -117,6 +123,9 @@ const layout = (page, scope) => page.evaluate(scope => {
   const rail = host?.querySelector(".ds-ma-rail");
   return {
     rail: box(rail), caption: box(host?.querySelector(".ds-ma-caption")), sound: box(host?.querySelector(".danzstak-audio-toggle")),
+    who: box(host?.querySelector(".ds-ma-who")), follow: (() => { const b = host?.querySelector(".ds-ma-follow"); return b && !b.hidden ? { ...box(b), text: b.textContent, label: b.getAttribute("aria-label"), pressed: b.getAttribute("aria-pressed") } : null; })(),
+    progress: box(host?.querySelector(".ds-ma-progress")), addComment: (() => { const b = host?.querySelector(".ds-ma-add-comment"); return b ? { ...box(b), text: b.textContent } : null; })(),
+    moreShown: Boolean(host?.querySelector(".ds-ma-more:not([hidden])")),
     items: [...(rail?.children || [])].map(child => ({ cls: child.className, label: child.getAttribute("aria-label") || "", count: child.querySelector(".ds-ma-count")?.textContent || "", ...box(child) })),
     author: host?.querySelector(".ds-ma-author img")?.getAttribute("src") || "", name: host?.querySelector(".ds-ma-name")?.textContent || "", text: host?.querySelector(".ds-ma-text")?.textContent || "",
     video: box(host?.querySelector("video")), overflow: document.documentElement.scrollWidth > innerWidth, innerHeight
@@ -144,9 +153,19 @@ const sheetState = page => page.evaluate(() => {
 
 function checkRail(label, l) {
   assert.ok(l.rail, `${label}: the rail is shown`);
-  assert.deepEqual(l.items.map(item => item.cls.split(" ").find(name => /^ds-ma-(author|like|comment|save|share)$/.test(name))), ["ds-ma-author", "ds-ma-like", "ds-ma-comment", "ds-ma-save", "ds-ma-share"], `${label}: avatar, Like, Comment, Save, Share in that order`);
+  assert.deepEqual(l.items.map(item => item.cls.split(" ").find(name => /^ds-ma-(author|like|comment|save|share)$/.test(name))), ["ds-ma-like", "ds-ma-comment", "ds-ma-save", "ds-ma-share"], `${label}: Like, Comment, Save, Share in that order`);
+  // Bottom-left: photo, name and Follow on one row, the caption under them; the played line and Add a comment below.
+  assert.ok(l.who && l.who.bottom <= (l.progress?.top ?? 9999) + 1, `${label}: the name row sits above the played line ${JSON.stringify({ who: l.who, progress: l.progress })}`);
+  assert.ok(l.progress && l.progress.height >= 2 && l.progress.bottom <= l.addComment.top + 1, `${label}: the played line sits above Add a comment ${JSON.stringify({ progress: l.progress, add: l.addComment })}`);
+  assert.ok(l.addComment.height >= 44 && l.addComment.text === "Add a comment", `${label}: an Add a comment bar ${JSON.stringify(l.addComment)}`);
+  if (l.sound) assert.ok(l.addComment.right <= l.sound.left + 1 && l.addComment.bottom > l.sound.top, `${label}: Add a comment sits beside the sound toggle ${JSON.stringify({ add: l.addComment, sound: l.sound })}`);
+  assert.equal(l.moreShown, false, `${label}: a caption that fits has no "more"`);
   for (const item of l.items) assert.ok(item.width >= 44 && item.height >= 44, `${label}: ${item.cls} is a 44px target ${JSON.stringify(item)}`);
   assert.ok(l.rail.right >= l.innerHeight * 0 && l.rail.right <= (l.video?.right ?? 9999) + 1 && l.rail.left > (l.caption?.right ?? 0) - 1, `${label}: the rail is on the right, clear of the caption ${JSON.stringify({ rail: l.rail, caption: l.caption })}`);
+  if (l.follow) {
+    assert.ok(l.follow.width >= 44 && l.follow.height >= 44, `${label}: Follow is a 44px target ${JSON.stringify(l.follow)}`);
+    assert.ok(Math.abs((l.follow.top + l.follow.bottom) / 2 - (l.who.top + l.who.bottom) / 2) <= 4 && l.follow.right <= (l.caption?.right ?? 9999) + 1, `${label}: Follow sits beside the name ${JSON.stringify({ follow: l.follow, who: l.who })}`);
+  }
   if (l.sound) assert.ok(l.rail.bottom <= l.sound.top + 1, `${label}: the rail sits above the sound toggle ${JSON.stringify({ rail: l.rail, sound: l.sound })}`);
   assert.match(l.author, /^data:image\/svg/, `${label}: the author's own photo`);
   assert.equal(l.name, "Tour Friend", `${label}: the author's name bottom-left`);
@@ -196,7 +215,7 @@ async function commentsRound(page, label, scope, data, shots) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
   if (captureDir) fs.mkdirSync(captureDir, { recursive: true });
   try {
     const clip = await recordClip(browser);
@@ -212,8 +231,22 @@ async function commentsRound(page, label, scope, data, shots) {
       await run.page.waitForSelector(".ds-media-viewer .ds-ma-rail", { timeout: 5000 });
       await run.page.waitForFunction(() => document.querySelector(".ds-media-viewer .ds-ma-like .ds-ma-count")?.textContent === "3", null, { timeout: 5000 });
       await run.page.waitForTimeout(500);
-      checkRail(label, await layout(run.page, ".ds-media-viewer"));
+      await run.page.waitForSelector(".ds-media-viewer .ds-ma-follow:not([hidden])", { timeout: 5000 });
+      const viewer = await layout(run.page, ".ds-media-viewer");
+      checkRail(label, viewer);
+      assert.ok(viewer.follow && viewer.follow.text === "Follow" && viewer.follow.label === "Follow Tour Friend" && viewer.follow.pressed === "false", `${label}: Follow beside the name ${JSON.stringify(viewer.follow)}`);
       if (captureDir) await run.page.screenshot({ path: path.join(captureDir, `viewer-rail-${width}.png`) });
+      await tapCentreOf(run.page, ".ds-media-viewer .ds-ma-follow");
+      await run.page.waitForFunction(() => document.querySelector(".ds-media-viewer .ds-ma-follow")?.getAttribute("aria-pressed") === "true", null, { timeout: 5000 });
+      assert.deepEqual(data.sent.find(item => item.type === "follow"), { type: "follow", memberId: friend }, `${label}: the follow is sent`);
+      assert.equal(await run.page.locator(".ds-media-viewer .ds-ma-follow").getAttribute("aria-label"), "Stop following Tour Friend", `${label}: once followed, the pill stops following`);
+      assert.ok(await run.page.evaluate(() => Number(getComputedStyle(document.querySelector(".ds-media-viewer .ds-ma-progress span")).transform.split(",")[0].replace("matrix(", "")) > 0), `${label}: the played line moves`);
+      await tapCentreOf(run.page, ".ds-media-viewer .ds-ma-add-comment");
+      await run.page.waitForSelector(".ds-comment-sheet.is-open", { timeout: 5000 });
+      await run.page.waitForFunction(() => document.activeElement?.classList.contains("ds-cs-input"), null, { timeout: 3000 });
+      await run.page.goBack();
+      await run.page.waitForSelector(".ds-comment-sheet", { state: "detached", timeout: 5000 });
+      await run.page.waitForTimeout(300);
       await tapCentreOf(run.page, ".ds-media-viewer .ds-ma-like");
       await run.page.waitForFunction(() => document.querySelector(".ds-media-viewer .ds-ma-like")?.getAttribute("aria-pressed") === "true" && document.querySelector(".ds-media-viewer .ds-ma-like .ds-ma-count")?.textContent === "4", null, { timeout: 5000 });
       assert.deepEqual(data.sent.find(item => item.type === "reaction"), { type: "reaction", postId: VIDEO_POST, reaction: "Like" }, `${label}: the like is sent`);
@@ -243,6 +276,7 @@ async function commentsRound(page, label, scope, data, shots) {
       await run.page.waitForSelector(".reels-rail.roll-fullscreen .ds-ma-rail", { timeout: 5000 });
       await run.page.waitForFunction(() => document.querySelector(".reels-rail .ds-ma-like .ds-ma-count")?.textContent === "3", null, { timeout: 5000 });
       await run.page.waitForTimeout(600);
+      await run.page.waitForSelector(".reels-rail.roll-fullscreen .ds-ma-follow:not([hidden])", { timeout: 5000 });
       checkRail(label, await layout(run.page, ".reels-rail.roll-fullscreen"));
       assert.equal(await run.page.evaluate(() => [...document.querySelectorAll(".reels-rail.roll-fullscreen .reel-details")].filter(node => node.getClientRects().length).length), 0, `${label}: the old caption strip gives way to the rail's caption`);
       if (captureDir) await run.page.screenshot({ path: path.join(captureDir, `roll-rail-${width}.png`) });
@@ -261,14 +295,15 @@ async function commentsRound(page, label, scope, data, shots) {
       await run.page.waitForSelector(".ds-media-viewer .ds-ma-rail", { timeout: 5000 });
       await run.page.waitForTimeout(400);
       const mine = await layout(run.page, ".ds-media-viewer");
-      assert.equal(mine.items.length, 5, `${label}: the rail is there`);
+      assert.equal(mine.items.length, 4, `${label}: the rail is there`);
+      assert.equal(mine.follow, null, `${label}: no Follow on your own video`);
       assert.equal(mine.name, "Night Shift", `${label}: your own name on your video`);
       await tapCentreOf(run.page, ".ds-media-viewer .ds-ma-comment");
       await run.page.waitForSelector(".ds-comment-sheet.is-open .ds-cs-row", { timeout: 5000 });
       assert.deepEqual(run.errors, [], `${label}: page errors ${run.errors.join(" | ")}`);
       await run.context.close();
     }
-    console.log("Full-screen video rail and comments checks passed at 360 and 390px (Mix viewer, The Roll and your profile): avatar, Like, Comment, Save and Share on the right above the sound toggle with counts; Like and Save are sent; Comment puts the video in the top half with the sheet below (Comment as you, newest first, Oldest on tap, replies folded); a posted comment shows first; swiping the sheet down brings the video back full screen, still playing, never reloaded; Back closes the comments before the viewer.");
+    console.log("Full-screen video rail and comments checks passed at 360 and 390px (Mix viewer, The Roll and your profile): Like, Comment, Save and Share on the right above the sound toggle with counts; the photo, name and Follow bottom-left (Follow sent, a check after; none on your own video), the played line moves, Add a comment opens the box; Like and Save are sent; Comment puts the video in the top half with the sheet below (Comment as you, newest first, Oldest on tap, replies folded); a posted comment shows first; swiping the sheet down brings the video back full screen, still playing, never reloaded; Back closes the comments before the viewer.");
   } finally {
     await browser.close();
   }

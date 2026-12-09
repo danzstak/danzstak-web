@@ -2,9 +2,15 @@
 // Directive F1a (owner 2026-11-19: "the comments, likes and things should be on the right hand side in full screen…
 // DanzStak video should open similar, with the text box below"; "just like TikTok, just like Facebook… DanzStak should be
 // the same"). One component for every full-screen video: the media viewer (media-viewer.js), The Roll and Dailies.
-// - A slim rail on the right edge, above the sound toggle: the author's round avatar (opens their profile; the small
-//   Follow "+" joins it with F18), Like, Comment, Save and Share, white icons with a soft shadow and the count under each.
-// - The author's name and the caption sit bottom-left over a soft gradient.
+// - Laid out like the familiar short-video apps (owner 2026-12-09, a screenshot of one: "Make full screen videos like
+//   similar to this screen shot"): a slim rail on the right edge, above the sound toggle: Like, Comment, Save and
+//   Share, white icons with a soft shadow and the count under each.
+// - Bottom-left over a soft gradient: the author's round photo (opens their profile), their name and, beside it, a
+//   Follow pill (owner 2026-12-09: "Danzstak full screen video should have a follow button next to the user name"):
+//   drawn only once GET /follows has answered for that member (never on your own video, never signed out); once you
+//   follow it shows a check, and a tap on it stops following. Under them the caption on one line, "more" opens it.
+// - A thin line shows how far the video has played, and under it an "Add a comment" bar (left of the sound toggle)
+//   opens the comments sheet with the box ready to type.
 // - Comment: the full-screen layer keeps only its top ~40% for the video (the same element keeps playing with the same
 //   sound choice) and a comments sheet slides up below it: Newest / Oldest (chronological only, never ranked), rows with
 //   a 40px avatar, name · time, the text, Reply and like/dislike with counts, "View N replies" folded under each
@@ -86,6 +92,52 @@
     return { button, count };
   }
 
+  // Follow beside the name (F18). One answer per member while the page is open, so swiping between that member's
+  // videos doesn't ask again; a tap updates every pill for that member.
+  const MEMBER = /^[a-f0-9-]{36}$/;
+  const followState = new Map(), followPills = new Map();
+  function followPill(row, memberId, name) {
+    const button = node("button", "ds-ma-follow");
+    button.type = "button"; button.hidden = true;
+    row.append(button);
+    if (!followPills.has(memberId)) followPills.set(memberId, new Set());
+    followPills.get(memberId).add(button);
+    const draw = data => {
+      if (!button.isConnected && button.dataset.drawn) { followPills.get(memberId)?.delete(button); return; }
+      // Only a real answer about someone else draws anything: never a dead button.
+      if (!data || data.isOwner !== false || typeof data.isFollowing !== "boolean") { button.hidden = true; return; }
+      const on = data.isFollowing;
+      button.dataset.drawn = "1"; button.hidden = false;
+      button.setAttribute("aria-pressed", String(on));
+      button.setAttribute("aria-label", t(on ? "Stop following {name}" : "Follow {name}", { name }));
+      button.replaceChildren(on ? icon("check") : node("span", "ds-ma-follow-word", t("Follow")));
+    };
+    if (!followState.has(memberId)) {
+      followState.set(memberId, request(`/follows?member=${encodeURIComponent(memberId)}`)
+        .then(response => response.ok ? response.json() : null).catch(() => null)
+        .then(data => { if (!data) followState.delete(memberId); return data; }));
+    }
+    followState.get(memberId).then(draw);
+    button.addEventListener("click", async event => {
+      event.stopPropagation();
+      const before = await followState.get(memberId), on = before?.isFollowing === true;
+      button.disabled = true;
+      try {
+        const response = on ? await request(`/follows/${encodeURIComponent(memberId)}`, { method: "DELETE" }) : await sendJson("/follows", { memberId });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw Object.assign(new Error(result.error || ""), { status: response.status });
+        const data = { ...before, isFollowing: result.isFollowing === true, followers: Number(result.followers) || 0 };
+        followState.set(memberId, Promise.resolve(data));
+        followPills.get(memberId)?.forEach(pill => pill.isConnected ? pill.dispatchEvent(new CustomEvent("ds-follow", { detail: data })) : followPills.get(memberId).delete(pill));
+        if (!on && data.isFollowing) globalThis.dispatchEvent(new CustomEvent("danzstak:connected", { detail: { memberId, kind: "follow" } }));
+      } catch (error) {
+        const fallback = t("That didn't go through. Try again in a moment.");
+        globalThis.danzstakShowFeedback?.(globalThis.danzstakFriendlyError?.(error, fallback) || fallback, { urgent: true, timeout: 4000 });
+      } finally { button.disabled = false; }
+    });
+    button.addEventListener("ds-follow", event => draw(event.detail));
+  }
+
   const mounted = new WeakMap();
   function mount(host, input, { layer = host } = {}) {
     if (!host || !input?.postId) return null;
@@ -105,14 +157,40 @@
     const save = railButton("ds-ma-save", "bookmark", "Save");
     const shareAction = railButton("ds-ma-share", "share", "Share");
     save.count.textContent = t("Save"); shareAction.count.textContent = t("Share");
-    rail.append(author, like.button, comment.button, save.button, shareAction.button);
+    rail.append(like.button, comment.button, save.button, shareAction.button);
     const caption = node("div", "ds-ma-caption");
     const who = node(author.tagName === "A" ? "a" : "strong", "ds-ma-name", name);
     if (who.tagName === "A") who.href = author.href;
-    caption.append(who);
+    const whoRow = node("div", "ds-ma-who");
+    whoRow.append(author, who);
+    caption.append(whoRow);
+    if (!own && MEMBER.test(memberId)) followPill(whoRow, memberId, name);
     const text = String(post.content || "").trim();
-    if (text && text !== "Story") caption.append(node("p", "ds-ma-text", text));
-    root.append(caption, rail);
+    if (text && text !== "Story") {
+      const words = node("p", "ds-ma-text", text), more = node("button", "ds-ma-more", t("more"));
+      more.type = "button"; more.hidden = true; more.setAttribute("aria-expanded", "false");
+      more.addEventListener("click", event => {
+        event.stopPropagation();
+        const open = !caption.classList.contains("is-open");
+        caption.classList.toggle("is-open", open);
+        more.textContent = t(open ? "less" : "more"); more.setAttribute("aria-expanded", String(open));
+      });
+      caption.append(words, more);
+      // "more" only when the caption doesn't fit its one line.
+      requestAnimationFrame(() => { more.hidden = words.scrollHeight <= words.clientHeight + 1 && words.scrollWidth <= words.clientWidth + 1; });
+    }
+    const progress = node("div", "ds-ma-progress"), played = node("span");
+    progress.setAttribute("aria-hidden", "true"); progress.append(played);
+    const onTime = event => {
+      const video = event.target;
+      if (!(video instanceof HTMLVideoElement) || !video.duration || !Number.isFinite(video.duration)) return;
+      played.style.transform = `scaleX(${Math.min(1, video.currentTime / video.duration)})`;
+    };
+    host.addEventListener("timeupdate", onTime, true);
+    const addComment = node("button", "ds-ma-add-comment", t("Add a comment"));
+    addComment.type = "button";
+    addComment.addEventListener("click", () => { openComments({ post, layer, host }); setTimeout(() => document.querySelector(".ds-comment-sheet.is-open .ds-cs-input")?.focus(), 260); });
+    root.append(caption, rail, progress, addComment);
     host.append(root);
 
     let state = { reactionCounts: {}, myReaction: "", comments: [] };
@@ -146,7 +224,7 @@
     });
     shareAction.button.addEventListener("click", () => void share(post));
     host.classList.add("ds-ma-host");
-    const controller = { element: root, destroy: () => { unwatch(); root.remove(); host.classList.remove("ds-ma-host"); mounted.delete(host); } };
+    const controller = { element: root, destroy: () => { unwatch(); host.removeEventListener("timeupdate", onTime, true); root.remove(); host.classList.remove("ds-ma-host"); mounted.delete(host); } };
     mounted.set(host, controller);
     return controller;
   }
