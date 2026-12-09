@@ -113,6 +113,24 @@
     return box;
   }
 
+  // Owner 9 Dec: "a couple templates and users can make their own or have ai assisted news letters".
+  // A template fills the subject and the message; the parts in [brackets] are the writer's to fill, and nothing is
+  // sent or tested while one is left. Blank starts from nothing; Sigmund (NEWS part 4) writes one for a price.
+  const TEMPLATES = [
+    { id: "release", name: "New release", subject: "New release: {title}", text: "Our new release {title} is out {date}.\n\nListen here: {link}\n\nThank you for listening." },
+    { id: "show", name: "Show coming up", subject: "We're playing {city} on {date}", text: "We're playing {venue}, {city} on {date}.\n\nTickets: {link}\n\nHope to see you there." },
+    { id: "tour", name: "Tour dates", subject: "Tour dates", text: "We're on the road. Here's where to find us:\n\n{date} · {city} · {venue}\n{date} · {city} · {venue}\n\nTickets: {link}" },
+    { id: "merch", name: "Merch drop", subject: "New merch is in", text: "New {item} just landed in the shop.\n\nGet yours: {link}\n\nEvery order keeps us making music." },
+    { id: "thanks", name: "Thank you", subject: "Thank you", text: "Thank you for being on this list and for coming out to the shows.\n\n{news}\n\nSee you soon." }
+  ];
+  const SLOTS = { title: "[title]", date: "[date]", link: "[link]", city: "[city]", venue: "[venue]", item: "[item]", news: "[what's next]" };
+  const slot = key => t(SLOTS[key]);
+  const fillSlots = text => t(text).replace(/\{(\w+)\}/g, (all, key) => key in SLOTS ? slot(key) : all);
+  const leftSlot = value => Object.keys(SLOTS).map(slot).find(mark => value.includes(mark)) || "";
+  const DRAFT_KEY = forId => `danzstak-news-draft${forId ? "-" + forId : ""}`;
+  const readDraft = forId => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY(forId)) || "null"); } catch { return null; } };
+  const saveDraft = (forId, value) => { try { if (value && (value.subject || value.text)) localStorage.setItem(DRAFT_KEY(forId), JSON.stringify(value)); else localStorage.removeItem(DRAFT_KEY(forId)); } catch { /* fine without it */ } };
+
   // forId: the artist whose list it is, when a label, manager or agency writes for them (NEWS part 3).
   function writer(news, forId = "") {
     const target = forId ? { for: forId } : {};
@@ -120,9 +138,10 @@
     const info = el("p", "ds-fan-news-last", lastLine(news.last));
     const next = news.nextAt ? el("p", "ds-fan-news-last", t("Your next newsletter can go out {when}.", { when: when(news.nextAt) })) : null;
     if (info.textContent) part.append(info); if (next) part.append(next);
-    if (!news.fans) { part.append(el("p", "ds-fan-news-last", t("When fans join, you can write to them here."))); return part; }
     if (news.nextAt) return part;
-    const open = el("button", "ds-fan-join-go", forId && news.act ? t("Write to {act}'s fans", { act: news.act }) : t("Write to your fans")); open.type = "button";
+    // No fans yet: the writer still opens so the newsletter is ready (and can be tested) when they join.
+    if (!news.fans) part.append(el("p", "ds-fan-news-last", t("No fans on your list yet. Write your first newsletter now and send yourself a test; you can send it when fans join.")));
+    const open = el("button", "ds-fan-join-go", !news.fans ? t("Write a newsletter") : forId && news.act ? t("Write to {act}'s fans", { act: news.act }) : t("Write to your fans")); open.type = "button";
     open.prepend(window.danzstakIcon?.("mail", { size: "sm" }) || "");
     part.append(open);
     open.addEventListener("click", () => {
@@ -137,17 +156,54 @@
       const status = el("p", "ds-fan-join-status"); status.setAttribute("role", "status");
       const testButton = el("button", "ds-fan-join-quiet", t("Send me a test")); testButton.type = "button";
       const send = el("button", "ds-fan-join-go", t(news.fans === 1 ? "Send to 1 fan" : "Send to {count} fans", { count: news.fans })); send.type = "submit";
-      const row = el("div", "ds-fan-news-row"); row.append(send, testButton);
-      form.append(subjectLabel, subject, textLabel, text, counter, note, row, status);
+      const row = el("div", "ds-fan-news-row"); if (news.fans) row.append(send); row.append(testButton);
+      // Templates: one row of chips. Over words already written, the first tap only asks.
+      const templates = el("div", "ds-fan-news-templates"); templates.setAttribute("role", "group");
+      const templatesTitle = el("p", "ds-fan-join-label", t("Start from a template")); templatesTitle.id = `dsFanNewsTemplates${tag}`;
+      templates.setAttribute("aria-labelledby", templatesTitle.id);
+      let asking = null;
+      const chipWords = (chip, item) => { chip.textContent = t(item ? item.name : "Blank"); };
+      const use = item => {
+        subject.value = item ? fillSlots(item.subject) : ""; text.value = item ? fillSlots(item.text) : "";
+        counter.textContent = `${text.value.length} / ${TEXT_MAX}`; status.textContent = ""; delete status.dataset.tone; if (armed) disarm();
+        saveDraft(forId, { subject: subject.value, text: text.value });
+        const mark = leftSlot(text.value) || leftSlot(subject.value);
+        if (mark) { const at = text.value.indexOf(mark); if (at >= 0) { text.focus(); text.setSelectionRange(at, at + mark.length); } else { subject.focus(); } } else subject.focus();
+      };
+      for (const item of [...TEMPLATES, null]) {
+        const chip = el("button", "ds-fan-news-chip"); chip.type = "button"; chip.dataset.template = item ? item.id : "blank"; chipWords(chip, item);
+        chip.addEventListener("click", () => {
+          const written = subject.value.trim() || text.value.trim();
+          if (written && asking?.chip !== chip) {
+            if (asking) chipWords(asking.chip, asking.item);
+            asking = { chip, item };
+            chip.textContent = t("Tap again to replace your words"); return;
+          }
+          if (asking) { chipWords(asking.chip, asking.item); asking = null; }
+          use(item);
+        });
+        templates.append(chip);
+      }
+      const later = !news.fans ? el("p", "ds-fan-join-note", t("Send it when fans join. Your draft stays on this phone.")) : null;
+      form.append(templatesTitle, templates, subjectLabel, subject, textLabel, text, counter, note, row, ...(later ? [later] : []), status);
+      const kept = readDraft(forId);
+      if (kept) { subject.value = String(kept.subject || "").slice(0, SUBJECT_MAX); text.value = String(kept.text || "").slice(0, TEXT_MAX); counter.textContent = `${text.value.length} / ${TEXT_MAX}`; }
       if (news.ai?.available) form.prepend(sigmundBox(news.ai, forId, draft => {
-        subject.value = draft.subject; text.value = draft.text;
+        subject.value = draft.subject; text.value = draft.text; saveDraft(forId, { subject: subject.value, text: text.value });
         counter.textContent = `${text.value.length} / ${TEXT_MAX}`; status.textContent = ""; if (armed) disarm();
       }));
       const words = () => ({ subject: subject.value.trim(), text: text.value.trim(), language: language(), ...target });
-      const check = () => { const w = words(); delete status.dataset.tone; if (!w.subject) { status.textContent = t("Write a subject."); subject.focus(); return null; } if (!w.text) { status.textContent = t("Write your message."); text.focus(); return null; } return w; };
+      const check = () => {
+        const w = words(); delete status.dataset.tone;
+        if (!w.subject) { status.textContent = t("Write a subject."); subject.focus(); return null; }
+        if (!w.text) { status.textContent = t("Write your message."); text.focus(); return null; }
+        const mark = leftSlot(w.subject) || leftSlot(w.text);
+        if (mark) { status.textContent = t("Fill in {part} first.", { part: mark }); const at = text.value.indexOf(mark); if (at >= 0) { text.focus(); text.setSelectionRange(at, at + mark.length); } else subject.focus(); return null; }
+        return w;
+      };
       let armed = false;
       const disarm = () => { armed = false; send.textContent = t(news.fans === 1 ? "Send to 1 fan" : "Send to {count} fans", { count: news.fans }); };
-      for (const field of [subject, text]) field.addEventListener("input", () => { status.textContent = ""; delete status.dataset.tone; counter.textContent = `${text.value.length} / ${TEXT_MAX}`; if (armed) disarm(); });
+      for (const field of [subject, text]) field.addEventListener("input", () => { status.textContent = ""; delete status.dataset.tone; counter.textContent = `${text.value.length} / ${TEXT_MAX}`; if (armed) disarm(); saveDraft(forId, { subject: subject.value, text: text.value }); });
       testButton.addEventListener("click", async () => {
         const w = check(); if (!w) return;
         testButton.disabled = true;
@@ -163,7 +219,7 @@
         send.disabled = true; testButton.disabled = true;
         try {
           const done = await api("/fans/newsletter", { method: "POST", body: JSON.stringify({ ...w, fans: news.fans }) });
-          keep(forId, "");
+          keep(forId, ""); saveDraft(forId, null);
           part.replaceWith(writer({ ...news, last: done.last, nextAt: done.nextAt, ai: news.ai && { ...news.ai, open: false, drafts: 0 } }, forId));
         } catch (error) {
           if (error.status === 409 && error.fans != null) news.fans = error.fans;
