@@ -304,3 +304,6 @@ Claude designs and writes DanzStak News every week (the same scheduled task as P
 - **Stop button:** the owner sees it under Admin → Newsletters with the counts, and a send still going out can be stopped there.
 - **Checks:** `test-danzstak-newsletter-send.cjs` (sends to the list through the member path, refuses within 6 days, refuses outside links, an HTTP request carrying the same shape is refused, the brake still stops it).
 - Until this ships and is deployed, the weekly task gives the owner the draft to paste and send.
+
+
+**Owner 9 Dec: "the signal is a once a month magazine".** The fan digest in Part 4b is monthly, on the 1st, with the new issue (spec 58). The Signal publishes stories any day; each belongs to its month's issue.
