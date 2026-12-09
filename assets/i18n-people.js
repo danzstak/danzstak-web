@@ -215,6 +215,9 @@
 "That picture couldn't be deleted. Try again.": "Non è stato possibile eliminare l'immagine. Riprova.",
 "Profile pictures of {name}": "Immagini del profilo di {name}",
 // Directive F1a: full-screen rail and comments sheet (media-actions.js)
+"more": "altro",
+"less": "meno",
+"Add a comment": "Aggiungi un commento",
 "Like": "Mi piace",
 "Remove like": "Togli Mi piace",
 "Comments": "Commenti",
@@ -685,6 +688,9 @@
 "That picture couldn't be deleted. Try again.": "Impossible de supprimer cette photo. Réessayez.",
 "Profile pictures of {name}": "Photos de profil de {name}",
 // Directive F1a: full-screen rail and comments sheet (media-actions.js)
+"more": "plus",
+"less": "moins",
+"Add a comment": "Ajouter un commentaire",
 "Like": "J'aime",
 "Remove like": "Retirer J'aime",
 "Comments": "Commentaires",
@@ -1155,6 +1161,9 @@
 "That picture couldn't be deleted. Try again.": "No se pudo eliminar la foto. Inténtalo de nuevo.",
 "Profile pictures of {name}": "Fotos de perfil de {name}",
 // Directive F1a: full-screen rail and comments sheet (media-actions.js)
+"more": "más",
+"less": "menos",
+"Add a comment": "Añade un comentario",
 "Like": "Me gusta",
 "Remove like": "Quitar Me gusta",
 "Comments": "Comentarios",
