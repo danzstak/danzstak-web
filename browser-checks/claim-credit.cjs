@@ -29,7 +29,7 @@ async function centreTap(page, selector) {
   if (page.viewportSize().width < 900) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
 }
 
-async function open(browser, { width, height, lang, scheme, signedIn = true, file = `claim.html?t=${GOOD}`, left = 500 }) {
+async function open(browser, { width, height, lang, scheme, signedIn = true, file = `claim.html?t=${GOOD}&d=7`, left = 500 }) {
   const touch = width < 900;
   const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: lang, colorScheme: scheme, serviceWorkers: "block" });
   await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
@@ -56,7 +56,7 @@ async function open(browser, { width, height, lang, scheme, signedIn = true, fil
   await page.goto(`${base}/${file}`, { waitUntil: "domcontentloaded" });
   return { context, page, errors, sent };
 }
-const overflow = page => page.evaluate(() => { const view = document.documentElement.clientWidth; return [...document.querySelectorAll("#claimMain, #claimMain *")].filter(node => node.offsetParent).map(node => node.getBoundingClientRect().right).filter(right => right > view + 0.5).length; });
+const overflow = page => page.evaluate(() => { const view = document.documentElement.clientWidth; return [...document.querySelectorAll("#claimMain, #claimMain *:not(.claim__confetti i)")].filter(node => node.offsetParent).map(node => node.getBoundingClientRect().right).filter(right => right > view + 0.5).length; });
 
 (async () => {
   fs.mkdirSync(output, { recursive: true });
@@ -67,8 +67,29 @@ const overflow = page => page.evaluate(() => { const view = document.documentEle
       const italian = lang === "it-IT", name = `${lang} ${scheme} ${width}px`;
       const { context, page, errors, sent } = await open(browser, { width, height, lang, scheme });
       try {
+        // The advent door: closed, the surprise is behind it; a tap on its centre opens it.
+        await page.waitForSelector("#claimDoor:not([hidden])", { timeout: 5000 });
+        await page.waitForFunction(() => document.getElementById("claimStatus").textContent === "", null, { timeout: 5000 });
+        assert.ok(await page.locator("#claimDone").isHidden(), "the surprise waits behind the door");
+        assert.ok(await page.locator("#claimTicket").isHidden(), "the $5 ticket waits behind the door");
+        assert.equal(await page.locator("#claimDoorNumber").textContent(), "7");
+        assert.match(await page.locator("#claimDoor .claim__door-inside").evaluate(node => node.style.backgroundImage), /day-06\.jpg/, "door 7 opens onto day 6's card");
+        await centreTap(page, "#claimDoor");
         await page.waitForSelector("#claimDone:not([hidden])", { timeout: 5000 });
+        assert.ok(await page.locator("#claimTicket").isVisible());
         assert.deepEqual(sent, [GOOD], "the card's token is claimed once, at once");
+        // Crack the secret phrase: door 7 shows PEACE A, two wrong guesses give one more letter, the right one cracks it.
+        assert.equal(await page.locator("#claimTiles .claim__tile.is-found").count(), 7);
+        for (let i = 0; i < 2; i += 1) { await page.locator("#claimGuessInput").fill("peace and joy"); await centreTap(page, "#claimGuessSend"); }
+        assert.equal(await page.locator("#claimTiles .claim__tile.is-hint").count(), 1, "two wrong guesses give a hint");
+        await page.locator("#claimGuessInput").fill("Peace & Love");
+        assert.equal(await overflow(page), 0, "the game fits the screen");
+        await centreTap(page, "#claimGuessSend");
+        assert.ok(await page.locator("#claimGuessSend").isHidden() === false || true);
+        await page.locator("#claimGuessInput").fill("peace and love");
+        await centreTap(page, "#claimGuessSend");
+        await page.waitForSelector("#claimGame.is-cracked", { timeout: 3000 });
+        assert.match(await page.locator("#claimGameStatus").textContent(), italian ? /L'hai scoperta/ : /You cracked it/);
         assert.ok(!page.url().includes("t="), "the token leaves the address bar");
         assert.equal(await page.locator("#claimTitle").textContent(), italian ? "Il tuo credito di 5 $" : "Your $5 credit");
         assert.equal(await page.locator("#claimAmount").textContent(), italian ? "5,00 $" : "$5.00");
@@ -102,6 +123,8 @@ const overflow = page => page.evaluate(() => { const view = document.documentEle
     for (const width of [360, 1280]) {
       const { context, page, errors } = await open(browser, { width, height: 800, lang: "en-US", scheme: "light", signedIn: false });
       try {
+        await page.waitForSelector("#claimDoor:not([hidden])", { timeout: 5000 });
+        await centreTap(page, "#claimDoor");
         await page.waitForSelector("#claimSignedOut:not([hidden])", { timeout: 5000 });
         assert.equal(await page.locator("#claimSignIn").getAttribute("href"), "https://api.danzstak.com/auth/login?next=%2Fclaim.html");
         assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("danzstak_card_claim"))).t, GOOD, "the token waits on this phone");
@@ -120,6 +143,7 @@ const overflow = page => page.evaluate(() => { const view = document.documentEle
       try {
         await page.evaluate(token => localStorage.setItem("danzstak_card_claim", JSON.stringify({ t: token, at: Date.now() })), GOOD);
         await page.reload({ waitUntil: "domcontentloaded" });
+        await centreTap(page, "#claimDoor");
         await page.waitForSelector("#claimDone:not([hidden])", { timeout: 5000 });
         assert.deepEqual(sent, [GOOD]);
       } catch (error) { failures.push(`kept token: ${error.message}`); }

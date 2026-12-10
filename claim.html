@@ -13,9 +13,9 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/claim.css?v=1">
+  <link rel="stylesheet" href="assets/claim.css?v=2">
   <script src="assets/languages.js?v=231" defer></script>
-  <script src="assets/claim.js?v=1" defer></script>
+  <script src="assets/claim.js?v=2" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
 <script src="assets/ds-looks.js?v=1"></script>
 </head>
@@ -27,7 +27,15 @@
       <h1 id="claimTitle" class="ds-appbar__title">Your $5 credit</h1>
     </header>
     <main id="claimMain" class="ds-page__main claim" tabindex="-1">
-      <div class="claim__ticket" aria-labelledby="claimAmount">
+      <!-- The advent door (a card's link): tap to open it, and the surprise is behind it. -->
+      <button type="button" id="claimDoor" class="claim__door" hidden aria-describedby="claimDoorHint">
+        <span class="claim__door-inside" aria-hidden="true"></span>
+        <span class="claim__door-leaf" aria-hidden="true"><span class="claim__door-bow"></span><span id="claimDoorNumber" class="claim__door-number">1</span></span>
+        <span id="claimDoorLabel" class="claim__sr">Open today's door</span>
+      </button>
+      <p id="claimDoorHint" class="claim__door-hint" hidden>Tap the door to open it.</p>
+      <div id="claimConfetti" class="claim__confetti" aria-hidden="true"></div>
+      <div id="claimTicket" class="claim__ticket" aria-labelledby="claimAmount">
         <p id="claimKicker" class="claim__kicker">DanzStak credit</p>
         <p id="claimAmount" class="claim__amount">$5.00</p>
         <p id="claimEnds" class="claim__ends">Spend it on any DanzStak product until 31 January 2027.</p>
@@ -43,6 +51,18 @@
         <a id="claimUse" class="ds-btn ds-btn--go claim__btn" href="epk.html">Build my EPK</a>
         <a id="claimBook" class="ds-btn ds-btn--quiet claim__btn" href="booking.html">Book a gig</a>
       </div>
+      <!-- Crack the secret phrase: each card's door gives one letter of PEACE AND LOVE. -->
+      <section id="claimGame" class="claim__box claim__game" hidden aria-labelledby="claimGameTitle">
+        <h2 id="claimGameTitle" class="claim__game-title">Crack the secret phrase</h2>
+        <p id="claimGameLead">Every card in our countdown hides one letter. These are the letters found so far.</p>
+        <div id="claimTiles" class="claim__tiles" aria-live="polite"></div>
+        <form id="claimGuess" class="claim__guess" novalidate>
+          <label for="claimGuessInput" id="claimGuessLabel" class="claim__label">Your guess</label>
+          <input id="claimGuessInput" class="claim__input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24">
+          <button type="submit" id="claimGuessSend" class="ds-btn ds-btn--go claim__btn">Guess</button>
+        </form>
+        <p id="claimGameStatus" class="claim__status" aria-live="polite"></p>
+      </section>
       <p id="claimFine" class="claim__fine">For DanzStak's own products: AI EPK, AI profile, AI shop, AI newsletters, booking emails and contact unlocks. Not for Bazaar items or tickets. One per card and one per account. It can't be refunded or paid out as cash.</p>
     </main>
   </div>

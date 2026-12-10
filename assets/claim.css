@@ -14,3 +14,34 @@
 .ds .claim__done-text{font-weight:700}
 .ds .claim__btn{box-sizing:border-box;width:100%;min-height:44px}
 .ds .claim__fine{margin:0;font-size:13px;line-height:19px;color:var(--ds-muted)}
+/* The advent door: a red door with a gold ribbon and bow that swings open on its left hinge. */
+.ds .claim__sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ds .claim__door{position:relative;display:block;width:min(260px,72vw);aspect-ratio:3/4;margin:8px auto 0;padding:0;border:0;border-radius:18px;background:transparent;cursor:pointer;perspective:1200px;-webkit-tap-highlight-color:transparent}
+.ds .claim__door:focus-visible{outline:3px solid #e0b354;outline-offset:6px}
+.ds .claim__door-inside{position:absolute;inset:0;border-radius:18px;background:radial-gradient(circle at 50% 45%,#f4d68a,#e0b354 40%,#7a5a17);box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
+.ds .claim__door-leaf{position:absolute;inset:0;display:grid;place-items:center;border-radius:18px;border:3px solid #e0b354;background:linear-gradient(90deg,transparent 46%,#e0b354 46% 54%,transparent 54%),linear-gradient(0deg,transparent 46%,#e0b354 46% 54%,transparent 54%),#c8343a;transform-origin:left center;transition:transform .9s cubic-bezier(.2,.8,.2,1),box-shadow .9s;box-shadow:0 14px 40px rgba(0,0,0,.35);animation:claimWiggle 2.4s ease-in-out infinite}
+.ds .claim__door-bow{position:absolute;top:calc(50% - 46px);left:50%;width:96px;height:44px;margin-left:-48px;border:8px solid #e0b354;border-radius:50% 50% 0 0/100% 100% 0 0;border-bottom:0;box-sizing:border-box}
+.ds .claim__door-number{position:relative;display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:#101c2c;border:4px solid #e0b354;color:#f4efe6;font:900 44px/1 Georgia,"Times New Roman",serif}
+.ds .claim__door.is-open .claim__door-leaf{transform:rotateY(-108deg);box-shadow:none;animation:none}
+.ds .claim__door-hint{margin:0;text-align:center;font:700 13px/18px var(--ds-font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ds-muted)}
+@keyframes claimWiggle{0%,80%,100%{transform:rotateY(0)}85%{transform:rotateY(-10deg)}90%{transform:rotateY(-3deg)}95%{transform:rotateY(-7deg)}}
+.ds .claim__ticket.is-hidden{display:none}
+.ds .claim__ticket.is-reveal{animation:claimPop .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes claimPop{from{transform:scale(.6) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
+.ds .claim__confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.ds .claim__confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:claimFall 1.6s ease-in forwards}
+@keyframes claimFall{to{transform:translateY(110vh) rotate(720deg);opacity:.8}}
+/* Crack the secret phrase. */
+.ds .claim__game-title{margin:0;font:800 20px/26px var(--ds-font-display,inherit);color:var(--ds-ink)}
+.ds .claim__tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:4px 0 8px}
+.ds .claim__word{display:flex;gap:4px}
+.ds .claim__tile{display:grid;place-items:center;width:30px;height:38px;border-radius:7px;border:2px solid #e0b354;background:var(--ds-canvas);color:#e0b354;font:900 20px/1 Georgia,"Times New Roman",serif}
+.ds .claim__tile.is-found{background:#f4efe6;color:#0a1320}
+.ds .claim__tile.is-hint{background:#e0b354;color:#0a1320}
+.ds .claim__label{font:400 11px/16px var(--ds-font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ds-muted)}
+.ds .claim__guess{display:grid;gap:var(--ds-space-8)}
+.ds .claim__input{width:100%;min-height:52px;box-sizing:border-box;padding:0 14px;border:1px solid var(--ds-hairline);border-radius:12px;background:var(--ds-surface);color:var(--ds-ink);font:700 18px/1 var(--ds-font-mono);letter-spacing:.08em;text-transform:uppercase}
+.ds .claim__guess.is-wrong{animation:claimShake .4s}
+@keyframes claimShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.ds .claim__game.is-cracked .claim__tile{background:#15803d;border-color:#15803d;color:#fff}
+@media (prefers-reduced-motion:reduce){.ds .claim__door-leaf,.ds .claim__ticket.is-reveal,.ds .claim__guess.is-wrong,.ds .claim__confetti i{animation:none!important;transition:none!important}}
