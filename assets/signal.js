@@ -168,7 +168,10 @@
   byId("signalBody").addEventListener("input", () => { byId("signalCount").textContent = say("count", { n: byId("signalBody").value.length }); });
   byId("signalEdit").addEventListener("click", () => { byId("signalPreview").hidden = true; form.hidden = false; byId("signalHeadline").focus(); });
   byId("signalCancel").addEventListener("click", () => { writeBox.hidden = true; byId("signalWriteOpen").hidden = false; });
+  let signedOut = false;
   byId("signalWriteOpen").addEventListener("click", () => {
+    // Owner 10 Dec 2026: for a visitor who isn't a member, Publish your news goes to sign-up.
+    if (signedOut) { location.href = byId("signalJoin").href; return; }
     writeBox.hidden = false; byId("signalWriteOpen").hidden = true; form.hidden = false; byId("signalPreview").hidden = true;
     byId("signalHeadline").focus();
   });
@@ -216,7 +219,7 @@
       byId("signalMine").hidden = false;
       byId("signalMineList").replaceChildren(...(stories.length ? stories.map(mineRow) : [el("li", "signal-empty", say("none"))]));
     } catch (error) {
-      if (error?.status === 401) byId("signalJoin").hidden = false;
+      if (error?.status === 401) { signedOut = true; byId("signalWriteOpen").hidden = false; }
     }
   }
   load();
