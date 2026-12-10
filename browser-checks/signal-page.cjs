@@ -92,8 +92,8 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         await tapCentre(page, newsTab, width, `${where}: Newsletters tab`);
         assert.deepEqual(await page.locator("#signalList .signal-card__headline").allTextContents(), newsletters.map(item => item.subject), `${where}: the Newsletters tab`);
         await tapCentre(page, page.locator(".signal-tab").first(), width, `${where}: All news tab`);
-        assert.equal(await page.locator("#signalJoin").isVisible(), true, `${where}: signed out sees the join link`);
-        assert.equal(await page.locator("#signalWriteOpen").isVisible(), false);
+        assert.equal(await page.locator("#signalJoin").isVisible(), false, `${where}: no separate join link`);
+        assert.equal(await page.locator("#signalWriteOpen").isVisible(), true, `${where}: signed out sees Publish your news`);
         assert.equal(await page.locator("#signalLatest").textContent(), italian ? "Ultime" : "Latest", `${where}: translated`);
         const punk = page.locator(".signal-chip", { hasText: "Punk" });
         await tapCentre(page, punk, width, `${where}: Punk chip`);
@@ -110,6 +110,11 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         assert.equal(await sideways(page), false, `${where}: the RSS note fits`);
         if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `signal-${width}-${locale.slice(0, 2)}.png`), fullPage: true });
         assert.deepEqual(errors, [], `${where}: no page errors`);
+        // Owner 10 Dec 2026: a visitor's Publish your news goes to sign-up.
+        const toSignup = page.waitForRequest(request => request.url().startsWith("https://danzstak.com/?src=signal"));
+        await tapCentre(page, page.locator("#signalWriteOpen"), width, `${where}: Publish your news, signed out`);
+        await toSignup;
+        assert.equal(await page.locator("#signalWrite").isVisible(), false, `${where}: no form for a visitor`);
         await context.close();
       }
       // Writer.
