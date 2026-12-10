@@ -94,7 +94,7 @@ const rgbOf = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
       fail(state.bullets === 0 && state.discs === 0, `a list is still drawn as bullet points (${state.bullets} plain lists, ${state.discs} bullets)`);
       fail(state.releases.length === 3 && state.releases.every(item => item.square && item.sleeve >= 110), `releases are not three square sleeves: ${JSON.stringify(state.releases)}`);
       fail(state.releases[1]?.jacket.endsWith("/j2.png") && state.releases[1].loaded, `"After Voltage" does not wear the jacket that carries its name: ${JSON.stringify(state.releases[1])}`);
-      fail(state.releases[0]?.jacket.endsWith("/j1.png") && state.releases[0].loaded, `the jacket left over did not go on the first release without one: ${JSON.stringify(state.releases[0])}`);
+      fail(state.releases[0]?.jacket === "", `a jacket that names no release went on one anyway (owner 2026-12-10: "Wrong jacket to title"): ${JSON.stringify(state.releases[0])}`);
       fail(state.releases[2]?.jacket === "", "a release with no jacket must keep the drawn record, not borrow a picture");
       fail(state.bio.src.endsWith("/bio.png") && state.bio.loaded, `the bio picture is not beside About: ${JSON.stringify(state.bio)}`);
       fail(state.photos.length === 3 && state.photos.every(photo => photo.loaded && photo.download >= 44), `press photos: ${JSON.stringify(state.photos)}`);

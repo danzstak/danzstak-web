@@ -262,11 +262,15 @@
   function rows(items, kind, jackets = [], listen = []) {
     if (!items?.length) return null;
     const ul = document.createElement("ul"); ul.className = "epk-rows"; ul.dataset.kind = kind;
-    // A record jacket (a picture filed as "Record jacket") goes on the release whose name it carries; the ones left over
-    // fill the releases still without one, in the order the artist put them.
-    const left = [...jackets], named = items.map(item => { const title = rowParts(item).parts[0].toLowerCase(); const at = title ? left.findIndex(jacket => String(jacket.name || "").toLowerCase().includes(title)) : -1; return at < 0 ? null : left.splice(at, 1)[0]; });
+    // A record jacket (a picture filed as "Record jacket") goes only on the release whose name it carries (owner
+    // 2026-12-10, his Releases with the robot cover on "Uncharted": "Wrong jacket to title"). A jacket that names no
+    // release is never handed to the next one; a release without its own jacket keeps the drawn record. Exact names first.
+    const left = kind === "release" ? [...jackets] : [], take = at => (at < 0 ? null : left.splice(at, 1)[0]);
+    const keys = items.map(item => squashName(rowParts(item).parts[0])), named = keys.map(() => null);
+    keys.forEach((key, index) => { if (key.length >= 3) named[index] = take(left.findIndex(jacket => squashName(jacket.name) === key)); });
+    keys.forEach((key, index) => { if (!named[index] && key.length >= 3) named[index] = take(left.findIndex(jacket => { const name = squashName(jacket.name); return name.length >= 3 && (name.includes(key) || key.includes(name)); })); });
     items.forEach((item, index) => {
-      const jacket = kind === "release" ? named[index] || left.shift() : null;
+      const jacket = kind === "release" ? named[index] : null;
       const { parts, year } = rowParts(item);
       const li = document.createElement("li"), main = document.createElement("span");
       main.className = "epk-row__main"; main.append(text("strong", parts[0] || String(item)));
@@ -292,8 +296,8 @@
     let source = "";
     try {
       const url = new URL(item.url), host = url.hostname.replace(/^www\./, "").toLowerCase();
-      if (host === "youtube.com" || host === "m.youtube.com") { const id = url.searchParams.get("v") || (url.pathname.startsWith("/shorts/") ? url.pathname.split("/")[2] : ""); if (/^[\w-]{6,20}$/.test(id || "")) source = `https://www.youtube-nocookie.com/embed/${id}`; }
-      else if (host === "youtu.be") { const id = url.pathname.split("/").filter(Boolean)[0]; if (/^[\w-]{6,20}$/.test(id || "")) source = `https://www.youtube-nocookie.com/embed/${id}`; }
+      if (host === "youtube.com" || host === "m.youtube.com") { const id = url.searchParams.get("v") || (url.pathname.startsWith("/shorts/") ? url.pathname.split("/")[2] : ""); if (/^[\w-]{6,20}$/.test(id || "")) source = `https://www.youtube.com/embed/${id}`; }
+      else if (host === "youtu.be") { const id = url.pathname.split("/").filter(Boolean)[0]; if (/^[\w-]{6,20}$/.test(id || "")) source = `https://www.youtube.com/embed/${id}`; }
       else if (host === "vimeo.com") { const id = url.pathname.split("/").filter(Boolean).find(part => /^\d+$/.test(part)); if (id) source = `https://player.vimeo.com/video/${id}`; }
       else if (host === "open.spotify.com" && /^\/(track|album|playlist|episode|show)\/[A-Za-z0-9]+/.test(url.pathname)) source = `https://open.spotify.com/embed${url.pathname}`;
     } catch {}
@@ -394,11 +398,18 @@
     picture.hidden = true;
     play.className = "epk-video-play";
     play.setAttribute("aria-hidden", "true");
-    face.append(picture, play);
+    // Until (or unless) the video's own picture loads, the face shows the video's name, never an empty box (owner
+    // 2026-12-10: "Videos need to play in app or a preview placeholder").
+    const name = text("span", item.label || providerName(item.url), "epk-video-name");
+    name.setAttribute("aria-hidden", "true");
+    face.append(picture, name, play);
     face.addEventListener("click", () => activateProvider(card, item, source, face));
+    const show = src => { picture.onload = () => { picture.hidden = false; face.classList.add("has-picture"); }; picture.onerror = () => { picture.hidden = true; }; picture.src = src; };
     window.danzstakEpkVideoCheck?.poster?.(item.url).then(result => {
       if (result.state === "gone") return dropCard(card);
-      if (result.src) { picture.src = result.src; picture.hidden = false; }
+      if (result.src) show(result.src);
+      // A slow phone line can outlast the 8 s check: the picture is still asked for once, and shows if it arrives.
+      else if (result.state === "unknown") { const id = window.danzstakEpkVideoCheck?.youtubeId?.(item.url); if (id) show(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`); }
       if (result.state === "link") toLink(card, item, card.querySelector(".epk-video-face"));
     });
     return face;

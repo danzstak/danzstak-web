@@ -31,7 +31,7 @@
     const { youtube, vimeo } = ids(url);
     if (youtube) {
       const query = [jsApi && `enablejsapi=1&playsinline=1&origin=${encodeURIComponent(location.origin)}`, play && "autoplay=1"].filter(Boolean).join("&");
-      return `https://www.youtube-nocookie.com/embed/${youtube}${query ? `?${query}` : ""}`;
+      return `https://www.youtube.com/embed/${youtube}${query ? `?${query}` : ""}`;
     }
     if (vimeo) return `https://player.vimeo.com/video/${vimeo}${play ? "?autoplay=1" : ""}`;
     return "";
@@ -68,12 +68,12 @@
     return job;
   }
 
-  const isYouTube = source => source.startsWith("https://www.youtube-nocookie.com/embed/");
+  const isYouTube = source => /^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//.test(source);
 
   // The YouTube player reports errors over postMessage once a page says it is listening. Error codes: 2 bad id,
   // 5 HTML5 player error, 100 removed or private, 101/150 owner turned embedding off, 152/153 can't play on this site.
   function watchPlayer(frame, { onError, onReady } = {}) {
-    const listen = () => { try { frame.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: "danzstak-epk", channel: "widget" }), "https://www.youtube-nocookie.com"); } catch { /* gone */ } };
+    const listen = () => { try { frame.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: "danzstak-epk", channel: "widget" }), "https://www.youtube.com"); } catch { /* gone */ } };
     const handler = event => {
       if (event.source !== frame.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(event.origin)) return;
       let data; try { data = typeof event.data === "string" ? JSON.parse(event.data) : event.data; } catch { return; }
@@ -182,6 +182,6 @@
     setInterval(() => { if (area.value !== last && document.activeElement !== area) { last = area.value; scan(read()); } }, 1500);
   }
 
-  window.danzstakEpkVideoCheck = Object.freeze({ embedSource, poster, watchPlayer, mark, seed, scan, onChange: fn => listeners.add(fn), state: url => results.get(url)?.state || "" });
+  window.danzstakEpkVideoCheck = Object.freeze({ embedSource, poster, youtubeId: url => ids(url).youtube || "", watchPlayer, mark, seed, scan, onChange: fn => listeners.add(fn), state: url => results.get(url)?.state || "" });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true }); else start();
 })();
