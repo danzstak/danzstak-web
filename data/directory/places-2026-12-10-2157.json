@@ -1,0 +1,1169 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=21: Newcastle, Nottingham, Cardiff, Belfast",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Clwb Ifor Bach",
+   "city": "Cardiff, UK",
+   "region": "GB",
+   "genres": [
+    "all genres",
+    "club nights"
+   ],
+   "website": "https://clwb.net/",
+   "address": "11 Womanby Street, Cardiff CF10 1BR",
+   "sources": [
+    "https://clwb.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fuel Rock Club",
+   "city": "Cardiff, UK",
+   "region": "GB",
+   "genres": [
+    "rock",
+    "metal",
+    "alternative club nights"
+   ],
+   "website": "https://fuelrockclub.co.uk/",
+   "address": "Womanby Street, Cardiff",
+   "sources": [
+    "https://www.fuelrockclub.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Tramshed",
+   "city": "Cardiff, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "club nights",
+    "R&B"
+   ],
+   "website": "https://tramshedcardiff.com/",
+   "address": "Clare Rd, Cardiff CF11 6QP",
+   "sources": [
+    "https://www.tramshedcardiff.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Public Space (Le Pub)",
+   "city": "Newport, UK",
+   "region": "GB",
+   "genres": [
+    "rock",
+    "folk",
+    "live music"
+   ],
+   "website": "https://lepublicspace.co.uk/",
+   "address": "14 High Street, Newport NP20 1FW",
+   "sources": [
+    "https://lepublicspace.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "DEPOT",
+   "city": "Cardiff, UK",
+   "region": "GB",
+   "genres": [
+    "electronic",
+    "jungle",
+    "house",
+    "R&B",
+    "live music"
+   ],
+   "website": "https://depotcardiff.com/",
+   "address": "Unit 8, Curran Road, Cardiff CF10 5DF",
+   "sources": [
+    "https://www.depotcardiff.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Acapela Studio",
+   "city": "Pentyrch, Cardiff, UK",
+   "region": "GB",
+   "genres": [
+    "folk-rock",
+    "gospel",
+    "live music"
+   ],
+   "website": "https://acapela.co.uk/",
+   "address": "Heol Y Pentre, Pentyrch, Cardiff CF15 9QD",
+   "sources": [
+    "https://www.acapela.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Gate Arts Centre",
+   "city": "Cardiff, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "pop"
+   ],
+   "website": "https://thegate.org.uk/",
+   "address": "Keppoch Street, Cardiff CF24 3JW",
+   "sources": [
+    "https://www.thegate.org.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sŵn Festival",
+   "city": "Cardiff, UK",
+   "region": "GB",
+   "genres": [
+    "new music",
+    "emerging artists"
+   ],
+   "website": "https://swnfest.com/",
+   "address": "",
+   "sources": [
+    "https://swnfest.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Diverse Vinyl",
+   "city": "Newport, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "12-inch singles"
+   ],
+   "website": "https://diversevinyl.com/",
+   "address": "10 Charles Street, Newport NP20 1JU",
+   "sources": [
+    "https://www.diversevinyl.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Tangled Parrot",
+   "city": "Swansea, UK",
+   "region": "GB",
+   "genres": [
+    "new and secondhand vinyl",
+    "CDs"
+   ],
+   "website": "https://tangledparrot.com/",
+   "address": "",
+   "sources": [
+    "https://www.tangledparrot.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Cardiff",
+   "city": "Cardiff, UK",
+   "region": "GB",
+   "genres": [
+    "community radio"
+   ],
+   "website": "https://radiocardiff.org/",
+   "address": "",
+   "sources": [
+    "https://www.radiocardiff.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Newport City Radio",
+   "city": "Newport, UK",
+   "region": "GB",
+   "genres": [
+    "rock",
+    "indie",
+    "dance",
+    "urban",
+    "reggae/ska",
+    "metal",
+    "local music"
+   ],
+   "website": "https://newportcityradio.org/",
+   "address": "",
+   "sources": [
+    "https://www.newportcityradio.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "GTFM",
+   "city": "Rhondda Cynon Taf, UK",
+   "region": "GB",
+   "genres": [
+    "community radio"
+   ],
+   "website": "https://gtfm.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.gtfm.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "World Headquarters",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "techno",
+    "hardgroove",
+    "trance",
+    "hard dance",
+    "drum and bass"
+   ],
+   "website": "https://welovewhq.com/",
+   "address": "Carliol Square, East Pilgrim Street, Newcastle Upon Tyne, NE1 6UF",
+   "sources": [
+    "https://www.welovewhq.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Boiler Shop",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "metal",
+    "rock",
+    "club nights"
+   ],
+   "website": "https://boilershop.net/",
+   "address": "20 South Street, Newcastle upon Tyne, NE1 3PE",
+   "sources": [
+    "https://www.boilershop.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Pilgrim",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "funk",
+    "soul",
+    "disco",
+    "jazz",
+    "rock",
+    "alternative",
+    "house"
+   ],
+   "website": "https://pilgrimncl.music/",
+   "address": "54 Pilgrim Street, Pilgrim Quarter, Newcastle upon Tyne, NE1 6SF",
+   "sources": [
+    "https://pilgrimncl.music/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Cluny",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "rock",
+    "hip hop",
+    "folk"
+   ],
+   "website": "https://thecluny.com/",
+   "address": "36 Lime Street, Ouseburn, Newcastle upon Tyne, NE1 2PQ",
+   "sources": [
+    "https://thecluny.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Wylam Brewery (Palace of Arts)",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "soul",
+    "jazz",
+    "rock"
+   ],
+   "website": "https://wylambrewery.co.uk/",
+   "address": "Palace of Arts, Exhibition Park, Newcastle upon Tyne, NE2 4PZ",
+   "sources": [
+    "https://www.wylambrewery.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Newgate Social",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "grassroots",
+    "rock",
+    "soul"
+   ],
+   "website": "https://newgatesocial.co.uk/",
+   "address": "The Gate, Newgate Street, Newcastle Upon Tyne, NE1 5TG",
+   "sources": [
+    "https://www.newgatesocial.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Independent",
+   "city": "Sunderland, UK",
+   "region": "GB",
+   "genres": [
+    "live gigs",
+    "club nights"
+   ],
+   "website": "https://independentsunderland.com/",
+   "address": "27/28 Holmeside, Sunderland, SR1 3JE",
+   "sources": [
+    "http://www.independentsunderland.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Star and Shadow Cinema",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "DIY",
+    "folk",
+    "ska",
+    "reggae",
+    "experimental"
+   ],
+   "website": "https://starandshadow.org.uk/",
+   "address": "",
+   "sources": [
+    "https://www.starandshadow.org.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Conviction Records",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "hardcore punk"
+   ],
+   "website": "https://convictionrecs.com/",
+   "address": "",
+   "sources": [
+    "https://www.convictionrecs.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Byker Grave Bookings",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "punk",
+    "rock"
+   ],
+   "website": "https://bykergravebookings.uk/",
+   "address": "",
+   "sources": [
+    "https://www.bykergravebookings.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Beatdown Records",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "punk",
+    "metal",
+    "house",
+    "techno",
+    "drum and bass",
+    "hip hop",
+    "soul",
+    "reggae"
+   ],
+   "website": "https://beatdownrecords.org/",
+   "address": "",
+   "sources": [
+    "https://beatdownrecords.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "RPM Music",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "indie",
+    "hip hop",
+    "rock",
+    "funk",
+    "soul",
+    "reggae",
+    "jazz"
+   ],
+   "website": "https://rpmmusiconline.com/",
+   "address": "",
+   "sources": [
+    "https://rpmmusiconline.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Vinyl Guru",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "new and pre-owned",
+    "soundtracks"
+   ],
+   "website": "https://vinylguru.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.vinylguru.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Beyond Vinyl",
+   "city": "Newcastle, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "hip hop",
+    "R&B",
+    "rock",
+    "pop",
+    "soul"
+   ],
+   "website": "https://beyondvinyl.co.uk/",
+   "address": "The John Marley Centre, Muscott Grove, Newcastle upon Tyne, NE15 6TT",
+   "sources": [
+    "http://www.beyondvinyl.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "586 Records",
+   "city": "Gateshead, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "punk",
+    "techno",
+    "house",
+    "disco",
+    "dub",
+    "soul",
+    "jazz",
+    "funk"
+   ],
+   "website": "https://586records.com/",
+   "address": "Studio 9, 1st Floor, Atlas NE, Orbis Community, 65 High Street, Gateshead, NE8 2AP",
+   "sources": [
+    "http://www.586records.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Black Slab Records",
+   "city": "Redcar, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "new and vintage",
+    "ska",
+    "soul"
+   ],
+   "website": "https://blackslabrecords.com/",
+   "address": "22 Milbank Terrace, Redcar, TS10 1ED",
+   "sources": [
+    "https://www.blackslabrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Spark Sunderland",
+   "city": "Sunderland, UK",
+   "region": "GB",
+   "genres": [
+    "student",
+    "community",
+    "local music"
+   ],
+   "website": "https://sparksunderland.com/",
+   "address": "St Peter's campus, University of Sunderland",
+   "sources": [
+    "https://sparksunderland.com/?p=66596"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Purple Radio",
+   "city": "Durham, UK",
+   "region": "GB",
+   "genres": [
+    "student"
+   ],
+   "website": "https://purpleradio.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.purpleradio.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Durham OnAir",
+   "city": "Durham, UK",
+   "region": "GB",
+   "genres": [
+    "soul",
+    "rock",
+    "jazz",
+    "country",
+    "local music"
+   ],
+   "website": "https://durhamonair.com/",
+   "address": "",
+   "sources": [
+    "https://www.durhamonair.com/onair/about-us/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Koast Radio",
+   "city": "Ashington, UK",
+   "region": "GB",
+   "genres": [
+    "community"
+   ],
+   "website": "https://koastradio.co.uk/",
+   "address": "30 Woodhorn Villas, Ashington, NE63 9JD",
+   "sources": [
+    "https://www.koastradio.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Black Box",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "comedy",
+    "spoken word"
+   ],
+   "website": "https://blackboxbelfast.com/",
+   "address": "18-22 Hill Street, Belfast, BT1 2LA",
+   "sources": [
+    "https://www.blackboxbelfast.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Oh Yeah Music Centre",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "rock",
+    "indie",
+    "punk"
+   ],
+   "website": "https://ohyeahbelfast.com/",
+   "address": "15-21 Gordon Street, Belfast, BT1 2LG",
+   "sources": [
+    "https://www.ohyeahbelfast.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Voodoo",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "independent"
+   ],
+   "website": "https://voodoobelfast.com/",
+   "address": "Fountain Street, Belfast",
+   "sources": [
+    "https://www.voodoobelfast.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Belfast Empire",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "rock",
+    "blues",
+    "trad",
+    "tribute"
+   ],
+   "website": "https://thebelfastempire.com/",
+   "address": "42 Botanic Avenue, Belfast, BT7 1JQ",
+   "sources": [
+    "https://www.thebelfastempire.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Ulster Hall",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "concerts",
+    "rock",
+    "blues",
+    "classical"
+   ],
+   "website": "https://ulsterhall.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.ulsterhall.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lavery's",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "DJs",
+    "punk",
+    "rock",
+    "trad"
+   ],
+   "website": "https://laverys.com/",
+   "address": "12-18 Bradbury Place, Belfast",
+   "sources": [
+    "https://laverys.com/whats-on/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Errigle Inn",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "rock",
+    "ska",
+    "tribute"
+   ],
+   "website": "https://errigle.com/",
+   "address": "312-320 Ormeau Rd, Belfast, BT7 2GE",
+   "sources": [
+    "https://www.errigle.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Scott's Jazz Club",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://scottsjazzclub.com/",
+   "address": "Upstairs at The Deer's Head, Lower Garfield Street, Belfast, BT1 1FP",
+   "sources": [
+    "https://www.scottsjazzclub.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Deer's Head",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "blues",
+    "trad"
+   ],
+   "website": "https://thedeersheadbelfast.com/",
+   "address": "1-3 Lower Garfield St, Belfast BT1 1FP",
+   "sources": [
+    "https://www.thedeersheadbelfast.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Nerve Centre",
+   "city": "Derry~Londonderry, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "rock",
+    "indie"
+   ],
+   "website": "https://nervecentre.org/",
+   "address": "7-8 Magazine Street, Derry~Londonderry",
+   "sources": [
+    "https://nervecentre.org/music"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Shine",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "techno",
+    "house",
+    "electronic",
+    "club nights"
+   ],
+   "website": "https://shine.net/",
+   "address": "",
+   "sources": [
+    "https://shine.tickets/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "AVA (Audio Visual Arts)",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "electronic",
+    "techno",
+    "house"
+   ],
+   "website": "https://avafestival.com/",
+   "address": "",
+   "sources": [
+    "https://www.avafestival.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Bending Sound",
+   "city": "Bangor, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "vinyl",
+    "Irish artists"
+   ],
+   "website": "https://bendingsound.co.uk/",
+   "address": "2 Bank Lane, Bangor",
+   "sources": [
+    "https://bendingsound.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Queen's Radio",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "student radio"
+   ],
+   "website": "https://queensradio.org/",
+   "address": "",
+   "sources": [
+    "https://www.queensradio.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Energy 106",
+   "city": "Belfast, UK",
+   "region": "GB",
+   "genres": [
+    "dance",
+    "house",
+    "trance"
+   ],
+   "website": "https://energy106.co.uk/",
+   "address": "",
+   "sources": [
+    "https://energy106.co.uk/?p=140"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Rock City",
+   "city": "Nottingham, UK",
+   "region": "GB",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "indie",
+    "electronic"
+   ],
+   "website": "https://rock-city.co.uk/",
+   "address": "8 Talbot St, Nottingham NG1 5GG",
+   "sources": [
+    "https://rock-city.co.uk/gig-guide/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Rescue Rooms",
+   "city": "Nottingham, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "rock",
+    "club nights"
+   ],
+   "website": "https://rescuerooms.com/",
+   "address": "Masonic Place, Goldsmith Street, Nottingham NG1 5JT",
+   "sources": [
+    "https://www.rescuerooms.com/listings/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Bodega",
+   "city": "Nottingham, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "pop",
+    "electronic"
+   ],
+   "website": "https://bodeganottingham.com/",
+   "address": "23 Pelham Street, Nottingham NG1 2ED",
+   "sources": [
+    "https://bodeganottingham.com/?p=3535"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Level",
+   "city": "Nottingham, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "rock",
+    "rave/jungle",
+    "ska/reggae"
+   ],
+   "website": "https://thelevelnottingham.co.uk/",
+   "address": "Shakespeare Street, Nottingham NG1 4GH",
+   "sources": [
+    "https://www.thelevelnottingham.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Firebug",
+   "city": "Leicester, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "club nights"
+   ],
+   "website": "https://firebugbar.net/",
+   "address": "1 Millstone Lane, Leicester LE1 5JN",
+   "sources": [
+    "https://firebugbar.net/whats-on/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Hockley Hustle",
+   "city": "Nottingham, UK",
+   "region": "GB",
+   "genres": [
+    "rock",
+    "indie",
+    "post-punk",
+    "jazz",
+    "soul",
+    "jungle",
+    "bass"
+   ],
+   "website": "https://hockleyhustle.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.hockleyhustle.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "I'm Not From London",
+   "city": "Nottingham, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "folk",
+    "electronic",
+    "soul",
+    "Americana"
+   ],
+   "website": "https://imnotfromlondon.com/",
+   "address": "",
+   "sources": [
+    "https://imnotfromlondon.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Acoustickle",
+   "city": "Nottingham, UK",
+   "region": "GB",
+   "genres": [
+    "jazz",
+    "soul",
+    "R&B",
+    "hip hop",
+    "spoken word",
+    "folk"
+   ],
+   "website": "https://acoustickle.com/",
+   "address": "3 Fisher Gate, Nottingham NG1 1GD",
+   "sources": [
+    "https://www.acoustickle.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Out of Joint Records",
+   "city": "Leicester, UK",
+   "region": "GB",
+   "genres": [
+    "house",
+    "techno",
+    "dub",
+    "reggae",
+    "drum & bass",
+    "jungle",
+    "UK garage",
+    "jazz",
+    "soul"
+   ],
+   "website": "https://outofjointrecords.com/",
+   "address": "First floor, 8 Silver Arcade, Leicester LE1 5FA",
+   "sources": [
+    "https://outofjointrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "BPM Records",
+   "city": "Derby, UK",
+   "region": "GB",
+   "genres": [
+    "jazz",
+    "blues",
+    "funk",
+    "soul",
+    "psych",
+    "rock",
+    "punk",
+    "reggae"
+   ],
+   "website": "https://bpmderby.com/",
+   "address": "10 Old Blacksmiths Yard, Sadler Gate, Derby DE1 3PD",
+   "sources": [
+    "http://www.bpmderby.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Fly Live",
+   "city": "Nottingham, UK",
+   "region": "GB",
+   "genres": [
+    "student radio"
+   ],
+   "website": "https://flylive.co.uk/",
+   "address": "Students' Union Building, Shakespeare Street, Nottingham NG1 4GH",
+   "sources": [
+    "https://flylive.co.uk/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "URN (University Radio Nottingham)",
+   "city": "Nottingham, UK",
+   "region": "GB",
+   "genres": [
+    "student radio",
+    "new music",
+    "metal"
+   ],
+   "website": "https://urn1350.co.uk/",
+   "address": "",
+   "sources": [
+    "https://urn1350.co.uk/schedule"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Demon FM",
+   "city": "Leicester, UK",
+   "region": "GB",
+   "genres": [
+    "student radio"
+   ],
+   "website": "https://demonfm.co.uk/",
+   "address": "",
+   "sources": [
+    "https://demonfm.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio2Funky",
+   "city": "Leicester, UK",
+   "region": "GB",
+   "genres": [
+    "soul",
+    "funk",
+    "urban",
+    "sound system"
+   ],
+   "website": "https://radio2funky.co.uk/",
+   "address": "",
+   "sources": [
+    "https://radio2funky.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
