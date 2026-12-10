@@ -43,7 +43,8 @@ const rates = readRates(fs.readFileSync(path.join(root, "docs", "KNOWLEDGE-BASE.
 const text = fileFor(rates);
 if (require.main === module) {
   if (process.argv.includes("--check")) {
-    const now = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8") : "";
+    // Windows checkouts turn line endings into CRLF: compare the words, not the line endings.
+    const now = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8").replace(/\r\n/g, "\n") : "";
     if (now !== text) { console.error("assets/ad-prices.js doesn't match docs/KNOWLEDGE-BASE.md: run node scripts/make-ad-prices.cjs"); process.exit(1); }
   } else { fs.writeFileSync(OUT, text); console.log(`Wrote assets/ad-prices.js (${rates.length} prices)`); }
 }
