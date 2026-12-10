@@ -1,0 +1,16 @@
+/* Your $5 credit (claim.html): a gold ticket on the kit's page. Kit tokens only, so Day, Night and every look follow. */
+.claim-page{margin:0;background:var(--ds-canvas)}
+.ds .claim{box-sizing:border-box;width:100%;max-width:520px;margin:0 auto;padding:var(--ds-space-16);display:grid;gap:var(--ds-space-16)}
+.ds .claim__ticket{position:relative;box-sizing:border-box;padding:28px 20px 24px;border-radius:18px;background:linear-gradient(135deg,#e0b354,#f4d68a 55%,#c9962f);color:#0a1320;text-align:center;box-shadow:0 10px 30px rgba(224,179,84,.25);overflow:hidden}
+.ds .claim__ticket::before,.ds .claim__ticket::after{content:"";position:absolute;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:var(--ds-canvas)}
+.ds .claim__ticket::before{left:-14px}.ds .claim__ticket::after{right:-14px}
+.ds .claim__kicker{margin:0;font:700 12px/16px var(--ds-font-mono);letter-spacing:.18em;text-transform:uppercase}
+.ds .claim__amount{margin:6px 0;font:900 64px/1 Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+.ds .claim__ends{margin:0;font-size:15px;line-height:21px;font-weight:600}
+.ds .claim__status{min-height:20px;margin:0;font-size:15px;line-height:21px;color:var(--ds-ink);text-align:center}
+.ds .claim__status.is-error{color:var(--ds-danger)}
+.ds .claim__box{display:grid;gap:var(--ds-space-8);box-sizing:border-box;min-width:0;padding:var(--ds-space-16);border:1px solid var(--ds-hairline);border-radius:16px;background:var(--ds-surface);color:var(--ds-ink)}
+.ds .claim__box p{margin:0 0 var(--ds-space-8);font-size:var(--ds-text-15);line-height:22px}
+.ds .claim__done-text{font-weight:700}
+.ds .claim__btn{box-sizing:border-box;width:100%;min-height:44px}
+.ds .claim__fine{margin:0;font-size:13px;line-height:19px;color:var(--ds-muted)}

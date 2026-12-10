@@ -3,6 +3,7 @@ import { AI_EPK_FEE_CENTS, AI_EPK_PRICE_CENTS, AI_EPK_REDESIGNS_INCLUDED, AI_EPK
 import { epkGate, epkGateMessage, epkRecordKeyFor, followUpDate, followUpEligible } from "./booking-pipeline.mjs";
 import { signalUpdate } from "./booking-venue-signals.mjs";
 import { buyerFees } from "./fees.mjs";
+import { CARD_CHECKOUT_MINUTES } from "./card-credit.mjs";
 import { SUPPRESSION_CLEAR_CONDITION, checkBookingContact, createMailDomainCheck, suppressionBlock, suppressionClearValues } from "./booking-contact-check.mjs";
 
 export const TOUR_MANAGER_EMAIL_PRICE_ID = "price_1UcAtqDoNxcsrqZsAWuhsZb8";
@@ -157,7 +158,7 @@ export function verifyStripeSignature(payload, header, secret, currentTime = Dat
   return signatures.some(signature => { if (!/^[a-f0-9]{64}$/i.test(signature)) return false; const candidate = Buffer.from(signature, "hex"); return candidate.length === expected.length && timingSafeEqual(candidate, expected); });
 }
 
-export function createTourManagerBilling({ db, commands, authenticate, corsHeaders, tableName, sendBookingEmail, sendBookingReply, validateOutreachEpkLink, verifyArtist = null, accountEmail = async () => "", notifyBookingReply = async () => {}, env = process.env, fetcher = fetch, clock = Date.now, aliasGenerator = generateSyncNetworkAlias, mailDomainProblem = createMailDomainCheck({ clock }), aiEpkReady = async () => ({ ok: false, error: "AI builder coming soon" }) }) {
+export function createTourManagerBilling({ db, commands, authenticate, corsHeaders, tableName, sendBookingEmail, sendBookingReply, validateOutreachEpkLink, verifyArtist = null, accountEmail = async () => "", notifyBookingReply = async () => {}, env = process.env, fetcher = fetch, clock = Date.now, aliasGenerator = generateSyncNetworkAlias, mailDomainProblem = createMailDomainCheck({ clock }), aiEpkReady = async () => ({ ok: false, error: "AI builder coming soon" }), cardCredit = null }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, TransactWriteItemsCommand, UpdateItemCommand } = commands;
   // Spec 47 part 2: the EPK a pitch carries is the one its venue link names (EPK#OUTREACH#<outreachId>, written by the
   // Auth API when the link is made); gates, verification and holds are checked on that EPK, never only the first one.
@@ -268,6 +269,44 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     }
   }
 
+  // DanzStak credit from a card (card-credit.mjs): up to the whole total of DanzStak's own product comes off through a
+  // one-time Stripe coupon made for this checkout, so even a purchase the credit pays in full still unlocks only from
+  // Stripe's signed checkout.session.completed. If Stripe never gets the checkout, the hold goes straight back.
+  async function applyCardCredit(userId, totalCents, form) {
+    const cents = cardCredit ? await cardCredit.hold(userId, totalCents) : 0;
+    if (!cents) return { cents: 0, couponId: "", headers: {} };
+    try {
+      const coupon = await stripe("/coupons", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "idempotency-key": `card-credit-${userId}-${randomUUID()}` }, body: new URLSearchParams({ amount_off: String(cents), currency: "usd", duration: "once", max_redemptions: "1", name: "DanzStak credit", "metadata[userId]": userId }).toString() });
+      if (!/^[A-Za-z0-9_-]{4,80}$/.test(coupon?.id || "")) throw new Error("Stripe returned an invalid coupon");
+      form.set("discounts[0][coupon]", coupon.id);
+      form.set("expires_at", String(Math.floor(clock() / 1000) + CARD_CHECKOUT_MINUTES * 60));
+      // A checkout the credit pays in full is a $0 "no-cost order", which needs API version 2023-08-16 or later.
+      return { cents, couponId: coupon.id, headers: cents >= totalCents ? { "stripe-version": "2024-06-20" } : {} };
+    } catch (error) { await cardCredit.unhold(userId, cents).catch(() => {}); throw error; }
+  }
+  async function createSession(userId, credit, idempotencyKey, form) {
+    try { return await stripe("/checkout/sessions", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "idempotency-key": idempotencyKey, ...credit.headers }, body: form.toString() }); }
+    catch (error) { if (credit.cents) await cardCredit.unhold(userId, credit.cents).catch(() => {}); throw error; }
+  }
+  const creditFields = credit => credit.cents ? { creditCents: { N: String(credit.cents) }, creditCoupon: { S: credit.couponId } } : {};
+  const creditReply = (credit, totalCents) => credit.cents ? { creditCents: credit.cents, payCents: Math.max(0, totalCents - credit.cents) } : {};
+
+  // A checkout paid partly or wholly with card credit shows the coupon as a discount. The checks below compare the prices
+  // before any discount, so the discount is added back once it is proven to be exactly the credit this checkout held.
+  // Returns null for a discount DanzStak didn't make.
+  async function withCardCredit(session) {
+    const discount = Number(session?.total_details?.amount_discount || 0);
+    if (!discount) return session;
+    const userId = session?.client_reference_id;
+    if (!validUserId(userId) || !/^cs_(?:test|live)_[a-zA-Z0-9]+$/.test(session?.id || "")) return null;
+    const pending = (await db.send(new GetItemCommand({ TableName: tableName, Key: checkoutKey(userId, session.id), ConsistentRead: true }))).Item;
+    const coupons = (Array.isArray(session.discounts) ? session.discounts : []).map(item => typeof item?.coupon === "string" ? item.coupon : item?.coupon?.id);
+    if (!(Number(pending?.creditCents?.N) === discount) || (coupons.length && !(coupons.length === 1 && coupons[0] === pending?.creditCoupon?.S))) return null;
+    const data = Array.isArray(session.line_items?.data) ? session.line_items.data.map(line => ({ ...line, amount_total: Number(line?.amount_total) + Number(line?.amount_discount || 0) })) : session.line_items?.data;
+    const free = Number(session.amount_total) === 0 && session.payment_status === "no_payment_required";
+    return { ...session, amount_total: Number(session.amount_total) + discount, cashTotal: Number(session.amount_total), creditCents: discount, paidWithCreditOnly: free, payment_status: free ? "paid" : session.payment_status, line_items: { ...session.line_items, data } };
+  }
+
   async function checkout(event) {
     const headers = browserHeaders(event);
     if (!headers?.["access-control-allow-origin"]) return response(403, { error: "Forbidden origin" }, headers);
@@ -277,10 +316,11 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     const body = parseBody(event), quantity = Number(body?.quantity);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_CREDITS_PER_CHECKOUT) return response(400, { error: `Choose 1 to ${MAX_CREDITS_PER_CHECKOUT} booking emails.` }, headers);
     const catalog = stripeCatalog(!testMode()), requestId = randomUUID(), form = new URLSearchParams({ mode: "payment", ...REFUND_NOTICE, "line_items[0][price_data][currency]": "usd", "line_items[0][price_data][unit_amount]": String(TOUR_MANAGER_EMAIL_UNIT_CENTS), "line_items[0][price_data][product]": catalog.tour.productId, "line_items[0][quantity]": String(quantity), ...feeLineForm(1, quantity * TOUR_MANAGER_EMAIL_UNIT_CENTS), client_reference_id: userId, "metadata[product]": PRODUCT, "metadata[userId]": userId, "metadata[priceId]": catalog.tour.priceId, "metadata[quantity]": String(quantity), success_url: "https://danzstak.com/booking-selections.html?credits=success", cancel_url: "https://danzstak.com/booking-selections.html?credits=cancelled" });
-    const session = await stripe("/checkout/sessions", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "idempotency-key": `tour-manager-${userId}-${requestId}` }, body: form.toString() });
+    const total = priced(quantity * TOUR_MANAGER_EMAIL_UNIT_CENTS).totalCents, credit = await applyCardCredit(userId, total, form);
+    const session = await createSession(userId, credit, `tour-manager-${userId}-${requestId}`, form);
     if (!/^cs_(?:test|live)_[a-zA-Z0-9]+$/.test(session.id || "") || !session.url?.startsWith("https://checkout.stripe.com/")) throw new Error("Stripe returned an invalid Checkout session");
-    await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, quantity: { N: String(quantity) }, priceId: { S: catalog.tour.priceId }, environment: { S: testMode() ? "test" : "live" }, createdAt: { S: nowIso() } }, ConditionExpression: "attribute_not_exists(userId)" }));
-    return response(200, { checkoutUrl: session.url, quantity, unitAmountCents: TOUR_MANAGER_EMAIL_UNIT_CENTS, ...priced(quantity * TOUR_MANAGER_EMAIL_UNIT_CENTS), currency: "usd", testMode: testMode() }, headers);
+    await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, quantity: { N: String(quantity) }, priceId: { S: catalog.tour.priceId }, environment: { S: testMode() ? "test" : "live" }, createdAt: { S: nowIso() }, ...creditFields(credit) }, ConditionExpression: "attribute_not_exists(userId)" }));
+    return response(200, { checkoutUrl: session.url, quantity, unitAmountCents: TOUR_MANAGER_EMAIL_UNIT_CENTS, ...priced(quantity * TOUR_MANAGER_EMAIL_UNIT_CENTS), ...creditReply(credit, total), currency: "usd", testMode: testMode() }, headers);
   }
 
   async function contactCheckout(event) {
@@ -298,10 +338,11 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     const venue = (plan.venues || []).find(item => item?.venueKey === venueKey);
     if (!venue || !(venue.emails || []).length && !(venue.phones || []).length) return response(409, { error: "Save this venue and its public booking contact before unlocking it." }, headers);
     const catalog = stripeCatalog(!testMode()), requestId = randomUUID(), form = new URLSearchParams({ mode: "payment", ...REFUND_NOTICE, "line_items[0][price]": catalog.contact.priceId, "line_items[0][quantity]": "1", ...feeLineForm(1, BOOKING_CONTACT_UNIT_CENTS), client_reference_id: userId, "metadata[product]": CONTACT_PRODUCT, "metadata[userId]": userId, "metadata[priceId]": catalog.contact.priceId, "metadata[venueKey]": venueKey, success_url: `https://danzstak.com/booking-selections.html?contact=success&venueKey=${encodeURIComponent(venueKey)}`, cancel_url: `https://danzstak.com/booking-selections.html?contact=cancelled&venueKey=${encodeURIComponent(venueKey)}` });
-    const session = await stripe("/checkout/sessions", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "idempotency-key": `contact-unlock-${userId}-${venueKey}-${requestId}` }, body: form.toString() });
+    const total = priced(BOOKING_CONTACT_UNIT_CENTS).totalCents, credit = await applyCardCredit(userId, total, form);
+    const session = await createSession(userId, credit, `contact-unlock-${userId}-${venueKey}-${requestId}`, form);
     if (!/^cs_(?:test|live)_[a-zA-Z0-9]+$/.test(session.id || "") || !session.url?.startsWith("https://checkout.stripe.com/")) throw new Error("Stripe returned an invalid Checkout session");
-    await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, product: { S: CONTACT_PRODUCT }, venueKey: { S: venueKey }, venueName: { S: String(venue.name || "Venue").slice(0, 160) }, priceId: { S: catalog.contact.priceId }, environment: { S: testMode() ? "test" : "live" }, createdAt: { S: nowIso() } }, ConditionExpression: "attribute_not_exists(userId)" }));
-    return response(200, { checkoutUrl: session.url, venueKey, unitAmountCents: BOOKING_CONTACT_UNIT_CENTS, ...priced(BOOKING_CONTACT_UNIT_CENTS), currency: "usd", testMode: testMode() }, headers);
+    await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, product: { S: CONTACT_PRODUCT }, venueKey: { S: venueKey }, venueName: { S: String(venue.name || "Venue").slice(0, 160) }, priceId: { S: catalog.contact.priceId }, environment: { S: testMode() ? "test" : "live" }, createdAt: { S: nowIso() }, ...creditFields(credit) }, ConditionExpression: "attribute_not_exists(userId)" }));
+    return response(200, { checkoutUrl: session.url, venueKey, unitAmountCents: BOOKING_CONTACT_UNIT_CENTS, ...priced(BOOKING_CONTACT_UNIT_CENTS), ...creditReply(credit, total), currency: "usd", testMode: testMode() }, headers);
   }
 
   async function phoneCheckout(event) {
@@ -423,10 +464,11 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       success_url: kind === "news" ? `${returnBaseUrl}/newsletters.html?ai-news=paid` : kind === "profile" ? `${returnBaseUrl}/profile.html?ai-profile=paid` : kind === "shop" ? `${returnBaseUrl}/store.html?manage=1&ai-shop=paid` : `${returnBaseUrl}/epk.html?ai-epk=paid${kind === "redesign" ? "&kind=redesign" : ""}`,
       cancel_url: kind === "news" ? `${returnBaseUrl}/newsletters.html?ai-news=cancelled` : kind === "profile" ? `${returnBaseUrl}/profile.html?ai-profile=cancelled` : kind === "shop" ? `${returnBaseUrl}/store.html?manage=1&ai-shop=cancelled` : `${returnBaseUrl}/epk.html?ai-epk=cancelled`
     });
-    const session = await stripe("/checkout/sessions", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "idempotency-key": `ai-epk-${userId}-${requestId}` }, body: form.toString() });
+    const credit = await applyCardCredit(userId, AI_EPK_TOTAL_CENTS, form);
+    const session = await createSession(userId, credit, `ai-epk-${userId}-${requestId}`, form);
     if (!/^cs_test_[a-zA-Z0-9]+$/.test(session.id || "") || !session.url?.startsWith("https://checkout.stripe.com/")) throw new Error("Stripe returned an invalid Checkout session");
-    await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, product: { S: AI_EPK_PRODUCT }, kind: { S: kind }, amountCents: { N: String(AI_EPK_TOTAL_CENTS) }, environment: { S: "test" }, createdAt: { S: nowIso() } }, ConditionExpression: "attribute_not_exists(userId)" }));
-    return response(200, { checkoutUrl: session.url, priceCents: AI_EPK_PRICE_CENTS, feeCents: AI_EPK_FEE_CENTS, totalCents: AI_EPK_TOTAL_CENTS, currency: "usd", testMode: true }, headers);
+    await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, product: { S: AI_EPK_PRODUCT }, kind: { S: kind }, amountCents: { N: String(AI_EPK_TOTAL_CENTS) }, environment: { S: "test" }, createdAt: { S: nowIso() }, ...creditFields(credit) }, ConditionExpression: "attribute_not_exists(userId)" }));
+    return response(200, { checkoutUrl: session.url, priceCents: AI_EPK_PRICE_CENTS, feeCents: AI_EPK_FEE_CENTS, totalCents: AI_EPK_TOTAL_CENTS, ...creditReply(credit, AI_EPK_TOTAL_CENTS), currency: "usd", testMode: true }, headers);
   }
 
   async function syncNetworkEntitlement(event) {
@@ -997,7 +1039,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (notification.type === "charge.dispute.created") {
       if (!/^dp_[a-zA-Z0-9]+$/.test(supplied?.id || "") || !/^pi_[a-zA-Z0-9]+$/.test(supplied?.payment_intent || "")) return response(400, { error: "Invalid Stripe dispute event." });
       const sessions = await stripe(`/checkout/sessions?payment_intent=${encodeURIComponent(supplied.payment_intent)}&limit=2&expand%5B%5D=data.line_items`);
-      const session = Array.isArray(sessions.data) && sessions.data.length === 1 ? sessions.data[0] : null;
+      const found = Array.isArray(sessions.data) && sessions.data.length === 1 ? sessions.data[0] : null, session = found ? await withCardCredit(found) : null;
       const verified = session ? await loadVerifiedKnownSession(session, expectedLive) : null;
       if (!verified) return response(200, { received: true, ignored: true });
       const revoked = await revokeRefundedPurchase(notification, verified);
@@ -1010,9 +1052,10 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (notification.type === "charge.refunded") {
       if (!/^ch_[a-zA-Z0-9]+$/.test(supplied?.id || "") || !/^pi_[a-zA-Z0-9]+$/.test(supplied?.payment_intent || "") || supplied.currency !== "usd") return response(400, { error: "Invalid Stripe refund event." });
       const sessions = await stripe(`/checkout/sessions?payment_intent=${encodeURIComponent(supplied.payment_intent)}&limit=2&expand%5B%5D=data.line_items`);
-      const session = Array.isArray(sessions.data) && sessions.data.length === 1 ? sessions.data[0] : null;
+      const found = Array.isArray(sessions.data) && sessions.data.length === 1 ? sessions.data[0] : null, session = found ? await withCardCredit(found) : null;
       const verified = session ? await loadVerifiedKnownSession(session, expectedLive) : null;
-      if (!verified || verified.session.payment_status !== "paid" || verified.session.status !== "complete" || Number(supplied.amount) !== Number(verified.session.amount_total) || !Number.isInteger(Number(supplied.amount_refunded)) || Number(supplied.amount_refunded) < 1 || Number(supplied.amount_refunded) > Number(supplied.amount)) return response(409, { error: "No matching refundable DANZSTAK purchase." });
+      // A charge only ever holds the card part; the credit part is never refunded (owner 2026-12-10).
+      if (!verified || verified.session.payment_status !== "paid" || verified.session.status !== "complete" || Number(supplied.amount) !== Number(verified.session.cashTotal ?? verified.session.amount_total) || !Number.isInteger(Number(supplied.amount_refunded)) || Number(supplied.amount_refunded) < 1 || Number(supplied.amount_refunded) > Number(supplied.amount)) return response(409, { error: "No matching refundable DANZSTAK purchase." });
       if (verified.product === SYNC_NETWORK_PRODUCT && !await stripeAccountMatches()) return response(503, { error: "DanzStak payments are not connected to the approved Stripe account." });
       const feeDeductedRefund = supplied.metadata?.danzstak_refund_policy === FEE_DEDUCTED_REFUND_POLICY;
       if (Number(supplied.amount_refunded) !== Number(supplied.amount) && !feeDeductedRefund) {
@@ -1023,14 +1066,21 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       return response(200, { received: true, refunded: revoked, duplicate: !revoked });
     }
     if (!/^cs_(?:test|live)_[a-zA-Z0-9]+$/.test(supplied?.id || "")) return response(400, { error: "Invalid Stripe event." });
-    const session = await stripe(`/checkout/sessions/${encodeURIComponent(supplied.id)}?expand%5B%5D=line_items`);
-    if (session.id !== supplied.id) return response(409, { error: "No matching Tour Manager checkout." });
+    const fetched = await stripe(`/checkout/sessions/${encodeURIComponent(supplied.id)}?expand%5B%5D=line_items`);
+    if (fetched.id !== supplied.id) return response(409, { error: "No matching Tour Manager checkout." });
+    const session = await withCardCredit(fetched);
+    if (!session) return response(409, { error: "No matching Tour Manager checkout." });
     const verified = await loadVerifiedKnownSession(session, expectedLive);
     if (!verified) return response(409, { error: "No matching Tour Manager checkout." });
     if (verified.product === SYNC_NETWORK_PRODUCT && !await stripeAccountMatches()) return response(503, { error: "DanzStak payments are not connected to the approved Stripe account." });
     if (notification.type === "checkout.session.completed" && verified.session.payment_status !== "paid") { await markCheckoutEvent(notification, verified, "awaiting_payment"); return response(200, { received: true, awaitingPayment: true }); }
-    if (notification.type === "checkout.session.async_payment_failed" || notification.type === "checkout.session.expired") { await markCheckoutEvent(notification, verified, notification.type.endsWith("failed") ? "payment_failed" : "expired"); return response(200, { received: true, creditsIssued: 0 }); }
+    if (notification.type === "checkout.session.async_payment_failed" || notification.type === "checkout.session.expired") {
+      await markCheckoutEvent(notification, verified, notification.type.endsWith("failed") ? "payment_failed" : "expired");
+      if (cardCredit) await cardCredit.releaseFor(verified.userId, checkoutKey(verified.userId, verified.session.id)).catch(() => {});
+      return response(200, { received: true, creditsIssued: 0 });
+    }
     if (verified.session.payment_status !== "paid" || verified.session.status !== "complete") return response(409, { error: "Stripe has not verified a completed payment." });
+    if (cardCredit && verified.session.creditCents) await cardCredit.spend(verified.userId, checkoutKey(verified.userId, verified.session.id), verified.session.creditCents);
     if (verified.product === CONTACT_PRODUCT) {
       const granted = await grantContactUnlock(notification, verified);
       return response(200, { received: true, contactUnlocked: granted, venueKey: verified.venueKey, duplicate: !granted });
@@ -1184,6 +1234,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     const quantity = Number(item.quantity?.N || 0), used = Number(credit.sentEmails?.N || 0) + Number(credit.reservedCredits?.N || 0);
     if (used > Number(item.sentEmailsAtPayment.N) || Number(credit.credits?.N || 0) < quantity) return { refundable: false, reason: "Booking emails were sent after this purchase, so it can't be refunded." };
     const session = await stripe(`/checkout/sessions/${encodeURIComponent(sessionId)}`);
+    if (Number(item.creditCents?.N || 0) > 0 && session.payment_status === "no_payment_required") return { refundable: false, reason: "This was paid with DanzStak credit, which can't be refunded." };
     if (session.client_reference_id !== userId || session.payment_status !== "paid" || !/^pi_[a-zA-Z0-9]+$/.test(session.payment_intent || "")) return { refundable: false, reason: "This purchase can't be refunded." };
     const intent = await stripe(`/payment_intents/${encodeURIComponent(session.payment_intent)}?expand%5B%5D=latest_charge.balance_transaction`);
     const charge = intent.latest_charge || {}, paidCents = Number(charge.amount || 0), feeCents = Number(charge.balance_transaction?.fee), refundCents = paidCents - feeCents - Number(charge.amount_refunded || 0);

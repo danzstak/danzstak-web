@@ -243,6 +243,7 @@ jobs:
             '.\browser-checks\help-page.cjs'
             '.\browser-checks\ops-page.cjs'
             '.\browser-checks\redeem-code.cjs'
+            '.\browser-checks\claim-credit.cjs'
             '.\browser-checks\christmas-page.cjs'
             '.\browser-checks\uk-page.cjs'
             '.\browser-checks\signal-page.cjs'
