@@ -98,7 +98,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | Ticket money | Held until after the event | 2026-11-15 |
 | Named tickets | On by default (non-transferable, legal name on each ticket); the promoter can turn it off per event | 2026-11-16 |
 | Outside ticket links | Allowed (https). DanzStak takes nothing on them | 2026-11-15 |
-| Ads | In the future, sold only in two places: the Bazaar and The Signal's monthly magazine (danzstak.com/signal and its monthly issue email). Never in Mix, profiles, SYNC, EPKs or anywhere else. Not built or sold yet. Ads are clearly labelled, never targeted from members' private data, never ranked into feeds. | 2026-12-09 (owner: "the signal monthly and the bazaar is where ads will be sold in the future"; was Bazaar only, 2026-11-15) |
+| Ads | In the future, sold only in two places: the Bazaar and The Signal's monthly magazine (danzstak.com/signal and its monthly issue email). Never in Mix, profiles, SYNC, EPKs or anywhere else. Not built or sold yet. Ads are clearly labelled, never targeted from members' private data, never ranked into feeds. **Not like Facebook ads** (owner 9 Dec: "i dont want it like fb ads"): no tracking, no profiling, no bidding or pay-per-click, no ads that follow a person around or pose as posts; an ad is a poster sold flat per space per month, placed by section or crate, like a print zine. | 2026-12-09 (owner: "the signal monthly and the bazaar is where ads will be sold in the future"; was Bazaar only, 2026-11-15) |
 
 ## Refunds (Terms of Service 8A)
 

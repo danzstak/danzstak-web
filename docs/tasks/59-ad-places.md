@@ -9,6 +9,9 @@ The rule is in `docs/KNOWLEDGE-BASE.md`: ads go only in The Signal (the site and
 
 ## The rules every ad follows
 
+**Not like Facebook ads** (owner 9 Dec: "i dont want it like fb ads"). An ad is a poster in a zine: sold flat per space per month, the same for every reader of that page, with no bidding, pay-per-click, tracking, profiles or retargeting.
+
+
 - **Labelled** "Advertisement" in small grey capitals (Bazaar: "Sponsored"), in the member's language.
 - **No tracking.** No third-party ad networks, scripts, pixels or cookies. CSP stays `'self'`. An ad is a picture uploaded to DanzStak's own media, plus words and one https link. Counts are kept only as shown and tapped, per ad, never per person.
 - **No targeting from private data.** An ad may be placed by section or genre (The Signal's section, the Bazaar's crate) and by issue. Never by who the member is or what they did.
