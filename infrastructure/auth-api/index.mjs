@@ -33,6 +33,7 @@ import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareL
 import { cleanMediaCrop } from "./media-crop.mjs";
 import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage, publicPostData } from "./post-share-preview.mjs";
 import { MAIL_CONTACT_PARTITION, mailLanguage, mailPage, mailAction } from "./mail-preferences.mjs";
+import { createCardCredit } from "./card-credit.mjs";
 import { createAccountDeletion, CONFIRM_WORD as deleteConfirmWord } from "./account-deletion.mjs";
 import { createAccountEraser, dynamoStore, eraseMediaPrefixes } from "./account-eraser.mjs";
 import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage } from "./signup-cap.mjs";
@@ -472,8 +473,34 @@ function aiEpkHandler() {
   return aiEpkPromise;
 }
 
+// $5 of DanzStak credit from a card (card-credit.mjs; owner 2026-12-10).
+const cardCredit = createCardCredit({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, UpdateItemCommand }, tableName: toursTable, contactPartition: MAIL_CONTACT_PARTITION, hash: value => sha256(value) });
+
+// GET /card-credit: what this member can spend. POST /card-credit/claim { token }: the card's button.
+async function cardCreditRoute(event, method, path) {
+  const origin = event.headers?.origin || event.headers?.Origin || "";
+  const headers = corsHeaders(origin);
+  const reply = (statusCode, body) => ({ statusCode, headers, body: JSON.stringify(body) });
+  if (!allowedOrigins.has(origin)) return reply(403, { error: "Forbidden." });
+  const userId = await getAuthenticatedUser(event);
+  if (!userId) return reply(401, { error: "Sign in to claim your credit." });
+  try {
+    if (method === "GET" && path === "/card-credit") return reply(200, await cardCredit.balance(userId));
+    if (method === "POST" && path === "/card-credit/claim") {
+      let body = {};
+      try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return reply(400, { error: "Bad request." }); }
+      const result = await cardCredit.claim(userId, String(body.token || "").toLowerCase());
+      const errors = { unknown: [404, "This link doesn't hold a credit. Check you opened the button from your card."], used: [409, "This card's credit was already claimed."], already: [409, "Your account already has its card credit."], ended: [410, "This credit ended on 31 January 2027."] };
+      if (result.error) return reply(errors[result.error][0], { error: errors[result.error][1], reason: result.error });
+      return reply(200, { ...result, balance: await cardCredit.balance(userId) });
+    }
+    return reply(405, { error: "Method not allowed." });
+  } catch (error) { console.error("Card credit unavailable", error?.name || "Error"); return reply(503, { error: "That didn't work just now. Try again in a minute." }); }
+}
+
 const tourManagerBilling = createTourManagerBilling({
   db,
+  cardCredit,
   commands: { GetItemCommand, PutItemCommand, QueryCommand, TransactWriteItemsCommand, UpdateItemCommand },
   authenticate: getAuthenticatedUser,
   corsHeaders,
@@ -7805,6 +7832,7 @@ async function routeRequest(event) {
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
+    if (path === "/card-credit" || path === "/card-credit/claim") return await cardCreditRoute(event, method, path);
     if (path?.startsWith("/fans/")) { const fanResponse = await newsSenders.handle(event, method, path) || await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return fanResponse; }
     if (path?.startsWith("/signal-invite/")) { const inviteResponse = await signalInviteService().handle(event, method, path); if (inviteResponse) return inviteResponse; }
     if (path?.startsWith("/signal/") || path?.startsWith("/share/signal/")) { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
