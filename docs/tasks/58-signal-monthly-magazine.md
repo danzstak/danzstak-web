@@ -119,3 +119,36 @@ The mock-up file is updated. Where this section differs from "The look" above, t
   - **How many.** Rows are labelled "Headlines from other outlets · tap to read on their site". There are 8 rows while the issue has fewer than 10 member stories, 4 rows at 10–29, and none from 30 on (the strip hides). Outside headlines never appear in Mix, in an issue's contents or on the cover, and never in the monthly email.
   - **Checks:** `test-signal-feeds.cjs` (a feed is parsed; a row keeps only headline, outlet, time and link; no description text is stored; robots disallow skips the feed; the row counts follow the issue size; a removed outlet disappears), plus a browser check of the strip at 320–1280.
 - **The 30-story bar** is the owner's to change.
+
+## The Signal's logo, and a picture on everything (owner 9 Dec)
+
+The owner's words:
+- "Come up with a cool logo for the signal"
+- "Add the logo to the d & s slots"
+- "There should always be a preview for danzstak post or articles or what ever"
+- "That should go into the previews for articles", "And the danzstak logo should go for Danzstak update stuff"
+- "make that the first example the signal release"
+
+**The logo (Claude's design).** "THE SIGNAL." in Anton. The I is a broadcast mast: a tapered stem, a dot on top, and two pairs of waves (the inner pair solid, the outer pair at 55%). The full stop is a red square. Files in `assets/signal/`:
+- `the-signal-logo.png`: ink on white;
+- `the-signal-logo-red.png`: white on Signal red;
+- `the-signal-mark.png`: the mast alone on red, 512px, for app tiles and story pictures;
+- `the-signal-issue-01-poster.jpg`: Issue 1's poster.
+The source drawing is `docs/tasks/58-signal-logo-source.html`. Build the mast as one inline SVG component so it scales with the wordmark; the masthead uses it.
+
+**A picture on everything, always.** No story, post, article, newsletter card or share preview ever shows a bare letter tile. Use the first of these that exists:
+1. the story's own photo;
+2. the author's EPK photo or logo;
+3. the author's profile picture;
+4. for The Signal's own stories, the Signal mark;
+5. for DanzStak updates, the DanzStak logo (the official account's profile picture, with `assets/danzstak-d-icon.png` as the fallback);
+6. a server-drawn 1200×630 card in The Signal's look (wordmark, kicker, headline).
+
+The same order feeds the list tiles, the cover and the link preview (`/share/signal/<id>` og:image). The SIGNAL-OFFICIAL invoke (spec 53 Part 4d) sets these on its own: the DanzStak logo on every DanzStak update, and the Signal mark on every story by The Signal.
+
+Check: a story with no photo, from a member with no EPK and no profile picture, still has an og:image and a tile picture.
+
+**Live since 9 Dec (set by Claude):**
+- Issue 1's DanzStak update uses the DanzStak account's profile picture.
+- "This is The Signal" uses the mark (`signal/official/the-signal-mark.png` in the media bucket).
+- The Signal's own story is Issue 1's cover story and comes first in its contents.
