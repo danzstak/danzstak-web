@@ -1,0 +1,1140 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=12: Providence, Charleston/Columbia/Greenville SC, Nashville/Knoxville/Chattanooga, Memphis/Oxford/Jackson MS",
+ "note": "Public business info from each place's own website. No emails or personal names.",
+ "items": [
+  {
+   "type": "club",
+   "name": "The Basement / The Basement East",
+   "city": "Nashville, TN",
+   "region": "US-South",
+   "genres": [
+    "rock",
+    "indie",
+    "americana"
+   ],
+   "website": "https://thebasementnashville.com/",
+   "address": "917 Woodland Street",
+   "sources": [
+    "https://www.thebasementnashville.com/basement-east/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Exit/In",
+   "city": "Nashville, TN",
+   "region": "US-South",
+   "genres": [
+    "rock",
+    "indie",
+    "r&b",
+    "country"
+   ],
+   "website": "https://exitin.com/",
+   "address": "2208 Elliston Place",
+   "sources": [
+    "https://exitin.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cobra Nashville",
+   "city": "Nashville, TN",
+   "region": "US-South",
+   "genres": [
+    "punk",
+    "hardcore",
+    "rock",
+    "dub",
+    "dj nights",
+    "books outside acts"
+   ],
+   "website": "https://cobranashville.com/",
+   "address": "2511 Gallatin Ave",
+   "sources": [
+    "https://cobranashville.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Eastside Bowl",
+   "city": "Nashville, TN",
+   "region": "US-South",
+   "genres": [
+    "rock",
+    "indie",
+    "electronic",
+    "metalcore",
+    "americana",
+    "dance"
+   ],
+   "website": "https://eastsidebowl.com/",
+   "address": "",
+   "sources": [
+    "https://shows.eastsidebowl.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Pilot Light",
+   "city": "Knoxville, TN",
+   "region": "US-South",
+   "genres": [
+    "experimental",
+    "independent",
+    "improvised",
+    "electronic"
+   ],
+   "website": "https://thepilotlight.com/",
+   "address": "106 E Jackson Ave",
+   "sources": [
+    "https://thepilotlight.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Barley's Knoxville",
+   "city": "Knoxville, TN",
+   "region": "US-South",
+   "genres": [
+    "rock",
+    "soul",
+    "jam"
+   ],
+   "website": "https://barleysknoxville.com/",
+   "address": "200 East Jackson Avenue",
+   "sources": [
+    "https://barleysknoxville.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Outback Presents",
+   "city": "Nashville, TN",
+   "region": "US-South",
+   "genres": [
+    "music",
+    "comedy",
+    "festivals"
+   ],
+   "website": "https://outbackpresents.com/",
+   "address": "209 10th Avenue South, Suite 409",
+   "sources": [
+    "https://www.outbackpresents.com/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Grimey's New & Preloved Music",
+   "city": "Nashville, TN",
+   "region": "US-South",
+   "genres": [
+    "vinyl",
+    "cds",
+    "rock",
+    "indie",
+    "country",
+    "in-stores"
+   ],
+   "website": "https://grimeys.com/",
+   "address": "1060 East Trinity Lane",
+   "sources": [
+    "https://grimeys.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Dead End Records",
+   "city": "Nashville, TN",
+   "region": "US-South",
+   "genres": [
+    "metal",
+    "punk",
+    "doom",
+    "thrash",
+    "vinyl",
+    "cds",
+    "tapes"
+   ],
+   "website": "https://deadendrecordstn.com/",
+   "address": "",
+   "sources": [
+    "https://deadendrecordstn.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Luna Record Shop",
+   "city": "Franklin, TN",
+   "region": "US-South",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "cds",
+    "audio gear"
+   ],
+   "website": "https://lunarecordshop.com/",
+   "address": "The Factory at Franklin",
+   "sources": [
+    "https://lunarecordshop.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "The Great Escape",
+   "city": "Nashville, TN",
+   "region": "US-South",
+   "genres": [
+    "vinyl",
+    "cds",
+    "comics",
+    "games"
+   ],
+   "website": "https://thegreatescapeonline.com/",
+   "address": "",
+   "sources": [
+    "https://thegreatescapeonline.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Yellow Racket Records",
+   "city": "Chattanooga, TN",
+   "region": "US-South",
+   "genres": [
+    "vinyl",
+    "7-inch",
+    "turntables"
+   ],
+   "website": "https://yellowracketrecords.com/",
+   "address": "2311 E Main St",
+   "sources": [
+    "https://yellowracketrecords.com/pages/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WXNA 101.5 FM",
+   "city": "Nashville, TN",
+   "region": "US-South",
+   "genres": [
+    "punk",
+    "garage",
+    "metal",
+    "goth",
+    "house",
+    "soul",
+    "country",
+    "reggae"
+   ],
+   "website": "https://wxnafm.org/",
+   "address": "",
+   "sources": [
+    "https://www.wxnafm.org/shows2/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Lightning 100 (WRLT 100.1 FM)",
+   "city": "Nashville, TN",
+   "region": "US-South",
+   "genres": [
+    "independent",
+    "indie rock",
+    "local",
+    "takes submissions"
+   ],
+   "website": "https://lightning100.com/",
+   "address": "",
+   "sources": [
+    "https://lightning100.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WMTS 88.3 FM",
+   "city": "Murfreesboro, TN",
+   "region": "US-South",
+   "genres": [
+    "alternative",
+    "indie",
+    "eclectic",
+    "new wave"
+   ],
+   "website": "https://wmts.org/",
+   "address": "Middle Tennessee State University",
+   "sources": [
+    "https://www.wmts.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WUOT 91.9 FM",
+   "city": "Knoxville, TN",
+   "region": "US-South",
+   "genres": [
+    "classical",
+    "jazz"
+   ],
+   "website": "https://wuot.org/",
+   "address": "209 Communications Building, 1345 Circle Park Drive",
+   "sources": [
+    "https://www.wuot.org/welcome-to-91-9-fm-wuot"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WUTC",
+   "city": "Chattanooga, TN",
+   "region": "US-South",
+   "genres": [
+    "bluegrass",
+    "live in studio",
+    "local"
+   ],
+   "website": "https://wutc.org/",
+   "address": "",
+   "sources": [
+    "https://www.wutc.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hi-Tone",
+   "city": "Memphis, TN",
+   "region": "US-South",
+   "genres": [
+    "punk",
+    "metal/hardcore",
+    "alternative/indie rock",
+    "hip-hop",
+    "books outside acts"
+   ],
+   "website": "https://hitonecafe.com/",
+   "address": "282-284 N Cleveland St",
+   "sources": [
+    "https://hitonecafe.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Growlers",
+   "city": "Memphis, TN",
+   "region": "US-South",
+   "genres": [
+    "DJ/dance",
+    "electronic",
+    "punk",
+    "alternative",
+    "rock",
+    "R&B"
+   ],
+   "website": "https://901growlers.com/",
+   "address": "1911 Poplar Ave.",
+   "sources": [
+    "https://901growlers.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hernando's Hideaway",
+   "city": "Memphis, TN",
+   "region": "US-South",
+   "genres": [
+    "country",
+    "rock",
+    "soul",
+    "blues",
+    "americana"
+   ],
+   "website": "https://hernandoshideawaymemphis.com/",
+   "address": "3210 Old Hernando Rd.",
+   "sources": [
+    "https://hernandoshideawaymemphis.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Crosstown Arts Green Room",
+   "city": "Memphis, TN",
+   "region": "US-South",
+   "genres": [
+    "jazz",
+    "folk",
+    "roots",
+    "acoustic",
+    "chamber"
+   ],
+   "website": "https://crosstownarts.org/",
+   "address": "1350 Concourse Ave., Suite 280",
+   "sources": [
+    "https://crosstownarts.org/calendar/list/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bar DKDC",
+   "city": "Memphis, TN",
+   "region": "US-South",
+   "genres": [
+    "soul",
+    "world",
+    "books outside acts"
+   ],
+   "website": "https://bardkdc.com/",
+   "address": "964 South Cooper",
+   "sources": [
+    "https://www.bardkdc.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Proud Larry's",
+   "city": "Oxford, MS",
+   "region": "US-South",
+   "genres": [
+    "rock",
+    "americana",
+    "indie"
+   ],
+   "website": "https://proudlarrys.com/",
+   "address": "211 South Lamar Blvd",
+   "sources": [
+    "https://proudlarrys.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Mempho Presents",
+   "city": "Memphis, TN",
+   "region": "US-South",
+   "genres": [
+    "multi-genre",
+    "indie rock",
+    "americana",
+    "DJ sets",
+    "jam"
+   ],
+   "website": "https://memphopresents.com/",
+   "address": "",
+   "sources": [
+    "https://memphopresents.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Goner Records",
+   "city": "Memphis, TN",
+   "region": "US-South",
+   "genres": [
+    "garage",
+    "punk",
+    "LPs",
+    "45s",
+    "zines"
+   ],
+   "website": "https://goner-records.com/",
+   "address": "2152 Young Avenue",
+   "sources": [
+    "https://goner-records.com/pages/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "River City Records",
+   "city": "Memphis, TN",
+   "region": "US-South",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "metal",
+    "indie",
+    "hip-hop"
+   ],
+   "website": "https://rivercityrecordshop.com/",
+   "address": "",
+   "sources": [
+    "https://rivercityrecordshop.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "The End of All Music",
+   "city": "Oxford, MS",
+   "region": "US-South",
+   "genres": [
+    "vinyl",
+    "45s",
+    "CDs",
+    "blues",
+    "soul",
+    "rock"
+   ],
+   "website": "https://theendofallmusic.com/",
+   "address": "103A Courthouse Square",
+   "sources": [
+    "https://theendofallmusic.com/locations/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WKNO 91.1 FM",
+   "city": "Memphis, TN",
+   "region": "US-South",
+   "genres": [
+    "classical",
+    "news",
+    "arts"
+   ],
+   "website": "https://wknofm.org/",
+   "address": "",
+   "sources": [
+    "https://www.wknofm.org/about-wkno-fm"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "MPB Think Radio",
+   "city": "Jackson, MS",
+   "region": "US-South",
+   "genres": [
+    "blues",
+    "bluegrass",
+    "indie",
+    "soul",
+    "world"
+   ],
+   "website": "https://mpbonline.org/",
+   "address": "3825 Ridgewood Road",
+   "sources": [
+    "https://www.mpbonline.org/radio/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Rebel Radio 92.1 (WUMS)",
+   "city": "Oxford, MS",
+   "region": "US-South",
+   "genres": [
+    "top 40",
+    "R&B",
+    "pop",
+    "rock",
+    "takes submissions"
+   ],
+   "website": "https://myrebelradio.com/",
+   "address": "",
+   "sources": [
+    "https://myrebelradio.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "AS220",
+   "city": "Providence, RI",
+   "region": "US-Northeast",
+   "genres": [
+    "punk",
+    "indie",
+    "experimental",
+    "hip-hop"
+   ],
+   "website": "https://as220.org/",
+   "address": "115 Empire Street",
+   "sources": [
+    "https://as220.org/calendar"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fête Music Hall",
+   "city": "Providence, RI",
+   "region": "US-Northeast",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal",
+    "emo",
+    "indie rock",
+    "electronic",
+    "R&B"
+   ],
+   "website": "https://fetemusic.com/",
+   "address": "103 Dike St.",
+   "sources": [
+    "https://www.fetemusic.com/ballroom"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Parlour",
+   "city": "Providence, RI",
+   "region": "US-Northeast",
+   "genres": [
+    "reggae",
+    "dub",
+    "jazz",
+    "hip-hop",
+    "blues",
+    "experimental",
+    "emo"
+   ],
+   "website": "https://theparlourri.com/",
+   "address": "1119 North Main Street",
+   "sources": [
+    "https://theparlourri.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Strand Ballroom & Theatre",
+   "city": "Providence, RI",
+   "region": "US-Northeast",
+   "genres": [
+    "punk",
+    "ska",
+    "hip-hop",
+    "R&B",
+    "rock",
+    "Latin"
+   ],
+   "website": "https://thestrandri.com/",
+   "address": "79 Washington St.",
+   "sources": [
+    "https://thestrandri.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Met",
+   "city": "Pawtucket, RI",
+   "region": "US-Northeast",
+   "genres": [
+    "rock",
+    "punk",
+    "folk",
+    "blues"
+   ],
+   "website": "https://themetri.com/",
+   "address": "1005 Main Street, Hope Artiste Village",
+   "sources": [
+    "https://themetri.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Greenwich Odeum",
+   "city": "East Greenwich, RI",
+   "region": "US-Northeast",
+   "genres": [
+    "rock",
+    "jazz",
+    "country-rock",
+    "folk"
+   ],
+   "website": "https://greenwichodeum.com/",
+   "address": "59 Main Street",
+   "sources": [
+    "https://www.greenwichodeum.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Doomed Records",
+   "city": "North Scituate, RI",
+   "region": "US-Northeast",
+   "genres": [
+    "metal",
+    "punk",
+    "electronic",
+    "rock",
+    "hip-hop",
+    "jazz",
+    "soul"
+   ],
+   "website": "https://doomedrecordsri.com/",
+   "address": "62A-1 Danielson Pike",
+   "sources": [
+    "https://doomedrecordsri.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Veer Records",
+   "city": "Providence, RI",
+   "region": "US-Northeast",
+   "genres": [
+    "new and used vinyl"
+   ],
+   "website": "https://veerrecords.com/",
+   "address": "",
+   "sources": [
+    "https://veerrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WDOM 91.3 FM (Providence College Radio)",
+   "city": "Providence, RI",
+   "region": "US-Northeast",
+   "genres": [
+    "college",
+    "rock",
+    "alt pop",
+    "jazz",
+    "country"
+   ],
+   "website": "https://student-engagement-leadership.providence.edu/",
+   "address": "Slavin Center, Providence College",
+   "sources": [
+    "https://student-engagement-leadership.providence.edu/wdom-91-3-fm-providence-college-radio/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Rhode Island Chamber Music Concerts",
+   "city": "Providence, RI",
+   "region": "US-Northeast",
+   "genres": [
+    "classical",
+    "chamber music"
+   ],
+   "website": "https://ricmc.org/",
+   "address": "McVinney Auditorium, 43 Dave Gavitt Way",
+   "sources": [
+    "https://www.ricmc.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Charleston Pour House",
+   "city": "Charleston, SC",
+   "region": "US-South",
+   "genres": [
+    "rock",
+    "jam",
+    "bluegrass",
+    "americana"
+   ],
+   "website": "https://charlestonpourhouse.com/",
+   "address": "",
+   "sources": [
+    "https://charlestonpourhouse.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Music Farm",
+   "city": "Charleston, SC",
+   "region": "US-South",
+   "genres": [
+    "rock",
+    "heavy rock",
+    "hip hop",
+    "dance nights"
+   ],
+   "website": "https://musicfarm.com/",
+   "address": "32 Ann St.",
+   "sources": [
+    "https://musicfarm.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Trio Charleston",
+   "city": "Charleston, SC",
+   "region": "US-South",
+   "genres": [
+    "house",
+    "deep house",
+    "bass",
+    "electronic",
+    "DJ"
+   ],
+   "website": "https://triocharleston.com/",
+   "address": "139 Calhoun Street",
+   "sources": [
+    "https://www.triocharleston.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Charleston Music Hall",
+   "city": "Charleston, SC",
+   "region": "US-South",
+   "genres": [
+    "jazz",
+    "pop",
+    "touring acts"
+   ],
+   "website": "https://charlestonmusichall.com/",
+   "address": "37 John St.",
+   "sources": [
+    "https://charlestonmusichall.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "New Brookland Tavern",
+   "city": "Columbia, SC",
+   "region": "US-South",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal",
+    "indie rock"
+   ],
+   "website": "https://newbrooklandtavern.com/",
+   "address": "632 Harden St",
+   "sources": [
+    "https://www.newbrooklandtavern.com/event-details/frozen-soul-bodybox-maul-eternal"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Senate",
+   "city": "Columbia, SC",
+   "region": "US-South",
+   "genres": [
+    "touring acts",
+    "rave/dance nights"
+   ],
+   "website": "https://thesenatecolumbia.com/",
+   "address": "1022B Senate Street",
+   "sources": [
+    "https://thesenatecolumbia.com/shows/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Art Bar",
+   "city": "Columbia, SC",
+   "region": "US-South",
+   "genres": [
+    "live music",
+    "DJ",
+    "dance"
+   ],
+   "website": "https://artbarsc.com/",
+   "address": "1211 Park Street",
+   "sources": [
+    "https://www.artbarsc.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Tin Roof Columbia",
+   "city": "Columbia, SC",
+   "region": "US-South",
+   "genres": [
+    "live bands",
+    "country"
+   ],
+   "website": "https://tinroofcolumbia.com/",
+   "address": "1022 Senate St",
+   "sources": [
+    "https://tinroofcolumbia.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Radio Room",
+   "city": "Greenville, SC",
+   "region": "US-South",
+   "genres": [
+    "metal",
+    "punk",
+    "rock",
+    "folk",
+    "alt-country"
+   ],
+   "website": "https://radioroomgreenville.com/",
+   "address": "28 Liberty Lane",
+   "sources": [
+    "https://radioroomgreenville.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Jam Room Music Festival",
+   "city": "Columbia, SC",
+   "region": "US-South",
+   "genres": [
+    "rock",
+    "indie",
+    "metal",
+    "funk",
+    "jazz"
+   ],
+   "website": "https://jamroommusicfestival.com/",
+   "address": "",
+   "sources": [
+    "https://jamroommusicfestival.com/2026-lineup/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "ColaJazz Foundation",
+   "city": "Columbia, SC",
+   "region": "US-South",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://colajazz.com/",
+   "address": "",
+   "sources": [
+    "https://colajazz.com/events/jazz-in-the-park-sept11"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "High Water",
+   "city": "North Charleston, SC",
+   "region": "US-South",
+   "genres": [
+    "indie",
+    "rock",
+    "americana"
+   ],
+   "website": "https://highwaterfest.com/",
+   "address": "",
+   "sources": [
+    "https://www.highwaterfest.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Record Stop",
+   "city": "Charleston, SC",
+   "region": "US-South",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "turntables"
+   ],
+   "website": "https://recordstopchs.com/",
+   "address": "426 King Street",
+   "sources": [
+    "https://recordstopchs.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Monster Music & Movies",
+   "city": "Charleston, SC",
+   "region": "US-South",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "DVD/Blu-ray"
+   ],
+   "website": "https://monstermusicsc.com/",
+   "address": "946 Orleans Rd, Unit G-4",
+   "sources": [
+    "https://www.monstermusicsc.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Horizon Records",
+   "city": "Greenville, SC",
+   "region": "US-South",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "in-stores"
+   ],
+   "website": "https://horizonrecords.net/",
+   "address": "2-A West Stone Ave",
+   "sources": [
+    "https://horizonrecords.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WUSC 90.5 FM",
+   "city": "Columbia, SC",
+   "region": "US-South",
+   "genres": [
+    "college",
+    "varied",
+    "jazz & funk",
+    "takes submissions"
+   ],
+   "website": "https://wusc.fm/",
+   "address": "1400 Greene Street",
+   "sources": [
+    "https://www.wusc.fm/page/contact"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Ohm Radio 96.3",
+   "city": "Charleston, SC",
+   "region": "US-South",
+   "genres": [
+    "community",
+    "underground",
+    "local DJs",
+    "takes submissions"
+   ],
+   "website": "https://ohmradio963.org/",
+   "address": "",
+   "sources": [
+    "https://www.ohmradio963.org/schedule"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WXRY 99.3 FM",
+   "city": "Columbia, SC",
+   "region": "US-South",
+   "genres": [
+    "alternative",
+    "independent rock",
+    "local music",
+    "takes submissions"
+   ],
+   "website": "https://wxryfm.org/",
+   "address": "Barringer Building, Main Street",
+   "sources": [
+    "http://www.wxryfm.org/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "South Carolina Public Radio",
+   "city": "SC",
+   "region": "US-South",
+   "genres": [
+    "public",
+    "classical",
+    "jazz"
+   ],
+   "website": "https://southcarolinapublicradio.org/",
+   "address": "",
+   "sources": [
+    "https://www.southcarolinapublicradio.org/holiday-programming"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
