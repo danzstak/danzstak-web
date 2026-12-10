@@ -295,3 +295,15 @@ Every 7 days DanzStak publishes "What's new on DanzStak" on The Signal as the of
 - **Take down:** the owner sees it under Admin → Signal desk and on his own Your stories, and can take it down with two taps like any story.
 - **Checks:** `test-signal-official-update.cjs` (publishes as the official account, refuses a second within 6 days, refuses outside links and an HTTP request carrying the same shape, appears with the DanzStak byline, take-down works).
 - Until this ships and is deployed, the weekly task sends the story to the owner as a draft to publish by hand.
+
+### Part 4e. DanzStak's own newsletter goes out the same way (owner 9 Dec: "yes you design the newsletter and code publishes it")
+
+Claude designs and writes DanzStak News every week (the same scheduled task as Part 4d); the system sends it. This replaces "You OK each one" for DanzStak's own newsletter.
+
+- **Code builds:** a second direct Lambda invoke, no HTTP route: `{"source":"danzstak.newsletter-send","newsletter":{design,subject,preview,message,button:{text,url},pictures?}}`. It sends through the same `newsletter.mjs` path a member's newsletter uses, as the official DanzStak account to its list (DanzStak News, Part NEWS-ALL), with every brake kept: batches, the daily cap, bounces and complaints, the unsubscribe link and headers, one newsletter a day. It refuses: a second DanzStak newsletter within 6 days, any link that isn't https://danzstak.com/... or mailto:support@danzstak.com, a picture that isn't one of DanzStak's own uploads, a missing field. It answers {ok, id, sentTo} and writes the admin log. The same issue also posts to Mix (Also post it in Mix, on).
+- **Stop button:** the owner sees it under Admin → Newsletters with the counts, and a send still going out can be stopped there.
+- **Checks:** `test-danzstak-newsletter-send.cjs` (sends to the list through the member path, refuses within 6 days, refuses outside links, an HTTP request carrying the same shape is refused, the brake still stops it).
+- Until this ships and is deployed, the weekly task gives the owner the draft to paste and send.
+
+
+**Owner 9 Dec: "the signal is a once a month magazine".** The fan digest in Part 4b is monthly, on the 1st, with the new issue (spec 58). The Signal publishes stories any day; each belongs to its month's issue.
