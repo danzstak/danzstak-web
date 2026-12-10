@@ -1,0 +1,924 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=13: Austin, Houston, Dallas-Fort Worth-Denton, San Antonio (+ San Marcos, El Paso)",
+ "note": "Public business info from each place's own website. No emails or personal names.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Antone's Nightclub",
+   "city": "Austin, TX",
+   "region": "US-Texas",
+   "genres": [
+    "blues",
+    "rock"
+   ],
+   "website": "https://antonesnightclub.com/",
+   "address": "",
+   "sources": [
+    "https://antonesnightclub.com/tm-event/magoo/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Chess Club",
+   "city": "Austin, TX",
+   "region": "US-Texas",
+   "genres": [
+    "punk",
+    "hardcore",
+    "indie",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://chessclubaustin.com/",
+   "address": "617 Red River",
+   "sources": [
+    "https://chessclubaustin.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Lost Well",
+   "city": "Austin, TX",
+   "region": "US-Texas",
+   "genres": [
+    "metal",
+    "punk",
+    "rock"
+   ],
+   "website": "https://thelostwell.com/",
+   "address": "1141 1/2 Airport Blvd",
+   "sources": [
+    "https://www.thelostwell.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Resound Presents",
+   "city": "Austin, TX",
+   "region": "US-Texas",
+   "genres": [
+    "indie",
+    "punk",
+    "post punk",
+    "electronic",
+    "hip hop"
+   ],
+   "website": "https://resoundpresents.com/",
+   "address": "",
+   "sources": [
+    "https://resoundpresents.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Seismic Dance Event",
+   "city": "Austin, TX",
+   "region": "US-Texas",
+   "genres": [
+    "house",
+    "techno"
+   ],
+   "website": "https://seismicdanceevent.com/",
+   "address": "",
+   "sources": [
+    "https://www.seismicdanceevent.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Parade of Flesh",
+   "city": "Dallas, TX",
+   "region": "US-Texas",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal",
+    "emo",
+    "post punk"
+   ],
+   "website": "https://poftx.com/",
+   "address": "",
+   "sources": [
+    "https://poftx.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Waterloo Records",
+   "city": "Austin, TX",
+   "region": "US-Texas",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "in-stores"
+   ],
+   "website": "https://waterloorecords.com/",
+   "address": "1105 North Lamar",
+   "sources": [
+    "https://waterloorecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "End Of An Ear",
+   "city": "Austin, TX",
+   "region": "US-Texas",
+   "genres": [
+    "vinyl",
+    "cassettes"
+   ],
+   "website": "https://endofanear.com/",
+   "address": "4304 Clawson Rd",
+   "sources": [
+    "https://endofanear.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Antone's Record Shop",
+   "city": "Austin, TX",
+   "region": "US-Texas",
+   "genres": [
+    "blues",
+    "rock",
+    "soul",
+    "jazz"
+   ],
+   "website": "https://antonesrecordshop.com/",
+   "address": "2928 Guadalupe",
+   "sources": [
+    "https://antonesrecordshop.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Breakaway Records",
+   "city": "Austin, TX",
+   "region": "US-Texas",
+   "genres": [
+    "soul",
+    "jazz",
+    "hip-hop",
+    "punk",
+    "electronic"
+   ],
+   "website": "https://breakawayrecordshop.com/",
+   "address": "211 W. North Loop Blvd",
+   "sources": [
+    "https://breakawayrecordshop.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KUTX 98.9",
+   "city": "Austin, TX",
+   "region": "US-Texas",
+   "genres": [
+    "eclectic",
+    "rock",
+    "electronic",
+    "hip hop",
+    "takes submissions"
+   ],
+   "website": "https://kutx.org/",
+   "address": "",
+   "sources": [
+    "https://kutx.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Paper Tiger",
+   "city": "San Antonio, TX",
+   "region": "US-Texas",
+   "genres": [
+    "hardcore",
+    "emo",
+    "indie",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://papertigersatx.com/",
+   "address": "2410 N. St. Mary's St.",
+   "sources": [
+    "https://papertigersatx.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Rock Box",
+   "city": "San Antonio, TX",
+   "region": "US-Texas",
+   "genres": [
+    "metal",
+    "metalcore",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://therockboxsa.com/",
+   "address": "1223 E Houston St",
+   "sources": [
+    "https://www.therockboxsa.com/shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Mix",
+   "city": "San Antonio, TX",
+   "region": "US-Texas",
+   "genres": [
+    "post-punk",
+    "goth",
+    "darkwave",
+    "industrial",
+    "punk",
+    "books outside acts"
+   ],
+   "website": "https://themixsa.com/",
+   "address": "2423 N St Mary's St.",
+   "sources": [
+    "https://themixsa.com/full-event-listing/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sam's Burger Joint",
+   "city": "San Antonio, TX",
+   "region": "US-Texas",
+   "genres": [
+    "rock",
+    "americana",
+    "blues",
+    "indie"
+   ],
+   "website": "https://samsburgerjoint.com/",
+   "address": "",
+   "sources": [
+    "https://samsburgerjoint.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Stable Hall",
+   "city": "San Antonio, TX",
+   "region": "US-Texas",
+   "genres": [
+    "country",
+    "americana",
+    "rock",
+    "indie",
+    "books outside acts"
+   ],
+   "website": "https://stablehall.com/",
+   "address": "307 Pearl Parkway",
+   "sources": [
+    "https://www.stablehall.com/calendar"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Tobin Center for the Performing Arts",
+   "city": "San Antonio, TX",
+   "region": "US-Texas",
+   "genres": [
+    "concert",
+    "classical",
+    "jazz"
+   ],
+   "website": "https://tobincenter.org/",
+   "address": "100 Auditorium Circle",
+   "sources": [
+    "https://www.tobincenter.org/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lowbrow Palace",
+   "city": "El Paso, TX",
+   "region": "US-Texas",
+   "genres": [
+    "rock",
+    "emo",
+    "techno",
+    "dance"
+   ],
+   "website": "https://lowbrowpalace.com/",
+   "address": "1006 Texas Ave.",
+   "sources": [
+    "https://lowbrowpalace.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Southtown Vinyl",
+   "city": "San Antonio, TX",
+   "region": "US-Texas",
+   "genres": [
+    "vinyl",
+    "CDs"
+   ],
+   "website": "https://southtownvinyl.com/",
+   "address": "",
+   "sources": [
+    "https://southtownvinyl.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KRTU 91.7 FM",
+   "city": "San Antonio, TX",
+   "region": "US-Texas",
+   "genres": [
+    "jazz",
+    "indie"
+   ],
+   "website": "https://trinity.edu/krtu/",
+   "address": "",
+   "sources": [
+    "https://trinity.edu/krtu"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KTSW 89.9 FM",
+   "city": "San Marcos, TX",
+   "region": "US-Texas",
+   "genres": [
+    "college alternative",
+    "indie",
+    "hip hop",
+    "local",
+    "takes submissions"
+   ],
+   "website": "https://ktsw.txst.edu/",
+   "address": "601 University Drive",
+   "sources": [
+    "https://ktsw.txst.edu/music/submissions.html"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KTEP 88.5 FM",
+   "city": "El Paso, TX",
+   "region": "US-Texas",
+   "genres": [
+    "jazz",
+    "blues",
+    "folk",
+    "rock"
+   ],
+   "website": "https://ktep.org/",
+   "address": "",
+   "sources": [
+    "https://www.ktep.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Texas Public Radio (KPAC 88.3)",
+   "city": "San Antonio, TX",
+   "region": "US-Texas",
+   "genres": [
+    "classical"
+   ],
+   "website": "https://tpr.org/",
+   "address": "",
+   "sources": [
+    "https://www.tpr.org/show/performance-saturday"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Club Dada",
+   "city": "Dallas, TX",
+   "region": "US-Texas",
+   "genres": [
+    "rock",
+    "alternative",
+    "dance",
+    "goth"
+   ],
+   "website": "https://dadadallas.com/",
+   "address": "2720 Elm St.",
+   "sources": [
+    "https://dadadallas.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Tulips FTW",
+   "city": "Fort Worth, TX",
+   "region": "US-Texas",
+   "genres": [
+    "rock",
+    "punk",
+    "hardcore",
+    "emo",
+    "post-punk"
+   ],
+   "website": "https://tulipsftw.com/",
+   "address": "112 St. Louis Ave.",
+   "sources": [
+    "https://tulipsftw.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Trees",
+   "city": "Dallas, TX",
+   "region": "US-Texas",
+   "genres": [
+    "rock",
+    "metal",
+    "emo",
+    "electronic"
+   ],
+   "website": "https://treesdallas.com/",
+   "address": "",
+   "sources": [
+    "https://treesdallas.com/shows/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "It'll Do Club",
+   "city": "Dallas, TX",
+   "region": "US-Texas",
+   "genres": [
+    "electronic",
+    "dance"
+   ],
+   "website": "https://itlldoclub.com/",
+   "address": "4322 Elm St",
+   "sources": [
+    "https://www.itlldoclub.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Deep Ellum Art Company",
+   "city": "Dallas, TX",
+   "region": "US-Texas",
+   "genres": [
+    "rock",
+    "funk",
+    "electronic"
+   ],
+   "website": "https://deepellumart.co/",
+   "address": "",
+   "sources": [
+    "https://deepellumart.co/?amp="
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Puzzles Deep Ellum",
+   "city": "Dallas, TX",
+   "region": "US-Texas",
+   "genres": [
+    "metal",
+    "metalcore",
+    "post-hardcore",
+    "rock"
+   ],
+   "website": "https://puzzlesdeepellum.com/",
+   "address": "2824 Main Street",
+   "sources": [
+    "https://www.puzzlesdeepellum.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Spune",
+   "city": "Dallas, TX",
+   "region": "US-Texas",
+   "genres": [
+    "rock",
+    "indie",
+    "metal"
+   ],
+   "website": "https://spune.com/",
+   "address": "",
+   "sources": [
+    "https://spune.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Next Level Events",
+   "city": "Dallas, TX",
+   "region": "US-Texas",
+   "genres": [
+    "house",
+    "techno",
+    "drum and bass"
+   ],
+   "website": "https://nextlvlevent.com/",
+   "address": "",
+   "sources": [
+    "https://nextlvlevent.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Spinster Records",
+   "city": "Dallas, TX",
+   "region": "US-Texas",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "in-stores"
+   ],
+   "website": "https://spinsterrecords.com/",
+   "address": "408 N Bishop Ave Suite 102",
+   "sources": [
+    "https://www.spinsterrecords.com/pages/about-location"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Doc's Records & Vintage",
+   "city": "Fort Worth, TX",
+   "region": "US-Texas",
+   "genres": [
+    "vinyl",
+    "CDs"
+   ],
+   "website": "https://docsrecords.com/",
+   "address": "2628 Weisenberger St",
+   "sources": [
+    "https://docsrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Recycled Books, Records & CDs",
+   "city": "Denton, TX",
+   "region": "US-Texas",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "books",
+    "in-stores"
+   ],
+   "website": "https://recycledbooks.com/",
+   "address": "200 N. Locust St.",
+   "sources": [
+    "https://recycledbooks.com/contact"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Truth Vinyl",
+   "city": "Arlington, TX",
+   "region": "US-Texas",
+   "genres": [
+    "vinyl"
+   ],
+   "website": "https://truthvinyl.com/",
+   "address": "300 E. Division St.",
+   "sources": [
+    "https://www.truthvinyl.com/info-contact"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KUZU 92.9 FM",
+   "city": "Denton, TX",
+   "region": "US-Texas",
+   "genres": [
+    "punk",
+    "post-punk",
+    "techno",
+    "experimental",
+    "takes submissions"
+   ],
+   "website": "https://kuzu.fm/",
+   "address": "317 S. Elm",
+   "sources": [
+    "https://www.kuzu.fm/programs"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KTCU 88.7 FM",
+   "city": "Fort Worth, TX",
+   "region": "US-Texas",
+   "genres": [
+    "alternative",
+    "indie",
+    "metal",
+    "local"
+   ],
+   "website": "https://ktcu.tcu.edu/",
+   "address": "",
+   "sources": [
+    "https://ktcu.tcu.edu/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KXT 91.7",
+   "city": "Dallas, TX",
+   "region": "US-Texas",
+   "genres": [
+    "adult alternative",
+    "americana",
+    "local"
+   ],
+   "website": "https://kxt.org/",
+   "address": "",
+   "sources": [
+    "https://kxt.org/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "UTA Radio",
+   "city": "Arlington, TX",
+   "region": "US-Texas",
+   "genres": [
+    "indie rock",
+    "local"
+   ],
+   "website": "https://radio.uta.edu/",
+   "address": "",
+   "sources": [
+    "https://radio.uta.edu/about/index.php"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "White Oak Music Hall",
+   "city": "Houston, TX",
+   "region": "US-Texas",
+   "genres": [],
+   "website": "https://whiteoakmusichall.com/",
+   "address": "2915 N Main St",
+   "sources": [
+    "https://whiteoakmusichall.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Numbers Nightclub",
+   "city": "Houston, TX",
+   "region": "US-Texas",
+   "genres": [
+    "new wave",
+    "punk",
+    "industrial",
+    "goth",
+    "EBM"
+   ],
+   "website": "https://numbersnightclub.com/",
+   "address": "300 Westheimer",
+   "sources": [
+    "https://numbersnightclub.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Heights Theater",
+   "city": "Houston, TX",
+   "region": "US-Texas",
+   "genres": [],
+   "website": "https://theheightstheater.com/",
+   "address": "",
+   "sources": [
+    "https://theheightstheater.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Axelrad",
+   "city": "Houston, TX",
+   "region": "US-Texas",
+   "genres": [
+    "cumbia",
+    "emo",
+    "hip-hop",
+    "jazz",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://axelradhouston.com/",
+   "address": "1517 Alabama Street",
+   "sources": [
+    "https://www.axelradhouston.com/calendar"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bayou Music Center",
+   "city": "Houston, TX",
+   "region": "US-Texas",
+   "genres": [],
+   "website": "https://bayoumusiccenter.com/",
+   "address": "520 Texas Ave.",
+   "sources": [
+    "https://www.bayoumusiccenter.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "McGonigel's Mucky Duck",
+   "city": "Houston, TX",
+   "region": "US-Texas",
+   "genres": [
+    "americana",
+    "folk",
+    "roots"
+   ],
+   "website": "https://mcgonigels.com/",
+   "address": "2425 Norfolk St",
+   "sources": [
+    "https://www.mcgonigels.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Art Club HTX",
+   "city": "Houston, TX",
+   "region": "US-Texas",
+   "genres": [
+    "techno",
+    "house",
+    "UK garage"
+   ],
+   "website": "https://artclubhtx.com/",
+   "address": "401 Franklin Street, STE 1050",
+   "sources": [
+    "https://www.artclubhtx.com/dj-night"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Pegstar",
+   "city": "Houston, TX",
+   "region": "US-Texas",
+   "genres": [
+    "rock",
+    "metal",
+    "indie"
+   ],
+   "website": "https://pegstar.net/",
+   "address": "",
+   "sources": [
+    "https://www.pegstar.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Innerloop Collective",
+   "city": "Houston, TX",
+   "region": "US-Texas",
+   "genres": [
+    "house",
+    "techno"
+   ],
+   "website": "https://innerloopdjs.com/",
+   "address": "",
+   "sources": [
+    "https://www.innerloopdjs.com/nightlife"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Sig's Lagoon",
+   "city": "Houston, TX",
+   "region": "US-Texas",
+   "genres": [
+    "vinyl",
+    "in-stores"
+   ],
+   "website": "https://sigslagoon.com/",
+   "address": "3622 Main St Suite E",
+   "sources": [
+    "https://www.sigslagoon.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KTSU 90.9 FM",
+   "city": "Houston, TX",
+   "region": "US-Texas",
+   "genres": [
+    "jazz",
+    "R&B",
+    "blues",
+    "hip hop",
+    "takes submissions"
+   ],
+   "website": "https://ktsuradio.com/",
+   "address": "3100 Cleburne St.",
+   "sources": [
+    "https://ktsuradio.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
