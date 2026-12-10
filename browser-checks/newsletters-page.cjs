@@ -52,6 +52,7 @@ async function open(browser, { width, locale, who }) {
       const forId = url.searchParams.get("for");
       return reply({ fans: 3, last: who === "artist" ? { id: "x", subject: "s", status: "sent", total: 3, sent: 3, bounced: 0, complained: 0, byName: "Sleeping Dragon Records" } : null, nextAt: "", perDay: 2000, ...(forId ? { act: forId === artistA ? "Eroticon" : "Def Nettle" } : {}) });
     }
+    if (p === "/fans/newsletter" && method === "POST" && body.action === "signoff") return reply({ signoff: body.signoff });
     if (p === "/fans/newsletter" && method === "POST") return reply({ last: { id: "y", subject: body.subject, status: "sent", total: 3, sent: 3, bounced: 0, complained: 0 }, nextAt: "2026-12-09T10:00:00Z" });
     return reply({});
   });
@@ -94,12 +95,25 @@ async function noOverflow(page, label) { const over = await page.evaluate(() => 
           await page.getByRole("heading", { name: w.own }).waitFor();
           await page.locator(".news__writer .ds-fan-news-last", { hasText: w.by }).waitFor();
           assert.equal(await page.locator(".news__row").count(), 1);
+          // The sign-off (owner: "every newsletter from eroticon says Peace & Happiness - Love & Friendliness").
+          {
+            const field = page.locator("#dsFanNewsSignoff");
+            await field.fill("Peace & Happiness - Love & Friendliness");
+            const box = await field.boundingBox(); assert.ok(box.height >= 44, `${tag}: sign-off field 44px (${box.height})`);
+            const save = page.getByRole("button", { name: lang === "it" ? "Salva la firma" : "Save sign-off" });
+            assert.ok((await save.boundingBox()).height >= 44, `${tag}: Save sign-off 44px`);
+            await centreTap(page, save, `${tag} Save sign-off`);
+            await page.locator(".ds-fan-news-signoff .ds-fan-join-status", { hasText: lang === "it" ? "Firma salvata" : "Sign-off saved" }).waitFor();
+            const posted = calls.find(c => c.method === "POST" && c.path === "/fans/newsletter" && c.body?.action === "signoff");
+            assert.ok(posted && posted.body.signoff.includes("Love & Friendliness"), `${tag}: sign-off saved to the server`);
+            await noOverflow(page, `${tag} sign-off`);
+          }
           await readable(page.locator(".news__name").first(), `${tag} sender name`);
           await readable(page.locator(".news__note").first(), `${tag} note`);
           const takeOff = page.getByRole("button", { name: w.takeOff });
           await centreTap(page, takeOff, `${tag} Take off`);
           await page.getByRole("button", { name: w.again }).waitFor();
-          assert.equal(calls.filter(c => c.method === "POST").length, 0, `${tag}: one tap doesn't take off`);
+          assert.equal(calls.filter(c => c.method === "POST" && c.body?.action !== "signoff").length, 0, `${tag}: one tap doesn't take off`);
           await centreTap(page, page.getByRole("button", { name: w.again }), `${tag} Take off again`);
           await page.locator(".news__row").first().waitFor({ state: "detached" });
           const input = page.locator("#newsAddHandle");

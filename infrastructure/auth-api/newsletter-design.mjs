@@ -118,12 +118,20 @@ const WORDS = {
   fr: { listen: "Écouter", issue: "Numéro {n}", watch: "Voir la vidéo", epk: "{act} sur DanzStak", sent: "Envoyée avec DanzStak", unsubscribe: "Se désabonner", why: "Vous recevez cet e-mail parce que vous êtes inscrit à la liste de {act} sur DanzStak.", test: "Ceci est un test. Vous seul l'avez reçu.", picture: "Photo", counted: "{act} voit combien ont ouvert cet e-mail et touché ses liens, jamais qui." },
   es: { listen: "Escuchar", issue: "Número {n}", watch: "Ver el vídeo", epk: "{act} en DanzStak", sent: "Enviada con DanzStak", unsubscribe: "Darse de baja", why: "Recibes este correo porque te apuntaste a la lista de {act} en DanzStak.", test: "Esto es una prueba. Solo te ha llegado a ti.", picture: "Foto", counted: "{act} ve cuántos abrieron este correo y tocaron sus enlaces, nunca quién." }
 };
+// The act's sign-off (owner 9 Dec: Eroticon's "Peace & Happiness - Love & Friendliness" on every newsletter, like every
+// 12-inch he sells): one line the artist sets once, printed under the words of every newsletter on their list.
+export const SIGNOFF_MAX = 120;
+export const cleanSignoff = value => clean(value).slice(0, SIGNOFF_MAX);
+export const signoffHtml = (signoff, L) => {
+  const line = cleanSignoff(signoff);
+  return line ? `<p style="margin:22px 0 4px;padding-top:14px;border-top:1px ${L.dashed ? "dashed" : "solid"} ${L.line};font-family:${L.heading};font-size:17px;line-height:24px;letter-spacing:0.5px;text-align:center;color:${L.ink}">${escapeHtml(line)}</p>` : "";
+};
 export const wordsFor = language => WORDS[language] || WORDS.en;
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => key in values ? values[key] : all);
 
 // The email. images: [{ url, caption }] with url already public; video: { url }; button: { label, url };
 // epkUrl: the act's public EPK (optional).
-export function newsletterHtml({ act, subject, text, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, language = "en", unsubscribeLink, epkUrl = "", test = false, look = "backstage", web = false, track = null, openPixel = "" }) {
+export function newsletterHtml({ act, subject, text, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, language = "en", unsubscribeLink, epkUrl = "", test = false, look = "backstage", web = false, track = null, openPixel = "", signoff = "" }) {
   // NEWS-DASHBOARD: track(kind, index, url) gives a counted tap's address; openPixel counts an open. Counts only, never who.
   const go = (kind, index, url) => track ? track(kind, index, url) : url;
   const w = wordsFor(language), name = act || "DanzStak", lang = WORDS[language] ? language : "en", L = LOOKS[cleanLook(look)];
@@ -147,7 +155,7 @@ export function newsletterHtml({ act, subject, text, preheader = "", images = []
   const rest = L.hero && images.length ? images.slice(1) : images;
   if (rest !== images) parts.push(`<tr><td style="padding:0">${picture(images[0], true)}${images[0].caption ? `<div style="padding:6px ${pad} 0;font-size:14px;line-height:20px;color:${L.muted}">${escapeHtml(images[0].caption)}</div>` : ""}</td></tr>`);
   // Lead: the subject as the headline, then the words.
-  parts.push(`<tr><td style="padding:24px ${pad} 8px;font-size:16px;line-height:25px;color:${L.ink}"><h1 style="margin:0 0 16px;font-family:${L.heading};font-size:24px;line-height:30px;color:${L.ink};text-align:${L.align}">${escapeHtml(subject)}</h1>${bodyHtml(text, L.link, track)}</td></tr>`);
+  parts.push(`<tr><td style="padding:24px ${pad} 8px;font-size:16px;line-height:25px;color:${L.ink}"><h1 style="margin:0 0 16px;font-family:${L.heading};font-size:24px;line-height:30px;color:${L.ink};text-align:${L.align}">${escapeHtml(subject)}</h1>${bodyHtml(text, L.link, track)}${signoffHtml(signoff, L)}</td></tr>`);
   for (const image of rest) parts.push(`<tr><td style="padding:0 ${pad} 16px">${picture(image, false)}${caption(image)}</td></tr>`);
   if (tracks.length) {
     parts.push(`<tr><td style="padding:0 ${pad} 16px">${label(w.listen)}`);
