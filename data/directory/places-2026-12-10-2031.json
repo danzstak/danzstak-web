@@ -1,0 +1,973 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=20: Birmingham, Liverpool, Brighton, Sheffield",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "The Flapper",
+   "city": "Birmingham, UK",
+   "region": "GB",
+   "genres": [
+    "metal",
+    "rock",
+    "hardcore",
+    "grassroots and touring bands"
+   ],
+   "website": "https://theflapper.co.uk/",
+   "address": "James Brindley Walk, Cambrian Wharf",
+   "sources": [
+    "https://www.theflapper.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "LAB11 Warehouse",
+   "city": "Birmingham, UK",
+   "region": "GB",
+   "genres": [
+    "house",
+    "garage",
+    "bass",
+    "techno",
+    "after-hours"
+   ],
+   "website": "https://lab11.co.uk/",
+   "address": "Trent Street, Digbeth, B5 5NR",
+   "sources": [
+    "https://www.lab11.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Robin",
+   "city": "Wolverhampton, UK",
+   "region": "GB",
+   "genres": [
+    "rock",
+    "blues",
+    "indie",
+    "ska",
+    "reggae",
+    "soul",
+    "prog rock",
+    "folk"
+   ],
+   "website": "https://therobin.co.uk/",
+   "address": "26-28 Mount Pleasant, Bilston, WV14 7LJ",
+   "sources": [
+    "https://therobin.co.uk"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Capsule",
+   "city": "Birmingham, UK",
+   "region": "GB",
+   "genres": [
+    "experimental",
+    "heavy metal",
+    "Supersonic Festival"
+   ],
+   "website": "https://capsule.org.uk/",
+   "address": "Unit 317, Zellig, Gibb Street, B9 4AT",
+   "sources": [
+    "https://www.capsule.org.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Record Culture",
+   "city": "Stourbridge, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "CD",
+    "rock",
+    "metal",
+    "punk",
+    "indie"
+   ],
+   "website": "https://recordculture.com/",
+   "address": "11 Market Street, DY8 1AB",
+   "sources": [
+    "https://recordculture.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Eclipse Records",
+   "city": "Walsall, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "indie",
+    "metal",
+    "post-rock",
+    "jazz",
+    "reggae"
+   ],
+   "website": "https://eclipse-records.co.uk/",
+   "address": "6a The Crossing at St. Paul's, WS1 1DA",
+   "sources": [
+    "http://www.eclipse-records.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Psychotron Records",
+   "city": "Sutton Coldfield, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "classic rock",
+    "prog",
+    "psych",
+    "soul",
+    "jazz"
+   ],
+   "website": "https://psychotronrecords.co.uk/",
+   "address": "26 Boldmere Rd, B73 5TD",
+   "sources": [
+    "https://www.psychotronrecords.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Brum Radio",
+   "city": "Birmingham, UK",
+   "region": "GB",
+   "genres": [
+    "internet radio",
+    "independent",
+    "rock",
+    "reggae",
+    "bass",
+    "takes submissions"
+   ],
+   "website": "https://brumradio.com/",
+   "address": "",
+   "sources": [
+    "https://www.brumradio.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Switch Radio",
+   "city": "Birmingham, UK",
+   "region": "GB",
+   "genres": [
+    "community radio",
+    "rock",
+    "pop punk",
+    "soul",
+    "dance"
+   ],
+   "website": "https://switchradio.co.uk/",
+   "address": "",
+   "sources": [
+    "https://switchradio.co.uk/schedule"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Warwick (RAW)",
+   "city": "Coventry, UK",
+   "region": "GB",
+   "genres": [
+    "student radio",
+    "metal",
+    "underground"
+   ],
+   "website": "https://radio.warwick.ac.uk/",
+   "address": "",
+   "sources": [
+    "https://www.radio.warwick.ac.uk/schedule/2026/05/11/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Burn FM",
+   "city": "Birmingham, UK",
+   "region": "GB",
+   "genres": [
+    "student radio"
+   ],
+   "website": "https://burnfm.com/",
+   "address": "",
+   "sources": [
+    "https://www.burnfm.com/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Concorde 2",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "club nights",
+    "disco",
+    "books outside acts"
+   ],
+   "website": "https://concorde2.co.uk/",
+   "address": "Madeira Drive, Brighton, BN2 1EN",
+   "sources": [
+    "https://www.concorde2.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Green Door Store",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "grassroots",
+    "DJ nights",
+    "books outside acts"
+   ],
+   "website": "https://thegreendoorstore.co.uk/",
+   "address": "Units 2, 3 & 4 Trafalgar Arches, Lower Goods Yard, BN1 4FQ",
+   "sources": [
+    "https://thegreendoorstore.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Prince Albert",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "punk",
+    "surf punk",
+    "power-pop",
+    "blues",
+    "hip hop"
+   ],
+   "website": "https://princealbertbrighton.co.uk/",
+   "address": "48 Trafalgar Street, Brighton, BN1 4ED",
+   "sources": [
+    "https://princealbertbrighton.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Hope & Ruin",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "grassroots",
+    "live bands",
+    "DJs",
+    "indie",
+    "alternative"
+   ],
+   "website": "https://hope.pub/",
+   "address": "11 Queens Road, Brighton, BN1 3WA",
+   "sources": [
+    "https://www.hope.pub/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Rose Hill",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "experimental",
+    "live music",
+    "DJs",
+    "books outside acts"
+   ],
+   "website": "https://therosehill.co.uk/",
+   "address": "Rose Hill Terrace, Brighton, BN1 4JL",
+   "sources": [
+    "https://www.therosehill.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Verdict",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "jazz",
+    "blues",
+    "funk",
+    "soul"
+   ],
+   "website": "https://verdictjazz.com/",
+   "address": "159 Edward Street, Brighton, BN2 0JB",
+   "sources": [
+    "https://www.verdictjazz.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Mesmerist",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "DJs",
+    "electronic",
+    "live bands"
+   ],
+   "website": "https://mesmerist.pub/",
+   "address": "1-3 Prince Albert Street, Brighton, BN1 1HE",
+   "sources": [
+    "https://www.mesmerist.pub/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Resident",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "CD",
+    "new releases",
+    "in-stores"
+   ],
+   "website": "https://resident-music.com/",
+   "address": "27-28 Kensington Gardens, Brighton, BN1 4AL",
+   "sources": [
+    "https://www.resident-music.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Rarekind Records",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "CD",
+    "tapes",
+    "hip hop",
+    "funk",
+    "soul",
+    "reggae",
+    "house",
+    "techno"
+   ],
+   "website": "https://rarekindrecords.co.uk/",
+   "address": "104 Trafalgar Street, Brighton, BN1 4ER",
+   "sources": [
+    "https://rarekindrecords.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Cult Hero Records",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "rap",
+    "dance/electronic",
+    "soul/jazz",
+    "indie/rock"
+   ],
+   "website": "https://cultherorecords.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.cultherorecords.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "The Record Album",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "soundtracks",
+    "jazz",
+    "rock",
+    "soul"
+   ],
+   "website": "https://therecordalbum.com/",
+   "address": "8 Terminus Road, Brighton, BN1 3PD",
+   "sources": [
+    "https://www.therecordalbum.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "RadioReverb",
+   "city": "Brighton, UK",
+   "region": "GB",
+   "genres": [
+    "community radio",
+    "97.2FM",
+    "local bands",
+    "takes submissions"
+   ],
+   "website": "https://radioreverb.com/",
+   "address": "",
+   "sources": [
+    "https://radioreverb.com/info-for-bands"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Seahaven FM",
+   "city": "Newhaven, UK",
+   "region": "GB",
+   "genres": [
+    "community radio",
+    "blues",
+    "takes submissions"
+   ],
+   "website": "https://seahavenfm.radio/",
+   "address": "",
+   "sources": [
+    "https://www.seahavenfm.radio/onair/schedule"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Corporation",
+   "city": "Sheffield, UK",
+   "region": "GB",
+   "genres": [
+    "rock",
+    "metal",
+    "alternative",
+    "live bands"
+   ],
+   "website": "https://corporation.org.uk/",
+   "address": "2 Milton St, Sheffield, S1 4JU",
+   "sources": [
+    "https://corporation.org.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Yellow Arch Studios",
+   "city": "Sheffield, UK",
+   "region": "GB",
+   "genres": [
+    "live bands",
+    "indie",
+    "books outside acts"
+   ],
+   "website": "https://yellowarch.com/",
+   "address": "30-36 Burton Rd, Neepsend, Sheffield, S3 8BX",
+   "sources": [
+    "https://www.yellowarch.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Network Sheffield",
+   "city": "Sheffield, UK",
+   "region": "GB",
+   "genres": [
+    "live bands",
+    "club nights",
+    "jungle",
+    "drum & bass"
+   ],
+   "website": "https://networksheffield.co.uk/",
+   "address": "14-16 Matilda St, Sheffield, S1 4QD",
+   "sources": [
+    "https://www.networksheffield.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sidney&Matilda",
+   "city": "Sheffield, UK",
+   "region": "GB",
+   "genres": [
+    "punk",
+    "electronic",
+    "psytrance",
+    "jazz",
+    "DJ nights"
+   ],
+   "website": "https://sidneyandmatilda.com/",
+   "address": "46 Sidney Street, Sheffield, S1 4RH",
+   "sources": [
+    "https://www.sidneyandmatilda.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Foundry (Sheffield SU)",
+   "city": "Sheffield, UK",
+   "region": "GB",
+   "genres": [
+    "live bands",
+    "indie",
+    "electronic",
+    "club nights"
+   ],
+   "website": "https://foundrysu.com/",
+   "address": "Western Bank, Sheffield, S10 2TG",
+   "sources": [
+    "https://foundrysu.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Electric Studios",
+   "city": "Sheffield, UK",
+   "region": "GB",
+   "genres": [
+    "house",
+    "bassline",
+    "UK garage",
+    "drum & bass",
+    "books outside acts"
+   ],
+   "website": "https://electricstudios.co.uk/",
+   "address": "6-7 Leadmill Road, Sheffield, S1 4SE",
+   "sources": [
+    "https://electricstudios.co.uk/club-events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "The Leadmill",
+   "city": "Sheffield, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "rock",
+    "live bands"
+   ],
+   "website": "https://leadmill.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.leadmill.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Tramlines Festival",
+   "city": "Sheffield, UK",
+   "region": "GB",
+   "genres": [
+    "festival",
+    "indie",
+    "rock",
+    "DJs"
+   ],
+   "website": "https://tramlines.org.uk/",
+   "address": "Hillsborough Park",
+   "sources": [
+    "https://tramlines.org.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sheffield Jazz",
+   "city": "Sheffield, UK",
+   "region": "GB",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://sheffieldjazz.org.uk/",
+   "address": "",
+   "sources": [
+    "https://www.sheffieldjazz.org.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Bear Tree Records",
+   "city": "Sheffield, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "used vinyl",
+    "in-stores"
+   ],
+   "website": "https://beartreerecords.com/",
+   "address": "Craft Workshop 4, Orchard Square, Sheffield S1 2FB",
+   "sources": [
+    "https://beartreerecords.com/collections/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Spinning Discs",
+   "city": "Sheffield, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "reissues",
+    "second-hand vinyl"
+   ],
+   "website": "https://spinningdiscssheffield.co.uk/",
+   "address": "1 Lees Hall Ave, Meersbrook, Sheffield, S8 9JE",
+   "sources": [
+    "https://spinningdiscssheffield.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Tallbird Records",
+   "city": "Chesterfield, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "in-stores"
+   ],
+   "website": "https://tallbirdrecords.co.uk/",
+   "address": "10 Soresby Street, Chesterfield S40 1JN",
+   "sources": [
+    "https://www.tallbirdrecords.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Sine FM",
+   "city": "Doncaster, UK",
+   "region": "GB",
+   "genres": [
+    "community radio",
+    "house",
+    "electronic",
+    "takes submissions"
+   ],
+   "website": "https://sinefm.com/",
+   "address": "53-57 Netherhall Road, Doncaster, DN1 2PG",
+   "sources": [
+    "https://www.sinefm.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Rotherham Radio",
+   "city": "Rotherham, UK",
+   "region": "GB",
+   "genres": [
+    "local radio",
+    "classic rock",
+    "dance",
+    "new music show"
+   ],
+   "website": "https://rotherhamradio.com/",
+   "address": "",
+   "sources": [
+    "https://www.rotherhamradio.com/on-air/progs/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Future Yard",
+   "city": "Birkenhead, UK",
+   "region": "GB",
+   "genres": [
+    "alternative",
+    "jazz",
+    "electronic",
+    "experimental",
+    "punk"
+   ],
+   "website": "https://futureyard.org/",
+   "address": "75 Argyle Street, Birkenhead",
+   "sources": [
+    "https://futureyard.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Cavern Club",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "rock",
+    "pop",
+    "original artists",
+    "books outside acts"
+   ],
+   "website": "https://cavernclub.com/",
+   "address": "",
+   "sources": [
+    "https://www.cavernclub.com/whats-on/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Camp and Furnace",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "club nights"
+   ],
+   "website": "https://campandfurnace.com/",
+   "address": "67 Greenland Street, Liverpool, L1 0BY",
+   "sources": [
+    "https://campandfurnace.com/?p=4492"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Buyers Club",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "live music",
+    "DJs"
+   ],
+   "website": "https://buyers-club.co.uk/",
+   "address": "24 Hardman Street, Liverpool, L1 9AX",
+   "sources": [
+    "https://buyers-club.co.uk/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Cream",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "dance",
+    "electronic",
+    "festivals"
+   ],
+   "website": "https://cream.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.cream.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sound City",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "new music festival",
+    "multi-venue",
+    "takes artist applications"
+   ],
+   "website": "https://soundcity.uk.com/",
+   "address": "",
+   "sources": [
+    "https://soundcity.uk.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Jacaranda Records",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "new releases",
+    "live shows",
+    "in-stores"
+   ],
+   "website": "https://jacarandarecords.com/",
+   "address": "21-23 Slater Street, Liverpool, L1 4BW",
+   "sources": [
+    "https://jacarandarecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Dig Vinyl",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "new and used"
+   ],
+   "website": "https://digvinyl.co.uk/",
+   "address": "27 Bold Street, Liverpool L1 4DN",
+   "sources": [
+    "https://digvinyl.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Dead Air Records",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "new and used",
+    "CDs"
+   ],
+   "website": "https://deadairvinyl.co.uk/",
+   "address": "17 Suffolk Street, Liverpool, L1 5HS",
+   "sources": [
+    "https://deadairvinyl.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "81 Renshaw",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "vinyl",
+    "new releases",
+    "second-hand"
+   ],
+   "website": "https://81renshaw.co.uk/",
+   "address": "81 Renshaw Street, Liverpool, L1 2SJ",
+   "sources": [
+    "https://www.81renshaw.co.uk/record-store"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Florrie Radio",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "community radio",
+    "local artists",
+    "takes submissions"
+   ],
+   "website": "https://theflorrie.org/",
+   "address": "377 Mill Street, Liverpool L8 4RF",
+   "sources": [
+    "https://theflorrie.org/florrieradio"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Liverpool Live Radio",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "local radio",
+    "live presenters"
+   ],
+   "website": "https://liverpoolliveradio.com/",
+   "address": "",
+   "sources": [
+    "https://www.liverpoolliveradio.com/on-air/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "In Demand Radio",
+   "city": "Liverpool, UK",
+   "region": "GB",
+   "genres": [
+    "independent radio",
+    "DAB"
+   ],
+   "website": "https://indemandradio.com/",
+   "address": "",
+   "sources": [
+    "https://www.indemandradio.com/liverpool/schedule"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
