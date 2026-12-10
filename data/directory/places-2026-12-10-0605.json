@@ -1,0 +1,959 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=5: New Orleans/Baton Rouge, Louisville/Lexington, Kansas City/Lawrence/Wichita, Des Moines/Iowa City/Cedar Rapids",
+ "note": "Public business info from each place's own website. No emails or personal names.",
+ "items": [
+  {
+   "type": "club",
+   "name": "xBk Live",
+   "city": "Des Moines, IA",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "punk",
+    "synthwave",
+    "folk",
+    "jazz",
+    "country",
+    "soul",
+    "singer-songwriter"
+   ],
+   "website": "https://xbklive.com/",
+   "sources": [
+    "https://www.xbklive.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Wooly's",
+   "city": "Des Moines, IA",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "metal",
+    "emo",
+    "tribute",
+    "country"
+   ],
+   "website": "https://woolysdm.com/",
+   "sources": [
+    "https://www.firstfleetconcerts.com/first-fleet-venues/woolys"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Vibrant Music Hall",
+   "city": "Waukee, IA",
+   "region": "US-Central",
+   "genres": [
+    "touring acts",
+    "rock",
+    "country",
+    "pop"
+   ],
+   "website": "https://vibrantmusichall.com/",
+   "sources": [
+    "https://www.vibrantmusichall.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hoyt Sherman Place",
+   "city": "Des Moines, IA",
+   "region": "US-Central",
+   "genres": [
+    "theatre",
+    "concerts",
+    "dance"
+   ],
+   "website": "https://hoytsherman.org/",
+   "sources": [
+    "https://www.hoytsherman.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Trumpet Blossom Cafe",
+   "city": "Iowa City, IA",
+   "region": "US-Central",
+   "genres": [
+    "punk",
+    "experimental",
+    "folk",
+    "country",
+    "singer-songwriter",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://trumpetblossom.com/",
+   "sources": [
+    "https://www.trumpetblossom.com/shows-events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Elray's Live & Dive",
+   "city": "Iowa City, IA",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "funk",
+    "DJ sets",
+    "dance",
+    "books outside acts"
+   ],
+   "website": "https://elraysliveanddive.com/",
+   "sources": [
+    "https://www.elraysliveanddive.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "CSPS Hall",
+   "city": "Cedar Rapids, IA",
+   "region": "US-Central",
+   "genres": [
+    "folk",
+    "world music",
+    "metal",
+    "emerging artists",
+    "theatre"
+   ],
+   "website": "https://cspshall.org/",
+   "sources": [
+    "https://cspshall.org/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "First Fleet Concerts",
+   "city": "Des Moines, IA",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "metal",
+    "country",
+    "tribute"
+   ],
+   "website": "https://firstfleetconcerts.com/",
+   "sources": [
+    "https://www.firstfleetconcerts.com/first-fleet-venues/woolys"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Hinterland Music Festival",
+   "city": "St. Charles, IA",
+   "region": "US-Central",
+   "genres": [
+    "indie",
+    "folk",
+    "americana",
+    "festival"
+   ],
+   "website": "https://hinterlandiowa.com/",
+   "sources": [
+    "https://www.hinterlandiowa.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Summer of the Arts",
+   "city": "Iowa City, IA",
+   "region": "US-Central",
+   "genres": [
+    "jazz",
+    "free concerts",
+    "festivals"
+   ],
+   "website": "https://summerofthearts.org/",
+   "sources": [
+    "https://summerofthearts.org/sota-events/friday-night-concert-series/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Rogue Planet Music",
+   "city": "Des Moines, IA",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "new and used",
+    "jazz",
+    "Japanese imports",
+    "turntables"
+   ],
+   "website": "https://rpmdsm.com/",
+   "sources": [
+    "http://rpmdsm.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Analog Vault",
+   "city": "Cedar Rapids, IA",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "new and used",
+    "stereo gear"
+   ],
+   "website": "https://analogvault-cr.com/",
+   "sources": [
+    "https://analogvault-cr.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Skylabs Audio",
+   "city": "West Des Moines, IA",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "hi-fi stereos"
+   ],
+   "website": "https://skylabsaudio.com/",
+   "sources": [
+    "https://skylabsaudio.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KRUI 89.7 FM",
+   "city": "Iowa City, IA",
+   "region": "US-Central",
+   "genres": [
+    "college",
+    "indie",
+    "local",
+    "electronic",
+    "hip hop",
+    "jazz",
+    "folk",
+    "takes submissions"
+   ],
+   "website": "https://krui.fm/",
+   "sources": [
+    "https://krui.fm/about/music/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Jazz 88.3 KCCK",
+   "city": "Cedar Rapids, IA",
+   "region": "US-Central",
+   "genres": [
+    "jazz",
+    "college/public"
+   ],
+   "website": "https://kcck.org/",
+   "sources": [
+    "https://www.kcck.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KFMG 98.9 FM",
+   "city": "Des Moines, IA",
+   "region": "US-Central",
+   "genres": [
+    "community",
+    "low power",
+    "blues",
+    "local music"
+   ],
+   "website": "https://kfmg.org/",
+   "sources": [
+    "https://www.kfmg.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Studio One (Iowa Public Radio)",
+   "city": "Des Moines, IA",
+   "region": "US-Central",
+   "genres": [
+    "public radio",
+    "indie",
+    "alternative",
+    "rock",
+    "Iowa music"
+   ],
+   "website": "https://studioone.org/",
+   "sources": [
+    "https://www.studioone.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Classic KMRY",
+   "city": "Cedar Rapids, IA",
+   "region": "US-Central",
+   "genres": [
+    "independent",
+    "classic hits",
+    "polka",
+    "live local hosts"
+   ],
+   "website": "https://yourkmry.com/",
+   "sources": [
+    "https://yourkmry.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Mag Bar",
+   "city": "Louisville, KY",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "metal",
+    "stoner metal",
+    "folk",
+    "singer-songwriter",
+    "books outside acts"
+   ],
+   "website": "https://magbarlouisville.com/",
+   "sources": [
+    "https://www.magbarlouisville.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Headliners Music Hall",
+   "city": "Louisville, KY",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "indie",
+    "hardcore",
+    "electronic",
+    "folk"
+   ],
+   "website": "https://headlinerslouisville.com/",
+   "sources": [
+    "https://www.headlinerslouisville.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Mercury Ballroom",
+   "city": "Louisville, KY",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "electronic",
+    "hip-hop",
+    "country"
+   ],
+   "website": "https://mercuryballroom.com/",
+   "sources": [
+    "https://www.mercuryballroom.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fox Den Billiards",
+   "city": "Louisville, KY",
+   "region": "US-Central",
+   "genres": [
+    "covers",
+    "singer-songwriter",
+    "open mic"
+   ],
+   "website": "https://thefoxdenlouisville.com/",
+   "sources": [
+    "https://www.thefoxdenlouisville.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Manchester Music Hall",
+   "city": "Lexington, KY",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "metal",
+    "country",
+    "electronic"
+   ],
+   "website": "https://manchestermusichall.com/",
+   "sources": [
+    "https://www.manchestermusichall.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Guestroom Records Louisville",
+   "city": "Louisville, KY",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "new and used",
+    "in-stores"
+   ],
+   "website": "https://guestroomrecordslouisville.com/",
+   "sources": [
+    "http://guestroomrecordslouisville.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "POPS Resale",
+   "city": "Lexington, KY",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "new and used",
+    "audio gear"
+   ],
+   "website": "https://popsresale.com/",
+   "sources": [
+    "http://popsresale.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WRFL 88.1 FM",
+   "city": "Lexington, KY",
+   "region": "US-Central",
+   "genres": [
+    "college",
+    "alternative",
+    "hip-hop",
+    "freeform"
+   ],
+   "website": "https://wrfl.fm/",
+   "sources": [
+    "https://wrfl.fm/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "91.9 WFPK",
+   "city": "Louisville, KY",
+   "region": "US-Central",
+   "genres": [
+    "public",
+    "independent",
+    "alternative",
+    "eclectic"
+   ],
+   "website": "https://lpm.org/",
+   "sources": [
+    "https://www.lpm.org/music"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "ARTxFM WXOX 97.1 FM",
+   "city": "Louisville, KY",
+   "region": "US-Central",
+   "genres": [
+    "community",
+    "freeform",
+    "arts",
+    "takes submissions"
+   ],
+   "website": "https://artxfm.com/",
+   "sources": [
+    "https://artxfm.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WUKY 91.3",
+   "city": "Lexington, KY",
+   "region": "US-Central",
+   "genres": [
+    "public",
+    "rock",
+    "roots",
+    "blues"
+   ],
+   "website": "https://wuky.org/",
+   "sources": [
+    "https://www.wuky.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Tipitina's",
+   "city": "New Orleans, LA",
+   "region": "US-Central",
+   "genres": [
+    "brass band",
+    "funk",
+    "cajun",
+    "country",
+    "disco nights"
+   ],
+   "website": "https://tipitinas.com/",
+   "sources": [
+    "https://www.tipitinas.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Republic NOLA",
+   "city": "New Orleans, LA",
+   "region": "US-Central",
+   "genres": [
+    "electronic",
+    "dance",
+    "DJ nights",
+    "books outside acts"
+   ],
+   "website": "https://republicnola.com/",
+   "sources": [
+    "https://republicnola.com/calendar/upcoming-shows/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Siberia",
+   "city": "New Orleans, LA",
+   "region": "US-Central",
+   "genres": [
+    "bar and live music venue",
+    "books outside acts"
+   ],
+   "website": "https://siberianola.com/",
+   "sources": [
+    "https://www.siberianola.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "d.b.a. New Orleans",
+   "city": "New Orleans, LA",
+   "region": "US-Central",
+   "genres": [
+    "jazz",
+    "brass band",
+    "live music"
+   ],
+   "website": "https://dbaneworleans.com/",
+   "sources": [
+    "https://www.dbaneworleans.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Domino Sound Record Shack",
+   "city": "New Orleans, LA",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "label releases"
+   ],
+   "website": "https://dominosoundrecords.com/",
+   "sources": [
+    "https://www.dominosoundrecords.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Mushroom New Orleans",
+   "city": "New Orleans, LA",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "new LP",
+    "new CD",
+    "record players"
+   ],
+   "website": "https://themushroomnola.com/",
+   "sources": [
+    "https://www.themushroomnola.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Peaches Records",
+   "city": "New Orleans, LA",
+   "region": "US-Central",
+   "genres": [
+    "new and vintage records",
+    "in-stores"
+   ],
+   "website": "https://peachesrecordsandtapes.com/",
+   "sources": [
+    "https://www.peachesrecordsandtapes.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WWOZ 90.7 FM",
+   "city": "New Orleans, LA",
+   "region": "US-Central",
+   "genres": [
+    "jazz",
+    "heritage",
+    "community radio",
+    "takes submissions"
+   ],
+   "website": "https://wwoz.org/",
+   "sources": [
+    "https://www.wwoz.org/musician-resources"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WWNO 89.9",
+   "city": "New Orleans, LA",
+   "region": "US-Central",
+   "genres": [
+    "public radio",
+    "classical",
+    "jazz"
+   ],
+   "website": "https://wwno.org/",
+   "sources": [
+    "https://www.wwno.org"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WRKF 89.3",
+   "city": "Baton Rouge, LA",
+   "region": "US-Central",
+   "genres": [
+    "public radio",
+    "classical",
+    "blues"
+   ],
+   "website": "https://wrkf.org/",
+   "sources": [
+    "https://www.wrkf.org"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "recordBar",
+   "city": "Kansas City, MO",
+   "region": "US-Central",
+   "genres": [
+    "local, regional and touring artists",
+    "books outside acts"
+   ],
+   "website": "https://therecordbar.com/",
+   "sources": [
+    "https://www.therecordbar.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Replay Lounge",
+   "city": "Lawrence, KS",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "punk",
+    "indie",
+    "DJ nights",
+    "books outside acts"
+   ],
+   "website": "https://replaylounge.com/",
+   "sources": [
+    "https://www.replaylounge.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Truman",
+   "city": "Kansas City, MO",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "metal",
+    "rap",
+    "electronic nights"
+   ],
+   "website": "https://thetrumankc.com/",
+   "sources": [
+    "https://www.thetrumankc.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Ship",
+   "city": "Kansas City, MO",
+   "region": "US-Central",
+   "genres": [
+    "jazz",
+    "reggae/dub",
+    "DJ and dance nights",
+    "disco",
+    "country"
+   ],
+   "website": "https://theshipkc.com/",
+   "sources": [
+    "https://www.theshipkc.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Cotillion",
+   "city": "Wichita, KS",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "country",
+    "hip-hop"
+   ],
+   "website": "https://thecotillion.com/",
+   "sources": [
+    "https://www.thecotillion.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kirby's Beer Store",
+   "city": "Wichita, KS",
+   "region": "US-Central",
+   "genres": [
+    "post-punk",
+    "psych",
+    "garage",
+    "darkwave DJ nights",
+    "books outside acts"
+   ],
+   "website": "https://kirbysbeerstore.com/",
+   "sources": [
+    "https://www.kirbysbeerstore.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Mammoth Live",
+   "city": "",
+   "region": "US-Central",
+   "genres": [
+    "concerts",
+    "indie",
+    "rock",
+    "tours"
+   ],
+   "website": "https://mammothlive.com/",
+   "sources": [
+    "https://www.mammothlive.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Mills Record Company",
+   "city": "Kansas City, MO",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "in-stores"
+   ],
+   "website": "https://millsrecordcompany.com/",
+   "sources": [
+    "https://millsrecordcompany.com/Page/7591"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Love Garden Sounds",
+   "city": "Lawrence, KS",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "tapes",
+    "stereo gear"
+   ],
+   "website": "https://lovegardensounds.com/",
+   "sources": [
+    "https://www.lovegardensounds.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "Good Vibes Vinyl",
+   "city": "Kansas City, MO",
+   "region": "US-Central",
+   "genres": [
+    "used and vintage vinyl"
+   ],
+   "website": "https://goodvibesvinyl.com/",
+   "sources": [
+    "http://www.goodvibesvinyl.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_store",
+   "name": "The Gate Record Store",
+   "city": "Wichita, KS",
+   "region": "US-Central",
+   "genres": [
+    "metal",
+    "vinyl",
+    "CDs",
+    "cassettes"
+   ],
+   "website": "https://thegaterecordstore.com/",
+   "sources": [
+    "http://www.thegaterecordstore.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KKFI 90.1 FM",
+   "city": "Kansas City, MO",
+   "region": "US-Central",
+   "genres": [
+    "community radio",
+    "takes submissions"
+   ],
+   "website": "https://kkfi.org/",
+   "sources": [
+    "https://www.kkfi.org/new-music-submissions/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KJHK 90.7 FM",
+   "city": "Lawrence, KS",
+   "region": "US-Central",
+   "genres": [
+    "college radio",
+    "new music"
+   ],
+   "website": "https://kjhk.org/",
+   "sources": [
+    "https://kjhk.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KMUW",
+   "city": "Wichita, KS",
+   "region": "US-Central",
+   "genres": [
+    "public radio",
+    "music shows"
+   ],
+   "website": "https://kmuw.org/",
+   "sources": [
+    "https://www.kmuw.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
