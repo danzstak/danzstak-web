@@ -14,6 +14,8 @@
 // Records (tours table):
 //   signal / <id>                 the public story (ownerId = the author), newest first by its time-ordered id
 //   <authorId> / SIGNAL#<id>      the author's own pointer (erased with the account's partition)
+import { wireOn } from "./signal-wire.mjs";
+
 export const SIGNAL_PARTITION = "signal";
 export const SIGNAL_POINTER = id => `SIGNAL#${id}`;
 export const SIGNAL_SITE = "https://danzstak.com";
@@ -111,7 +113,7 @@ export function articleJsonLd(story) {
 // itself, readable by people and by crawlers, not a redirect. story: publicStory() or null.
 export function articlePage(story) {
   if (!story) {
-    const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>The Signal by DanzStak</title><link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=5"></head><body class="signal-page"><main class="signal-article"><p class="signal-gone">This story isn't on The Signal any more.</p><p><a class="signal-home" href="${SIGNAL_SITE}/signal.html">The Signal by DanzStak</a></p></main></body></html>`;
+    const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>The Signal by DanzStak</title><link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=6"></head><body class="signal-page"><main class="signal-article"><p class="signal-gone">This story isn't on The Signal any more.</p><p><a class="signal-home" href="${SIGNAL_SITE}/signal.html">The Signal by DanzStak</a></p></main></body></html>`;
     return { statusCode: 404, headers: htmlHeaders("no-store"), body };
   }
   const words = PAGE_WORDS[story.language] || PAGE_WORDS.en;
@@ -133,7 +135,7 @@ export function articlePage(story) {
     meta("property", "article:published_time", story.createdAt), meta("property", "article:modified_time", story.updatedAt || story.createdAt),
     meta("name", "twitter:card", "summary_large_image"), meta("name", "twitter:title", story.headline), meta("name", "twitter:description", description), meta("name", "twitter:image", image),
     `<link rel="icon" href="${SIGNAL_SITE}/assets/favicon-32.png?v=3" sizes="32x32" type="image/png">`,
-    `<link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=5">`,
+    `<link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=6">`,
     `<script type="application/ld+json">${articleJsonLd(story)}</script>`
   ].join("");
   const links = [
@@ -186,8 +188,10 @@ export function rssFeed(stories, now = new Date()) {
 //   nameOf(userId) → the member's profile name, the byline when there is no published EPK
 //   mediaUrl(key) → a short-lived link to the member's own EPK picture, for the writer's preview
 //   newsletters() → [ { act, subject, preheader, picture, url, createdAt } ]   (public newsletters, the Mix ones)
+//   wire() → [ { kind: "wire", headline, url, source, genres, photo, video, createdAt } ]   (signal-wire.mjs: headlines from
+//            the music press, shown until members publish enough; a link out, never their text)
 //   clock, random, log
-export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, mediaUrl = () => "", nameOf = async () => "", newsletters = async () => [], clock = Date.now, random = Math.random, log = () => {} }) {
+export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, mediaUrl = () => "", nameOf = async () => "", newsletters = async () => [], wire = async () => [], clock = Date.now, random = Math.random, log = () => {} }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand } = commands;
   const json = (event, statusCode, data, cache = "no-store") => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": cache }, body: JSON.stringify(data) });
   const plain = (statusCode, cache = "no-store") => ({ statusCode, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": cache, "x-content-type-options": "nosniff" }, body: statusCode === 404 ? "Not found" : "" });
@@ -210,7 +214,16 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     const genre = oneLine(event.queryStringParameters?.genre, 40).toLowerCase();
     const [list, news] = await Promise.all([latest(), newsletters().catch(error => { log("Signal newsletters unavailable", error?.name || "Error"); return []; })]);
     const shown = genre ? list.filter(story => story.genres.some(value => value.toLowerCase() === genre)) : list;
-    return json(event, 200, { stories: shown, newsletters: genre ? [] : news.slice(0, 12) }, "public, max-age=60");
+    // The music press fills the page until members publish enough (owner 10 Dec 2026); it waits 3 s at most, and a
+    // slow read carries on so the next visitor gets it.
+    let press = [];
+    if (wireOn([...list, ...news], clock())) {
+      let timer;
+      press = await Promise.race([wire().catch(error => { log("Signal wire unavailable", error?.name || "Error"); return []; }), new Promise(resolve => { timer = setTimeout(() => resolve([]), 3000); })]);
+      clearTimeout(timer);
+      if (genre) press = press.filter(item => (item.genres || []).some(value => value.toLowerCase() === genre));
+    }
+    return json(event, 200, { stories: shown, newsletters: genre ? [] : news.slice(0, 12), wire: press }, "public, max-age=60");
   }
 
   async function publish(event, session, body) {

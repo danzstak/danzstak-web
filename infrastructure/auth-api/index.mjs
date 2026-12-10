@@ -96,6 +96,7 @@ import { createAlbums } from "./albums.mjs";
 import { createFollows } from "./follows.mjs";
 import { createEpkSearch, indexEntry as epkIndexEntry } from "./epk-search.mjs";
 import { createSignal } from "./signal.mjs";
+import { createSignalWire } from "./signal-wire.mjs";
 import { createEpkCovers } from "./epk-covers.mjs";
 import { budgetRooms } from "./budget-rooms.mjs";
 import { createEpkPlayer } from "./epk-player.mjs";
@@ -6009,7 +6010,10 @@ async function mixNewsletters() {
 // The Signal by DanzStak (spec 53, Part 4; owner 9 Dec 2026: "the Signal new outlet"): members' news stories as public
 // articles at danzstak.com/signal/<id>, a front page and an RSS feed, next to the newsletters made public. Built on first use.
 let signalInstance = null;
+let signalWireInstance = null;
+const signalWire = () => signalWireInstance ||= createSignalWire({ log: (message, ...details) => console.warn(message, ...details) });
 const signalService = () => signalInstance ||= createSignal({
+  wire: () => signalWire()(),
   db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand }, tableName: toursTable,
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,

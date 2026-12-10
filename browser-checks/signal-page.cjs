@@ -26,6 +26,12 @@ const stories = [
 const photoData = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#c8102e"/></svg>');
 const newsletters = [{ act: "Eroticon", subject: "January dates are in", preheader: "Berlin, Paris, Bologna", picture: "", url: "https://danzstak.com/news.html?a=x&n=y", createdAt: "2026-12-08T00:00:00Z" }];
 
+// The music press, until members publish enough (owner 10 Dec 2026): a link out with the site's own picture or video still.
+const wire = [
+  { kind: "wire", headline: "Metal band announces a winter tour", url: "https://press.test/metal-tour", source: "Loudwire", site: "loudwire", genres: ["Metal"], photo: `${base}/press-photo.png`, video: false, createdAt: "2026-12-10T08:00:00Z" },
+  { kind: "wire", headline: "Watch a new techno video from Berlin", url: "https://press.test/techno-video", source: "Mixmag", site: "mixmag", genres: ["Electronic"], photo: `${base}/press-still.png`, video: true, createdAt: "2026-12-10T09:00:00Z" }
+];
+
 async function open(browser, width, locale, who) {
   const touch = width < 900;
   const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, locale, hasTouch: touch, isMobile: touch });
@@ -38,7 +44,7 @@ async function open(browser, width, locale, who) {
     const request = route.request(), url = new URL(request.url());
     if (url.hostname === "api.danzstak.com") {
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "GET,POST,DELETE", "access-control-allow-headers": "content-type" } });
-      if (url.pathname === "/signal/stories" && request.method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories, newsletters }) });
+      if (url.pathname === "/signal/stories" && request.method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories, newsletters, wire }) });
       if (url.pathname === "/signal/mine") {
         if (who === "out") return route.fulfill({ status: 401, headers: cors, body: JSON.stringify({ error: "Sign in first." }) });
         return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories: mine, act: who === "writer" ? "Eroticon" : "", photo: who === "writer" ? photoData : "", hasEpk: who === "writer", perDay: 3 }) });
@@ -51,6 +57,7 @@ async function open(browser, width, locale, who) {
       if (url.pathname.startsWith("/share/signal/")) return route.fulfill({ status: 200, contentType: "image/png", body: pixel });
       return route.abort();
     }
+    if (url.origin === base && url.pathname.startsWith("/press-")) return route.fulfill({ status: 200, contentType: "image/png", body: pixel });
     if (url.origin === base && url.pathname === "/published-story") return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>story</title><p>story</p>" });
     if (url.origin !== base) return route.abort();
     const local = path.join(process.cwd(), decodeURIComponent(url.pathname));
@@ -85,7 +92,25 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         await page.waitForSelector("#signalList .signal-card");
         assert.equal(await sideways(page), false, `${where}: nothing sideways`);
         const river = [...stories.map(story => ({ headline: story.headline, at: story.createdAt })), ...newsletters.map(item => ({ headline: item.subject, at: item.createdAt }))].sort((a, b) => b.at.localeCompare(a.at)).map(item => item.headline);
-        assert.deepEqual(await page.locator("#signalList .signal-card__headline").allTextContents(), river, `${where}: articles and newsletters in one river, newest first`);
+        const pressRiver = [...wire].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(item => item.headline);
+        assert.deepEqual(await page.locator("#signalList .signal-card__headline").allTextContents(), [...river, ...pressRiver], `${where}: members' articles and newsletters first, newest first, then the music press`);
+        // The music press: opens on the site that wrote it, its own picture, a play mark on a video, the site's name.
+        const pressCards = page.locator("#signalList .signal-card--press");
+        assert.equal(await pressCards.count(), 2, `${where}: two press stories`);
+        for (let i = 0; i < 2; i++) {
+          const link = pressCards.nth(i).locator(".signal-card__link");
+          assert.equal(await link.getAttribute("target"), "_blank", `${where}: a press story opens in a new tab`);
+          assert.match(await link.getAttribute("rel"), /noopener/, `${where}: noopener`);
+          assert.match(await link.getAttribute("href"), /^https:\/\/press\.test\//, `${where}: links to the site`);
+        }
+        const video = pressCards.filter({ hasText: "techno video" });
+        assert.equal(await video.locator(".signal-card__play").isVisible(), true, `${where}: the video's play mark`);
+        assert.match(await video.locator(".signal-kicker").textContent(), /^Mixmag · Video/, `${where}: site and kind`);
+        assert.ok(await pressCards.first().locator(".signal-card__photo").evaluate(img => img.complete && img.naturalWidth > 0), `${where}: the press picture shows`);
+        const pressTab = page.locator(".signal-tab", { hasText: italian ? "Stampa musicale" : "Music press" });
+        await tapCentre(page, pressTab, width, `${where}: Music press tab`);
+        assert.deepEqual(await page.locator("#signalList .signal-card__headline").allTextContents(), pressRiver, `${where}: the Music press tab`);
+        await tapCentre(page, page.locator(".signal-tab").first(), width, `${where}: All news tab after press`);
         assert.equal(await page.locator("#signalList .signal-card--lead").count(), 1, `${where}: one lead story`);
         assert.equal(await page.locator("#signalNews").count(), 0, `${where}: no separate newsletter box`);
         const newsTab = page.locator(".signal-tab", { hasText: italian ? "Newsletter" : "Newsletters" });
@@ -99,7 +124,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         await tapCentre(page, punk, width, `${where}: Punk chip`);
         assert.deepEqual(await page.locator("#signalList .signal-card__headline").allTextContents(), [stories[1].headline], `${where}: the genre filter`);
         await tapCentre(page, punk, width, `${where}: Punk chip again`);
-        assert.equal(await page.locator("#signalList .signal-card").count(), stories.length + newsletters.length, `${where}: a second tap shows all`);
+        assert.equal(await page.locator("#signalList .signal-card").count(), stories.length + newsletters.length + wire.length, `${where}: a second tap shows all`);
         // RSS (owner 9 Dec: "When I hit the RSS" it opened raw code): a tap stays on the page and says what to do.
         const before = page.url();
         await tapCentre(page, page.locator(".signal-rss"), width, `${where}: RSS feed`);
@@ -109,7 +134,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         assert.match(await rssNote.textContent(), italian ? /app di notizie/ : /news reader app/, `${where}: RSS explained in the visitor's language`);
         assert.equal(await sideways(page), false, `${where}: the RSS note fits`);
         if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `signal-${width}-${locale.slice(0, 2)}.png`), fullPage: true });
-        assert.deepEqual(errors, [], `${where}: no page errors`);
+        assert.deepEqual(errors, [], `${where}: no page errors: ${errors.join(" / ")}`);
         await context.close();
       }
       // Writer.
