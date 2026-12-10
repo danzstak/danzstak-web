@@ -59,7 +59,7 @@ const videoPicture = (() => { const zlib = require("node:zlib"), w = 480, h = 36
       const context = await browser.newContext({viewport:{width,height:900},serviceWorkers:"block"}), page = await context.newPage(), errors=[];
       page.on("pageerror",error=>errors.push(error.message));
       await page.route("https://media.example/press-photo.svg",route=>route.fulfill({status:200,contentType:"image/svg+xml",body:pressPhoto}));
-      await page.route("https://www.youtube-nocookie.com/**",route=>route.fulfill({status:200,contentType:"text/html",body:"<!doctype html><title>Controlled external player</title>"}));
+      await page.route(/^https:\/\/www\.youtube(-nocookie)?\.com\//,route=>route.fulfill({status:200,contentType:"text/html",body:"<!doctype html><title>Controlled external player</title>"}));
       await page.route("https://i.ytimg.com/vi/**",route=>route.fulfill({status:200,contentType:"image/png",body:videoPicture}));
       await page.route("https://api.danzstak.com/epk/public/**",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({kit:kit(actType)})}));
       await page.goto(`${baseUrl}/epk.html?id=production-${actType}`,{waitUntil:"networkidle"});
