@@ -1,0 +1,1022 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=1: San Francisco, Oakland/Berkeley, San Diego, Sacramento/Davis",
+ "note": "Public business information read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Underground SF",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "techno",
+    "house",
+    "drum & bass",
+    "disco",
+    "dub",
+    "books outside acts"
+   ],
+   "website": "https://undergroundsf.com/",
+   "sources": [
+    "http://undergroundsf.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "F8 Nightclub & Bar",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "house",
+    "techno",
+    "drum and bass",
+    "darkwave"
+   ],
+   "website": "https://feightsf.com/",
+   "sources": [
+    "http://feightsf.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cafe du Nord",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "indie",
+    "rock",
+    "folk",
+    "books outside acts"
+   ],
+   "website": "https://cafedunord.com/",
+   "sources": [
+    "https://cafedunord.com/venue-info/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Chapel",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "punk",
+    "indie",
+    "rock",
+    "latin"
+   ],
+   "website": "https://thechapelsf.com/",
+   "sources": [
+    "http://thechapelsf.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Rickshaw Stop",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "indie",
+    "emo",
+    "electronic",
+    "DJ/dance"
+   ],
+   "website": "https://rickshawstop.com/",
+   "sources": [
+    "http://rickshawstop.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sunset Sound System",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "electronic",
+    "house"
+   ],
+   "website": "https://sunsetsoundsystem.com/",
+   "sources": [
+    "https://www.sunsetsoundsystem.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Noise Pop",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "indie",
+    "alternative"
+   ],
+   "website": "https://noisepop.com/",
+   "sources": [
+    "https://noisepop.com/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Popscene",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "indie",
+    "electronic",
+    "post-punk",
+    "new wave"
+   ],
+   "website": "https://popscenepresents.com/",
+   "sources": [
+    "https://popscenepresents.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Tunnel Records",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "jazz",
+    "soul",
+    "rock",
+    "in-stores"
+   ],
+   "website": "https://tunnelrecordssf.com/",
+   "sources": [
+    "https://tunnelrecordssf.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Amoeba Music",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "all genres",
+    "in-stores"
+   ],
+   "website": "https://amoeba.com/",
+   "sources": [
+    "https://amoeba.com/our-stores"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Stranded Records",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "new and used vinyl"
+   ],
+   "website": "https://strandedrecords.com/",
+   "sources": [
+    "https://www.strandedrecords.com/pages/contact"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Originals Vinyl",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "jazz",
+    "hip-hop",
+    "soul",
+    "rock"
+   ],
+   "website": "https://originalsvinyl.com/",
+   "sources": [
+    "https://originalsvinyl.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Noise",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "jazz",
+    "punk",
+    "house",
+    "electronic",
+    "reggae",
+    "in-stores"
+   ],
+   "website": "https://sanfrancisconoise.com/",
+   "sources": [
+    "http://www.sanfrancisconoise.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KXSF 102.5 FM",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "new music",
+    "alternative",
+    "takes submissions"
+   ],
+   "website": "https://kxsf.fm/",
+   "sources": [
+    "https://www.kxsf.fm/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "BFF.fm",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "eclectic"
+   ],
+   "website": "https://bff.fm/",
+   "sources": [
+    "https://bff.fm/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KSFS Radio (SF State)",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "freeform",
+    "college",
+    "takes submissions"
+   ],
+   "website": "https://becamedia.net/",
+   "sources": [
+    "https://www.becamedia.net/ksfsradio/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "HydeFM",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "techno",
+    "house",
+    "darkwave",
+    "post punk"
+   ],
+   "website": "https://hydefm.com/",
+   "sources": [
+    "https://hydefm.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Valencia",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "freeform",
+    "takes submissions"
+   ],
+   "website": "https://radiovalencia.fm/",
+   "sources": [
+    "https://www.radiovalencia.fm"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KALW 91.7 FM",
+   "city": "San Francisco, CA",
+   "region": "US-CA",
+   "genres": [
+    "blues",
+    "folk",
+    "eclectic"
+   ],
+   "website": "https://kalw.org/",
+   "sources": [
+    "https://www.kalw.org/kalw-music-in-the-culture"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The UC Theatre",
+   "city": "Berkeley, CA",
+   "region": "US-CA",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "dance/electronic",
+    "books outside acts"
+   ],
+   "website": "https://theuctheatre.org/",
+   "sources": [
+    "https://theuctheatre.org/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Elbo Room Jack London",
+   "city": "Oakland, CA",
+   "region": "US-CA",
+   "genres": [
+    "live music",
+    "DJ",
+    "books outside acts"
+   ],
+   "website": "https://elboroomjacklondon.com/",
+   "sources": [
+    "https://www.elboroomjacklondon.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Sound Room",
+   "city": "Oakland, CA",
+   "region": "US-CA",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://soundroom.org/",
+   "sources": [
+    "https://www.soundroom.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Jazzschool (California Jazz Conservatory)",
+   "city": "Berkeley, CA",
+   "region": "US-CA",
+   "genres": [
+    "jazz",
+    "funk",
+    "soul"
+   ],
+   "website": "https://jazzschool.org/",
+   "sources": [
+    "https://jazzschool.org/news/the-jazzschool-community-music-school-announces-june-concerts-public-programs-2/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Cal Performances",
+   "city": "Berkeley, CA",
+   "region": "US-CA",
+   "genres": [
+    "jazz",
+    "global music",
+    "concert music"
+   ],
+   "website": "https://calperformances.org/",
+   "sources": [
+    "https://calperformances.org/cal-performances-2026-27-season-announcement-press-release/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Mars Record Shop",
+   "city": "Oakland, CA",
+   "region": "US-CA",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "CDs",
+    "in-stores"
+   ],
+   "website": "https://marsrecordshop.com/",
+   "sources": [
+    "https://www.marsrecordshop.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Econo Jam Records",
+   "city": "Oakland, CA",
+   "region": "US-CA",
+   "genres": [
+    "vinyl"
+   ],
+   "website": "https://econojamrecords.com/",
+   "sources": [
+    "https://www.econojamrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KALX 90.7 FM",
+   "city": "Berkeley, CA",
+   "region": "US-CA",
+   "genres": [
+    "freeform",
+    "punk",
+    "indie",
+    "experimental",
+    "takes submissions"
+   ],
+   "website": "https://kalx.berkeley.edu/",
+   "sources": [
+    "https://kalx.berkeley.edu/faq-page"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KPFA 94.1 FM",
+   "city": "Berkeley, CA",
+   "region": "US-CA",
+   "genres": [
+    "soul",
+    "jazz",
+    "reggae",
+    "electronic"
+   ],
+   "website": "https://kpfa.org/",
+   "sources": [
+    "https://kpfa.org/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KGPC-LP 96.9 FM Peralta Community Radio",
+   "city": "Oakland, CA",
+   "region": "US-CA",
+   "genres": [
+    "soul",
+    "funk",
+    "hip-hop",
+    "takes submissions"
+   ],
+   "website": "https://kgpc969.org/",
+   "sources": [
+    "https://kgpc969.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Whistle Stop Bar",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "DJ nights",
+    "hip hop",
+    "indie rock"
+   ],
+   "website": "https://whistlestopbar.com/",
+   "sources": [
+    "http://whistlestopbar.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Air Conditioned Lounge & Bar",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "house",
+    "bass",
+    "psytrance"
+   ],
+   "website": "https://airconditionedlounge.com/",
+   "sources": [
+    "https://airconditionedlounge.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Spin Nightclub",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "house",
+    "techno",
+    "electronic"
+   ],
+   "website": "https://spinnightclub.com/",
+   "sources": [
+    "http://www.spinnightclub.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Tower Bar",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "punk",
+    "metal",
+    "rock"
+   ],
+   "website": "https://thetowerbar.com/",
+   "sources": [
+    "https://www.thetowerbar.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "TilTwo Club",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "punk",
+    "hardcore",
+    "indie rock",
+    "books outside acts"
+   ],
+   "website": "https://tiltwoclub.com/",
+   "sources": [
+    "https://tiltwoclub.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Quartyard",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "indie",
+    "rock",
+    "cumbia"
+   ],
+   "website": "https://quartyardsd.com/",
+   "sources": [
+    "https://quartyardsd.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "FNGRS CRSSD",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "house",
+    "techno"
+   ],
+   "website": "https://crssd.com/",
+   "sources": [
+    "https://www.crssd.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Dance Klassique",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "house"
+   ],
+   "website": "https://danceklassique.com/",
+   "sources": [
+    "https://danceklassique.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Bad Vibes Good Friends",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "cumbia",
+    "latin"
+   ],
+   "website": "https://badvibesgoodfriends.com/",
+   "sources": [
+    "https://www.badvibesgoodfriends.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Vinyl Junkies Record Shack",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "vinyl",
+    "in-stores"
+   ],
+   "website": "https://vinyljunkies.net/",
+   "sources": [
+    "https://vinyljunkies.net/pages/building-community-around-great-music"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Folk Arts Rare Records",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "blues",
+    "jazz",
+    "soul",
+    "folk",
+    "in-stores"
+   ],
+   "website": "https://folkartsrarerecords.com/",
+   "sources": [
+    "http://www.folkartsrarerecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "FeeLIT Records",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "punk",
+    "jazz",
+    "house",
+    "techno",
+    "in-stores"
+   ],
+   "website": "https://feelitrecords.com/",
+   "sources": [
+    "https://feelitrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Re-Animated Records",
+   "city": "La Mesa, CA",
+   "region": "US-CA",
+   "genres": [
+    "used vinyl"
+   ],
+   "website": "https://reanimatedrecords.com/",
+   "sources": [
+    "http://reanimatedrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Red Brontosaurus Records",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "punk",
+    "hardcore",
+    "indie"
+   ],
+   "website": "https://redbrontosaurus.com/",
+   "sources": [
+    "https://redbrontosaurus.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KCR College Radio (SDSU)",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "freeform",
+    "college",
+    "takes submissions"
+   ],
+   "website": "https://kcr.sdsu.edu/",
+   "sources": [
+    "https://kcr.sdsu.edu/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KNSJ 89.1 FM",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "community",
+    "post-punk",
+    "hip hop",
+    "takes submissions"
+   ],
+   "website": "https://knsj.org/",
+   "sources": [
+    "https://music.knsj.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "98.7 KDJO",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "indie pop",
+    "underground hip hop",
+    "electronic",
+    "takes submissions"
+   ],
+   "website": "https://kdjo.org/",
+   "sources": [
+    "https://kdjo.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KSDS Jazz 88.3",
+   "city": "San Diego, CA",
+   "region": "US-CA",
+   "genres": [
+    "jazz",
+    "blues"
+   ],
+   "website": "https://jazz88.org/",
+   "sources": [
+    "https://www.jazz88.org/on-air-schedule.asp"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Ace of Spades",
+   "city": "Sacramento, CA",
+   "region": "US-CA",
+   "genres": [
+    "metal",
+    "punk",
+    "emo",
+    "electronic"
+   ],
+   "website": "https://aceofspadessac.com/",
+   "sources": [
+    "https://www.aceofspadessac.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fox & Goose Public House",
+   "city": "Sacramento, CA",
+   "region": "US-CA",
+   "genres": [
+    "folk",
+    "singer-songwriter",
+    "books outside acts"
+   ],
+   "website": "https://foxandgoose.com/",
+   "sources": [
+    "https://www.foxandgoose.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Mondavi Center for the Performing Arts",
+   "city": "Davis, CA",
+   "region": "US-CA",
+   "genres": [
+    "classical",
+    "jazz"
+   ],
+   "website": "https://mondaviarts.org/",
+   "sources": [
+    "https://www.mondaviarts.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sacramento Blues Society",
+   "city": "Sacramento, CA",
+   "region": "US-CA",
+   "genres": [
+    "blues"
+   ],
+   "website": "https://sacblues.org/",
+   "sources": [
+    "https://www.sacblues.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Davis Music Festival",
+   "city": "Davis, CA",
+   "region": "US-CA",
+   "genres": [],
+   "website": "https://davismusicfest.com/",
+   "sources": [
+    "https://www.davismusicfest.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Phono Select",
+   "city": "Sacramento, CA",
+   "region": "US-CA",
+   "genres": [],
+   "website": "https://phonoselect.com/",
+   "sources": [
+    "https://phonoselect.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Twelves Wax",
+   "city": "Sacramento, CA",
+   "region": "US-CA",
+   "genres": [
+    "hip hop",
+    "jazz",
+    "funk",
+    "electronic"
+   ],
+   "website": "https://twelveswax.com/",
+   "sources": [
+    "http://www.twelveswax.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Pressed Coffee & Records",
+   "city": "Sacramento, CA",
+   "region": "US-CA",
+   "genres": [
+    "soul",
+    "jazz",
+    "funk"
+   ],
+   "website": "https://staypressed.com/",
+   "sources": [
+    "https://staypressed.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Armadillo Music",
+   "city": "Davis, CA",
+   "region": "US-CA",
+   "genres": [],
+   "website": "https://armadillomusic.com/",
+   "sources": [
+    "https://www.armadillomusic.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KDRT 95.7 FM",
+   "city": "Davis, CA",
+   "region": "US-CA",
+   "genres": [
+    "eclectic",
+    "indie",
+    "folk"
+   ],
+   "website": "https://kdrt.org/",
+   "sources": [
+    "https://kdrt.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KUTZ FM",
+   "city": "Sacramento, CA",
+   "region": "US-CA",
+   "genres": [
+    "freeform",
+    "experimental",
+    "takes submissions"
+   ],
+   "website": "https://kutzfm.org/",
+   "sources": [
+    "https://www.kutzfm.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KDEE 97.5 FM",
+   "city": "Sacramento, CA",
+   "region": "US-CA",
+   "genres": [
+    "jazz",
+    "soul",
+    "hip hop"
+   ],
+   "website": "https://kdeefm.org/",
+   "sources": [
+    "https://www.kdeefm.org/shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CapRadio",
+   "city": "Sacramento, CA",
+   "region": "US-CA",
+   "genres": [
+    "classical",
+    "jazz"
+   ],
+   "website": "https://capradio.org/",
+   "sources": [
+    "https://www.capradio.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
