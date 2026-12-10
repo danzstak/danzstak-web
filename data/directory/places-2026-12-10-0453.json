@@ -1,0 +1,1186 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10T05:00:00Z",
+ "scope": "Hourly places run H=4: Chicago, Indianapolis/Bloomington, Honolulu/Hawaii, Boise/Idaho",
+ "note": "Public business information read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Beat Kitchen",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "punk",
+    "hardcore",
+    "indie",
+    "emo",
+    "post punk",
+    "electronic",
+    "hip hop"
+   ],
+   "website": "https://beatkitchen.com/",
+   "sources": [
+    "https://www.beatkitchen.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Subterranean",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "indie",
+    "hardcore",
+    "metal",
+    "punk",
+    "emo",
+    "hip hop",
+    "electronic"
+   ],
+   "website": "https://subt.net/",
+   "sources": [
+    "https://www.subt.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Reggies",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "rock",
+    "punk",
+    "metal",
+    "indie",
+    "ska",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://reggieslive.com/",
+   "sources": [
+    "https://www.reggieslive.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Smartbar",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "house",
+    "techno",
+    "dance"
+   ],
+   "website": "https://smartbarchicago.com/",
+   "sources": [
+    "https://smartbarchicago.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Metro",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "indie",
+    "rock",
+    "dance"
+   ],
+   "website": "https://metrochicago.com/",
+   "sources": [
+    "https://www.metrochicago.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Hideout",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "indie"
+   ],
+   "website": "https://hideoutchicago.com/",
+   "sources": [
+    "https://www.hideoutchicago.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bottom Lounge",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "rock",
+    "punk",
+    "ska",
+    "emo"
+   ],
+   "website": "https://bottomlounge.com/",
+   "sources": [
+    "https://www.bottomlounge.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cole's Bar",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "indie",
+    "rock",
+    "DJ nights",
+    "cumbia",
+    "books outside acts"
+   ],
+   "website": "https://colesbarchicago.com/",
+   "sources": [
+    "https://www.colesbarchicago.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "FitzGerald's",
+   "city": "Berwyn, IL",
+   "region": "US-IL",
+   "genres": [
+    "jazz",
+    "roots",
+    "Americana"
+   ],
+   "website": "https://fitzgeraldsnightclub.com/",
+   "sources": [
+    "https://www.fitzgeraldsnightclub.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lincoln Hall and Schubas Tavern",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "indie",
+    "rock",
+    "singer/songwriter"
+   ],
+   "website": "https://lh-st.com/",
+   "sources": [
+    "https://lh-st.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Riot Fest Presents",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal",
+    "emo",
+    "indie"
+   ],
+   "website": "https://riotfest.org/",
+   "sources": [
+    "https://www.riotfest.org/upcoming-shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Kickstand Productions",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal",
+    "emo",
+    "indie",
+    "electronic"
+   ],
+   "website": "https://kickstandproductions.net/",
+   "sources": [
+    "https://kickstandproductions.net/tw-state/IL"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Jam Productions",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "rock",
+    "metal",
+    "electronic"
+   ],
+   "website": "https://jamusa.com/",
+   "sources": [
+    "https://jamusa.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Hyde Park Jazz Festival",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://hydeparkjazzfestival.org/",
+   "sources": [
+    "https://www.hydeparkjazzfestival.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Reckless Records",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "new and used",
+    "in-stores"
+   ],
+   "website": "https://reckless.com/",
+   "sources": [
+    "https://www.reckless.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Dusty Groove",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "jazz",
+    "soul",
+    "funk",
+    "hip hop",
+    "Latin",
+    "reggae",
+    "house",
+    "LPs",
+    "CDs"
+   ],
+   "website": "https://dustygroove.com/",
+   "sources": [
+    "https://www.dustygroove.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Shuga Records",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "CDs",
+    "new and used",
+    "in-stores"
+   ],
+   "website": "https://shugarecords.com/",
+   "sources": [
+    "https://www.shugarecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Signal Records",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "LPs",
+    "12-inch",
+    "punk",
+    "metal",
+    "house",
+    "techno",
+    "jazz",
+    "hip hop"
+   ],
+   "website": "https://signalrecordstore.com/",
+   "sources": [
+    "https://signalrecordstore.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Gramaphone Records",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "house",
+    "techno",
+    "disco",
+    "juke/footwork",
+    "drum & bass",
+    "vinyl"
+   ],
+   "website": "https://gramaphonerecords.com/",
+   "sources": [
+    "https://www.gramaphonerecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Bric-a-Brac Records & Collectibles",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "punk",
+    "rock 'n' roll",
+    "vinyl",
+    "cassettes"
+   ],
+   "website": "https://bricabracrecords.com/",
+   "sources": [
+    "https://www.bricabracrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WLUW 88.7 FM",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "independent",
+    "underground"
+   ],
+   "website": "https://wluw.org/",
+   "sources": [
+    "https://www.wluw.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WHPK 88.5 FM",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "rock",
+    "electronic",
+    "jazz",
+    "rap",
+    "folk",
+    "international"
+   ],
+   "website": "https://whpk.org/",
+   "sources": [
+    "https://whpk.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Lumpen Radio 105.5 FM",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "freeform"
+   ],
+   "website": "https://lumpenradio.com/",
+   "sources": [
+    "https://lumpenradio.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WNUR 89.3 FM",
+   "city": "Evanston, IL",
+   "region": "US-IL",
+   "genres": [
+    "rock",
+    "jazz",
+    "Streetbeat",
+    "house"
+   ],
+   "website": "https://wnur.org/",
+   "sources": [
+    "https://wnur.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WZRD 88.3 FM",
+   "city": "Chicago, IL",
+   "region": "US-IL",
+   "genres": [
+    "freeform"
+   ],
+   "website": "https://wzrdchicago.org/",
+   "sources": [
+    "https://www.wzrdchicago.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WDCB 90.9 FM",
+   "city": "Glen Ellyn, IL",
+   "region": "US-IL",
+   "genres": [
+    "jazz",
+    "blues",
+    "folk",
+    "Americana"
+   ],
+   "website": "https://wdcb.org/",
+   "sources": [
+    "https://www.wdcb.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "HI-FI",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "rock",
+    "emo",
+    "metal",
+    "hip-hop",
+    "bass"
+   ],
+   "website": "https://hifiindy.com/",
+   "sources": [
+    "https://hifiindy.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Melody Inn",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "punk",
+    "metal",
+    "indie",
+    "rockabilly",
+    "drum and bass",
+    "books outside acts"
+   ],
+   "website": "https://melodyindy.com/",
+   "sources": [
+    "https://melodyindy.com/booking/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The White Rabbit Cabaret",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "live music",
+    "burlesque",
+    "cabaret"
+   ],
+   "website": "https://whiterabbitcabaret.com/",
+   "sources": [
+    "http://www.whiterabbitcabaret.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Vogue",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "rock",
+    "electronic",
+    "indie",
+    "emo"
+   ],
+   "website": "https://thevogue.com/",
+   "sources": [
+    "https://www.thevogue.com/calendar"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Jazz Kitchen",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "jazz",
+    "soul",
+    "R&B",
+    "Latin"
+   ],
+   "website": "https://thejazzkitchen.com/",
+   "sources": [
+    "https://www.thejazzkitchen.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Bishop",
+   "city": "Bloomington, IN",
+   "region": "US-IN",
+   "genres": [
+    "indie",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://thebishopbar.com/",
+   "sources": [
+    "https://thebishopbar.com/events/monthly"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Bluebird Nightclub",
+   "city": "Bloomington, IN",
+   "region": "US-IN",
+   "genres": [
+    "rock",
+    "electronic",
+    "country",
+    "Americana"
+   ],
+   "website": "https://thebluebird.ws/",
+   "sources": [
+    "https://www.thebluebird.ws/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "MOKB Presents",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "rock",
+    "indie",
+    "punk",
+    "emo",
+    "bass"
+   ],
+   "website": "https://mokbpresents.com/",
+   "sources": [
+    "https://www.mokbpresents.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Punk Rock Night",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "punk"
+   ],
+   "website": "https://punkrocknight.com/",
+   "sources": [
+    "https://www.punkrocknight.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Forty5",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "rock",
+    "electronic",
+    "dance"
+   ],
+   "website": "https://forty5.com/",
+   "sources": [
+    "https://www.forty5.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "IndyMojo",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "EDM",
+    "dubstep",
+    "jam",
+    "funk",
+    "reggae"
+   ],
+   "website": "https://indymojo.com/",
+   "sources": [
+    "https://www.indymojo.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Indy CD & Vinyl",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "in-stores"
+   ],
+   "website": "https://indycdandvinyl.com/",
+   "sources": [
+    "https://www.indycdandvinyl.com/recordstoreday"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Luna Music",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "in-stores"
+   ],
+   "website": "https://lunamusic.net/",
+   "sources": [
+    "https://www.lunamusic.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Square Cat Vinyl",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes"
+   ],
+   "website": "https://squarecatvinyl.com/",
+   "sources": [
+    "http://squarecatvinyl.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Landlocked Music",
+   "city": "Bloomington, IN",
+   "region": "US-IN",
+   "genres": [
+    "CDs",
+    "LPs",
+    "45s",
+    "cassettes"
+   ],
+   "website": "https://landlockedmusic.com/",
+   "sources": [
+    "http://www.landlockedmusic.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WQRT 99.1 FM",
+   "city": "Indianapolis, IN",
+   "region": "US-IN",
+   "genres": [
+    "experimental",
+    "jazz",
+    "electronic",
+    "local bands",
+    "takes submissions"
+   ],
+   "website": "https://wqrt.org/",
+   "sources": [
+    "https://www.wqrt.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WIUX 99.1 FM",
+   "city": "Bloomington, IN",
+   "region": "US-IN",
+   "genres": [
+    "college",
+    "indie"
+   ],
+   "website": "https://wiux.org/",
+   "sources": [
+    "https://www.wiux.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WFIU Public Radio",
+   "city": "Bloomington, IN",
+   "region": "US-IN",
+   "genres": [
+    "jazz",
+    "classical"
+   ],
+   "website": "https://ipm.org/",
+   "sources": [
+    "https://www.ipm.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hawaiian Brian's Social Club",
+   "city": "Honolulu, HI",
+   "region": "US-HI",
+   "genres": [
+    "live music",
+    "dance",
+    "electronic",
+    "emo"
+   ],
+   "website": "https://hbsocialclub.com/",
+   "sources": [
+    "https://hbsocialclub.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Nextdoor",
+   "city": "Honolulu, HI",
+   "region": "US-HI",
+   "genres": [
+    "punk",
+    "DJ",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://nextdoorhi.com/",
+   "sources": [
+    "https://nextdoorhi.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hawaii Theatre Center",
+   "city": "Honolulu, HI",
+   "region": "US-HI",
+   "genres": [
+    "concerts",
+    "Hawaiian"
+   ],
+   "website": "https://hawaiitheatre.com/",
+   "sources": [
+    "https://www.hawaiitheatre.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Palace Theater Hilo",
+   "city": "Hilo, HI",
+   "region": "US-HI",
+   "genres": [
+    "concerts",
+    "Hawaiian"
+   ],
+   "website": "https://hilopalace.com/",
+   "sources": [
+    "https://hilopalace.com/events/category/concerts-events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Maui Arts & Cultural Center",
+   "city": "Kahului, HI",
+   "region": "US-HI",
+   "genres": [
+    "concerts",
+    "Hawaiian"
+   ],
+   "website": "https://mauiarts.org/",
+   "sources": [
+    "https://www.mauiarts.org/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "da Playground Maui",
+   "city": "Maui, HI",
+   "region": "US-HI",
+   "genres": [
+    "live music",
+    "DJs",
+    "reggae",
+    "dub",
+    "house"
+   ],
+   "website": "https://daplaygroundmaui.com/",
+   "sources": [
+    "https://www.daplaygroundmaui.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Hungry Ear Records",
+   "city": "Honolulu, HI",
+   "region": "US-HI",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "new and used"
+   ],
+   "website": "https://hungryear.com/",
+   "sources": [
+    "https://hungryear.shopsettings.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KTUH 90.1 FM",
+   "city": "Honolulu, HI",
+   "region": "US-HI",
+   "genres": [
+    "college",
+    "freeform"
+   ],
+   "website": "https://ktuh.org/",
+   "sources": [
+    "https://new.ktuh.org/about/timeline"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Mana'o Radio 91.7 KMNO",
+   "city": "Wailuku, HI",
+   "region": "US-HI",
+   "genres": [
+    "community",
+    "freeform",
+    "Hawaiian"
+   ],
+   "website": "https://manaoradio.com/",
+   "sources": [
+    "https://manaoradio.com/page/2/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Hawaii Public Radio",
+   "city": "Honolulu, HI",
+   "region": "US-HI",
+   "genres": [
+    "public",
+    "jazz",
+    "blues",
+    "world",
+    "Hawaiian"
+   ],
+   "website": "https://hawaiipublicradio.org/",
+   "sources": [
+    "https://www.hawaiipublicradio.org/hawaii-public-radio-music-programs"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Neurolux",
+   "city": "Boise, ID",
+   "region": "US-ID",
+   "genres": [
+    "indie",
+    "rock",
+    "DJ nights"
+   ],
+   "website": "https://neurolux.com/",
+   "sources": [
+    "https://www.neurolux.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Visual Arts Collective",
+   "city": "Garden City, ID",
+   "region": "US-ID",
+   "genres": [
+    "music",
+    "performance art"
+   ],
+   "website": "https://visualartscollective.com/",
+   "sources": [
+    "https://www.visualartscollective.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Treefort Music Hall",
+   "city": "Boise, ID",
+   "region": "US-ID",
+   "genres": [
+    "indie rock",
+    "electronic",
+    "metal",
+    "punk",
+    "Americana"
+   ],
+   "website": "https://treefortmusichall.com/",
+   "sources": [
+    "https://theduckclub.com/our-venues/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Shrine Social Club",
+   "city": "Boise, ID",
+   "region": "US-ID",
+   "genres": [
+    "rock",
+    "punk",
+    "emo",
+    "dance parties"
+   ],
+   "website": "https://shrinesocialclub.com/",
+   "sources": [
+    "https://theduckclub.com/our-venues/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Humpin' Hannah's",
+   "city": "Boise, ID",
+   "region": "US-ID",
+   "genres": [
+    "rock",
+    "dance",
+    "DJ"
+   ],
+   "website": "https://humpinhannahs.com/",
+   "sources": [
+    "https://humpinhannahs.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Duck Club Entertainment",
+   "city": "Boise, ID",
+   "region": "US-ID",
+   "genres": [
+    "indie rock",
+    "electronic",
+    "metal",
+    "punk",
+    "books outside acts"
+   ],
+   "website": "https://theduckclub.com/",
+   "sources": [
+    "https://theduckclub.com/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Treefort Music Fest",
+   "city": "Boise, ID",
+   "region": "US-ID",
+   "genres": [
+    "indie",
+    "electronic",
+    "all genres",
+    "books outside acts"
+   ],
+   "website": "https://treefortmusicfest.com/",
+   "sources": [
+    "https://www.treefortmusicfest.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "The Record Exchange",
+   "city": "Boise, ID",
+   "region": "US-ID",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "in-stores"
+   ],
+   "website": "https://therecordexchange.com/",
+   "sources": [
+    "https://www.therecordexchange.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Boise KRBX",
+   "city": "Boise, ID",
+   "region": "US-ID",
+   "genres": [
+    "community",
+    "eclectic",
+    "local music",
+    "takes submissions"
+   ],
+   "website": "https://radioboise.org/",
+   "sources": [
+    "https://radioboise.org/about-krbx/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Boise State Public Radio",
+   "city": "Boise, ID",
+   "region": "US-ID",
+   "genres": [
+    "public",
+    "jazz",
+    "folk",
+    "rock"
+   ],
+   "website": "https://boisestatepublicradio.org/",
+   "sources": [
+    "https://www.boisestatepublicradio.org/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "University Pulse Radio",
+   "city": "Boise, ID",
+   "region": "US-ID",
+   "genres": [
+    "college"
+   ],
+   "website": "https://universitypulse.com/",
+   "sources": [
+    "https://universitypulse.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KRFP Radio Free Moscow",
+   "city": "Moscow, ID",
+   "region": "US-ID",
+   "genres": [
+    "community",
+    "punk",
+    "eclectic"
+   ],
+   "website": "https://krfp.org/",
+   "sources": [
+    "https://www.krfp.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
