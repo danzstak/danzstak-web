@@ -60,6 +60,16 @@
     "status": "200"
   },
   {
+    "source": "/signal/issue/<n>",
+    "target": "https://api.danzstak.com/share/signal/issue/<n>",
+    "status": "200"
+  },
+  {
+    "source": "/signal/issue/<n>/",
+    "target": "https://api.danzstak.com/share/signal/issue/<n>",
+    "status": "200"
+  },
+  {
     "source": "/signal/<id>",
     "target": "https://api.danzstak.com/share/signal/<id>",
     "status": "200"

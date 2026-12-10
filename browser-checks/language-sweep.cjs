@@ -40,6 +40,7 @@ const screens = {
   settings: "feed.html?view=settings",
   support: "support.html",
   redeem: "redeem.html",
+  signal: "signal.html",
   // Part 2: what opens behind a tap (sheets, dialogs, panels), each tapped at its centre like a thumb would.
   postMenu: { url: "feed.html", tap: [".post .post-menu-toggle"] },
   composer: { url: "feed.html", tap: ["#postText", ".post-location-picker > summary"] },

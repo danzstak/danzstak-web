@@ -1,5 +1,6 @@
 
 
+import { readFileSync } from "node:fs";
 import { linkPreview } from "./link-preview.mjs";
 import {
   randomBytes,
@@ -94,6 +95,7 @@ import { createAlbums } from "./albums.mjs";
 import { createFollows } from "./follows.mjs";
 import { createEpkSearch, indexEntry as epkIndexEntry } from "./epk-search.mjs";
 import { createSignal } from "./signal.mjs";
+import { SCENE_PARTITION, createFeedFetcher, createScene, feedOutlets } from "./signal-feeds.mjs";
 import { createEpkCovers } from "./epk-covers.mjs";
 import { budgetRooms } from "./budget-rooms.mjs";
 import { createEpkPlayer } from "./epk-player.mjs";
@@ -5984,9 +5986,49 @@ const signalService = () => signalInstance ||= createSignal({
   },
   mediaUrl: key => signedMediaUrl(key),
   nameOf: newsActName,
+  avatarOf: async userId => {
+    const email = await accountForSub(userId);
+    if (!email) return "";
+    const profile = (await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: email } }, ProjectionExpression: "profileAvatarKey" }))).Item;
+    return String(profile?.profileAvatarKey?.S || "");
+  },
   newsletters: () => mixNewsletters(),
+  // The Signal's editors are the owner accounts (spec 58: the owner picks the cover).
+  isOwner: userId => ops.isOwner(userId),
+  scene: () => signalScene(),
   log: (message, name) => console.warn(message, { errorName: name })
 });
+// "Around the scene" (spec 58 v2): outlets' own public feeds from data/signal-feeds.json (copied into the bundle by the
+// deploy script), read at most once an hour. An outlet with no feed address is skipped, so the strip stays hidden.
+function signalFeedList() {
+  for (const candidate of [`${process.env.LAMBDA_TASK_ROOT || "."}/signal-feeds.json`, "data/signal-feeds.json"]) {
+    try { return feedOutlets(JSON.parse(readFileSync(candidate, "utf8"))); } catch { /* try the next place */ }
+  }
+  return [];
+}
+let signalSceneInstance = null;
+const signalScene = () => (signalSceneInstance ||= createScene({
+  outlets: (() => { const list = signalFeedList(); return () => list; })(),
+  readFeed: createFeedFetcher(),
+  store: {
+    async load() {
+      const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: SCENE_PARTITION }, tourId: { S: "rows" } } }))).Item;
+      if (!item) return null;
+      let rows = []; try { rows = JSON.parse(item.rows?.S || "[]"); } catch { rows = []; }
+      return { fetchedAt: Number(item.fetchedAt?.N || 0), rows };
+    },
+    async lease(previous, now) {
+      try {
+        await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: SCENE_PARTITION }, tourId: { S: "rows" } }, UpdateExpression: "SET fetchedAt = :now", ConditionExpression: "attribute_not_exists(fetchedAt) OR fetchedAt = :previous", ExpressionAttributeValues: { ":now": { N: String(now) }, ":previous": { N: String(previous) } } }));
+        return true;
+      } catch (error) { if (error?.name === "ConditionalCheckFailedException") return false; throw error; }
+    },
+    async save({ fetchedAt, rows }) {
+      await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: SCENE_PARTITION }, tourId: { S: "rows" }, fetchedAt: { N: String(fetchedAt) }, rows: { S: JSON.stringify(rows) } } }));
+    }
+  },
+  log: (message, name) => console.warn(message, { errorName: name })
+}))();
 let epkMixesInstance;
 // Read the artist's own uploaded EPK PDF and fill the builder from it (epk-import.mjs): their own file only, 4.5 MB, 3 a day.
 async function ownEpkPdf(userId, key) {
@@ -7783,6 +7825,7 @@ async function routeRequest(event) {
       return await completeLogin(event);
     }
 
+    if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path?.startsWith("/fans/")) { const fanResponse = await newsSenders.handle(event, method, path) || await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return fanResponse; }
@@ -7801,7 +7844,7 @@ async function routeRequest(event) {
       const authenticated = await getAuthenticatedSession(event, { touch: false });
       if (!authenticated) return redirect(siteUrl + "/?signin=required");
       // The admin page asks for a fresh sign-in before an action and comes back to itself afterwards.
-      return await startLogin("reauth", "", event.queryStringParameters?.next === "ops" ? "/ops.html" : "", requestLanguage(event));
+      return await startLogin("reauth", "", event.queryStringParameters?.next === "ops" ? "/ops.html" : event.queryStringParameters?.next === "signal" ? "/signal.html" : "", requestLanguage(event));
     }
 
     if (method === "GET" && path === "/auth/sessions") {

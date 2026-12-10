@@ -14,7 +14,11 @@
 // Records (tours table):
 //   signal / <id>                 the public story (ownerId = the author), newest first by its time-ordered id
 //   <authorId> / SIGNAL#<id>      the author's own pointer (erased with the account's partition)
+import { sceneRowCount } from "./signal-feeds.mjs";
+import { DANZSTAK_LOGO, DRAWN_COVERS, ISSUE_SEEDS, SIGNAL_CARD, SIGNAL_MARK, deck, issueMonth, issueNumber, kindCounts, lastDay, monthBounds, nextMonth, pacificMonth, pickCover, pickEditor, points, storyIssue } from "./signal-issues.mjs";
+
 export const SIGNAL_PARTITION = "signal";
+export const ISSUE_PARTITION = "signal-issue";
 export const SIGNAL_POINTER = id => `SIGNAL#${id}`;
 export const SIGNAL_SITE = "https://danzstak.com";
 export const SIGNAL_API = "https://api.danzstak.com";
@@ -57,20 +61,40 @@ export function cleanStory(input) {
 }
 
 // A stored story as the open web sees it (never the author's account id).
-export function publicStory(item, { withBody = true } = {}) {
+// The kind of byline: "signal" (The Signal's own stories), "danzstak" (DanzStak's own updates) or "" (a member's).
+// A stored `official` wins (SIGNAL-OFFICIAL sets it); before that, The Signal's stories carry the Signal mark and both
+// are written by an owner account under that name.
+export function bylineOf(item, officials) {
+  const stored = item?.official?.S;
+  if (stored === "signal" || stored === "danzstak") return stored;
+  const act = item?.act?.S || "", owner = item?.ownerId?.S || "";
+  const official = Boolean(officials?.has?.(owner));
+  if (act === "The Signal" && (official || String(item?.photoKey?.S || "").startsWith("signal/official/"))) return "signal";
+  if (act === "DanzStak" && official) return "danzstak";
+  return "";
+}
+
+// A stored story as the open web sees it (never the author's account id).
+// picture: the first that exists of the story's photo (from the EPK), the EPK logo, the author's profile picture, the
+// Signal mark (The Signal's stories), the DanzStak logo (DanzStak updates), The Signal's own card (spec 58).
+export function publicStory(item, { withBody = true, officials = null } = {}) {
   if (!item || !validStoryId(item.id?.S)) return null;
   let genres = [];
   try { genres = JSON.parse(item.genres?.S || "[]").filter(value => typeof value === "string").slice(0, 4); } catch { genres = []; }
   const id = item.id.S, version = String(item.updatedAt?.S || item.createdAt?.S || "").replace(/\D/g, "").slice(0, 14);
+  const byline = bylineOf(item, officials);
+  const own = name => item[`${name}Key`]?.S ? `${SIGNAL_API}/share/signal/${id}/${name}?v=${version}` : "";
+  const body = item.body?.S || "";
   const story = {
     id, url: storyLink(id), act: item.act?.S || "", headline: item.headline?.S || "", city: item.city?.S || "", kind: item.kind?.S || "news",
     language: item.language?.S || "en", genres, createdAt: item.createdAt?.S || "", updatedAt: item.updatedAt?.S || "",
     link: httpsLink(item.link?.S), epk: /^[a-z0-9-]{3,64}$/i.test(item.epkId?.S || "") ? `${SIGNAL_SITE}/e/${item.epkId.S}` : "",
-    photo: item.photoKey?.S ? `${SIGNAL_API}/share/signal/${id}/photo?v=${version}` : "",
-    logo: item.logoKey?.S ? `${SIGNAL_API}/share/signal/${id}/logo?v=${version}` : ""
+    photo: own("photo"), logo: own("logo"), byline, issue: storyIssue(item.createdAt?.S || ""), deck: deck(body)
   };
-  if (withBody) story.body = item.body?.S || "";
-  else story.summary = summary(item.body?.S || "", 200);
+  story.picture = story.photo || story.logo || own("avatar") || (byline === "signal" ? SIGNAL_MARK : byline === "danzstak" ? DANZSTAK_LOGO : SIGNAL_CARD);
+  if (byline === "danzstak") story.points = points(body);
+  if (withBody) story.body = body;
+  else story.summary = summary(body, 200);
   return story;
 }
 
@@ -81,16 +105,27 @@ export function summary(text, max = 160) {
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
-// The frame words of the article page, in the story's own language.
+// The frame words of the article and issue pages, in the story's own language (spec 58: en/it/fr/es/de).
 const PAGE_WORDS = {
-  en: { by: "By {act}", published: "Published by The Signal by DanzStak", epk: "{act}'s EPK", more: "More from The Signal", link: "Listen, watch or read more", about: "About The Signal", contact: "Contact", home: "The Signal by DanzStak", kinds: { release: "Release", tour: "Tour and shows", video: "Video", signing: "Signing", news: "News" } },
-  it: { by: "Di {act}", published: "Pubblicato da The Signal by DanzStak", epk: "EPK di {act}", more: "Altro da The Signal", link: "Ascolta, guarda o leggi di più", about: "Cos'è The Signal", contact: "Contatti", home: "The Signal by DanzStak", kinds: { release: "Uscita", tour: "Tour e concerti", video: "Video", signing: "Contratto", news: "Notizie" } },
-  fr: { by: "Par {act}", published: "Publié par The Signal by DanzStak", epk: "EPK de {act}", more: "Plus de The Signal", link: "Écouter, regarder ou lire la suite", about: "À propos de The Signal", contact: "Contact", home: "The Signal by DanzStak", kinds: { release: "Sortie", tour: "Tournée et concerts", video: "Vidéo", signing: "Signature", news: "Actualité" } },
-  es: { by: "Por {act}", published: "Publicado por The Signal by DanzStak", epk: "EPK de {act}", more: "Más de The Signal", link: "Escucha, mira o lee más", about: "Qué es The Signal", contact: "Contacto", home: "The Signal by DanzStak", kinds: { release: "Lanzamiento", tour: "Gira y conciertos", video: "Vídeo", signing: "Fichaje", news: "Noticias" } },
-  de: { by: "Von {act}", published: "Veröffentlicht von The Signal by DanzStak", epk: "EPK von {act}", more: "Mehr von The Signal", link: "Hören, ansehen oder weiterlesen", about: "Über The Signal", contact: "Kontakt", home: "The Signal by DanzStak", kinds: { release: "Veröffentlichung", tour: "Tour und Konzerte", video: "Video", signing: "Signing", news: "News" } }
+  en: { by: "By {act}", published: "Published by The Signal by DanzStak", epk: "{act}'s EPK", book: "Book {act}", more: "More from The Signal", moreIssue: "More from Issue {n}", link: "Listen, watch or read more", about: "About", contact: "Contact", rss: "RSS", backIssues: "Back issues", publishYour: "Publish your story", home: "The Signal by DanzStak", issue: "Issue {n}", cover: "Cover story", editors: "From the editors", update: "DanzStak update", courtesy: "Courtesy of {act}", inThisIssue: "In this issue", thisIssue: "This month's issue", readCover: "Read the cover story", stories: "{n} stories", story: "1 story", noStories: "No stories in this issue.", by_line: "by DanzStak · independent music, monthly", kinds: { release: "Release", tour: "Tour and shows", video: "Video", signing: "Signing", news: "News" } },
+  it: { by: "Di {act}", published: "Pubblicato da The Signal by DanzStak", epk: "EPK di {act}", book: "Prenota {act}", more: "Altro da The Signal", moreIssue: "Altro dal numero {n}", link: "Ascolta, guarda o leggi di più", about: "Chi siamo", contact: "Contatti", rss: "RSS", backIssues: "Numeri arretrati", publishYour: "Pubblica la tua notizia", home: "The Signal by DanzStak", issue: "Numero {n}", cover: "Storia di copertina", editors: "Dalla redazione", update: "Novità DanzStak", courtesy: "Per gentile concessione di {act}", inThisIssue: "In questo numero", thisIssue: "Il numero del mese", readCover: "Leggi la storia di copertina", stories: "{n} notizie", story: "1 notizia", noStories: "Nessuna notizia in questo numero.", by_line: "by DanzStak · musica indipendente, ogni mese", kinds: { release: "Uscita", tour: "Tour e concerti", video: "Video", signing: "Contratto", news: "Notizie" } },
+  fr: { by: "Par {act}", published: "Publié par The Signal by DanzStak", epk: "EPK de {act}", book: "Booker {act}", more: "Plus de The Signal", moreIssue: "Plus du numéro {n}", link: "Écouter, regarder ou lire la suite", about: "À propos", contact: "Contact", rss: "RSS", backIssues: "Anciens numéros", publishYour: "Publier votre actu", home: "The Signal by DanzStak", issue: "Numéro {n}", cover: "En couverture", editors: "L'édito", update: "Nouveautés DanzStak", courtesy: "Avec l'aimable autorisation de {act}", inThisIssue: "Dans ce numéro", thisIssue: "Le numéro du mois", readCover: "Lire l'article de couverture", stories: "{n} articles", story: "1 article", noStories: "Aucun article dans ce numéro.", by_line: "by DanzStak · musique indépendante, chaque mois", kinds: { release: "Sortie", tour: "Tournée et concerts", video: "Vidéo", signing: "Signature", news: "Actualité" } },
+  es: { by: "Por {act}", published: "Publicado por The Signal by DanzStak", epk: "EPK de {act}", book: "Contrata a {act}", more: "Más de The Signal", moreIssue: "Más del número {n}", link: "Escucha, mira o lee más", about: "Quiénes somos", contact: "Contacto", rss: "RSS", backIssues: "Números anteriores", publishYour: "Publica tu noticia", home: "The Signal by DanzStak", issue: "Número {n}", cover: "Portada", editors: "De la redacción", update: "Novedades de DanzStak", courtesy: "Cortesía de {act}", inThisIssue: "En este número", thisIssue: "El número del mes", readCover: "Lee la historia de portada", stories: "{n} noticias", story: "1 noticia", noStories: "No hay noticias en este número.", by_line: "by DanzStak · música independiente, cada mes", kinds: { release: "Lanzamiento", tour: "Gira y conciertos", video: "Vídeo", signing: "Fichaje", news: "Noticias" } },
+  de: { by: "Von {act}", published: "Veröffentlicht von The Signal by DanzStak", epk: "EPK von {act}", book: "{act} buchen", more: "Mehr von The Signal", moreIssue: "Mehr aus Ausgabe {n}", link: "Hören, ansehen oder weiterlesen", about: "Über uns", contact: "Kontakt", rss: "RSS", backIssues: "Frühere Ausgaben", publishYour: "Deine News veröffentlichen", home: "The Signal by DanzStak", issue: "Ausgabe {n}", cover: "Titelgeschichte", editors: "Von der Redaktion", update: "DanzStak-Update", courtesy: "Mit freundlicher Genehmigung von {act}", inThisIssue: "In dieser Ausgabe", thisIssue: "Die Ausgabe des Monats", readCover: "Titelgeschichte lesen", stories: "{n} Storys", story: "1 Story", noStories: "Keine Storys in dieser Ausgabe.", by_line: "by DanzStak · unabhängige Musik, monatlich", kinds: { release: "Veröffentlichung", tour: "Tour und Konzerte", video: "Video", signing: "Signing", news: "News" } }
 };
+export const pageWords = language => PAGE_WORDS[language] || PAGE_WORDS.en;
 const DATE_LOCALE = { en: "en-GB", it: "it-IT", fr: "fr-FR", es: "es-ES", de: "de-DE" };
 const longDate = (iso, language) => { try { return new Date(iso).toLocaleDateString(DATE_LOCALE[language] || "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); } catch { return ""; } };
+const monthName = (month, language) => { try { const [y, m] = month.split("-").map(Number); return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(DATE_LOCALE[language] || "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }); } catch { return month; } };
+const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (all, name) => name in values ? String(values[name]) : all);
+const two = n => String(n).padStart(2, "0");
+// A cover line is short: the part of the headline before its colon, when that part says enough on its own.
+export const coverLine = headline => { const head = String(headline || "").split(/:\s/)[0]; return head.length >= 8 && head.length < String(headline || "").length ? head : String(headline || ""); };
+// The Signal's mast "I" (spec 58: a tapered stem, a dot on top and two pairs of waves; the outer pair at 55%). One inline
+// SVG, so it scales with the wordmark; the same drawing is in signal.html.
+export const MAST_SVG = '<svg class="sg-mastI" viewBox="-30 -8 180 208" aria-hidden="true" focusable="false"><path d="M44 200 L50 70 H70 L76 200 Z" fill="currentColor"/><circle cx="60" cy="48" r="17" fill="#e10600"/><path d="M31 20a40 40 0 0 0 0 56M89 20a40 40 0 0 1 0 56" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M10 2a66 66 0 0 0 0 92M110 2a66 66 0 0 1 0 92" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round" opacity=".55"/></svg>';
+const WORDMARK = `<span class="sg-wm" translate="no">The S${MAST_SVG}<span class="sg-sr">i</span>gnal<span class="sg-dot">.</span></span>`;
+export const SIGNAL_CSS = `${SIGNAL_SITE}/assets/signal.css?v=5`;
 
 // The NewsArticle structured data; every value is also on the visible page (Google's rule for structured data).
 export function articleJsonLd(story) {
@@ -100,67 +135,115 @@ export function articleJsonLd(story) {
     author: [{ "@type": "MusicGroup", name: story.act, ...(story.epk ? { url: story.epk } : {}) }],
     publisher: { "@type": "NewsMediaOrganization", name: "The Signal by DanzStak", url: `${SIGNAL_SITE}/signal.html`, logo: { "@type": "ImageObject", url: `${SIGNAL_SITE}/assets/favicon-512.png` } },
     ...(story.city ? { dateline: story.city } : {}),
-    ...(story.photo ? { image: [story.photo] } : {}),
-    description: summary(story.body, 160)
+    ...(story.picture ? { image: [story.picture] } : {}),
+    description: story.deck || summary(story.body, 160)
   };
   // "</" inside JSON must not end the script element.
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
+const head = ({ title, description, url, image, imageSize, imageAlt, type, extra = "" }) => {
+  const meta = (attribute, key, value) => `<meta ${attribute}="${key}" content="${escapeHtml(value)}">`;
+  return [
+    `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">`,
+    `<title>${escapeHtml(title)}</title>`, `<link rel="canonical" href="${escapeHtml(url)}">`,
+    `<link rel="alternate" type="application/rss+xml" title="The Signal by DanzStak" href="${SIGNAL_API}/signal/rss">`,
+    meta("name", "description", description), meta("property", "og:type", type), meta("property", "og:site_name", "The Signal by DanzStak"),
+    meta("property", "og:title", title.replace(/ \| The Signal by DanzStak$/, "")), meta("property", "og:description", description), meta("property", "og:url", url),
+    meta("property", "og:image", image), meta("property", "og:image:secure_url", image),
+    ...(imageSize ? [meta("property", "og:image:width", imageSize[0]), meta("property", "og:image:height", imageSize[1])] : []),
+    meta("property", "og:image:alt", imageAlt),
+    extra,
+    meta("name", "twitter:card", "summary_large_image"), meta("name", "twitter:title", title.replace(/ \| The Signal by DanzStak$/, "")), meta("name", "twitter:description", description), meta("name", "twitter:image", image),
+    `<link rel="icon" href="${SIGNAL_SITE}/assets/favicon-32.png?v=3" sizes="32x32" type="image/png">`,
+    `<link rel="stylesheet" href="${SIGNAL_CSS}">`
+  ].join("");
+};
+const frameTop = (words, issue, month, language) => `<div class="sg-util"><a href="${SIGNAL_SITE}/signal.html">${escapeHtml(fill(words.issue, { n: issue }))} ·<b>${escapeHtml(monthName(month, language))}</b></a><a class="sg-util__go" href="${SIGNAL_SITE}/signal.html#write">${escapeHtml(words.publishYour)}</a></div>`
+  + `<header class="sg-mast sg-mast--small"><a class="sg-wordmark" href="${SIGNAL_SITE}/signal.html" aria-label="The Signal">${WORDMARK}</a><p class="sg-by">${escapeHtml(words.by_line)}</p></header>`;
+const frameFoot = words => `<footer class="signal-foot sg-foot"><a class="sg-foot__mark" href="${SIGNAL_SITE}/signal.html" aria-label="The Signal">${WORDMARK}</a><nav class="sg-foot__links"><a href="${SIGNAL_SITE}/signal.html#about">${escapeHtml(words.about)}</a><a href="${SIGNAL_SITE}/signal.html#contact">${escapeHtml(words.contact)}</a><a href="${SIGNAL_API}/signal/rss">${escapeHtml(words.rss)}</a><a href="${SIGNAL_SITE}/signal.html#write">${escapeHtml(words.publishYour)}</a><a href="${SIGNAL_SITE}/signal.html#back">${escapeHtml(words.backIssues)}</a></nav></footer>`;
+const kicker = (story, words, { cover, editor } = {}) => [cover ? words.cover : "", story.byline === "danzstak" ? words.update : editor ? words.editors : (words.kinds[story.kind] || words.kinds.news), ...story.genres].filter(Boolean).join(" · ");
+const row = (story, words) => `<li class="sg-more__row"><a href="${escapeHtml(story.url)}"><img class="sg-more__pic" src="${escapeHtml(story.picture)}" alt="" width="96" height="96" loading="lazy"><span><span class="sg-k">${escapeHtml(story.byline === "danzstak" ? words.update : words.kinds[story.kind] || words.kinds.news)}</span><span class="sg-more__h" lang="${escapeHtml(story.language)}">${escapeHtml(story.headline)}</span><span class="sg-b">${escapeHtml(fill(words.by, { act: story.act }))}</span></span></a></li>`;
+
 // The article page for GET /share/signal/<id> (danzstak.com/signal/<id> through an Amplify 200 rewrite): the article
-// itself, readable by people and by crawlers, not a redirect. story: publicStory() or null.
-export function articlePage(story) {
+// itself, readable by people and by crawlers, not a redirect. story: publicStory() or null. context: { cover, editor,
+// month, more } from the story's issue.
+export function articlePage(story, context = {}) {
   if (!story) {
-    const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>The Signal by DanzStak</title><link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=4"></head><body class="signal-page"><main class="signal-article"><p class="signal-gone">This story isn't on The Signal any more.</p><p><a class="signal-home" href="${SIGNAL_SITE}/signal.html">The Signal by DanzStak</a></p></main></body></html>`;
+    const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>The Signal by DanzStak</title><link rel="stylesheet" href="${SIGNAL_CSS}"></head><body class="signal-page sg"><main class="sg-art"><p class="signal-gone">This story isn't on The Signal any more.</p><p><a class="signal-home" href="${SIGNAL_SITE}/signal.html">The Signal by DanzStak</a></p></main></body></html>`;
     return { statusCode: 404, headers: htmlHeaders("no-store"), body };
   }
-  const words = PAGE_WORDS[story.language] || PAGE_WORDS.en;
+  const words = pageWords(story.language);
   const say = (text, act) => text.replace("{act}", act);
-  const title = `${story.headline} | The Signal by DanzStak`;
-  const description = summary(story.body, 160);
-  const image = story.photo || `${SIGNAL_SITE}/assets/danzstak-share-card.jpg`;
-  const meta = (attribute, key, value) => `<meta ${attribute}="${key}" content="${escapeHtml(value)}">`;
+  const month = context.month || pacificMonth(story.createdAt) || "2026-12";
+  const description = story.deck || summary(story.body, 160);
   const paragraphs = story.body.split(/\n{2,}/).map(part => part.trim()).filter(Boolean);
   const dateline = story.city ? `<span class="signal-dateline">${escapeHtml(story.city.toUpperCase())}</span> — ` : "";
   const bodyHtml = paragraphs.map((part, index) => `<p>${index === 0 ? dateline : ""}${escapeHtml(part).replace(/\n/g, "<br>")}</p>`).join("");
-  const head = [
-    `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">`,
-    `<title>${escapeHtml(title)}</title>`, `<link rel="canonical" href="${escapeHtml(story.url)}">`,
-    `<link rel="alternate" type="application/rss+xml" title="The Signal by DanzStak" href="${SIGNAL_API}/signal/rss">`,
-    meta("name", "description", description), meta("property", "og:type", "article"), meta("property", "og:site_name", "The Signal by DanzStak"),
-    meta("property", "og:title", story.headline), meta("property", "og:description", description), meta("property", "og:url", story.url),
-    meta("property", "og:image", image), meta("property", "og:image:secure_url", image), meta("property", "og:image:alt", `${story.act}: ${story.headline}`),
-    meta("property", "article:published_time", story.createdAt), meta("property", "article:modified_time", story.updatedAt || story.createdAt),
-    meta("name", "twitter:card", "summary_large_image"), meta("name", "twitter:title", story.headline), meta("name", "twitter:description", description), meta("name", "twitter:image", image),
-    `<link rel="icon" href="${SIGNAL_SITE}/assets/favicon-32.png?v=3" sizes="32x32" type="image/png">`,
-    `<link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=4">`,
-    `<script type="application/ld+json">${articleJsonLd(story)}</script>`
-  ].join("");
+  const headHtml = head({
+    title: `${story.headline} | The Signal by DanzStak`, description, url: story.url, image: story.picture, type: "article", imageAlt: `${story.act}: ${story.headline}`,
+    extra: `<meta property="article:published_time" content="${escapeHtml(story.createdAt)}"><meta property="article:modified_time" content="${escapeHtml(story.updatedAt || story.createdAt)}"><script type="application/ld+json">${articleJsonLd(story)}</script>`
+  });
+  const badge = story.logo || story.picture;
+  const where = [story.city, `${fill(words.issue, { n: story.issue })}, ${monthName(month, story.language)}`].filter(Boolean).join(" · ");
   const links = [
-    story.link ? `<a class="signal-button" href="${escapeHtml(story.link)}" rel="noopener">${escapeHtml(words.link)}</a>` : "",
-    story.epk ? `<a class="signal-button signal-button--quiet" href="${escapeHtml(story.epk)}">${escapeHtml(say(words.epk, story.act))}</a>` : ""
+    story.epk ? `<a class="signal-button signal-button--go" href="${escapeHtml(story.epk)}">${escapeHtml(say(words.book, story.act))}</a>` : "",
+    story.epk ? `<a class="signal-button" href="${escapeHtml(story.epk)}">${escapeHtml(say(words.epk, story.act))}</a>` : "",
+    story.link ? `<a class="signal-button signal-button--quiet" href="${escapeHtml(story.link)}" rel="noopener">${escapeHtml(words.link)}</a>` : ""
   ].join("");
-  const body = `<!doctype html><html lang="${escapeHtml(story.language)}"><head>${head}</head><body class="signal-page">`
-    + `<header class="signal-bar"><a class="signal-brand" href="${SIGNAL_SITE}/signal.html"><span class="signal-brand__the">The</span> Signal <span class="signal-brand__by">by DanzStak</span></a></header>`
-    + `<main class="signal-article"><article>`
-    + `<p class="signal-kicker">${escapeHtml(words.kinds[story.kind] || words.kinds.news)}${story.genres.length ? ` · ${escapeHtml(story.genres.join(" · "))}` : ""}</p>`
+  const more = (context.more || []).filter(entry => entry.id !== story.id).slice(0, 4);
+  const body = `<!doctype html><html lang="${escapeHtml(story.language)}"><head>${headHtml}</head><body class="signal-page sg">`
+    + frameTop(words, story.issue, month, story.language)
+    + `<main class="sg-art"><article>`
+    + `<p class="signal-kicker sg-art__kicker">${escapeHtml(kicker(story, words, { cover: context.cover === story.id, editor: context.editor === story.id }))}</p>`
     + `<h1 class="signal-headline">${escapeHtml(story.headline)}</h1>`
-    + `<p class="signal-meta">${story.logo ? `<img class="signal-meta__logo" src="${escapeHtml(story.logo)}" alt="" width="40" height="40">` : ""}<span><span class="signal-meta__by">${escapeHtml(say(words.by, story.act))}</span> · <time datetime="${escapeHtml(story.createdAt)}">${escapeHtml(longDate(story.createdAt, story.language))}</time></span></p>`
-    + (story.photo ? `<figure class="signal-photo"><img src="${escapeHtml(story.photo)}" alt="${escapeHtml(story.act)}"></figure>` : "")
+    + (story.deck ? `<p class="sg-art__deck">${escapeHtml(story.deck)}</p>` : "")
+    + `<div class="signal-meta sg-art__by"><img class="sg-art__logo" src="${escapeHtml(badge)}" alt="" width="56" height="56"><span><span class="signal-meta__by">${escapeHtml(say(words.by, story.act))}</span><span class="sg-art__where">${escapeHtml(where)} · <time datetime="${escapeHtml(story.createdAt)}">${escapeHtml(longDate(story.createdAt, story.language))}</time></span></span></div>`
+    + (story.photo && !story.byline ? `<figure class="signal-photo sg-art__photo"><img src="${escapeHtml(story.photo)}" alt="${escapeHtml(story.act)}"><figcaption>${escapeHtml(say(words.courtesy, story.act))}</figcaption></figure>` : "")
     + `<div class="signal-body">${bodyHtml}</div>`
     + (links ? `<p class="signal-links">${links}</p>` : "")
     + `<p class="signal-published">${escapeHtml(words.published)}</p>`
-    + `</article></main>`
-    + `<footer class="signal-foot"><a href="${SIGNAL_SITE}/signal.html">${escapeHtml(words.more)}</a><a href="${SIGNAL_SITE}/signal.html#about">${escapeHtml(words.about)}</a><a href="${SIGNAL_SITE}/signal.html#contact">${escapeHtml(words.contact)}</a></footer>`
+    + `</article>`
+    + (more.length ? `<section class="sg-more"><h2 class="sg-h">${escapeHtml(fill(words.moreIssue, { n: story.issue }))}</h2><ul>${more.map(entry => row(entry, words)).join("")}</ul></section>` : "")
+    + `</main>`
+    + frameFoot(words)
     + `</body></html>`;
   return { statusCode: 200, headers: htmlHeaders("public, max-age=300"), body };
+}
+
+// A back issue's page (danzstak.com/signal/issue/<n>): the cover, the contents with links, read-only. Its link preview
+// is the issue's 1080×1350 cover. view: issueView() or null; language: the reader's.
+export function issuePage(view, language = "en") {
+  const words = pageWords(language);
+  if (!view) {
+    const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>The Signal by DanzStak</title><link rel="stylesheet" href="${SIGNAL_CSS}"></head><body class="signal-page sg"><main class="sg-art"><p class="signal-gone">That issue of The Signal isn't out.</p><p><a class="signal-home" href="${SIGNAL_SITE}/signal.html">The Signal by DanzStak</a></p></main></body></html>`;
+    return { statusCode: 404, headers: htmlHeaders("no-store"), body };
+  }
+  const { issue, cover, contents } = view;
+  const title = `${fill(words.issue, { n: issue.number })}, ${monthName(issue.month, language)} | The Signal by DanzStak`;
+  const drawn = DRAWN_COVERS[issue.number];
+  const image = drawn || cover?.picture || SIGNAL_CARD;
+  const url = `${SIGNAL_SITE}/signal/issue/${issue.number}`;
+  const description = cover ? `${cover.headline}. ${contents.length === 1 ? words.story : fill(words.stories, { n: contents.length })}.` : words.noStories;
+  const headHtml = head({ title, description, url, image, imageSize: drawn ? [1080, 1350] : null, imageAlt: title.replace(/ \| The Signal by DanzStak$/, ""), type: "website" });
+  const coverHtml = `<div class="sg-mag${cover?.photo ? "" : " sg-mag--type"}${cover?.byline ? " sg-mag--mark" : ""}">${cover?.photo ? `<img class="sg-mag__pic" src="${escapeHtml(cover.photo)}" alt="">` : ""}<div class="sg-mag__mt">${WORDMARK}</div><div class="sg-mag__mi"><span>${escapeHtml(fill(words.issue, { n: two(issue.number) }))}</span><span>${escapeHtml(monthName(issue.month, language))}</span></div>`
+    + (cover ? `<div class="sg-mag__cl"><span class="sg-mag__k">${escapeHtml(words.cover)}</span><h2 class="sg-mag__h${coverLine(cover.headline).length > 28 ? " sg-mag__h--long" : ""}" lang="${escapeHtml(cover.language)}">${escapeHtml(coverLine(cover.headline))}</h2>${cover.deck ? `<p class="sg-mag__d">${escapeHtml(cover.deck)}</p>` : ""}</div>` : "") + `</div>`;
+  const list = contents.map(story => `<li><a href="${escapeHtml(story.url)}"><span class="sg-k">${escapeHtml(kicker(story, words, { cover: cover?.id === story.id, editor: view.editorId === story.id }))}</span><span class="sg-toc__h" lang="${escapeHtml(story.language)}">${escapeHtml(story.headline)}</span>${story.deck ? `<span class="sg-toc__d" lang="${escapeHtml(story.language)}">${escapeHtml(story.deck)}</span>` : ""}<span class="sg-b">${escapeHtml([fill(words.by, { act: story.act }), story.city].filter(Boolean).join(" · "))}</span></a></li>`).join("");
+  const body = `<!doctype html><html lang="${escapeHtml(language)}"><head>${headHtml}</head><body class="signal-page sg">`
+    + frameTop(words, issue.number, issue.month, language)
+    + `<main class="sg-wrap"><section class="sg-cover">${coverHtml}<div class="sg-toc"><h2 class="sg-h">${escapeHtml(words.inThisIssue)}</h2>`
+    + (list ? `<ol class="sg-toc__list">${list}</ol>` : `<p class="signal-gone">${escapeHtml(words.noStories)}</p>`)
+    + `<a class="sg-read" href="${SIGNAL_SITE}/signal.html">${escapeHtml(words.thisIssue)}</a></div></section></main>`
+    + frameFoot(words)
+    + `</body></html>`;
+  return { statusCode: 200, headers: { ...htmlHeaders("public, max-age=300"), vary: "Accept-Language" }, body };
 }
 
 function htmlHeaders(cache) {
   return {
     "strict-transport-security": "max-age=63072000; includeSubDomains; preload", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer",
     "content-type": "text/html; charset=utf-8", "cache-control": cache,
-    "content-security-policy": "default-src 'none'; style-src https://danzstak.com; img-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    "content-security-policy": "default-src 'none'; style-src https://danzstak.com; font-src https://danzstak.com; img-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
   };
 }
 
@@ -178,16 +261,21 @@ export function rssFeed(stories, now = new Date()) {
 
 // deps:
 //   db, commands { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand }, tableName
-//   authenticate(event) → { userId } | null           (a signed-in member)
+//   authenticate(event) → { userId, authenticatedAt } | null   (a signed-in member)
 //   corsHeaders(event) → headers; allowedOrigins Set
 //   epkOf(userId) → { epkId, act, genres[], hometown, photoKey, logoKey } | null   (the member's published EPK)
 //   paused(userId) → boolean
-//   readMedia(key) → { type, bytes } | null           (an EPK picture, for the article's photo and logo)
+//   readMedia(key) → { type, bytes } | null           (an EPK or profile picture, for the article's pictures)
 //   nameOf(userId) → the member's profile name, the byline when there is no published EPK
+//   avatarOf(userId) → the member's profile picture key, the story's picture when there is no EPK
 //   mediaUrl(key) → a short-lived link to the member's own EPK picture, for the writer's preview
 //   newsletters() → [ { act, subject, preheader, picture, url, createdAt } ]   (public newsletters, the Mix ones)
+//   isOwner(userId) → boolean                         (the danzstak-owner group: The Signal's editors)
+//   scene() → [ { outlet, site, headline, link, at } ] (Around the scene, signal-feeds.mjs)
 //   clock, random, log
-export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, mediaUrl = () => "", nameOf = async () => "", newsletters = async () => [], clock = Date.now, random = Math.random, log = () => {} }) {
+export const RECENT_SIGN_IN_SECONDS = 15 * 60;
+const ISSUE_PAGES = 10;
+export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, mediaUrl = () => "", nameOf = async () => "", avatarOf = async () => "", newsletters = async () => [], isOwner = async () => false, scene = async () => [], clock = Date.now, random = Math.random, log = () => {} }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand } = commands;
   const json = (event, statusCode, data, cache = "no-store") => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": cache }, body: JSON.stringify(data) });
   const plain = (statusCode, cache = "no-store") => ({ statusCode, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": cache, "x-content-type-options": "nosniff" }, body: statusCode === 404 ? "Not found" : "" });
@@ -196,16 +284,124 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     if (!validStoryId(id)) return null;
     return (await db.send(new GetItemCommand({ TableName: tableName, Key: { userId: { S: SIGNAL_PARTITION }, tourId: { S: id } } }))).Item || null;
   }
+  // The owner accounts among these stories' authors: their stories under "The Signal" or "DanzStak" are official.
+  async function officialsOf(items) {
+    const owners = new Set();
+    await Promise.all([...new Set(items.map(item => item?.ownerId?.S).filter(Boolean))].map(async owner => {
+      try { if (await isOwner(owner)) owners.add(owner); } catch { /* not official */ }
+    }));
+    return owners;
+  }
+  async function stored(items, withBody = false) {
+    const officials = await officialsOf(items);
+    return items.map(item => publicStory(item, { withBody, officials })).filter(Boolean);
+  }
   async function latest(limit = LIST_MAX) {
     const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: SIGNAL_PARTITION } }, ScanIndexForward: false, Limit: limit }));
-    return (page.Items || []).map(item => publicStory(item, { withBody: false })).filter(Boolean);
+    return stored(page.Items || []);
   }
   async function mine(userId) {
     const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :u AND begins_with(tourId, :s)", ExpressionAttributeValues: { ":u": { S: userId }, ":s": { S: "SIGNAL#" } }, ScanIndexForward: false, Limit: 50 }));
     return (page.Items || []).map(item => ({ id: item.id?.S || "", createdAt: item.createdAt?.S || "" })).filter(entry => validStoryId(entry.id));
   }
 
-  // GET /signal/stories?genre=: the front page. Stories and the public newsletters, newest first.
+  // ---- Monthly issues (spec 58). A story's issue is the Pacific month it was published in; one record per issue
+  // holds the owner's cover and editor's letter picks, written the first time the issue is read or published to.
+  const currentMonth = () => pacificMonth(clock());
+  async function monthItems(month) {
+    const { from, to } = monthBounds(month);
+    const items = [];
+    let start;
+    for (let page = 0; page < ISSUE_PAGES; page += 1) {
+      const result = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p AND tourId BETWEEN :a AND :b", ExpressionAttributeValues: { ":p": { S: SIGNAL_PARTITION }, ":a": { S: from }, ":b": { S: to } }, ScanIndexForward: false, ...(start ? { ExclusiveStartKey: start } : {}) }));
+      items.push(...(result.Items || []));
+      start = result.LastEvaluatedKey;
+      if (!start) break;
+    }
+    // The key range is the month; the stored time decides (a mock or a hand-made id never lands in the wrong issue).
+    return items.filter(item => pacificMonth(item.createdAt?.S || "") === month || (month === "2026-12" && pacificMonth(item.createdAt?.S || "") < month));
+  }
+  async function issueRecord(month) {
+    const key = { userId: { S: ISSUE_PARTITION }, tourId: { S: month } };
+    const found = (await db.send(new GetItemCommand({ TableName: tableName, Key: key, ConsistentRead: true }))).Item;
+    if (found) return found;
+    const at = new Date(clock()).toISOString(), seed = ISSUE_SEEDS[month] || {};
+    const item = { ...key, number: { N: String(issueNumber(month)) }, coverStoryId: { S: seed.cover || "" }, editorStoryId: { S: seed.editor || "" }, createdAt: { S: at }, updatedAt: { S: at } };
+    try { await db.send(new PutItemCommand({ TableName: tableName, Item: item, ConditionExpression: "attribute_not_exists(tourId)" })); return item; }
+    catch (error) {
+      if (error?.name !== "ConditionalCheckFailedException") throw error;
+      return (await db.send(new GetItemCommand({ TableName: tableName, Key: key, ConsistentRead: true }))).Item || item;
+    }
+  }
+  // One issue as the front page reads it: the cover, the editor's letter, the contents (cover first, then newest
+  // first), every story newest first and the counts per kind. null for an issue that isn't out.
+  async function issueView(number) {
+    const month = issueMonth(number), current = currentMonth();
+    if (!month || month > current) return null;
+    const [items, record] = await Promise.all([monthItems(month), issueRecord(month)]);
+    const stories = await stored(items);
+    const cover = pickCover(stories.map(story => ({ ...story, hasPhoto: Boolean(story.photo) })), record.coverStoryId?.S || "");
+    const coverStory = cover ? stories.find(story => story.id === cover.id) : null;
+    const editorId = pickEditor(stories, record.editorStoryId?.S || "");
+    const contents = coverStory ? [coverStory, ...stories.filter(story => story.id !== coverStory.id)] : stories;
+    return {
+      issue: { number: issueNumber(month), month, open: month === current, closes: lastDay(month) },
+      next: month === current ? { number: issueNumber(nextMonth(month)), month: nextMonth(month), closes: lastDay(month) } : null,
+      cover: coverStory, editorId, contents, stories, counts: kindCounts(stories),
+      members: stories.filter(story => !story.byline).length
+    };
+  }
+  let shelf = null, shelfAt = 0;
+  async function backIssues() {
+    if (shelf && clock() - shelfAt < 300000) return shelf;
+    const last = issueNumber(currentMonth()), out = [];
+    for (let number = last; number >= Math.max(1, last - 23); number -= 1) {
+      const view = await issueView(number);
+      if (view) out.push({ number, month: view.issue.month, open: view.issue.open, url: `${SIGNAL_SITE}/signal/issue/${number}`, stories: view.stories.length, cover: view.cover ? { headline: view.cover.headline, picture: view.cover.photo || view.cover.picture, language: view.cover.language } : null, drawnCover: DRAWN_COVERS[number] || "" });
+    }
+    shelf = out; shelfAt = clock();
+    return out;
+  }
+  async function issueRoute(event, which) {
+    const number = which === "current" ? issueNumber(currentMonth()) : /^\d{1,4}$/.test(which) ? Number(which) : 0;
+    const view = number ? await issueView(number) : null;
+    if (!view) return json(event, 404, { error: "That issue of The Signal isn't out." });
+    const { stories, ...rest } = view;
+    let around = [];
+    if (view.issue.open) {
+      const room = sceneRowCount(view.members);
+      if (room) around = (await scene().catch(error => { log("Signal scene unavailable", error?.name || "Error"); return []; })).slice(0, room);
+    }
+    return json(event, 200, { ...rest, stories, scene: around }, "public, max-age=60");
+  }
+  // POST /ops/signal-issue (owner only, a sign-in in the last 15 minutes): the cover and the editor's letter of an
+  // issue. Only a story in that issue; a closed issue keeps its cover. Every change goes in the admin log.
+  async function editIssue(event, session, body) {
+    if (!await isOwner(session.userId)) return json(event, 403, { error: "Not found." });
+    if (!(Number(session.authenticatedAt) > Math.floor(clock() / 1000) - RECENT_SIGN_IN_SECONDS)) return json(event, 403, { error: "Sign in again to do this.", reauthenticationRequired: true });
+    const number = Number(body.number) || issueNumber(currentMonth());
+    const month = issueMonth(number);
+    if (!month || month > currentMonth()) return json(event, 404, { error: "That issue of The Signal isn't out." });
+    if (month < currentMonth()) return json(event, 409, { error: "That issue is closed. Its cover stays as it went out." });
+    const picks = {};
+    for (const [field, name] of [["cover", "coverStoryId"], ["editor", "editorStoryId"]]) {
+      if (!(field in body)) continue;
+      const id = String(body[field] || "");
+      if (id && !validStoryId(id)) return json(event, 400, { error: "Bad request." });
+      if (id) { const item = await getStory(id); if (!item || pacificMonth(item.createdAt?.S || "") !== month) return json(event, 400, { error: "Pick a story from this issue." }); }
+      picks[name] = id;
+    }
+    if (!Object.keys(picks).length) return json(event, 400, { error: "Bad request." });
+    const record = await issueRecord(month), at = new Date(clock()).toISOString();
+    const item = { ...record, ...Object.fromEntries(Object.entries(picks).map(([name, id]) => [name, { S: id }])), updatedAt: { S: at } };
+    await db.send(new PutItemCommand({ TableName: tableName, Item: item }));
+    const requestId = `${Math.floor(clock()).toString(36)}-${Array.from({ length: 8 }, () => Math.floor(random() * 16).toString(16)).join("")}`;
+    await db.send(new PutItemCommand({ TableName: tableName, Item: { userId: { S: "ops-log" }, tourId: { S: `signal#${requestId}` }, action: { S: "signal_issue" }, product: { S: `issue ${number}` }, accountId: { S: "" }, by: { S: session.userId }, note: { S: Object.entries(picks).map(([name, id]) => `${name === "coverStoryId" ? "cover" : "editor"} ${id || "(none)"}`).join(", ") }, createdAt: { S: at } } }));
+    shelf = null;
+    return json(event, 200, { issue: number, cover: item.coverStoryId?.S || "", editor: item.editorStoryId?.S || "" });
+  }
+
+  // GET /signal/stories?genre=: every story and the public newsletters, newest first (the RSS-style list).
   async function stories(event) {
     const genre = oneLine(event.queryStringParameters?.genre, 40).toLowerCase();
     const [list, news] = await Promise.all([latest(), newsletters().catch(error => { log("Signal newsletters unavailable", error?.name || "Error"); return []; })]);
@@ -218,24 +414,27 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     if (error) return json(event, 400, { error });
     if (await paused(session.userId)) return json(event, 409, { error: "Your account is paused, so publishing is off for now." });
     // No EPK needed (owner 9 Dec 2026: "you dont need an epk to publish a news article"): a member with a published EPK
-    // is credited as the act with its photo, logo, genres and town; anyone else by their profile name.
+    // is credited as the act with its photo, logo, genres and town; anyone else by their profile name and picture.
     const epk = await epkOf(session.userId).catch(() => null);
     const byline = epk?.act || await nameOf(session.userId).catch(() => "");
     if (!byline) return json(event, 409, { error: "Choose your name in Edit profile first: The Signal credits every story by name.", needsName: true });
     const now = clock(), since = now - 86400000;
     const recent = (await mine(session.userId)).filter(entry => Date.parse(entry.createdAt) > since);
     if (recent.length >= PER_DAY) return json(event, 429, { error: `That's ${PER_DAY} stories in 24 hours. The next one can go out tomorrow.` });
+    const avatarKey = epk?.photoKey || epk?.logoKey ? "" : String(await avatarOf(session.userId).catch(() => "") || "");
     const id = newStoryId(now, random), at = new Date(now).toISOString();
     const item = {
       userId: { S: SIGNAL_PARTITION }, tourId: { S: id }, ownerId: { S: session.userId }, id: { S: id },
       act: { S: oneLine(byline, 120) }, headline: { S: story.headline }, body: { S: story.body }, city: { S: story.city || oneLine(epk?.hometown || "", CITY_MAX) },
       kind: { S: story.kind }, language: { S: story.language }, link: { S: story.link }, epkId: { S: String(epk?.epkId || "") },
       genres: { S: JSON.stringify((epk?.genres || []).map(value => oneLine(value, 40)).filter(Boolean).slice(0, 4)) },
-      photoKey: { S: String(epk?.photoKey || "") }, logoKey: { S: String(epk?.logoKey || "") }, createdAt: { S: at }, updatedAt: { S: at }
+      photoKey: { S: String(epk?.photoKey || "") }, logoKey: { S: String(epk?.logoKey || "") }, ...(avatarKey ? { avatarKey: { S: avatarKey } } : {}), createdAt: { S: at }, updatedAt: { S: at }
     };
     await db.send(new PutItemCommand({ TableName: tableName, Item: item }));
     await db.send(new PutItemCommand({ TableName: tableName, Item: { userId: { S: session.userId }, tourId: { S: SIGNAL_POINTER(id) }, id: { S: id }, createdAt: { S: at } } }));
-    return json(event, 201, { story: publicStory(item) });
+    try { await issueRecord(pacificMonth(now)); } catch (problem) { log("Signal issue record not written", problem?.name || "Error"); }
+    shelf = null;
+    return json(event, 201, { story: (await stored([item], true))[0] });
   }
 
   async function takeDown(event, session, id) {
@@ -243,21 +442,39 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     if (!item || item.ownerId?.S !== session.userId) return json(event, 404, { error: "That story isn't yours or isn't there." });
     await db.send(new DeleteItemCommand({ TableName: tableName, Key: { userId: { S: SIGNAL_PARTITION }, tourId: { S: id } } }));
     await db.send(new DeleteItemCommand({ TableName: tableName, Key: { userId: { S: session.userId }, tourId: { S: SIGNAL_POINTER(id) } } }));
+    shelf = null;
     return json(event, 200, { removed: id });
   }
 
   async function mineRoute(event, session) {
-    const [entries, epk, name] = await Promise.all([mine(session.userId), epkOf(session.userId).catch(() => null), nameOf(session.userId).catch(() => "")]);
+    const [entries, epk, name, owner] = await Promise.all([mine(session.userId), epkOf(session.userId).catch(() => null), nameOf(session.userId).catch(() => ""), isOwner(session.userId).catch(() => false)]);
     const items = await Promise.all(entries.slice(0, 20).map(entry => getStory(entry.id)));
-    return json(event, 200, { stories: items.filter(item => item && item.ownerId?.S === session.userId).map(item => publicStory(item, { withBody: false })), act: epk?.act || name || "", photo: epk?.photoKey ? mediaUrl(epk.photoKey) : "", logo: epk?.logoKey ? mediaUrl(epk.logoKey) : "", hasEpk: Boolean(epk?.epkId), perDay: PER_DAY });
+    return json(event, 200, { stories: await stored(items.filter(item => item && item.ownerId?.S === session.userId)), act: epk?.act || name || "", photo: epk?.photoKey ? mediaUrl(epk.photoKey) : "", logo: epk?.logoKey ? mediaUrl(epk.logoKey) : "", hasEpk: Boolean(epk?.epkId), perDay: PER_DAY, editor: Boolean(owner) });
   }
 
-  // GET /share/signal/<id> (the article), /share/signal/<id>/photo and /logo (its pictures, from the act's EPK).
-  async function share(path) {
-    const match = path.match(/^\/share\/signal\/([^/]+)(?:\/(photo|logo))?$/);
+  const preferred = event => {
+    const header = String(event?.headers?.["accept-language"] || event?.headers?.["Accept-Language"] || "");
+    for (const tag of header.split(",")) { const base = tag.trim().slice(0, 2).toLowerCase(); if (LANGUAGES.includes(base)) return base; }
+    return "en";
+  };
+  // GET /share/signal/<id> (the article), /share/signal/<id>/photo, /logo and /avatar (its pictures), and
+  // /share/signal/issue/<n> (a back issue's page).
+  async function share(event, path) {
+    const issue = path.match(/^\/share\/signal\/issue\/(\d{1,4})$/);
+    if (issue) return issuePage(await issueView(Number(issue[1])), preferred(event));
+    const match = path.match(/^\/share\/signal\/([^/]+)(?:\/(photo|logo|avatar))?$/);
     if (!match) return plain(404);
     const item = await getStory(match[1]);
-    if (!match[2]) return articlePage(publicStory(item));
+    if (!match[2]) {
+      const story = item ? (await stored([item], true))[0] : null;
+      if (!story) return articlePage(null);
+      let context = {};
+      try {
+        const view = await issueView(story.issue);
+        if (view) context = { cover: view.cover?.id || "", editor: view.editorId, month: view.issue.month, more: view.contents };
+      } catch (error) { log("Signal issue unavailable", error?.name || "Error"); }
+      return articlePage(story, context);
+    }
     const key = item?.[`${match[2]}Key`]?.S || "";
     if (!key) return plain(404);
     const media = await readMedia(key).catch(() => null);
@@ -265,9 +482,10 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     return { statusCode: 200, isBase64Encoded: true, headers: { "content-type": media.type.toLowerCase(), "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" }, body: Buffer.from(media.bytes).toString("base64") };
   }
 
+  const parse = event => { try { const value = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); return value && typeof value === "object" ? value : null; } catch { return null; } };
   async function handle(event, method, path) {
     try {
-      if (path.startsWith("/share/signal/")) return method === "GET" ? await share(path) : plain(405);
+      if (path.startsWith("/share/signal/")) return method === "GET" ? await share(event, path) : plain(405);
       if (path === "/signal/rss") {
         if (method !== "GET") return plain(405);
         // A person opening the feed in a browser goes to the front page, never raw code (owner 9 Dec: "Never land on
@@ -278,14 +496,18 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
         return { statusCode: 200, headers: { "content-type": "application/rss+xml; charset=utf-8", "cache-control": "public, max-age=300", vary: "Sec-Fetch-Mode, Sec-Fetch-Dest", "x-content-type-options": "nosniff" }, body: rssFeed(list, new Date(clock())) };
       }
       if (path === "/signal/stories" && method === "GET") return await stories(event);
+      const issue = path.match(/^\/signal\/issue\/([^/]+)$/);
+      if (issue) return method === "GET" ? await issueRoute(event, issue[1]) : json(event, 405, { error: "Method not allowed." });
+      if (path === "/signal/issues") return method === "GET" ? json(event, 200, { issues: await backIssues() }, "public, max-age=300") : json(event, 405, { error: "Method not allowed." });
       const one = path.match(/^\/signal\/story\/([^/]+)$/);
       if (one) {
         if (method !== "GET") return json(event, 405, { error: "Method not allowed." });
-        const story = publicStory(await getStory(one[1]));
+        const item = await getStory(one[1]);
+        const story = item ? (await stored([item], true))[0] : null;
         return story ? json(event, 200, { story }, "public, max-age=60") : json(event, 404, { error: "This story isn't on The Signal." });
       }
       const remove = path.match(/^\/signal\/stories\/([^/]+)$/);
-      if (path !== "/signal/stories" && path !== "/signal/mine" && !remove) return null;
+      if (path !== "/signal/stories" && path !== "/signal/mine" && path !== "/ops/signal-issue" && !remove) return null;
       if (method !== "GET") {
         const origin = event.headers?.origin || event.headers?.Origin || "";
         if (!allowedOrigins.has(origin)) return json(event, 403, { error: "Forbidden." });
@@ -295,9 +517,9 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
       if (path === "/signal/mine") return method === "GET" ? await mineRoute(event, session) : json(event, 405, { error: "Method not allowed." });
       if (remove) return method === "DELETE" ? await takeDown(event, session, remove[1]) : json(event, 405, { error: "Method not allowed." });
       if (method !== "POST") return json(event, 405, { error: "Method not allowed." });
-      let body;
-      try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { body = null; }
-      if (!body || typeof body !== "object") return json(event, 400, { error: "Bad request." });
+      const body = parse(event);
+      if (!body) return json(event, 400, { error: "Bad request." });
+      if (path === "/ops/signal-issue") return await editIssue(event, session, body);
       return await publish(event, session, body);
     } catch (error) {
       log("The Signal unavailable", error?.name || "Error");

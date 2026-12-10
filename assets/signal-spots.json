@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "note": "The platform spots between The Signal's stories (spec 58 v2), in this order: the first four after the cover, the next four after the distribution box. Claude may change them each issue. Every amount must equal docs/KNOWLEDGE-BASE.md (checked by test-signal-issues.cjs); never type a price that isn't there.",
+  "free": { "en": "Free", "it": "Gratis", "fr": "Gratuit", "es": "Gratis", "de": "Kostenlos" },
+  "tag": { "en": "On DanzStak", "it": "Su DanzStak", "fr": "Sur DanzStak", "es": "En DanzStak", "de": "Auf DanzStak" },
+  "spots": [
+    { "id": "epk", "link": "/epk.html", "price": { "kb": "EPK builder", "amount": "Free" },
+      "words": {
+        "en": { "name": "EPK builder", "copy": "Build a press kit clubs actually read. Free, forever.", "go": "Build yours" },
+        "it": { "name": "EPK builder", "copy": "Crea una cartella stampa che i locali leggono davvero. Gratis, per sempre.", "go": "Crea il tuo" },
+        "fr": { "name": "Créateur d'EPK", "copy": "Un dossier de presse que les clubs lisent vraiment. Gratuit, pour toujours.", "go": "Créer le vôtre" },
+        "es": { "name": "Creador de EPK", "copy": "Un dossier de prensa que las salas sí leen. Gratis, para siempre.", "go": "Crea el tuyo" },
+        "de": { "name": "EPK-Builder", "copy": "Eine Pressemappe, die Clubs wirklich lesen. Kostenlos, für immer.", "go": "Deine bauen" } } },
+    { "id": "ai-epk", "link": "/epk.html", "price": { "kb": "AI EPK", "amount": "$6.30", "format": { "en": "{amount} · redesigns included", "it": "{amount} · rifacimenti inclusi", "fr": "{amount} · refontes incluses", "es": "{amount} · rediseños incluidos", "de": "{amount} · Redesigns inklusive" } },
+      "words": {
+        "en": { "name": "AI EPK", "copy": "Type your act's name and home town. The AI finds your music, photos and videos and writes it up.", "go": "Try it" },
+        "it": { "name": "EPK con l'AI", "copy": "Scrivi il nome del progetto e la tua città. L'AI trova musica, foto e video e scrive tutto.", "go": "Provalo" },
+        "fr": { "name": "EPK par l'IA", "copy": "Tapez le nom du projet et votre ville. L'IA trouve votre musique, vos photos et vidéos et rédige le tout.", "go": "Essayer" },
+        "es": { "name": "EPK con IA", "copy": "Escribe el nombre del proyecto y tu ciudad. La IA encuentra tu música, fotos y vídeos y lo redacta.", "go": "Pruébalo" },
+        "de": { "name": "KI-EPK", "copy": "Gib den Namen deines Acts und deine Heimatstadt ein. Die KI findet Musik, Fotos und Videos und schreibt alles.", "go": "Ausprobieren" } } },
+    { "id": "booking", "link": "/booking.html", "price": { "kb": "Single booking email", "amount": "$3.65", "format": { "en": "From {amount} a pitch", "it": "Da {amount} a proposta", "fr": "Dès {amount} la proposition", "es": "Desde {amount} por propuesta", "de": "Ab {amount} pro Anfrage" } },
+      "words": {
+        "en": { "name": "Booking Agent", "copy": "Find clubs and promoters, plan a run, send one-to-one pitches with your EPK.", "go": "Plan a run" },
+        "it": { "name": "Booking Agent", "copy": "Trova locali e promoter, pianifica le date, manda proposte una a una con il tuo EPK.", "go": "Pianifica le date" },
+        "fr": { "name": "Agent de booking", "copy": "Trouvez des clubs et des promoteurs, planifiez une tournée, envoyez des propositions une à une avec votre EPK.", "go": "Planifier" },
+        "es": { "name": "Agente de booking", "copy": "Encuentra salas y promotores, planifica una gira, manda propuestas una a una con tu EPK.", "go": "Planificar" },
+        "de": { "name": "Booking-Agent", "copy": "Finde Clubs und Veranstalter, plane eine Tour, schick einzelne Anfragen mit deinem EPK.", "go": "Tour planen" } } },
+    { "id": "newsletters", "link": "/newsletters.html", "price": { "kb": "Newsletters", "amount": "Free" },
+      "words": {
+        "en": { "name": "Newsletters", "copy": "Write to your fans. Six designs, templates, counts only. No EPK needed.", "go": "Write one" },
+        "it": { "name": "Newsletter", "copy": "Scrivi ai tuoi fan. Sei grafiche, modelli, solo numeri. Nessun EPK richiesto.", "go": "Scrivine una" },
+        "fr": { "name": "Newsletters", "copy": "Écrivez à vos fans. Six designs, des modèles, des chiffres seulement. Pas besoin d'EPK.", "go": "En écrire une" },
+        "es": { "name": "Boletines", "copy": "Escribe a tus fans. Seis diseños, plantillas, solo cifras. Sin EPK.", "go": "Escribe uno" },
+        "de": { "name": "Newsletter", "copy": "Schreib deinen Fans. Sechs Designs, Vorlagen, nur Zahlen. Kein EPK nötig.", "go": "Einen schreiben" } } },
+    { "id": "sync", "link": "/messages.html", "price": { "kb": "SYNC calls", "amount": "Free", "format": { "en": "{amount} · 10 translation minutes free", "it": "{amount} · 10 minuti di traduzione gratis", "fr": "{amount} · 10 minutes de traduction offertes", "es": "{amount} · 10 minutos de traducción gratis", "de": "{amount} · 10 Übersetzungsminuten gratis" } },
+      "words": {
+        "en": { "name": "SYNC", "copy": "Chat free. Calls and video between registered phones, with live translation.", "go": "Open SYNC" },
+        "it": { "name": "SYNC", "copy": "Chat gratis. Chiamate e video tra telefoni registrati, con traduzione dal vivo.", "go": "Apri SYNC" },
+        "fr": { "name": "SYNC", "copy": "Chat gratuit. Appels et vidéo entre téléphones enregistrés, avec traduction en direct.", "go": "Ouvrir SYNC" },
+        "es": { "name": "SYNC", "copy": "Chat gratis. Llamadas y vídeo entre teléfonos registrados, con traducción en directo.", "go": "Abrir SYNC" },
+        "de": { "name": "SYNC", "copy": "Chat kostenlos. Anrufe und Video zwischen registrierten Handys, mit Live-Übersetzung.", "go": "SYNC öffnen" } } },
+    { "id": "bazaar", "link": "/store.html", "price": { "kb": "Fee", "amount": "6%", "format": { "en": "{amount} buyer fee", "it": "{amount} a carico di chi compra", "fr": "{amount} payés par l'acheteur", "es": "{amount} que paga el comprador", "de": "{amount} zahlt der Käufer" } },
+      "words": {
+        "en": { "name": "Bazaar", "copy": "Sell records, tees and tickets from your profile. Buyers see the all-in price.", "go": "Open your shop" },
+        "it": { "name": "Bazaar", "copy": "Vendi dischi, magliette e biglietti dal tuo profilo. Chi compra vede il prezzo finale.", "go": "Apri il tuo negozio" },
+        "fr": { "name": "Bazaar", "copy": "Vendez disques, t-shirts et billets depuis votre profil. L'acheteur voit le prix tout compris.", "go": "Ouvrir votre boutique" },
+        "es": { "name": "Bazaar", "copy": "Vende discos, camisetas y entradas desde tu perfil. Quien compra ve el precio final.", "go": "Abre tu tienda" },
+        "de": { "name": "Bazaar", "copy": "Verkaufe Platten, Shirts und Tickets von deinem Profil. Käufer sehen den Endpreis.", "go": "Shop öffnen" } } },
+    { "id": "sigmund", "link": "/feed.html", "price": { "kb": "Sigmund", "amount": "Free" },
+      "words": {
+        "en": { "name": "Ask Sigmund", "copy": "Music questions answered with real sources: booking, releases, publishing, licensing.", "go": "Ask him" },
+        "it": { "name": "Chiedi a Sigmund", "copy": "Risposte con fonti vere alle domande sulla musica: booking, uscite, edizioni, licenze.", "go": "Chiedi" },
+        "fr": { "name": "Demandez à Sigmund", "copy": "Des réponses sourcées à vos questions de musique : booking, sorties, édition, licences.", "go": "Lui demander" },
+        "es": { "name": "Pregunta a Sigmund", "copy": "Respuestas con fuentes reales: booking, lanzamientos, edición, licencias.", "go": "Pregúntale" },
+        "de": { "name": "Frag Sigmund", "copy": "Musikfragen mit echten Quellen beantwortet: Booking, Releases, Verlag, Lizenzen.", "go": "Frag ihn" } } },
+    { "id": "places", "link": "https://danzstak.com/?src=signal", "places": true, "price": { "kb": "Sign-up limit", "amount": "Free" },
+      "words": {
+        "en": { "tag": "Doors open", "name": "{n} places left", "copy": "DanzStak is letting in its first 250 members. Pivot off those platforms.", "go": "Claim your place", "price": "Free to join" },
+        "it": { "tag": "Porte aperte", "name": "{n} posti liberi", "copy": "DanzStak fa entrare i suoi primi 250 membri. Lascia quelle piattaforme.", "go": "Prendi il tuo posto", "price": "Iscrizione gratuita" },
+        "fr": { "tag": "Portes ouvertes", "name": "Plus que {n} places", "copy": "DanzStak accueille ses 250 premiers membres. Quittez ces plateformes.", "go": "Prendre votre place", "price": "Inscription gratuite" },
+        "es": { "tag": "Puertas abiertas", "name": "Quedan {n} plazas", "copy": "DanzStak abre a sus primeros 250 miembros. Deja esas plataformas.", "go": "Reserva tu plaza", "price": "Registro gratis" },
+        "de": { "tag": "Türen offen", "name": "Noch {n} Plätze", "copy": "DanzStak lässt seine ersten 250 Mitglieder rein. Raus aus diesen Plattformen.", "go": "Platz sichern", "price": "Kostenlos beitreten" } } }
+  ],
+  "distribution": { "send": "$31.74", "pack5": "$104.94", "pack15": "$263.94" }
+}
