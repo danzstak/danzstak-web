@@ -1,0 +1,1233 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=18: Vancouver/Victoria, Calgary, Edmonton/Saskatoon/Regina, Ottawa/Kingston",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "The Rickshaw Theatre",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "punk",
+    "black metal",
+    "alternative",
+    "hip hop",
+    "books outside acts"
+   ],
+   "website": "https://rickshawtheatre.com/",
+   "address": "254 East Hastings Street",
+   "sources": [
+    "https://rickshawtheatre.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fox Cabaret",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "live bands",
+    "DJ dance nights",
+    "indie",
+    "disco"
+   ],
+   "website": "https://foxcabaret.com/",
+   "address": "2321 Main Street",
+   "sources": [
+    "https://www.foxcabaret.com/upcomingevents"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hollywood Theatre",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "live music",
+    "emo",
+    "prog rock",
+    "jazz"
+   ],
+   "website": "https://hollywoodtheatre.ca/",
+   "address": "3123 West Broadway",
+   "sources": [
+    "https://www.hollywoodtheatre.ca/events/the-ex"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fortune Sound Club",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "DJ club nights",
+    "hip hop",
+    "dance"
+   ],
+   "website": "https://fortunesoundclub.com/",
+   "address": "147 East Pender Street",
+   "sources": [
+    "https://www.fortunesoundclub.com/events/midnight-mondays-sept-2026"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lucky Bar",
+   "city": "Victoria, BC",
+   "region": "CA",
+   "genres": [
+    "punk",
+    "metal",
+    "house/techno",
+    "hip hop",
+    "DJ nights"
+   ],
+   "website": "https://luckybar.ca/",
+   "address": "517 Yates St",
+   "sources": [
+    "https://luckybar.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Timbre Concerts",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "indie",
+    "rock",
+    "electronic",
+    "punk"
+   ],
+   "website": "https://timbreconcerts.com/",
+   "address": "",
+   "sources": [
+    "https://www.timbreconcerts.com/shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "The Rogue Folk Club",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "folk",
+    "roots",
+    "Celtic",
+    "bluegrass",
+    "blues"
+   ],
+   "website": "https://roguefolk.bc.ca/",
+   "address": "",
+   "sources": [
+    "https://www.roguefolk.bc.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Coastal Jazz & Blues Society",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "jazz",
+    "blues",
+    "festival"
+   ],
+   "website": "https://coastaljazz.ca/",
+   "address": "",
+   "sources": [
+    "https://www.coastaljazz.ca/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Neptoon Records",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "posters",
+    "in-stores"
+   ],
+   "website": "https://neptoon.com/",
+   "address": "",
+   "sources": [
+    "https://neptoon.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Red Cat Records",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "turntables"
+   ],
+   "website": "https://redcat.ca/",
+   "address": "4386 Main Street",
+   "sources": [
+    "https://redcat.ca/pages/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Dandelion Records",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "psych",
+    "post punk",
+    "punk",
+    "reggae",
+    "jazz",
+    "soul"
+   ],
+   "website": "https://dandelionrecords.ca/",
+   "address": "1701 Powell Street, Unit 506",
+   "sources": [
+    "https://dandelionrecords.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Audiopile",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "CDs",
+    "used"
+   ],
+   "website": "https://audiopile.ca/",
+   "address": "2016 Commercial Drive",
+   "sources": [
+    "https://audiopile.ca/buy-sell-trade/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Supreme Echo",
+   "city": "Victoria, BC",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "45s",
+    "tapes",
+    "CDs",
+    "label"
+   ],
+   "website": "https://supremeecho.com/",
+   "address": "#102 - 2504 Government St.",
+   "sources": [
+    "https://supremeecho.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Vinyl Envy",
+   "city": "Victoria, BC",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "in-stores",
+    "live music"
+   ],
+   "website": "https://vinylenvy.com/",
+   "address": "1717 Quadra Street",
+   "sources": [
+    "https://vinylenvy.com/past"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Vancouver Co-operative Radio CFRO 100.5 FM",
+   "city": "Vancouver, BC",
+   "region": "CA",
+   "genres": [
+    "community radio",
+    "live DJs",
+    "takes submissions"
+   ],
+   "website": "https://coopradio.org/",
+   "address": "370 Columbia Street",
+   "sources": [
+    "https://coopradio.org/contact/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CFUV 101.9 FM",
+   "city": "Victoria, BC",
+   "region": "CA",
+   "genres": [
+    "campus/community radio",
+    "punk",
+    "metal",
+    "electronic",
+    "takes submissions"
+   ],
+   "website": "https://cfuv.uvic.ca/",
+   "address": "3800 Finnerty Road",
+   "sources": [
+    "https://cfuv.uvic.ca/shows/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CIVL Radio",
+   "city": "Abbotsford, BC",
+   "region": "CA",
+   "genres": [
+    "campus/community radio",
+    "metal",
+    "punk",
+    "electronic",
+    "folk",
+    "world"
+   ],
+   "website": "https://civl.ca/",
+   "address": "33844 King Road",
+   "sources": [
+    "https://www.civl.ca/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Commonwealth Bar & Stage",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "electronic",
+    "techno",
+    "house",
+    "hip hop",
+    "live bands"
+   ],
+   "website": "https://commonwealthbar.ca/",
+   "address": "731 10 Ave SW",
+   "sources": [
+    "https://www.commonwealthbar.ca/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Palomino Smokehouse and Social Club",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "metal",
+    "punk",
+    "indie",
+    "rock"
+   ],
+   "website": "https://thepalomino.ca/",
+   "address": "109 7 Avenue S.W",
+   "sources": [
+    "https://thepalomino.ca/facebook-event/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Blues Can",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "blues",
+    "honky-tonk",
+    "big band",
+    "jams"
+   ],
+   "website": "https://thebluescan.com/",
+   "address": "2002 16th Avenue NW",
+   "sources": [
+    "https://www.thebluescan.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Arrowhead Calgary",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "electronic",
+    "rock",
+    "metal",
+    "punk",
+    "latin"
+   ],
+   "website": "https://thearrowheadcalgary.com/",
+   "address": "4630 Macleod Trl",
+   "sources": [
+    "https://thearrowheadcalgary.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "King Eddy",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "country-folk",
+    "rock",
+    "roots"
+   ],
+   "website": "https://kingeddy.ca/",
+   "address": "438 9 Avenue SE",
+   "sources": [
+    "https://kingeddy.ca/event/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Palace Theatre",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "electronic",
+    "dubstep",
+    "techno",
+    "metal",
+    "punk",
+    "indie"
+   ],
+   "website": "https://thepalacetheatre.ca/",
+   "address": "219 8 Avenue Southwest",
+   "sources": [
+    "https://www.thepalacetheatre.ca/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "MacEwan Hall (MacHall Concerts)",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "punk",
+    "metal",
+    "rock",
+    "indie",
+    "EDM",
+    "hip hop"
+   ],
+   "website": "https://machallconcerts.com/",
+   "address": "2500 University Drive NW",
+   "sources": [
+    "https://machallconcerts.com/event-category/concert/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sled Island Music & Arts Festival",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "independent music",
+    "multi-venue festival",
+    "artist applications open"
+   ],
+   "website": "https://sledisland.com/",
+   "address": "",
+   "sources": [
+    "https://www.sledisland.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Calgary Folk Music Festival",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "folk",
+    "funk",
+    "global",
+    "hip hop"
+   ],
+   "website": "https://calgaryfolkfest.com/",
+   "address": "1215 10 Avenue SE",
+   "sources": [
+    "https://www.calgaryfolkfest.com/whats-on"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "JazzYYC",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://jazzyyc.com/",
+   "address": "",
+   "sources": [
+    "https://www.jazzyyc.com/events/event-calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sub Chakra",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "dubstep",
+    "drum and bass",
+    "UK garage",
+    "140"
+   ],
+   "website": "https://subchakra.com/",
+   "address": "",
+   "sources": [
+    "https://www.subchakra.com/home-sc"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Sloth Records",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "used",
+    "in-stores"
+   ],
+   "website": "https://slothrecords.com/",
+   "address": "736b 17th Avenue SW",
+   "sources": [
+    "https://slothrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CJSW 90.9 FM",
+   "city": "Calgary, AB",
+   "region": "CA",
+   "genres": [
+    "campus/community",
+    "punk",
+    "metal",
+    "electronic",
+    "takes submissions"
+   ],
+   "website": "https://cjsw.com/",
+   "address": "",
+   "sources": [
+    "https://cjsw.com/music/submit/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CKUA Radio Network",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "public/listener-supported",
+    "folk",
+    "roots",
+    "jazz",
+    "blues",
+    "takes submissions"
+   ],
+   "website": "https://ckua.com/",
+   "address": "9804 Jasper Avenue",
+   "sources": [
+    "https://ckua.com/our-story/library/getting-airplay/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CKXU 88.3 FM",
+   "city": "Lethbridge, AB",
+   "region": "CA",
+   "genres": [
+    "campus",
+    "techno",
+    "blues",
+    "eclectic"
+   ],
+   "website": "https://ckxu.com/",
+   "address": "4401 University Drive W",
+   "sources": [
+    "https://www.ckxu.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Starlite Room",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "punk",
+    "metal",
+    "hardcore",
+    "indie",
+    "hip hop",
+    "electronic"
+   ],
+   "website": "https://starliteroom.ca/",
+   "address": "",
+   "sources": [
+    "https://www.starliteroom.ca/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Midway Music Hall",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "rock",
+    "punk",
+    "metal",
+    "electronic"
+   ],
+   "website": "https://midwaymusichall.com/",
+   "address": "6107-104 Street NW",
+   "sources": [
+    "https://www.midwaymusichall.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Temple Ballroom",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "electronic",
+    "bass",
+    "EDM",
+    "dance"
+   ],
+   "website": "https://templeballroom.com/",
+   "address": "11133 156 St NW",
+   "sources": [
+    "https://templeballroom.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "99ten",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "punk",
+    "goth",
+    "post-punk",
+    "techno",
+    "house",
+    "drum and bass"
+   ],
+   "website": "https://99ten.ca/",
+   "address": "9910 109 St NW",
+   "sources": [
+    "https://www.99ten.ca/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "On The Rocks",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "rock",
+    "cover bands",
+    "original acts",
+    "books outside acts"
+   ],
+   "website": "https://ontherocksyeg.com/",
+   "address": "11740 Jasper Ave",
+   "sources": [
+    "https://ontherocksyeg.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Capitol Music Club",
+   "city": "Saskatoon, SK",
+   "region": "CA",
+   "genres": [
+    "rock",
+    "punk",
+    "alternative",
+    "blues",
+    "books outside acts"
+   ],
+   "website": "https://capitolclubyxe.ca/",
+   "address": "244 1st Avenue North",
+   "sources": [
+    "https://capitolclubyxe.ca/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Amigos Cantina",
+   "city": "Saskatoon, SK",
+   "region": "CA",
+   "genres": [
+    "live music",
+    "indie",
+    "country"
+   ],
+   "website": "https://amigoscantina.com/",
+   "address": "",
+   "sources": [
+    "https://www.amigoscantina.com/events/country-music-alberta-presents-next-from-the-west/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "School Board Events",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "tech house",
+    "bass house",
+    "UK garage",
+    "house"
+   ],
+   "website": "https://schoolboardevents.com/",
+   "address": "",
+   "sources": [
+    "https://schoolboardevents.com/events/sweater-weather-2026-11-28"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Purple City Music Festival",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "underground",
+    "alternative",
+    "electronic",
+    "artist applications"
+   ],
+   "website": "https://purplecityfest.com/",
+   "address": "",
+   "sources": [
+    "https://www.purplecityfest.com/team"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Blackbyrd Myoozik",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassette",
+    "all genres"
+   ],
+   "website": "https://blackbyrd.ca/",
+   "address": "10442-82 Avenue",
+   "sources": [
+    "https://www.blackbyrd.ca/edmonton/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Freecloud Records",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CD"
+   ],
+   "website": "https://freecloud.ca/",
+   "address": "10764 101 St.",
+   "sources": [
+    "https://freecloud.ca/new.htm"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Listen Records",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "tapes"
+   ],
+   "website": "https://listenrecords.net/",
+   "address": "10443a - 124 Street NW",
+   "sources": [
+    "https://shop.listenrecords.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Curmudgeon Music & Posters",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "posters",
+    "vintage audio"
+   ],
+   "website": "https://curmudgeonmusic.ca/",
+   "address": "10039 82 Ave",
+   "sources": [
+    "https://curmudgeonmusic.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Record Collector's Paradise",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "vinyl"
+   ],
+   "website": "https://recordcollectorsparadise.ca/",
+   "address": "11004 150 St NW",
+   "sources": [
+    "https://www.recordcollectorsparadise.ca/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Vinyl Diner Records",
+   "city": "Saskatoon, SK",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassette",
+    "vintage audio"
+   ],
+   "website": "https://vinyldiner.ca/",
+   "address": "628-B Broadway Avenue",
+   "sources": [
+    "https://vinyldiner.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CJSR 88.5 FM",
+   "city": "Edmonton, AB",
+   "region": "CA",
+   "genres": [
+    "campus/community",
+    "punk",
+    "metal",
+    "techno",
+    "electronic",
+    "jazz",
+    "takes submissions"
+   ],
+   "website": "https://cjsr.com/",
+   "address": "Students' Union Building, University of Alberta",
+   "sources": [
+    "https://www.cjsr.com/submit-music/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CFCR 90.5 FM",
+   "city": "Saskatoon, SK",
+   "region": "CA",
+   "genres": [
+    "community radio",
+    "blues",
+    "progressive",
+    "world"
+   ],
+   "website": "https://cfcr.ca/",
+   "address": "",
+   "sources": [
+    "https://cfcr.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CJTR 91.3 FM",
+   "city": "Regina, SK",
+   "region": "CA",
+   "genres": [
+    "community radio"
+   ],
+   "website": "https://cjtr.ca/",
+   "address": "",
+   "sources": [
+    "https://cjtr.ca/home/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Rainbow Bistro",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "blues",
+    "rock",
+    "live bands"
+   ],
+   "website": "https://therainbow.ca/",
+   "address": "76 Murray Street",
+   "sources": [
+    "https://therainbow.ca/event/6344569/771679130/legendary-sunday-afternoon-blues-jam"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Irene's Pub",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "blues",
+    "jazz",
+    "rock",
+    "folk",
+    "country"
+   ],
+   "website": "https://irenespub.ca/",
+   "address": "",
+   "sources": [
+    "https://irenespub.ca/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "LIVE! on Elgin",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "live music",
+    "hip hop",
+    "jazz",
+    "rock and soul"
+   ],
+   "website": "https://liveonelgin.com/",
+   "address": "",
+   "sources": [
+    "https://www.liveonelgin.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Red Bird Live Music",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "americana",
+    "folk",
+    "singer/songwriter",
+    "bluegrass",
+    "books outside acts"
+   ],
+   "website": "https://redbirdlive.ca/",
+   "address": "1165 Bank Street",
+   "sources": [
+    "https://www.redbirdlive.ca/booking"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Arts Court (Club SAW)",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "electronic",
+    "DnB/techno",
+    "afrobeats",
+    "indie",
+    "DJ nights"
+   ],
+   "website": "https://artscourt.ca/",
+   "address": "2 Daly Avenue",
+   "sources": [
+    "https://artscourt.ca/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Overflow Brewing Company Taproom",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "indie",
+    "tribute",
+    "metal",
+    "books outside acts"
+   ],
+   "website": "https://overflowbeer.com/",
+   "address": "2477 Kaladar Ave",
+   "sources": [
+    "https://overflowbeer.com/pages/taproom-calendar"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Debaser",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "underground",
+    "electronic",
+    "bass/dub",
+    "experimental"
+   ],
+   "website": "https://debaser.ca/",
+   "address": "",
+   "sources": [
+    "https://debaser.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Ottawa Bluesfest",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "festival",
+    "rock",
+    "pop",
+    "blues"
+   ],
+   "website": "https://ottawabluesfest.ca/",
+   "address": "",
+   "sources": [
+    "https://ottawabluesfest.ca/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Ottawa Jazz Festival",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "jazz",
+    "festival"
+   ],
+   "website": "https://ottawajazzfestival.com/",
+   "address": "",
+   "sources": [
+    "https://ottawajazzfestival.com/news/first-wave-of-artists-for-46th-annual-ottawa-jazz-festival/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "The Record Centre",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "audio gear",
+    "in-stores"
+   ],
+   "website": "https://therecordcentre.com/",
+   "address": "1099 Wellington St. West",
+   "sources": [
+    "https://therecordcentre.com/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Legend Records",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "turntables"
+   ],
+   "website": "https://legendrecords.ca/",
+   "address": "1292 Wellington Street West, Unit 200",
+   "sources": [
+    "https://www.legendrecords.ca/pages/locations"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Compact Music",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "used tapes"
+   ],
+   "website": "https://compactmusic.ca/",
+   "address": "785 Bank Street",
+   "sources": [
+    "https://compactmusic.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CKCU 93.1 FM",
+   "city": "Ottawa, ON",
+   "region": "CA",
+   "genres": [
+    "community/campus",
+    "local music",
+    "folk/roots",
+    "world"
+   ],
+   "website": "https://ckcufm.com/",
+   "address": "",
+   "sources": [
+    "https://cod.ckcufm.com/programs/441/info.html"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CFRC 101.9 FM",
+   "city": "Kingston, ON",
+   "region": "CA",
+   "genres": [
+    "campus/community",
+    "indie",
+    "punk",
+    "metal",
+    "electronica",
+    "folk"
+   ],
+   "website": "https://cfrc.ca/",
+   "address": "62 Fifth Field Company Lane",
+   "sources": [
+    "https://radio.cfrc.ca/programs/26"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
