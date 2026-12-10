@@ -1,0 +1,1019 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=23: Rome, Bologna, Turin, Florence",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Monk Roma",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "live",
+    "punk",
+    "jazz",
+    "dj nights",
+    "books outside acts"
+   ],
+   "website": "https://monkroma.it/",
+   "address": "Via Giuseppe Mirri 35, 00159 Roma",
+   "sources": [
+    "https://www.monkroma.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "C.S.O.A. Forte Prenestino",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "live",
+    "electronic",
+    "dj sets",
+    "psytrance"
+   ],
+   "website": "https://forteprenestino.net/",
+   "address": "Via Federico Delpino, Centocelle, Roma",
+   "sources": [
+    "https://www.forteprenestino.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Orion Live Club",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "live",
+    "club nights",
+    "latin",
+    "90s"
+   ],
+   "website": "https://orionliveclub.com/",
+   "address": "",
+   "sources": [
+    "https://www.orionliveclub.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "DNA Concerti",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "indie",
+    "rock",
+    "alternative"
+   ],
+   "website": "https://dnaconcerti.com/",
+   "address": "Via Palestro 91, 00185 Roma",
+   "sources": [
+    "https://www.dnaconcerti.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Spring Attitude",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "electronic",
+    "clubbing",
+    "festival"
+   ],
+   "website": "https://springattitude.it/",
+   "address": "",
+   "sources": [
+    "https://www.springattitude.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Ultrasuoni Records",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "CD",
+    "tape",
+    "techno",
+    "house",
+    "electronic"
+   ],
+   "website": "https://ultrasuonirecords.com/",
+   "address": "Via Dei Marsi 24/a, 00185 Roma",
+   "sources": [
+    "http://www.ultrasuonirecords.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Millerecords",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "CD",
+    "jazz",
+    "rock",
+    "punk",
+    "new wave"
+   ],
+   "website": "https://millerecords.it/",
+   "address": "Via Merulana 91, 00185 Roma",
+   "sources": [
+    "https://millerecords.it"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Discoteca Laziale",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "CD",
+    "tape",
+    "metal",
+    "electronic",
+    "rock"
+   ],
+   "website": "https://discotecalaziale.com/",
+   "address": "",
+   "sources": [
+    "https://www.discotecalaziale.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Goody Music",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "CD",
+    "house",
+    "techno",
+    "DJ gear"
+   ],
+   "website": "https://goodymusic.it/",
+   "address": "Via Flaminia 27, 00196 Roma",
+   "sources": [
+    "https://www.goodymusic.it"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Onda Rossa",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "community",
+    "87.9 FM",
+    "schedule"
+   ],
+   "website": "https://ondarossa.info/",
+   "address": "Via dei Volsci 56, 00185 Roma",
+   "sources": [
+    "https://www.ondarossa.info/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "RadioSapienza",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "college",
+    "schedule"
+   ],
+   "website": "https://radiosapienza.net/",
+   "address": "",
+   "sources": [
+    "https://www.radiosapienza.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Città Futura",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "independent",
+    "FM",
+    "DAB+",
+    "web"
+   ],
+   "website": "https://radiocittafutura.it/",
+   "address": "Via Raffaello Giovagnoli 14, 00152 Roma",
+   "sources": [
+    "https://www.radiocittafutura.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Roma Tre Radio",
+   "city": "Rome, Italy",
+   "region": "IT",
+   "genres": [
+    "college",
+    "schedule"
+   ],
+   "website": "https://radio.uniroma3.it/",
+   "address": "",
+   "sources": [
+    "https://radio.uniroma3.it/schedule/giovedi"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Estragon Club",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "indie",
+    "rock",
+    "electro",
+    "rap",
+    "metal",
+    "books outside acts"
+   ],
+   "website": "https://estragon.it/",
+   "address": "Via Stalingrado 83, 40128 Bologna",
+   "sources": [
+    "https://www.estragon.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cassero (Disco Cassero)",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "electronic",
+    "house",
+    "pop",
+    "club nights",
+    "LGBTQIA+"
+   ],
+   "website": "https://cassero.it/",
+   "address": "Via Don Minzoni 18, 40121 Bologna",
+   "sources": [
+    "https://www.cassero.it/eventi/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bravo Caffè",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "jazz",
+    "soul",
+    "live music",
+    "books outside acts"
+   ],
+   "website": "https://bravocaffe.it/",
+   "address": "Via Mascarella 1, 40126 Bologna",
+   "sources": [
+    "https://www.bravocaffe.it/eventi/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cantina Bentivoglio",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "jazz",
+    "live music"
+   ],
+   "website": "https://cantinabentivoglio.it/",
+   "address": "Via Mascarella 4/b, 40126 Bologna",
+   "sources": [
+    "https://www.cantinabentivoglio.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Link 2.0",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "electronic",
+    "DJ sets",
+    "concerts"
+   ],
+   "website": "https://link.bo.it/",
+   "address": "Via Fantoni 21, 40127 Bologna",
+   "sources": [
+    "https://www.link.bo.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "ROBOT Festival (Associazione Culturale Shape APS)",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "electronic",
+    "techno",
+    "experimental",
+    "digital arts"
+   ],
+   "website": "https://robotfestival.it/",
+   "address": "Via Camillo Casarini 19, 40131 Bologna",
+   "sources": [
+    "https://www.robotfestival.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Bologna Jazz Festival (Fondazione Bologna in Musica)",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://bolognajazzfestival.com/",
+   "address": "",
+   "sources": [
+    "https://www.bolognajazzfestival.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "AngelicA - Centro di ricerca musicale",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "experimental",
+    "contemporary",
+    "festival",
+    "record label"
+   ],
+   "website": "https://aaa-angelica.com/",
+   "address": "",
+   "sources": [
+    "https://www.aaa-angelica.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Discobolandia",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "LP",
+    "45s",
+    "CD",
+    "used",
+    "new releases"
+   ],
+   "website": "https://discobolandia.it/",
+   "address": "Via Filippo Beroaldo 26/b, 40127 Bologna",
+   "sources": [
+    "https://www.discobolandia.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "SEMM Music Store & More",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "CD",
+    "turntables",
+    "merch",
+    "in-stores"
+   ],
+   "website": "https://semmstore.com/",
+   "address": "Via Oberdan 24/F, 40126 Bologna",
+   "sources": [
+    "http://www.semmstore.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Discorama",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "records"
+   ],
+   "website": "https://discoramabo.com/",
+   "address": "Via de' Monari 1/A, 40121 Bologna",
+   "sources": [
+    "https://www.discoramabo.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Bongiovanni Musica",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "classical",
+    "opera",
+    "CD",
+    "LP",
+    "tape"
+   ],
+   "website": "https://bongiovanni70.it/",
+   "address": "Via Ugo Bassi 31/F, Bologna",
+   "sources": [
+    "https://www.bongiovanni70.it/en"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Città Fujiko",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "FM 103.1",
+    "community",
+    "news",
+    "music shows"
+   ],
+   "website": "https://radiocittafujiko.it/",
+   "address": "Via Zanardi 369, 40131 Bologna",
+   "sources": [
+    "https://www.radiocittafujiko.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Neu Radio",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "web radio",
+    "community",
+    "live DJs",
+    "independent"
+   ],
+   "website": "https://neuradio.it/",
+   "address": "Via degli Orti 63, 40137 Bologna",
+   "sources": [
+    "https://www.neuradio.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Jungle Planet Radio",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "drum and bass",
+    "jungle",
+    "bass music",
+    "web radio",
+    "takes submissions"
+   ],
+   "website": "https://jungleplanetradio.com/",
+   "address": "Via Vittorio Veneto 32, 40131 Bologna",
+   "sources": [
+    "https://jungleplanetradio.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "RadioDellaConcia-Rock",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "punk",
+    "grunge",
+    "nu metal",
+    "post punk",
+    "indie rock",
+    "web radio"
+   ],
+   "website": "https://radiodellaconcia-rock.it/",
+   "address": "Via Concia, Crevalcore",
+   "sources": [
+    "https://www.radiodellaconcia-rock.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "RMR Radio (Radio Magnetic Resonance)",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "web radio",
+    "independent",
+    "electronic",
+    "live DJs",
+    "takes submissions"
+   ],
+   "website": "https://rmrlive.com/",
+   "address": "",
+   "sources": [
+    "https://rmrlive.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Emmerreci Radio",
+   "city": "Bologna, Italy",
+   "region": "IT",
+   "genres": [
+    "AM",
+    "DAB+",
+    "independent",
+    "local"
+   ],
+   "website": "https://emmerreci.it/",
+   "address": "Via della Resistenza 34, 40024 Castel San Pietro Terme",
+   "sources": [
+    "https://www.emmerreci.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hiroshima Mon Amour",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "live concerts",
+    "clubbing",
+    "dj sets"
+   ],
+   "website": "https://hiroshimamonamour.org/",
+   "address": "Via Bossoli 83, 10135 Torino",
+   "sources": [
+    "https://www.hiroshimamonamour.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Blah Blah",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "emo",
+    "alternative rock",
+    "metal",
+    "dj sets",
+    "concerts"
+   ],
+   "website": "https://blahblahtorino.com/",
+   "address": "via Po 21, 10124 Torino",
+   "sources": [
+    "https://www.blahblahtorino.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Magazzino sul Po",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "live music",
+    "club nights",
+    "jam sessions",
+    "metal"
+   ],
+   "website": "https://magazzinosulpo.com/",
+   "address": "Via Murazzi Po 18-20, 10124 Torino",
+   "sources": [
+    "https://www.magazzinosulpo.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Ziggy Club",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "goth",
+    "dark wave",
+    "alternative",
+    "dj sets",
+    "live concerts"
+   ],
+   "website": "https://ziggyclub.it/",
+   "address": "Via Madama Cristina 66, Torino",
+   "sources": [
+    "https://www.ziggyclub.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "CAP10100",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "live music",
+    "festival",
+    "theatre"
+   ],
+   "website": "https://cap10100.com/",
+   "address": "Corso Moncalieri 18, 10131 Torino",
+   "sources": [
+    "https://www.cap10100.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "FolkClub",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "folk",
+    "acoustic",
+    "live concerts"
+   ],
+   "website": "https://folkclub.it/",
+   "address": "Via Ettore Perrone 3 bis, 10122 Torino",
+   "sources": [
+    "https://www.folkclub.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "C2C Festival (Club To Club)",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "electronic",
+    "avant-pop",
+    "festival"
+   ],
+   "website": "https://clubtoclub.it/",
+   "address": "",
+   "sources": [
+    "https://www.clubtoclub.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Kappa FuturFestival (Movement Entertainment)",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "techno",
+    "electronic",
+    "festival"
+   ],
+   "website": "https://kappafuturfestival.it/",
+   "address": "",
+   "sources": [
+    "https://kappafuturfestival.it/en/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Les Yper Sound",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "cd",
+    "new and used"
+   ],
+   "website": "https://lysrecords.com/",
+   "address": "Via Rossini 14, 10124 Torino",
+   "sources": [
+    "http://www.lysrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Backdoor",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "cd"
+   ],
+   "website": "https://backdoor.torino.it/",
+   "address": "Via Pinelli 45, Torino",
+   "sources": [
+    "http://www.backdoor.torino.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "La Colonna Sonora",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "cd",
+    "cassettes",
+    "used"
+   ],
+   "website": "https://lacolonnasonoratorino.it/",
+   "address": "Piazza Carlo Felice 63, 10123 Torino",
+   "sources": [
+    "https://lacolonnasonoratorino.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Blackout 105.25 FM",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "community radio",
+    "self-managed",
+    "counterculture",
+    "FM and DAB"
+   ],
+   "website": "https://radioblackout.org/",
+   "address": "Via Cecchi 21/A, Torino",
+   "sources": [
+    "https://radioblackout.org/?p=21273"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Beckwith Evangelica (RBE)",
+   "city": "Turin, Italy",
+   "region": "IT",
+   "genres": [
+    "community radio",
+    "music shows"
+   ],
+   "website": "https://rbe.it/",
+   "address": "",
+   "sources": [
+    "https://rbe.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Combo Social Club",
+   "city": "Florence, Italy",
+   "region": "IT",
+   "genres": [
+    "live music",
+    "dj nights",
+    "jazz",
+    "rock",
+    "techno",
+    "books outside acts"
+   ],
+   "website": "https://combosocialclub.com/",
+   "address": "Via Mannelli 2, Firenze",
+   "sources": [
+    "https://www.combosocialclub.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "GLUE Alternative Concept Space",
+   "city": "Florence, Italy",
+   "region": "IT",
+   "genres": [
+    "live music",
+    "rock",
+    "indie",
+    "books outside acts"
+   ],
+   "website": "https://gluefirenze.com/",
+   "address": "",
+   "sources": [
+    "https://www.gluefirenze.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Viper Theatre",
+   "city": "Florence, Italy",
+   "region": "IT",
+   "genres": [
+    "live music",
+    "rock",
+    "metal",
+    "pop",
+    "books outside acts"
+   ],
+   "website": "https://viperclub.eu/",
+   "address": "",
+   "sources": [
+    "http://www.viperclub.eu/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Lattexplus",
+   "city": "Florence, Italy",
+   "region": "IT",
+   "genres": [
+    "electronic",
+    "techno",
+    "clubbing events"
+   ],
+   "website": "https://lattexplus.com/",
+   "address": "",
+   "sources": [
+    "https://www.lattexplus.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Musicus Concentus",
+   "city": "Florence, Italy",
+   "region": "IT",
+   "genres": [
+    "jazz",
+    "indie",
+    "electronic",
+    "new music",
+    "runs Sala Vanni series"
+   ],
+   "website": "https://musicusconcentus.com/",
+   "address": "Piazza del Carmine 19, 50124 Firenze",
+   "sources": [
+    "https://www.musicusconcentus.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Contempo Records",
+   "city": "Florence, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "CD",
+    "7-inch",
+    "rock",
+    "punk",
+    "indie",
+    "label"
+   ],
+   "website": "https://contemporecords.it/",
+   "address": "Via dei Neri 15/r, 50122 Firenze",
+   "sources": [
+    "http://www.contemporecords.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Dischi Fenice",
+   "city": "Florence, Italy",
+   "region": "IT",
+   "genres": [
+    "classical",
+    "new and used records",
+    "in-stores"
+   ],
+   "website": "https://dischifenice.it/",
+   "address": "Via Santa Reparata 8/B, 50129 Firenze",
+   "sources": [
+    "https://www.dischifenice.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Controradio",
+   "city": "Florence, Italy",
+   "region": "IT",
+   "genres": [
+    "FM 93.6 / 98.9",
+    "independent",
+    "weekly schedule",
+    "album reviews",
+    "Rock Contest"
+   ],
+   "website": "https://controradio.it/",
+   "address": "Via del Rosso Fiorentino 2/b, 50142 Firenze",
+   "sources": [
+    "https://www.controradio.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Novaradio Città Futura",
+   "city": "Florence, Italy",
+   "region": "IT",
+   "genres": [
+    "FM 101.5",
+    "community",
+    "weekly schedule with DJ shows",
+    "rock",
+    "electro",
+    "jazz",
+    "psychedelic"
+   ],
+   "website": "https://novaradio.info/",
+   "address": "Piazza de' Ciompi 11, 50122 Firenze",
+   "sources": [
+    "https://www.novaradio.info/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
