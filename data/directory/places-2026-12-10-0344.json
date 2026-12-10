@@ -1,0 +1,868 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=3: Miami, Tampa, Orlando, Atlanta",
+ "note": "Public business information read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "The Masquerade",
+   "city": "Atlanta, GA",
+   "region": "US-GA",
+   "genres": [
+    "rock",
+    "alternative",
+    "indie",
+    "electronic",
+    "metal",
+    "punk",
+    "hip hop"
+   ],
+   "website": "https://masqueradeatlanta.com/",
+   "sources": [
+    "https://www.masqueradeatlanta.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Aisle 5",
+   "city": "Atlanta, GA",
+   "region": "US-GA",
+   "genres": [
+    "hip hop",
+    "electronic",
+    "alternative",
+    "metal",
+    "jazz",
+    "DJ/dance"
+   ],
+   "website": "https://aisle5atl.com/",
+   "sources": [
+    "https://aisle5atl.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "529",
+   "city": "Atlanta, GA",
+   "region": "US-GA",
+   "genres": [
+    "punk",
+    "rock",
+    "metal",
+    "emo",
+    "books outside acts"
+   ],
+   "website": "https://529atlanta.com/",
+   "sources": [
+    "https://529atlanta.com/contact/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Boggs Social & Supply",
+   "city": "Atlanta, GA",
+   "region": "US-GA",
+   "genres": [
+    "goth",
+    "darkwave",
+    "industrial",
+    "post-punk",
+    "metal",
+    "tech house"
+   ],
+   "website": "https://boggssocial.com/",
+   "sources": [
+    "https://www.boggssocial.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Eyedrum",
+   "city": "Atlanta, GA",
+   "region": "US-GA",
+   "genres": [
+    "punk",
+    "DIY",
+    "experimental",
+    "electronic"
+   ],
+   "website": "https://eyedrum.org/",
+   "sources": [
+    "https://www.eyedrum.org/calendar-events-performances-art-music"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Smith's Olde Bar",
+   "city": "Atlanta, GA",
+   "region": "US-GA",
+   "genres": [
+    "indie rock",
+    "pop-punk",
+    "emo",
+    "hardcore",
+    "hip hop",
+    "books outside acts"
+   ],
+   "website": "https://sobatl.com/",
+   "sources": [
+    "https://www.sobatl.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "40 Watt Club",
+   "city": "Athens, GA",
+   "region": "US-GA",
+   "genres": [
+    "live music"
+   ],
+   "website": "https://40watt.com/",
+   "sources": [
+    "https://www.40watt.com/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Speakeasy Promotions",
+   "city": "Atlanta, GA",
+   "region": "US-GA",
+   "genres": [
+    "indie",
+    "rock",
+    "hip hop",
+    "punk",
+    "jazz"
+   ],
+   "website": "https://speakeasypromo.net/",
+   "sources": [
+    "https://speakeasypromo.net/?p=11"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Wuxtry Records",
+   "city": "Decatur, GA",
+   "region": "US-GA",
+   "genres": [
+    "vinyl",
+    "CDs"
+   ],
+   "website": "https://wuxtryrecords.com/",
+   "sources": [
+    "https://wuxtryrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WRFG 89.3 FM Radio Free Georgia",
+   "city": "Atlanta, GA",
+   "region": "US-GA",
+   "genres": [
+    "blues",
+    "jazz",
+    "soul",
+    "folk",
+    "rock",
+    "electronic",
+    "hip-hop"
+   ],
+   "website": "https://wrfg.org/",
+   "sources": [
+    "https://wrfg.org/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WUOG 90.5 FM",
+   "city": "Athens, GA",
+   "region": "US-GA",
+   "genres": [
+    "indie",
+    "alternative",
+    "rap",
+    "local",
+    "takes submissions"
+   ],
+   "website": "https://wuog.org/",
+   "sources": [
+    "https://wuog.org/contact/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Jazz 91.9 WCLK",
+   "city": "Atlanta, GA",
+   "region": "US-GA",
+   "genres": [
+    "jazz",
+    "r&b",
+    "hip-hop"
+   ],
+   "website": "https://wclk.com/",
+   "sources": [
+    "https://www.wclk.com/all-shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Will's Pub",
+   "city": "Orlando, FL",
+   "region": "US-FL",
+   "genres": [
+    "punk",
+    "metal",
+    "indie",
+    "experimental",
+    "DJ"
+   ],
+   "website": "https://willspub.org/",
+   "sources": [
+    "https://willspub.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Conduit",
+   "city": "Winter Park, FL",
+   "region": "US-FL",
+   "genres": [
+    "metal",
+    "hardcore",
+    "goth",
+    "industrial",
+    "books outside acts"
+   ],
+   "website": "https://conduitfl.com/",
+   "sources": [
+    "https://www.conduitfl.com/tech-info/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Social",
+   "city": "Orlando, FL",
+   "region": "US-FL",
+   "genres": [
+    "local and touring live music"
+   ],
+   "website": "https://thesocial.org/",
+   "sources": [
+    "https://www.thesocial.org/shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Abbey",
+   "city": "Orlando, FL",
+   "region": "US-FL",
+   "genres": [
+    "indie",
+    "jazz"
+   ],
+   "website": "https://abbeyorlando.com/",
+   "sources": [
+    "https://abbeyorlando.com/event/orlando-indie-night/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Plaza Live",
+   "city": "Orlando, FL",
+   "region": "US-FL",
+   "genres": [
+    "rock",
+    "indie"
+   ],
+   "website": "https://plazaliveorlando.com/",
+   "sources": [
+    "https://www.plazaliveorlando.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Timucua Arts Foundation",
+   "city": "Orlando, FL",
+   "region": "US-FL",
+   "genres": [
+    "jazz",
+    "contemporary classical",
+    "improvisation"
+   ],
+   "website": "https://timucua.com/",
+   "sources": [
+    "https://timucua.com/about-us/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Endoxa Booking",
+   "city": "Orlando, FL",
+   "region": "US-FL",
+   "genres": [
+    "metal",
+    "punk",
+    "alternative hip hop",
+    "indie dance",
+    "books outside acts"
+   ],
+   "website": "https://endoxabooking.com/",
+   "sources": [
+    "https://www.endoxabooking.com/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Foundation Presents",
+   "city": "Orlando, FL",
+   "region": "US-FL",
+   "genres": [
+    "live music"
+   ],
+   "website": "https://foundation-presents.com/",
+   "sources": [
+    "https://www.foundation-presents.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Park Ave CDs",
+   "city": "Orlando, FL",
+   "region": "US-FL",
+   "genres": [
+    "vinyl",
+    "CDs"
+   ],
+   "website": "https://parkavecds.com/",
+   "sources": [
+    "https://parkavecds.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Remix Record Shop",
+   "city": "Orlando, FL",
+   "region": "US-FL",
+   "genres": [
+    "vinyl"
+   ],
+   "website": "https://remixrecordshop.com/",
+   "sources": [
+    "https://www.remixrecordshop.com/remixrecordshop-location"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Bynx",
+   "city": "Orlando, FL",
+   "region": "US-FL",
+   "genres": [
+    "vinyl",
+    "books",
+    "in-stores"
+   ],
+   "website": "https://bynx.co/",
+   "sources": [
+    "https://bynx.co/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WPRK 91.5 FM",
+   "city": "Winter Park, FL",
+   "region": "US-FL",
+   "genres": [
+    "college",
+    "punk",
+    "electronic",
+    "hip hop",
+    "jazz",
+    "eclectic",
+    "takes submissions"
+   ],
+   "website": "https://wprk.org/",
+   "sources": [
+    "https://wprk.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WUCF Jazz 89.9 FM",
+   "city": "Orlando, FL",
+   "region": "US-FL",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://wucf.org/",
+   "sources": [
+    "https://www.wucf.org/listen/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Club Space",
+   "city": "Miami, FL",
+   "region": "US-FL",
+   "genres": [
+    "electronic"
+   ],
+   "website": "https://clubspace.com/",
+   "sources": [
+    "https://www.clubspace.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Revolution Live",
+   "city": "Fort Lauderdale, FL",
+   "region": "US-FL",
+   "genres": [
+    "emo",
+    "rock",
+    "goth",
+    "books outside acts"
+   ],
+   "website": "https://jointherevolution.net/",
+   "sources": [
+    "https://www.jointherevolution.net/concerts/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Culture Room",
+   "city": "Fort Lauderdale, FL",
+   "region": "US-FL",
+   "genres": [
+    "metal",
+    "punk",
+    "rock",
+    "reggae"
+   ],
+   "website": "https://cultureroom.net/",
+   "sources": [
+    "https://cultureroom.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "ZeyZey",
+   "city": "Miami, FL",
+   "region": "US-FL",
+   "genres": [
+    "electronic",
+    "indie",
+    "latin",
+    "hip-hop"
+   ],
+   "website": "https://zeyzeymiami.com/",
+   "sources": [
+    "https://calendar.zeyzeymiami.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Factory Town",
+   "city": "Hialeah, FL",
+   "region": "US-FL",
+   "genres": [
+    "electronic",
+    "techno"
+   ],
+   "website": "https://factorytown.com/",
+   "sources": [
+    "https://www.factorytown.com/event/tiga-presents-turbo-2026-12-03-miami-fl/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Ball & Chain",
+   "city": "Miami, FL",
+   "region": "US-FL",
+   "genres": [
+    "latin jazz",
+    "salsa"
+   ],
+   "website": "https://ballandchainmiami.com/",
+   "sources": [
+    "https://ballandchainmiami.com/upcoming-events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "III Points",
+   "city": "Miami, FL",
+   "region": "US-FL",
+   "genres": [
+    "electronic"
+   ],
+   "website": "https://iiipoints.com/",
+   "sources": [
+    "https://www.iiipoints.com/presents/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Sweat Records",
+   "city": "Miami, FL",
+   "region": "US-FL",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "CDs",
+    "in-stores"
+   ],
+   "website": "https://sweatrecordsmiami.com/",
+   "sources": [
+    "https://www.sweatrecordsmiami.com/service/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Technique Records",
+   "city": "Miami, FL",
+   "region": "US-FL",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "CDs"
+   ],
+   "website": "https://techniquerecords.com/",
+   "sources": [
+    "https://www.techniquerecords.com/pages/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WVUM 90.5 FM",
+   "city": "Coral Gables, FL",
+   "region": "US-FL",
+   "genres": [
+    "alternative",
+    "electronic",
+    "metal",
+    "house"
+   ],
+   "website": "https://wvum.org/",
+   "sources": [
+    "https://www.wvum.org/schedule"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Jolt Radio",
+   "city": "Miami, FL",
+   "region": "US-FL",
+   "genres": [
+    "eclectic",
+    "independent"
+   ],
+   "website": "https://joltradio.org/",
+   "sources": [
+    "https://www.joltradio.org/info/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WDNA 88.9 FM",
+   "city": "Miami, FL",
+   "region": "US-FL",
+   "genres": [
+    "jazz",
+    "latin jazz",
+    "takes submissions"
+   ],
+   "website": "https://wdna.org/",
+   "sources": [
+    "https://wdna.org/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WLRN",
+   "city": "Miami, FL",
+   "region": "US-FL",
+   "genres": [
+    "public radio",
+    "local live music"
+   ],
+   "website": "https://wlrn.org/",
+   "sources": [
+    "https://www.wlrn.org/live-from-the-305"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Mako Radio (WKPX 88.5 FM)",
+   "city": "Fort Lauderdale, FL",
+   "region": "US-FL",
+   "genres": [
+    "R&B",
+    "soul",
+    "indie",
+    "folk"
+   ],
+   "website": "https://makomedia.nova.edu/",
+   "sources": [
+    "https://makomedia.nova.edu/mako-radio"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Jannus Live",
+   "city": "St. Petersburg, FL",
+   "region": "US-FL",
+   "genres": [
+    "rock",
+    "punk",
+    "reggae"
+   ],
+   "website": "https://jannuslive.com/",
+   "sources": [
+    "https://jannuslive.com/shows/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Orpheum",
+   "city": "Tampa, FL",
+   "region": "US-FL",
+   "genres": [
+    "indie",
+    "emo",
+    "dance"
+   ],
+   "website": "https://theorpheum.com/",
+   "sources": [
+    "https://www.theorpheum.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Skipper's Smokehouse",
+   "city": "Tampa, FL",
+   "region": "US-FL",
+   "genres": [
+    "rock",
+    "blues",
+    "reggae"
+   ],
+   "website": "https://skipperssmokehouse.com/",
+   "sources": [
+    "https://skipperssmokehouse.com/events/category/concerts/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Castle Ybor",
+   "city": "Tampa, FL",
+   "region": "US-FL",
+   "genres": [
+    "DJ nights",
+    "gothic"
+   ],
+   "website": "https://castleybor.com/",
+   "sources": [
+    "https://castleybor.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The RITZ Ybor",
+   "city": "Tampa, FL",
+   "region": "US-FL",
+   "genres": [
+    "concerts",
+    "club nights"
+   ],
+   "website": "https://theritzybor.com/",
+   "sources": [
+    "https://www.theritzybor.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Floridian Social",
+   "city": "St. Petersburg, FL",
+   "region": "US-FL",
+   "genres": [
+    "live music",
+    "jazz"
+   ],
+   "website": "https://thefloridiansocial.com/",
+   "sources": [
+    "https://thefloridiansocial.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Daddy Kool Records",
+   "city": "St. Petersburg, FL",
+   "region": "US-FL",
+   "genres": [
+    "vinyl",
+    "CDs"
+   ],
+   "website": "https://daddykool.com/",
+   "sources": [
+    "https://daddykool.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Kingfish Records",
+   "city": "Clearwater, FL",
+   "region": "US-FL",
+   "genres": [
+    "vinyl",
+    "CDs"
+   ],
+   "website": "https://kingfishrecords.com/",
+   "sources": [
+    "https://store.kingfishrecords.com/UPC/829421224600"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WMNF 88.5 FM",
+   "city": "Tampa, FL",
+   "region": "US-FL",
+   "genres": [
+    "community radio",
+    "eclectic",
+    "takes submissions"
+   ],
+   "website": "https://wmnf.org/",
+   "sources": [
+    "https://wmnf.org/submit-your-music-to-wmnf"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WUSF 89.7",
+   "city": "Tampa, FL",
+   "region": "US-FL",
+   "genres": [
+    "public radio",
+    "local music coverage"
+   ],
+   "website": "https://wusf.org/",
+   "sources": [
+    "https://www.wusf.org/podcast/the-bay-blend/2026-07-30/thursday-july-30th-2026-final-week-of-shows-at-the-crowbar-your-weekly-music-roundup"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WSLR 96.5 LPFM",
+   "city": "Sarasota, FL",
+   "region": "US-FL",
+   "genres": [
+    "community radio"
+   ],
+   "website": "https://wslr.org/",
+   "sources": [
+    "https://wslr.org/?p=2494"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
