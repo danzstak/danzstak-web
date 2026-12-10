@@ -1,0 +1,373 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=2: Denver, Boulder (incl. Greeley), Hartford area, Washington DC",
+ "note": "Public business information read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Larimer Lounge",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "indie rock",
+    "electronic nights"
+   ],
+   "website": "https://larimerlounge.com/",
+   "sources": [
+    "https://www.larimerlounge.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "hi-dive",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "independent live music"
+   ],
+   "website": "https://hi-dive.com/",
+   "sources": [
+    "https://www.hi-dive.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Globe Hall",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "bluegrass",
+    "indie rock"
+   ],
+   "website": "https://globehall.com/",
+   "sources": [
+    "https://www.globehall.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Wax Trax Records",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes"
+   ],
+   "website": "https://waxtraxrecords.com/",
+   "sources": [
+    "https://www.waxtraxrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KGNU Community Radio",
+   "city": "Boulder, CO",
+   "region": "US-CO",
+   "genres": [
+    "community",
+    "independent noncommercial",
+    "live DJs",
+    "bluegrass"
+   ],
+   "website": "https://kgnu.org/",
+   "sources": [
+    "https://kgnu.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fox Theatre",
+   "city": "Boulder, CO",
+   "region": "US-CO",
+   "genres": [
+    "electronic",
+    "hip-hop",
+    "indie",
+    "rock",
+    "jam",
+    "punk",
+    "metal"
+   ],
+   "website": "https://foxtheatre.com/",
+   "sources": [
+    "https://www.z2ent.com/venues-we-book/fox-theatre"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Boulder Theater",
+   "city": "Boulder, CO",
+   "region": "US-CO",
+   "genres": [
+    "rock",
+    "indie",
+    "electronic",
+    "jam",
+    "bluegrass",
+    "americana"
+   ],
+   "website": "https://bouldertheater.com/",
+   "sources": [
+    "https://www.z2ent.com/venues-we-book/boulder-theater"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Velvet Elk Lounge",
+   "city": "Boulder, CO",
+   "region": "US-CO",
+   "genres": [
+    "live music",
+    "local and national acts",
+    "books outside acts"
+   ],
+   "website": "https://velvetelklounge.com/",
+   "sources": [
+    "https://velvetelklounge.getbento.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Z2 Entertainment",
+   "city": "Boulder, CO",
+   "region": "US-CO",
+   "genres": [
+    "all genres",
+    "books Fox Theatre, Boulder Theater, Aggie Theatre, 10 Mile Music Hall"
+   ],
+   "website": "https://z2ent.com/",
+   "sources": [
+    "https://www.z2ent.com/venues-we-book/fox-theatre"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio 1190 (KVCU)",
+   "city": "Boulder, CO",
+   "region": "US-CO",
+   "genres": [
+    "college",
+    "1190 AM / 92.9 FM",
+    "DJ mixes",
+    "takes submissions"
+   ],
+   "website": "https://1190.radio/",
+   "sources": [
+    "https://1190.radio/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KUNC",
+   "city": "Greeley, CO",
+   "region": "US-CO",
+   "genres": [
+    "public radio",
+    "The Colorado Sound music service"
+   ],
+   "website": "https://kunc.org/",
+   "sources": [
+    "https://www.kunc.org/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Arch Street Tavern",
+   "city": "Hartford, CT",
+   "region": "US-CT",
+   "genres": [
+    "jam",
+    "rock",
+    "tribute"
+   ],
+   "website": "https://archstreettavern.com/",
+   "sources": [
+    "https://www.archstreettavern.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Trinity-on-Main",
+   "city": "New Britain, CT",
+   "region": "US-CT",
+   "genres": [
+    "rock tribute",
+    "rhythm & blues",
+    "dance"
+   ],
+   "website": "https://trinityonmain.org/",
+   "sources": [
+    "https://www.trinityonmain.org/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Buttonwood Tree Performing Arts Center",
+   "city": "Middletown, CT",
+   "region": "US-CT",
+   "genres": [
+    "acoustic",
+    "open mic",
+    "folk",
+    "books outside acts"
+   ],
+   "website": "https://buttonwood.org/",
+   "sources": [
+    "https://buttonwood.org"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Redscroll Records",
+   "city": "Wallingford, CT",
+   "region": "US-CT",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassette",
+    "in-stores"
+   ],
+   "website": "https://redscrollrecords.com/",
+   "sources": [
+    "https://redscrollrecords.com/category/records"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WWUH 91.3 FM",
+   "city": "West Hartford, CT",
+   "region": "US-CT",
+   "genres": [
+    "college radio",
+    "free-form rock",
+    "jazz",
+    "folk",
+    "world"
+   ],
+   "website": "https://wwuh.org/",
+   "sources": [
+    "https://wwuh.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Pie Shop",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "punk",
+    "indie",
+    "local DC music",
+    "books outside acts"
+   ],
+   "website": "https://pieshopdc.com/",
+   "sources": [
+    "https://pieshopdc.com/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Flash",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "electronic",
+    "house",
+    "drum and bass"
+   ],
+   "website": "https://flashdc.com/",
+   "sources": [
+    "https://www.flashdc.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Union Stage",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "indie",
+    "rock",
+    "electronic",
+    "all ages"
+   ],
+   "website": "https://unionstage.com/",
+   "sources": [
+    "https://www.unionstagepresents.com/union-stage/shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Union Stage Presents",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "independent concert promoter"
+   ],
+   "website": "https://unionstagepresents.com/",
+   "sources": [
+    "https://www.unionstagepresents.com/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Rhizome DC",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "experimental",
+    "hardcore",
+    "post-punk",
+    "DIY arts space"
+   ],
+   "website": "https://rhizomedc.org/",
+   "sources": [
+    "https://www.rhizomedc.org/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
