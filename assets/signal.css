@@ -77,8 +77,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .signal-list{display:grid;gap:0}
 .signal-card{border-bottom:1px solid var(--rule)}
 .signal-card__link{display:grid;grid-template-columns:112px 1fr;gap:14px;padding:16px 0;color:inherit;text-decoration:none}
-.signal-card__link:not(:has(.signal-card__photo)){grid-template-columns:1fr}
-.signal-card__photo{width:112px;height:84px;object-fit:cover;background:var(--sheet)}
+.signal-card__link:not(:has(.signal-card__frame)){grid-template-columns:1fr}
+.signal-card__frame{position:relative;width:112px;height:84px;background:var(--sheet);overflow:hidden}
+.signal-card__photo{display:block;width:100%;height:100%;object-fit:cover}
+.signal-card__play{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(0,0,0,.72);box-shadow:0 0 0 2px #fff}
+.signal-card__play::after{content:"";position:absolute;left:16px;top:12px;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent #fff}
 .signal-card__text{min-width:0}
 .signal-card__headline{margin:4px 0 0;font:800 21px/1.18 var(--serif);overflow-wrap:anywhere}
 .signal-card__summary{margin:6px 0 0;color:var(--soft);font-size:16px;line-height:1.5}
@@ -89,7 +92,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 /* The cover story: the photo full width, a huge headline under it */
 .signal-card--lead{border-bottom:4px solid var(--ink)}
 .signal-card--lead .signal-card__link{grid-template-columns:1fr;gap:12px;padding:16px 0 22px}
-.signal-card--lead .signal-card__photo{width:100%;height:auto;aspect-ratio:3/2}
+.signal-card--lead .signal-card__frame{width:100%;height:auto;aspect-ratio:3/2}
 .signal-card--lead .signal-card__headline{font:400 clamp(36px,10.5vw,76px)/0.95 var(--display);text-transform:uppercase;letter-spacing:0}
 .signal-card--lead .signal-card__summary{font:italic 400 clamp(17px,4.5vw,21px)/1.45 var(--serif);color:var(--ink)}
 .signal-card--lead .signal-kicker{font-size:14px}
@@ -98,7 +101,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .signal-list--front{counter-reset:top}
 .signal-card--top .signal-card__link{grid-template-columns:44px 1fr}
 .signal-card--top .signal-card__link::before{counter-increment:top;content:counter(top);font:400 40px/1 var(--display);color:var(--accent)}
-.signal-card--top .signal-card__photo,.signal-card--top .signal-card__summary{display:none}
+.signal-card--top .signal-card__frame,.signal-card--top .signal-card__summary{display:none}
 .signal-card--top .signal-card__headline{font-size:19px}
 
 .signal-card__body{margin:10px 0 0;font-family:var(--serif)}
@@ -154,7 +157,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 
 @media (min-width:640px){
   .signal-card__link{grid-template-columns:200px 1fr;gap:20px}
-  .signal-card__photo{width:200px;height:134px}
+  .signal-card__frame{width:200px;height:134px}
   .signal-sections{justify-content:center}
 }
 /* Wide screens: the cover story on the left, Top stories beside it, then the river under both */
