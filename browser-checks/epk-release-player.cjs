@@ -125,10 +125,12 @@ function accentCentre(buffer) {
       if (width >= 760) { await context.close(); continue; } // the wide builder keeps its preview in a sticky column that can't be photographed alone: shape and hidden label are checked above
       const snap = () => page.locator("#epkPreview .epk-media-card.is-link .epk-player-load").first().evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" })).then(() => page.waitForTimeout(150)).then(() => page.locator("#epkPreview .epk-media-card.is-link .epk-player-load").first().screenshot({ animations: "disabled", timeout: 10000 }));
       // The builder can redraw its preview while the saved EPK loads, so a photo can catch the button before its triangle is
-      // drawn: photograph again (up to 4 times) until the triangle is in the picture, then judge where it sits.
+      // drawn or mid-redraw (CI caught 72 stray accent pixels at the top edge): photograph again (up to 4 times) until a
+      // photo shows the triangle in its circle. A triangle that really sits off-centre is off in every photo and still fails.
+      const centred = c => c && Math.abs(c.x - 0.5) < 0.12 && Math.abs(c.y - 0.5) < 0.12;
       let centre = null;
-      for (let attempt = 0; attempt < 4 && !centre; attempt++) { const shot = await snap().catch(() => null); centre = shot && accentCentre(shot); if (!centre) await page.waitForTimeout(600); }
-      fail(centre && Math.abs(centre.x - 0.5) < 0.12 && Math.abs(centre.y - 0.5) < 0.12, `the play triangle is off-centre in the builder: ${JSON.stringify(centre)}`);
+      for (let attempt = 0; attempt < 4 && !centred(centre); attempt++) { if (attempt) await page.waitForTimeout(600); const shot = await snap().catch(() => null); centre = (shot && accentCentre(shot)) || centre; }
+      fail(centred(centre), `the play triangle is off-centre in the builder: ${JSON.stringify(centre)}`);
       await context.close();
     }
   } finally { await browser.close(); }

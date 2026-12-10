@@ -2,7 +2,10 @@
 // DanzStak News (owner 9 Dec 2026: "danzstak should be putting out a newsletter every 7-10 days"; chose opted-in only,
 // Sigmund drafts and the owner sends). DanzStak's official account has a fan list like any member's
 // (fan-list.mjs, member "danzstak"): a member says yes in one tap, here, and can stop any time.
-// - Mix: one card, asked once on this phone ("Get DanzStak news?" Yes / Not now); never shown once on the list.
+// - NEWS-ALL (owner 9 Dec: "every member gets a newsletter", "every member receives DanzStak's"): on by default. Outside
+//   Europe a member who was never on the list is added on their next visit to Mix and told once, with how to stop.
+//   In Europe (the EU, UK and Switzerland need a yes; a Europe/ time zone counts) Mix asks once instead
+//   ("Get DanzStak news?" Yes / Not now). Anyone who stopped stays off: the server never adds them back.
 // - Edit profile: a "DanzStak news" switch (any [data-danzstak-news] element), on or off at once.
 (() => {
   const API = "https://api.danzstak.com", SOURCE = { member: "danzstak" }, ASKED = "danzstak_news_asked";
@@ -18,6 +21,9 @@
   const status = () => api(`/fans/me?member=${SOURCE.member}`);
   const join = () => api("/fans/join", { method: "POST", body: JSON.stringify({ ...SOURCE, language: language() }) });
   const leave = () => api("/fans/me", { method: "POST", body: JSON.stringify(SOURCE) });
+  const autoJoin = () => api("/fans/join", { method: "POST", body: JSON.stringify({ ...SOURCE, language: language(), auto: true }) });
+  // Europe asks first: any Europe/ time zone, plus the Atlantic islands that belong to EU countries.
+  const inEurope = () => { try { return /^(Europe\/|Atlantic\/(Canary|Madeira|Azores|Faroe|Reykjavik))/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch { return true; } };
   const asked = () => { try { return localStorage.getItem(ASKED) === "1"; } catch { return false; } };
   const markAsked = () => { try { localStorage.setItem(ASKED, "1"); } catch { /* private mode: asked again next visit */ } };
   const WHAT = "Every 7-10 days: new on DanzStak, stories from The Signal, shows and finds from the Bazaar. Stop any time.";
@@ -31,7 +37,8 @@
     if (!feed || asked()) return;
     let me;
     try { me = await status(); } catch { return; } // signed out or offline: nothing
-    if (me.joined || me.own) { markAsked(); return; }
+    if (me.joined || me.own || me.off) { markAsked(); return; }
+    if (!inEurope()) { await autoNote(feed); return; }
     if (touched) return;
     const card = el("section", "ds-news-card");
     card.setAttribute("aria-labelledby", "dsNewsTitle");
@@ -55,6 +62,21 @@
     if (!feed.querySelector(".post")) feed.before(card);
     else if (below) below.before(card);
     else feed.after(card);
+  }
+
+  // Outside Europe: added once, then told once how to stop. A failed join tries again next visit.
+  async function autoNote(feed) {
+    let done;
+    try { done = await autoJoin(); } catch { return; }
+    markAsked();
+    if (!done.joined) return;
+    const card = el("section", "ds-news-card ds-news-card--note"); card.setAttribute("role", "status");
+    card.append(el("p", "ds-news-card__title", t("You get DanzStak news")), el("p", "ds-news-card__note", t("Every 7-10 days: new on DanzStak, stories from The Signal, shows and finds from the Bazaar. Stop any time: Edit profile → DanzStak news, or the link in every email.")));
+    const ok = el("button", "ds-btn ds-btn--quiet ds-news-card__no", t("OK")); ok.type = "button";
+    ok.addEventListener("click", () => card.remove());
+    card.append(ok);
+    const below = [...feed.querySelectorAll(".post")].find(post => post.getBoundingClientRect().top > innerHeight);
+    if (!feed.querySelector(".post")) feed.before(card); else if (below) below.before(card); else feed.after(card);
   }
 
   async function paintSwitch(box) {
