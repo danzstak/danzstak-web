@@ -39,8 +39,7 @@ The rule is in `docs/KNOWLEDGE-BASE.md`: ads go only in The Signal (the site and
 
 ## Advertise page (danzstak.com/advertise.html)
 
-- Who sees The Signal and the Bazaar (only numbers DanzStak really has, from Admin → Watch, refreshed monthly), the ad sizes, the rules above, and "Write to us" (mailto:support@danzstak.com).
-- **No prices until the owner sets them** (knowledge base, open question).
+- Who sees The Signal and the Bazaar (only numbers DanzStak really has, from Admin → Watch, refreshed monthly), the ad sizes, the rules above, the founding prices from the knowledge base, and "Write to us" (mailto:support@danzstak.com).
 - Translated into en, it, fr, es and de.
 
 ## Data and routes
@@ -62,6 +61,10 @@ The rule is in `docs/KNOWLEDGE-BASE.md`: ads go only in The Signal (the site and
   - the box keeps its size with and without an ad (no layout shift);
   - the button works on a centre tap;
   - a Bazaar Sponsored tile sits after the 12th item.
+
+## Prices (owner 9 Dec, in the knowledge base)
+
+Flat per space per month, buyer fee on top: Signal front page $25, Signal articles $12.50, Signal monthly email $20, Bazaar banner $15, Bazaar Sponsored tile (one crate) $7.50, a member's tile for their own shop $2.50 a week. advertise.html shows these from the knowledge base (a test checks they match), labelled founding rates.
 
 ## Open for the owner (knowledge base)
 
