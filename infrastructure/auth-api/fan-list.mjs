@@ -110,6 +110,12 @@ export function createFanList({ onUnsubscribe = async () => {}, authenticate, ac
       const email = String(await accountEmail(session.userId) || "").trim().toLowerCase();
       if (!validFanEmail(email)) return reply(event, 409, { error: "Your account has no email we can use." });
       const emailKey = await keyOf(email), found = await store.get(list.artistId, emailKey);
+      // NEWS-ALL (owner 9 Dec: "every member receives DanzStak's"): DanzStak News is on by default. The automatic join
+      // only adds a member who was never on DanzStak's list; anyone who stopped (Edit profile or the email's link) stays off.
+      if (body.auto === true) {
+        if (whoFrom(body).member !== "danzstak") return reply(event, 400, { error: "Bad request." });
+        if (found) return reply(event, 200, { joined: found.status === "yes", off: found.status === "off", act: list.act });
+      }
       const record = found || newRecord(list.artistId, emailKey, email, language, list.act);
       // A member's account email was confirmed at sign-up: one tap is their yes.
       await store.put({ ...record, email, language, act: list.act, status: "yes", memberId: session.userId, confirmedAt: iso(), confirmToken: "" });
@@ -148,7 +154,7 @@ export function createFanList({ onUnsubscribe = async () => {}, authenticate, ac
       if (found && found.status !== "off") await store.setStatus(list.artistId, emailKey, { status: "off", offAt: iso() });
       return reply(event, 200, { joined: false, act: list.act });
     }
-    return reply(event, 200, { joined: found?.status === "yes", act: list.act });
+    return reply(event, 200, { joined: found?.status === "yes", off: found?.status === "off", act: list.act });
   }
 
   async function counts(event) {

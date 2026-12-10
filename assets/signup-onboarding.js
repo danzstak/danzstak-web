@@ -21,6 +21,7 @@
 .ds-onboard label{display:grid;gap:6px;margin:0 0 12px;font-weight:700;font-size:.9rem}
 .ds-onboard input{min-height:46px;padding:0 12px;border:1px solid #2e2f34;border-radius:10px;background:#16171a;color:#fff;font:inherit;font-size:1rem}
 .ds-onboard input:focus{outline:2px solid #ff5a1f;outline-offset:1px;border-color:#ff5a1f}
+.ds-onboard .ds-news-tick{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:500;font-size:.9rem;cursor:pointer}.ds-onboard .ds-news-tick input{width:22px;height:22px;margin:0;flex:none;accent-color:#15803d}
 .ds-onboard .ds-at{display:flex;align-items:center;gap:0}.ds-onboard .ds-at span{padding:0 10px;color:#8b8f99}
 .ds-onboard .ds-row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 .ds-onboard button{min-height:46px;padding:0 18px;border-radius:10px;border:1px solid #2e2f34;background:transparent;color:#ededea;font:inherit;font-weight:800;cursor:pointer}
@@ -36,6 +37,15 @@
     document.head.append(s);
   }
 
+  // NEWS-ALL (owner 9 Dec: "every member receives DanzStak's"): a new member gets DanzStak News. In Europe (the EU, UK
+  // and Switzerland need a yes) the name step shows one line, ticked, that they can untick; elsewhere it is on, and
+  // Mix tells them once how to stop. Never blocks sign-up: a failed join is tried again from Mix.
+  const europe = () => { try { return /^(Europe\/|Atlantic\/(Canary|Madeira|Azores|Faroe|Reykjavik))/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch { return true; } };
+  function news(choice) {
+    const language = (document.documentElement.lang || navigator.language || "en").slice(0, 2);
+    if (choice === false) { try { localStorage.setItem("danzstak_news_asked", "1"); } catch { /* asked again in Mix */ } return; }
+    fetch(API + "/fans/join", { method: "POST", credentials: "include", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ member: "danzstak", language, ...(choice === "auto" ? { auto: true } : {}) }) }).catch(() => {});
+  }
   function nameStep(profile) {
     return new Promise(resolve => {
       style();
@@ -44,6 +54,7 @@
 <p>${t("Your name and username show on your posts, your EPK and in SYNC. People find you by them.")}</p>
 <form method="dialog" novalidate><label>${t("Name")}<input name="name" autocomplete="name" maxlength="80" required></label>
 <label>${t("Username")}<span class="ds-at"><span>@</span><input name="handle" autocomplete="username" maxlength="24" pattern="[A-Za-z0-9._]{3,24}" required></span></label>
+${europe() ? `<label class="ds-news-tick"><input type="checkbox" name="news" checked> <span>${t("We'll email you DanzStak News every week or two. Untick if you don't want it.")}</span></label>` : ""}
 <p class="ds-err" role="alert"></p><div class="ds-row"><button class="ds-go" type="submit">${t("Continue")}</button></div></form>`;
       document.body.append(d);
       const form = d.querySelector("form"), name = form.elements.name, handle = form.elements.handle, err = d.querySelector(".ds-err"), go = d.querySelector(".ds-go");
@@ -62,6 +73,7 @@
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(t(data.error || "That didn't save. Try again."));
           window.danzstakCurrentProfile = data.profile || { ...profile, name: chosen, handle: user };
+          news(form.elements.news ? form.elements.news.checked : "auto");
           window.dispatchEvent(new CustomEvent("danzstak:profile-name-chosen", { detail: window.danzstakCurrentProfile }));
           d.close(); d.remove(); resolve(true);
         } catch (error) { err.textContent = error.message; go.disabled = false; }
