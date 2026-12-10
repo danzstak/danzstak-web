@@ -106,7 +106,11 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
         const video = pressCards.filter({ hasText: "techno video" });
         assert.equal(await video.locator(".signal-card__play").isVisible(), true, `${where}: the video's play mark`);
         assert.match(await video.locator(".signal-kicker").textContent(), /^Mixmag · Video/, `${where}: site and kind`);
-        assert.ok(await pressCards.first().locator(".signal-card__photo").evaluate(img => img.complete && img.naturalWidth > 0), `${where}: the press picture shows`);
+        // The picture loads lazily: bring it on screen, then wait for it (CI is slower than a phone).
+        const pressPhoto = pressCards.first().locator(".signal-card__photo");
+        await pressPhoto.scrollIntoViewIfNeeded();
+        await pressPhoto.evaluate(img => img.complete && img.naturalWidth > 0 ? true : new Promise((resolve, reject) => { img.addEventListener("load", () => resolve(true), { once: true }); img.addEventListener("error", () => reject(new Error("press picture failed")), { once: true }); setTimeout(() => reject(new Error("press picture never loaded")), 8000); }));
+        assert.ok(await pressPhoto.evaluate(img => img.complete && img.naturalWidth > 0), `${where}: the press picture shows`);
         const pressTab = page.locator(".signal-tab", { hasText: italian ? "Stampa musicale" : "Music press" });
         await tapCentre(page, pressTab, width, `${where}: Music press tab`);
         assert.deepEqual(await page.locator("#signalList .signal-card__headline").allTextContents(), pressRiver, `${where}: the Music press tab`);
