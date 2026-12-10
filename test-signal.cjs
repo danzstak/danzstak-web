@@ -205,7 +205,9 @@ const fs = require("node:fs");
   assert.deepEqual(size, [1200, 630], "the card is 1200x630");
   assert.ok(require("node:fs").readFileSync(require("node:path").join(__dirname, "infrastructure/auth-api/signal.mjs"), "utf8").includes("/assets/signal-share-card.jpg"), "an article with no photo previews as The Signal card");
   // The masthead is The Signal's own logo picture (owner 2026-12-10: "the logo should go here too").
-  assert.ok(html.includes('src="/assets/signal/the-signal-masthead.png"') && html.includes('alt="The Signal by DanzStak"'), "signal.html masthead is the logo");
+  assert.ok(html.includes('src="/assets/signal/the-signal-masthead-still.png"') && html.includes('alt="The Signal by DanzStak"'), "signal.html masthead is the logo");
+  assert.ok(/class="signal-waves"[^>]*aria-hidden="true"/.test(html) && html.includes("signal-waves__in") && html.includes("signal-waves__out"), "the logo's waves are drawn so they can animate");
+  assert.ok(html.includes('src="/assets/signal-advent.js?v='), "the Christmas card script loads");
   assert.ok(require("node:fs").readFileSync(require("node:path").join(__dirname, "infrastructure/auth-api/signal.mjs"), "utf8").includes("/assets/signal/the-signal-masthead.png"), "article pages carry the logo");
   console.log("The Signal checks passed.");
 })().catch(error => { console.error(error); process.exit(1); });

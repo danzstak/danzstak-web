@@ -28,6 +28,7 @@
   <meta name="twitter:image" content="https://danzstak.com/assets/signal-share-card.jpg">
   <link rel="stylesheet" href="/assets/signal.css?v=5">
   <script src="/assets/signal.js?v=7" defer></script>
+  <script src="/assets/signal-advent.js?v=1" defer></script>
 </head>
 <body class="signal-page">
   <!-- A music magazine (owner 9 Dec 2026: "opens to a magazine", "like a spin", "mixed with" Rolling Stone's music news):
@@ -37,7 +38,7 @@
     <a class="signal-bar__home" href="/feed.html" data-t="home">DanzStak</a>
   </div>
   <header class="signal-masthead">
-    <h1 class="signal-logo" id="signalTitle"><a href="/signal.html"><img class="signal-logo__img" src="/assets/signal/the-signal-masthead.png" width="966" height="358" alt="The Signal by DanzStak"></a></h1>
+    <h1 class="signal-logo" id="signalTitle"><a href="/signal.html"><img class="signal-logo__img" src="/assets/signal/the-signal-masthead-still.png" width="966" height="358" alt="The Signal by DanzStak"><svg class="signal-waves" viewBox="0 0 966 358" aria-hidden="true" focusable="false"><circle class="signal-waves__ping" cx="238.35" cy="121.07" r="20"/><path class="signal-waves__in" d="M269.1 86.9 A46 46 0 0 1 269.1 155.3 M207.6 155.3 A46 46 0 0 1 207.6 86.9"/><path class="signal-waves__out" d="M292.5 65.0 A78 78 0 0 1 292.5 177.2 M184.2 177.2 A78 78 0 0 1 184.2 65.0"/></svg></a></h1>
   </header>
   <nav class="signal-sections" id="signalSections" aria-label="Sections"></nav>
   <main class="signal-front" id="signalMain">
@@ -49,6 +50,12 @@
         <a class="signal-rss" href="https://api.danzstak.com/signal/rss" data-t="rss">RSS feed</a>
       </div>
       <p class="signal-note signal-rss-note" id="signalRssNote" role="status" hidden></p>
+    </section>
+
+    <section class="signal-advent" id="signalAdvent" hidden aria-labelledby="signalAdventTitle">
+      <h2 class="signal-advent__title"><span id="signalAdventTitle">The Twelve Days of Christmas</span> <span class="signal-advent__door" id="signalAdventDoor"></span></h2>
+      <a class="signal-advent__card" id="signalAdventLink" href="/assets/cards/12-days/day-12.jpg" target="_blank" rel="noopener"><img id="signalAdventImage" width="1120" height="2140" alt="" decoding="async"></a>
+      <p class="signal-advent__text" id="signalAdventText"></p>
     </section>
 
     <section class="signal-write" id="signalWrite" hidden aria-labelledby="signalWriteTitle">
