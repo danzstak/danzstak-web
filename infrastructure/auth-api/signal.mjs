@@ -118,7 +118,7 @@ export function articlePage(story) {
   const say = (text, act) => text.replace("{act}", act);
   const title = `${story.headline} | The Signal by DanzStak`;
   const description = summary(story.body, 160);
-  const image = story.photo || `${SIGNAL_SITE}/assets/danzstak-share-card.jpg`;
+  const image = story.photo || `${SIGNAL_SITE}/assets/signal-share-card.jpg`;
   const meta = (attribute, key, value) => `<meta ${attribute}="${key}" content="${escapeHtml(value)}">`;
   const paragraphs = story.body.split(/\n{2,}/).map(part => part.trim()).filter(Boolean);
   const dateline = story.city ? `<span class="signal-dateline">${escapeHtml(story.city.toUpperCase())}</span> — ` : "";
