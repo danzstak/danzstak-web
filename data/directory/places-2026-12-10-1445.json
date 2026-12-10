@@ -1,0 +1,979 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=14: Salt Lake City/Ogden, Burlington VT + Portland ME, Richmond/Charlottesville/Virginia Beach, Spokane/Tacoma/Bellingham",
+ "note": "Public organization info from each place's own website. No emails or personal names.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Higher Ground",
+   "city": "South Burlington",
+   "region": "Vermont, US",
+   "genres": [
+    "emo",
+    "metal",
+    "electronic",
+    "house",
+    "DJ/dance",
+    "indie",
+    "hip hop",
+    "rock"
+   ],
+   "website": "https://highergroundmusic.com/",
+   "sources": [
+    "https://highergroundmusic.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Monkey House",
+   "city": "Winooski",
+   "region": "Vermont, US",
+   "genres": [
+    "rock",
+    "metal",
+    "hip hop",
+    "indie",
+    "DJ",
+    "bass music"
+   ],
+   "website": "https://monkeyhousevt.com/",
+   "sources": [
+    "https://www.monkeyhousevt.com/upcoming-shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Foam Brewers",
+   "city": "Burlington",
+   "region": "Vermont, US",
+   "genres": [
+    "electronic",
+    "DJ",
+    "house",
+    "experimental",
+    "indie"
+   ],
+   "website": "https://foambrewers.com/",
+   "sources": [
+    "https://foambrewers.com/events/live-laugh-club"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Three Penny Taproom",
+   "city": "Montpelier",
+   "region": "Vermont, US",
+   "genres": [
+    "blues",
+    "funk",
+    "jazz"
+   ],
+   "website": "https://threepennytaproom.com/",
+   "sources": [
+    "https://threepennytaproom.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Geno's Rock Club",
+   "city": "Portland",
+   "region": "Maine, US",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal"
+   ],
+   "website": "https://genosrockclub.com/",
+   "sources": [
+    "https://www.genosrockclub.com/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "State Theatre",
+   "city": "Portland",
+   "region": "Maine, US",
+   "genres": [
+    "rock",
+    "punk",
+    "indie"
+   ],
+   "website": "https://statetheatreportland.com/",
+   "sources": [
+    "https://statetheatreportland.com/page/2/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Aura",
+   "city": "Portland",
+   "region": "Maine, US",
+   "genres": [
+    "DJ",
+    "dance",
+    "hip hop",
+    "rock"
+   ],
+   "website": "https://auramaine.com/",
+   "sources": [
+    "https://auramaine.com/aura-calendar-tickets/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "SPACE Gallery",
+   "city": "Portland",
+   "region": "Maine, US",
+   "genres": [
+    "punk",
+    "black metal",
+    "experimental",
+    "indie rock"
+   ],
+   "website": "https://space538.org/",
+   "sources": [
+    "https://space538.org/event/ctrl-alt-szzl-2026/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "One Longfellow Square",
+   "city": "Portland",
+   "region": "Maine, US",
+   "genres": [
+    "jazz",
+    "folk",
+    "bluegrass",
+    "world"
+   ],
+   "website": "https://onelongfellowsquare.com/",
+   "sources": [
+    "https://onelongfellowsquare.com/upcoming-shows-events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Burlington City Arts",
+   "city": "Burlington",
+   "region": "Vermont, US",
+   "genres": [
+    "indie rock",
+    "jazz",
+    "concert series"
+   ],
+   "website": "https://burlingtoncityarts.org/",
+   "sources": [
+    "https://www.burlingtoncityarts.org/event/summer-concert-series-eyetraps"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Portland Ovations",
+   "city": "Portland",
+   "region": "Maine, US",
+   "genres": [
+    "presenter",
+    "jazz",
+    "classical",
+    "folk"
+   ],
+   "website": "https://portlandovations.org/",
+   "sources": [
+    "https://portlandovations.org/calendar/music-events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Pure Pop Records",
+   "city": "Burlington",
+   "region": "Vermont, US",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "tapes",
+    "new releases"
+   ],
+   "website": "https://purepoprecords.com/",
+   "sources": [
+    "https://purepoprecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Bull Moose",
+   "city": "South Portland",
+   "region": "Maine, US",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "local music"
+   ],
+   "website": "https://bullmoose.com/",
+   "sources": [
+    "https://www.bullmoose.com/content/locations"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WVEW-LP 107.7 FM",
+   "city": "Brattleboro",
+   "region": "Vermont, US",
+   "genres": [
+    "community radio",
+    "local DJs"
+   ],
+   "website": "https://wvew.org/",
+   "sources": [
+    "https://www.wvew.org/about-wvew"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WWPV 92.5 FM The Mike",
+   "city": "Colchester",
+   "region": "Vermont, US",
+   "genres": [
+    "college radio",
+    "student DJs",
+    "jazz"
+   ],
+   "website": "https://smcvt.edu/",
+   "sources": [
+    "https://smcvt.edu/student-life/wwpv-92-5-fm-the-mike"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Shakedown",
+   "city": "Bellingham",
+   "region": "Washington, US",
+   "genres": [
+    "punk",
+    "hardcore",
+    "black metal",
+    "doom",
+    "goth",
+    "electronic"
+   ],
+   "website": "https://shakedownbellingham.com/",
+   "sources": [
+    "https://shakedownbellingham.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Make.Shift Art Space",
+   "city": "Bellingham",
+   "region": "Washington, US",
+   "genres": [
+    "punk",
+    "metal",
+    "all ages",
+    "DIY"
+   ],
+   "website": "https://makeshiftartspace.org/",
+   "sources": [
+    "https://makeshiftartspace.org/events/bhamfest2026"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Big Dipper",
+   "city": "Spokane",
+   "region": "Washington, US",
+   "genres": [
+    "punk",
+    "rock",
+    "electronic"
+   ],
+   "website": "https://thebigdipperspokane.com/",
+   "sources": [
+    "https://www.thebigdipperspokane.com/event/466062"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Knitting Factory Spokane",
+   "city": "Spokane",
+   "region": "Washington, US",
+   "genres": [
+    "rock",
+    "electronic",
+    "hip-hop",
+    "indie"
+   ],
+   "website": "https://sp.knittingfactory.com/",
+   "sources": [
+    "https://www.knittingfactory.com/tw-city/Spokane"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "4000 Holes",
+   "city": "Spokane",
+   "region": "Washington, US",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "new releases"
+   ],
+   "website": "https://4000holes.com/",
+   "sources": [
+    "https://4000holes.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Bigfoot Records",
+   "city": "Spokane",
+   "region": "Washington, US",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "in-stores"
+   ],
+   "website": "https://bigfootrecordsspokane.com/",
+   "sources": [
+    "https://www.bigfootrecordsspokane.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Hi-Voltage Records & Books",
+   "city": "Tacoma",
+   "region": "Washington, US",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "books"
+   ],
+   "website": "https://hivoltagerecords.com/",
+   "sources": [
+    "https://hivoltagerecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Turntable Treasures",
+   "city": "Tacoma",
+   "region": "Washington, US",
+   "genres": [
+    "vinyl",
+    "jazz",
+    "imports",
+    "45s"
+   ],
+   "website": "https://turntabletreasures.com/",
+   "sources": [
+    "https://www.turntabletreasures.com/pages/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Black Noise Records",
+   "city": "Bellingham",
+   "region": "Washington, US",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "punk",
+    "metal",
+    "electronic"
+   ],
+   "website": "https://blacknoiserecords.com/",
+   "sources": [
+    "https://www.blacknoiserecords.com/storefront"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KYRS Thin Air Community Radio",
+   "city": "Spokane",
+   "region": "Washington, US",
+   "genres": [
+    "community radio",
+    "electronic",
+    "jazz",
+    "local",
+    "takes submissions"
+   ],
+   "website": "https://kyrs.org/",
+   "sources": [
+    "https://kyrs.org/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KMRE Radio",
+   "city": "Bellingham",
+   "region": "Washington, US",
+   "genres": [
+    "community radio",
+    "local music",
+    "takes submissions"
+   ],
+   "website": "https://kmre.org/",
+   "sources": [
+    "https://kmre.org/submit-local-music/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KUGS 89.3 FM",
+   "city": "Bellingham",
+   "region": "Washington, US",
+   "genres": [
+    "college radio",
+    "takes submissions"
+   ],
+   "website": "https://engage.wwu.edu/",
+   "sources": [
+    "https://engage.wwu.edu/programs/kugs/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Tacoma (KTAH 101.9 FM)",
+   "city": "Tacoma",
+   "region": "Washington, US",
+   "genres": [
+    "community radio",
+    "local artists"
+   ],
+   "website": "https://radiotacoma.org/",
+   "sources": [
+    "https://radiotacoma.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Spokane Public Radio",
+   "city": "Spokane",
+   "region": "Washington, US",
+   "genres": [
+    "public radio",
+    "music programs",
+    "takes submissions"
+   ],
+   "website": "https://spokanepublicradio.org/",
+   "sources": [
+    "https://www.spokanepublicradio.org/show/all-songs-considered"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Soundwell SLC",
+   "city": "Salt Lake City",
+   "region": "Utah, US",
+   "genres": [
+    "electronic",
+    "DJ nights",
+    "touring bands"
+   ],
+   "website": "https://soundwellslc.com/",
+   "sources": [
+    "https://soundwellslc.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The State Room",
+   "city": "Salt Lake City",
+   "region": "Utah, US",
+   "genres": [
+    "americana",
+    "blues",
+    "rock"
+   ],
+   "website": "https://thestateroompresents.com/",
+   "sources": [
+    "https://thestateroompresents.com/the-state-room"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "S&S Presents",
+   "city": "Salt Lake City",
+   "region": "Utah, US",
+   "genres": [
+    "indie",
+    "rock",
+    "electronic",
+    "festivals"
+   ],
+   "website": "https://snspresents.com/",
+   "sources": [
+    "https://snspresents.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "V2 Presents",
+   "city": "Salt Lake City",
+   "region": "Utah, US",
+   "genres": [
+    "electronic",
+    "EDM",
+    "dance",
+    "festivals"
+   ],
+   "website": "https://v2presents.com/",
+   "sources": [
+    "https://v2presents.com/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Graywhale Entertainment",
+   "city": "Taylorsville",
+   "region": "Utah, US",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "new and used"
+   ],
+   "website": "https://graywhaleslc.com/",
+   "sources": [
+    "https://graywhaleslc.com/Locations"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Randy's Record Shop",
+   "city": "Salt Lake City",
+   "region": "Utah, US",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "used records"
+   ],
+   "website": "https://randysrecords.com/",
+   "sources": [
+    "https://randysrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Lavender Vinyl",
+   "city": "Ogden",
+   "region": "Utah, US",
+   "genres": [
+    "vinyl",
+    "new releases"
+   ],
+   "website": "https://lavendervinyl.com/",
+   "sources": [
+    "https://lavendervinyl.com/Store"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "K-UTE Radio",
+   "city": "Salt Lake City",
+   "region": "Utah, US",
+   "genres": [
+    "college radio",
+    "local music",
+    "takes submissions"
+   ],
+   "website": "https://kuteradio.org/",
+   "sources": [
+    "https://kuteradio.org/contact/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KPCW",
+   "city": "Park City",
+   "region": "Utah, US",
+   "genres": [
+    "public radio",
+    "volunteer DJs"
+   ],
+   "website": "https://kpcw.org/",
+   "sources": [
+    "https://www.kpcw.org/tags/volunteer-djs"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Camel",
+   "city": "Richmond",
+   "region": "Virginia, US",
+   "genres": [
+    "rock",
+    "indie",
+    "punk",
+    "country",
+    "blues"
+   ],
+   "website": "https://thecamel.org/",
+   "sources": [
+    "https://www.thecamel.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Broadberry",
+   "city": "Richmond",
+   "region": "Virginia, US",
+   "genres": [
+    "rock",
+    "electronic"
+   ],
+   "website": "https://thebroadberry.com/",
+   "sources": [
+    "https://thebroadberry.com/the-camel/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Gallery5",
+   "city": "Richmond",
+   "region": "Virginia, US",
+   "genres": [
+    "indie",
+    "arts space"
+   ],
+   "website": "https://gallery5arts.org/",
+   "sources": [
+    "https://gallery5arts.org/calendar"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Jefferson Theater",
+   "city": "Charlottesville",
+   "region": "Virginia, US",
+   "genres": [
+    "rock",
+    "americana",
+    "dance parties"
+   ],
+   "website": "https://jeffersontheater.com/",
+   "sources": [
+    "https://www.jeffersontheater.com/events/all"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Southern Café & Music Hall",
+   "city": "Charlottesville",
+   "region": "Virginia, US",
+   "genres": [
+    "rock",
+    "folk"
+   ],
+   "website": "https://thesoutherncville.com/",
+   "sources": [
+    "https://www.thesoutherncville.com/events/all"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Elevation 27",
+   "city": "Virginia Beach",
+   "region": "Virginia, US",
+   "genres": [
+    "rock",
+    "new wave"
+   ],
+   "website": "https://elevation27.com/",
+   "sources": [
+    "https://www.elevation27.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Canal Club",
+   "city": "Richmond",
+   "region": "Virginia, US",
+   "genres": [
+    "metal",
+    "metalcore",
+    "hardcore",
+    "punk",
+    "emo"
+   ],
+   "website": "https://thecanalclub.com/",
+   "sources": [
+    "https://thecanalclub.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Révéler",
+   "city": "Richmond",
+   "region": "Virginia, US",
+   "genres": [
+    "electronic",
+    "synth",
+    "books outside acts"
+   ],
+   "website": "https://revelerexperiences.com/",
+   "sources": [
+    "https://www.revelerexperiences.com/event/richmond-synth-collective-2"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Starr Hill Presents",
+   "city": "Charlottesville",
+   "region": "Virginia, US",
+   "genres": [
+    "rock",
+    "indie",
+    "americana"
+   ],
+   "website": "https://starrhillpresents.com/",
+   "sources": [
+    "https://starrhillpresents.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "MACROCK",
+   "city": "Harrisonburg",
+   "region": "Virginia, US",
+   "genres": [
+    "punk",
+    "indie",
+    "DIY festival"
+   ],
+   "website": "https://macrockva.org/",
+   "sources": [
+    "https://macrockva.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Plan 9 Music",
+   "city": "Richmond",
+   "region": "Virginia, US",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "new and used"
+   ],
+   "website": "https://plan9music.com/",
+   "sources": [
+    "https://plan9music.com/CustomPage/288"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Small Friend Records & Books",
+   "city": "Richmond",
+   "region": "Virginia, US",
+   "genres": [
+    "vinyl",
+    "books",
+    "in-stores"
+   ],
+   "website": "https://smallfriend.org/",
+   "sources": [
+    "https://www.smallfriend.org/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Melody Supreme",
+   "city": "Charlottesville",
+   "region": "Virginia, US",
+   "genres": [
+    "vinyl",
+    "new and used"
+   ],
+   "website": "https://cvillemelodysupreme.com/",
+   "sources": [
+    "https://cvillemelodysupreme.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Vinyl Daze Records",
+   "city": "Virginia Beach",
+   "region": "Virginia, US",
+   "genres": [
+    "vinyl"
+   ],
+   "website": "https://vinyldazerecords.com/",
+   "sources": [
+    "https://www.vinyldazerecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WXTJ 100.1 FM",
+   "city": "Charlottesville",
+   "region": "Virginia, US",
+   "genres": [
+    "freeform",
+    "student radio"
+   ],
+   "website": "https://wxtj.fm/",
+   "sources": [
+    "https://www.wxtj.fm/recent-shows/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WDCE 90.1 FM",
+   "city": "Richmond",
+   "region": "Virginia, US",
+   "genres": [
+    "student and community radio",
+    "indie",
+    "takes submissions"
+   ],
+   "website": "https://wdce.net/",
+   "sources": [
+    "https://wdce.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WCWM 90.9 FM",
+   "city": "Williamsburg",
+   "region": "Virginia, US",
+   "genres": [
+    "college radio",
+    "eclectic"
+   ],
+   "website": "https://wcwm.wm.edu/",
+   "sources": [
+    "https://wcwm.wm.edu/index.php/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WVCW",
+   "city": "Richmond",
+   "region": "Virginia, US",
+   "genres": [
+    "internet student radio",
+    "indie",
+    "takes submissions"
+   ],
+   "website": "https://wvcw.org/",
+   "sources": [
+    "https://wvcw.org/showtimes/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
