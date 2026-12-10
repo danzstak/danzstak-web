@@ -83,3 +83,39 @@ The design is our own. Spin gives the cover, the big photography and the Watch b
   - the article page has the logo circle and the drop cap;
   - contrast is at least 4.5:1.
 - `test-post-share-preview.cjs` and `test-share-preview.cjs` pass; the issue card is 1080×1350.
+
+## Version 2 (owner 9 Dec, after the first mock-up)
+
+The owner's words:
+- "less black spaces and more about danzstak platform with many spots with features"
+- "and about the signal distrobuition"
+- "so break it up between the 3 with bits about whats happening with the platform"
+- "can you pull some free news from some sites to fill in the holes", "so its not just danzstak membrs until there is enough members"
+
+The mock-up file is updated. Where this section differs from "The look" above, this section wins.
+
+- **Less black.** The utility bar, Watch band and footer are light grey (#F4F4F2). Type tiles are pale red (#FFF1EF, ghost word #FBD9D5). Black stays for text, rules and small labels only. "Read the cover story" is red.
+- **Stories broken up by the platform.** After the cover and contents:
+  1. a row of 4 **platform spots**;
+  2. story 02 (the editor's letter) beside the **Signal distribution** box;
+  3. 4 more spots;
+  4. story 03 (the DanzStak update) beside "This week on the platform", the update's own short list.
+  Then News, Around the scene, Back issues.
+- **Platform spots** are white cards with a 4px red top and a 44px link. Each has a tag ("On DanzStak"), a name, a green price line, one line of copy and a link. Prices come from `docs/KNOWLEDGE-BASE.md` only, checked by a test like `test-help.cjs`, never typed by hand. The set, in this order:
+  - EPK builder;
+  - AI EPK;
+  - Booking Agent;
+  - Newsletters;
+  - SYNC;
+  - Bazaar;
+  - Ask Sigmund;
+  - "N places left", from `/signup/status`, hidden when doors are full or for members.
+  Claude may change the spots each issue; keep them in one list (`signal-spots.json`) so it is a data change, not code.
+- **Signal distribution box** (pale red): "Opening soon" until SIGNAL-INVITE's send ships, then the live count of outlets The Signal can send to (the same number as Admin → Watch's News outlets tile), never a made-up "100+". The box carries three lines on opt-in and review, the prices from the knowledge base ($29 + fee = $31.74 a send; packs $104.94 and $263.94), and a green button. Until distribution ships, the button reads "Get on the list" and joins the member to a waitlist note. After that, it opens the send screen.
+- **Around the scene: news from other outlets, until DanzStak's own stories fill the issue.**
+  - **Source.** The rows come only from outlets' own public RSS or Atom feeds, on a list Claude keeps in `data/signal-feeds.json` (outlet name, site, feed URL, genres, language, checkedAt). It is a data file: Claude adds and pulls feeds, Code builds the reader.
+  - **What a row shows.** The outlet's headline exactly as published, the outlet's name, the time, and a link to the outlet's own page (new tab, rel="noopener"). There is never article text, never the outlet's photos (a pale tile with the outlet's first letter instead), never a summary we write about someone else's story, and never a feed behind a paywall or login. robots.txt is read before every fetch.
+  - **Fetching.** Once an hour, at most 50 rows kept, each for 14 days. An outlet that asks to be left out is removed (Admin → Signal → Feeds, and the data file).
+  - **How many.** Rows are labelled "Headlines from other outlets · tap to read on their site". There are 8 rows while the issue has fewer than 10 member stories, 4 rows at 10–29, and none from 30 on (the strip hides). Outside headlines never appear in Mix, in an issue's contents or on the cover, and never in the monthly email.
+  - **Checks:** `test-signal-feeds.cjs` (a feed is parsed; a row keeps only headline, outlet, time and link; no description text is stored; robots disallow skips the feed; the row counts follow the issue size; a removed outlet disappears), plus a browser check of the strip at 320–1280.
+- **The 30-story bar** is the owner's to change.
