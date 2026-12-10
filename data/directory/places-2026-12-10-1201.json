@@ -1,0 +1,979 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-10",
+  "scope": "Hourly places run H=11: Philadelphia, Pittsburgh, Oklahoma City/Norman, Tulsa",
+  "note": "Public business info from each place's own website. No emails or personal names.",
+  "items": [
+    {
+      "type": "club",
+      "name": "Johnny Brenda's",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "indie",
+        "rock"
+      ],
+      "website": "https://johnnybrendas.com/",
+      "sources": [
+        "https://johnnybrendas.com/events/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Kung Fu Necktie",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "punk",
+        "metal/hardcore",
+        "indie",
+        "club nights"
+      ],
+      "website": "https://kungfunecktie.com/",
+      "sources": [
+        "https://kungfunecktie.com/events/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Underground Arts",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "rock",
+        "metal",
+        "indie"
+      ],
+      "website": "https://undergroundarts.org/",
+      "sources": [
+        "https://undergroundarts.org/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "PhilaMOCA",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "post-punk",
+        "experimental",
+        "film"
+      ],
+      "website": "https://philamoca.org/",
+      "sources": [
+        "https://www.philamoca.org/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "MilkBoy Philadelphia",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "indie",
+        "rock",
+        "electronic"
+      ],
+      "website": "https://milkboyphilly.com/",
+      "sources": [
+        "https://milkboyphilly.com/events/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Khyber Pass Pub",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "soul",
+        "DJ nights",
+        "goth nights",
+        "indie"
+      ],
+      "website": "https://khyberpasspub.com/",
+      "sources": [
+        "https://www.khyberpasspub.com/events"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "R5 Productions",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "indie",
+        "punk/hardcore",
+        "experimental"
+      ],
+      "website": "https://r5productions.com/",
+      "sources": [
+        "https://r5productions.com/events/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "4333 Collective",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "rock",
+        "punk",
+        "emo",
+        "hip-hop"
+      ],
+      "website": "https://4333collective.net/",
+      "sources": [
+        "https://4333collective.net/gigs"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Riot Nerd",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "goth",
+        "emo",
+        "90s alternative",
+        "themed dance parties"
+      ],
+      "website": "https://riotnerdphilly.com/",
+      "sources": [
+        "https://www.riotnerdphilly.com/event-details/8th-annual-goth-nye-party"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Making Time",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "electronic"
+      ],
+      "website": "https://makingtimeisrad.com/",
+      "sources": [
+        "https://makingtimeisrad.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Repo Records",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "indie",
+        "punk",
+        "new wave",
+        "in-stores"
+      ],
+      "website": "https://reporecords.com/",
+      "sources": [
+        "https://www.reporecords.com/upcoming-events"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Latchkey Records",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "vinyl"
+      ],
+      "website": "https://latchkeyrecords.com/",
+      "sources": [
+        "https://latchkeyrecords.com/pages/latchkey-events"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Records Forever",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "vinyl",
+        "cassettes",
+        "CDs",
+        "jazz",
+        "rock",
+        "punk",
+        "metal",
+        "reggae/dub",
+        "experimental"
+      ],
+      "website": "https://recordsforevershop.com/",
+      "sources": [
+        "https://www.recordsforevershop.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Main Street Music",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "vinyl",
+        "CDs"
+      ],
+      "website": "https://mainstreetmusicpa.com/",
+      "sources": [
+        "https://mainstreetmusicpa.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Creep Records",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "punk",
+        "hardcore"
+      ],
+      "website": "https://shopcreep.com/",
+      "sources": [
+        "https://shopcreep.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "G-Town Radio",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "freeform",
+        "jazz",
+        "reggae",
+        "downtempo",
+        "local music"
+      ],
+      "website": "https://gtownradio.com/",
+      "sources": [
+        "https://gtownradio.com/shows-schedule/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "In Da Streets Radio",
+      "city": "Philadelphia",
+      "region": "US-PA",
+      "genres": [
+        "hip-hop",
+        "rap",
+        "R&B",
+        "independent",
+        "takes submissions"
+      ],
+      "website": "https://indastreetsradio.com/",
+      "sources": [
+        "https://indastreetsradio.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Mr. Smalls Theatre",
+      "city": "Millvale",
+      "region": "US-PA",
+      "genres": [
+        "punk",
+        "ska",
+        "garage rock",
+        "goth",
+        "techno",
+        "industrial"
+      ],
+      "website": "https://mrsmalls.com/",
+      "sources": [
+        "https://mrsmalls.com/listing/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Spirit",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "drum and bass",
+        "rock",
+        "dance"
+      ],
+      "website": "https://spiritpgh.com/",
+      "sources": [
+        "https://www.spiritpgh.com/events"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Bottlerocket Social Hall",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "indie",
+        "DIY"
+      ],
+      "website": "https://bottlerocketpgh.com/",
+      "sources": [
+        "https://www.bottlerocketpgh.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Thunderbird Cafe & Music Hall",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "jazz",
+        "funk",
+        "blues",
+        "rock"
+      ],
+      "website": "https://thunderbirdmusichall.com/",
+      "sources": [
+        "https://thunderbirdmusichall.com/event/don-was-and-the-pan-detroit-ensemble/thunderbird-cafe-music-hall/pittsburgh-pennsylvania/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Club Cafe",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "americana",
+        "country",
+        "rock",
+        "singer-songwriter"
+      ],
+      "website": "https://clubcafelive.com/",
+      "sources": [
+        "https://www.clubcafelive.com/upcoming-shows"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Crafthouse Stage & Grill",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "rock",
+        "metal",
+        "nu metal",
+        "ska",
+        "tributes"
+      ],
+      "website": "https://crafthousepgh.com/",
+      "sources": [
+        "https://crafthousepgh.com/events-shows/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Mr. Roboto Project",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "punk",
+        "hardcore",
+        "metal",
+        "emo",
+        "hip-hop",
+        "books outside acts"
+      ],
+      "website": "https://therobotoproject.com/",
+      "sources": [
+        "https://www.therobotoproject.com/calendar.html"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Jergel's Rhythm Grille",
+      "city": "Warrendale",
+      "region": "US-PA",
+      "genres": [
+        "rock",
+        "metal",
+        "grunge",
+        "emo",
+        "tributes"
+      ],
+      "website": "https://jergels.com/",
+      "sources": [
+        "https://jergels.com/tickets/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Oaks Theater",
+      "city": "Oakmont",
+      "region": "US-PA",
+      "genres": [
+        "rock",
+        "americana",
+        "tributes"
+      ],
+      "website": "https://theoakstheater.com/",
+      "sources": [
+        "https://www.theoakstheater.com/upcoming-events"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Drusky Entertainment",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "rock",
+        "metal",
+        "punk",
+        "country"
+      ],
+      "website": "https://druskyentertainment.com/",
+      "sources": [
+        "https://druskyentertainment.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Hot Mass",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "house",
+        "techno",
+        "disco"
+      ],
+      "website": "https://hotmasspgh.com/",
+      "sources": [
+        "https://www.hotmasspgh.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Honcho",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "house",
+        "techno",
+        "DJ",
+        "queer"
+      ],
+      "website": "https://honchopgh.com/",
+      "sources": [
+        "https://www.honchocampout.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "The Government Center",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "vinyl",
+        "cassettes",
+        "CDs",
+        "experimental",
+        "ambient",
+        "jazz",
+        "electronic",
+        "in-stores"
+      ],
+      "website": "https://thegovernmentcenter.com/",
+      "sources": [
+        "https://www.thegovernmentcenter.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Jerry's Records",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "vinyl",
+        "45s",
+        "cassettes",
+        "CDs"
+      ],
+      "website": "https://jerrysrecords.com/",
+      "sources": [
+        "https://jerrysrecords.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Get Hip Record Store",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "vinyl",
+        "rock",
+        "punk",
+        "garage",
+        "soul",
+        "reggae",
+        "in-stores"
+      ],
+      "website": "https://gethip.com/",
+      "sources": [
+        "https://gethip.com/blog/2026/11/25/rsd-black-friday-2026/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WZUM",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "jazz",
+        "soul"
+      ],
+      "website": "https://wzum.org/",
+      "sources": [
+        "https://www.wzum.org/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WQED-FM 89.3",
+      "city": "Pittsburgh",
+      "region": "US-PA",
+      "genres": [
+        "classical"
+      ],
+      "website": "https://wqed.org/",
+      "sources": [
+        "https://www.wqed.org/fm/performance-in-pittsburgh/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "89th Street",
+      "city": "Oklahoma City",
+      "region": "US-OK",
+      "genres": [
+        "rock",
+        "metal",
+        "all ages"
+      ],
+      "website": "https://89thstreetokc.com/",
+      "sources": [
+        "https://www.89thstreetokc.com/events"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Tower Theatre",
+      "city": "Oklahoma City",
+      "region": "US-OK",
+      "genres": [
+        "rock",
+        "country",
+        "pop"
+      ],
+      "website": "https://towertheatreokc.com/",
+      "sources": [
+        "https://towertheatreokc.com/events/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Criterion",
+      "city": "Oklahoma City",
+      "region": "US-OK",
+      "genres": [
+        "rock",
+        "electronic",
+        "r&b"
+      ],
+      "website": "https://criterionokc.com/",
+      "sources": [
+        "https://criterionokc.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Jones Assembly",
+      "city": "Oklahoma City",
+      "region": "US-OK",
+      "genres": [
+        "live music",
+        "concert series"
+      ],
+      "website": "https://thejonesassembly.com/",
+      "sources": [
+        "https://www.thejonesassembly.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Norman Music Festival",
+      "city": "Norman",
+      "region": "US-OK",
+      "genres": [
+        "all genres",
+        "Oklahoma music"
+      ],
+      "website": "https://normanmusicfestival.com/",
+      "sources": [
+        "https://normanmusicfestival.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Factory Obscura",
+      "city": "Oklahoma City",
+      "region": "US-OK",
+      "genres": [
+        "experimental",
+        "multidisciplinary",
+        "live music",
+        "takes submissions"
+      ],
+      "website": "https://factoryobscura.com/",
+      "sources": [
+        "https://www.factoryobscura.com/news/2026/proposals-future-of-sound-sessions-2027"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Guestroom Records",
+      "city": "Oklahoma City",
+      "region": "US-OK",
+      "genres": [
+        "vinyl",
+        "new and used"
+      ],
+      "website": "https://guestroomrecords.com/",
+      "sources": [
+        "https://www.guestroomrecords.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Monkey Feet Music",
+      "city": "Oklahoma City",
+      "region": "US-OK",
+      "genres": [
+        "vinyl",
+        "new and used",
+        "audio gear"
+      ],
+      "website": "https://monkeyfeetmusicokc.com/",
+      "sources": [
+        "https://monkeyfeetmusicokc.com/news/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "KOSU 91.7",
+      "city": "Oklahoma City",
+      "region": "US-OK",
+      "genres": [
+        "public radio",
+        "Oklahoma music",
+        "rock"
+      ],
+      "website": "https://kosu.org/",
+      "sources": [
+        "https://www.kosu.org/show/oklahoma-rock-show"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "KGOU",
+      "city": "Norman",
+      "region": "US-OK",
+      "genres": [
+        "public radio",
+        "blues",
+        "soul",
+        "jazz"
+      ],
+      "website": "https://kgou.org/",
+      "sources": [
+        "https://www.kgou.org/show/weekend-blues"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "Classical KUCO 90.1",
+      "city": "Edmond",
+      "region": "US-OK",
+      "genres": [
+        "classical",
+        "local performing arts"
+      ],
+      "website": "https://classicalkuco.org/",
+      "sources": [
+        "https://classicalkuco.org/?p=5550"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "UCentral Radio 99.3",
+      "city": "Edmond",
+      "region": "US-OK",
+      "genres": [
+        "college radio",
+        "student radio"
+      ],
+      "website": "https://ucentralmedia.com/",
+      "sources": [
+        "https://ucentralmedia.com/contact-us/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Cain's Ballroom",
+      "city": "Tulsa",
+      "region": "US-OK",
+      "genres": [
+        "rock",
+        "country",
+        "indie",
+        "punk"
+      ],
+      "website": "https://cainsballroom.com/",
+      "sources": [
+        "https://cainsballroom.com"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Vanguard",
+      "city": "Tulsa",
+      "region": "US-OK",
+      "genres": [
+        "indie",
+        "rock",
+        "hardcore",
+        "electronic"
+      ],
+      "website": "https://thevanguardtulsa.com/",
+      "sources": [
+        "https://www.thevanguardtulsa.com/shows"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Shrine",
+      "city": "Tulsa",
+      "region": "US-OK",
+      "genres": [
+        "rock",
+        "metal",
+        "punk",
+        "jam"
+      ],
+      "website": "https://tulsashrine.com/",
+      "sources": [
+        "https://www.tulsashrine.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Tulsa Theater",
+      "city": "Tulsa",
+      "region": "US-OK",
+      "genres": [
+        "metal",
+        "rock",
+        "alternative",
+        "pop"
+      ],
+      "website": "https://tulsatheater.com/",
+      "sources": [
+        "https://tulsatheater.com/events/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "LowDown",
+      "city": "Tulsa",
+      "region": "US-OK",
+      "genres": [
+        "jazz",
+        "singer-songwriter"
+      ],
+      "website": "https://lowdowntulsa.com/",
+      "sources": [
+        "https://www.lowdowntulsa.com/shows"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "DCF Concerts",
+      "city": "Oklahoma City",
+      "region": "US-OK",
+      "genres": [
+        "rock",
+        "metal",
+        "pop"
+      ],
+      "website": "https://dcfconcerts.com/",
+      "sources": [
+        "https://dcfconcerts.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Studio Records",
+      "city": "Tulsa",
+      "region": "US-OK",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "cassettes",
+        "new and used",
+        "in-stores"
+      ],
+      "website": "https://studiorecordstulsa.com/",
+      "sources": [
+        "https://studiorecordstulsa.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Boulevard Trash",
+      "city": "Tulsa",
+      "region": "US-OK",
+      "genres": [
+        "punk",
+        "vinyl",
+        "CDs",
+        "cassettes"
+      ],
+      "website": "https://boulevardtrashpunk.com/",
+      "sources": [
+        "https://boulevardtrashpunk.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "Public Radio Tulsa (KWGS 89.5 / KWTU 88.7)",
+      "city": "Tulsa",
+      "region": "US-OK",
+      "genres": [
+        "public radio",
+        "jazz",
+        "folk",
+        "classical"
+      ],
+      "website": "https://publicradiotulsa.org/",
+      "sources": [
+        "https://www.publicradiotulsa.org/2026-12-02/2026-holiday-programming-guide"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    }
+  ]
+}
