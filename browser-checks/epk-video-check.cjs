@@ -34,9 +34,9 @@ async function setup(browser, width, kit) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: true });
   const page = await context.newPage(); page.errors = [];
   page.on("pageerror", e => page.errors.push(e.message));
-  await page.route("https://www.youtube-nocookie.com/embed/**", route => { const id = new URL(route.request().url()).pathname.split("/").pop(); return route.fulfill({ status: 200, contentType: "text/html", body: player(id) }); });
+  await page.route(/^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//, route => { const id = new URL(route.request().url()).pathname.split("/").pop(); return route.fulfill({ status: 200, contentType: "text/html", body: player(id) }); });
   // YouTube's pictures: a real one for a video that exists, the 120x90 grey stand-in (with a 404) for one that doesn't.
-  await page.route("https://i.ytimg.com/vi/**", route => { const id = new URL(route.request().url()).pathname.split("/")[2]; return GONE.has(id) ? route.fulfill({ status: 404, contentType: "image/jpeg", body: PICTURES.missing }) : route.fulfill({ status: 200, contentType: "image/jpeg", body: PICTURES.video }); });
+  await page.route("https://i.ytimg.com/vi/**", route => { const id = new URL(route.request().url()).pathname.split("/")[2]; return id.startsWith("NOPICTURE") ? route.abort() : GONE.has(id) ? route.fulfill({ status: 404, contentType: "image/jpeg", body: PICTURES.missing }) : route.fulfill({ status: 200, contentType: "image/jpeg", body: PICTURES.video }); });
   await page.route("https://vimeo.com/api/oembed.json**", route => { const id = new URL(new URL(route.request().url()).searchParams.get("url")).pathname.split("/").pop(); return id === "404404404" ? route.fulfill({ status: 404, contentType: "application/json", body: "{}" }) : route.fulfill(json({ title: "Vimeo live set", thumbnail_url: `https://i.vimeocdn.com/video/${id}-d_640` })); });
   await page.route("https://i.vimeocdn.com/**", route => route.fulfill({ status: 200, contentType: "image/jpeg", body: PICTURES.video }));
   await page.route("https://player.vimeo.com/video/**", route => route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>vimeo</title><p>vimeo player</p>" }));
@@ -101,13 +101,17 @@ async function setup(browser, width, kit) {
       if (JSON.stringify(titles) !== JSON.stringify(["The Delta:BUTTON", "Vimeo live set:BUTTON"])) failures.push(`${label} venue: two videos, one per site, the removed ones never shown ${JSON.stringify(titles)}`);
       for (const card of shown) if (!card.picture || !card.fills || Math.abs(card.ratio - 16 / 9) > 0.03 || !card.inside) failures.push(`${label} venue: ${card.title} doesn't show its picture filling a 16:9 frame ${JSON.stringify(card)}`);
       if (await page.locator('[data-epk-section="watch"] .epk-player-load').count()) failures.push(`${label} venue: a video still offers "Load … player" instead of its picture`);
+      // Owner 2026-12-10: "Videos need to play in app or a preview placeholder". A face with its picture hides the name;
+      // the name is the placeholder until then.
+      const names = await page.evaluate(() => [...document.querySelectorAll('[data-epk-section="watch"] .epk-video-face')].map(face => ({ name: face.querySelector(".epk-video-name")?.textContent || "", shown: getComputedStyle(face.querySelector(".epk-video-name") || face).display !== "none", picture: face.classList.contains("has-picture") })));
+      if (!names.length || names.some(n => !n.name || !n.picture || n.shown)) failures.push(`${label} venue: a loaded video picture still shows its name, or a face has no name ${JSON.stringify(names)}`);
       if (width === 360 || width === 390) { await page.locator('[data-epk-section="watch"]').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(output, `venue-videos-${width}.png`) }); }
       // A centre tap on the play button plays the video in place, with autoplay (the tap is the go-ahead).
       const tapCentre = async selector => { const spot = await page.evaluate(sel => { const node = document.querySelector(sel); if (!node?.querySelector(".epk-video-play")) return { missing: true }; node.scrollIntoView({ block: "center" }); const play = node.querySelector(".epk-video-play").getBoundingClientRect(), x = play.left + play.width / 2, y = play.top + play.height / 2; return { x, y, hit: node.contains(document.elementFromPoint(x, y)) }; }, selector); if (spot.missing) { failures.push(`${label} venue: no video picture with a play button at ${selector}`); return; } if (!spot.hit) failures.push(`${label} venue: the play button at ${selector} is covered`); await page.touchscreen.tap(spot.x, spot.y); };
       await tapCentre('[data-epk-section="watch"] .epk-media-card:nth-child(1) .epk-video-face');
       await page.waitForSelector('[data-epk-section="watch"] .epk-media-card:nth-child(1) iframe', { timeout: 5000 }).catch(() => {});
       const playing = await page.evaluate(() => { const card = document.querySelector('[data-epk-section="watch"] .epk-media-card'), frame = card.querySelector("iframe"), r = frame?.getBoundingClientRect(); return { src: frame?.src || "", allow: frame?.getAttribute("allow") || "", faceHidden: card.querySelector(".epk-video-face").hidden, ratio: r ? +(r.width / r.height).toFixed(2) : 0, frames: document.querySelectorAll("#epkPreview iframe").length }; });
-      if (!/OKVIDEO0001\?.*autoplay=1/.test(playing.src) || !/autoplay/.test(playing.allow) || !playing.faceHidden || Math.abs(playing.ratio - 16 / 9) > 0.03 || playing.frames !== 1) failures.push(`${label} venue: tapping the video didn't play it in place ${JSON.stringify(playing)}`);
+      if (!/^https:\/\/www\.youtube\.com\/embed\/OKVIDEO0001\?.*autoplay=1/.test(playing.src) || !/autoplay/.test(playing.allow) || !playing.faceHidden || Math.abs(playing.ratio - 16 / 9) > 0.03 || playing.frames !== 1) failures.push(`${label} venue: tapping the video didn't play it in place ${JSON.stringify(playing)}`);
       if (width === 360 || width === 390) await page.screenshot({ path: path.join(output, `venue-${width}.png`) });
       if (page.errors.length) failures.push(`${label} venue errors: ${page.errors.join(" | ")}`);
       await context.close();
@@ -136,6 +140,16 @@ async function setup(browser, width, kit) {
       await page.locator('[data-epk-section="about"]').waitFor({ timeout: 10000 });
       await page.waitForFunction(() => !document.querySelector('[data-epk-section="watch"]'), null, { timeout: 8000 }).catch(() => failures.push(`${label} venue: a Watch section with only a removed video still shows`));
       if (page.errors.length) failures.push(`${label} empty watch errors: ${page.errors.join(" | ")}`);
+      await context.close();
+
+      // A video whose picture never arrives keeps its name on its face, never an empty dark box.
+      ({ context, page } = await setup(browser, width, { artistName: "Eroticon", shortBio: "Since 1988.", videoLinks: [{ label: "Eroticon on the sequencers and drum machines (2018)", url: "https://www.youtube.com/watch?v=NOPICTURE01" }] }));
+      await page.goto(`${base}/epk.html?id=eroticon`, { waitUntil: "domcontentloaded" });
+      await page.locator('[data-epk-section="watch"] .epk-video-face').waitFor({ timeout: 10000 }).catch(() => {});
+      await page.waitForTimeout(600);
+      const placeholder = await page.evaluate(() => { const face = document.querySelector('[data-epk-section="watch"] .epk-video-face'), name = face?.querySelector(".epk-video-name"), r = name?.getBoundingClientRect(), f = face?.getBoundingClientRect(); return { name: name?.textContent || "", visible: Boolean(r && r.height > 10 && getComputedStyle(name).display !== "none"), inside: Boolean(r && f && r.left >= f.left && r.right <= f.right && r.bottom <= f.bottom), picture: face?.classList.contains("has-picture") }; });
+      if (!/sequencers/.test(placeholder.name) || !placeholder.visible || !placeholder.inside || placeholder.picture) failures.push(`${label} venue: a video without its picture shows no name ${JSON.stringify(placeholder)}`);
+      if (width === 390) await page.locator('[data-epk-section="watch"]').screenshot({ path: path.join(output, "venue-video-no-picture-390.png") });
       await context.close();
     }
   } finally { await browser.close(); }
