@@ -30,7 +30,7 @@ async function open(browser, { width, lang, scheme, adsFor = () => [AD], adsDela
   const touch = width < 900;
   const context = await browser.newContext({ viewport: { width, height: touch ? 780 : 900 }, locale: lang === "it" ? "it-IT" : "en-US", colorScheme: scheme, hasTouch: touch, isMobile: touch, serviceWorkers: "block" });
   await context.addInitScript(code => { try { localStorage.setItem("danzstak_language", code); } catch {} }, lang);
-  const page = await context.newPage(), errors = [], seen = [], adRequests = [], adminPosts = [];
+  const page = await context.newPage(), errors = [], seen = [], adRequests = [], adminPosts = [], taps = [];
   page.on("pageerror", error => errors.push(error.message));
   await context.route("**/*", async route => {
     const request = route.request(), address = new URL(request.url());
@@ -44,7 +44,7 @@ async function open(browser, { width, lang, scheme, adsFor = () => [AD], adsDela
         return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ ads: adsFor(address.searchParams.get("place")) }) });
       }
       if (address.pathname === "/ads/seen") { seen.push({ body: request.postData(), cookie: request.headers().cookie || "" }); return route.fulfill({ status: 204, headers: cors, body: "" }); }
-      if (address.pathname.startsWith("/ads/go/")) return route.fulfill({ status: 200, contentType: "text/html", body: "<p>advertiser</p>" });
+      if (address.pathname.startsWith("/ads/go/")) { taps.push(request.url()); return route.fulfill({ status: 200, contentType: "text/html", body: "<p>advertiser</p>" }); }
       if (address.pathname === "/marketplace/bazaar") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ products, total: products.length, nextOffset: null }) });
       if (address.pathname === "/ops/ads") {
         if (request.method() === "POST") { adminPosts.push(JSON.parse(request.postData() || "{}")); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ saved: { id: "ad-0000000000b2" }, id: "ad-0000000000a1", on: false }) }); }
@@ -60,7 +60,7 @@ async function open(browser, { width, lang, scheme, adsFor = () => [AD], adsDela
     return route.fulfill({ status: 200, contentType: types[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
   });
   await page.goto(base + url, { waitUntil: "domcontentloaded" });
-  return { context, page, errors, seen, adRequests, adminPosts };
+  return { context, page, errors, seen, adRequests, adminPosts, taps };
 }
 
 const contrast = (page, selector) => page.evaluate(selector => {
@@ -92,7 +92,7 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       const words = lang === "it" ? { ad: "Pubblicità", sponsored: "Sponsorizzato" } : { ad: "Advertisement", sponsored: "Sponsored" };
 
       // The advertiser's ad arrives after the house ad is drawn: nothing on the page moves.
-      const { context, page, errors, seen, adRequests } = await open(browser, { width, lang, scheme, adsDelay: 700 });
+      const { context, page, errors, seen, adRequests, taps } = await open(browser, { width, lang, scheme, adsDelay: 700 });
       await page.waitForSelector("#bazaarAd .ad-box__label");
       await page.waitForFunction(() => document.querySelectorAll("#bazaarProducts > *").length >= 13, null, { timeout: 8000 });
       const before = { banner: await rect(page, "#bazaarAd"), status: await rect(page, "#bazaarStatus"), first: await rect(page, "#bazaarProducts > :first-child") };
@@ -134,8 +134,9 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       const opened = context.waitForEvent("page", { timeout: 5000 });
       await centreTap(page, "#bazaarAd .ad-box__go", touch);
       const popup = await opened;
-      await popup.waitForLoadState("domcontentloaded").catch(() => {});
-      assert.equal(popup.url(), AD.href, `${label}: the tap opens the ad's /ads/go link`);
+      // A new tab can still read about:blank at its first load event (Edge on Windows), so wait for it to ask for the link.
+      await popup.waitForURL(AD.href, { timeout: 5000 }).catch(() => {});
+      assert.ok(taps.includes(AD.href) || popup.url() === AD.href, `${label}: the tap opens the ad's /ads/go link (${popup.url()})`);
       await popup.close();
       await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
       await page.waitForTimeout(2300);
