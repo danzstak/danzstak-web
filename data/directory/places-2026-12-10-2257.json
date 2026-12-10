@@ -1,0 +1,1381 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=22: Dublin, Cork, Galway (+Limerick), Milan",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Whelan's",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music",
+    "club nights"
+   ],
+   "website": "https://whelanslive.com/",
+   "address": "25 Wexford Street, Dublin 2, D02 H527",
+   "sources": [
+    "https://www.whelanslive.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Workman's Club",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music",
+    "club nights",
+    "comedy",
+    "showcases"
+   ],
+   "website": "https://theworkmansclub.com/",
+   "address": "10 Wellington Quay, Dublin 2",
+   "sources": [
+    "https://theworkmansclub.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Button Factory",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "folk",
+    "singer-songwriter",
+    "club nights",
+    "global club culture",
+    "books outside acts"
+   ],
+   "website": "https://buttonfactory.ie/",
+   "address": "Curved St, Temple Bar, Dublin, D02 RD26",
+   "sources": [
+    "https://www.buttonfactory.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Sound House",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "metal",
+    "rock",
+    "indie-rock",
+    "indie-pop",
+    "folk",
+    "club nights"
+   ],
+   "website": "https://thesoundhouse.ie/",
+   "address": "",
+   "sources": [
+    "https://thesoundhouse.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fibber Magees",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "rock",
+    "metal",
+    "folk metal"
+   ],
+   "website": "https://fibbermagees.ie/",
+   "address": "80-81 Parnell Street, Rotunda, Dublin 1",
+   "sources": [
+    "https://www.fibbermagees.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Sugar Club",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music",
+    "club nights",
+    "comedy",
+    "theatre"
+   ],
+   "website": "https://thesugarclub.com/",
+   "address": "8 Leeson Street Lower, Dublin, D02 ET97",
+   "sources": [
+    "https://thesugarclub.com/tickets/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Vicar Street",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music"
+   ],
+   "website": "https://vicarstreet.com/",
+   "address": "58-59 Thomas Street, Dublin 8",
+   "sources": [
+    "https://www.vicarstreet.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "3Olympia Theatre",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "music",
+    "comedy",
+    "arts & theatre"
+   ],
+   "website": "https://3olympia.ie/",
+   "address": "Dame St, Dublin",
+   "sources": [
+    "https://www.3olympia.ie/whats-on"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Singular Artists",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "indie",
+    "post-punk",
+    "electronic",
+    "rap"
+   ],
+   "website": "https://singularartists.ie/",
+   "address": "",
+   "sources": [
+    "https://www.singularartists.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Foggy Notions",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "indie",
+    "folk",
+    "electronic",
+    "post-punk"
+   ],
+   "website": "https://foggynotions.ie/",
+   "address": "",
+   "sources": [
+    "https://foggynotions.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Selective Memory",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "darkwave",
+    "post-punk",
+    "electronic"
+   ],
+   "website": "https://selectivememory.ie/",
+   "address": "",
+   "sources": [
+    "https://selectivememory.ie/she-past-away/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Aiken Promotions",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "pop",
+    "rock",
+    "country",
+    "folk",
+    "comedy"
+   ],
+   "website": "https://aikenpromotions.com/",
+   "address": "55 Lad Lane, Dublin, D02 E6N3",
+   "sources": [
+    "https://aikenpromotions.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "MCD",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music",
+    "club",
+    "theatre",
+    "comedy"
+   ],
+   "website": "https://mcd.ie/",
+   "address": "",
+   "sources": [
+    "https://www.mcd.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Spindizzy Records",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "vinyl",
+    "new releases",
+    "hi-fi"
+   ],
+   "website": "https://spindizzyrecords.com/",
+   "address": "32 The Market Arcade, South Great George's Street, Dublin, D02 DH79",
+   "sources": [
+    "https://spindizzyrecords.com/pages/spindizzy-blog"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Tower Records",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "in-stores"
+   ],
+   "website": "https://towerrecords.ie/",
+   "address": "7 Dawson Street, Dublin 2",
+   "sources": [
+    "https://towerrecords.ie/pages/our-story"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "All City Records",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "house",
+    "techno",
+    "electro",
+    "bass",
+    "hip-hop",
+    "post-punk",
+    "punk",
+    "metal"
+   ],
+   "website": "https://allcityrecords.com/",
+   "address": "",
+   "sources": [
+    "https://www.allcityrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Freebird Records",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "new and used",
+    "punk",
+    "metal",
+    "electronic",
+    "Irish"
+   ],
+   "website": "https://freebirdrecords.com/",
+   "address": "",
+   "sources": [
+    "https://freebirdrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "The R.A.G.E.",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "vinyl new and second hand",
+    "cassettes",
+    "punk",
+    "metal",
+    "electronic"
+   ],
+   "website": "https://therage.ie/",
+   "address": "8 Crow Street, Dublin 2",
+   "sources": [
+    "https://www.therage.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Dublin Digital Radio",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "underground music",
+    "internet radio"
+   ],
+   "website": "https://dublindigitalradio.com/",
+   "address": "FLUX, 4 Chatham Row, D02PA06",
+   "sources": [
+    "https://listen.dublindigitalradio.com/schedule"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Raidió na Life",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "106.4 FM",
+    "electronica",
+    "drum 'n' bass",
+    "indie/alternative",
+    "reggae/dub",
+    "trad"
+   ],
+   "website": "https://raidionalife.ie/",
+   "address": "63-66 Amiens Street, Dublin 1, D01 H275",
+   "sources": [
+    "https://www.raidionalife.ie/en/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Dublin City FM",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "103.2 FM",
+    "music shows",
+    "talk"
+   ],
+   "website": "https://dublincityfm.ie/",
+   "address": "",
+   "sources": [
+    "https://www.dublincityfm.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Near FM",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "community radio",
+    "specialist music"
+   ],
+   "website": "https://nearfm.ie/",
+   "address": "",
+   "sources": [
+    "https://nearfm.ie/page/2/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Dublin South FM",
+   "city": "Dublin, Ireland",
+   "region": "IE",
+   "genres": [
+    "punk",
+    "ska",
+    "indie rock",
+    "new Irish music",
+    "jazz",
+    "takes submissions"
+   ],
+   "website": "https://dublinsouthfm.ie/",
+   "address": "",
+   "sources": [
+    "https://dublinsouthfm.ie/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Róisín Dubh",
+   "city": "Galway, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music",
+    "comedy",
+    "books outside acts"
+   ],
+   "website": "https://roisindubh.net/",
+   "address": "9 Dominic Street Upper",
+   "sources": [
+    "https://www.roisindubh.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Monroe's",
+   "city": "Galway, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music",
+    "late-night DJs",
+    "trad"
+   ],
+   "website": "https://monroes.ie/",
+   "address": "14 Dominick Street Upper",
+   "sources": [
+    "https://monroes.ie/collections/live"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Strange Brew",
+   "city": "Galway, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music",
+    "punk",
+    "metal"
+   ],
+   "website": "https://strangebrew.ie/",
+   "address": "8 Dominick Street Upper",
+   "sources": [
+    "https://www.strangebrew.ie/gigs-database/2027/2/24/babyrat"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Leisureland",
+   "city": "Galway, Ireland",
+   "region": "IE",
+   "genres": [
+    "concerts",
+    "comedy"
+   ],
+   "website": "https://leisureland.ie/",
+   "address": "Salthill",
+   "sources": [
+    "https://www.leisureland.ie/calendar/2026-12-12/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Dolan's",
+   "city": "Limerick, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music",
+    "trad sessions",
+    "metal"
+   ],
+   "website": "https://dolans.ie/",
+   "address": "3-4 Dock Road",
+   "sources": [
+    "https://www.dolans.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Commercial",
+   "city": "Limerick, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music",
+    "DJs",
+    "record fair"
+   ],
+   "website": "https://thecommercial.pub/",
+   "address": "46/47 Catherine Street",
+   "sources": [
+    "https://www.thecommercial.pub/gigs-events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Galway International Arts Festival",
+   "city": "Galway, Ireland",
+   "region": "IE",
+   "genres": [
+    "festival",
+    "Big Top concerts"
+   ],
+   "website": "https://giaf.ie/",
+   "address": "Black Box Theatre, Dyke Road",
+   "sources": [
+    "https://www.giaf.ie/festival/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Galway Folk Festival",
+   "city": "Galway, Ireland",
+   "region": "IE",
+   "genres": [
+    "festival",
+    "folk"
+   ],
+   "website": "https://galwayfolkfestival.com/",
+   "address": "",
+   "sources": [
+    "https://galwayfolkfestival.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Féile na Gréine",
+   "city": "Limerick, Ireland",
+   "region": "IE",
+   "genres": [
+    "festival",
+    "emerging and experimental music"
+   ],
+   "website": "https://feilelk.ie/",
+   "address": "",
+   "sources": [
+    "https://feilelk.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Steamboat",
+   "city": "Limerick, Ireland",
+   "region": "IE",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "metal",
+    "punk",
+    "grunge"
+   ],
+   "website": "https://steamboat.ie/",
+   "address": "Riverpoint Building, Bishop's Quay",
+   "sources": [
+    "https://steamboat.ie/pages/frontpage"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Flirt FM 101.3",
+   "city": "Galway, Ireland",
+   "region": "IE",
+   "genres": [
+    "student and community radio",
+    "punk",
+    "metal",
+    "electronic",
+    "indie",
+    "hip-hop",
+    "dub",
+    "trad",
+    "takes submissions"
+   ],
+   "website": "https://flirtfm.ie/",
+   "address": "Áras na MacLéinn, University of Galway",
+   "sources": [
+    "https://flirtfm.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Galway Bay FM",
+   "city": "Galway, Ireland",
+   "region": "IE",
+   "genres": [
+    "local radio",
+    "music shows"
+   ],
+   "website": "https://galwaybayfm.ie/",
+   "address": "Sandy Road",
+   "sources": [
+    "https://www.galwaybayfm.ie/shows/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Connemara Community Radio",
+   "city": "Letterfrack, Ireland",
+   "region": "IE",
+   "genres": [
+    "community radio",
+    "Irish",
+    "country",
+    "classical",
+    "vinyl show"
+   ],
+   "website": "https://connemarafm.com/",
+   "address": "Letterfrack",
+   "sources": [
+    "https://www.connemarafm.com/radio-schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "LCRfm 102.9",
+   "city": "Loughrea, Ireland",
+   "region": "IE",
+   "genres": [
+    "community radio",
+    "Irish indie",
+    "rock",
+    "dance",
+    "jazz",
+    "trad",
+    "world"
+   ],
+   "website": "https://lcrfm.ie/",
+   "address": "",
+   "sources": [
+    "https://lcrfm.ie/programs"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Limerick City Community Radio",
+   "city": "Limerick, Ireland",
+   "region": "IE",
+   "genres": [
+    "community radio",
+    "online"
+   ],
+   "website": "https://lccr.ie/",
+   "address": "",
+   "sources": [
+    "https://www.lccr.ie/schedule.php"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cyprus Avenue",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "rock",
+    "punk",
+    "DJ nights",
+    "singer-songwriter",
+    "books outside acts"
+   ],
+   "website": "https://cyprusavenue.ie/",
+   "address": "Caroline Street, Cork, T12 PY8A",
+   "sources": [
+    "https://www.cyprusavenue.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Pav",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "DJ nights",
+    "jazz",
+    "northern soul"
+   ],
+   "website": "https://thepav.ie/",
+   "address": "13 Carey's Lane",
+   "sources": [
+    "https://thepav.ie/whats-on/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Crane Lane Theatre",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music",
+    "DJ nights",
+    "blues",
+    "jazz",
+    "indie",
+    "trad"
+   ],
+   "website": "https://cranelanetheatre.ie/",
+   "address": "Phoenix St.",
+   "sources": [
+    "https://www.cranelanetheatre.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Triskel Arts Centre",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "trad",
+    "jazz",
+    "chamber music"
+   ],
+   "website": "https://triskelartscentre.ie/",
+   "address": "Tobin St.",
+   "sources": [
+    "https://triskelartscentre.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Connolly's of Leap",
+   "city": "Leap, Ireland",
+   "region": "IE",
+   "genres": [
+    "live music",
+    "club nights"
+   ],
+   "website": "https://connollysofleap.com/",
+   "address": "",
+   "sources": [
+    "https://connollysofleap.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fred Zeppelins",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "rock"
+   ],
+   "website": "https://fredzeppelins.com/",
+   "address": "8 Parliament Street",
+   "sources": [
+    "https://fredzeppelins.com/upcoming-shows/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cork Opera House",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "concerts",
+    "folk",
+    "trad",
+    "country"
+   ],
+   "website": "https://corkoperahouse.ie/",
+   "address": "Emmet Place, Cork City, T12 DW6P",
+   "sources": [
+    "https://www.corkoperahouse.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Cork Midsummer Festival",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "festival",
+    "jazz",
+    "music theatre"
+   ],
+   "website": "https://corkmidsummer.com/",
+   "address": "43a Douglas Street",
+   "sources": [
+    "https://www.corkmidsummer.com/whats-on/category/live-music"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "West Cork Music",
+   "city": "Bantry, Ireland",
+   "region": "IE",
+   "genres": [
+    "festival",
+    "chamber music",
+    "trad"
+   ],
+   "website": "https://westcorkmusic.ie/",
+   "address": "",
+   "sources": [
+    "https://www.westcorkmusic.ie/chamber-music-festival/programme/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "plugd records",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "punk",
+    "metal",
+    "techno",
+    "electronic",
+    "experimental"
+   ],
+   "website": "https://plugdrecords.com/",
+   "address": "3 Cornmarket St, Cork City, T12 X9Y9",
+   "sources": [
+    "https://plugdrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "33RPM",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "metal",
+    "electronic",
+    "techno",
+    "post-punk"
+   ],
+   "website": "https://33rpm.ie/",
+   "address": "2A MacCurtain Street, Victorian Quarter, Cork T23 NYN8",
+   "sources": [
+    "https://33rpm.ie/collections/all-music"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "éist",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "internet radio",
+    "ambient",
+    "deep techno",
+    "electronic",
+    "experimental",
+    "dub"
+   ],
+   "website": "https://eist.radio/",
+   "address": "",
+   "sources": [
+    "https://eist.radio/archive/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Red FM",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "local station",
+    "DJ and mix shows"
+   ],
+   "website": "https://redfm.ie/",
+   "address": "",
+   "sources": [
+    "https://www.redfm.ie/schedule"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Cork City Community Radio",
+   "city": "Cork, Ireland",
+   "region": "IE",
+   "genres": [
+    "community radio",
+    "local Cork music"
+   ],
+   "website": "https://cr.ie/",
+   "address": "",
+   "sources": [
+    "https://cr.ie/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Santeria Toscana 31",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "live",
+    "rock",
+    "jazz",
+    "folk",
+    "DJ set",
+    "books outside acts"
+   ],
+   "website": "https://santeria.milano.it/",
+   "address": "Viale Toscana 31",
+   "sources": [
+    "https://www.santeria.milano.it/eventi/?genere=live"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Magnolia",
+   "city": "Segrate, Italy",
+   "region": "IT",
+   "genres": [
+    "live",
+    "metal",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://circolomagnolia.it/",
+   "address": "Via Circonvallazione Idroscalo 41",
+   "sources": [
+    "https://www.circolomagnolia.it/type/live/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Live Music Club",
+   "city": "Trezzo sull'Adda, Italy",
+   "region": "IT",
+   "genres": [
+    "live",
+    "club nights",
+    "rock",
+    "metal",
+    "books outside acts"
+   ],
+   "website": "https://liveclub.it/",
+   "address": "Via Mazzini 58",
+   "sources": [
+    "https://www.liveclub.it/eventi/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Alcatraz Milano",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "live",
+    "metal",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://alcatrazmilano.it/",
+   "address": "Via Valtellina 25",
+   "sources": [
+    "https://alcatrazmilano.it/?event_category=live"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fabrique Milano",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "concerts",
+    "DJ sets",
+    "books outside acts"
+   ],
+   "website": "https://fabriquemilano.it/",
+   "address": "Via Fantoli 9",
+   "sources": [
+    "https://fabriquemilano.it/it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Arci Bellezza",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "rock",
+    "indie",
+    "post-punk",
+    "punk",
+    "electronic",
+    "DJ set",
+    "jazz",
+    "books outside acts"
+   ],
+   "website": "https://arcibellezza.it/",
+   "address": "Via Giovanni Bellezza 16/A",
+   "sources": [
+    "https://arcibellezza.it/eventi/mese/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Nidaba Theatre",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "soul",
+    "funk",
+    "blues",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://nidaba.it/",
+   "address": "Via Emilio Gola 12",
+   "sources": [
+    "https://nidaba.it/concerti/concerti/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Blue Note Milano",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "jazz",
+    "soul",
+    "funk",
+    "blues",
+    "books outside acts"
+   ],
+   "website": "https://bluenotemilano.com/",
+   "address": "Via Pietro Borsieri 37",
+   "sources": [
+    "https://bluenotemilano.com/category/show/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bloom",
+   "city": "Mezzago, Italy",
+   "region": "IT",
+   "genres": [
+    "live music",
+    "cinema"
+   ],
+   "website": "https://bloomnet.org/",
+   "address": "via Curiel 39",
+   "sources": [
+    "https://bloomnet.org/calendario"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Barley Arts",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "rock",
+    "progressive",
+    "alternative"
+   ],
+   "website": "https://barleyarts.com/",
+   "address": "Viale Vittorio Veneto 16",
+   "sources": [
+    "https://barleyarts.com/evento/the-pineapple-thief-milano-2/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Hub Music Factory",
+   "city": "Sesto San Giovanni, Italy",
+   "region": "IT",
+   "genres": [
+    "punk",
+    "ska",
+    "rock",
+    "metal"
+   ],
+   "website": "https://hubmusicfactory.com/",
+   "address": "Via Luigi Granelli 1",
+   "sources": [
+    "https://www.hubmusicfactory.com/tour/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Ponderosa Music & Art",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "tours",
+    "festivals"
+   ],
+   "website": "https://ponderosa.it/",
+   "address": "Piazza Santa Maria delle Grazie 1",
+   "sources": [
+    "https://ponderosa.it/music-art/tour/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Threes Productions",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "electronic",
+    "experimental",
+    "concerts"
+   ],
+   "website": "https://threesproductions.com/",
+   "address": "",
+   "sources": [
+    "https://www.threesproductions.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Le Cannibale",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "house",
+    "techno",
+    "electronic",
+    "bass",
+    "club nights"
+   ],
+   "website": "https://lecannibale.it/",
+   "address": "Viale Tibaldi 74",
+   "sources": [
+    "https://lecannibale.it/eventi/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Linecheck",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "music meeting",
+    "festival",
+    "alternative"
+   ],
+   "website": "https://linecheck.it/",
+   "address": "",
+   "sources": [
+    "https://www.linecheck.it/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Serendeepity",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "CD",
+    "tape",
+    "electronic",
+    "techno",
+    "house",
+    "disco",
+    "hip hop",
+    "jazz",
+    "rock"
+   ],
+   "website": "https://serendeepity.net/",
+   "address": "Corso di Porta Ticinese 100",
+   "sources": [
+    "https://serendeepity.net/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Massive Music Store",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "CD",
+    "vinyl",
+    "cassette",
+    "new and used",
+    "punk-ska",
+    "metal/hard rock"
+   ],
+   "website": "https://massivemusicstore.com/",
+   "address": "Via Fara 4",
+   "sources": [
+    "https://massivemusicstore.com/en-us/pages/contact"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Il Discomane",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassette",
+    "used",
+    "rock",
+    "collector"
+   ],
+   "website": "https://discomane.com/",
+   "address": "Alzaia Naviglio Grande 38",
+   "sources": [
+    "https://www.discomane.com/categoria-prodotto/vinili/vinili-uscite-2026/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Popolare",
+   "city": "Milano, Italy",
+   "region": "IT",
+   "genres": [
+    "independent",
+    "live music shows"
+   ],
+   "website": "https://radiopopolare.it/",
+   "address": "Via Ollearo 5",
+   "sources": [
+    "https://www.radiopopolare.it"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Antenna Web Monza Brianza",
+   "city": "Monza, Italy",
+   "region": "IT",
+   "genres": [
+    "web radio",
+    "rock",
+    "disco"
+   ],
+   "website": "https://antennaweb.it/",
+   "address": "",
+   "sources": [
+    "https://antennaweb.it/antenna-web-monza-brianza/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
