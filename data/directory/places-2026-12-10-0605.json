@@ -193,7 +193,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "Rogue Planet Music",
    "city": "Des Moines, IA",
    "region": "US-Central",
@@ -212,7 +212,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "Analog Vault",
    "city": "Cedar Rapids, IA",
    "region": "US-Central",
@@ -231,7 +231,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "Skylabs Audio",
    "city": "West Des Moines, IA",
    "region": "US-Central",
@@ -433,7 +433,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "Guestroom Records Louisville",
    "city": "Louisville, KY",
    "region": "US-Central",
@@ -452,7 +452,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "POPS Resale",
    "city": "Lexington, KY",
    "region": "US-Central",
@@ -611,7 +611,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "Domino Sound Record Shack",
    "city": "New Orleans, LA",
    "region": "US-Central",
@@ -627,7 +627,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "Mushroom New Orleans",
    "city": "New Orleans, LA",
    "region": "US-Central",
@@ -645,7 +645,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "Peaches Records",
    "city": "New Orleans, LA",
    "region": "US-Central",
@@ -839,7 +839,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "Mills Record Company",
    "city": "Kansas City, MO",
    "region": "US-Central",
@@ -857,7 +857,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "Love Garden Sounds",
    "city": "Lawrence, KS",
    "region": "US-Central",
@@ -875,7 +875,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "Good Vibes Vinyl",
    "city": "Kansas City, MO",
    "region": "US-Central",
@@ -890,7 +890,7 @@
    "status": "found"
   },
   {
-   "type": "record_store",
+   "type": "record_shop",
    "name": "The Gate Record Store",
    "city": "Wichita, KS",
    "region": "US-Central",
