@@ -63,6 +63,7 @@ import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
+import { createAds } from "./ads.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
@@ -1784,6 +1785,14 @@ const ops = createOps({
   ...assetOps(),
   ...outletOps(),
   log: (message, detail) => console.error(message, { errorName: detail })
+});
+
+// Ad spaces (spec 59): The Signal and the Bazaar only. Public routes read no member and set no cookie.
+const ads = createAds({
+  db, commands: { QueryCommand, UpdateItemCommand, TransactWriteItemsCommand }, tableName: toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
+  corsHeaders, allowedOrigins, mediaPrefix: userId => mediaOwnerPrefixForUser(userId), signedUrl: key => signedMediaUrl(key, 3600),
+  randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
 });
 
 // POST /waitlist { email }: one record per address, kept only to write once when places open.
@@ -7783,6 +7792,7 @@ async function routeRequest(event) {
       return await completeLogin(event);
     }
 
+    if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path?.startsWith("/fans/")) { const fanResponse = await newsSenders.handle(event, method, path) || await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return fanResponse; }

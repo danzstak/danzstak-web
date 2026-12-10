@@ -140,6 +140,11 @@
     "status": "301"
   },
   {
+    "source": "/advertise.html/",
+    "target": "/advertise.html",
+    "status": "301"
+  },
+  {
     "source": "/eu.html/",
     "target": "/eu.html",
     "status": "301"

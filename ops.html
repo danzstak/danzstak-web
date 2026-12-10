@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#121418">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; style-src 'self'; script-src 'self'; img-src 'self' data: blob: https://dk7kawr758jtd.cloudfront.net https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
   <title>Admin | DanzStak</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
@@ -15,7 +15,8 @@
   <link rel="stylesheet" href="assets/ds.css?v=11">
   <link rel="stylesheet" href="assets/ops.css?v=9">
   <script src="assets/languages.js?v=231" defer></script>
-  <script src="assets/ops.js?v=14" defer></script>
+  <script src="assets/ops-ads.js?v=1" defer></script>
+  <script src="assets/ops.js?v=15" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
 <script src="assets/ds-looks.js?v=1"></script>
 </head>
@@ -37,6 +38,7 @@
         <button type="button" role="tab" id="opsTabWaitlist" class="ops-tab" aria-selected="false" aria-controls="opsWaitlist">Waitlist</button>
         <button type="button" role="tab" id="opsTabCodes" class="ops-tab" aria-selected="false" aria-controls="opsCodes">Codes</button>
         <button type="button" role="tab" id="opsTabOutlets" class="ops-tab" aria-selected="false" aria-controls="opsOutlets">Outlets</button>
+        <button type="button" role="tab" id="opsTabAds" class="ops-tab" aria-selected="false" aria-controls="opsAds">Ads</button>
         <button type="button" role="tab" id="opsTabLog" class="ops-tab" aria-selected="false" aria-controls="opsLog">Log</button>
       </div>
       <section id="opsMembers" class="ops-members" role="tabpanel" aria-labelledby="opsTabMembers" hidden>
@@ -137,6 +139,36 @@
         <div id="opsOutletFilters" class="ops-outlet__filters"></div>
         <p id="opsOutletCount" class="ops-member-count" aria-live="polite"></p>
         <ul id="opsOutletList" class="ops-member-list"></ul>
+      </section>
+      <!-- Ad spaces (spec 59): The Signal and the Bazaar only. Make an ad, switch it on or off, see its daily counts. -->
+      <section id="opsAds" class="ops-members" role="tabpanel" aria-labelledby="opsTabAds" hidden>
+        <form id="opsAdForm" class="ops-codes__make ops-ad__form" novalidate>
+          <h2 id="opsAdFormTitle" class="ops-section__title">Make an ad</h2>
+          <label class="ops-give__field"><span id="opsAdAdvertiserLabel" class="ops-give__label">Advertiser</span><input id="opsAdAdvertiser" type="text" maxlength="60" autocomplete="off"></label>
+          <label class="ops-give__field"><span id="opsAdHeadlineLabel" class="ops-give__label">Headline (40 characters)</span><input id="opsAdHeadline" type="text" maxlength="40" autocomplete="off"></label>
+          <label class="ops-give__field"><span id="opsAdLineLabel" class="ops-give__label">Line (120 characters)</span><input id="opsAdLine" type="text" maxlength="120" autocomplete="off"></label>
+          <label class="ops-give__field"><span id="opsAdButtonLabel" class="ops-give__label">Button words (20 characters)</span><input id="opsAdButton" type="text" maxlength="20" autocomplete="off"></label>
+          <label class="ops-give__field"><span id="opsAdLinkLabel" class="ops-give__label">Link (https://)</span><input id="opsAdLink" type="url" inputmode="url" maxlength="500" autocomplete="off" placeholder="https://"></label>
+          <div class="ops-give__field">
+            <span id="opsAdPictureLabel" class="ops-give__label">Picture (JPEG, PNG or WebP)</span>
+            <div class="ops-ad__picture"><img id="opsAdPreview" alt="" hidden><button type="button" id="opsAdPick" class="ds-btn ds-btn--quiet">Choose a picture</button><button type="button" id="opsAdNoPicture" class="ds-btn ds-btn--quiet" hidden>No picture</button></div>
+            <input id="opsAdFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          </div>
+          <fieldset class="ops-products ops-give__field">
+            <legend id="opsAdPlacesLegend" class="ops-give__label">Where it shows</legend>
+            <div id="opsAdPlaces"></div>
+          </fieldset>
+          <label class="ops-give__field"><span id="opsAdSectionLabel" class="ops-give__label">Section or crate</span><select id="opsAdSection" class="ops-ad__select"></select></label>
+          <div class="ops-ad__dates">
+            <label class="ops-give__field"><span id="opsAdStartLabel" class="ops-give__label">Starts</span><input id="opsAdStart" type="date"></label>
+            <label class="ops-give__field"><span id="opsAdEndLabel" class="ops-give__label">Ends</span><input id="opsAdEnd" type="date"></label>
+          </div>
+          <label class="ops-product ops-ad__on"><input id="opsAdOn" type="checkbox" checked><span class="ops-product__text"><span id="opsAdOnLabel" class="ops-product__name">Switched on</span></span></label>
+          <p id="opsAdStatus" class="ops-give__status" aria-live="polite"></p>
+          <div class="ops-ad__buttons"><button type="submit" id="opsAdSave" class="ds-btn ds-btn--go ops-give__send">Save the ad</button><button type="button" id="opsAdCancel" class="ds-btn ds-btn--quiet" hidden>Cancel</button></div>
+        </form>
+        <p id="opsAdCount" class="ops-member-count" aria-live="polite"></p>
+        <ul id="opsAdList" class="ops-member-list"></ul>
       </section>
       <section id="opsLog" class="ops-members" role="tabpanel" aria-labelledby="opsTabLog" hidden>
         <p id="opsLogCount" class="ops-member-count" aria-live="polite"></p>

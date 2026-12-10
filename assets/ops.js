@@ -53,6 +53,7 @@
     byId("opsTabWaitlist").textContent = t("Waitlist");
     byId("opsTabCodes").textContent = t("Codes");
     byId("opsTabOutlets").textContent = t("Outlets");
+    byId("opsTabAds").textContent = window.danzstakOpsAds?.t("Ads") || "Ads";
     byId("opsOutletAddTitle").textContent = t("Add an outlet");
     byId("opsOutletAddNote").textContent = t("Type its website. DanzStak reads only that site (its home page and its submit or contact page) and nothing is sent to it.");
     byId("opsOutletSiteLabel").textContent = t("Website");
@@ -472,6 +473,9 @@
     byId("opsWaitlist").hidden = name !== "waitlist";
     byId("opsTabCodes").setAttribute("aria-selected", String(name === "codes"));
     byId("opsCodes").hidden = name !== "codes";
+    byId("opsTabAds").setAttribute("aria-selected", String(name === "ads"));
+    byId("opsAds").hidden = name !== "ads";
+    if (name === "ads") window.danzstakOpsAds?.open(askReauth);
     byId("opsTabOutlets").setAttribute("aria-selected", String(name === "outlets"));
     byId("opsOutlets").hidden = name !== "outlets";
     byId("opsBody").hidden = !watch;
@@ -951,6 +955,7 @@
       : entry.action === "make_codes" ? t("Made {n} × {product} codes", { n: number(entry.quantity), product: t(CODE_KINDS[entry.product]?.[0] || entry.product) })
       : entry.action === "cancel_code" ? t("Cancelled a {product} code {tail}", { product: t(CODE_KINDS[entry.product]?.[0] || entry.product), tail: entry.note || "" })
       : entry.action === "redeem_code" ? t("{name} used a {product} code {tail}", { name, product: t(CODE_KINDS[entry.product]?.[0] || entry.product), tail: entry.note || "" })
+      : /^ad_(make|edit|on|off)$/.test(entry.action) ? (window.danzstakOpsAds?.logWords(entry.action) || entry.action)
       : entry.action === "pause" ? t("Paused {name}", { name }) : entry.action === "resume" ? t("Resumed {name}", { name }) : entry.action === "signout" ? t("Signed out {name} everywhere", { name }) : entry.action;
     const reason = REASONS.find(([key]) => key === entry.reason)?.[1] || REPORT_REASONS[entry.reason];
     const when = entry.at ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(entry.at)) : "";
@@ -1132,6 +1137,7 @@
   byId("opsTabWaitlist").addEventListener("click", () => selectTab("waitlist"));
   byId("opsTabCodes").addEventListener("click", () => selectTab("codes"));
   byId("opsTabOutlets").addEventListener("click", () => selectTab("outlets"));
+  byId("opsTabAds").addEventListener("click", () => selectTab("ads"));
   byId("opsOutletRead").addEventListener("submit", readOutletSite);
   byId("opsOutletForm").addEventListener("submit", saveOutletForm);
   byId("opsOutletSearch").addEventListener("input", showOutlets);
@@ -1164,5 +1170,6 @@
   if (location.hash === "#waitlist") selectTab("waitlist");
   if (location.hash === "#codes") selectTab("codes");
   if (location.hash === "#outlets") selectTab("outlets");
+  if (location.hash === "#ads") selectTab("ads");
   load();
 })();
