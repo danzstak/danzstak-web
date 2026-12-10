@@ -1,0 +1,1275 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=19: Winnipeg, Halifax, London, Manchester",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "The Park Theatre",
+   "city": "Winnipeg, MB",
+   "region": "CA",
+   "genres": [
+    "rock",
+    "emo",
+    "indie",
+    "comedy"
+   ],
+   "website": "https://myparktheatre.com/",
+   "address": "",
+   "sources": [
+    "https://myparktheatre.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sidestage",
+   "city": "Winnipeg, MB",
+   "region": "CA",
+   "genres": [
+    "live music",
+    "all-ages",
+    "books outside acts"
+   ],
+   "website": "https://sidestagewpg.com/",
+   "address": "700 Osborne St.",
+   "sources": [
+    "https://www.sidestagewpg.com/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "West End Cultural Centre",
+   "city": "Winnipeg, MB",
+   "region": "CA",
+   "genres": [
+    "folk",
+    "roots",
+    "world",
+    "singer-songwriter"
+   ],
+   "website": "https://wecc.ca/",
+   "address": "586 Ellice Avenue",
+   "sources": [
+    "https://www.wecc.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Carleton",
+   "city": "Halifax, NS",
+   "region": "CA",
+   "genres": [
+    "folk",
+    "rock",
+    "singer-songwriter",
+    "books outside acts"
+   ],
+   "website": "https://thecarleton.ca/",
+   "address": "1685 Argyle St.",
+   "sources": [
+    "https://www.thecarleton.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "RoxLive at The Roxbury",
+   "city": "Halifax, NS",
+   "region": "CA",
+   "genres": [
+    "rock",
+    "local and touring bands",
+    "books outside acts"
+   ],
+   "website": "https://roxburyhfx.com/",
+   "address": "",
+   "sources": [
+    "https://www.roxburyhfx.com/rox_live/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Pacifico",
+   "city": "Halifax, NS",
+   "region": "CA",
+   "genres": [
+    "funk",
+    "house",
+    "disco",
+    "R&B"
+   ],
+   "website": "https://pacificohalifax.com/",
+   "address": "5171 George Street",
+   "sources": [
+    "https://www.pacificohalifax.com/live-music"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Lower Deck",
+   "city": "Halifax, NS",
+   "region": "CA",
+   "genres": [
+    "live music",
+    "maritime"
+   ],
+   "website": "https://lowerdeck.ca/",
+   "address": "",
+   "sources": [
+    "https://lowerdeck.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Real Love Winnipeg",
+   "city": "Winnipeg, MB",
+   "region": "CA",
+   "genres": [
+    "indie",
+    "rock",
+    "folk",
+    "experimental"
+   ],
+   "website": "https://reallovewpg.com/",
+   "address": "",
+   "sources": [
+    "https://reallovewpg.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Memetic (MEME)",
+   "city": "Winnipeg, MB",
+   "region": "CA",
+   "genres": [
+    "techno",
+    "house",
+    "bass",
+    "electro"
+   ],
+   "website": "https://memetic.ca/",
+   "address": "",
+   "sources": [
+    "https://www.memetic.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Jazz Winnipeg",
+   "city": "Winnipeg, MB",
+   "region": "CA",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://jazzwinnipeg.com/",
+   "address": "007-100 Arthur St",
+   "sources": [
+    "https://www.jazzwinnipeg.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sonic Concerts",
+   "city": "Halifax, NS",
+   "region": "CA",
+   "genres": [
+    "rock",
+    "pop",
+    "indie"
+   ],
+   "website": "https://sonicconcerts.com/",
+   "address": "",
+   "sources": [
+    "https://www.sonicconcerts.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Nauticus",
+   "city": "Halifax, NS",
+   "region": "CA",
+   "genres": [
+    "dance",
+    "DJ"
+   ],
+   "website": "https://nauticus.ca/",
+   "address": "",
+   "sources": [
+    "https://www.nauticus.ca/index-fr.html"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Argy's Rock & Entertainment",
+   "city": "Winnipeg, MB",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "merch",
+    "in-stores"
+   ],
+   "website": "https://argy.ca/",
+   "address": "Unit 9-1604 St. Mary's Rd.",
+   "sources": [
+    "https://argy.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Taz Records",
+   "city": "Halifax, NS",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassette"
+   ],
+   "website": "https://tazrecords.com/",
+   "address": "",
+   "sources": [
+    "https://taz-records.myshopify.com/pages/halifax"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Select Sounds",
+   "city": "Bedford, NS",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes"
+   ],
+   "website": "https://selectsounds.ca/",
+   "address": "1475 Bedford Highway",
+   "sources": [
+    "https://selectsounds.ca/used-vinyl-records-store/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Jordan's Vinyl Garage",
+   "city": "Halifax, NS",
+   "region": "CA",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes"
+   ],
+   "website": "https://jordansvinylgarage.com/",
+   "address": "",
+   "sources": [
+    "https://www.jordansvinylgarage.com/pages/new-used-vinyl-records-for-sale-in-halifax"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CKUW 95.9 FM",
+   "city": "Winnipeg, MB",
+   "region": "CA",
+   "genres": [
+    "campus/community",
+    "eclectic"
+   ],
+   "website": "https://ckuw.ca/",
+   "address": "",
+   "sources": [
+    "https://ckuw.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "UMFM 101.5 (CJUM)",
+   "city": "Winnipeg, MB",
+   "region": "CA",
+   "genres": [
+    "jazz",
+    "blues",
+    "hip hop",
+    "eclectic",
+    "takes submissions"
+   ],
+   "website": "https://umfm.com/",
+   "address": "",
+   "sources": [
+    "https://umfm.com/about/music-faq"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Band on the Wall",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "jazz",
+    "world",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://bandonthewall.org/",
+   "address": "25 Swan Street, Northern Quarter, Manchester, M4 5JZ",
+   "sources": [
+    "https://bandonthewall.org/visit"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "YES",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "alternative",
+    "electronic"
+   ],
+   "website": "https://yes-manchester.com/",
+   "address": "38 Charles Street, Manchester, M1 7DB",
+   "sources": [
+    "https://www.yes-manchester.com/whats-on"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Gorilla",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "post-hardcore",
+    "punk",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://thisisgorilla.com/",
+   "address": "54-56 Whitworth Street, Manchester M1 5WW",
+   "sources": [
+    "https://www.thisisgorilla.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Night & Day Café",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "alternative",
+    "DJ nights"
+   ],
+   "website": "https://nightnday.org/",
+   "address": "26 Oldham St, Manchester, M1 1JN",
+   "sources": [
+    "https://nightnday.org/listings/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Castle Hotel",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "rock",
+    "folk"
+   ],
+   "website": "https://thecastlehotel.info/",
+   "address": "66 Oldham Street, Manchester M4 1LE",
+   "sources": [
+    "https://thecastlehotel.info/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Deaf Institute",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "post-punk",
+    "psych",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://thedeafinstitute.co.uk/",
+   "address": "135 Grosvenor St, Manchester M1 7HE",
+   "sources": [
+    "https://www.thedeafinstitute.co.uk/whats-on/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Star & Garter",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal",
+    "books outside acts"
+   ],
+   "website": "https://starandgarter.co.uk/",
+   "address": "18-20 Fairfield Street, Manchester, M1 2QF",
+   "sources": [
+    "https://www.starandgarter.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Rebellion",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "hardcore",
+    "books outside acts"
+   ],
+   "website": "https://rebellion.club/",
+   "address": "2B Whitworth St W, Manchester, M1 5WZ",
+   "sources": [
+    "https://www.rebellion.club/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Hey! Manchester",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "folk",
+    "americana",
+    "indie",
+    "experimental"
+   ],
+   "website": "https://heymanchester.com/",
+   "address": "",
+   "sources": [
+    "https://www.heymanchester.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Now Wave",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "alternative",
+    "psych"
+   ],
+   "website": "https://nowwave.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.nowwave.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Partisan Collective",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "club nights",
+    "DIY"
+   ],
+   "website": "https://partisancollective.net/",
+   "address": "",
+   "sources": [
+    "https://www.partisancollective.net/events/listing"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Teletech",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "techno"
+   ],
+   "website": "https://teletech.events/",
+   "address": "",
+   "sources": [
+    "https://www.teletech.events/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "The Warehouse Project",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "house",
+    "techno",
+    "drum and bass",
+    "electronic"
+   ],
+   "website": "https://thewarehouseproject.com/",
+   "address": "",
+   "sources": [
+    "https://thewarehouseproject.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Piccadilly Records",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "disco",
+    "house",
+    "punk",
+    "jazz"
+   ],
+   "website": "https://piccadillyrecords.com/",
+   "address": "53 Oldham Street, Manchester M1 1JR",
+   "sources": [
+    "https://piccadillyrecords.com/counter/aboutus.php"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Vinyl Exchange",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "electronic",
+    "soul"
+   ],
+   "website": "https://vinylexchange.co.uk/",
+   "address": "18 Oldham Street, Manchester, M1 1JN",
+   "sources": [
+    "https://www.vinylexchange.co.uk/pages/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Eastern Bloc Records",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "house",
+    "techno",
+    "drum and bass",
+    "electro",
+    "in-stores"
+   ],
+   "website": "https://easternblocrecords.com/",
+   "address": "",
+   "sources": [
+    "https://www.easternblocrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "All Night Flight Records",
+   "city": "Stockport",
+   "region": "UK",
+   "genres": [
+    "experimental",
+    "house",
+    "techno",
+    "dub"
+   ],
+   "website": "https://allnightflightrecords.com/",
+   "address": "10 Mealhouse Brow, Stockport, SK1 1JP",
+   "sources": [
+    "https://www.allnightflightrecords.com/pages/physical-shop"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Wax and Beans",
+   "city": "Bury",
+   "region": "UK",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "in-stores"
+   ],
+   "website": "https://waxandbeans.co.uk/",
+   "address": "16 Market Street, Bury, BL9 0AJ",
+   "sources": [
+    "https://www.waxandbeans.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Tasty Records",
+   "city": "Altrincham",
+   "region": "UK",
+   "genres": [
+    "soul",
+    "disco",
+    "house",
+    "indie"
+   ],
+   "website": "https://tastyrecords.co.uk/",
+   "address": "25 Regent Road, Altrincham, WA14 1RX",
+   "sources": [
+    "https://tastyrecords.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Sticky Black Tarmac",
+   "city": "Leigh",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "alternative"
+   ],
+   "website": "https://stickyblacktarmac.com/",
+   "address": "Floor 3, Spinners Mill, Leigh, WN7 2LB",
+   "sources": [
+    "https://www.stickyblacktarmac.com/pages/walkdens-record-shop"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "ALL FM 96.9",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "community",
+    "eclectic"
+   ],
+   "website": "https://allfm.org/",
+   "address": "Levenshulme Old Library, Manchester, M19 3QE",
+   "sources": [
+    "https://allfm.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio M29",
+   "city": "Atherton",
+   "region": "UK",
+   "genres": [
+    "rock",
+    "community"
+   ],
+   "website": "https://radiom29.uk/",
+   "address": "",
+   "sources": [
+    "https://radiom29.uk/schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Reform Radio",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "electronic",
+    "eclectic"
+   ],
+   "website": "https://reformradio.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.reformradio.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Fuse FM",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "student",
+    "electronic",
+    "eclectic"
+   ],
+   "website": "https://fusefm.co.uk/",
+   "address": "",
+   "sources": [
+    "https://fusefm.co.uk/schedule"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Unity Radio 92.8FM",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "hip hop",
+    "urban",
+    "dance",
+    "takes submissions"
+   ],
+   "website": "https://unityradio.fm/",
+   "address": "",
+   "sources": [
+    "https://unityradio.fm/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Wythenshawe FM 97.2",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "funk",
+    "soul",
+    "house",
+    "eclectic",
+    "takes submissions"
+   ],
+   "website": "https://wfmradio.org/",
+   "address": "",
+   "sources": [
+    "https://wfmradio.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Gaydio Manchester 88.4FM",
+   "city": "Manchester",
+   "region": "UK",
+   "genres": [
+    "dance",
+    "pop",
+    "club"
+   ],
+   "website": "https://gaydio.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.gaydio.co.uk/manchester/on-air/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Underworld",
+   "city": "Camden, London",
+   "region": "UK",
+   "genres": [
+    "rock",
+    "metal",
+    "punk"
+   ],
+   "website": "https://theunderworldcamden.co.uk/",
+   "address": "174 Camden High Street, London NW1 0NE",
+   "sources": [
+    "https://www.theunderworldcamden.co.uk/search-events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cafe OTO",
+   "city": "Dalston, London",
+   "region": "UK",
+   "genres": [
+    "experimental",
+    "free jazz",
+    "noise",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://cafeoto.co.uk/",
+   "address": "18-22 Ashwin Street, Dalston, London E8 3DL",
+   "sources": [
+    "https://www.cafeoto.co.uk/info/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Windmill Brixton",
+   "city": "Brixton, London",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "punk",
+    "folk",
+    "books outside acts"
+   ],
+   "website": "https://windmillbrixton.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.windmillbrixton.co.uk/band-info"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "MOTH Club",
+   "city": "Hackney, London",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "rock",
+    "club nights"
+   ],
+   "website": "https://mothclub.co.uk/",
+   "address": "",
+   "sources": [
+    "https://mothclub.co.uk/All-Events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Paper Dress Vintage",
+   "city": "Hackney, London",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "punk",
+    "soul",
+    "disco"
+   ],
+   "website": "https://paperdressvintage.co.uk/",
+   "address": "352a Mare Street, London E8 1HR",
+   "sources": [
+    "https://paperdressvintage.co.uk/by-night"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hootananny Brixton",
+   "city": "Brixton, London",
+   "region": "UK",
+   "genres": [
+    "ska",
+    "reggae",
+    "drum and bass",
+    "jungle",
+    "books outside acts"
+   ],
+   "website": "https://hootanannybrixton.co.uk/",
+   "address": "95 Effra Road, Brixton, London SW2 1DF",
+   "sources": [
+    "https://hootanannybrixton.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Amersham Arms",
+   "city": "New Cross, London",
+   "region": "UK",
+   "genres": [
+    "alt-rock",
+    "post-punk",
+    "indie"
+   ],
+   "website": "https://amershamarms.co.uk/",
+   "address": "388 New Cross Rd, London SE14 6TY",
+   "sources": [
+    "https://amershamarms.co.uk/event-dates"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "New Cross Inn",
+   "city": "New Cross, London",
+   "region": "UK",
+   "genres": [
+    "punk",
+    "rock",
+    "metal",
+    "books outside acts"
+   ],
+   "website": "https://newcrossinn.com/",
+   "address": "323 New Cross Road, London SE14 6AS",
+   "sources": [
+    "https://www.newcrossinn.com/gigs/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Black Heart",
+   "city": "Camden, London",
+   "region": "UK",
+   "genres": [
+    "doom",
+    "stoner rock",
+    "black metal",
+    "punk"
+   ],
+   "website": "https://ourblackheart.com/",
+   "address": "2 Greenland Place, London NW1 0AP",
+   "sources": [
+    "https://www.ourblackheart.com/news"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "fabric",
+   "city": "Farringdon, London",
+   "region": "UK",
+   "genres": [
+    "techno",
+    "house",
+    "drum and bass"
+   ],
+   "website": "https://fabriclondon.com/",
+   "address": "77a Charterhouse Street, London EC1M 6HJ",
+   "sources": [
+    "https://www.fabriclondon.com/whats-on"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Lexington",
+   "city": "Islington, London",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "punk",
+    "alternative"
+   ],
+   "website": "https://thelexington.co.uk/",
+   "address": "Pentonville Road, London N1",
+   "sources": [
+    "https://www.thelexington.co.uk/events.php"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Upset The Rhythm",
+   "city": "London",
+   "region": "UK",
+   "genres": [
+    "post-punk",
+    "noise",
+    "experimental"
+   ],
+   "website": "https://upsettherhythm.co.uk/",
+   "address": "",
+   "sources": [
+    "https://www.upsettherhythm.co.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Baba Yaga's Hut",
+   "city": "London",
+   "region": "UK",
+   "genres": [
+    "experimental",
+    "drone",
+    "psychedelic"
+   ],
+   "website": "https://babayagashut.com/",
+   "address": "",
+   "sources": [
+    "https://www.babayagashut.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Eat Your Own Ears",
+   "city": "London",
+   "region": "UK",
+   "genres": [
+    "indie",
+    "rock",
+    "electronic"
+   ],
+   "website": "https://eatyourownears.com/",
+   "address": "",
+   "sources": [
+    "https://www.eatyourownears.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Krankbrother",
+   "city": "London",
+   "region": "UK",
+   "genres": [
+    "electronic",
+    "dance"
+   ],
+   "website": "https://krankbrother.com/",
+   "address": "",
+   "sources": [
+    "https://krankbrother.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Flashback Records",
+   "city": "Islington, London",
+   "region": "UK",
+   "genres": [
+    "vinyl",
+    "soul",
+    "jazz",
+    "reggae",
+    "in-stores"
+   ],
+   "website": "https://flashback.co.uk/",
+   "address": "50 Essex Road, Islington, London N1 8LR",
+   "sources": [
+    "https://flashback.co.uk/pages/flashback-stores"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Sister Ray",
+   "city": "Soho, London",
+   "region": "UK",
+   "genres": [
+    "vinyl"
+   ],
+   "website": "https://sisterray.co.uk/",
+   "address": "75 Berwick Street, Soho, London",
+   "sources": [
+    "https://sisterray.co.uk/pages/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Resonance FM",
+   "city": "London",
+   "region": "UK",
+   "genres": [
+    "arts",
+    "experimental",
+    "community"
+   ],
+   "website": "https://resonancefm.com/",
+   "address": "7 Risborough Street, London SE1 0HF",
+   "sources": [
+    "https://resonancefm.com/about"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "NTS Radio",
+   "city": "London",
+   "region": "UK",
+   "genres": [
+    "electronic",
+    "eclectic"
+   ],
+   "website": "https://nts.live/",
+   "address": "",
+   "sources": [
+    "https://www.nts.live/1"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Reprezent",
+   "city": "London",
+   "region": "UK",
+   "genres": [
+    "grime",
+    "UK rap",
+    "afrobeats"
+   ],
+   "website": "https://reprezent.org.uk/",
+   "address": "",
+   "sources": [
+    "https://www.reprezent.org.uk/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Hoxton Radio",
+   "city": "Shoreditch, London",
+   "region": "UK",
+   "genres": [
+    "rock and roll",
+    "electronica"
+   ],
+   "website": "https://hoxtonradio.com/",
+   "address": "Ark Living, 437 Hackney Road, London E2 8PP",
+   "sources": [
+    "https://hoxtonradio.com/radio-schedule/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Brixton Radio",
+   "city": "Brixton, London",
+   "region": "UK",
+   "genres": [
+    "community",
+    "house",
+    "soul"
+   ],
+   "website": "https://brixtonradio.com/",
+   "address": "",
+   "sources": [
+    "https://www.brixtonradio.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Totally Wired Radio",
+   "city": "London",
+   "region": "UK",
+   "genres": [
+    "jazz",
+    "soul",
+    "reggae",
+    "punk",
+    "takes submissions"
+   ],
+   "website": "https://totallywiredradio.com/",
+   "address": "",
+   "sources": [
+    "https://totallywiredradio.com/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Rinse FM",
+   "city": "London",
+   "region": "UK",
+   "genres": [
+    "bass",
+    "grime",
+    "techno",
+    "garage"
+   ],
+   "website": "https://rinse.fm/",
+   "address": "",
+   "sources": [
+    "https://www.rinse.fm/channels/uk"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
