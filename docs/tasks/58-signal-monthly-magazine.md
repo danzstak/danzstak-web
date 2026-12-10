@@ -152,3 +152,8 @@ Check: a story with no photo, from a member with no EPK and no profile picture, 
 - Issue 1's DanzStak update uses the DanzStak account's profile picture.
 - "This is The Signal" uses the mark (`signal/official/the-signal-mark.png` in the media bucket).
 - The Signal's own story is Issue 1's cover story and comes first in its contents.
+
+
+## Distribution numbers in the box (owner 9 Dec: "give a distrobution number", "for so much $ it will have so much distro", "cant gaurantee that it will be published but it will be distributed", "we will distribute the signal monthly")
+
+The Signal distribution box lists the three tiers from the knowledge base, each with its guaranteed outlet count and all-in price: Signal 100 ($31.74), Signal 300 ($52.94), Signal 1,000 ($105.94). One line under them: "Guaranteed to be sent. Each outlet decides whether to publish." And: "Plus the monthly issue: every story goes out again to every joined outlet and reader." A tier The Signal can't fill yet (fewer joined outlets than its number) shows "Opening at <number> outlets" with the live count, and can't be bought. Prices and numbers are read from the knowledge base, never typed into the page, and checked by a test.
