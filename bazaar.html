@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/icon-buttons.css?v=7">
   <link rel="stylesheet" href="assets/bazaar.css?v=12">
+  <link rel="stylesheet" href="assets/ad-box.css?v=1">
 <script src="assets/session-guard.js?v=3"></script>
 <script src="assets/languages.js?v=231" defer></script>
 <script src="assets/brand-language-aliases.js?v=7" defer></script>
@@ -49,6 +50,8 @@
       <nav class="bazaar-pills" aria-label="Bazaar"><a href="store.html?manage=1">Sell</a><a aria-current="page" href="bazaar.html">Explore</a></nav>
       <div class="bazaar-crates" role="group" aria-label="Crates"><button type="button" data-crate="vinyl">Vinyl</button><button type="button" data-crate="tape">Tapes</button><button type="button" data-crate="cd">CDs</button><button type="button" data-crate="tee">Tees</button><button type="button" data-crate="poster">Posters</button><button type="button" data-crate="patch">Patches</button><button type="button" data-crate="gear">Gear</button></div>
     </section>
+    <!-- Ads live only here and in The Signal (spec 59; owner 9 Dec: "never on the mix or profiles"). Fixed size: never moves the page. -->
+    <aside id="bazaarAd" data-ad-place="bazaar-banner"></aside>
     <p id="bazaarStatus" class="market-status" role="status" aria-live="polite">Loading Bazaar…</p>
     <section id="bazaarProducts" class="bazaar-grid" aria-label="Bazaar products"></section>
   </main>
@@ -57,7 +60,8 @@
   <script src="assets/bazaar-examples.js?v=4" defer></script>
 <script src="assets/scramble-by-seller.js?v=1" defer></script>
 <script src="assets/fees.js?v=2" defer></script>
-<script src="assets/bazaar.js?v=12" defer></script>
+<script src="assets/ad-box.js?v=1" defer></script>
+<script src="assets/bazaar.js?v=13" defer></script>
 <script src="assets/people-search.js?v=424" defer></script>
 <script src="assets/top-search.js?v=4" defer></script>
 <script src="assets/signup-onboarding.js?v=10" defer></script>

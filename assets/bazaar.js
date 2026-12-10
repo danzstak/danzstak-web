@@ -61,6 +61,20 @@
     card.append(frame, copy);
     return card;
   }
+  // Ads sit only in the Bazaar and The Signal; a crate narrows them to that crate (assets/ad-box.js).
+  const crateNow = () => document.querySelector('.bazaar-crates [aria-pressed="true"]')?.dataset.crate || "";
+  function sponsoredTile(slot) {
+    const tile = document.createElement("article");
+    tile.dataset.adPlace = "bazaar-tile"; tile.dataset.adSlot = String(slot); tile.dataset.adManual = "true";
+    const crate = crateNow(); if (crate) tile.dataset.adSection = crate;
+    window.danzstakAds?.fill(tile);
+    return tile;
+  }
+  // One Sponsored tile after every 12 items (spec 59): the same size as an item tile, so the grid never jumps.
+  function sponsoredTiles() {
+    const cards = [...list.children];
+    for (let index = 11; index < cards.length; index += 12) cards[index].after(sponsoredTile((index + 1) / 12 - 1));
+  }
   function render() {
     const term = search.value.trim();
     const real = catalog, examples = examplesFor(term, total || real.length);
@@ -75,6 +89,7 @@
     } else document.querySelectorAll(".bazaar-example-note").forEach(old => old.remove());
     if (!shown.length && examples.length) {
       for (const product of examples) list.append(exampleCard(product));
+      sponsoredTiles();
       status.textContent = `${examples.length} example items. Nothing is for sale yet.`;
       return;
     }
@@ -84,6 +99,7 @@
       return;
     }
     for (const product of mixed) list.append(product.example ? exampleCard(product) : productCard(product));
+    sponsoredTiles();
     status.textContent = `${total || shown.length} product${(total || shown.length) === 1 ? "" : "s"}. Fixed price, no bidding.`;
   }
   // Search runs on the server so shops with thousands of records are searchable; "Show more" loads the next page (no infinite scroll).
@@ -102,6 +118,8 @@
       const on = crate.getAttribute("aria-pressed") !== "true";
       document.querySelectorAll(".bazaar-crates [data-crate]").forEach(other => other.setAttribute("aria-pressed", String(on && other === crate)));
       search.value = on ? crate.dataset.crate : ""; load();
+      const banner = document.getElementById("bazaarAd");
+      if (banner && window.danzstakAds) { if (on) banner.dataset.adSection = crate.dataset.crate; else delete banner.dataset.adSection; window.danzstakAds.fill(banner); }
     });
   }
   load();

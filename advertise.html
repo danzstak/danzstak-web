@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="no-referrer">
+  <title>Advertise on DanzStak · The Signal and the Bazaar</title>
+  <meta name="description" content="Ads like a zine, not like Facebook: a flat price per space per month in The Signal and the Bazaar, the same for every reader. No tracking, no targeting.">
+  <link rel="icon" href="/assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DanzStak">
+  <meta property="og:title" content="Advertise on DanzStak · The Signal and the Bazaar">
+  <meta property="og:description" content="Ads like a zine, not like Facebook: a flat price per space per month, the same for every reader. No tracking, no targeting.">
+  <meta property="og:url" content="https://danzstak.com/advertise.html">
+  <link rel="stylesheet" href="/assets/advertise.css?v=1">
+  <script src="/assets/ad-prices.js?v=1" defer></script>
+  <script src="/assets/advertise.js?v=1" defer></script>
+</head>
+<body>
+  <!-- Spec 59 (owner 9 Dec 2026: "build a place for adverising in the zine and the stores", "i dont want it like fb ads").
+       Every price comes from assets/ad-prices.js, made from docs/KNOWLEDGE-BASE.md: none is typed here. -->
+  <main class="adv">
+    <header class="adv-top">
+      <a class="adv-home" href="/"><img src="/assets/danzstak-logo.png" width="48" height="48" alt="DanzStak"></a>
+      <p class="adv-stamp" data-t="stamp">Advertise · Founding rates</p>
+    </header>
+    <section class="adv-hero" aria-labelledby="advTitle">
+      <h1 id="advTitle" data-t="title">Ads like a zine, not like Facebook.</h1>
+      <p class="adv-lede" data-t="lede">Your poster in The Signal and the Bazaar: a flat price per space per month, the same for every reader. Nothing else on DanzStak carries ads.</p>
+      <p id="advReach" class="adv-reach" hidden></p>
+      <a class="adv-go" href="mailto:support@danzstak.com?subject=Advertising%20on%20DanzStak" data-t="write">Write to us</a>
+    </section>
+    <section class="adv-sec" aria-labelledby="advRulesTitle">
+      <h2 id="advRulesTitle" data-t="rulesTitle">The rules every ad follows</h2>
+      <ul class="adv-rules">
+        <li><b data-t="r1h">Labelled.</b> <span data-t="r1">Every ad says Advertisement (Sponsored in the Bazaar).</span></li>
+        <li><b data-t="r2h">No tracking.</b> <span data-t="r2">No ad networks, pixels or cookies. We count how often an ad was shown and tapped, never who.</span></li>
+        <li><b data-t="r3h">No targeting.</b> <span data-t="r3">Placed by section, crate or issue, never by who is reading.</span></li>
+        <li><b data-t="r4h">Reviewed.</b> <span data-t="r4">We approve every ad. No adult content, gambling, weapons, political ads or crypto, and nothing dressed up as a post or a news story.</span></li>
+        <li><b data-t="r5h">Calm.</b> <span data-t="r5">A picture, words and one link. No video, sound, motion or pop-ups.</span></li>
+        <li><b data-t="r6h">Two places only.</b> <span data-t="r6">The Signal and the Bazaar. Never Mix, profiles, SYNC, EPKs or Events.</span></li>
+      </ul>
+    </section>
+    <section id="sizes" class="adv-sec" aria-labelledby="advSizesTitle">
+      <h2 id="advSizesTitle" data-t="sizesTitle">Where ads go, sizes and prices</h2>
+      <div class="adv-spaces">
+        <article class="adv-space" data-price="signal-front"><h3 data-t="sfH">The Signal front page</h3><p data-t="sf">Two spaces on the front page of The Signal.</p><p class="adv-size" data-t="band">Computer: a full-width band. Phone: 300×250. Picture 1200×600 or larger.</p><p class="adv-price"></p></article>
+        <article class="adv-space" data-price="signal-article"><h3 data-t="saH">The Signal articles</h3><p data-t="sa">One space in every article, after the fourth paragraph.</p><p class="adv-size" data-t="band">Computer: a full-width band. Phone: 300×250. Picture 1200×600 or larger.</p><p class="adv-price"></p></article>
+        <article class="adv-space" data-price="signal-email"><h3 data-t="seH">The Signal monthly email</h3><p data-t="se">One space in the monthly issue email, after the contents.</p><p class="adv-size" data-t="email">A picture 1200×600, words and one button.</p><p class="adv-price"></p></article>
+        <article class="adv-space" data-price="bazaar-banner"><h3 data-t="bbH">Bazaar banner</h3><p data-t="bb">Under the Bazaar's masthead and crates.</p><p class="adv-size" data-t="band">Computer: a full-width band. Phone: 300×250. Picture 1200×600 or larger.</p><p class="adv-price"></p></article>
+        <article class="adv-space" data-price="bazaar-tile"><h3 data-t="btH">Bazaar Sponsored tile</h3><p data-t="bt">After every 12 items, the same size as an item tile, in one crate.</p><p class="adv-size" data-t="tile">A square picture, 800×800 or larger.</p><p class="adv-price"></p></article>
+        <article class="adv-space" data-price="member-tile"><h3 data-t="mtH">Your own shop's tile</h3><p data-t="mt">A Sponsored tile for a member's own Bazaar shop.</p><p class="adv-size" data-t="tile">A square picture, 800×800 or larger.</p><p class="adv-price"></p></article>
+      </div>
+      <p class="adv-note" data-t="founding">Founding rates, plus DanzStak's buyer fee. Ads aren't on sale yet: write to us to hold a space.</p>
+    </section>
+    <section class="adv-sec adv-end">
+      <a class="adv-go" href="mailto:support@danzstak.com?subject=Advertising%20on%20DanzStak" data-t="write">Write to us</a>
+      <p class="adv-links"><a href="/signal.html" data-t="readSignal">Read The Signal</a> · <a href="/bazaar.html" data-t="openBazaar">Open the Bazaar</a></p>
+    </section>
+  </main>
+</body>
+</html>
