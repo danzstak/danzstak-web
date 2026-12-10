@@ -1,0 +1,677 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=2: Denver, Boulder/Front Range, Hartford/Connecticut, Washington DC",
+ "note": "Public business information read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "The Oriental Theater",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "rock",
+    "punk",
+    "metal",
+    "goth/industrial"
+   ],
+   "website": "https://theorientaltheater.com/",
+   "sources": [
+    "https://www.theorientaltheater.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Sold Out Vinyl Records",
+   "city": "Englewood, CO",
+   "region": "US-CO",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes"
+   ],
+   "website": "https://soldoutvinylrecords.com/",
+   "sources": [
+    "https://soldoutvinylrecords.com/pages/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Vinyl Valhalla Records",
+   "city": "Littleton, CO",
+   "region": "US-CO",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes"
+   ],
+   "website": "https://vinylvalhallarecords.com/",
+   "sources": [
+    "https://www.vinylvalhallarecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Indie 102.3",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "public",
+    "independent music",
+    "local Colorado music"
+   ],
+   "website": "https://www.cpr.org/indie/",
+   "sources": [
+    "https://www.cpr.org/indie/schedule"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Black Sheep",
+   "city": "Colorado Springs, CO",
+   "region": "US-CO",
+   "genres": [
+    "punk",
+    "metal",
+    "emo",
+    "hip-hop",
+    "electronic"
+   ],
+   "website": "https://blacksheeprocks.com/",
+   "sources": [
+    "https://www.blacksheeprocks.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Roots Music Project",
+   "city": "Boulder, CO",
+   "region": "US-CO",
+   "genres": [
+    "rock",
+    "funk",
+    "jazz",
+    "reggae",
+    "house/bass DJ nights",
+    "books outside acts"
+   ],
+   "website": "https://rootsmusicproject.org/",
+   "sources": [
+    "https://rootsmusicproject.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lulu's Downtown",
+   "city": "Colorado Springs, CO",
+   "region": "US-CO",
+   "genres": [
+    "live music",
+    "books outside acts"
+   ],
+   "website": "https://lulusmusic.co/",
+   "sources": [
+    "https://www.lulusmusic.co/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Dickens Opera House",
+   "city": "Longmont, CO",
+   "region": "US-CO",
+   "genres": [
+    "concerts"
+   ],
+   "website": "https://dickensoperahouse.co/",
+   "sources": [
+    "https://dickensoperahouse.co/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "All Sales Vinyl",
+   "city": "Fort Collins, CO",
+   "region": "US-CO",
+   "genres": [
+    "vinyl",
+    "in-stores"
+   ],
+   "website": "https://allsalesvinyl.com/",
+   "sources": [
+    "https://allsalesvinyl.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "The Leechpit Records and Vintage",
+   "city": "Colorado Springs, CO",
+   "region": "US-CO",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "punk",
+    "metal",
+    "goth"
+   ],
+   "website": "https://leechpit.com/",
+   "sources": [
+    "https://www.leechpit.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Downtown Sound Records & Tapes",
+   "city": "CO",
+   "region": "US-CO",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "in-stores"
+   ],
+   "website": "https://dtsvinyl.com/",
+   "sources": [
+    "https://www.dtsvinyl.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KRFC 88.9 FM",
+   "city": "Fort Collins, CO",
+   "region": "US-CO",
+   "genres": [
+    "community radio",
+    "all genres",
+    "punk show",
+    "takes submissions"
+   ],
+   "website": "https://krfcfm.org/",
+   "sources": [
+    "https://www.krfcfm.org/submit-music-to-krfc/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KCSU 90.5 FM",
+   "city": "Fort Collins, CO",
+   "region": "US-CO",
+   "genres": [
+    "college radio",
+    "specialty shows",
+    "takes submissions"
+   ],
+   "website": "https://kcsufm.com/",
+   "sources": [
+    "https://kcsufm.com/faqs"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "The Colorado Sound 105.5 FM",
+   "city": "CO",
+   "region": "US-CO",
+   "genres": [
+    "public radio",
+    "rock",
+    "folk",
+    "soul",
+    "Colorado artists"
+   ],
+   "website": "https://coloradosound.org/",
+   "sources": [
+    "https://coloradosound.org/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Webster",
+   "city": "Hartford, CT",
+   "region": "US-CT",
+   "genres": [
+    "concerts",
+    "Latin"
+   ],
+   "website": "https://thewebsterct.com/",
+   "sources": [
+    "https://thewebsterct.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Toad's Place",
+   "city": "New Haven, CT",
+   "region": "US-CT",
+   "genres": [
+    "rock",
+    "metal",
+    "books outside acts"
+   ],
+   "website": "https://toadsplace.com/",
+   "sources": [
+    "http://www.toadsplace.com"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Oasis Pub",
+   "city": "New London, CT",
+   "region": "US-CT",
+   "genres": [
+    "indie rock",
+    "hip hop",
+    "EDM",
+    "folk",
+    "books outside acts"
+   ],
+   "website": "https://oasisnewlondon.com/",
+   "sources": [
+    "https://www.oasisnewlondon.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Social Bar & Kitchen",
+   "city": "New London, CT",
+   "region": "US-CT",
+   "genres": [
+    "jazz",
+    "Americana",
+    "country"
+   ],
+   "website": "https://socialnewlondon.com/",
+   "sources": [
+    "https://socialnewlondon.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Park City Music Hall",
+   "city": "Bridgeport, CT",
+   "region": "US-CT",
+   "genres": [
+    "concerts"
+   ],
+   "website": "https://parkcitymusichall.com/",
+   "sources": [
+    "https://parkcitymusichall.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Hartford Jazz Society",
+   "city": "Hartford, CT",
+   "region": "US-CT",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://hartfordjazzsociety.com/",
+   "sources": [
+    "https://hartfordjazzsociety.com/events/2025-11-14/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Friday Night Folk",
+   "city": "New London, CT",
+   "region": "US-CT",
+   "genres": [
+    "folk",
+    "roots"
+   ],
+   "website": "https://fridaynightfolk.org/",
+   "sources": [
+    "https://www.fridaynightfolk.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Grails",
+   "city": "New Haven, CT",
+   "region": "US-CT",
+   "genres": [
+    "vinyl",
+    "rare pressings"
+   ],
+   "website": "https://grailsonchapel.com/",
+   "sources": [
+    "https://www.grailsonchapel.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Exile on Main Street",
+   "city": "Branford, CT",
+   "region": "US-CT",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "rock",
+    "metal",
+    "jazz",
+    "blues"
+   ],
+   "website": "https://exileonmain.com/",
+   "sources": [
+    "https://exileonmain.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Vinyl Street Co.",
+   "city": "Fairfield, CT",
+   "region": "US-CT",
+   "genres": [
+    "vinyl",
+    "in-stores"
+   ],
+   "website": "https://vinylstreetco.com/",
+   "sources": [
+    "http://www.vinylstreetco.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Trading Post Music & Video",
+   "city": "Canton, CT",
+   "region": "US-CT",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes"
+   ],
+   "website": "https://tradingpostmusic.com/",
+   "sources": [
+    "http://www.tradingpostmusic.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Telegraph Autonomous Zone",
+   "city": "New London, CT",
+   "region": "US-CT",
+   "genres": [
+    "vinyl",
+    "punk",
+    "dance and electronic"
+   ],
+   "website": "https://telegraphnl.com/",
+   "sources": [
+    "https://telegraphnl.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WPKN 89.5 FM",
+   "city": "Bridgeport, CT",
+   "region": "US-CT",
+   "genres": [
+    "community",
+    "free-form",
+    "takes submissions"
+   ],
+   "website": "https://wpkn.org/",
+   "sources": [
+    "https://wpkn.org/about/contact-wpkn"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WCNI 90.9 FM",
+   "city": "CT",
+   "region": "US-CT",
+   "genres": [
+    "college",
+    "free-form",
+    "punk",
+    "folk",
+    "funk"
+   ],
+   "website": "https://wcniradio.org/",
+   "sources": [
+    "https://wcniradio.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WRTC 89.3 FM",
+   "city": "Hartford, CT",
+   "region": "US-CT",
+   "genres": [
+    "college",
+    "rock",
+    "jazz",
+    "Latin",
+    "soul/blues/funk"
+   ],
+   "website": "https://wrtcfm.com/",
+   "sources": [
+    "https://www.wrtcfm.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Cygnus Radio",
+   "city": "CT",
+   "region": "US-CT",
+   "genres": [
+    "internet",
+    "Americana",
+    "blues",
+    "punk",
+    "takes submissions"
+   ],
+   "website": "https://cygnusradio.com/",
+   "sources": [
+    "https://cygnusradio.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Atlantis",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "indie",
+    "rock"
+   ],
+   "website": "https://theatlantis.com/",
+   "sources": [
+    "https://www.theatlantis.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "I.M.P.",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "concert promoter"
+   ],
+   "website": "https://impconcerts.com/",
+   "sources": [
+    "https://www.impconcerts.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Nü Androids",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "electronic",
+    "house",
+    "techno"
+   ],
+   "website": "https://nuandroids.com/",
+   "sources": [
+    "https://www.nuandroids.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Love People Records",
+   "city": "Kensington, MD",
+   "region": "US-MD",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes"
+   ],
+   "website": "https://lovepeoplerecords.com/",
+   "sources": [
+    "https://www.lovepeoplerecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WVAU",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "college radio",
+    "internet",
+    "indie"
+   ],
+   "website": "https://wvau.org/",
+   "sources": [
+    "https://wvau.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WGTB Georgetown University Radio",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "college radio",
+    "alternative"
+   ],
+   "website": "https://georgetownradio.com/",
+   "sources": [
+    "https://www.georgetownradio.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Takoma Radio WOWD-LP",
+   "city": "Takoma Park, MD",
+   "region": "US-MD",
+   "genres": [
+    "community radio",
+    "low power FM"
+   ],
+   "website": "https://takomaradio.org/",
+   "sources": [
+    "https://takomaradio.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WETA Classical",
+   "city": "Arlington, VA",
+   "region": "US-VA",
+   "genres": [
+    "public radio",
+    "classical"
+   ],
+   "website": "https://weta.org/",
+   "sources": [
+    "https://weta.org/fm"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WHUR 96.3",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "R&B",
+    "neo soul",
+    "funk"
+   ],
+   "website": "https://whur.com/",
+   "sources": [
+    "https://www.whur.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}
