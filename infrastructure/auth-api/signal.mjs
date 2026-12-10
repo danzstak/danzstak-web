@@ -111,14 +111,14 @@ export function articleJsonLd(story) {
 // itself, readable by people and by crawlers, not a redirect. story: publicStory() or null.
 export function articlePage(story) {
   if (!story) {
-    const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>The Signal by DanzStak</title><link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=4"></head><body class="signal-page"><main class="signal-article"><p class="signal-gone">This story isn't on The Signal any more.</p><p><a class="signal-home" href="${SIGNAL_SITE}/signal.html">The Signal by DanzStak</a></p></main></body></html>`;
+    const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>The Signal by DanzStak</title><link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=5"></head><body class="signal-page"><main class="signal-article"><p class="signal-gone">This story isn't on The Signal any more.</p><p><a class="signal-home" href="${SIGNAL_SITE}/signal.html">The Signal by DanzStak</a></p></main></body></html>`;
     return { statusCode: 404, headers: htmlHeaders("no-store"), body };
   }
   const words = PAGE_WORDS[story.language] || PAGE_WORDS.en;
   const say = (text, act) => text.replace("{act}", act);
   const title = `${story.headline} | The Signal by DanzStak`;
   const description = summary(story.body, 160);
-  const image = story.photo || `${SIGNAL_SITE}/assets/danzstak-share-card.jpg`;
+  const image = story.photo || `${SIGNAL_SITE}/assets/signal-share-card.jpg`;
   const meta = (attribute, key, value) => `<meta ${attribute}="${key}" content="${escapeHtml(value)}">`;
   const paragraphs = story.body.split(/\n{2,}/).map(part => part.trim()).filter(Boolean);
   const dateline = story.city ? `<span class="signal-dateline">${escapeHtml(story.city.toUpperCase())}</span> — ` : "";
@@ -133,7 +133,7 @@ export function articlePage(story) {
     meta("property", "article:published_time", story.createdAt), meta("property", "article:modified_time", story.updatedAt || story.createdAt),
     meta("name", "twitter:card", "summary_large_image"), meta("name", "twitter:title", story.headline), meta("name", "twitter:description", description), meta("name", "twitter:image", image),
     `<link rel="icon" href="${SIGNAL_SITE}/assets/favicon-32.png?v=3" sizes="32x32" type="image/png">`,
-    `<link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=4">`,
+    `<link rel="stylesheet" href="${SIGNAL_SITE}/assets/signal.css?v=5">`,
     `<script type="application/ld+json">${articleJsonLd(story)}</script>`
   ].join("");
   const links = [
@@ -141,7 +141,7 @@ export function articlePage(story) {
     story.epk ? `<a class="signal-button signal-button--quiet" href="${escapeHtml(story.epk)}">${escapeHtml(say(words.epk, story.act))}</a>` : ""
   ].join("");
   const body = `<!doctype html><html lang="${escapeHtml(story.language)}"><head>${head}</head><body class="signal-page">`
-    + `<header class="signal-bar"><a class="signal-brand" href="${SIGNAL_SITE}/signal.html"><span class="signal-brand__the">The</span> Signal <span class="signal-brand__by">by DanzStak</span></a></header>`
+    + `<header class="signal-bar"><a class="signal-brand" href="${SIGNAL_SITE}/signal.html"><img class="signal-brand__img" src="${SIGNAL_SITE}/assets/signal/the-signal-masthead.png" width="966" height="358" alt="The Signal by DanzStak"></a></header>`
     + `<main class="signal-article"><article>`
     + `<p class="signal-kicker">${escapeHtml(words.kinds[story.kind] || words.kinds.news)}${story.genres.length ? ` · ${escapeHtml(story.genres.join(" · "))}` : ""}</p>`
     + `<h1 class="signal-headline">${escapeHtml(story.headline)}</h1>`

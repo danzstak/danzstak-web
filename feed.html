@@ -449,6 +449,8 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
       <p class="menu-section-heading">Account</p>
       <!-- Owner dashboard (spec 49): shown only when the server says this member is in the danzstak-owner group. -->
       <a href="ops.html" id="menuAdminLink" hidden><span class="menu-icon" data-menu-icon="activity" aria-hidden="true"></span><span class="menu-label">Admin</span></a>
+      <!-- $5 of DanzStak credit from a card (owner 2026-12-10): shown only while some is left (credit-menu.js). -->
+      <a href="claim.html" id="menuCreditLink" hidden><span class="menu-icon" data-menu-icon="tag" aria-hidden="true"></span><span class="menu-label">DanzStak credit <span class="menu-credit-amount"></span></span></a>
       <a href="redeem.html" id="menuRedeemLink"><span class="menu-icon" data-menu-icon="tag" aria-hidden="true"></span><span class="menu-label">Redeem a code</span></a>
       <a href="profile.html?saved=1#videos"><span class="menu-icon" data-menu-icon="bookmark" aria-hidden="true"></span><span class="menu-label">Saved</span></a>
       <a href="#settings" data-feature="Settings"><span class="menu-icon" data-menu-icon="settings" aria-hidden="true"></span><span class="menu-label">Settings</span></a>
@@ -2034,6 +2036,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 <script src="assets/comment-edit.js?v=2" defer></script>
 <script src="assets/feed-enhancements.js?v=614" defer></script>
 <script src="assets/ops-menu.js?v=1" defer></script>
+<script src="assets/credit-menu.js?v=1" defer></script>
 <script src="assets/ds-emoji.js?v=1" defer></script>
 <script src="assets/mix-slots.js?v=6" defer></script>
 <script src="assets/danzstak-news.js?v=1" defer></script>

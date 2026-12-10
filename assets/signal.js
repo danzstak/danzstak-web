@@ -136,7 +136,7 @@
   function showPreview(story) {
     const page = byId("signalPreviewCard"); page.replaceChildren();
     const mast = el("div", "signal-zine__mast");
-    const logo = el("span", "signal-zine__logo"); logo.append(el("span", "signal-logo__the", "The"), " ", el("span", "", "Signal"));
+    const logo = el("img", "signal-zine__logo"); logo.src = "/assets/signal/the-signal-masthead.png"; logo.alt = "The Signal by DanzStak"; logo.width = 966; logo.height = 358;
     mast.append(logo, el("span", "signal-zine__date", new Date().toLocaleDateString(language, { day: "numeric", month: "long", year: "numeric" })));
     const article = el("div", "signal-zine__article");
     article.append(el("p", "signal-kicker", say(`kind_${story.kind}`)));

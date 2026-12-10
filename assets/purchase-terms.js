@@ -76,7 +76,17 @@
     });
   }
 
-  window.danzstakConfirmPurchase = ({ kind = "credits", priceCents } = {}) => {
+  // $5 of DanzStak credit from a card (owner 2026-12-10) comes off DanzStak's own products at checkout; never the DS number.
+  async function cardCredit() {
+    try {
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 1500);
+      const response = await fetch("https://api.danzstak.com/card-credit", { credentials: "include", cache: "no-store", signal: controller.signal });
+      clearTimeout(timer);
+      return response.ok ? Math.max(0, Number((await response.json()).cents || 0)) : 0;
+    } catch { return 0; }
+  }
+
+  window.danzstakConfirmPurchase = async ({ kind = "credits", priceCents } = {}) => {
     const terms = TERMS[kind] || TERMS.credits;
     const list = document.createElement("ul");
     for (const point of terms.points) list.append(Object.assign(document.createElement("li"), { textContent: point }));
@@ -86,6 +96,11 @@
       const { subtotalCents, feeCents, totalCents } = fees ? fees.withFees(priceCents) : { subtotalCents: Number(priceCents), feeCents: 0, totalCents: Number(priceCents) };
       const small = fees && subtotalCents < fees.SMALL_ORDER_LIMIT_CENTS;
       nodes.unshift(Object.assign(document.createElement("p"), { className: "purchase-total", textContent: `Price ${money(subtotalCents)} · DanzStak fee ${money(feeCents)} (6%${small ? " + $1 processing fee under $30" : ""}) · Total ${money(totalCents)} (USD)` }));
+    }
+    const credit = kind === "network" || !(Number(priceCents) > 0) ? 0 : await cardCredit();
+    if (credit > 0) {
+      const fees = window.DanzStakFees, total = fees ? fees.withFees(priceCents).totalCents : Number(priceCents), off = Math.min(credit, total);
+      nodes.unshift(Object.assign(document.createElement("p"), { className: "purchase-credit", textContent: `Your DanzStak credit pays ${money(off)} · You pay ${money(total - off)}` }));
     }
     const termsLink = document.createElement("p");
     termsLink.innerHTML = 'Full rules: <a href="terms.html#refunds" target="_blank" rel="noopener">Terms of Service, Refunds</a>.';
