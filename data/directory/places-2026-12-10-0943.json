@@ -1,0 +1,738 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-10",
+  "scope": "Hourly places run H=9: New Jersey, New Mexico (Albuquerque, Santa Fe), New Hampshire (Portsmouth, Manchester), New York City",
+  "note": "Public business info from each place's own website. No emails or personal names.",
+  "items": [
+    {
+      "type": "club",
+      "name": "The Stone Pony",
+      "city": "Asbury Park, NJ",
+      "region": "US-NJ",
+      "genres": [
+        "rock",
+        "punk",
+        "emo",
+        "soul",
+        "books outside acts"
+      ],
+      "website": "https://stoneponyonline.com/",
+      "sources": [
+        "https://www.stoneponyonline.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Starland Ballroom",
+      "city": "New Jersey",
+      "region": "US-NJ",
+      "genres": [
+        "rock",
+        "concerts"
+      ],
+      "website": "https://starlandballroom.com/",
+      "sources": [
+        "https://www.starlandballroom.com/calendar/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Saint Vitus Bar",
+      "city": "Brooklyn, NY",
+      "region": "US-NY",
+      "genres": [
+        "metal",
+        "punk"
+      ],
+      "website": "https://saintvitusbar.com/",
+      "sources": [
+        "https://www.saintvitusbar.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Good Room",
+      "city": "Brooklyn, NY",
+      "region": "US-NY",
+      "genres": [
+        "disco",
+        "house",
+        "electronic"
+      ],
+      "website": "https://goodroombk.com/",
+      "sources": [
+        "https://goodroombk.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Public Records",
+      "city": "Brooklyn, NY",
+      "region": "US-NY",
+      "genres": [
+        "live",
+        "club",
+        "jazz",
+        "electronic"
+      ],
+      "website": "https://publicrecords.nyc/",
+      "sources": [
+        "https://publicrecords.nyc/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Nowadays",
+      "city": "Ridgewood, NY",
+      "region": "US-NY",
+      "genres": [
+        "house",
+        "techno",
+        "dance"
+      ],
+      "website": "https://nowadays.nyc/",
+      "sources": [
+        "https://nowadays.nyc/about/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Broadway",
+      "city": "Brooklyn, NY",
+      "region": "US-NY",
+      "genres": [
+        "indie",
+        "punk",
+        "hardcore",
+        "hip-hop",
+        "electronic"
+      ],
+      "website": "https://thebroadway.nyc/",
+      "sources": [
+        "https://www.thebroadway.nyc/showcalendar"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Brooklyn Bowl",
+      "city": "Brooklyn, NY",
+      "region": "US-NY",
+      "genres": [
+        "rock",
+        "jazz",
+        "hip-hop",
+        "bluegrass"
+      ],
+      "website": "https://brooklyn.brooklynbowl.com/",
+      "sources": [
+        "https://brooklyn.brooklynbowl.com/shows/all"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Launchpad",
+      "city": "Albuquerque, NM",
+      "region": "US-NM",
+      "genres": [
+        "punk",
+        "metal",
+        "rock"
+      ],
+      "website": "https://launchpadrocks.com/",
+      "sources": [
+        "https://launchpadrocks.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Sunshine Theater",
+      "city": "Albuquerque, NM",
+      "region": "US-NM",
+      "genres": [
+        "rock",
+        "metal",
+        "goth",
+        "industrial"
+      ],
+      "website": "https://sunshinetheaterlive.com/",
+      "sources": [
+        "https://sunshinetheaterlive.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Marble Brewery",
+      "city": "Albuquerque, NM",
+      "region": "US-NM",
+      "genres": [
+        "live music"
+      ],
+      "website": "https://marblebrewery.com/",
+      "sources": [
+        "https://marblebrewery.com/events"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Press Room",
+      "city": "Portsmouth, NH",
+      "region": "US-NH",
+      "genres": [
+        "jazz",
+        "psych-rock",
+        "hip-hop",
+        "emo",
+        "pop-punk"
+      ],
+      "website": "https://pressroomnh.com/",
+      "sources": [
+        "https://pressroomnh.com/live-music-portsmouth-nh-events/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "3S Artspace",
+      "city": "Portsmouth, NH",
+      "region": "US-NH",
+      "genres": [
+        "folk",
+        "indie rock",
+        "soul",
+        "metal"
+      ],
+      "website": "https://3sarts.org/",
+      "sources": [
+        "https://www.3sarts.org/events"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Music Hall",
+      "city": "Portsmouth, NH",
+      "region": "US-NH",
+      "genres": [
+        "concerts",
+        "americana"
+      ],
+      "website": "https://themusichall.org/",
+      "sources": [
+        "https://www.themusichall.org/calendar/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Meow Wolf Santa Fe",
+      "city": "Santa Fe, NM",
+      "region": "US-NM",
+      "genres": [
+        "electronic",
+        "live music"
+      ],
+      "website": "https://meowwolf.com/",
+      "sources": [
+        "https://meowwolf.com/blob/upcoming-music-events-at-meow-wolf"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Bridge at Santa Fe Brewing",
+      "city": "Santa Fe, NM",
+      "region": "US-NM",
+      "genres": [
+        "singer-songwriter",
+        "soul",
+        "DJ/electronic"
+      ],
+      "website": "https://santafebrewing.com/",
+      "sources": [
+        "https://santafebrewing.com/events/category/music/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Dingbatz",
+      "city": "New Jersey",
+      "region": "US-NJ",
+      "genres": [
+        "metal",
+        "punk",
+        "hard rock"
+      ],
+      "website": "https://dingbatzlive.com/",
+      "sources": [
+        "https://dingbatzlive.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Stone Church Music Club",
+      "city": "Newmarket, NH",
+      "region": "US-NH",
+      "genres": [
+        "americana",
+        "folk",
+        "rock",
+        "jam",
+        "blues"
+      ],
+      "website": "https://stonechurchrocks.com/",
+      "sources": [
+        "https://stonechurchrocks.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Palace Theatre",
+      "city": "Manchester, NH",
+      "region": "US-NH",
+      "genres": [
+        "concerts",
+        "theatre"
+      ],
+      "website": "https://palacetheatre.org/",
+      "sources": [
+        "https://palacetheatre.org/events/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Tupelo Music Hall",
+      "city": "Derry, NH",
+      "region": "US-NH",
+      "genres": [
+        "concerts"
+      ],
+      "website": "https://tupelohall.com/",
+      "sources": [
+        "https://tickets.tupelohall.com/eventperformances.asp?evt=1193"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "AMP Concerts",
+      "city": "Albuquerque, NM",
+      "region": "US-NM",
+      "genres": [
+        "roots",
+        "americana",
+        "world",
+        "folk",
+        "jazz",
+        "latin",
+        "books outside acts"
+      ],
+      "website": "https://ampconcerts.org/",
+      "sources": [
+        "https://www.ampconcerts.org/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Lensic 360",
+      "city": "Santa Fe, NM",
+      "region": "US-NM",
+      "genres": [
+        "americana",
+        "folk",
+        "jazz",
+        "rock"
+      ],
+      "website": "https://lensic360.org/",
+      "sources": [
+        "https://lensic360.org/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Mister Saturday Night",
+      "city": "New York, NY",
+      "region": "US-NY",
+      "genres": [
+        "house",
+        "disco",
+        "dance"
+      ],
+      "website": "https://mistersaturdaynight.com/",
+      "sources": [
+        "https://mistersaturdaynight.com/page/2/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Princeton Record Exchange",
+      "city": "Princeton, NJ",
+      "region": "US-NJ",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "cassettes"
+      ],
+      "website": "https://prex.com/",
+      "sources": [
+        "https://prex.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Academy Records & CDs",
+      "city": "New York, NY",
+      "region": "US-NY",
+      "genres": [
+        "vinyl",
+        "CDs"
+      ],
+      "website": "https://academy-records.com/",
+      "sources": [
+        "https://www.academy-records.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Generation Records",
+      "city": "New York, NY",
+      "region": "US-NY",
+      "genres": [
+        "vinyl",
+        "demos",
+        "shirts"
+      ],
+      "website": "https://generationrecords.com/",
+      "sources": [
+        "https://www.generationrecords.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Black Gold Records",
+      "city": "Brooklyn, NY",
+      "region": "US-NY",
+      "genres": [
+        "vinyl"
+      ],
+      "website": "https://blackgoldbrooklyn.com/",
+      "sources": [
+        "https://blackgoldbrooklyn.com/617/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "LongHair Records",
+      "city": "Albuquerque, NM",
+      "region": "US-NM",
+      "genres": [
+        "vinyl",
+        "cassettes",
+        "CDs"
+      ],
+      "website": "https://longhairrecords.com/",
+      "sources": [
+        "https://longhairrecords.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Spina Records",
+      "city": "New Brunswick, NJ",
+      "region": "US-NJ",
+      "genres": [
+        "vinyl",
+        "in-stores"
+      ],
+      "website": "https://spinarecords.com/",
+      "sources": [
+        "https://www.spinarecords.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Brooklyn Record Exchange",
+      "city": "Brooklyn, NY",
+      "region": "US-NY",
+      "genres": [
+        "new and used vinyl"
+      ],
+      "website": "https://brooklynrecordexchange.com/",
+      "sources": [
+        "https://brooklynrecordexchange.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Octopus Records NYC",
+      "city": "Brooklyn, NY",
+      "region": "US-NY",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "cassettes",
+        "electronic"
+      ],
+      "website": "https://octopusrecords.nyc/",
+      "sources": [
+        "https://www.octopusrecords.nyc/about-us/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Duty Free Records",
+      "city": "New York, NY",
+      "region": "US-NY",
+      "genres": [
+        "vinyl",
+        "cassettes",
+        "CDs"
+      ],
+      "website": "https://dutyfreerecords.com/",
+      "sources": [
+        "https://www.dutyfreerecords.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WTSR 91.3 FM",
+      "city": "Trenton, NJ",
+      "region": "US-NJ",
+      "genres": [
+        "college",
+        "alternative",
+        "metal",
+        "folk"
+      ],
+      "website": "https://wtsr.org/",
+      "sources": [
+        "https://wtsr.org/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "Newtown Radio",
+      "city": "Brooklyn, NY",
+      "region": "US-NY",
+      "genres": [
+        "internet",
+        "freeform",
+        "electronic",
+        "garage",
+        "hip hop",
+        "dub"
+      ],
+      "website": "https://newtownradio.com/",
+      "sources": [
+        "https://newtownradio.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WSOU 89.5 FM",
+      "city": "South Orange, NJ",
+      "region": "US-NJ",
+      "genres": [
+        "college",
+        "rock",
+        "punk",
+        "metal",
+        "hardcore"
+      ],
+      "website": "https://wsou.net/",
+      "sources": [
+        "https://www.wsou.net/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WFUV",
+      "city": "New York, NY",
+      "region": "US-NY",
+      "genres": [
+        "public",
+        "music discovery"
+      ],
+      "website": "https://wfuv.org/",
+      "sources": [
+        "https://wfuv.org/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WNYU 89.1 FM",
+      "city": "New York, NY",
+      "region": "US-NY",
+      "genres": [
+        "college",
+        "rock"
+      ],
+      "website": "https://wnyu.org/",
+      "sources": [
+        "https://wnyu.org/schedule/combat-rock-fed44f35-e915-4642-b0f6-3d80d093cbc7"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WUSB 90.1 FM",
+      "city": "Stony Brook, NY",
+      "region": "US-NY",
+      "genres": [
+        "college",
+        "rock",
+        "jazz",
+        "blues",
+        "world"
+      ],
+      "website": "https://wusb.fm/",
+      "sources": [
+        "https://www.wusb.fm/station/schedule/week"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WMSC 90.3 FM",
+      "city": "Upper Montclair, NJ",
+      "region": "US-NJ",
+      "genres": [
+        "college",
+        "punk",
+        "electronic",
+        "indie",
+        "metal"
+      ],
+      "website": "https://wmscradio.com/",
+      "sources": [
+        "https://wmscradio.com/show-schedule/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "Radio Free Brooklyn",
+      "city": "Brooklyn, NY",
+      "region": "US-NY",
+      "genres": [
+        "community",
+        "jazz",
+        "garage",
+        "punk",
+        "soul",
+        "takes submissions"
+      ],
+      "website": "https://radiofreebrooklyn.org/",
+      "sources": [
+        "https://www.radiofreebrooklyn.org/schedule/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "KUNM 89.9 FM",
+      "city": "Albuquerque, NM",
+      "region": "US-NM",
+      "genres": [
+        "public",
+        "freeform"
+      ],
+      "website": "https://kunm.org/",
+      "sources": [
+        "https://www.kunm.org/kunm-seeks-freeform-hosts"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WSCA 106.1 FM",
+      "city": "Portsmouth, NH",
+      "region": "US-NH",
+      "genres": [
+        "community",
+        "freeform",
+        "rock",
+        "punk",
+        "metal",
+        "electronic"
+      ],
+      "website": "https://wscafm.org/",
+      "sources": [
+        "https://wscafm.org/about-wsca/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    }
+  ]
+}
