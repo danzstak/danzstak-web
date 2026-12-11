@@ -777,17 +777,19 @@ try {
 
   $routes = aws apigatewayv2 get-routes --region $Region --api-id $ApiId --output json | ConvertFrom-Json
   if ($LASTEXITCODE -ne 0) { throw "Tour route API could not be inspected." }
-  # The HTTP API holds at most 300 routes. "POST /{proxy+}" sends every POST
-  # without its own route to the Auth API, which reads rawPath itself and
+  # The HTTP API holds at most 300 routes. "POST /{proxy+}" and "GET /{proxy+}"
+  # send every POST and GET without its own route to the Auth API, which reads rawPath itself and
   # answers 404 for anything it doesn't know. Never a $default or ANY route:
   # those also catch the browser's CORS preflight (OPTIONS), which API Gateway
   # must answer itself, and every cross-site POST then fails (10 Dec).
   if ($routes.Items | Where-Object { $_.RouteKey -eq '$default' -or $_.RouteKey -like 'ANY *' }) { throw "A `$default or ANY route would catch CORS preflight requests. Remove it before deploying." }
-  $greedyPost = $routes.Items | Where-Object { $_.RouteKey -eq 'POST /{proxy+}' } | Select-Object -First 1
-  if ($null -eq $greedyPost) { Invoke-Change "Create API route POST /{proxy+}" {
-    aws apigatewayv2 create-route --region $Region --api-id $ApiId --route-key 'POST /{proxy+}' --target "integrations/$AuthIntegrationId" --output json | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "POST /{proxy+} route creation failed (the API may be at its 300-route limit: free one route first)." }
-  } } elseif ([string]$greedyPost.Target -ne "integrations/$AuthIntegrationId") { throw "POST /{proxy+} points somewhere other than the Auth API." }
+  foreach ($greedyKey in @("POST /{proxy+}", "GET /{proxy+}")) {
+    $greedy = $routes.Items | Where-Object { $_.RouteKey -eq $greedyKey } | Select-Object -First 1
+    if ($null -eq $greedy) { Invoke-Change "Create API route $greedyKey" {
+      aws apigatewayv2 create-route --region $Region --api-id $ApiId --route-key $greedyKey --target "integrations/$AuthIntegrationId" --output json | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "$greedyKey route creation failed (the API may be at its 300-route limit: free one route first)." }
+    } } elseif ([string]$greedy.Target -ne "integrations/$AuthIntegrationId") { throw "$greedyKey points somewhere other than the Auth API." }
+  }
   $routeState = @{ Count = @($routes.Items).Count }
   $routeId = ($routes.Items | Where-Object { $_.RouteKey -eq "POST /tour/route" } | Select-Object -First 1).RouteId
   if ([string]::IsNullOrWhiteSpace([string]$routeId)) { Invoke-Change "Create API route POST /tour/route" {
@@ -798,7 +800,7 @@ try {
     $existing = ($routes.Items | Where-Object { $_.RouteKey -eq $routeKey } | Select-Object -First 1).RouteId
     if ([string]::IsNullOrWhiteSpace([string]$existing)) { Invoke-Change "Create API route $routeKey" {
       if ($routeState.Count -ge 300) {
-        if ($routeKey -like 'POST *') { Write-Host "Route limit reached: $routeKey is served by POST /{proxy+}."; return }
+        if ($routeKey -like 'POST *' -or $routeKey -like 'GET *') { Write-Host "Route limit reached: $routeKey is served by $($routeKey.Split(' ')[0]) /{proxy+}."; return }
         Write-Host "::warning::Route limit reached: $routeKey has no route and answers 404 until one is freed."; return
       }
       aws apigatewayv2 create-route --region $Region --api-id $ApiId --route-key $routeKey --target "integrations/$AuthIntegrationId" --output json | Out-Null
