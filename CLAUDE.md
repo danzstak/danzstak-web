@@ -8,7 +8,7 @@ Read this first, every session. **Start with "▶ CURRENT PLAN" just below: it s
 
 **This section is the plan. Where an older section below says something different, this one wins.** The older sections stay as the record of what the owner asked for and why. Update this section, not a new one, when the plan changes.
 
-**Target:** doors open on **Wednesday 23 December 2026**. **Owner 29 Nov: "open danzstak up for 250 users"**: the limit is **250 accounts** (not 25), anyone with the link may join until they are gone, and it starts as soon as it is built (no waiting for 23 Dec). Doors never open on a grade below A.
+**Target:** doors open on **Thursday 24 December 2026 (Christmas Eve)** (owner 11 Dec; was Wed 23 Dec). **Owner 29 Nov: "open danzstak up for 250 users"**: the limit is **250 accounts** (not 25), anyone with the link may join until they are gone, and it starts as soon as it is built (no waiting for 23 Dec). Doors never open on a grade below A.
 
 ### 1. Where things stand
 
