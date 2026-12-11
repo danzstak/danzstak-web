@@ -10,11 +10,12 @@ const script = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
 assert.doesNotMatch(script, /--route-key '\$default'/, "the deploy never creates a $default route");
 assert.doesNotMatch(script, /--route-key ["']?ANY /, "the deploy never creates an ANY route");
 assert.match(script, /RouteKey -eq '\$default' -or \$_\.RouteKey -like 'ANY \*'[^\n]*throw/, "a $default or ANY route stops the deploy");
-assert.match(script, /--route-key 'POST \/\{proxy\+\}' --target "integrations\/\$AuthIntegrationId"/, "the deploy keeps POST /{proxy+} on the Auth API");
-assert.match(script, /POST \/\{proxy\+\} points somewhere other than the Auth API/, "a POST catch-all to another function stops the deploy");
-assert.match(script, /if \(\$routeState\.Count -ge 300\) \{[\s\S]*?served by POST \/\{proxy\+\}[\s\S]*?::warning::Route limit reached/, "past 300 routes a POST is left to POST /{proxy+} and any other route is reported");
+assert.match(script, /foreach \(\$greedyKey in @\("POST \/\{proxy\+\}", "GET \/\{proxy\+\}"\)\)/, "the deploy keeps POST /{proxy+} and GET /{proxy+}");
+assert.match(script, /--route-key \$greedyKey --target "integrations\/\$AuthIntegrationId"/, "both point at the Auth API");
+assert.match(script, /\$greedyKey points somewhere other than the Auth API/, "a catch-all to another function stops the deploy");
+assert.match(script, /if \(\$routeState\.Count -ge 300\) \{[\s\S]*?-like 'POST \*' -or \$routeKey -like 'GET \*'[\s\S]*?::warning::Route limit reached/, "past 300 routes a POST or GET is left to its catch-all and any other route is reported");
 assert.match(script, /\$routeState\.Count\+\+/, "each route created counts toward the cap");
-const greedy = script.indexOf("'POST /{proxy+}' --target");
+const greedy = script.indexOf('foreach ($greedyKey in');
 const firstLoop = script.indexOf('foreach ($routeKey in @("GET /club-directory/contacts"');
 assert.ok(greedy > 0 && greedy < firstLoop, "POST /{proxy+} exists before named routes are added");
 
