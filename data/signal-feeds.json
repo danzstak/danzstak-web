@@ -3,14 +3,14 @@
   "note": "Outlets whose own public news feeds fill The Signal's 'Around the scene' strip (spec 58 v2). Claude keeps this list. feedUrl is filled only after Claude has opened the feed and seen it work; an entry with no feedUrl is not read. Headline, outlet name, time and link only; never article text or photos.",
   "outlets": [
     { "name": "Resident Advisor", "site": "https://ra.co", "genres": ["Techno", "House", "Electronic"], "language": "en", "feedUrl": "", "checkedAt": "" },
-    { "name": "Mixmag", "site": "https://mixmag.net", "genres": ["Electronic", "Techno", "House"], "language": "en", "feedUrl": "", "checkedAt": "" },
-    { "name": "DJ Mag", "site": "https://djmag.com", "genres": ["Electronic", "Techno", "House"], "language": "en", "feedUrl": "", "checkedAt": "" },
-    { "name": "Techno Airlines", "site": "https://www.technoairlines.com", "genres": ["Techno"], "language": "en", "feedUrl": "", "checkedAt": "" },
+    { "name": "Mixmag", "site": "https://mixmag.net", "genres": ["Electronic", "Techno", "House"], "language": "en", "feedUrl": "https://mixmag.net/rss.xml", "checkedAt": "" },
+    { "name": "DJ Mag", "site": "https://djmag.com", "genres": ["Electronic", "Techno", "House"], "language": "en", "feedUrl": "https://djmag.com/rss.xml", "checkedAt": "" },
+    { "name": "Techno Airlines", "site": "https://www.technoairlines.com", "genres": ["Techno"], "language": "en", "feedUrl": "https://www.technoairlines.com/feed/", "checkedAt": "" },
     { "name": "EDM.com", "site": "https://edm.com", "genres": ["Electronic"], "language": "en", "feedUrl": "", "checkedAt": "" },
     { "name": "Kerrang!", "site": "https://www.kerrang.com", "genres": ["Metal", "Punk", "Rock"], "language": "en", "feedUrl": "", "checkedAt": "" },
-    { "name": "Metal Injection", "site": "https://metalinjection.net", "genres": ["Metal"], "language": "en", "feedUrl": "", "checkedAt": "" },
-    { "name": "Metal Insider", "site": "https://metalinsider.net", "genres": ["Metal"], "language": "en", "feedUrl": "", "checkedAt": "" },
-    { "name": "Louder (Metal Hammer)", "site": "https://www.loudersound.com", "genres": ["Metal", "Rock"], "language": "en", "feedUrl": "", "checkedAt": "" },
-    { "name": "IDIOTEQ", "site": "https://idioteq.com", "genres": ["Punk", "Hardcore", "Metal"], "language": "en", "feedUrl": "", "checkedAt": "" }
+    { "name": "Metal Injection", "site": "https://metalinjection.net", "genres": ["Metal"], "language": "en", "feedUrl": "https://metalinjection.net/feed", "checkedAt": "" },
+    { "name": "Metal Insider", "site": "https://metalinsider.net", "genres": ["Metal"], "language": "en", "feedUrl": "https://metalinsider.net/feed", "checkedAt": "" },
+    { "name": "Louder (Metal Hammer)", "site": "https://www.loudersound.com", "genres": ["Metal", "Rock"], "language": "en", "feedUrl": "https://www.loudersound.com/feeds.xml", "checkedAt": "" },
+    { "name": "IDIOTEQ", "site": "https://idioteq.com", "genres": ["Punk", "Hardcore", "Metal"], "language": "en", "feedUrl": "https://idioteq.com/feed/", "checkedAt": "" }
   ]
 }
