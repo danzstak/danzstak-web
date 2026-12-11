@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-11",
-  "scope": "News outlets found 11 Dec 2026 (US, Europe, Baltics, Caucasus, SE Asia, Middle East, South America)",
+  "scope": "News outlets and college radio found 11 Dec 2026",
   "note": "Gathered by Claude (managing session) from each outlet's own pages. Public organisation information only; no email addresses or personal names. Inserted in DANZSTAK-VenueDirectory as candidates (venueKey outlet:<host>).",
   "fields": [
     "type",
@@ -1101,6 +1101,270 @@
       "checkedAt": "2026-12-11",
       "status": "candidate",
       "id": "outlet-2155-rollingstone-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "WRHU 88.7 FM (Hofstra)",
+      "website": "https://hofstra.edu/wrhu/",
+      "host": "hofstra.edu/wrhu",
+      "submitPage": "https://www.hofstra.edu/wrhu/music.html",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "College · Indie · Alternative · Metal · Jazz",
+      "region": "US · New York · Long Island",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.hofstra.edu/wrhu/music.html"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-hofstra-edu/wrhu"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "WQHS (Penn)",
+      "website": "https://wqhs.upenn.edu/",
+      "host": "wqhs.upenn.edu",
+      "submitPage": "https://wqhs.upenn.edu",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "form_only",
+      "genres": "College · Indie",
+      "region": "US · Pennsylvania · Philadelphia",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://wqhs.upenn.edu"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-wqhs-upenn-edu"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "The Lion 90.7 FM (Penn State)",
+      "website": "https://thelion.fm/",
+      "host": "thelion.fm",
+      "submitPage": "https://thelion.fm/?p=3926",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "College · Indie · Rock",
+      "region": "US · Pennsylvania",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://thelion.fm/?p=3926"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-thelion-fm"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "WUSR (University of Scranton)",
+      "website": "https://scranton.edu/wusr/",
+      "host": "scranton.edu/wusr",
+      "submitPage": "https://www.scranton.edu/academics/cas/communication-and-media/wusr/submit-music.shtml",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "College · Indie",
+      "region": "US · Pennsylvania · Scranton",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.scranton.edu/academics/cas/communication-and-media/wusr/submit-music.shtml"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-scranton-edu/wusr"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "WWPV 92.5 FM (Saint Michael's College)",
+      "website": "https://wwpv.smcvt.edu/",
+      "host": "wwpv.smcvt.edu",
+      "submitPage": "https://wwpv.smcvt.edu/contact/submitting-music-to-wwpv",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "College · Indie",
+      "region": "US · Vermont",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://wwpv.smcvt.edu/contact/submitting-music-to-wwpv"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-wwpv-smcvt-edu"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "KRFC 88.9 FM (Fort Collins)",
+      "website": "https://krfcfm.org/",
+      "host": "krfcfm.org",
+      "submitPage": "https://krfcfm.org/submit-music/",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "Community · Rock · Jazz · Global",
+      "region": "US · Colorado · Fort Collins",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://krfcfm.org/submit-music/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-krfcfm-org"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Indie 102.3 (Colorado Public Radio)",
+      "website": "https://cpr.org/indie/",
+      "host": "cpr.org/indie",
+      "submitPage": "https://www.cpr.org/indie/send-us-your-music/",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "form_only",
+      "genres": "Indie · Alternative · Colorado local",
+      "region": "US · Colorado · Denver",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.cpr.org/indie/send-us-your-music/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-cpr-org/indie"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "KAFM Community Radio (Grand Junction)",
+      "website": "https://kafmcommunityradio.org/",
+      "host": "kafmcommunityradio.org",
+      "submitPage": "https://www.kafmcommunityradio.org/Submit-Music",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "Community · All genres",
+      "region": "US · Colorado · Grand Junction",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.kafmcommunityradio.org/Submit-Music"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-kafmcommunityradio-org"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "KWSB 91.1 FM (Western Colorado University)",
+      "website": "https://western.edu/kwsb/",
+      "host": "western.edu/kwsb",
+      "submitPage": "https://western.edu/department/kwsb-91-1-fm/",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "College · Indie",
+      "region": "US · Colorado · Gunnison",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://western.edu/department/kwsb-91-1-fm/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-western-edu/kwsb"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "KTSW 89.9 (Texas State)",
+      "website": "https://ktsw.txst.edu/",
+      "host": "ktsw.txst.edu",
+      "submitPage": "https://ktsw.txst.edu/family/general-applications/programming.html",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "College · Indie · Alternative",
+      "region": "US · Texas · San Marcos",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://ktsw.txst.edu/family/general-applications/programming.html"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-ktsw-txst-edu"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "WGLS-FM 89.7 (Rowan University)",
+      "website": "https://wgls.rowan.edu/",
+      "host": "wgls.rowan.edu",
+      "submitPage": "https://wgls.rowan.edu/contact.html",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "College · Indie",
+      "region": "US · New Jersey · Glassboro",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://wgls.rowan.edu/contact.html"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-wgls-rowan-edu"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Real 92.7 WASU-FM (Albany State)",
+      "website": "https://asurams.edu/wasu/",
+      "host": "asurams.edu/wasu",
+      "submitPage": "https://www.asurams.edu/academic-affairs/college-of-arts-sciences/broadcast-center/wasufm-music.php",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "College · Hip Hop · R&B",
+      "region": "US · Georgia · Albany",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.asurams.edu/academic-affairs/college-of-arts-sciences/broadcast-center/wasufm-music.php"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-asurams-edu/wasu"
     }
   ]
 }
