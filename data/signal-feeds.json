@@ -21,6 +21,10 @@
     { "name": "The Cage Magazine", "site": "https://thecagemagazine.com", "genres": ["Indie", "Rock", "Pop"], "language": "en", "feedUrl": "https://thecagemagazine.com/rss.xml", "checkedAt": "" },
     { "name": "Hypebot", "site": "https://www.hypebot.com", "genres": ["Music business", "Indie"], "language": "en", "feedUrl": "https://www.hypebot.com/latest/rss/", "checkedAt": "" },
     { "name": "Headbangerz Magazine", "site": "https://www.headbangerz-magazine.de", "genres": ["Metal", "Rock"], "language": "de", "feedUrl": "https://www.headbangerz-magazine.de/rss/blog", "checkedAt": "" },
-    { "name": "Blabbermouth", "site": "https://blabbermouth.net", "genres": ["Metal", "Rock", "Hard rock"], "language": "en", "feedUrl": "https://blabbermouth.net/feed", "checkedAt": "" }
+    { "name": "Blabbermouth", "site": "https://blabbermouth.net", "genres": ["Metal", "Rock", "Hard rock"], "language": "en", "feedUrl": "https://blabbermouth.net/feed", "checkedAt": "" },
+    { "name": "HM Magazine", "site": "https://hmmagazine.com", "genres": ["Metal", "Hardcore", "Punk"], "language": "en", "feedUrl": "https://hmmagazine.com/feed/", "checkedAt": "" },
+    { "name": "Uncut", "site": "https://www.uncut.co.uk", "genres": ["Rock", "Folk", "Indie"], "language": "en", "feedUrl": "https://www.uncut.co.uk/feed/", "checkedAt": "" },
+    { "name": "Hard Rock Haven", "site": "https://hardrockhaven.net", "genres": ["Hard rock", "Metal"], "language": "en", "feedUrl": "https://hardrockhaven.net/online/feed/", "checkedAt": "" },
+    { "name": "Rockera Magazine", "site": "https://rockeramagazine.com", "genres": ["Rock", "Metal"], "language": "en", "feedUrl": "https://rockeramagazine.com/feed/", "checkedAt": "" }
   ]
 }
