@@ -74,7 +74,7 @@ const ASSET_ROWS = [
   { kind: "record_shop", name: "=Formula Records, \"Quoted\"", locality: "Oakland", address: "", website: "", email: "", phone: "", sourceName: "", firstSeenAt: "2026-12-04T10:00:00.000Z", lastSeenAt: "", tier: "found", venueKey: "aws-3" }
 ];
 const MADE = ["AB12-CD34-EF56-GH78", "JK90-MN12-PQ34-RS56"];
-const BALANCES = { aiEpk: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10 };
+const BALANCES = { aiEpk: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10, signalSends: 0 };
 
 const OUTLETS = [
   { key: "outlet:noisemag.example", host: "noisemag.example", name: "Noise Mag", website: "https://noisemag.example/", kind: "blog", channel: "email", status: "candidate", contactEmail: "music@noisemag.example", submissionUrl: "", genres: ["techno", "punk"], regions: ["bay area"], languages: ["en"], checkedAt: "2026-12-08T10:00:00.000Z", firstSeenAt: "2026-12-08T10:00:00.000Z", recheckDue: false },
@@ -290,6 +290,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await centreTap(page, ".ops-member__give");
         await page.waitForSelector('#opsGive:not([hidden]) .ops-product__has', { timeout: 5000 });
         assert.equal(await page.inputValue("#opsQty"), "1", "an AI EPK starts at 1");
+        assert.equal(await page.locator('.ops-product:has(input[value="signalSends"])').count(), 1, "press release sends can be given");
         await centreTap(page, '.ops-product:has(input[value="translationMinutes"])');
         assert.equal(await page.inputValue("#opsQty"), "30", "translation starts at 30 minutes, what a gift code gives (owner 6 Dec: 1 meant one minute)");
         assert.equal(await page.locator("#opsQtyLabel").textContent(), italian ? "Minuti" : "Minutes", "the box says minutes");

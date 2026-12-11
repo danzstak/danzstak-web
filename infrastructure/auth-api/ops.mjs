@@ -22,12 +22,17 @@ export const OPS_DAY_PREFIX = "ops#day#";
 // An AI EPK given here comes with what a bought one comes with: its AI redesigns (3 every 24 hours) and 1 booking email.
 // AI redesigns aren't sold or given on their own any more (owner 2026-12-07).
 export const BOOKING_CREDITS_SLOT = "TOUR_MANAGER#BOOKING_EMAIL_CREDITS";
+export const SIGNAL_SEND_SLOT = "SIGNAL_DIST#CREDITS";
 export const GIFT_PRODUCTS = Object.freeze({
   aiEpk: { max: 10, updates: q => [{ slot: "AI_EPK#CREDITS", add: { builds: q, giftedBuilds: q } }, { slot: BOOKING_CREDITS_SLOT, add: { credits: q, giftedCredits: q } }] },
   aiProfile: { max: 1, updates: q => [{ slot: "AI_PROFILE#CREDITS", add: { gifted: q } }] },
   aiShop: { max: 10, updates: q => [{ slot: "AI_SHOP#CREDITS", add: { gifted: q } }] },
   bookingEmails: { max: 100, updates: q => [{ slot: BOOKING_CREDITS_SLOT, add: { credits: q, giftedCredits: q } }], ledger: true },
-  translationMinutes: { max: 600, updates: q => [{ partition: "call-translate#", slot: "trial", add: { giftedMinutes: q } }] }
+  translationMinutes: { max: 600, updates: q => [{ partition: "call-translate#", slot: "trial", add: { giftedMinutes: q } }] },
+  // Press release sends on The Signal's distribution (owner 2026-12-11: "need to be able to give credits for press
+  // release distribution", "in the admin ops"). Sends wait on the account until distribution opens; one send = one
+  // press release to the outlets that fit.
+  signalSends: { max: 15, updates: q => [{ slot: SIGNAL_SEND_SLOT, add: { sends: q, gifted: q } }] }
 });
 export function giftPlan(product, quantity) {
   const spec = GIFT_PRODUCTS[product], q = Number(quantity);
