@@ -26,8 +26,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="The Signal by DanzStak">
   <meta name="twitter:image" content="https://danzstak.com/assets/signal-share-card.jpg">
-  <link rel="stylesheet" href="/assets/signal.css?v=8">
-  <script src="/assets/signal.js?v=12" defer></script>
+  <link rel="stylesheet" href="/assets/signal.css?v=9">
+  <script src="/assets/signal.js?v=13" defer></script>
   <script src="/assets/signal-advent.js?v=1" defer></script>
 </head>
 <body class="signal-page sg">
@@ -74,7 +74,21 @@
       </div>
     </section>
     <p class="signal-status" id="signalStatus" role="status"></p>
+    <section class="sg-sec" id="sgNews" aria-labelledby="signalLatest">
+      <h2 class="sg-h" id="signalLatest" data-t="latest">News</h2>
+      <div class="sg-river" id="signalList"></div>
+    </section>
+    <section class="sg-sec sg-wire" id="sgScene" hidden aria-labelledby="sgSceneTitle">
+      <h2 class="sg-h" id="sgSceneTitle" data-t="sceneTitle">Around the scene</h2>
+      <p class="sg-sub" data-t="sceneSub">Headlines from other outlets · tap to read on their site</p>
+      <ul class="sg-wire__list" id="sgSceneList"></ul>
+    </section>
     <section class="sg-spots" id="sgSpots1" aria-label="On DanzStak" data-ta="onDanzStak"></section>
+  </main>
+  <section class="sg-band" id="sgWatch" hidden aria-labelledby="sgWatchTitle">
+    <div class="sg-wrap"><h2 class="sg-h" id="sgWatchTitle" data-t="watch">Watch</h2><div class="sg-vids" id="sgVids"></div><h3 class="sg-h sg-h--sub" id="sgNewsVidsTitle" data-t="newsVideos" hidden>Music news videos</h3><div class="sg-vids sg-vids--news" id="sgNewsVids"></div><button type="button" class="sg-morevids" id="sgMoreVids" data-t="moreVideos" hidden>More videos</button></div>
+  </section>
+  <main class="sg-wrap">
     <section class="sg-lede" id="sgLede1" hidden>
       <div class="sg-lede__story" id="sgLetter"></div>
       <aside class="sg-dist" id="sgDist" aria-labelledby="sgDistTitle">
@@ -99,23 +113,9 @@
         <ul id="sgWeekList"></ul>
       </div>
     </section>
-  </main>
-  <section class="sg-band" id="sgWatch" hidden aria-labelledby="sgWatchTitle">
-    <div class="sg-wrap"><h2 class="sg-h" id="sgWatchTitle" data-t="watch">Watch</h2><div class="sg-vids" id="sgVids"></div><h3 class="sg-h sg-h--sub" id="sgNewsVidsTitle" data-t="newsVideos" hidden>Music news videos</h3><div class="sg-vids sg-vids--news" id="sgNewsVids"></div><button type="button" class="sg-morevids" id="sgMoreVids" data-t="moreVideos" hidden>More videos</button></div>
-  </section>
-  <main class="sg-wrap">
-    <section class="sg-sec" id="sgNews" aria-labelledby="signalLatest">
-      <h2 class="sg-h" id="signalLatest" data-t="latest">News</h2>
-      <div class="sg-river" id="signalList"></div>
-    </section>
     <section class="sg-sec" id="sgNewsletters" hidden aria-labelledby="sgNewslettersTitle">
       <h2 class="sg-h" id="sgNewslettersTitle" data-t="newslettersTitle">Newsletters</h2>
       <div class="sg-river" id="sgNewsletterList"></div>
-    </section>
-    <section class="sg-sec sg-wire" id="sgScene" hidden aria-labelledby="sgSceneTitle">
-      <h2 class="sg-h" id="sgSceneTitle" data-t="sceneTitle">Around the scene</h2>
-      <p class="sg-sub" data-t="sceneSub">Headlines from other outlets · tap to read on their site</p>
-      <ul class="sg-wire__list" id="sgSceneList"></ul>
     </section>
     <section class="sg-sec" id="back" hidden aria-labelledby="sgBackTitle">
       <h2 class="sg-h" id="sgBackTitle" data-t="backIssues">Back issues</h2>

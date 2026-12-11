@@ -83,9 +83,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .sg-mag__pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sg-mag--mark{background:var(--red)}
 .sg-mag--mark .sg-mag__pic{inset:24% 19% auto;width:62%;height:auto;aspect-ratio:1;object-fit:contain}
-.sg-mag--type{background:var(--pale);color:var(--ink)}
-.sg-mag--type::after{background:none}
-.sg-mag--type .sg-mag__mt .sg-mastI path:first-child{fill:var(--ink)}
+.sg-mag--type{background:radial-gradient(120% 70% at 85% 30%,rgba(225,6,0,.55),transparent 60%),repeating-linear-gradient(135deg,#111 0 14px,#0b0b0c 14px 28px);color:#fff}
+.sg-mag--type::after{background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.6))}
+.sg-mag--type .sg-mag__mt .sg-mastI path:first-child{fill:#fff}
+.sg-mag--type .sg-mag__side{color:#fff}
 .sg-mag>*:not(.sg-mag__pic){position:relative;z-index:2}
 .sg-mag__mt{display:block;padding:14px 16px 0;font:400 clamp(52px,14vw,112px)/.8 var(--poster);letter-spacing:-.01em;text-transform:uppercase}
 .sg-mag--mark .sg-mag__mt .sg-dot{color:#fff}
@@ -159,8 +160,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .sg-sec{padding:22px 0 32px;border-top:6px solid var(--ink)}
 .sg-river{display:grid;gap:0}
 .sg-row{border-top:1px solid var(--rule)}
-.sg-row__link{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;padding:16px 0}
-.sg-row__pic{width:100%;aspect-ratio:1;object-fit:cover;background:var(--pale)}
+.sg-row__link{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:18px 0 8px}
+.sg-row__pic{width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--ink)}
+@media (max-width:699px){.sg-row:not(:first-child) .sg-row__d{display:none}}
 #signalList>.sg-row:first-child{border-top:0}
 #signalList>.sg-row:first-child .sg-row__link{grid-template-columns:1fr;gap:12px;padding-top:4px}
 #signalList>.sg-row:first-child .sg-row__pic{aspect-ratio:3/2}
@@ -359,14 +361,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .sg-morevids{display:block;min-height:44px;margin:20px auto 0;padding:0 22px;border:2px solid #fff;border-radius:999px;background:transparent;color:#fff;font:600 14px var(--label);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 /* Sharing (owner 11 Dec: "make it public and easy to share this needs to spread around"): one row of share links under
    the issue line and under every article, each opening that site's own share page; a Share button on every story. */
-.sg-sharebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--rule)}
+.sg-sharebar{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center;gap:6px;padding:6px 16px;border-bottom:1px solid var(--rule)}
+.sg-sharebar::-webkit-scrollbar{display:none}
+.sg-sharebar>*{flex:none}
 @media (min-width:900px){.sg-sharebar{justify-content:center}}
 .sg-sharebar__l{margin-right:4px;font:800 12px/1.2 var(--label);letter-spacing:.12em;text-transform:uppercase}
-.sg-sharebar__a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 14px;border:2px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);font:700 13px/1 var(--label);cursor:pointer}
+.sg-sharebar__a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 12px;border:0;box-shadow:inset 0 0 0 2px var(--ink);border-radius:999px;background:#fff;color:var(--ink);font:700 13px/1 var(--label);cursor:pointer}
 .sg-sharebar__a:hover{background:var(--ink);color:#fff}
 .sg-sharebar__a--native{background:var(--ink);color:#fff}
 .sg-art .sg-sharebar{margin-top:22px;padding:14px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .sg-row{position:relative}
-.sg-row__share{display:inline-flex;align-items:center;min-height:44px;margin:-6px 0 10px;padding:0 14px;border:1px solid var(--rule);border-radius:999px;background:#fff;color:var(--ink);font:700 12px/1 var(--label);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.sg-row__share{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-8px 0 6px;padding:0;border:0;background:none;color:var(--red);font:700 12px/1 var(--label);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.sg-row__share::before{content:"↗";font-size:14px}
 .sg-row__share:hover{border-color:var(--ink)}
 @media (min-width:700px){.sg-row__link+.sg-row__share{margin-left:0}}

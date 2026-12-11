@@ -31,7 +31,7 @@ const tour = story("0mxgr0000-aaaaaaaa", { act: "Le Gatte Nere", kind: "tour", l
 const issueFor = withVideo => {
   const list = withVideo ? [letter, update, release, tour] : [letter, update, release, { ...tour, link: "" }];
   return { issue: { number: 1, month: "2026-12", open: true, closes: "2026-12-31" }, next: { number: 2, month: "2027-01", closes: "2026-12-31" }, cover: letter, editorId: letter.id, contents: list, stories: list, counts: {}, members: 2,
-    scene: [{ outlet: "Mixmag", site: "https://mixmag.net", headline: "France grants electronic music heritage status", link: "https://mixmag.net/read/france", at: "2026-12-09T08:00:00Z" }] };
+    scene: [{ outlet: "Mixmag", site: "https://mixmag.net", headline: "France grants electronic music heritage status", link: "https://mixmag.net/read/france", at: "2026-12-09T08:00:00Z", picture: "https://cdn.mixmag.test/france.jpg" }, { outlet: "Kerrang!", site: "https://www.kerrang.com", headline: "A row with no picture", link: "https://www.kerrang.com/x", at: "2026-12-08T08:00:00Z", picture: "" }] };
 };
 const newsletters = [{ act: "Eroticon", subject: "January dates are in", preheader: "Berlin, Paris, Bologna", picture: "", url: "https://danzstak.com/news.html?a=x&n=y", createdAt: "2026-12-08T00:00:00Z" }];
 
@@ -49,6 +49,7 @@ async function open(browser, width, locale, who, { video = true, news = true, pa
   await page.route("**/*", async route => {
     const request = route.request(), url = new URL(request.url());
     if (url.hostname === "i.ytimg.com") return route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync("assets/signal/the-signal-mark.png") });
+    if (url.hostname === "cdn.mixmag.test") return route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync("assets/signal/the-signal-mark.png") });
     if (/youtube-nocookie\.com|www\.youtube\.com|player\.vimeo\.com/.test(url.hostname)) { providers.push(url.href); return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title>" }); }
     if (url.hostname === "api.danzstak.com") {
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "GET,POST,DELETE", "access-control-allow-headers": "content-type" } });
@@ -156,8 +157,18 @@ const contrastFailures = page => page.evaluate(() => {
         // The update's own short list.
         assert.equal(await page.locator("#sgWeekList li").count(), 3, `${where}: This week on the platform`);
         // Around the scene.
-        const out = page.locator(".sg-wire__out");
-        assert.equal(await out.count(), 1); assert.equal(await out.getAttribute("target"), "_blank"); assert.equal(await out.getAttribute("rel"), "noopener");
+        // Around the scene: photo cards (owner 11 Dec: "get the previews to the articles"); the whole card opens the outlet in a
+        // new tab; the article's own picture, no referrer sent; a row with no picture gets a poster of the outlet's name.
+        const cards = page.locator(".sg-scard");
+        assert.equal(await cards.count(), 2, `${where}: one card per row`);
+        assert.equal(await cards.first().getAttribute("target"), "_blank"); assert.equal(await cards.first().getAttribute("rel"), "noopener");
+        assert.equal(await cards.first().getAttribute("href"), "https://mixmag.net/read/france");
+        assert.equal(await cards.first().locator(".sg-scard__pic").getAttribute("src"), "https://cdn.mixmag.test/france.jpg", `${where}: the article's own picture`);
+        assert.equal(await cards.first().locator(".sg-scard__pic").evaluate(img => img.referrerPolicy), "no-referrer");
+        assert.equal(await cards.nth(1).locator(".sg-scard__pic").count(), 0, `${where}: no picture, no broken image`);
+        assert.match(await cards.nth(1).locator(".sg-scard__poster").textContent(), /Kerrang!/, `${where}: the poster names the outlet`);
+        const lead = await cards.first().boundingBox(), second = await cards.nth(1).boundingBox();
+        assert.ok(lead.width >= second.width - 1, `${where}: the lead card is the largest`);
         // Watch: one video, nothing loaded before the tap; its picture is the video's own frame, never The Signal's card
         // (owner 11 Dec: "The videos should have the preview", "Not the signals placeholder").
         assert.equal(await page.locator("#sgVids .sg-vid__pic").first().getAttribute("src"), "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg", `${where}: the video's own frame`);
