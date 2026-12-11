@@ -1,0 +1,94 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Hourly outlet run 2026-12-11 16:55 UTC: industrial/EBM/goth, US Midwest slice plus US West and international dark-music outlets. Far short of 100 and of 20 zines: most industrial/goth outlets found were already in the database from earlier runs, many Midwest candidates were closed or inactive for over 6 months, and outlet pages not returned by a search could not be opened this run. Not yet inserted in DANZSTAK-VenueDirectory: the AWS connector was signed out.",
+ "note": "Gathered by Claude (managing session) from each outlet's own pages. Public organisation information only; no email addresses or personal names.",
+ "fields": [
+  "type",
+  "kind",
+  "name",
+  "website",
+  "host",
+  "submitPage",
+  "contributorsUrl",
+  "outletType",
+  "zine",
+  "channel",
+  "genres",
+  "region",
+  "language",
+  "notes",
+  "sources",
+  "checkedAt",
+  "status",
+  "id"
+ ],
+ "items": [
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Dark Side of the Tune (CFRC 101.9)",
+   "website": "https://radio.cfrc.ca/",
+   "host": "radio.cfrc.ca",
+   "submitPage": "https://www.cfrc.ca/contact",
+   "contributorsUrl": "",
+   "outletType": "radio_show",
+   "zine": false,
+   "channel": "none",
+   "genres": "Gothic Rock · Darkwave · Industrial · Synthpop · Post-Punk",
+   "region": "Kingston, Ontario, Canada",
+   "language": "en",
+   "notes": "",
+   "sources": [
+    "https://radio.cfrc.ca/programs/188"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "candidate",
+   "id": "outlet-202612111655-radio-cfrc-ca"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "VM-Underground",
+   "website": "https://vm-underground.com/",
+   "host": "vm-underground.com",
+   "submitPage": "https://www.vm-underground.com/?p=55",
+   "contributorsUrl": "",
+   "outletType": "magazine",
+   "zine": true,
+   "channel": "none",
+   "genres": "Death Metal · Black Metal · Doom Metal · Thrash Metal",
+   "region": "",
+   "language": "en",
+   "notes": "",
+   "sources": [
+    "https://www.vm-underground.com/?p=55"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "candidate",
+   "id": "outlet-202612111655-vm-underground-com"
+  },
+  {
+   "type": "outlet",
+   "kind": "outlet",
+   "name": "Post-Punk Monk",
+   "website": "https://postpunkmonk.com/",
+   "host": "postpunkmonk.com",
+   "submitPage": "https://postpunkmonk.com/contact/",
+   "contributorsUrl": "",
+   "outletType": "blog",
+   "zine": false,
+   "channel": "none",
+   "genres": "Post-Punk · New Wave · Synthpop",
+   "region": "",
+   "language": "en",
+   "notes": "",
+   "sources": [
+    "https://postpunkmonk.com/tag/bandcamp"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "candidate",
+   "id": "outlet-202612111655-postpunkmonk-com"
+  }
+ ]
+}
