@@ -167,6 +167,7 @@ const contrastFailures = page => page.evaluate(() => {
         const more = page.locator("#sgMoreVids");
         assert.ok((await more.boundingBox()).height >= 44, `${where}: More videos is 44px`);
         await tapCentre(page, more, width, `${where}: More videos`);
+        await page.waitForFunction(() => document.querySelectorAll("#sgNewsVids .sg-vid--news").length === 10, null, { timeout: 5000 }).catch(() => {});
         assert.equal(await page.locator("#sgNewsVids .sg-vid--news").count(), 10, `${where}: More shows the rest`);
         assert.equal(await more.isHidden(), true, `${where}: More hides when all are shown`);
         await tapCentre(page, page.locator("#sgNewsVids button.sg-vid--news").first(), width, `${where}: a news video`);

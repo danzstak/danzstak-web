@@ -162,7 +162,7 @@
   // Music news videos from the checked YouTube channels: one per channel at a time, the channels in a new order each
   // visit, so the strip never shows two from the same channel in a row. YouTube's own player loads only after a tap, with
   // captions in the reader's language when the video has them.
-  let newsVideos = [], newsQueue = [], newsShown = 0;
+  let newsVideos = [], newsQueue = [], newsShown = 0, paintedQueue = null;
   function queueNewsVideos() {
     const byChannel = new Map();
     for (const video of newsVideos) if (/^[\w-]{11}$/.test(video?.id || "") && video.title) (byChannel.get(video.channelId) || byChannel.set(video.channelId, []).get(video.channelId)).push(video);
@@ -187,7 +187,9 @@
   }
   function paintNewsVideos(reset) {
     const box = byId("sgNewsVids"); if (!box) return;
-    if (reset) { box.replaceChildren(); newsShown = 0; }
+    // Redrawing the issue keeps what is already shown (More, a playing video); only a new list starts again.
+    if (reset && paintedQueue === newsQueue) return;
+    if (reset) { box.replaceChildren(); newsShown = 0; paintedQueue = newsQueue; }
     const next = newsQueue.slice(newsShown, newsShown + 8);
     box.append(...next.map(newsVideoTile)); newsShown += next.length;
     byId("sgNewsVidsTitle").hidden = !newsShown;
