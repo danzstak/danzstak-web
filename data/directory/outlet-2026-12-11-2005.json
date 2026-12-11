@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-11",
-  "scope": "Outlet run 2026-12-11, part 5 (19:45-20:05 UTC): SC, NJ, FL Gulf Coast, GA, PA, DC; jazz in France, Italy, Germany, UK; Jamaica; Mexico. Inserted in DANZSTAK-VenueDirectory.",
+  "scope": "Outlet run 2026-12-11, part 5 (19:45-20:10 UTC): SC, NJ, FL Gulf Coast, GA, PA, DC; jazz in France, Italy, Germany, UK; Jamaica; Mexico; Belgium. Inserted in DANZSTAK-VenueDirectory.",
   "note": "Gathered by Claude (managing session) from each outlet's own pages. Public organisation information only; no email addresses or personal names. Inserted in DANZSTAK-VenueDirectory as candidates (venueKey outlet:<host>).",
   "fields": [
     "type",
@@ -441,6 +441,50 @@
       "checkedAt": "2026-12-11",
       "status": "candidate",
       "id": "outlet-2005-es-rollingstone-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "FrontView Magazine",
+      "website": "https://frontview-magazine.be/",
+      "host": "frontview-magazine.be",
+      "submitPage": "",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Rock · Indie · Electronic · Pop",
+      "region": "Belgium",
+      "language": "nl",
+      "notes": "",
+      "sources": [
+        "https://frontview-magazine.be/nl/home"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2005-frontview-magazine-be"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Spectrum Culture",
+      "website": "https://spectrumculture.com/",
+      "host": "spectrumculture.com",
+      "submitPage": "https://spectrumculture.com/contact-us/",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Indie · Rock · Electronic · Hip Hop",
+      "region": "US",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://spectrumculture.com/?p=118978"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2005-spectrumculture-com"
     }
   ]
 }
