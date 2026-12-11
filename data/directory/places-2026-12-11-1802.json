@@ -1,0 +1,1909 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Hourly worldwide run 11 Dec 17:32-18:05 UTC. East Coast: Gainesville and Pensacola FL, plus Key West, Jupiter, Sarasota, Tallahassee, Wilmington DE/NC, Cambridge, Long Island, Queens, Albany, Rochester, Syracuse, Ithaca. Worldwide: Nordics, Central and Eastern Europe, Benelux, Switzerland, Spain, France, Portugal, Greece, Turkey, Israel, Australia, New Zealand, Japan, Argentina, Quebec City.",
+ "note": "Public business info read from each place's own website. No emails, no personal names. All inserted into DANZSTAK-VenueDirectory this run (venueKey <kind>:<host>).",
+ "items": [
+  {
+   "type": "promoter",
+   "name": "Glory Days Presents",
+   "city": "Gainesville, FL",
+   "region": "US-FL",
+   "address": "",
+   "genres": [
+    "rock",
+    "metal",
+    "dance and rave nights",
+    "indie",
+    "comedy",
+    "books outside acts"
+   ],
+   "website": "https://glorydayspresents.com/",
+   "sources": [
+    "https://glorydayspresents.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Heartwood Soundstage",
+   "city": "Gainesville, FL",
+   "region": "US-FL",
+   "address": "",
+   "genres": [
+    "live music",
+    "recording studio",
+    "books outside acts"
+   ],
+   "website": "https://heartwoodsoundstage.com/",
+   "sources": [
+    "https://www.heartwoodsoundstage.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Vinyl Music Hall",
+   "city": "Pensacola, FL",
+   "region": "US-FL",
+   "address": "2 South Palafox",
+   "genres": [
+    "electronic",
+    "rock",
+    "DJ/dance",
+    "metal",
+    "emo",
+    "indie",
+    "hip hop"
+   ],
+   "website": "https://vinylmusichall.com/",
+   "sources": [
+    "https://vinylmusichall.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bug Jar",
+   "city": "Rochester, NY",
+   "region": "US-NY",
+   "address": "219 Monroe Ave.",
+   "genres": [
+    "rock",
+    "alternative",
+    "DJs",
+    "books outside acts"
+   ],
+   "website": "https://bugjar.com/",
+   "sources": [
+    "https://www.bugjar.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Record Archive",
+   "city": "Rochester, NY",
+   "region": "US-NY",
+   "address": "33 1/3 Rockwood Street",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "audio gear",
+    "in-stores"
+   ],
+   "website": "https://recordarchive.com/",
+   "sources": [
+    "https://www.recordarchive.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Rochester Entertainment Events (Montage Music Hall)",
+   "city": "Rochester, NY",
+   "region": "US-NY",
+   "address": "55 Chestnut St",
+   "genres": [
+    "concerts",
+    "runs Montage Music Hall"
+   ],
+   "website": "https://rocentevents.com/",
+   "sources": [
+    "https://www.rocentevents.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Paramount",
+   "city": "Huntington, NY",
+   "region": "US-NY",
+   "address": "370 New York Ave",
+   "genres": [
+    "rock",
+    "punk",
+    "tribute",
+    "comedy"
+   ],
+   "website": "https://paramountny.com/",
+   "sources": [
+    "https://www.paramountny.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Stephen Talkhouse",
+   "city": "Amagansett, NY",
+   "region": "US-NY",
+   "address": "",
+   "genres": [
+    "live music",
+    "touring and local acts"
+   ],
+   "website": "https://stephentalkhouse.com/",
+   "sources": [
+    "https://www.stephentalkhouse.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Last Vestige Music Shop",
+   "city": "Albany, NY",
+   "region": "US-NY",
+   "address": "173 Quail Street",
+   "genres": [
+    "vinyl",
+    "45s",
+    "CDs",
+    "cassettes",
+    "8-tracks"
+   ],
+   "website": "https://lastvestige.com/",
+   "sources": [
+    "https://www.lastvestige.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Pumpehuset",
+   "city": "Copenhagen, Denmark",
+   "region": "Denmark",
+   "address": "Studiestræde 52",
+   "genres": [
+    "hip hop",
+    "electronic",
+    "rock",
+    "metal",
+    "drum'n'bass"
+   ],
+   "website": "https://pumpehuset.dk/",
+   "sources": [
+    "https://pumpehuset.dk/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Loppen",
+   "city": "Copenhagen, Denmark",
+   "region": "Denmark",
+   "address": "",
+   "genres": [
+    "rock",
+    "metal",
+    "hip hop",
+    "electronic",
+    "jazz"
+   ],
+   "website": "https://loppen.dk/",
+   "sources": [
+    "https://loppen.dk/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Spillestedet Stengade",
+   "city": "Copenhagen, Denmark",
+   "region": "Denmark",
+   "address": "Stengade 18",
+   "genres": [
+    "metal",
+    "punk",
+    "jazz",
+    "club nights"
+   ],
+   "website": "https://stengade.dk/",
+   "sources": [
+    "https://www.stengade.dk/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "VEGA",
+   "city": "Copenhagen, Denmark",
+   "region": "Denmark",
+   "address": "Enghavevej 40",
+   "genres": [
+    "rock",
+    "pop",
+    "hip hop",
+    "metal",
+    "jazz"
+   ],
+   "website": "https://vega.dk/",
+   "sources": [
+    "https://www.vega.dk/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Debaser",
+   "city": "Stockholm, Sweden",
+   "region": "Sweden",
+   "address": "Hornstulls Strand 4",
+   "genres": [
+    "concerts",
+    "club nights",
+    "punk rock"
+   ],
+   "website": "https://debaser.se/",
+   "sources": [
+    "https://debaser.se/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Pustervik",
+   "city": "Gothenburg, Sweden",
+   "region": "Sweden",
+   "address": "Järntorgsgatan 12–14",
+   "genres": [
+    "rock",
+    "indie",
+    "blues",
+    "folk"
+   ],
+   "website": "https://pustervik.nu/",
+   "sources": [
+    "https://pustervik.nu/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Tavastia",
+   "city": "Helsinki, Finland",
+   "region": "Finland",
+   "address": "Urho Kekkosen katu 4-6",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "indie"
+   ],
+   "website": "https://tavastiaklubi.fi/",
+   "sources": [
+    "https://www.tavastiaklubi.fi/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kuudes linja",
+   "city": "Helsinki, Finland",
+   "region": "Finland",
+   "address": "Hämeentie 13",
+   "genres": [
+    "rock",
+    "metal",
+    "club nights",
+    "electronic"
+   ],
+   "website": "https://kuudeslinja.com/",
+   "sources": [
+    "https://www.kuudeslinja.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kulturbolaget (KB)",
+   "city": "Malmö, Sweden",
+   "region": "Sweden",
+   "address": "Friisgatan 26",
+   "genres": [
+    "rock",
+    "pop",
+    "metal"
+   ],
+   "website": "https://kulturbolaget.se/",
+   "sources": [
+    "https://www.kulturbolaget.se/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Seville Quarter",
+   "city": "Pensacola, FL",
+   "region": "US-FL",
+   "address": "130 East Government Street",
+   "genres": [
+    "live music",
+    "country nights",
+    "dueling pianos"
+   ],
+   "website": "https://sevillequarter.com/",
+   "sources": [
+    "https://www.sevillequarter.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Tullikamari (Klubi & Pakkahuone)",
+   "city": "Tampere, Finland",
+   "region": "Finland",
+   "address": "Tullikamarin aukio 2",
+   "genres": [
+    "concerts",
+    "club nights",
+    "DJ",
+    "metal"
+   ],
+   "website": "https://tullikamari.fi/",
+   "sources": [
+    "https://www.tullikamari.fi/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Maus Hábitos",
+   "city": "Porto, Portugal",
+   "region": "Portugal",
+   "address": "Rua Passos Manuel 178, 4º",
+   "genres": [
+    "concerts",
+    "clubbing",
+    "art",
+    "performance"
+   ],
+   "website": "https://maushabitos.com/",
+   "sources": [
+    "https://maushabitos.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Nalen",
+   "city": "Stockholm, Sweden",
+   "region": "Sweden",
+   "address": "Regeringsgatan 74",
+   "genres": [
+    "jazz",
+    "indie",
+    "pop",
+    "electronic"
+   ],
+   "website": "https://nalen.com/",
+   "sources": [
+    "https://www.nalen.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fylkingen",
+   "city": "Stockholm, Sweden",
+   "region": "Sweden",
+   "address": "Saltmätargatan 2",
+   "genres": [
+    "experimental",
+    "electronic",
+    "DJ sets"
+   ],
+   "website": "https://fylkingen.se/",
+   "sources": [
+    "https://fylkingen.se/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Inkonst",
+   "city": "Malmö, Sweden",
+   "region": "Sweden",
+   "address": "Bergsgatan 29",
+   "genres": [
+    "club",
+    "audiovisual",
+    "performance"
+   ],
+   "website": "https://inkonst.com/",
+   "sources": [
+    "https://www.inkonst.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "TRAIN",
+   "city": "Aarhus, Denmark",
+   "region": "Denmark",
+   "address": "Kalkværksvej 13",
+   "genres": [
+    "live music",
+    "local and international acts"
+   ],
+   "website": "https://train.dk/",
+   "sources": [
+    "https://www.train.dk/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Radar",
+   "city": "Aarhus, Denmark",
+   "region": "Denmark",
+   "address": "Karen Wegeners Gade 6",
+   "genres": [
+    "rock",
+    "punk",
+    "indie",
+    "electronic",
+    "metal",
+    "jazz"
+   ],
+   "website": "https://radarlive.dk/",
+   "sources": [
+    "https://www.radarlive.dk/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "VoxHall",
+   "city": "Aarhus, Denmark",
+   "region": "Denmark",
+   "address": "",
+   "genres": [
+    "heavy",
+    "rock",
+    "jazz",
+    "urban"
+   ],
+   "website": "https://voxhall.dk/",
+   "sources": [
+    "https://www.voxhall.dk/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Trädgår'n",
+   "city": "Gothenburg, Sweden",
+   "region": "Sweden",
+   "address": "Nya Allén 11",
+   "genres": [
+    "pop",
+    "rock",
+    "punk",
+    "R&B",
+    "all genres"
+   ],
+   "website": "https://tradgarn.se/",
+   "sources": [
+    "https://tradgarn.se/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WAER 88.3",
+   "city": "Syracuse, NY",
+   "region": "US-NY",
+   "address": "",
+   "genres": [
+    "public radio",
+    "NPR",
+    "jazz (HD2)"
+   ],
+   "website": "https://waer.org/",
+   "sources": [
+    "https://www.waer.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Funk 'n Waffles",
+   "city": "Syracuse, NY",
+   "region": "US-NY",
+   "address": "307-13 S Clinton St",
+   "genres": [
+    "jam",
+    "jazz",
+    "rock",
+    "open mic",
+    "books outside acts"
+   ],
+   "website": "https://funknwaffles.com/",
+   "sources": [
+    "https://funknwaffles.com/events/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Musikens Hus",
+   "city": "Gothenburg, Sweden",
+   "region": "Sweden",
+   "address": "",
+   "genres": [
+    "rock",
+    "pop",
+    "punk",
+    "indie",
+    "electronic",
+    "jazz"
+   ],
+   "website": "https://musikenshus.se/",
+   "sources": [
+    "https://www.musikenshus.se/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Slaktkyrkan",
+   "city": "Stockholm, Sweden",
+   "region": "Sweden",
+   "address": "Styckmästargatan 10",
+   "genres": [
+    "concerts",
+    "electronic",
+    "pop"
+   ],
+   "website": "https://slaktkyrkan.se/",
+   "sources": [
+    "https://www.slaktkyrkan.se/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Helsinki",
+   "city": "Helsinki, Finland",
+   "region": "Finland",
+   "address": "",
+   "genres": [
+    "independent radio",
+    "hosted shows"
+   ],
+   "website": "https://radiohelsinki.fi/",
+   "sources": [
+    "https://www.radiohelsinki.fi/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Revolt",
+   "city": "Trondheim, Norway",
+   "region": "Norway",
+   "address": "",
+   "genres": [
+    "student radio",
+    "non-commercial"
+   ],
+   "website": "https://radiorevolt.no/",
+   "sources": [
+    "https://www.radiorevolt.no/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cross Club",
+   "city": "Prague, Czechia",
+   "region": "Czechia",
+   "address": "Plynární 1096/23",
+   "genres": [
+    "drum and bass",
+    "techno",
+    "house",
+    "rap",
+    "psychedelic rock"
+   ],
+   "website": "https://crossclub.cz/",
+   "sources": [
+    "https://www.crossclub.cz/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Palác Akropolis",
+   "city": "Prague, Czechia",
+   "region": "Czechia",
+   "address": "Kubelíkova 27",
+   "genres": [
+    "concerts",
+    "theatre",
+    "off program"
+   ],
+   "website": "https://palacakropolis.cz/",
+   "sources": [
+    "https://www.palacakropolis.cz/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kabinet MÚZ",
+   "city": "Brno, Czechia",
+   "region": "Czechia",
+   "address": "Sukova 49/4",
+   "genres": [
+    "alternative music",
+    "live music",
+    "art"
+   ],
+   "website": "https://kabinetmuz.cz/",
+   "sources": [
+    "https://www.kabinetmuz.cz/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Flex",
+   "city": "Vienna, Austria",
+   "region": "Austria",
+   "address": "",
+   "genres": [
+    "electronic",
+    "drum & bass",
+    "hip hop",
+    "metal",
+    "rock"
+   ],
+   "website": "https://flex.at/",
+   "sources": [
+    "https://www.flex.at/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Arena Wien",
+   "city": "Vienna, Austria",
+   "region": "Austria",
+   "address": "",
+   "genres": [
+    "punk",
+    "metal",
+    "hardcore",
+    "alternative"
+   ],
+   "website": "https://arena.wien/",
+   "sources": [
+    "https://www.arena.wien/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "L'Usine",
+   "city": "Geneva, Switzerland",
+   "region": "Switzerland",
+   "address": "4, Place des Volontaires",
+   "genres": [
+    "concerts",
+    "drum & bass",
+    "dubstep",
+    "performance"
+   ],
+   "website": "https://usine.ch/",
+   "sources": [
+    "https://www.usine.ch/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Dürer Kert",
+   "city": "Budapest, Hungary",
+   "region": "Hungary",
+   "address": "Öböl utca 1",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "hip hop",
+    "indie",
+    "electronic"
+   ],
+   "website": "https://durerkert.com/",
+   "sources": [
+    "https://www.durerkert.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "A38",
+   "city": "Budapest, Hungary",
+   "region": "Hungary",
+   "address": "Petőfi híd, Budai hídfő",
+   "genres": [
+    "electronic",
+    "hip hop",
+    "indie",
+    "jazz",
+    "metal",
+    "punk",
+    "rock"
+   ],
+   "website": "https://a38.hu/",
+   "sources": [
+    "https://www.a38.hu/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Klub Močvara",
+   "city": "Zagreb, Croatia",
+   "region": "Croatia",
+   "address": "Trnjanska struga 34",
+   "genres": [
+    "drum'n'bass",
+    "metal",
+    "funk",
+    "performance"
+   ],
+   "website": "https://mochvara.hr/",
+   "sources": [
+    "https://www.mochvara.hr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Klub Alchemia",
+   "city": "Kraków, Poland",
+   "region": "Poland",
+   "address": "Estery 5",
+   "genres": [
+    "jazz",
+    "improvised",
+    "soul/blues",
+    "DJ sets"
+   ],
+   "website": "https://alchemia.com.pl/",
+   "sources": [
+    "https://www.alchemia.com.pl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "MeetFactory",
+   "city": "Prague, Czechia",
+   "region": "Czechia",
+   "address": "Ke Sklárně 3213/15",
+   "genres": [
+    "music",
+    "theatre",
+    "gallery",
+    "live arts"
+   ],
+   "website": "https://meetfactory.cz/",
+   "sources": [
+    "https://www.meetfactory.cz/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fléda",
+   "city": "Brno, Czechia",
+   "region": "Czechia",
+   "address": "",
+   "genres": [
+    "rock",
+    "metal",
+    "rap"
+   ],
+   "website": "https://fleda.cz/",
+   "sources": [
+    "https://www.fleda.cz/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Chelsea Musicplace",
+   "city": "Vienna, Austria",
+   "region": "Austria",
+   "address": "Lerchenfelder Gürtel, U-Bahnbögen 29-30",
+   "genres": [
+    "live concerts",
+    "club nights"
+   ],
+   "website": "https://chelsea.co.at/",
+   "sources": [
+    "https://www.chelsea.co.at/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kaserne Basel",
+   "city": "Basel, Switzerland",
+   "region": "Switzerland",
+   "address": "Klybeckstr. 1b",
+   "genres": [
+    "hip hop",
+    "rap",
+    "DJ",
+    "performance"
+   ],
+   "website": "https://kaserne-basel.ch/",
+   "sources": [
+    "https://www.kaserne-basel.ch/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Zoo",
+   "city": "Geneva, Switzerland",
+   "region": "Switzerland",
+   "address": "4, Place des Volontaires",
+   "genres": [
+    "techno",
+    "dub",
+    "trance",
+    "EBM",
+    "tekno"
+   ],
+   "website": "https://lezoo.ch/",
+   "sources": [
+    "https://www.lezoo.ch/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Tvornica Kulture",
+   "city": "Zagreb, Croatia",
+   "region": "Croatia",
+   "address": "Ulica Pavla Šubića 2",
+   "genres": [
+    "rock",
+    "punk",
+    "pop",
+    "DJ",
+    "electronic"
+   ],
+   "website": "https://tvornicakulture.com/",
+   "sources": [
+    "https://www.tvornicakulture.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "KSET",
+   "city": "Zagreb, Croatia",
+   "region": "Croatia",
+   "address": "Unska 3",
+   "genres": [
+    "drum'n'bass",
+    "punk",
+    "art punk",
+    "party nights"
+   ],
+   "website": "https://kset.org/",
+   "sources": [
+    "https://www.kset.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kino Šiška",
+   "city": "Ljubljana, Slovenia",
+   "region": "Slovenia",
+   "address": "Trg prekomorskih brigad 3",
+   "genres": [
+    "concerts",
+    "alternative",
+    "visual art"
+   ],
+   "website": "https://kinosiska.si/",
+   "sources": [
+    "https://www.kinosiska.si/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Control Club",
+   "city": "Bucharest, Romania",
+   "region": "Romania",
+   "address": "",
+   "genres": [
+    "electronic",
+    "cold wave",
+    "jazz",
+    "experimental",
+    "club nights"
+   ],
+   "website": "https://control-club.ro/",
+   "sources": [
+    "https://www.control-club.ro/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Gagarin205",
+   "city": "Athens, Greece",
+   "region": "Greece",
+   "address": "Liosion 205",
+   "genres": [
+    "live music",
+    "rock",
+    "comedy"
+   ],
+   "website": "https://gagarin205.gr/",
+   "sources": [
+    "https://www.gagarin205.gr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fuzz Club",
+   "city": "Athens, Greece",
+   "region": "Greece",
+   "address": "Patriarchou Ioakim 1",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal",
+    "reggae-dub",
+    "industrial"
+   ],
+   "website": "https://fuzzclub.gr/",
+   "sources": [
+    "https://www.fuzzclub.gr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Corner Hotel",
+   "city": "Melbourne, Australia",
+   "region": "Australia",
+   "address": "57 Swan Street, Richmond",
+   "genres": [
+    "live music"
+   ],
+   "website": "https://cornerhotel.com/",
+   "sources": [
+    "https://www.cornerhotel.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Old Bar",
+   "city": "Melbourne, Australia",
+   "region": "Australia",
+   "address": "74-76 Johnston St, Fitzroy",
+   "genres": [
+    "post-hardcore",
+    "post-punk",
+    "shoegaze",
+    "alt-rock",
+    "DJ nights"
+   ],
+   "website": "https://theoldbar.com.au/",
+   "sources": [
+    "https://www.theoldbar.com.au/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Enmore Theatre",
+   "city": "Sydney, Australia",
+   "region": "Australia",
+   "address": "118-132 Enmore Road, Newtown",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "electronic",
+    "hip hop",
+    "comedy"
+   ],
+   "website": "https://enmoretheatre.com.au/",
+   "sources": [
+    "https://www.enmoretheatre.com.au/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Triple R (3RRR) 102.7FM",
+   "city": "Melbourne, Australia",
+   "region": "Australia",
+   "address": "",
+   "genres": [
+    "community",
+    "independent",
+    "takes submissions"
+   ],
+   "website": "https://rrr.org.au/",
+   "sources": [
+    "https://www.rrr.org.au/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "PBS 106.7FM",
+   "city": "Melbourne, Australia",
+   "region": "Australia",
+   "address": "",
+   "genres": [
+    "community",
+    "specialist music",
+    "takes submissions"
+   ],
+   "website": "https://pbsfm.org.au/",
+   "sources": [
+    "https://www.pbsfm.org.au/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Repressed Records",
+   "city": "Sydney, Australia",
+   "region": "Australia",
+   "address": "413 King St, Newtown",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "zines"
+   ],
+   "website": "https://repressedrecords.com/",
+   "sources": [
+    "https://www.repressedrecords.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "FBi Radio 94.5",
+   "city": "Sydney, Australia",
+   "region": "Australia",
+   "address": "",
+   "genres": [
+    "independent",
+    "community",
+    "Sydney music"
+   ],
+   "website": "https://fbi.radio/",
+   "sources": [
+    "https://www.fbi.radio/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Tivoli",
+   "city": "Brisbane, Australia",
+   "region": "Australia",
+   "address": "52 Costin St, Fortitude Valley",
+   "genres": [
+    "live music"
+   ],
+   "website": "https://thetivoli.com.au/",
+   "sources": [
+    "https://www.thetivoli.com.au/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Triffid",
+   "city": "Brisbane, Australia",
+   "region": "Australia",
+   "address": "7-9 Stratton Street, Newstead",
+   "genres": [
+    "live music"
+   ],
+   "website": "https://thetriffid.com.au/",
+   "sources": [
+    "https://www.thetriffid.com.au/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Rocking Horse Records",
+   "city": "Brisbane, Australia",
+   "region": "Australia",
+   "address": "245 Albert Street",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "books",
+    "merch"
+   ],
+   "website": "https://rockinghorse.net/",
+   "sources": [
+    "https://www.rockinghorse.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "RTRFM 92.1",
+   "city": "Perth, Australia",
+   "region": "Australia",
+   "address": "",
+   "genres": [
+    "independent community radio",
+    "takes submissions"
+   ],
+   "website": "https://rtrfm.com.au/",
+   "sources": [
+    "https://rtrfm.com.au/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "95bFM",
+   "city": "Auckland, New Zealand",
+   "region": "New Zealand",
+   "address": "",
+   "genres": [
+    "independent",
+    "alternative music",
+    "takes submissions"
+   ],
+   "website": "https://95bfm.com/",
+   "sources": [
+    "https://www.95bfm.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "RadioActive.FM 88.6",
+   "city": "Wellington, New Zealand",
+   "region": "New Zealand",
+   "address": "",
+   "genres": [
+    "independent radio",
+    "local music"
+   ],
+   "website": "https://radioactive.fm/",
+   "sources": [
+    "https://radioactive.fm/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "LOFT PROJECT (Shinjuku LOFT, Shimokitazawa SHELTER)",
+   "city": "Tokyo, Japan",
+   "region": "Japan",
+   "address": "",
+   "genres": [
+    "rock",
+    "acoustic",
+    "talk",
+    "live houses"
+   ],
+   "website": "https://loft-prj.co.jp/",
+   "sources": [
+    "https://www.loft-prj.co.jp/shelter/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "UNIT",
+   "city": "Tokyo, Japan",
+   "region": "Japan",
+   "address": "Za House BLD B1F, 1-34-17 Ebisu-Nishi, Shibuya-ku",
+   "genres": [
+    "rock",
+    "metal",
+    "live acts",
+    "club"
+   ],
+   "website": "https://unit-tokyo.com/",
+   "sources": [
+    "https://www.unit-tokyo.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "CLUB METRO",
+   "city": "Kyoto, Japan",
+   "region": "Japan",
+   "address": "Emisu Building B1F, 82 Shimotsutsumi-cho, Sakyo-ku",
+   "genres": [
+    "techno",
+    "house",
+    "disco",
+    "electronic",
+    "rock",
+    "noise"
+   ],
+   "website": "https://metro.ne.jp/",
+   "sources": [
+    "https://www.metro.ne.jp/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Trastienda",
+   "city": "Buenos Aires, Argentina",
+   "region": "Argentina",
+   "address": "Balcarce 460, San Telmo",
+   "genres": [
+    "blues",
+    "rock",
+    "Brazilian music"
+   ],
+   "website": "https://latrastienda.com/",
+   "sources": [
+    "https://www.latrastienda.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Ciudad Cultural Konex",
+   "city": "Buenos Aires, Argentina",
+   "region": "Argentina",
+   "address": "Sarmiento 3131",
+   "genres": [
+    "cumbia",
+    "live music",
+    "drag shows"
+   ],
+   "website": "https://cckonex.org/",
+   "sources": [
+    "https://www.cckonex.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Queen",
+   "city": "Wilmington, DE",
+   "region": "US-DE",
+   "address": "500 N Market St.",
+   "genres": [
+    "live music",
+    "rock",
+    "tribute",
+    "comedy"
+   ],
+   "website": "https://thequeenwilmington.com/",
+   "sources": [
+    "https://www.thequeenwilmington.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Moon",
+   "city": "Tallahassee, FL",
+   "region": "US-FL",
+   "address": "1105 E Lafayette St",
+   "genres": [
+    "national touring acts",
+    "music hall"
+   ],
+   "website": "https://moonevents.com/",
+   "sources": [
+    "https://www.moonevents.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Guanabanas",
+   "city": "Jupiter, FL",
+   "region": "US-FL",
+   "address": "960 N Highway A1A",
+   "genres": [
+    "free live music",
+    "national and South Florida acts"
+   ],
+   "website": "https://guanabanas.com/",
+   "sources": [
+    "https://www.guanabanas.com/live-music/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sloppy Joe's Bar",
+   "city": "Key West, FL",
+   "region": "US-FL",
+   "address": "201 Duval Street",
+   "genres": [
+    "live music daily"
+   ],
+   "website": "https://sloppyjoes.com/",
+   "sources": [
+    "https://www.sloppyjoes.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WHQR Public Radio",
+   "city": "Wilmington, NC",
+   "region": "US-NC",
+   "address": "",
+   "genres": [
+    "public radio",
+    "classical",
+    "music shows"
+   ],
+   "website": "https://whqr.org/",
+   "sources": [
+    "https://www.whqr.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Pantoum",
+   "city": "Quebec City, Canada",
+   "region": "Canada",
+   "address": "55 Rue Saint-Joseph Ouest",
+   "genres": [
+    "indie",
+    "music creation complex"
+   ],
+   "website": "https://lepantoum.com/",
+   "sources": [
+    "https://www.lepantoum.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CKRL 89.1",
+   "city": "Quebec City, Canada",
+   "region": "Canada",
+   "address": "405, 3e avenue",
+   "genres": [
+    "francophone community radio",
+    "jazz",
+    "soul"
+   ],
+   "website": "https://ckrl.qc.ca/",
+   "sources": [
+    "https://www.ckrl.qc.ca/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Gator Club",
+   "city": "Sarasota, FL",
+   "region": "US-FL",
+   "address": "1490 Main Street",
+   "genres": [
+    "live bands",
+    "DJ nights",
+    "burlesque"
+   ],
+   "website": "https://thegatorclub.com/",
+   "sources": [
+    "https://www.thegatorclub.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Moods",
+   "city": "Zurich, Switzerland",
+   "region": "Switzerland",
+   "address": "Schiffbauplatz",
+   "genres": [
+    "jazz",
+    "post-punk",
+    "soul",
+    "funk",
+    "afro",
+    "electronic"
+   ],
+   "website": "https://moods.ch/",
+   "sources": [
+    "https://www.moods.ch/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kaufleuten",
+   "city": "Zurich, Switzerland",
+   "region": "Switzerland",
+   "address": "Pelikanplatz",
+   "genres": [
+    "club",
+    "DJ parties",
+    "hip hop",
+    "R&B",
+    "electronic",
+    "concerts"
+   ],
+   "website": "https://kaufleuten.ch/",
+   "sources": [
+    "https://www.kaufleuten.ch/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Rockhal",
+   "city": "Esch-sur-Alzette, Luxembourg",
+   "region": "Luxembourg",
+   "address": "5, av. du Rock'N'Roll",
+   "genres": [
+    "metal",
+    "punk",
+    "rock",
+    "electro/clubbing",
+    "hip hop"
+   ],
+   "website": "https://rockhal.lu/",
+   "sources": [
+    "https://www.rockhal.lu/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kulturfabrik (La Kufa)",
+   "city": "Esch-sur-Alzette, Luxembourg",
+   "region": "Luxembourg",
+   "address": "116, rue de Luxembourg",
+   "genres": [
+    "hardcore",
+    "rock",
+    "concerts"
+   ],
+   "website": "https://kulturfabrik.lu/",
+   "sources": [
+    "https://www.kulturfabrik.lu/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Het Depot",
+   "city": "Leuven, Belgium",
+   "region": "Belgium",
+   "address": "Martelarenplein 12",
+   "genres": [
+    "rock",
+    "drum & bass",
+    "hip hop",
+    "jazz",
+    "folk"
+   ],
+   "website": "https://hetdepot.be/",
+   "sources": [
+    "https://www.hetdepot.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Helitehas",
+   "city": "Tallinn, Estonia",
+   "region": "Estonia",
+   "address": "Madara 22a",
+   "genres": [
+    "rock",
+    "metal",
+    "hip hop",
+    "drum & bass",
+    "electronic"
+   ],
+   "website": "https://helitehas.ee/",
+   "sources": [
+    "https://www.helitehas.ee/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Babylon İstanbul",
+   "city": "Istanbul, Turkey",
+   "region": "Turkey",
+   "address": "Bomontiada",
+   "genres": [
+    "jazz",
+    "rock",
+    "electronic",
+    "world music"
+   ],
+   "website": "https://babylon.com.tr/",
+   "sources": [
+    "https://www.babylon.com.tr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Levontin 7",
+   "city": "Tel Aviv, Israel",
+   "region": "Israel",
+   "address": "7 Levontin Street",
+   "genres": [
+    "hip hop",
+    "jazz",
+    "singer-songwriter",
+    "tribute nights"
+   ],
+   "website": "https://levontin7.com/",
+   "sources": [
+    "https://www.levontin7.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "16 Toneladas",
+   "city": "Valencia, Spain",
+   "region": "Spain",
+   "address": "C/ Ricardo Micó, 3",
+   "genres": [
+    "rock",
+    "metal",
+    "blues",
+    "funk",
+    "punk"
+   ],
+   "website": "https://16toneladas.com/",
+   "sources": [
+    "https://www.16toneladas.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Moloco",
+   "city": "Audincourt, France",
+   "region": "France",
+   "address": "21 rue de Seloncourt",
+   "genres": [
+    "musiques actuelles",
+    "rock",
+    "folk"
+   ],
+   "website": "https://lemoloco.com/",
+   "sources": [
+    "https://www.lemoloco.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Moog Barcelona",
+   "city": "Barcelona, Spain",
+   "region": "Spain",
+   "address": "Carrer Arc del Teatre 3",
+   "genres": [
+    "techno",
+    "electronic"
+   ],
+   "website": "https://moogbarcelona.com/",
+   "sources": [
+    "https://www.moogbarcelona.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Flushing Town Hall",
+   "city": "Queens, NY",
+   "region": "US-NY",
+   "address": "137-35 Northern Blvd., Flushing",
+   "genres": [
+    "jazz",
+    "mariachi",
+    "classical",
+    "world"
+   ],
+   "website": "https://flushingtownhall.org/",
+   "sources": [
+    "https://www.flushingtownhall.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fuze Box",
+   "city": "Albany, NY",
+   "region": "US-NY",
+   "address": "12 Central Ave",
+   "genres": [
+    "afrobeats",
+    "Jersey club",
+    "R&B",
+    "trap",
+    "dancehall",
+    "DJ nights"
+   ],
+   "website": "https://fuzeboxalbany.com/",
+   "sources": [
+    "https://www.fuzeboxalbany.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Mulcahy's Pub & Concert Hall",
+   "city": "Wantagh, NY",
+   "region": "US-NY",
+   "address": "3232 Railroad Ave",
+   "genres": [
+    "rock",
+    "tribute",
+    "country",
+    "party nights"
+   ],
+   "website": "https://mulcahyslongisland.com/",
+   "sources": [
+    "https://mulcahyslongisland.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "My Father's Place",
+   "city": "Roslyn, NY",
+   "region": "US-NY",
+   "address": "The Roslyn Hotel",
+   "genres": [
+    "rock",
+    "singer-songwriter",
+    "blues",
+    "tribute"
+   ],
+   "website": "https://mfpproductions.com/",
+   "sources": [
+    "https://www.mfpproductions.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Loaded Concerts",
+   "city": "Patchogue, NY",
+   "region": "US-NY",
+   "address": "",
+   "genres": [
+    "rock",
+    "blues",
+    "classic rock",
+    "Patchogue Theatre",
+    "Amityville Music Hall"
+   ],
+   "website": "https://loadedconcerts.com/",
+   "sources": [
+    "https://www.loadedconcerts.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Patchogue Theatre for the Performing Arts",
+   "city": "Patchogue, NY",
+   "region": "US-NY",
+   "address": "71 East Main St",
+   "genres": [
+    "classic rock",
+    "soul",
+    "concerts"
+   ],
+   "website": "https://patchoguetheatre.org/",
+   "sources": [
+    "https://www.patchoguetheatre.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WMBR 88.1 FM",
+   "city": "Cambridge, MA",
+   "region": "US-MA",
+   "address": "",
+   "genres": [
+    "student-run",
+    "community radio",
+    "freeform"
+   ],
+   "website": "https://wmbr.org/",
+   "sources": [
+    "https://www.wmbr.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Catskill (WJFF 90.5 / WIOX 91.3)",
+   "city": "Liberty, NY",
+   "region": "US-NY",
+   "address": "2758 State Route 52",
+   "genres": [
+    "nonprofit",
+    "folk",
+    "blues",
+    "jazz",
+    "rock",
+    "ambient music shows"
+   ],
+   "website": "https://radiocatskill.org/",
+   "sources": [
+    "https://radiocatskill.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WICB 91.7 FM",
+   "city": "Ithaca, NY",
+   "region": "US-NY",
+   "address": "",
+   "genres": [
+    "student-led",
+    "modern rock",
+    "rhythm",
+    "takes submissions"
+   ],
+   "website": "https://wicb.org/",
+   "sources": [
+    "https://www.wicb.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  }
+ ]
+}
