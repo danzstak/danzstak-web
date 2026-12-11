@@ -14,6 +14,12 @@
 // Records (tours table):
 //   signal / <id>                 the public story (ownerId = the author), newest first by its time-ordered id
 //   <authorId> / SIGNAL#<id>      the author's own pointer (erased with the account's partition)
+//
+// Translation (owner 11 Dec 2026: "Along with Danzstak members articles translated"): a reader whose language differs
+// from the story's reads it in their own language (Amazon Translate), marked "Translated from …" with a link to the
+// original. Each story is translated once per language and kept on its record (tr_<language>, with a hash of the words
+// it was made from, so an edit translates again); a slow translation never holds the page: it shows the original.
+import { createHash } from "node:crypto";
 import { sceneRowCount, mixOutlets } from "./signal-feeds.mjs";
 import { DANZSTAK_LOGO, DRAWN_COVERS, HELD_ISSUE, ISSUE_SEEDS, heldMonth, SIGNAL_CARD, SIGNAL_MARK, deck, issueMonth, issueNumber, kindCounts, lastDay, monthBounds, nextMonth, pacificMonth, pickCover, pickEditor, points, storyIssue } from "./signal-issues.mjs";
 
@@ -23,7 +29,7 @@ export const SIGNAL_POINTER = id => `SIGNAL#${id}`;
 export const SIGNAL_SITE = "https://danzstak.com";
 export const SIGNAL_API = "https://api.danzstak.com";
 export const KINDS = ["release", "tour", "video", "signing", "news"];
-export const LANGUAGES = ["en", "it", "fr", "es", "de"];
+export const LANGUAGES = ["en", "it", "fr", "es", "de", "pt"];
 export const HEADLINE_MIN = 8;
 export const HEADLINE_MAX = 120;
 export const BODY_MIN = 40;
@@ -108,6 +114,7 @@ export function publicStory(item, { withBody = true, officials = null } = {}) {
   if (byline === "danzstak") story.points = points(body);
   if (withBody) story.body = body;
   else story.summary = summary(body, 200);
+  if (LANGUAGES.includes(item.translatedFrom?.S)) story.translatedFrom = item.translatedFrom.S;
   return story;
 }
 
@@ -120,14 +127,18 @@ export function summary(text, max = 160) {
 
 // The frame words of the article and issue pages, in the story's own language (spec 58: en/it/fr/es/de).
 const PAGE_WORDS = {
-  en: { shareStory: "Share this story", email: "Email", by: "By {act}", published: "Published by The Signal by DanzStak", epk: "{act}'s EPK", book: "Book {act}", more: "More from The Signal", moreIssue: "More from Issue {n}", link: "Listen, watch or read more", about: "About", contact: "Contact", rss: "RSS", backIssues: "Back issues", publishYour: "Publish your story", home: "The Signal by DanzStak", issue: "Issue {n}", cover: "Cover story", editors: "From the editors", update: "DanzStak update", courtesy: "Courtesy of {act}", inThisIssue: "In this issue", thisIssue: "This month's issue", readCover: "Read the cover story", stories: "{n} stories", story: "1 story", noStories: "No stories in this issue.", by_line: "by DanzStak · independent music, monthly", kinds: { release: "Release", tour: "Tour and shows", video: "Video", signing: "Signing", news: "News" } },
-  it: { shareStory: "Condividi questa notizia", email: "Email", by: "Di {act}", published: "Pubblicato da The Signal by DanzStak", epk: "EPK di {act}", book: "Prenota {act}", more: "Altro da The Signal", moreIssue: "Altro dal numero {n}", link: "Ascolta, guarda o leggi di più", about: "Chi siamo", contact: "Contatti", rss: "RSS", backIssues: "Numeri arretrati", publishYour: "Pubblica la tua notizia", home: "The Signal by DanzStak", issue: "Numero {n}", cover: "Storia di copertina", editors: "Dalla redazione", update: "Novità DanzStak", courtesy: "Per gentile concessione di {act}", inThisIssue: "In questo numero", thisIssue: "Il numero del mese", readCover: "Leggi la storia di copertina", stories: "{n} notizie", story: "1 notizia", noStories: "Nessuna notizia in questo numero.", by_line: "by DanzStak · musica indipendente, ogni mese", kinds: { release: "Uscita", tour: "Tour e concerti", video: "Video", signing: "Contratto", news: "Notizie" } },
-  fr: { shareStory: "Partager cet article", email: "E-mail", by: "Par {act}", published: "Publié par The Signal by DanzStak", epk: "EPK de {act}", book: "Booker {act}", more: "Plus de The Signal", moreIssue: "Plus du numéro {n}", link: "Écouter, regarder ou lire la suite", about: "À propos", contact: "Contact", rss: "RSS", backIssues: "Anciens numéros", publishYour: "Publier votre actu", home: "The Signal by DanzStak", issue: "Numéro {n}", cover: "En couverture", editors: "L'édito", update: "Nouveautés DanzStak", courtesy: "Avec l'aimable autorisation de {act}", inThisIssue: "Dans ce numéro", thisIssue: "Le numéro du mois", readCover: "Lire l'article de couverture", stories: "{n} articles", story: "1 article", noStories: "Aucun article dans ce numéro.", by_line: "by DanzStak · musique indépendante, chaque mois", kinds: { release: "Sortie", tour: "Tournée et concerts", video: "Vidéo", signing: "Signature", news: "Actualité" } },
-  es: { shareStory: "Comparte esta noticia", email: "Correo", by: "Por {act}", published: "Publicado por The Signal by DanzStak", epk: "EPK de {act}", book: "Contrata a {act}", more: "Más de The Signal", moreIssue: "Más del número {n}", link: "Escucha, mira o lee más", about: "Quiénes somos", contact: "Contacto", rss: "RSS", backIssues: "Números anteriores", publishYour: "Publica tu noticia", home: "The Signal by DanzStak", issue: "Número {n}", cover: "Portada", editors: "De la redacción", update: "Novedades de DanzStak", courtesy: "Cortesía de {act}", inThisIssue: "En este número", thisIssue: "El número del mes", readCover: "Lee la historia de portada", stories: "{n} noticias", story: "1 noticia", noStories: "No hay noticias en este número.", by_line: "by DanzStak · música independiente, cada mes", kinds: { release: "Lanzamiento", tour: "Gira y conciertos", video: "Vídeo", signing: "Fichaje", news: "Noticias" } },
-  de: { shareStory: "Diese Story teilen", email: "E-Mail", by: "Von {act}", published: "Veröffentlicht von The Signal by DanzStak", epk: "EPK von {act}", book: "{act} buchen", more: "Mehr von The Signal", moreIssue: "Mehr aus Ausgabe {n}", link: "Hören, ansehen oder weiterlesen", about: "Über uns", contact: "Kontakt", rss: "RSS", backIssues: "Frühere Ausgaben", publishYour: "Deine News veröffentlichen", home: "The Signal by DanzStak", issue: "Ausgabe {n}", cover: "Titelgeschichte", editors: "Von der Redaktion", update: "DanzStak-Update", courtesy: "Mit freundlicher Genehmigung von {act}", inThisIssue: "In dieser Ausgabe", thisIssue: "Die Ausgabe des Monats", readCover: "Titelgeschichte lesen", stories: "{n} Storys", story: "1 Story", noStories: "Keine Storys in dieser Ausgabe.", by_line: "by DanzStak · unabhängige Musik, monatlich", kinds: { release: "Veröffentlichung", tour: "Tour und Konzerte", video: "Video", signing: "Signing", news: "News" } }
+  en: { translatedFrom: "Translated from {language}", readOriginal: "Read the original", shareStory: "Share this story", email: "Email", by: "By {act}", published: "Published by The Signal by DanzStak", epk: "{act}'s EPK", book: "Book {act}", more: "More from The Signal", moreIssue: "More from Issue {n}", link: "Listen, watch or read more", about: "About", contact: "Contact", rss: "RSS", backIssues: "Back issues", publishYour: "Publish your story", home: "The Signal by DanzStak", issue: "Issue {n}", cover: "Cover story", editors: "From the editors", update: "DanzStak update", courtesy: "Courtesy of {act}", inThisIssue: "In this issue", thisIssue: "This month's issue", readCover: "Read the cover story", stories: "{n} stories", story: "1 story", noStories: "No stories in this issue.", by_line: "by DanzStak · independent music, monthly", kinds: { release: "Release", tour: "Tour and shows", video: "Video", signing: "Signing", news: "News" } },
+  it: { translatedFrom: "Tradotto da: {language}", readOriginal: "Leggi l'originale", shareStory: "Condividi questa notizia", email: "Email", by: "Di {act}", published: "Pubblicato da The Signal by DanzStak", epk: "EPK di {act}", book: "Prenota {act}", more: "Altro da The Signal", moreIssue: "Altro dal numero {n}", link: "Ascolta, guarda o leggi di più", about: "Chi siamo", contact: "Contatti", rss: "RSS", backIssues: "Numeri arretrati", publishYour: "Pubblica la tua notizia", home: "The Signal by DanzStak", issue: "Numero {n}", cover: "Storia di copertina", editors: "Dalla redazione", update: "Novità DanzStak", courtesy: "Per gentile concessione di {act}", inThisIssue: "In questo numero", thisIssue: "Il numero del mese", readCover: "Leggi la storia di copertina", stories: "{n} notizie", story: "1 notizia", noStories: "Nessuna notizia in questo numero.", by_line: "by DanzStak · musica indipendente, ogni mese", kinds: { release: "Uscita", tour: "Tour e concerti", video: "Video", signing: "Contratto", news: "Notizie" } },
+  fr: { translatedFrom: "Traduit de : {language}", readOriginal: "Lire l'original", shareStory: "Partager cet article", email: "E-mail", by: "Par {act}", published: "Publié par The Signal by DanzStak", epk: "EPK de {act}", book: "Booker {act}", more: "Plus de The Signal", moreIssue: "Plus du numéro {n}", link: "Écouter, regarder ou lire la suite", about: "À propos", contact: "Contact", rss: "RSS", backIssues: "Anciens numéros", publishYour: "Publier votre actu", home: "The Signal by DanzStak", issue: "Numéro {n}", cover: "En couverture", editors: "L'édito", update: "Nouveautés DanzStak", courtesy: "Avec l'aimable autorisation de {act}", inThisIssue: "Dans ce numéro", thisIssue: "Le numéro du mois", readCover: "Lire l'article de couverture", stories: "{n} articles", story: "1 article", noStories: "Aucun article dans ce numéro.", by_line: "by DanzStak · musique indépendante, chaque mois", kinds: { release: "Sortie", tour: "Tournée et concerts", video: "Vidéo", signing: "Signature", news: "Actualité" } },
+  es: { translatedFrom: "Traducido de: {language}", readOriginal: "Leer el original", shareStory: "Comparte esta noticia", email: "Correo", by: "Por {act}", published: "Publicado por The Signal by DanzStak", epk: "EPK de {act}", book: "Contrata a {act}", more: "Más de The Signal", moreIssue: "Más del número {n}", link: "Escucha, mira o lee más", about: "Quiénes somos", contact: "Contacto", rss: "RSS", backIssues: "Números anteriores", publishYour: "Publica tu noticia", home: "The Signal by DanzStak", issue: "Número {n}", cover: "Portada", editors: "De la redacción", update: "Novedades de DanzStak", courtesy: "Cortesía de {act}", inThisIssue: "En este número", thisIssue: "El número del mes", readCover: "Lee la historia de portada", stories: "{n} noticias", story: "1 noticia", noStories: "No hay noticias en este número.", by_line: "by DanzStak · música independiente, cada mes", kinds: { release: "Lanzamiento", tour: "Gira y conciertos", video: "Vídeo", signing: "Fichaje", news: "Noticias" } },
+  de: { translatedFrom: "Übersetzt aus: {language}", readOriginal: "Original lesen", shareStory: "Diese Story teilen", email: "E-Mail", by: "Von {act}", published: "Veröffentlicht von The Signal by DanzStak", epk: "EPK von {act}", book: "{act} buchen", more: "Mehr von The Signal", moreIssue: "Mehr aus Ausgabe {n}", link: "Hören, ansehen oder weiterlesen", about: "Über uns", contact: "Kontakt", rss: "RSS", backIssues: "Frühere Ausgaben", publishYour: "Deine News veröffentlichen", home: "The Signal by DanzStak", issue: "Ausgabe {n}", cover: "Titelgeschichte", editors: "Von der Redaktion", update: "DanzStak-Update", courtesy: "Mit freundlicher Genehmigung von {act}", inThisIssue: "In dieser Ausgabe", thisIssue: "Die Ausgabe des Monats", readCover: "Titelgeschichte lesen", stories: "{n} Storys", story: "1 Story", noStories: "Keine Storys in dieser Ausgabe.", by_line: "by DanzStak · unabhängige Musik, monatlich", kinds: { release: "Veröffentlichung", tour: "Tour und Konzerte", video: "Video", signing: "Signing", news: "News" } },
+  pt: { translatedFrom: "Traduzido de: {language}", readOriginal: "Ler o original", shareStory: "Compartilhe esta notícia", email: "E-mail", by: "Por {act}", published: "Publicado pela The Signal by DanzStak", epk: "EPK de {act}", book: "Contrate {act}", more: "Mais da The Signal", moreIssue: "Mais da edição {n}", link: "Ouça, assista ou leia mais", about: "Quem somos", contact: "Contato", rss: "RSS", backIssues: "Edições anteriores", publishYour: "Publique sua notícia", home: "The Signal by DanzStak", issue: "Edição {n}", cover: "Capa", editors: "Da redação", update: "Novidades do DanzStak", courtesy: "Cortesia de {act}", inThisIssue: "Nesta edição", thisIssue: "A edição do mês", readCover: "Leia a matéria de capa", stories: "{n} notícias", story: "1 notícia", noStories: "Não há notícias nesta edição.", by_line: "by DanzStak · música independente, todo mês", kinds: { release: "Lançamento", tour: "Turnê e shows", video: "Vídeo", signing: "Contrato", news: "Notícias" } }
 };
 export const pageWords = language => PAGE_WORDS[language] || PAGE_WORDS.en;
-const DATE_LOCALE = { en: "en-GB", it: "it-IT", fr: "fr-FR", es: "es-ES", de: "de-DE" };
+// A language's own name in the reader's language ("italiano" for an Italian reader of an Italian story is never shown:
+// a translated story is always from another language).
+export const languageName = (code, reader) => { try { return new Intl.DisplayNames([reader || "en"], { type: "language" }).of(code) || code; } catch { return code; } };
+const DATE_LOCALE = { en: "en-GB", it: "it-IT", fr: "fr-FR", es: "es-ES", de: "de-DE", pt: "pt-BR" };
 const longDate = (iso, language) => { try { return new Date(iso).toLocaleDateString(DATE_LOCALE[language] || "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); } catch { return ""; } };
 const monthName = (month, language) => { try { const [y, m] = month.split("-").map(Number); return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(DATE_LOCALE[language] || "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }); } catch { return month; } };
 const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (all, name) => name in values ? String(values[name]) : all);
@@ -138,7 +149,7 @@ export const coverLine = headline => { const head = String(headline || "").split
 // SVG, so it scales with the wordmark; the same drawing is in signal.html.
 export const MAST_SVG = '<svg class="sg-mastI" viewBox="-30 -8 180 208" aria-hidden="true" focusable="false"><path d="M44 200 L50 70 H70 L76 200 Z" fill="currentColor"/><circle cx="60" cy="48" r="17" fill="#e10600"/><path d="M31 20a40 40 0 0 0 0 56M89 20a40 40 0 0 1 0 56" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M10 2a66 66 0 0 0 0 92M110 2a66 66 0 0 1 0 92" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round" opacity=".55"/></svg>';
 const WORDMARK = `<span class="sg-wm" translate="no">The S${MAST_SVG}<span class="sg-sr">i</span>gnal<span class="sg-dot">.</span></span>`;
-export const SIGNAL_CSS = `${SIGNAL_SITE}/assets/signal.css?v=12`;
+export const SIGNAL_CSS = `${SIGNAL_SITE}/assets/signal.css?v=13`;
 
 // The NewsArticle structured data; every value is also on the visible page (Google's rule for structured data).
 export function articleJsonLd(story) {
@@ -226,6 +237,7 @@ export function articlePage(story, context = {}) {
     + `<p class="signal-kicker sg-art__kicker">${escapeHtml(kicker(story, words, { cover: context.cover === story.id, editor: context.editor === story.id }))}</p>`
     + `<h1 class="signal-headline">${escapeHtml(story.headline)}</h1>`
     + (story.deck ? `<p class="sg-art__deck">${escapeHtml(story.deck)}</p>` : "")
+    + (story.translatedFrom ? `<p class="sg-art__tr">${escapeHtml(fill(words.translatedFrom, { language: languageName(story.translatedFrom, story.language) }))} · <a href="${escapeHtml(`${SIGNAL_API}/share/signal/${story.id}?original=1`)}" lang="${escapeHtml(story.translatedFrom)}">${escapeHtml(pageWords(story.translatedFrom).readOriginal)}</a></p>` : "")
     + `<div class="signal-meta sg-art__by"><img class="sg-art__logo" src="${escapeHtml(badge)}" alt="" width="56" height="56"><span><span class="signal-meta__by">${escapeHtml(say(words.by, story.act))}</span><span class="sg-art__where">${escapeHtml(where)} · <time datetime="${escapeHtml(story.createdAt)}">${escapeHtml(longDate(story.createdAt, story.language))}</time></span></span></div>`
     + (story.photo && !story.byline ? `<figure class="signal-photo sg-art__photo"><img src="${escapeHtml(story.photo)}" alt="${escapeHtml(story.act)}"><figcaption>${escapeHtml(say(words.courtesy, story.act))}</figcaption></figure>` : "")
     + `<div class="signal-body">${bodyHtml}</div>`
@@ -237,7 +249,7 @@ export function articlePage(story, context = {}) {
     + `</main>`
     + frameFoot(words)
     + `</body></html>`;
-  return { statusCode: 200, headers: htmlHeaders("public, max-age=300"), body };
+  return { statusCode: 200, headers: { ...htmlHeaders("public, max-age=300"), vary: "Accept-Language" }, body };
 }
 
 // A back issue's page (danzstak.com/signal/issue/<n>): the cover, the contents with links, read-only. Its link preview
@@ -289,7 +301,8 @@ export function rssFeed(stories, now = new Date()) {
 }
 
 // deps:
-//   db, commands { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand }, tableName
+//   db, commands { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand }, tableName
+//   translate({ text, from, to }) → the text in `to` (Amazon Translate); none: every reader sees the original
 //   authenticate(event) → { userId, authenticatedAt } | null   (a signed-in member)
 //   corsHeaders(event) → headers; allowedOrigins Set
 //   epkOf(userId) → { epkId, act, genres[], hometown, photoKey, logoKey } | null   (the member's published EPK)
@@ -304,16 +317,48 @@ export function rssFeed(stories, now = new Date()) {
 //   clock, random, log
 export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 const ISSUE_PAGES = 10;
-export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, mediaUrl = () => "", nameOf = async () => "", avatarOf = async () => "", newsletters = async () => [], isOwner = async () => false, scene = async () => [], clock = Date.now, random = Math.random, log = () => {}, heldIssue, mediaPrefix = async () => "" } = {}) {
+export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, mediaUrl = () => "", nameOf = async () => "", avatarOf = async () => "", newsletters = async () => [], isOwner = async () => false, scene = async () => [], translate = null, translateBudgetMs = 2500, clock = Date.now, random = Math.random, log = () => {}, heldIssue, mediaPrefix = async () => "" } = {}) {
   // A story's own picture (owner 11 Dec: the Seven Judges cover on its story): a picture the author uploaded, under their own
   // media prefix, JPEG, PNG or WebP. Anything else is refused, so a story never points at someone else's file.
   async function ownPicture(userId, key) {
     const prefix = String(await mediaPrefix(userId).catch(() => "") || "");
     return Boolean(prefix) && new RegExp(`^epk/${prefix.replace(/[^A-Za-z0-9_-]/g, "")}/[a-f0-9-]{36}\\.(jpg|png|webp)$`).test(String(key || ""));
   }
-  const { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand } = commands;
+  const { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand } = commands;
   const json = (event, statusCode, data, cache = "no-store") => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": cache }, body: JSON.stringify(data) });
   const plain = (statusCode, cache = "no-store") => ({ statusCode, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": cache, "x-content-type-options": "nosniff" }, body: statusCode === 404 ? "Not found" : "" });
+
+  // ---- Translation. The reader's language: ?lang= when it is one of The Signal's languages, else the browser's.
+  const readerLanguage = event => {
+    const asked = String(event?.queryStringParameters?.lang || "").slice(0, 2).toLowerCase();
+    return LANGUAGES.includes(asked) ? asked : preferred(event);
+  };
+  const wordsHash = item => createHash("sha256").update(`${item.headline?.S || ""}\n${item.body?.S || ""}`).digest("hex").slice(0, 16);
+  async function translatedItem(item, to) {
+    const from = item.language?.S || "en";
+    if (!LANGUAGES.includes(from) || from === to || !item.headline?.S) return item;
+    const field = `tr_${to}`, source = wordsHash(item);
+    let kept = null;
+    try { kept = JSON.parse(item[field]?.S || "null"); } catch { kept = null; }
+    if (!kept || kept.src !== source || !kept.h) {
+      const [headline, body] = await Promise.all([translate({ text: item.headline.S, from, to }), item.body?.S ? translate({ text: item.body.S, from, to }) : ""]);
+      if (!oneLine(headline, HEADLINE_MAX * 2)) return item;
+      kept = { src: source, h: oneLine(headline, HEADLINE_MAX * 2), b: String(body || "").replace(/\r/g, "").slice(0, BODY_MAX * 2) };
+      if (UpdateItemCommand) try {
+        await db.send(new UpdateItemCommand({ TableName: tableName, Key: { userId: item.userId, tourId: item.tourId }, UpdateExpression: "SET #f = :v", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeNames: { "#f": field }, ExpressionAttributeValues: { ":v": { S: JSON.stringify(kept) } } }));
+      } catch (error) { log("Signal translation not kept", error?.name || "Error"); }
+    }
+    return { ...item, headline: { S: kept.h }, body: { S: kept.b }, language: { S: to }, translatedFrom: { S: from } };
+  }
+  // Every story the reader can't read in its own language, translated in parallel; whatever isn't ready within the budget
+  // stays in its original language (it is kept for the next reader as soon as it is done).
+  async function localized(items, to) {
+    if (typeof translate !== "function" || !LANGUAGES.includes(to)) return items;
+    const out = items.slice();
+    const work = Promise.all(items.map((item, index) => item ? translatedItem(item, to).then(done => { out[index] = done; }, error => log("Signal translation failed", error?.name || "Error")) : null));
+    await Promise.race([work, new Promise(resolve => setTimeout(resolve, translateBudgetMs))]);
+    return out.slice();
+  }
 
   async function getStory(id) {
     if (!validStoryId(id)) return null;
@@ -375,10 +420,11 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
   }
   // One issue as the front page reads it: the cover, the editor's letter, the contents (cover first, then newest
   // first), every story newest first and the counts per kind. null for an issue that isn't out.
-  async function issueView(number) {
+  async function issueView(number, language = "") {
     const month = issueMonth(number), current = currentMonth();
     if (!month || month > current) return null;
-    const [items, record] = await Promise.all([monthItems(month), issueRecord(month)]);
+    const [found, record] = await Promise.all([monthItems(month), issueRecord(month)]);
+    const items = language ? await localized(found, language) : found;
     const stories = await stored(items);
     const cover = pickCover(stories.map(story => ({ ...story, hasPhoto: Boolean(story.photo) })), record.coverStoryId?.S || "");
     const coverStory = cover ? stories.find(story => story.id === cover.id) : null;
@@ -404,15 +450,16 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
   }
   async function issueRoute(event, which) {
     const number = which === "current" ? issueNumber(currentMonth()) : /^\d{1,4}$/.test(which) ? Number(which) : 0;
-    const view = number ? await issueView(number) : null;
+    const language = readerLanguage(event);
+    const view = number ? await issueView(number, language) : null;
     if (!view) return json(event, 404, { error: "That issue of The Signal isn't out." });
     const { stories, ...rest } = view;
     let around = [];
     if (view.issue.open) {
       const room = sceneRowCount(view.members);
-      if (room) around = mixOutlets(await scene().catch(error => { log("Signal scene unavailable", error?.name || "Error"); return []; }), room);
+      if (room) around = mixOutlets(await scene().catch(error => { log("Signal scene unavailable", error?.name || "Error"); return []; }), room, language);
     }
-    return json(event, 200, { ...rest, stories, scene: around }, "public, max-age=60");
+    return json(event, 200, { ...rest, stories, scene: around, language }, "public, max-age=60");
   }
   // POST /ops/signal-issue (owner only, a sign-in in the last 15 minutes): the cover and the editor's letter of an
   // issue. Only a story in that issue; a closed issue keeps its cover. Every change goes in the admin log.
@@ -518,16 +565,19 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
   // /share/signal/issue/<n> (a back issue's page).
   async function share(event, path) {
     const issue = path.match(/^\/share\/signal\/issue\/(\d{1,4})$/);
-    if (issue) return issuePage(await issueView(Number(issue[1])), preferred(event));
+    if (issue) { const language = readerLanguage(event); return issuePage(await issueView(Number(issue[1]), language), language); }
     const match = path.match(/^\/share\/signal\/([^/]+)(?:\/(photo|logo|avatar))?$/);
     if (!match) return plain(404);
     const item = await getStory(match[1]);
     if (!match[2]) {
-      const story = item ? (await stored([item], true))[0] : null;
+      // ?original=1: the story in the words its author wrote (the "Read the original" link on a translated page).
+      const language = event?.queryStringParameters?.original === "1" ? "" : readerLanguage(event);
+      const shown = item && language ? (await localized([item], language))[0] : item;
+      const story = shown ? (await stored([shown], true))[0] : null;
       if (!story) return articlePage(null);
       let context = {};
       try {
-        const view = await issueView(story.issue);
+        const view = await issueView(story.issue, language);
         if (view) context = { cover: view.cover?.id || "", editor: view.editorId, month: view.issue.month, more: view.contents };
       } catch (error) { log("Signal issue unavailable", error?.name || "Error"); }
       return articlePage(story, context);
@@ -560,7 +610,9 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
       if (one) {
         if (method !== "GET") return json(event, 405, { error: "Method not allowed." });
         const item = await getStory(one[1]);
-        const story = item ? (await stored([item], true))[0] : null;
+        const language = event?.queryStringParameters?.original === "1" ? "" : readerLanguage(event);
+        const shown = item && language ? (await localized([item], language))[0] : item;
+        const story = shown ? (await stored([shown], true))[0] : null;
         return story ? json(event, 200, { story }, "public, max-age=60") : json(event, 404, { error: "This story isn't on The Signal." });
       }
       const remove = path.match(/^\/signal\/stories\/([^/]+)$/);
