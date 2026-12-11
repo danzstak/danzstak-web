@@ -26,8 +26,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="The Signal by DanzStak">
   <meta name="twitter:image" content="https://danzstak.com/assets/signal-share-card.jpg">
-  <link rel="stylesheet" href="/assets/signal.css?v=6">
-  <script src="/assets/signal.js?v=9" defer></script>
+  <link rel="stylesheet" href="/assets/signal.css?v=8">
+  <script src="/assets/signal.js?v=12" defer></script>
   <script src="/assets/signal-advent.js?v=1" defer></script>
 </head>
 <body class="signal-page sg">
@@ -42,6 +42,7 @@
     <h1 class="signal-logo" id="signalTitle"><a href="/signal.html"><img class="signal-logo__img" src="/assets/signal/the-signal-masthead-still.png" width="966" height="358" alt="The Signal by DanzStak"><svg class="signal-waves" viewBox="0 0 966 358" aria-hidden="true" focusable="false"><circle class="signal-waves__ping" cx="238.35" cy="121.07" r="20"/><path class="signal-waves__in" d="M269.1 86.9 A46 46 0 0 1 269.1 155.3 M207.6 155.3 A46 46 0 0 1 207.6 86.9"/><path class="signal-waves__out" d="M292.5 65.0 A78 78 0 0 1 292.5 177.2 M184.2 177.2 A78 78 0 0 1 184.2 65.0"/></svg></a></h1>
   </header>
   <div class="sg-issueline"><span><span data-t="issueWord">Issue</span> <span id="sgIssueNo">01</span></span><span class="sgIssueMonth"></span><span data-t="free">Free</span></div>
+  <nav class="sg-sharebar" id="sgShare" aria-label="Share The Signal" data-ta="shareIssue"><span class="sg-sharebar__l" data-t="shareIssue">Share The Signal</span><button type="button" class="sg-sharebar__a sg-sharebar__a--native" id="sgShareNative" data-t="share" hidden>Share</button><a class="sg-sharebar__a sg-sharebar__a--facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fdanzstak.com%2Fsignal" target="_blank" rel="noopener">Facebook</a><a class="sg-sharebar__a sg-sharebar__a--x" href="https://x.com/intent/post?url=https%3A%2F%2Fdanzstak.com%2Fsignal&amp;text=The%20Signal%20by%20DanzStak%3A%20independent%20music%20news%2C%20from%20the%20people%20who%20make%20it" target="_blank" rel="noopener">X</a><a class="sg-sharebar__a sg-sharebar__a--whatsapp" href="https://wa.me/?text=The%20Signal%20by%20DanzStak%3A%20independent%20music%20news%2C%20from%20the%20people%20who%20make%20it%20https%3A%2F%2Fdanzstak.com%2Fsignal" target="_blank" rel="noopener">WhatsApp</a><a class="sg-sharebar__a sg-sharebar__a--email" href="mailto:?subject=The%20Signal%20by%20DanzStak%3A%20independent%20music%20news%2C%20from%20the%20people%20who%20make%20it&amp;body=The%20Signal%20by%20DanzStak%3A%20independent%20music%20news%2C%20from%20the%20people%20who%20make%20it%0Ahttps%3A%2F%2Fdanzstak.com%2Fsignal" data-t="email">Email</a><button type="button" class="sg-sharebar__a sg-sharebar__a--copy" id="sgShareCopy" data-t="copyLink">Copy link</button></nav>
   <nav class="sg-nav" id="signalSections" aria-label="Sections" data-ta="sections">
     <button type="button" class="sg-nav__item on" aria-current="true" data-go="issue" data-t="navIssue">This issue</button>
     <button type="button" class="sg-nav__item" data-go="release" data-t="navMusic">New Music</button>
@@ -49,7 +50,7 @@
     <button type="button" class="sg-nav__item" data-go="tour" data-t="navTours">Tours</button>
     <button type="button" class="sg-nav__item" data-go="watch" data-t="navWatch">Watch</button>
     <button type="button" class="sg-nav__item" data-go="newsletters" data-t="navNewsletters">Newsletters</button>
-    <button type="button" class="sg-nav__item" data-go="back" data-t="navBack">Back issues</button>
+    <button type="button" class="sg-nav__item" data-go="back" data-t="navBack" hidden>Back issues</button>
   </nav>
   <main class="sg-wrap" id="signalMain">
     <section class="signal-advent" id="signalAdvent" hidden aria-labelledby="signalAdventTitle">
@@ -116,7 +117,7 @@
       <p class="sg-sub" data-t="sceneSub">Headlines from other outlets · tap to read on their site</p>
       <ul class="sg-wire__list" id="sgSceneList"></ul>
     </section>
-    <section class="sg-sec" id="back" aria-labelledby="sgBackTitle">
+    <section class="sg-sec" id="back" hidden aria-labelledby="sgBackTitle">
       <h2 class="sg-h" id="sgBackTitle" data-t="backIssues">Back issues</h2>
       <div class="sg-shelf" id="sgShelf"></div>
     </section>

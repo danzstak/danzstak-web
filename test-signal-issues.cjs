@@ -89,7 +89,8 @@ const jpegSize = buffer => {
     authenticate: async () => session, corsHeaders: () => ({}), allowedOrigins: new Set(["https://danzstak.com"]),
     epkOf: async userId => epks[userId] || null, nameOf: async userId => names[userId] || "", avatarOf: async userId => avatars[userId] || "",
     readMedia: async () => ({ type: "image/png", bytes: new Uint8Array([1]) }),
-    isOwner: async userId => userId === owner, scene: async () => sceneRows, clock: () => now, random: Math.random
+    isOwner: async userId => userId === owner, scene: async () => sceneRows, clock: () => now, random: Math.random,
+    heldIssue: 0 // this suite walks the calendar from month to month; the hold has its own checks below
   });
   const call = (method, path, body, extra = {}) => signal.handle({ headers: { origin: "https://danzstak.com", ...extra }, body: body ? JSON.stringify(body) : undefined }, method, path);
   const json = response => JSON.parse(response.body);
@@ -190,6 +191,26 @@ const jpegSize = buffer => {
   current = json(await call("GET", "/signal/issue/current"));
   assert.equal(current.members, 11); assert.equal(current.scene.length, 4, "4 outside headlines at 10–29 member stories");
   assert.equal(I.ISSUE_SEEDS["2026-12"].cover, "0mxgs0szb-31f097f6", "Issue 1's cover is This is The Signal, as set on 9 Dec");
+
+  // Owner 11 Dec: "It will be issue 1 until it's perfect." With the hold on (the live setting), Issue 1 stays open past
+  // December and January's stories go into it; Issue 2 isn't out and nothing says when Issue 1 closes.
+  assert.equal(I.HELD_ISSUE, 1, "Issue 1 is held");
+  assert.equal(I.heldMonth("2027-03"), "2026-12"); assert.equal(I.heldMonth("2027-03", 0), "2027-03");
+  assert.equal(I.storyIssue("2027-02-10T12:00:00Z"), 1, "a February story is in Issue 1 while it is held");
+  const heldSignal = S.createSignal({
+    db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand }, tableName: "tours",
+    authenticate: async () => session, corsHeaders: () => ({}), allowedOrigins: new Set(["https://danzstak.com"]),
+    epkOf: async userId => epks[userId] || null, nameOf: async userId => names[userId] || "", avatarOf: async userId => avatars[userId] || "",
+    readMedia: async () => ({ type: "image/png", bytes: new Uint8Array([1]) }),
+    isOwner: async userId => userId === owner, scene: async () => sceneRows, clock: () => now, random: Math.random
+  });
+  const heldCall = (method, path) => heldSignal.handle({ headers: { origin: "https://danzstak.com" } }, method, path);
+  const heldNow = json(await heldCall("GET", "/signal/issue/current"));
+  assert.equal(heldNow.issue.number, 1, "still Issue 1 in January"); assert.equal(heldNow.issue.open, true); assert.equal(heldNow.issue.held, true);
+  assert.equal(heldNow.issue.closes, "", "no closing date while held"); assert.equal(heldNow.next, null, "no next issue announced");
+  assert.ok(heldNow.stories.some(story => story.headline === "Another member story 1"), "January's stories are in Issue 1");
+  assert.equal((await heldCall("GET", "/signal/issue/2")).statusCode, 404, "Issue 2 isn't out while Issue 1 is held");
+  assert.deepEqual(json(await heldCall("GET", "/signal/issues")).issues.map(entry => [entry.number, entry.open]), [[1, true]], "no back issues while held");
 
   // Wiring.
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");

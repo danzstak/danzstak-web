@@ -210,5 +210,18 @@ const fs = require("node:fs");
   assert.ok(/class="signal-waves"[^>]*aria-hidden="true"/.test(html) && html.includes("signal-waves__in") && html.includes("signal-waves__out"), "the logo's waves are drawn so they can animate");
   assert.ok(html.includes('src="/assets/signal-advent.js?v='), "the Christmas card script loads");
   assert.ok(require("node:fs").readFileSync(require("node:path").join(__dirname, "infrastructure/auth-api/signal.mjs"), "utf8").includes("/assets/signal/the-signal-masthead.png"), "article pages carry the logo");
+  // A video story's picture is the video's own frame, never The Signal's card (owner 11 Dec: "The videos should have the
+  // preview", "Not the signals placeholder"); the article ends with share links to each site's own share page.
+  for (const link of ["https://www.youtube.com/watch?v=abcdefghijk", "https://youtu.be/abcdefghijk", "https://www.youtube.com/shorts/abcdefghijk", "https://m.youtube.com/watch?v=abcdefghijk&t=3"]) assert.equal(S.youtubeId(link), "abcdefghijk", link);
+  for (const link of ["", "https://vimeo.com/123456", "https://www.youtube.com/watch?v=short", "javascript:alert(1)"]) assert.equal(S.youtubeId(link), "", `no id: ${link}`);
+  const videoItem = { id: { S: "0mxgr0000-aaaaaaaa" }, act: { S: "Le Gatte Nere" }, headline: { S: "Le Gatte Nere live" }, kind: { S: "video" }, language: { S: "en" }, body: { S: "A live video from Bologna." }, link: { S: "https://youtu.be/abcdefghijk" }, createdAt: { S: "2026-12-08T10:00:00Z" } };
+  const videoStory = S.publicStory(videoItem);
+  assert.equal(videoStory.picture, "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg", "a video story without a photo shows its video's frame");
+  const videoPage = S.articlePage(videoStory).body;
+  assert.ok(videoPage.includes('<meta property="og:image" content="https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg">'), "and shares with that frame");
+  assert.ok(videoPage.includes('class="sg-sharebar"') && videoPage.includes("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fdanzstak.com%2Fsignal%2F0mxgr0000-aaaaaaaa"), "the article has share links");
+  assert.ok(videoPage.includes("https://wa.me/?text=") && videoPage.includes("https://x.com/intent/post?url=") && videoPage.includes("mailto:?subject="), "WhatsApp, X and email");
+  assert.ok(!/<script(?! type="application\/ld\+json")/.test(videoPage), "the article page still carries no script");
+  assert.ok(S.articlePage({ ...videoStory, language: "it" }).body.includes("Condividi questa notizia"), "share words in the story's language");
   console.log("The Signal checks passed.");
 })().catch(error => { console.error(error); process.exit(1); });

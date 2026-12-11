@@ -21,11 +21,11 @@
   if (language === "en") for (const tag of navigator.languages || [navigator.language || ""]) { const base = String(tag).slice(0, 2).toLowerCase(); if (WORDS[base]) { language = base; break; } if (base === "en") break; }
   // Music news videos (news-videos.mjs; owner 11 Dec 2026: "Both"): the words for the strip under Watch.
   const VIDEO_WORDS = {
-    en: { newsVideos: "Music news videos", moreVideos: "More videos", videoKind_news: "News", videoKind_interview: "Interview", videoKind_gear: "Gear", videoKind_lesson: "Lesson", videoKind_making: "Making music", videoKind_business: "Music business" },
-    it: { newsVideos: "Video di notizie musicali", moreVideos: "Altri video", videoKind_news: "Notizie", videoKind_interview: "Intervista", videoKind_gear: "Strumenti", videoKind_lesson: "Lezione", videoKind_making: "Fare musica", videoKind_business: "Business musicale" },
-    fr: { newsVideos: "Vidéos d'actu musicale", moreVideos: "Plus de vidéos", videoKind_news: "Actu", videoKind_interview: "Interview", videoKind_gear: "Matériel", videoKind_lesson: "Cours", videoKind_making: "Faire de la musique", videoKind_business: "Business de la musique" },
-    es: { newsVideos: "Vídeos de noticias musicales", moreVideos: "Más vídeos", videoKind_news: "Noticias", videoKind_interview: "Entrevista", videoKind_gear: "Equipo", videoKind_lesson: "Clase", videoKind_making: "Hacer música", videoKind_business: "Negocio musical" },
-    de: { newsVideos: "Musik-News-Videos", moreVideos: "Mehr Videos", videoKind_news: "News", videoKind_interview: "Interview", videoKind_gear: "Equipment", videoKind_lesson: "Lektion", videoKind_making: "Musik machen", videoKind_business: "Musikbusiness" }
+    en: { share: "Share", shareIssue: "Share The Signal", copyLink: "Copy link", copied: "Link copied", email: "Email", shareThis: "Share: {title}", newsVideos: "Music news videos", moreVideos: "More videos", videoKind_news: "News", videoKind_interview: "Interview", videoKind_gear: "Gear", videoKind_lesson: "Lesson", videoKind_making: "Making music", videoKind_business: "Music business" },
+    it: { share: "Condividi", shareIssue: "Condividi The Signal", copyLink: "Copia link", copied: "Link copiato", email: "Email", shareThis: "Condividi: {title}", newsVideos: "Video di notizie musicali", moreVideos: "Altri video", videoKind_news: "Notizie", videoKind_interview: "Intervista", videoKind_gear: "Strumenti", videoKind_lesson: "Lezione", videoKind_making: "Fare musica", videoKind_business: "Business musicale" },
+    fr: { share: "Partager", shareIssue: "Partager The Signal", copyLink: "Copier le lien", copied: "Lien copié", email: "E-mail", shareThis: "Partager : {title}", newsVideos: "Vidéos d'actu musicale", moreVideos: "Plus de vidéos", videoKind_news: "Actu", videoKind_interview: "Interview", videoKind_gear: "Matériel", videoKind_lesson: "Cours", videoKind_making: "Faire de la musique", videoKind_business: "Business de la musique" },
+    es: { share: "Compartir", shareIssue: "Comparte The Signal", copyLink: "Copiar enlace", copied: "Enlace copiado", email: "Correo", shareThis: "Compartir: {title}", newsVideos: "Vídeos de noticias musicales", moreVideos: "Más vídeos", videoKind_news: "Noticias", videoKind_interview: "Entrevista", videoKind_gear: "Equipo", videoKind_lesson: "Clase", videoKind_making: "Hacer música", videoKind_business: "Negocio musical" },
+    de: { share: "Teilen", shareIssue: "The Signal teilen", copyLink: "Link kopieren", copied: "Link kopiert", email: "E-Mail", shareThis: "Teilen: {title}", newsVideos: "Musik-News-Videos", moreVideos: "Mehr Videos", videoKind_news: "News", videoKind_interview: "Interview", videoKind_gear: "Equipment", videoKind_lesson: "Lektion", videoKind_making: "Musik machen", videoKind_business: "Musikbusiness" }
   };
   const words = { ...EN, ...VIDEO_WORDS.en, ...(WORDS[language] || {}), ...(VIDEO_WORDS[language] || {}) };
   const say = (key, values = {}) => String(words[key] || key).replace(/\{(\w+)\}/g, (all, name) => name in values ? String(values[name]) : all);
@@ -135,11 +135,11 @@
   function videoOf(link) {
     try {
       const url = new URL(link), host = url.hostname.replace(/^www\.|^m\./, "");
-      if (host === "youtu.be") return { src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(url.pathname.slice(1).split("/")[0])}?autoplay=1` };
-      if (host === "youtube.com" || host === "music.youtube.com") {
-        const id = url.searchParams.get("v") || (url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{6,})/) || [])[1];
-        if (id && /^[\w-]{6,20}$/.test(id)) return { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1` };
-      }
+      // YouTube's standard player (its privacy-mode player showed a "sign in to confirm you're not a bot" wall on
+      // phones), and the video's own frame as the picture until the tap.
+      const youtube = id => /^[\w-]{11}$/.test(id || "") ? { src: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0`, frame: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` } : null;
+      if (host === "youtu.be") return youtube(url.pathname.slice(1).split("/")[0]);
+      if (host === "youtube.com" || host === "music.youtube.com") return youtube(url.searchParams.get("v") || (url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1]);
       if (host === "vimeo.com") { const id = (url.pathname.match(/^\/(\d{4,12})/) || [])[1]; if (id) return { src: `https://player.vimeo.com/video/${id}?autoplay=1` }; }
     } catch { /* not a link */ }
     return null;
@@ -149,7 +149,7 @@
     const box = byId("sgVids"); box.replaceChildren();
     for (const { story, video } of videos) {
       const tile = el("button", "sg-vid"); tile.type = "button"; tile.setAttribute("aria-label", say("play", { title: story.headline }));
-      tile.append(picture(story.picture, "sg-vid__pic"), el("span", "sg-vid__play"), text("span", "sg-vid__t", story.headline, story.language));
+      tile.append(picture(video.frame || story.video || story.picture, "sg-vid__pic"), el("span", "sg-vid__play"), text("span", "sg-vid__t", story.headline, story.language));
       tile.addEventListener("click", () => {
         const frame = el("iframe", "sg-vid__frame"); frame.src = video.src; frame.title = story.headline; frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
         const holder = el("div", "sg-vid sg-vid--on"); holder.append(frame); tile.replaceWith(holder);
@@ -201,6 +201,29 @@
     queueNewsVideos();
     if (issue) paintWatch();
   }
+  // Sharing (owner 11 Dec: "make it public and easy to share this needs to spread around"): the phone's own share sheet
+  // where there is one, otherwise the link is copied. Nothing from other sites is loaded.
+  async function shareUrl(url, title, button) {
+    if (navigator.share) { try { await navigator.share({ title, url }); } catch {} return; }
+    try { await navigator.clipboard.writeText(url); } catch { window.prompt(say("copyLink"), url); return; }
+    if (!button) return;
+    const before = button.textContent; button.textContent = say("copied");
+    setTimeout(() => { button.textContent = before; }, 2000);
+  }
+  const SIGNAL_HOME = "https://danzstak.com/signal", SIGNAL_TITLE = "The Signal by DanzStak: independent music news, from the people who make it";
+  if (navigator.share) byId("sgShareNative").hidden = false;
+  byId("sgShareNative")?.addEventListener("click", event => shareUrl(SIGNAL_HOME, SIGNAL_TITLE, event.currentTarget));
+  byId("sgShareCopy")?.addEventListener("click", async event => {
+    const button = event.currentTarget, before = button.textContent;
+    try { await navigator.clipboard.writeText(SIGNAL_HOME); button.textContent = say("copied"); setTimeout(() => { button.textContent = before; }, 2000); }
+    catch { window.prompt(say("copyLink"), SIGNAL_HOME); }
+  });
+  function shareButton(url, title) {
+    const button = el("button", "sg-row__share", say("share")); button.type = "button";
+    button.setAttribute("aria-label", say("shareThis", { title }));
+    button.addEventListener("click", () => shareUrl(url, title, button));
+    return button;
+  }
   function riverRow(story, { newsletter = false } = {}) {
     const row = el("article", "sg-row"), link = el("a", "sg-row__link"); link.href = story.url;
     link.append(story.picture ? picture(story.picture, "sg-row__pic") : el("span", "sg-row__pic sg-tile"));
@@ -210,6 +233,7 @@
     if (story.deck || story.summary) words.append(text("span", "sg-row__d", story.deck || story.summary, story.language));
     words.append(el("span", "sg-b", byline(story)));
     link.append(words); row.append(link);
+    if (story.url && /^https:\/\//.test(story.url)) row.append(shareButton(story.url, story.headline));
     return row;
   }
   function paintRiver() {
@@ -264,27 +288,23 @@
       document.querySelector('[data-go="newsletters"]').hidden = !news.length;
     } catch { document.querySelector('[data-go="newsletters"]').hidden = true; }
   }
+  // Back issues: only months that are over (owner 11 Dec: "There wont be any back issues yet"). Until Issue 1 closes, the
+  // section and its tab stay hidden.
   async function loadShelf() {
     const shelf = byId("sgShelf");
     let issues = [];
     try { issues = (await api("/signal/issues")).issues || []; } catch { issues = []; }
+    const past = issues.filter(entry => !entry.open && entry.url);
+    byId("back").hidden = !past.length;
+    const tab = document.querySelector('.sg-nav__item[data-go="back"]'); if (tab) tab.hidden = !past.length;
     shelf.replaceChildren();
-    const current = issues.find(entry => entry.open);
-    for (const entry of issues) {
-      const link = el("a", "sg-iss"); link.href = entry.open ? "#sgTop" : entry.url;
+    for (const entry of past) {
+      const link = el("a", "sg-iss"); link.href = entry.url;
       const face = el("span", "sg-iss__c");
       if (entry.drawnCover) face.append(picture(entry.drawnCover, "sg-iss__pic"));
       else { face.append(el("span", "", say("issueWord")), el("br"), el("span", "", two(entry.number))); face.append(el("span", "sg-dot", ".")); }
-      link.append(face, el("span", "sg-iss__l", `${monthName(entry.month)}${entry.open ? ` · ${say("onNow")}` : ""}`));
+      link.append(face, el("span", "sg-iss__l", monthName(entry.month)));
       shelf.append(link);
-    }
-    const base = current || (issue ? { number: issue.issue.number, month: issue.issue.month } : null);
-    if (base) {
-      const next = el("div", "sg-iss sg-iss--next");
-      const [y, m] = base.month.split("-").map(Number), nextMonth = m === 12 ? `${y + 1}-01` : `${y}-${two(m + 1)}`;
-      const face = el("span", "sg-iss__c sg-iss__c--next"); face.append(el("span", "", say("issueWord")), el("br"), el("span", "", two(base.number + 1)));
-      next.append(face, el("span", "sg-iss__l", `${monthName(nextMonth)} · ${say("closes", { date: shortDate(issue?.issue?.closes || `${base.month}-28`) })}`));
-      shelf.append(next);
     }
   }
 

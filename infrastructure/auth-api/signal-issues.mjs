@@ -3,6 +3,9 @@
 // the time range of a month as story-id bounds, the cover's fallback order and the deck (a story's first sentence).
 export const ISSUE_ZONE = "America/Los_Angeles";
 export const FIRST_ISSUE_MONTH = "2026-12";
+// Owner 11 Dec 2026: "It will be issue 1 until it's perfect." While HELD_ISSUE is set, that issue stays open past its
+// month and every new story goes into it; the next issue only opens once it is set back to 0.
+export const HELD_ISSUE = 1;
 // Set by Claude on 9 Dec (spec 58 "Live since 9 Dec"): Issue 1's cover and editor's letter are "This is The Signal".
 // Used only when an issue's record is first written; the owner changes them on Admin → Signal.
 export const ISSUE_SEEDS = Object.freeze({ "2026-12": Object.freeze({ cover: "0mxgs0szb-31f097f6", editor: "0mxgs0szb-31f097f6" }) });
@@ -60,7 +63,12 @@ export function issueMonth(n) {
   return `${2026 + Math.floor(index / 12)}-${String(index % 12 + 1).padStart(2, "0")}`;
 }
 // A story's issue: the month it was published in. A story from before Issue 1 counts as Issue 1.
-export const storyIssue = createdAt => Math.max(1, issueNumber(pacificMonth(createdAt)));
+export const storyIssue = createdAt => { const n = Math.max(1, issueNumber(pacificMonth(createdAt))); return HELD_ISSUE && n > HELD_ISSUE ? HELD_ISSUE : n; };
+// The issue month a calendar month belongs to: while an issue is held, every later month is still that issue.
+export function heldMonth(month, held = HELD_ISSUE) {
+  const hold = held ? issueMonth(held) : "";
+  return hold && month > hold ? hold : month;
+}
 // The last calendar day of the month, "YYYY-MM-DD", for "closes 31 Dec".
 export function lastDay(month) {
   const [year, number] = month.split("-").map(Number);

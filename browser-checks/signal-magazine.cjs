@@ -38,9 +38,9 @@ const newsletters = [{ act: "Eroticon", subject: "January dates are in", prehead
 // NEWS-VIDEOS: ten music news videos from four channels (the route answers newest first).
 const newsVideos = Array.from({ length: 10 }, (_, i) => ({ id: `newsvid${String(i).padStart(4, "0")}`, title: `Music news video ${i + 1}`, channelId: `UC${String(i % 4).repeat(22)}`, channel: ["Gear Desk", "Scene Wire", "Money Talk", "Studio Hour"][i % 4], kind: ["gear", "news", "business", "making"][i % 4], region: "", tags: [], at: `2026-12-${String(10 - (i % 9)).padStart(2, "0")}T10:00:00Z` }));
 
-async function open(browser, width, locale, who, { video = true, news = true } = {}) {
+async function open(browser, width, locale, who, { video = true, news = true, past = false } = {}) {
   const touch = width < 900;
-  const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, locale, hasTouch: touch, isMobile: touch });
+  const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, locale, hasTouch: touch, isMobile: touch, permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
   const errors = [], posted = [], providers = [], joined = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -54,7 +54,7 @@ async function open(browser, width, locale, who, { video = true, news = true } =
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "GET,POST,DELETE", "access-control-allow-headers": "content-type" } });
       if (url.pathname === "/signal/issue/current") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(issueFor(video)) });
       if (url.pathname === "/signal/videos") return news ? route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ videos: newsVideos }) }) : route.abort();
-      if (url.pathname === "/signal/issues") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ issues: [{ number: 1, month: "2026-12", open: true, url: "https://danzstak.com/signal/issue/1", stories: 4, cover: { headline: letter.headline, picture: letter.picture }, drawnCover: "" }] }) });
+      if (url.pathname === "/signal/issues") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ issues: [...(past ? [{ number: 0, month: "2026-11", open: false, url: "https://danzstak.com/signal/issue/0", stories: 2, cover: { headline: "November", picture: "" }, drawnCover: "" }] : []), { number: 1, month: "2026-12", open: true, url: "https://danzstak.com/signal/issue/1", stories: 4, cover: { headline: letter.headline, picture: letter.picture }, drawnCover: "" }] }) });
       if (url.pathname === "/signal/stories" && request.method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories: [], newsletters }) });
       if (url.pathname === "/signup/status") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ open: true, cap: 250, left: 218 }) });
       if (url.pathname === "/fans/join") { joined.push(JSON.parse(request.postData())); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ joined: true }) }); }
@@ -158,19 +158,21 @@ const contrastFailures = page => page.evaluate(() => {
         // Around the scene.
         const out = page.locator(".sg-wire__out");
         assert.equal(await out.count(), 1); assert.equal(await out.getAttribute("target"), "_blank"); assert.equal(await out.getAttribute("rel"), "noopener");
-        // Watch: one video, nothing loaded before the tap.
+        // Watch: one video, nothing loaded before the tap; its picture is the video's own frame, never The Signal's card
+        // (owner 11 Dec: "The videos should have the preview", "Not the signals placeholder").
+        assert.equal(await page.locator("#sgVids .sg-vid__pic").first().getAttribute("src"), "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg", `${where}: the video's own frame`);
         assert.equal(await page.locator("#sgWatch").isVisible(), true, `${where}: Watch shows a story's video`);
         assert.equal(providers.length, 0, `${where}: nothing loads from the provider before the tap`);
         await tapCentre(page, page.locator(".sg-vid").first(), width, `${where}: the video tile`);
         await page.waitForSelector(".sg-vid__frame");
-        assert.match(await page.locator(".sg-vid__frame").getAttribute("src"), /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=1$/);
+        assert.match(await page.locator(".sg-vid__frame").getAttribute("src"), /^https:\/\/www\.youtube\.com\/embed\/abcdefghijk\?autoplay=1&playsinline=1&rel=0$/);
         // Music news videos: 8 at first, mixed so two in a row never share a channel, More shows the rest; a centre tap plays
         // YouTube's own player with captions in the visitor's language. Nothing from YouTube's player loads before the tap.
         assert.equal(await page.locator("#sgNewsVidsTitle").isVisible(), true, `${where}: the music news heading shows`);
         assert.equal(await page.locator("#sgNewsVids .sg-vid--news").count(), 8, `${where}: eight news videos at first`);
         const channels = await page.locator("#sgNewsVids .sg-vid__meta").allTextContents();
         assert.ok(channels.every((text, i) => i === 0 || text.split(" · ")[0] !== channels[i - 1].split(" · ")[0]), `${where}: never the same channel twice in a row (${channels})`);
-        assert.ok(!providers.some(href => href.includes("www.youtube.com")), `${where}: no YouTube player before the tap`);
+        assert.ok(!providers.some(href => href.includes("/embed/newsvid")), `${where}: no news video player before the tap`);
         const more = page.locator("#sgMoreVids");
         assert.ok((await more.boundingBox()).height >= 44, `${where}: More videos is 44px`);
         await tapCentre(page, more, width, `${where}: More videos`);
@@ -182,6 +184,17 @@ const contrastFailures = page => page.evaluate(() => {
         await page.waitForSelector("#sgNewsVids .sg-vid__frame");
         assert.match(await page.locator("#sgNewsVids .sg-vid__frame").getAttribute("src"), new RegExp(`^https://www\\.youtube\\.com/embed/newsvid\\d{4}\\?.*cc_lang_pref=${italian ? "it" : "en"}`), `${where}: the news video plays with captions in the visitor's language`);
         assert.equal(await sideways(page), false, `${where}: nothing sideways with the news videos`);
+        // Sharing (owner 11 Dec: "make it public and easy to share"): the share bar under the issue line, each link 44px and
+        // opening that site's own share page with The Signal's address; a Share button on every story.
+        const shareLinks = await page.locator("#sgShare a").evaluateAll(links => links.map(link => link.href));
+        assert.ok(shareLinks.some(href => href.startsWith("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fdanzstak.com%2Fsignal")), `${where}: Facebook share`);
+        assert.ok(shareLinks.some(href => href.startsWith("https://x.com/intent/post?url=")) && shareLinks.some(href => href.startsWith("https://wa.me/?text=")) && shareLinks.some(href => href.startsWith("mailto:?subject=")), `${where}: X, WhatsApp and email`);
+        for (const item of await page.locator("#sgShare .sg-sharebar__a:visible").all()) assert.ok((await item.boundingBox()).height >= 44, `${where}: share buttons are 44px`);
+        assert.equal(await page.locator("#signalList .sg-row__share").count(), 4, `${where}: a Share button on every story`);
+        assert.equal(await page.locator("#signalList .sg-row__share").first().textContent(), italian ? "Condividi" : "Share");
+        await tapCentre(page, page.locator("#signalList .sg-row__share").first(), width, `${where}: a story's Share`);
+        await page.waitForFunction(() => /copied|copiato/i.test(document.querySelector("#signalList .sg-row__share")?.textContent || ""), null, { timeout: 3000 });
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), letter.url, `${where}: the story's own link is copied`);
         // Nav: sticky with 44px items; centre taps switch sections.
         for (const item of await page.locator(".sg-nav__item:visible").all()) assert.ok((await item.boundingBox()).height >= 44, `${where}: nav items are 44px`);
         const tours = page.locator('.sg-nav__item[data-go="tour"]');
@@ -197,8 +210,9 @@ const contrastFailures = page => page.evaluate(() => {
         assert.ok(Math.abs(await page.evaluate(() => document.getElementById("sgTop").getBoundingClientRect().top) - (await page.locator("#signalSections").boundingBox()).height) < 12, `${where}: This issue goes to the cover`);
         // Newsletters and back issues.
         assert.equal(await page.locator("#sgNewsletters .sg-row").count(), 1);
-        assert.equal(await page.locator("#sgShelf .sg-iss").count(), 2, `${where}: this issue and the next one`);
-        assert.match(await page.locator(".sg-iss--next .sg-iss__l").textContent(), italian ? /chiude/ : /closes/);
+        // Owner 11 Dec: "There wont be any back issues yet": with only this issue, no Back issues section and no tab.
+        assert.equal(await page.locator("#back").isHidden(), true, `${where}: no Back issues section before an issue has closed`);
+        assert.equal(await page.locator('.sg-nav__item[data-go="back"]').isHidden(), true, `${where}: no Back issues tab yet`);
         assert.equal(await page.locator("#signalJoin").isVisible(), true, `${where}: a visitor sees the join link`);
         assert.equal(await sideways(page), false, `${where}: still nothing sideways`);
         const low = await contrastFailures(page);
@@ -209,9 +223,14 @@ const contrastFailures = page => page.evaluate(() => {
       }
       // A member, no story with a video: the Watch band hides; no places spot; Get on the list joins DanzStak News.
       if (width === 360 || width === 1280) {
-        const { context, page, errors, joined } = await open(browser, width, locale, "writer", { video: false, news: false });
+        const { context, page, errors, joined } = await open(browser, width, locale, "writer", { video: false, news: false, past: true });
         await page.waitForSelector("#sgSpots1 .sg-spot");
         assert.equal(await page.locator("#sgWatch").isHidden(), true, `${where}: no video, no Watch band`);
+        // Once an issue has closed, Back issues shows it, linking to its own page, and never this issue.
+        await page.waitForSelector("#back:not([hidden]) .sg-iss");
+        assert.equal(await page.locator("#sgShelf .sg-iss").count(), 1, `${where}: only the closed issue`);
+        assert.equal(await page.locator("#sgShelf .sg-iss").getAttribute("href"), "https://danzstak.com/signal/issue/0");
+        assert.equal(await page.locator('.sg-nav__item[data-go="back"]').isVisible(), true, `${where}: the Back issues tab shows`);
         assert.equal(await page.locator(".sg-spot").count(), 7, `${where}: no places spot for a member`);
         await tapCentre(page, page.locator("#sgDistJoin"), width, `${where}: Get on the list`);
         await page.waitForSelector("#sgDistNote:not([hidden])");
