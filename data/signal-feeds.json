@@ -25,6 +25,8 @@
     { "name": "HM Magazine", "site": "https://hmmagazine.com", "genres": ["Metal", "Hardcore", "Punk"], "language": "en", "feedUrl": "https://hmmagazine.com/feed/", "checkedAt": "" },
     { "name": "Uncut", "site": "https://www.uncut.co.uk", "genres": ["Rock", "Folk", "Indie"], "language": "en", "feedUrl": "https://www.uncut.co.uk/feed/", "checkedAt": "" },
     { "name": "Hard Rock Haven", "site": "https://hardrockhaven.net", "genres": ["Hard rock", "Metal"], "language": "en", "feedUrl": "https://hardrockhaven.net/online/feed/", "checkedAt": "" },
-    { "name": "Rockera Magazine", "site": "https://rockeramagazine.com", "genres": ["Rock", "Metal"], "language": "en", "feedUrl": "https://rockeramagazine.com/feed/", "checkedAt": "" }
+    { "name": "Rockera Magazine", "site": "https://rockeramagazine.com", "genres": ["Rock", "Metal"], "language": "en", "feedUrl": "https://rockeramagazine.com/feed/", "checkedAt": "" },
+    { "name": "Screamer Magazine", "site": "https://screamermagazine.com", "genres": ["Metal", "Hard rock"], "language": "en", "feedUrl": "https://screamermagazine.com/feed/", "checkedAt": "" },
+    { "name": "Rock Sound", "site": "https://rocksound.tv", "genres": ["Rock", "Punk", "Emo"], "language": "en", "feedUrl": "https://rocksound.tv/feed", "checkedAt": "" }
   ]
 }
