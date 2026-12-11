@@ -1,0 +1,757 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Hourly places run H=24: Naples, Venice, Genoa, Paris",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Crazy Bull Café",
+   "city": "Genoa, Italy",
+   "region": "IT",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "hardcore",
+    "live bands",
+    "dj sets"
+   ],
+   "website": "https://www.crazybullgenova.it/",
+   "address": "Via Eustachio Degola, 4R, 16151 Genova Sampierdarena",
+   "sources": [
+    "https://www.crazybullgenova.it/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Count Basie Jazz Club",
+   "city": "Genoa, Italy",
+   "region": "IT",
+   "genres": [
+    "jazz",
+    "blues",
+    "swing",
+    "jam sessions"
+   ],
+   "website": "https://www.countbasie.it/",
+   "address": "Vico Tana 20r, 16126 Genova",
+   "sources": [
+    "https://www.countbasie.it/programmazione/2026/8/lista-eventi.html"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Louisiana Jazz Club",
+   "city": "Genoa, Italy",
+   "region": "IT",
+   "genres": [
+    "jazz",
+    "blues",
+    "swing",
+    "live bands"
+   ],
+   "website": "https://www.louisianajazzclub.it/",
+   "address": "Via di S. Sebastiano, 36R, 16123 Genova",
+   "sources": [
+    "https://www.louisianajazzclub.it/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Claque (Teatro della Tosse)",
+   "city": "Genoa, Italy",
+   "region": "IT",
+   "genres": [
+    "jazz",
+    "funk",
+    "reggae",
+    "ska",
+    "rock",
+    "metal",
+    "post-punk",
+    "dj nights"
+   ],
+   "website": "https://teatrodellatosse.it/",
+   "address": "Piazza Renato Negri, 6, 16123 Genova",
+   "sources": [
+    "https://teatrodellatosse.it/rassegne/laclaque.htm"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Goa-Boa Festival",
+   "city": "Genoa, Italy",
+   "region": "IT",
+   "genres": [
+    "indie",
+    "rock",
+    "electronic",
+    "live bands"
+   ],
+   "website": "https://goaboa.it/",
+   "address": "",
+   "sources": [
+    "https://goaboa.it/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Balena Festival",
+   "city": "Genoa, Italy",
+   "region": "IT",
+   "genres": [
+    "indie",
+    "electronic",
+    "live bands"
+   ],
+   "website": "https://www.balenafestival.it/",
+   "address": "Arena del mare, Porto Antico di Genova",
+   "sources": [
+    "https://www.balenafestival.it/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Palco sul Mare Festival",
+   "city": "Genoa, Italy",
+   "region": "IT",
+   "genres": [
+    "live music",
+    "singer-songwriter"
+   ],
+   "website": "https://www.palcosulmarefestival.it/",
+   "address": "",
+   "sources": [
+    "https://www.palcosulmarefestival.it/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Lilith Festival",
+   "city": "Genoa, Italy",
+   "region": "IT",
+   "genres": [
+    "women songwriters",
+    "experimental",
+    "live bands"
+   ],
+   "website": "https://www.lilithfestival.it/",
+   "address": "Villa Durazzo Bombrini, Cornigliano",
+   "sources": [
+    "https://www.lilithfestival.it/anna-von-hausswolff/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "DisorderDrama",
+   "city": "Genoa, Italy",
+   "region": "IT",
+   "genres": [
+    "indie",
+    "rock",
+    "punk",
+    "live bands"
+   ],
+   "website": "https://disorderdrama.org/",
+   "address": "",
+   "sources": [
+    "https://disorderdrama.org/associazione/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Disco Club 65",
+   "city": "Genoa, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "CD",
+    "new releases",
+    "jazz",
+    "rock"
+   ],
+   "website": "https://www.discoclub65.it/",
+   "address": "Via San Vincenzo 22r, 16121 Genova",
+   "sources": [
+    "https://www.discoclub65.it/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Ernyaldisko",
+   "city": "Genoa, Italy",
+   "region": "IT",
+   "genres": [
+    "vinyl",
+    "CD",
+    "45s",
+    "used",
+    "metal",
+    "prog",
+    "jazz",
+    "record fairs"
+   ],
+   "website": "https://www.ernyaldisko.com/",
+   "address": "Via Galata 106 r, 16121 Genova",
+   "sources": [
+    "https://www.ernyaldisko.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Petit Bain",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "concerts",
+    "metal",
+    "rock",
+    "club nights"
+   ],
+   "website": "https://petitbain.org/",
+   "address": "7 Port de la Gare, 75013 Paris",
+   "sources": [
+    "https://petitbain.org/agenda/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Glazart",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "techno",
+    "drum and bass",
+    "rock",
+    "metal",
+    "punk",
+    "electro"
+   ],
+   "website": "https://www.glazart.com/",
+   "address": "7/15 Avenue de la Porte de la Villette, 75019 Paris",
+   "sources": [
+    "https://www.glazart.com/agenda-concerts/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Les Instants Chavirés",
+   "city": "Montreuil, France",
+   "region": "FR",
+   "genres": [
+    "experimental",
+    "improvised music",
+    "noise"
+   ],
+   "website": "https://www.instantschavires.com/",
+   "address": "7, rue Richard-Lenoir, 93100 Montreuil",
+   "sources": [
+    "https://www.instantschavires.com/musique/concerts/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Station – Gare des Mines",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "club nights",
+    "concerts",
+    "electronic"
+   ],
+   "website": "https://www.lastation.paris/",
+   "address": "29 Avenue de la Porte d'Aubervilliers, 75018 Paris",
+   "sources": [
+    "https://www.lastation.paris/stationgdm/agenda/tag:club"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Marbrerie",
+   "city": "Montreuil, France",
+   "region": "FR",
+   "genres": [
+    "punk",
+    "post-punk",
+    "cold wave",
+    "electronic",
+    "jazz",
+    "books outside acts"
+   ],
+   "website": "https://lamarbrerie.fr/",
+   "address": "21 Rue Alexis Lepère, 93100 Montreuil",
+   "sources": [
+    "https://lamarbrerie.fr/agenda/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Supersonic",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "punk",
+    "post-punk",
+    "rock",
+    "noise rock",
+    "free-entry concerts"
+   ],
+   "website": "https://supersonic-club.fr/",
+   "address": "9 rue Biscornet, 75012 Paris",
+   "sources": [
+    "https://supersonic-club.fr/la-buche-festival/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Point Éphémère",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "indie rock",
+    "post-punk",
+    "punk",
+    "techno",
+    "DJ sets",
+    "concerts"
+   ],
+   "website": "https://www.pointephemere.org/",
+   "address": "200 Quai de Valmy, 75010 Paris",
+   "sources": [
+    "https://www.pointephemere.org/agenda"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Mains d'Œuvres",
+   "city": "Saint-Ouen-sur-Seine, France",
+   "region": "FR",
+   "genres": [
+    "metal",
+    "punk",
+    "post-punk",
+    "electronic",
+    "concerts"
+   ],
+   "website": "https://www.mainsdoeuvres.org/",
+   "address": "1 rue Charles Garnier, 93400 Saint-Ouen",
+   "sources": [
+    "https://www.mainsdoeuvres.org/agenda/2026/decembre"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Hasard Ludique",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "post-punk",
+    "rock",
+    "indie"
+   ],
+   "website": "https://www.lehasardludique.paris/",
+   "address": "128 avenue de Saint-Ouen, 75018 Paris",
+   "sources": [
+    "https://www.lehasardludique.paris/concert/2026-10-16/spike-fuck"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Machine du Moulin Rouge",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "club nights",
+    "concerts",
+    "electronic"
+   ],
+   "website": "https://www.lamachinedumoulinrouge.com/",
+   "address": "90 bd de Clichy, 75018 Paris",
+   "sources": [
+    "https://www.lamachinedumoulinrouge.com/agenda/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Badaboum",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "house",
+    "techno",
+    "club nights",
+    "concerts"
+   ],
+   "website": "https://badaboum.paris/",
+   "address": "2 bis Rue des Taillandiers, 75011 Paris",
+   "sources": [
+    "https://badaboum.paris/agenda/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Trabendo",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "metal",
+    "indie",
+    "rap",
+    "electro"
+   ],
+   "website": "https://www.letrabendo.net/",
+   "address": "Parc de la Villette, 211 avenue Jean Jaurès, 75019 Paris",
+   "sources": [
+    "https://www.letrabendo.net/programmation"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Dynamo de Banlieues Bleues",
+   "city": "Pantin, France",
+   "region": "FR",
+   "genres": [
+    "jazz",
+    "experimental",
+    "electronic",
+    "dub"
+   ],
+   "website": "https://www.banlieuesbleues.org/",
+   "address": "",
+   "sources": [
+    "https://www.banlieuesbleues.org/dynamo/le-programme/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "FGO-Barbara",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "metal",
+    "electronic",
+    "hip-hop",
+    "emerging artists"
+   ],
+   "website": "https://fgo-barbara.fr/",
+   "address": "1 rue Fleury, 75018 Paris",
+   "sources": [
+    "https://fgo-barbara.fr/programmation"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Péniche Antipode",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "concerts",
+    "small room",
+    "books outside acts"
+   ],
+   "website": "https://www.penicheantipode.fr/",
+   "address": "Face au 55, quai de la Seine, 75019 Paris",
+   "sources": [
+    "https://www.penicheantipode.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Souffle Continu",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "vinyl",
+    "experimental",
+    "free jazz",
+    "avant-garde",
+    "in-stores"
+   ],
+   "website": "https://www.soufflecontinu.com/",
+   "address": "20-22 rue Gerbier, 75011 Paris",
+   "sources": [
+    "https://www.soufflecontinu.com/evenements/?p=AVOIR"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Ground Zero",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "vinyl",
+    "indie rock",
+    "punk",
+    "new wave",
+    "electronic",
+    "hip hop",
+    "soul",
+    "funk"
+   ],
+   "website": "https://groundzero.fr/",
+   "address": "114 rue du Faubourg Poissonnière, 75010 Paris",
+   "sources": [
+    "https://groundzero.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Yoyaku",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "vinyl",
+    "house",
+    "techno",
+    "minimal",
+    "electro",
+    "ambient",
+    "in-stores"
+   ],
+   "website": "https://yoyaku.io/",
+   "address": "14 Boulevard La Chapelle, 3ème cour du fond, 75018 Paris",
+   "sources": [
+    "https://yoyaku.io/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Campus Paris",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "93.9 FM",
+    "college",
+    "electronic",
+    "hip-hop",
+    "jazz",
+    "world"
+   ],
+   "website": "https://www.radiocampusparis.org/",
+   "address": "",
+   "sources": [
+    "https://www.radiocampusparis.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Aligre FM",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "93.1 FM",
+    "DAB",
+    "community",
+    "jazz",
+    "reggae",
+    "electronic",
+    "takes submissions"
+   ],
+   "website": "https://aligrefm.org/",
+   "address": "",
+   "sources": [
+    "https://www.aligrefm.org/agenda"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Fréquence Paris Plurielle",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "106.3 FM",
+    "associative",
+    "community"
+   ],
+   "website": "https://rfpp.net/",
+   "address": "1 rue de la Solidarité, 75019 Paris",
+   "sources": [
+    "https://rfpp.net/spip.php"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Libertaire",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "89.4 FM",
+    "associative",
+    "soul",
+    "blues",
+    "jazz",
+    "hip-hop",
+    "reggae/ska"
+   ],
+   "website": "https://radio-libertaire.org/",
+   "address": "",
+   "sources": [
+    "https://radio-libertaire.org/podcast/z_commun/grille.php"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Al Vapore Bar e Musica",
+   "city": "Venice, Italy",
+   "region": "IT",
+   "genres": [
+    "jazz",
+    "blues",
+    "soul",
+    "funk",
+    "rock",
+    "latin"
+   ],
+   "website": "https://www.alvapore.it/",
+   "address": "via Fratelli Bandiera 8, Marghera (VE)",
+   "sources": [
+    "https://www.alvapore.it/upcoming-events/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Laguna Libre",
+   "city": "Venice, Italy",
+   "region": "IT",
+   "genres": [
+    "jazz",
+    "world music",
+    "latin jazz",
+    "soul"
+   ],
+   "website": "https://www.lagunalibre.it/",
+   "address": "Fondamenta di Cannaregio 969, 30121 Venezia",
+   "sources": [
+    "https://www.lagunalibre.it/events/list/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Casa della Musica (Palapartenope)",
+   "city": "Naples, Italy",
+   "region": "IT",
+   "genres": [
+    "rock",
+    "pop",
+    "rap",
+    "indie"
+   ],
+   "website": "https://palapartenope.it/",
+   "address": "Via Barbagallo 115, 80123 Napoli",
+   "sources": [
+    "https://palapartenope.it/event-location/casa-della-musica/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Duel Club",
+   "city": "Pozzuoli, Italy",
+   "region": "IT",
+   "genres": [
+    "techno",
+    "house",
+    "electronic",
+    "live concerts"
+   ],
+   "website": "https://duelclub.it/",
+   "address": "",
+   "sources": [
+    "https://duelclub.it/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Italian World Beat (Napoli World)",
+   "city": "Naples, Italy",
+   "region": "IT",
+   "genres": [
+    "world music",
+    "showcase festival"
+   ],
+   "website": "https://www.italianworldbeat.com/",
+   "address": "Via Palizzi 42, 80127 Napoli",
+   "sources": [
+    "https://www.italianworldbeat.com/news/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  }
+ ]
+}
