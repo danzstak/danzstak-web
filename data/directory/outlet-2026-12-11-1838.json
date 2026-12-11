@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-11",
+  "scope": "Outlet run 2026-12-11 18:38 UTC: last round of the 18:01 run, Quebec in French (coast-to-coast sweep, owner 11 Dec). Inserted in DANZSTAK-VenueDirectory.",
+  "note": "Gathered by Claude (managing session) from each outlet's own pages. Public organisation information only; no email addresses or personal names. Inserted in DANZSTAK-VenueDirectory as candidates (venueKey outlet:<host>).",
+  "fields": [
+    "type",
+    "kind",
+    "name",
+    "website",
+    "host",
+    "submitPage",
+    "contributorsUrl",
+    "outletType",
+    "zine",
+    "channel",
+    "genres",
+    "region",
+    "language",
+    "notes",
+    "sources",
+    "checkedAt",
+    "status",
+    "id"
+  ],
+  "items": [
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "CISM 89.3 FM",
+      "website": "https://cism893.ca/",
+      "host": "cism893.ca",
+      "submitPage": "https://cism893.ca/soumettre-un-album",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "form_only",
+      "genres": "Indie · Alternative · Punk · Electronic · Hip Hop",
+      "region": "Canada · Montréal · QC",
+      "language": "fr",
+      "notes": "",
+      "sources": [
+        "https://cism893.ca"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111838-cism893-ca"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Sors-tu?",
+      "website": "https://sorstu.ca/",
+      "host": "sorstu.ca",
+      "submitPage": "https://sorstu.ca/contact/",
+      "contributorsUrl": "https://sorstu.ca/collabos-recherches/",
+      "outletType": "magazine",
+      "zine": true,
+      "channel": "form_only",
+      "genres": "Indie · Rock · Punk · Concerts",
+      "region": "Canada · Montréal · QC",
+      "language": "fr",
+      "notes": "",
+      "sources": [
+        "https://sorstu.ca/contact/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111838-sorstu-ca"
+    }
+  ]
+}
