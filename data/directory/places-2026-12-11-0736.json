@@ -1,0 +1,26 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Hourly places run H=31: Valencia, Bilbao, Seville, Lisbon (web page reader hit its hourly limit; 1 place confirmed)",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "radio",
+   "name": "Bilbo Hiria Irratia",
+   "city": "Bilbao, Spain",
+   "region": "ES",
+   "genres": [
+    "community",
+    "free radio",
+    "Basque language"
+   ],
+   "website": "https://bilbohiria.eus/",
+   "address": "",
+   "sources": [
+    "https://www.bilbohiria.eus/?p=69"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  }
+ ]
+}
