@@ -211,6 +211,8 @@ const contrastFailures = page => page.evaluate(() => {
         for (const item of await page.locator("#sgShare .sg-sharebar__a:visible").all()) assert.ok((await item.boundingBox()).height >= 44, `${where}: share buttons are 44px`);
         assert.equal(await page.locator("#signalList .sg-row__share").count(), 4, `${where}: a Share button on every story`);
         assert.equal(await page.locator("#signalList .sg-row__share").first().textContent(), italian ? "Condividi" : "Share");
+        // The copy path: a browser with its own Share sheet (Edge on Windows) would open that instead, so take it away here.
+        await page.evaluate(() => { try { delete Navigator.prototype.share; } catch {} });
         await tapCentre(page, page.locator("#signalList .sg-row__share").first(), width, `${where}: a story's Share`);
         await page.waitForFunction(() => /copied|copiato/i.test(document.querySelector("#signalList .sg-row__share")?.textContent || ""), null, { timeout: 3000 });
         assert.equal(await page.evaluate(() => navigator.clipboard.readText()), letter.url, `${where}: the story's own link is copied`);
