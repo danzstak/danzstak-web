@@ -19,7 +19,7 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
 const base = "https://review.danzstak.test";
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
 const output = path.resolve("docs/screenshots/signal");
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const BUCKET = "https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com";
@@ -236,6 +236,10 @@ const contrastFailures = page => page.evaluate(() => {
         assert.equal(await page.locator('.sg-nav__item[data-go="back"]').isHidden(), true, `${where}: no Back issues tab yet`);
         assert.equal(await page.locator("#signalJoin").isVisible(), true, `${where}: a visitor sees the join link`);
         assert.equal(await sideways(page), false, `${where}: still nothing sideways`);
+        // Owner 11 Dec: "Every tile gets a preview": no tile without a picture, the tile's words over it.
+        const bare = await page.evaluate(() => [...document.querySelectorAll(".sg-spot, .sg-row__link, .sg-scard")].filter(tile => tile.offsetHeight && !tile.querySelector("img")).map(tile => tile.className));
+        assert.deepEqual(bare, [], `${where}: every tile has a picture`);
+        assert.equal(await page.locator(".sg-spot .sg-spot__art .sg-spot__name").count(), await page.locator(".sg-spot").count(), `${where}: each spot's name sits over its picture`);
         const low = await contrastFailures(page);
         assert.deepEqual(low, [], `${where}: contrast 4.5:1`);
         if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `signal-${width}-${locale.slice(0, 2)}.png`), fullPage: true });
@@ -297,6 +301,22 @@ const contrastFailures = page => page.evaluate(() => {
         assert.deepEqual(errors, [], `${where}: no page errors (writer)`);
         await context.close();
       }
+    }
+    {
+      // Owner 11 Dec (live screenshot: an empty pink cover while the issue didn't load): the cover is never an empty box.
+      const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
+      const page = await context.newPage();
+      await page.route("**/*", route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== base) return route.abort();
+        const local = path.join(process.cwd(), url.pathname === "/" ? "signal.html" : url.pathname.split("?")[0]);
+        return fs.existsSync(local) ? route.fulfill({ status: 200, contentType: types[path.extname(local)] || "text/plain", body: fs.readFileSync(local) }) : route.fulfill({ status: 404, body: "" });
+      });
+      await page.goto(`${base}/signal.html`, { waitUntil: "networkidle" });
+      const poster = page.locator(".sg-mag__poster");
+      assert.equal(await poster.isVisible(), true, "issue didn't load: the printed Issue 1 cover shows");
+      assert.ok(await poster.evaluate(img => img.naturalWidth) > 0, "issue didn't load: the cover picture loaded");
+      await context.close();
     }
     {
       const { context, page, errors } = await open(browser, 390, "en-GB", "writer");

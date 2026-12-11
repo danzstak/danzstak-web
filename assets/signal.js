@@ -83,9 +83,18 @@
   const byline = story => [say("by", { act: story.act }), story.city].filter(Boolean).join(" · ");
   const picture = (url, className) => {
     const img = el("img", className); img.src = url; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
-    img.addEventListener("error", () => { img.replaceWith(el("span", `${className} sg-tile`, "")); });
+    img.addEventListener("error", () => { img.replaceWith(posterTile(className)); });
     return img;
   };
+  // A tile with no picture of its own still gets one: The Signal's mark on one of four poster grounds.
+  let posters = 0;
+  function posterTile(className, label) {
+    const tile = el("span", `${className} sg-poster sg-poster--${posters++ % 4}`);
+    const mark = el("img", "sg-poster__mark"); mark.src = "/assets/signal/the-signal-mark.png"; mark.alt = ""; mark.decoding = "async";
+    tile.append(mark);
+    if (label) tile.append(el("span", "sg-poster__label", label));
+    return tile;
+  }
   const text = (tag, className, value, lang) => { const node = el(tag, className, value); if (lang) node.lang = lang; return node; };
 
   // A cover line is short: the part of the headline before its colon, when that part says enough on its own.
@@ -95,8 +104,11 @@
     const mag = byId("sgMag"), pic = byId("sgMagPic");
     mag.href = cover ? cover.url : "#sgNews";
     mag.classList.toggle("sg-mag--mark", Boolean(cover && cover.byline));
-    mag.classList.toggle("sg-mag--type", !cover || !cover.photo);
-    if (cover && cover.photo) { pic.src = cover.photo; pic.hidden = false; pic.onerror = () => { pic.hidden = true; mag.classList.add("sg-mag--type"); }; } else pic.hidden = true;
+    // Issue 1 without a cover photo shows its printed cover; later issues fall back to the type cover.
+    const poster = !(cover && cover.photo) && issue.issue?.number === 1;
+    mag.classList.toggle("sg-mag--poster", poster);
+    mag.classList.toggle("sg-mag--type", !poster && (!cover || !cover.photo));
+    if (cover && cover.photo) { pic.src = cover.photo; pic.hidden = false; pic.onerror = () => { pic.hidden = true; mag.classList.add(issue.issue?.number === 1 ? "sg-mag--poster" : "sg-mag--type"); }; } else pic.hidden = true;
     byId("sgMagKicker").textContent = cover ? kicker(cover, { cover: true }) : say("coverStory");
     const headline = byId("sgMagHeadline"), title = cover ? coverLine(cover.headline) : say("empty");
     headline.textContent = title; headline.lang = cover?.language || ""; headline.classList.toggle("sg-mag__h--long", title.length > 28);
@@ -234,7 +246,7 @@
   }
   function riverRow(story, { newsletter = false } = {}) {
     const row = el("article", "sg-row"), link = el("a", "sg-row__link"); link.href = story.url;
-    link.append(story.picture ? picture(story.picture, "sg-row__pic") : el("span", "sg-row__pic sg-tile"));
+    link.append(story.picture ? picture(story.picture, "sg-row__pic") : posterTile("sg-row__pic", newsletter ? say("newsletter") : kicker(story)));
     const words = el("span", "sg-row__words");
     words.append(el("span", "sg-k", [newsletter ? say("newsletter") : kicker(story, { cover: issue?.cover?.id === story.id }), ago(story.createdAt)].filter(Boolean).join(" · ")));
     words.append(text("span", "sg-row__h", story.headline, story.language));
@@ -257,7 +269,7 @@
   function sceneCard(row, index) {
     const card = el("a", `sg-scard${index === 0 ? " sg-scard--lead" : ""}`); card.href = row.link; card.target = "_blank"; card.rel = "noopener";
     const frame = el("span", "sg-scard__frame");
-    const poster = () => { const p = el("span", `sg-scard__poster sg-scard__poster--${index % 4}`); p.append(el("span", "sg-scard__name", row.outlet || "")); return p; };
+    const poster = () => posterTile(`sg-scard__poster sg-scard__poster--${index % 4}`, row.outlet || "");
     if (/^https:\/\//.test(row.picture || "")) {
       const img = el("img", "sg-scard__pic"); img.src = row.picture; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
       img.addEventListener("error", () => img.replaceWith(poster()));
@@ -329,6 +341,15 @@
     }
   }
 
+  // Every platform spot opens with a picture: Sigmund's face, or the spot's own drawing (vector, in colour, with a little motion).
+  const SPOT_ART = new Set(["epk", "ai-epk", "booking", "newsletters", "sync", "bazaar", "places"]);
+  function spotArt(spot) {
+    const art = el("span", "sg-spot__art");
+    const src = spot.id === "sigmund" ? "/assets/sigmund-face.jpg" : SPOT_ART.has(spot.id) ? `/assets/signal/spots/${spot.id}.svg?v=1` : "";
+    if (src) { const img = el("img", "sg-spot__face"); img.src = src; img.alt = ""; img.setAttribute("aria-hidden", "true"); img.loading = "lazy"; img.decoding = "async"; art.append(img); }
+    return art;
+  }
+
   // ---- The platform between the stories (spec 58 v2): spots from signal-spots.json, prices from the knowledge base.
   async function loadSpots() {
     let data;
@@ -342,7 +363,10 @@
     const card = spot => {
       const words = pick(spot.words);
       const box = el("div", "sg-spot");
-      box.append(el("span", "sg-spot__tag", words.tag || pick(data.tag)), el("b", "sg-spot__name", String(words.name || "").replace("{n}", places)));
+      // The tile's words sit over its picture, like a magazine card.
+      const art = spotArt(spot), over = el("span", "sg-spot__over");
+      over.append(el("span", "sg-spot__tag", words.tag || pick(data.tag)), el("b", "sg-spot__name", String(words.name || "").replace("{n}", places)));
+      art.append(over); box.append(art);
       const amount = spot.price?.amount === "Free" ? pick(data.free) : spot.price?.amount || "";
       const price = spot.places ? words.price : String(pick(spot.price?.format) || "{amount}").replace("{amount}", amount);
       if (price) box.append(el("span", "sg-spot__price", price));
