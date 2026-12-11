@@ -27,7 +27,15 @@
     es: { share: "Compartir", shareIssue: "Comparte The Signal", copyLink: "Copiar enlace", copied: "Enlace copiado", email: "Correo", shareThis: "Compartir: {title}", newsVideos: "Vídeos de noticias musicales", moreVideos: "Más vídeos", videoKind_news: "Noticias", videoKind_interview: "Entrevista", videoKind_gear: "Equipo", videoKind_lesson: "Clase", videoKind_making: "Hacer música", videoKind_business: "Negocio musical" },
     de: { share: "Teilen", shareIssue: "The Signal teilen", copyLink: "Link kopieren", copied: "Link kopiert", email: "E-Mail", shareThis: "Teilen: {title}", newsVideos: "Musik-News-Videos", moreVideos: "Mehr Videos", videoKind_news: "News", videoKind_interview: "Interview", videoKind_gear: "Equipment", videoKind_lesson: "Lektion", videoKind_making: "Musik machen", videoKind_business: "Musikbusiness" }
   };
-  const words = { ...EN, ...VIDEO_WORDS.en, ...(WORDS[language] || {}), ...(VIDEO_WORDS[language] || {}) };
+  // A story's own picture (owner 11 Dec: the Seven Judges cover on its story).
+  const PICTURE_WORDS = {
+    en: { pictureLabel: "Picture for this story", pictureHint: "A cover, a flyer or a photo. JPEG, PNG or WebP, up to 10 MB. Without one, your EPK photo is used.", addPicture: "Add a picture", changePicture: "Change picture", removePicture: "Remove", pictureType: "Pictures can be JPEG, PNG or WebP.", pictureBig: "That picture is over 10 MB. Pick a smaller one.", pictureFailed: "The picture didn't upload. Try again.", pictureUploading: "Uploading the picture…", pictureChanged: "Picture changed." },
+    it: { pictureLabel: "Immagine della notizia", pictureHint: "Una copertina, un flyer o una foto. JPEG, PNG o WebP, fino a 10 MB. Senza, si usa la foto del tuo EPK.", addPicture: "Aggiungi un'immagine", changePicture: "Cambia immagine", removePicture: "Rimuovi", pictureType: "Le immagini possono essere JPEG, PNG o WebP.", pictureBig: "L'immagine supera i 10 MB. Scegline una più leggera.", pictureFailed: "L'immagine non è stata caricata. Riprova.", pictureUploading: "Caricamento dell'immagine…", pictureChanged: "Immagine cambiata." },
+    fr: { pictureLabel: "Image de l'actu", pictureHint: "Une pochette, un flyer ou une photo. JPEG, PNG ou WebP, jusqu'à 10 Mo. Sans image, la photo de ton EPK est utilisée.", addPicture: "Ajouter une image", changePicture: "Changer l'image", removePicture: "Retirer", pictureType: "Les images peuvent être en JPEG, PNG ou WebP.", pictureBig: "Cette image dépasse 10 Mo. Choisis-en une plus légère.", pictureFailed: "L'image n'a pas été envoyée. Réessaie.", pictureUploading: "Envoi de l'image…", pictureChanged: "Image changée." },
+    es: { pictureLabel: "Imagen de la noticia", pictureHint: "Una portada, un flyer o una foto. JPEG, PNG o WebP, hasta 10 MB. Sin imagen, se usa la foto de tu EPK.", addPicture: "Añadir una imagen", changePicture: "Cambiar imagen", removePicture: "Quitar", pictureType: "Las imágenes pueden ser JPEG, PNG o WebP.", pictureBig: "Esa imagen pesa más de 10 MB. Elige una más ligera.", pictureFailed: "La imagen no se subió. Inténtalo de nuevo.", pictureUploading: "Subiendo la imagen…", pictureChanged: "Imagen cambiada." },
+    de: { pictureLabel: "Bild zur Meldung", pictureHint: "Ein Cover, ein Flyer oder ein Foto. JPEG, PNG oder WebP, bis 10 MB. Ohne Bild wird dein EPK-Foto verwendet.", addPicture: "Bild hinzufügen", changePicture: "Bild ändern", removePicture: "Entfernen", pictureType: "Bilder können JPEG, PNG oder WebP sein.", pictureBig: "Das Bild ist größer als 10 MB. Wähle ein kleineres.", pictureFailed: "Das Bild wurde nicht hochgeladen. Versuch es noch einmal.", pictureUploading: "Bild wird hochgeladen…", pictureChanged: "Bild geändert." }
+  };
+  const words = { ...EN, ...VIDEO_WORDS.en, ...PICTURE_WORDS.en, ...(WORDS[language] || {}), ...(VIDEO_WORDS[language] || {}), ...(PICTURE_WORDS[language] || {}) };
   const say = (key, values = {}) => String(words[key] || key).replace(/\{(\w+)\}/g, (all, name) => name in values ? String(values[name]) : all);
   if (WORDS[language]) {
     document.documentElement.lang = language;
@@ -401,8 +409,36 @@
   function fail(text) { errorLine.textContent = text; errorLine.hidden = !text; }
   function draft() {
     const kind = form.querySelector("input[name=kind]:checked")?.value || "news";
-    return { kind, headline: byId("signalHeadline").value.trim(), city: byId("signalCity").value.trim(), body: byId("signalBody").value.trim(), link: byId("signalLink").value.trim(), language: byId("signalLanguage").value };
+    return { kind, headline: byId("signalHeadline").value.trim(), city: byId("signalCity").value.trim(), body: byId("signalBody").value.trim(), link: byId("signalLink").value.trim(), language: byId("signalLanguage").value, ...(storyPicture ? { pictureKey: storyPicture.key } : {}) };
   }
+  // The story's own picture: uploaded to the member's own media (the same ticket newsletters use), kept as a key.
+  let storyPicture = null;
+  async function uploadPicture(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error(say("pictureType"));
+    if (file.size > 10 * 1024 * 1024) throw new Error(say("pictureBig"));
+    try {
+      const ticket = await api("/stories", { method: "POST", body: JSON.stringify({ contentType: file.type, purpose: "epk" }) });
+      if (!ticket?.uploadUrl || !ticket?.mediaKey) throw new Error("");
+      const put = await fetch(ticket.uploadUrl, { method: "PUT", headers: { "content-type": file.type }, body: file });
+      if (!put.ok) throw new Error("");
+      return { key: ticket.mediaKey, preview: URL.createObjectURL(file) };
+    } catch { throw new Error(say("pictureFailed")); }
+  }
+  function paintPicture() {
+    const thumb = byId("signalPictureThumb");
+    thumb.hidden = !storyPicture; if (storyPicture) thumb.src = storyPicture.preview;
+    byId("signalPictureRemove").hidden = !storyPicture;
+    byId("signalPictureAdd").textContent = say(storyPicture ? "changePicture" : "addPicture");
+  }
+  byId("signalPictureAdd").addEventListener("click", () => byId("signalPictureFile").click());
+  byId("signalPictureRemove").addEventListener("click", () => { storyPicture = null; paintPicture(); });
+  byId("signalPictureFile").addEventListener("change", async () => {
+    const input = byId("signalPictureFile"), file = input.files?.[0]; input.value = "";
+    if (!file) return;
+    const note = byId("signalPictureNote"); note.textContent = say("pictureUploading"); fail("");
+    try { storyPicture = await uploadPicture(file); note.textContent = ""; paintPicture(); }
+    catch (error) { note.textContent = ""; fail(error.message); }
+  });
   function check(story) {
     if (story.headline.length < 8) return say("headlineShort");
     if (story.body.length < 40) return say("bodyShort");
@@ -425,7 +461,8 @@
     if (actLogo) { const img = el("img", "signal-meta__logo"); img.src = actLogo; img.alt = ""; img.width = 40; img.height = 40; img.addEventListener("error", () => img.remove()); meta.append(img); }
     meta.append(el("span", "signal-meta__by", say("by", { act })));
     article.append(meta);
-    if (actPhoto) { const figure = el("figure", "signal-photo"); const img = el("img"); img.src = actPhoto; img.alt = act; img.addEventListener("error", () => figure.remove()); figure.append(img); article.append(figure); }
+    const shownPhoto = storyPicture?.preview || actPhoto;
+    if (shownPhoto) { const figure = el("figure", "signal-photo"); const img = el("img"); img.src = shownPhoto; img.alt = act; img.addEventListener("error", () => figure.remove()); figure.append(img); article.append(figure); }
     const body = el("div", "signal-body"); body.lang = story.language;
     story.body.split(/\n{2,}/).forEach((part, index) => {
       const p = el("p");
@@ -463,7 +500,7 @@
     const button = byId("signalPublish"); button.disabled = true; const label = button.textContent; button.textContent = say("sending");
     try {
       const { story } = await api("/signal/stories", { method: "POST", body: JSON.stringify(draft()) });
-      form.reset(); byId("signalCount").textContent = say("count", { n: 0 }); byId("signalLanguage").value = WORDS[language] || language === "en" ? language : "en";
+      form.reset(); storyPicture = null; paintPicture(); byId("signalCount").textContent = say("count", { n: 0 }); byId("signalLanguage").value = WORDS[language] || language === "en" ? language : "en";
       byId("signalPreview").hidden = true; form.hidden = false; writeBox.hidden = true; byId("signalWriteOpen").hidden = false;
       status.textContent = say("published");
       if (story) location.assign(story.url);
@@ -476,8 +513,27 @@
   function mineRow(story) {
     const row = el("li", "signal-mine__row");
     const link = el("a", "signal-mine__headline", story.headline); link.href = story.url; link.lang = story.language || "";
-    row.append(link, el("span", "signal-mine__date", day(story.createdAt)));
-    const button = el("button", "signal-button signal-button--quiet signal-button--small", say("takeDown")); button.type = "button";
+    const thumb = el("img", "signal-mine__pic"); thumb.alt = ""; thumb.loading = "lazy"; if (story.picture) thumb.src = story.picture; else thumb.hidden = true;
+    row.append(thumb, link, el("span", "signal-mine__date", day(story.createdAt)));
+    const file = el("input"); file.type = "file"; file.accept = "image/jpeg,image/png,image/webp"; file.hidden = true;
+    const change = el("button", "signal-button signal-button--quiet signal-button--small signal-mine__change", say("changePicture")); change.type = "button";
+    change.addEventListener("click", () => file.click());
+    file.addEventListener("change", async () => {
+      const picked = file.files?.[0]; file.value = "";
+      if (!picked) return;
+      change.disabled = true; status.textContent = say("pictureUploading");
+      try {
+        const { key, preview } = await uploadPicture(picked);
+        const answer = await api(`/signal/stories/${encodeURIComponent(story.id)}`, { method: "POST", body: JSON.stringify({ pictureKey: key }) });
+        thumb.src = preview; thumb.hidden = false;
+        if (answer?.story) Object.assign(story, answer.story);
+        await loadIssue().catch(() => {});
+        status.textContent = say("pictureChanged");
+      } catch (error) { status.textContent = error?.data?.error || error?.message || say("sorry"); }
+      finally { change.disabled = false; }
+    });
+    row.append(change, file);
+    const button = el("button", "signal-button signal-button--quiet signal-button--small signal-mine__down", say("takeDown")); button.type = "button";
     let armed = false;
     button.addEventListener("click", async () => {
       if (!armed) { armed = true; button.textContent = say("takeDownAgain"); return; }

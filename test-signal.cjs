@@ -54,7 +54,8 @@ const fs = require("node:fs");
     mediaUrl: key => `https://cdn.test/${key}`,
     nameOf: async userId => userId === noEpk ? "Mary Writer" : "",
     newsletters: async () => [{ act: "Eroticon", subject: "Tour news", preheader: "Dates", picture: "", url: "https://danzstak.com/news.html?a=x&n=y", createdAt: "2026-12-08T00:00:00Z" }],
-    clock: () => now, random: (() => { let n = 0; return () => ((n += 0.37) % 1); })()
+    clock: () => now, random: (() => { let n = 0; return () => ((n += 0.37) % 1); })(),
+    mediaPrefix: async userId => userId === artist ? "aaa" : userId === other ? "bbb" : ""
   });
   const call = (method, path, body, from = origin, query) => signal.handle({ headers: { origin: from }, body: body ? JSON.stringify(body) : undefined, queryStringParameters: query }, method, path);
   const json = response => JSON.parse(response.body);
@@ -101,6 +102,7 @@ const fs = require("node:fs");
   now += 86400000; assert.equal((await call("POST", "/signal/stories", { ...good, kind: "news", headline: "Eroticon news the next day" })).statusCode, 201, "a day later it opens again");
   session = { userId: other };
   now += 60000; assert.equal((await call("POST", "/signal/stories", { ...good, headline: "Other Act signs to a punk label", language: "it" })).statusCode, 201);
+  assert.equal((await call("POST", "/signal/stories", { ...good, headline: "A story with someone else's picture", pictureKey: "epk/aaa/0f8fad5b-d9cb-469f-a165-70867728950e.jpg" })).statusCode, 400, "publishing with another member's picture is refused");
 
   // Front page.
   const front = json(await call("GET", "/signal/stories", null, origin));
@@ -161,6 +163,23 @@ const fs = require("node:fs");
   const mine = json(await call("GET", "/signal/mine"));
   assert.equal(mine.stories.length, 4); assert.equal(mine.hasEpk, true); assert.equal(mine.act, "Eroticon <b>");
   assert.ok(mine.photo.startsWith("https://cdn.test/"), "the writer gets their EPK photo for the preview");
+  // A story's own picture (owner 11 Dec: the Seven Judges cover on its story): only the author, only their own upload.
+  const cover = "epk/aaa/0f8fad5b-d9cb-469f-a165-70867728950e.jpg", theirs = "epk/bbb/7c9e6679-7425-40de-944b-e07fc1f90ae7.jpg";
+  media.set(cover, { type: "image/jpeg", bytes: new Uint8Array([9, 9, 9]) });
+  session = { userId: other };
+  assert.equal((await call("POST", `/signal/stories/${story.id}`, { pictureKey: theirs })).statusCode, 404, "someone else can't change its picture");
+  session = { userId: artist };
+  assert.equal((await call("POST", `/signal/stories/${story.id}`, { pictureKey: theirs })).statusCode, 400, "never someone else's file");
+  assert.equal((await call("POST", `/signal/stories/${story.id}`, { pictureKey: "epk/aaa/../x.jpg" })).statusCode, 400, "never a made-up key");
+  assert.equal((await call("POST", `/signal/stories/${story.id}`, { pictureKey: cover }, "https://evil.test")).statusCode, 403);
+  now += 60000;
+  const changed = await call("POST", `/signal/stories/${story.id}`, { pictureKey: cover });
+  assert.equal(changed.statusCode, 200);
+  assert.notEqual(json(changed).story.photo, story.photo, "the picture's address changes, so caches show the new one");
+  assert.deepEqual([...new Uint8Array(Buffer.from((await call("GET", `/share/signal/${story.id}/photo`)).body, "base64"))], [9, 9, 9], "the story's own picture is served");
+  now += 60000;
+  assert.equal((await call("POST", `/signal/stories/${story.id}`, { pictureKey: "" })).statusCode, 200, "and it can go back to the EPK photo");
+  assert.deepEqual([...new Uint8Array(Buffer.from((await call("GET", `/share/signal/${story.id}/photo`)).body, "base64"))], [1, 2, 3], "back to the EPK photo");
   session = { userId: other };
   assert.equal((await call("DELETE", `/signal/stories/${story.id}`)).statusCode, 404, "someone else can't take it down");
   session = { userId: artist };

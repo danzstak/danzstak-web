@@ -250,10 +250,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .signal-mine{margin-top:8px}
 .signal-mine h2{margin:20px 0 0;font:800 30px/1.08 var(--display);letter-spacing:-.015em;text-transform:uppercase}
 .signal-mine__list{list-style:none;margin:0;padding:0}
-.signal-mine__row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.signal-mine__row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--rule)}
 .signal-mine__headline{display:flex;align-items:center;min-height:44px;font:700 17px var(--serif);overflow-wrap:anywhere}
 .signal-mine__date{grid-column:1;color:var(--grey);font:500 12px var(--label);letter-spacing:.06em;text-transform:uppercase}
-.signal-mine__row .signal-button{grid-column:2;grid-row:1 / span 2}
+.signal-mine__row .signal-mine__down{grid-column:3;grid-row:2}
+.signal-mine__row .signal-mine__change{grid-column:3;grid-row:1}
+.signal-mine__pic{grid-column:1;grid-row:1 / span 2}
+.signal-mine__headline,.signal-mine__date{grid-column:2}
 .signal-about{padding:28px 0 0;border-top:4px solid var(--ink);margin-top:28px}
 .signal-about h2{display:flex;align-items:center;gap:10px;margin:0 0 6px;font:800 32px/1.08 var(--display);letter-spacing:-.015em;text-transform:uppercase}
 .signal-about h2::before{content:"";width:12px;height:24px;background:var(--red)}
@@ -375,3 +378,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .sg-row__share::before{content:"↗";font-size:14px}
 .sg-row__share:hover{border-color:var(--ink)}
 @media (min-width:700px){.sg-row__link+.sg-row__share{margin-left:0}}
+
+/* A story's own picture (owner 11 Dec). */
+.signal-picture__row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.signal-picture__thumb{width:88px;height:88px;object-fit:cover;background:var(--ink)}
+.signal-mine__pic{width:56px;height:56px;object-fit:cover;background:var(--ink);flex:none}

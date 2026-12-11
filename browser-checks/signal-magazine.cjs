@@ -9,6 +9,8 @@
 //   the distribution box never shows an outlet count; Around the scene links out in a new tab;
 // - text on the page reaches 4.5:1 contrast;
 // - the writer still works: Publish your story → write → Preview (every word) → Publish sends exactly what was typed;
+// - a story's own picture (owner 11 Dec): Add a picture on the form shows in the preview and is sent; Change picture on
+//   Your stories uploads and puts it on that story;
 //   Take down needs two taps; a member with no name is sent to Edit profile;
 // - the article page has the logo circle and the drop cap; the back issue page draws its cover and contents.
 const fs = require("node:fs");
@@ -20,6 +22,7 @@ const base = "https://review.danzstak.test";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2" };
 const output = path.resolve("docs/screenshots/signal");
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+const BUCKET = "https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com";
 const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
 const spots = JSON.parse(fs.readFileSync("assets/signal-spots.json", "utf8"));
 
@@ -42,7 +45,7 @@ async function open(browser, width, locale, who, { video = true, news = true, pa
   const touch = width < 900;
   const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, locale, hasTouch: touch, isMobile: touch, permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
-  const errors = [], posted = [], providers = [], joined = [];
+  const errors = [], posted = [], providers = [], joined = [], changed = [], uploads = [];
   page.on("pageerror", error => errors.push(error.message));
   const cors = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "content-type": "application/json" };
   let mine = who === "writer" ? [{ id: "0000000a0-dddddddd", url: "https://danzstak.com/signal/0000000a0-dddddddd", headline: "Eroticon signs to Sleeping Dragon", language: "en", createdAt: "2026-12-01T10:00:00Z", genres: [], kind: "signing", act: "Eroticon" }] : [];
@@ -67,12 +70,17 @@ async function open(browser, width, locale, who, { video = true, news = true, pa
         posted.push(JSON.parse(request.postData()));
         return route.fulfill({ status: 201, headers: cors, body: JSON.stringify({ story: { id: "0000000c0-eeeeeeee", url: `${base}/published-story` } }) });
       }
+      // A story's own picture: the upload ticket (the same one newsletters use), then the change on a published story.
+      if (url.pathname === "/stories" && request.method() === "POST") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ uploadUrl: `${BUCKET}/upload-${uploads.length}`, mediaKey: `epk/aaa/0f8fad5b-d9cb-469f-a165-70867728950${uploads.length}.jpg` }) });
+      if (url.pathname.startsWith("/signal/stories/") && request.method() === "POST") { changed.push({ id: url.pathname.split("/").pop(), ...JSON.parse(request.postData()) }); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ story: { id: url.pathname.split("/").pop(), picture: "https://api.danzstak.com/share/signal/x/photo?v=2" } }) }); }
       if (url.pathname.startsWith("/signal/stories/") && request.method() === "DELETE") { mine = []; return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ removed: url.pathname.split("/").pop() }) }); }
       if (url.pathname.startsWith("/share/signal/0mxgs0szb")) return route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync("assets/signal/the-signal-mark.png") });
       if (url.pathname.startsWith("/share/signal/0mxgrzion")) return route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync("assets/danzstak-d-icon.png") });
       if (url.pathname.startsWith("/share/signal/")) return route.fulfill({ status: 200, contentType: "image/jpeg", body: fs.readFileSync("assets/signal/the-signal-issue-01-poster.jpg") });
       return route.abort();
     }
+    if (url.origin === BUCKET && request.method() === "PUT") { uploads.push(url.pathname); return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: "" }); }
+    if (url.origin === BUCKET && request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "PUT", "access-control-allow-headers": "content-type" } });
     if (url.origin === base && url.pathname === "/published-story") return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>story</title><p>story</p>" });
     if (url.origin !== base) return route.abort();
     const local = path.join(process.cwd(), decodeURIComponent(url.pathname));
@@ -80,7 +88,7 @@ async function open(browser, width, locale, who, { video = true, news = true, pa
     return route.fulfill({ status: 200, contentType: types[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
   });
   await page.goto(`${base}/signal.html`, { waitUntil: "networkidle" });
-  return { context, page, errors, posted, providers, joined };
+  return { context, page, errors, posted, providers, joined, changed, uploads };
 }
 
 async function tapCentre(page, locator, width, what) {
@@ -251,8 +259,16 @@ const contrastFailures = page => page.evaluate(() => {
       }
       // Writer.
       if (width !== 1280 || !italian) {
-        const { context, page, errors, posted } = await open(browser, width, locale, "writer");
+        const { context, page, errors, posted, changed, uploads } = await open(browser, width, locale, "writer");
         await page.waitForSelector("#signalMine:not([hidden]) .signal-mine__row");
+        // Your stories: Change picture (44px) uploads the member's own picture and puts it on that story.
+        const change = page.locator(".signal-mine__change").first();
+        assert.ok((await change.boundingBox()).height >= 44, `${where}: Change picture is 44px`);
+        assert.equal(await change.textContent(), italian ? "Cambia immagine" : "Change picture");
+        await page.locator(".signal-mine__row input[type=file]").first().setInputFiles("assets/signal/the-signal-issue-01-poster.jpg");
+        await page.waitForFunction(() => /changed|cambiata/i.test(document.querySelector("#signalStatus")?.textContent || ""), null, { timeout: 5000 }).catch(async error => { throw new Error(`${where}: status "${await page.locator("#signalStatus").textContent()}", uploads ${uploads.length}, changed ${changed.length}`); });
+        assert.deepEqual(changed, [{ id: "0000000a0-dddddddd", pictureKey: "epk/aaa/0f8fad5b-d9cb-469f-a165-708677289500.jpg" }], `${where}: the story's picture is the upload`);
+        assert.ok(await page.locator(".signal-mine__pic").first().evaluate(img => img.src.startsWith("blob:")), `${where}: the new picture shows in Your stories`);
         await tapCentre(page, page.locator("#signalWriteTop"), width, `${where}: Publish your story`);
         await page.waitForSelector("#signalWrite:not([hidden])");
         await page.locator("#signalHeadline").fill("Short");
@@ -262,21 +278,27 @@ const contrastFailures = page => page.evaluate(() => {
         await tapCentre(page, page.locator(".signal-kind", { hasText: italian ? "Tour e concerti" : "Tour and shows" }), width, `${where}: Tour pill`);
         await page.locator("#signalHeadline").fill("Eroticon announces a January tour");
         await page.locator("#signalLink").fill("https://eroticon.bandcamp.com");
+        // The story's own picture: Add a picture (44px), then the preview shows it instead of the EPK photo.
+        assert.ok((await page.locator("#signalPictureAdd").boundingBox()).height >= 44, `${where}: Add a picture is 44px`);
+        await page.locator("#signalPictureFile").setInputFiles("assets/signal/the-signal-issue-01-poster.jpg");
+        await page.waitForSelector("#signalPictureThumb:not([hidden])");
+        assert.equal(await page.locator("#signalPictureAdd").textContent(), italian ? "Cambia immagine" : "Change picture");
         await tapCentre(page, page.locator("#signalPreviewButton"), width, `${where}: Preview`);
+        assert.ok(await page.locator("#signalPreviewCard .signal-photo img").evaluate(img => img.src.startsWith("blob:")), `${where}: the preview shows the story's own picture`);
         assert.equal(await page.locator("#signalPreview").isVisible(), true, `${where}: the preview shows`);
         assert.match(await page.locator("#signalPreviewCard").textContent(), /Eroticon announces a January tour[\s\S]*Latch-On EP/, `${where}: every word in the preview`);
         assert.equal(await page.locator("#signalPreviewCard .signal-body p").first().evaluate(node => getComputedStyle(node, "::first-letter").float), "left", `${where}: the drop cap`);
         assert.equal(await sideways(page), false, `${where}: preview, nothing sideways`);
         if (width === 390) await page.screenshot({ path: path.join(output, `signal-preview-${locale.slice(0, 2)}.png`), fullPage: true });
         await Promise.all([page.waitForURL(`${base}/published-story`), tapCentre(page, page.locator("#signalPublish"), width, `${where}: Publish`)]);
-        assert.deepEqual(posted, [{ kind: "tour", headline: "Eroticon announces a January tour", city: "", body: "Eroticon releases the Latch-On EP on 14 January on Sleeping Dragon Records.", link: "https://eroticon.bandcamp.com", language: italian ? "it" : "en" }], `${where}: exactly what was typed`);
+        assert.deepEqual(posted, [{ kind: "tour", headline: "Eroticon announces a January tour", city: "", body: "Eroticon releases the Latch-On EP on 14 January on Sleeping Dragon Records.", link: "https://eroticon.bandcamp.com", language: italian ? "it" : "en", pictureKey: "epk/aaa/0f8fad5b-d9cb-469f-a165-708677289501.jpg" }], `${where}: exactly what was typed`);
         assert.deepEqual(errors, [], `${where}: no page errors (writer)`);
         await context.close();
       }
     }
     {
       const { context, page, errors } = await open(browser, 390, "en-GB", "writer");
-      const button = page.locator(".signal-mine__row .signal-button");
+      const button = page.locator(".signal-mine__row .signal-mine__down");
       await page.waitForSelector(".signal-mine__row");
       await tapCentre(page, button, 390, "Take down");
       assert.equal(await button.textContent(), "Tap again to take it down");

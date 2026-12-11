@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com; style-src 'self'; script-src 'self'; img-src 'self' data: https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com; style-src 'self'; script-src 'self'; img-src 'self' data: blob: https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <title>The Signal by DanzStak · Independent music, monthly</title>
   <meta name="description" content="The Signal by DanzStak: a monthly music magazine of independent artists and their scenes. New releases, tours, videos and signings, straight from the acts, and the newsletters DanzStak members make public.">
@@ -158,6 +158,13 @@
         <label class="signal-field"><span data-t="city">Town</span><input id="signalCity" name="city" maxlength="60" autocomplete="off"><small class="signal-hint" data-t="cityHint">Where the news is from. Leave it empty for your home town.</small></label>
         <label class="signal-field"><span data-t="body">Story</span><textarea id="signalBody" name="body" rows="8" maxlength="3000" required></textarea><small class="signal-hint"><span data-t="bodyHint">Start with who, what, when and where.</span> <span id="signalCount">0 / 3000</span></small></label>
         <label class="signal-field"><span data-t="link">Link (optional)</span><input id="signalLink" name="link" type="url" inputmode="url" maxlength="600" placeholder="https://" autocomplete="off"><small class="signal-hint" data-t="linkHint">Where to listen, watch or buy tickets.</small></label>
+        <div class="signal-field signal-picture">
+          <span data-t="pictureLabel">Picture for this story</span>
+          <div class="signal-picture__row"><img class="signal-picture__thumb" id="signalPictureThumb" alt="" hidden><button type="button" class="signal-button signal-button--quiet" id="signalPictureAdd" data-t="addPicture">Add a picture</button><button type="button" class="signal-button signal-button--quiet signal-button--small" id="signalPictureRemove" data-t="removePicture" hidden>Remove</button></div>
+          <input type="file" id="signalPictureFile" accept="image/jpeg,image/png,image/webp" hidden>
+          <small class="signal-hint" data-t="pictureHint">A cover, a flyer or a photo. JPEG, PNG or WebP, up to 10 MB. Without one, your EPK photo is used.</small>
+          <small class="signal-hint" id="signalPictureNote" role="status"></small>
+        </div>
         <label class="signal-field"><span data-t="language">Language of the story</span><select id="signalLanguage" name="language"><option value="en">English</option><option value="it">Italiano</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option></select></label>
         <p class="signal-error" id="signalError" role="alert" hidden></p>
         <div class="signal-form__actions">

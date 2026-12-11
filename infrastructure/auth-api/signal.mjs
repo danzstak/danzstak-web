@@ -304,7 +304,13 @@ export function rssFeed(stories, now = new Date()) {
 //   clock, random, log
 export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 const ISSUE_PAGES = 10;
-export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, mediaUrl = () => "", nameOf = async () => "", avatarOf = async () => "", newsletters = async () => [], isOwner = async () => false, scene = async () => [], clock = Date.now, random = Math.random, log = () => {}, heldIssue } = {}) {
+export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, mediaUrl = () => "", nameOf = async () => "", avatarOf = async () => "", newsletters = async () => [], isOwner = async () => false, scene = async () => [], clock = Date.now, random = Math.random, log = () => {}, heldIssue, mediaPrefix = async () => "" } = {}) {
+  // A story's own picture (owner 11 Dec: the Seven Judges cover on its story): a picture the author uploaded, under their own
+  // media prefix, JPEG, PNG or WebP. Anything else is refused, so a story never points at someone else's file.
+  async function ownPicture(userId, key) {
+    const prefix = String(await mediaPrefix(userId).catch(() => "") || "");
+    return Boolean(prefix) && new RegExp(`^epk/${prefix.replace(/[^A-Za-z0-9_-]/g, "")}/[a-f0-9-]{36}\\.(jpg|png|webp)$`).test(String(key || ""));
+  }
   const { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand } = commands;
   const json = (event, statusCode, data, cache = "no-store") => ({ statusCode, headers: { ...corsHeaders(event), "content-type": "application/json", "cache-control": cache }, body: JSON.stringify(data) });
   const plain = (statusCode, cache = "no-store") => ({ statusCode, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": cache, "x-content-type-options": "nosniff" }, body: statusCode === 404 ? "Not found" : "" });
@@ -455,14 +461,16 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     const now = clock(), since = now - 86400000;
     const recent = (await mine(session.userId)).filter(entry => Date.parse(entry.createdAt) > since);
     if (recent.length >= PER_DAY) return json(event, 429, { error: `That's ${PER_DAY} stories in 24 hours. The next one can go out tomorrow.` });
-    const avatarKey = epk?.photoKey || epk?.logoKey ? "" : String(await avatarOf(session.userId).catch(() => "") || "");
+    const pictureKey = String(body?.pictureKey || "");
+    if (pictureKey && !(await ownPicture(session.userId, pictureKey))) return json(event, 400, { error: "That picture didn't upload. Add it again." });
+    const avatarKey = pictureKey || epk?.photoKey || epk?.logoKey ? "" : String(await avatarOf(session.userId).catch(() => "") || "");
     const id = newStoryId(now, random), at = new Date(now).toISOString();
     const item = {
       userId: { S: SIGNAL_PARTITION }, tourId: { S: id }, ownerId: { S: session.userId }, id: { S: id },
       act: { S: oneLine(byline, 120) }, headline: { S: story.headline }, body: { S: story.body }, city: { S: story.city || oneLine(epk?.hometown || "", CITY_MAX) },
       kind: { S: story.kind }, language: { S: story.language }, link: { S: story.link }, epkId: { S: String(epk?.epkId || "") },
       genres: { S: JSON.stringify((epk?.genres || []).map(value => oneLine(value, 40)).filter(Boolean).slice(0, 4)) },
-      photoKey: { S: String(epk?.photoKey || "") }, logoKey: { S: String(epk?.logoKey || "") }, ...(avatarKey ? { avatarKey: { S: avatarKey } } : {}), createdAt: { S: at }, updatedAt: { S: at }
+      photoKey: { S: pictureKey || String(epk?.photoKey || "") }, ...(pictureKey ? { ownPicture: { BOOL: true } } : {}), logoKey: { S: String(epk?.logoKey || "") }, ...(avatarKey ? { avatarKey: { S: avatarKey } } : {}), createdAt: { S: at }, updatedAt: { S: at }
     };
     await db.send(new PutItemCommand({ TableName: tableName, Item: item }));
     await db.send(new PutItemCommand({ TableName: tableName, Item: { userId: { S: session.userId }, tourId: { S: SIGNAL_POINTER(id) }, id: { S: id }, createdAt: { S: at } } }));
@@ -478,6 +486,21 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     await db.send(new DeleteItemCommand({ TableName: tableName, Key: { userId: { S: session.userId }, tourId: { S: SIGNAL_POINTER(id) } } }));
     shelf = null;
     return json(event, 200, { removed: id });
+  }
+
+  // POST /signal/stories/{id} { pictureKey }: the author changes the story's picture; "" goes back to the EPK's photo.
+  async function changePicture(event, session, id, body) {
+    const item = await getStory(id);
+    if (!item || item.ownerId?.S !== session.userId) return json(event, 404, { error: "That story isn't yours or isn't there." });
+    const pictureKey = String(body?.pictureKey || "");
+    if (pictureKey && !(await ownPicture(session.userId, pictureKey))) return json(event, 400, { error: "That picture didn't upload. Add it again." });
+    const epk = pictureKey ? null : await epkOf(session.userId).catch(() => null);
+    const next = { ...item, photoKey: { S: pictureKey || String(epk?.photoKey || "") }, updatedAt: { S: new Date(clock()).toISOString() } };
+    if (pictureKey) next.ownPicture = { BOOL: true }; else delete next.ownPicture;
+    await db.send(new PutItemCommand({ TableName: tableName, Item: next }));
+    shelf = null;
+    const [story] = await stored([next]);
+    return json(event, 200, { story });
   }
 
   async function mineRoute(event, session) {
@@ -549,10 +572,11 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
       const session = await authenticate(event);
       if (!session?.userId) return json(event, 401, { error: "Sign in first." });
       if (path === "/signal/mine") return method === "GET" ? await mineRoute(event, session) : json(event, 405, { error: "Method not allowed." });
-      if (remove) return method === "DELETE" ? await takeDown(event, session, remove[1]) : json(event, 405, { error: "Method not allowed." });
+      if (remove && method === "DELETE") return await takeDown(event, session, remove[1]);
       if (method !== "POST") return json(event, 405, { error: "Method not allowed." });
       const body = parse(event);
       if (!body) return json(event, 400, { error: "Bad request." });
+      if (remove) return await changePicture(event, session, remove[1], body);
       if (path === "/ops/signal-issue") return await editIssue(event, session, body);
       return await publish(event, session, body);
     } catch (error) {

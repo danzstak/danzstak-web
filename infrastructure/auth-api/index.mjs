@@ -6043,6 +6043,7 @@ async function mixNewsletters() {
 let signalInstance = null;
 const signalService = () => signalInstance ||= createSignal({
   db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand }, tableName: toursTable,
+  mediaPrefix: async userId => mediaOwnerPrefixForUser(userId),
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
   // The member's published EPK: the act, genres and town, and its photo and logo (never a draft).
