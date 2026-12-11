@@ -309,28 +309,6 @@
       "checkedAt": "2026-12-11",
       "status": "candidate",
       "id": "outlet-2155-metalhammer-it"
-    },
-    {
-      "type": "outlet",
-      "kind": "outlet",
-      "name": "Maximum Rocknroll",
-      "website": "https://maximumrocknroll.com/",
-      "host": "maximumrocknroll.com",
-      "submitPage": "https://www.maximumrocknroll.com/submit/",
-      "contributorsUrl": "",
-      "outletType": "magazine",
-      "zine": true,
-      "channel": "none",
-      "genres": "Punk · Hardcore · Garage",
-      "region": "US · California · Bay Area · International",
-      "language": "en",
-      "notes": "",
-      "sources": [
-        "https://www.maximumrocknroll.com/submit/"
-      ],
-      "checkedAt": "2026-12-11",
-      "status": "candidate",
-      "id": "outlet-2155-maximumrocknroll-com"
     }
   ]
 }
