@@ -11,6 +11,7 @@
     { "name": "Metal Injection", "site": "https://metalinjection.net", "genres": ["Metal"], "language": "en", "feedUrl": "https://metalinjection.net/feed", "checkedAt": "" },
     { "name": "Metal Insider", "site": "https://metalinsider.net", "genres": ["Metal"], "language": "en", "feedUrl": "https://metalinsider.net/feed", "checkedAt": "" },
     { "name": "Louder (Metal Hammer)", "site": "https://www.loudersound.com", "genres": ["Metal", "Rock"], "language": "en", "feedUrl": "https://www.loudersound.com/feeds.xml", "checkedAt": "" },
-    { "name": "IDIOTEQ", "site": "https://idioteq.com", "genres": ["Punk", "Hardcore", "Metal"], "language": "en", "feedUrl": "https://idioteq.com/feed/", "checkedAt": "" }
+    { "name": "IDIOTEQ", "site": "https://idioteq.com", "genres": ["Punk", "Hardcore", "Metal"], "language": "en", "feedUrl": "https://idioteq.com/feed/", "checkedAt": "" },
+    { "name": "Pollstar", "site": "https://news.pollstar.com", "genres": ["Live music", "Touring", "Music business"], "language": "en", "feedUrl": "https://news.pollstar.com/feed/", "checkedAt": "" }
   ]
 }
