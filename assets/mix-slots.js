@@ -56,6 +56,41 @@
     if (src) { const image = el("img"); image.src = src; image.alt = alt; image.loading = "lazy"; image.decoding = "async"; image.referrerPolicy = "no-referrer"; image.addEventListener("error", () => { image.remove(); frame.classList.add("is-empty"); frame.dataset.initial = String(alt || "").trim().charAt(0).toUpperCase(); }); frame.append(image); }
     return frame;
   }
+  // Comments on a news video (owner 11 Dec 2026: "Make it so users can comment on the news video"). The same comments as a
+  // post: a tap opens the video at the top of the screen and the comments sheet under it (media-actions.js), keyed
+  // "nv-" + the YouTube id on the server. The card's count comes from the same engagement route.
+  function videoComments(entry, tile) {
+    const postId = `nv-${entry.id}`, row = el("div", "mix-video__actions");
+    const button = el("button", "mix-video__comment"); button.type = "button"; button.dataset.iconLayout = "label";
+    const icon = window.danzstakIcon?.("message-circle", { size: "sm" }) || el("span"); const label = el("span", "", say("Comment")), count = el("span", "mix-video__count");
+    button.append(icon, label, count);
+    const paint = total => { count.textContent = total ? String(total) : ""; button.setAttribute("aria-label", total ? `${say("Comments")} (${total})` : say("Comment")); };
+    paint(0);
+    const load = () => fetch(`${API}/engagement?postId=${encodeURIComponent(postId)}`, { credentials: "include", cache: "no-store" })
+      .then(response => response.ok ? response.json() : null).then(data => { if (data) paint((data.comments || []).length); }).catch(() => {});
+    if ("IntersectionObserver" in window) { const seen = new IntersectionObserver(found => { if (found.some(item => item.isIntersecting)) { seen.disconnect(); load(); } }, { rootMargin: "200px" }); seen.observe(row); } else load();
+    button.addEventListener("click", () => {
+      const actions = window.danzstakMediaActions; if (!actions) return;
+      if (playing) playing(); // the card's own player stops: one player at a time
+      const layer = el("div", "mix-video-layer"), stage = el("div", "mix-video-layer__stage");
+      const language = (document.documentElement.lang || "en").slice(0, 2);
+      const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1", cc_load_policy: "1", cc_lang_pref: language, hl: language });
+      const frame = el("iframe", "mix-video-layer__frame"); frame.src = `https://www.youtube.com/embed/${entry.id}?${params}`; frame.title = entry.title;
+      frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
+      stage.append(frame); layer.append(stage); document.body.append(layer); document.documentElement.classList.add("mix-video-layer-open");
+      dispatchEvent(new CustomEvent("danzstak:outside-player", { detail: { playing: true } }));
+      const closed = event => {
+        if (event.detail?.open !== false || event.detail.layer !== layer) return;
+        removeEventListener("danzstak:comments", closed);
+        dispatchEvent(new CustomEvent("danzstak:outside-player", { detail: { playing: false } }));
+        document.documentElement.classList.remove("mix-video-layer-open");
+        setTimeout(() => layer.remove(), 230); load(); button.focus({ preventScroll: true });
+      };
+      addEventListener("danzstak:comments", closed);
+      actions.openComments({ post: { postId }, layer });
+    });
+    row.append(button); return row;
+  }
   const cards = {
     bazaar(product) {
       const card = el("a", "mix-slot mix-slot--bazaar"); card.href = `product.html?id=${encodeURIComponent(product.id)}`;
@@ -111,7 +146,7 @@
     // the channel · kind · time, the title as the channel wrote it; a tap plays it here in YouTube's own player, with
     // captions in the member's language when the video has them. Never downloaded or copied.
     video(entry) {
-      const wrap = el("article", "mix-slot mix-slot--video"), tile = el("button", "mix-video__tile"); tile.type = "button";
+      const wrap = el("article", "mix-slot mix-slot--video"), tile = el("button", "mix-video__tile"); tile.type = "button"; tile.dataset.iconLayout = "label"; // icon-buttons.js would swap the poster for a video icon (its Italian name starts "Video")
       tile.setAttribute("aria-label", `${say("Music news video")}: ${entry.title}`);
       const pic = el("img", "mix-video__pic"); pic.src = `https://i.ytimg.com/vi/${entry.id}/hqdefault.jpg`; pic.alt = ""; pic.loading = "lazy"; pic.decoding = "async"; pic.referrerPolicy = "no-referrer";
       tile.append(pic, el("span", "mix-video__play"));
@@ -126,7 +161,8 @@
         frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
         tile.replaceWith(frame); playUntilGone(frame, tile);
       });
-      wrap.append(tile, body); return wrap;
+      wrap.append(tile, body, videoComments(entry, tile));
+      return wrap;
     },
     // NEWS-MIX: a newsletter its writer put in Mix. Its first picture (or the act's first letter), the act, the subject,
     // the preview line; a tap opens it on news.html.

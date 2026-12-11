@@ -44,8 +44,12 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
     await context.addInitScript(value => { try { sessionStorage.setItem("danzstak_mix_seed", JSON.stringify({ seed: value, at: Date.now() })); } catch {} }, seed);
     const page = await context.newPage(), errors = [];
     page.on("pageerror", error => errors.push(error.message));
+    const said = [];
     await page.route("https://api.danzstak.com/**", route => {
-      const p = new URL(route.request().url()).pathname;
+      const url = new URL(route.request().url()), p = url.pathname;
+      // Owner 11 Dec ("Make it so users can comment on the news video"): a news video's comments live under "nv-" + its id.
+      if (p === "/comments" && route.request().method() === "POST") { const sent = JSON.parse(route.request().postData() || "{}"); said.push(sent); return route.fulfill({ ...json({ comment: { commentId: `${Date.now()}#11111111-1111-4111-8111-111111111111`, authorMemberId: ownerId, content: sent.content, createdAt: new Date().toISOString(), authorName: "Night Shift", isOwner: true, canEdit: true, canDelete: true } }), status: 201 }); }
+      if (p === "/engagement") { const id = url.searchParams.get("postId") || "", base = /^nv-/.test(id) ? [{ commentId: "1765400000000#22222222-2222-4222-8222-222222222222", authorMemberId: "22222222-2222-4222-8222-222222222222", authorName: "Scene Fan", content: "Great interview.", createdAt: "2026-12-11T10:00:00Z", reactionCounts: {} }, { commentId: "1765400000001#33333333-3333-4333-8333-333333333333", authorMemberId: "22222222-2222-4222-8222-222222222222", authorName: "Scene Fan", content: "Techno forever.", createdAt: "2026-12-11T10:05:00Z", reactionCounts: {} }] : []; return route.fulfill(json({ reactionCounts: {}, myReaction: "", comments: [...base, ...said.filter(item => item.postId === id).map((item, i) => ({ commentId: `176540000010${i}#44444444-4444-4444-8444-44444444444${i}`, authorMemberId: ownerId, authorName: "Night Shift", content: item.content, createdAt: new Date().toISOString(), isOwner: true, canEdit: true, canDelete: true, reactionCounts: {} }))] })); }
       const body = p === "/auth/session" ? { authenticated: true, user: { sub: ownerId, email: "a@example.test" } }
         : p === "/profiles" ? { profile: { memberId: ownerId, name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } }
         : p === "/secure-posts" ? { posts } : p === "/stories" ? { stories: [], reels: [] } : p === "/settings/posts" ? { hiddenPostIds: [] }
@@ -61,12 +65,12 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
     for (let tries = 0, seen = -1, still = 0; tries < 20 && still < 2; tries += 1) { await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(500); const count = await page.locator("#feed > article.post").count(); still = count === seen ? still + 1 : 0; seen = count; }
     await page.evaluate(() => scrollTo(0, 0));
     await page.waitForTimeout(400);
-    return { page, context, errors };
+    return { page, context, errors, said };
   };
   try {
     for (const width of [320, 360, 390, 430, 1280]) {
       const label = `${width}px`, fail = (ok, message) => { if (!ok) failures.push(`${label}: ${message}`); };
-      const { page, context, errors } = await open(width, "seedalpha");
+      const { page, context, errors, said } = await open(width, "seedalpha");
       const layout = await page.evaluate(() => { const kids = [...document.querySelectorAll("#feed > article.post, #feed > .mix-slot-row")]; return { sequence: kids.map(node => node.classList.contains("mix-slot-row") ? "S" : "P").join(""), overflow: document.documentElement.scrollWidth - innerWidth }; });
       fail(layout.sequence.startsWith("PPPPSPPPPSPPPPS"), `a card after every fourth post (${layout.sequence})`);
       fail(layout.overflow <= 0, `sideways scroll ${layout.overflow}px`);
@@ -91,6 +95,26 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
         return { told, playingNow, stopped: !node.querySelector(".mix-video__frame") && Boolean(node.querySelector(".mix-video__tile")) };
       });
       fail(shared.told === true && shared.playingNow && shared.stopped, `one sound at a time between news videos and member videos: ${JSON.stringify(shared)}`);
+      // Comments on the news video: a 44px Comment button with the count; a centre tap opens the video at the top and the
+      // comments sheet under it; a comment goes to "nv-" + the video's id; closing the sheet removes the layer.
+      const talk = await page.locator(".mix-slot--video").first().evaluate(async node => {
+        node.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => setTimeout(done, 500));
+        const button = node.querySelector(".mix-video__comment"), r = button.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const before = { h: Math.round(r.height), count: node.querySelector(".mix-video__count")?.textContent, onButton: hit?.closest(".mix-video__comment") === button, label: button.getAttribute("aria-label"), icon: button.querySelector("use")?.getAttribute("href") || "", tileKept: !node.querySelector(".mix-video__tile").classList.contains("ds-icon-button") };
+        hit?.closest(".mix-video__comment")?.click(); await new Promise(done => setTimeout(done, 700));
+        const layer = document.querySelector(".mix-video-layer"), frame = layer?.querySelector("iframe"), sheet = document.querySelector(".ds-comment-sheet.is-open"), input = sheet?.querySelector(".ds-cs-input");
+        const f = frame?.getBoundingClientRect(), s = sheet?.getBoundingClientRect(), i = input?.getBoundingClientRect();
+        return { ...before, layer: Boolean(layer), src: frame?.src || "", frameTop: f ? f.bottom <= innerHeight * 0.42 : false, sheetBelow: s && f ? s.top >= f.bottom - 2 : false, rows: sheet?.querySelectorAll(".ds-cs-row").length || 0, inputSeen: i ? i.bottom <= innerHeight && i.height > 0 : false };
+      });
+      fail(talk.h >= 44 && talk.onButton && /#message-circle$/.test(talk.icon) && talk.tileKept && talk.count === "2" && talk.layer && /youtube\.com\/embed\/[\w-]{11}/.test(talk.src) && talk.frameTop && talk.sheetBelow && talk.rows === 2 && talk.inputSeen, `the news video's Comment button opens the video above its comments: ${JSON.stringify(talk)}`);
+      await page.locator(".ds-cs-input").fill("Hawtin is right.");
+      await page.locator(".ds-cs-send").click();
+      await page.waitForFunction(() => [...document.querySelectorAll(".ds-cs-text")].some(node => node.textContent === "Hawtin is right."), null, { timeout: 5000 }).catch(() => {});
+      const posted = await page.evaluate(() => document.querySelectorAll(".ds-comment-sheet .ds-cs-row").length);
+      fail(said.length === 1 && /^nv-[\w-]{11}$/.test(said[0].postId) && said[0].content === "Hawtin is right." && posted === 3, `a comment posts to the video and shows: ${JSON.stringify({ said, posted })}`);
+      await page.locator(".ds-cs-close").click(); await page.waitForTimeout(500);
+      const shut = await page.evaluate(() => ({ layer: Boolean(document.querySelector(".mix-video-layer")), sheet: Boolean(document.querySelector(".ds-comment-sheet")), count: document.querySelector(".mix-slot--video .mix-video__count")?.textContent, scroll: getComputedStyle(document.documentElement).overflow }));
+      fail(!shut.layer && !shut.sheet && shut.count === "3" && shut.scroll !== "hidden", `closing the comments closes the video and updates the count: ${JSON.stringify(shut)}`);
       const vidChannels = await page.evaluate(() => [...document.querySelectorAll(".mix-slot--video .mix-slot__meta")].map(n => n.textContent));
       fail(vidChannels.every((c, i) => i === 0 || c !== vidChannels[i - 1]), `two video slots in a row never from the same channel: ${vidChannels}`);
       fail(groups.slice(0, 6).every((kind, i) => i === 0 || kind !== groups[i - 1]), `never the same kind twice in a row while others have cards: ${groups}`);
