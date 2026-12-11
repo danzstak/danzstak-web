@@ -1,0 +1,1494 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Hourly places run H=28: Dresden, Stuttgart, Amsterdam, Rotterdam",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Beatpol",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "folk"
+   ],
+   "website": "https://beatpol.de/",
+   "address": "Altbriesnitz 2a, 01157 Dresden",
+   "sources": [
+    "https://www.beatpol.de/location-und-contact/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Chemiefabrik",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "hardcore",
+    "grind",
+    "metal",
+    "crust",
+    "industrial",
+    "techno",
+    "drum and bass",
+    "indie",
+    "books outside acts"
+   ],
+   "website": "https://chemiefabrik.info/",
+   "address": "Petrikirchstraße 5, 01097 Dresden",
+   "sources": [
+    "https://www.chemiefabrik.info/kontakt"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Scheune",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "concerts",
+    "party",
+    "indie"
+   ],
+   "website": "https://scheune.org/",
+   "address": "",
+   "sources": [
+    "https://www.scheune.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "objekt klein a",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "electronic",
+    "techno",
+    "trance"
+   ],
+   "website": "https://objektkleina.com/",
+   "address": "",
+   "sources": [
+    "https://www.objektkleina.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sektor Evolution",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "techno",
+    "tekno"
+   ],
+   "website": "https://sektor-evolution.de/",
+   "address": "",
+   "sources": [
+    "https://www.sektor-evolution.de/dates"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Club Paula",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "techno",
+    "house",
+    "trance",
+    "electro",
+    "hardtechno"
+   ],
+   "website": "https://club-paula.de/",
+   "address": "Meschwitzstraße / Am Lagerplatz, Industriegelände",
+   "sources": [
+    "https://www.club-paula.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "GrooveStation",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "hip-hop",
+    "electronic",
+    "pop",
+    "rock"
+   ],
+   "website": "https://groovestation.de/",
+   "address": "Katharinenstraße 11-13, 01099 Dresden",
+   "sources": [
+    "https://www.groovestation.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Reithalle Strasse E",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "darkwave",
+    "gothic",
+    "EBM",
+    "industrial",
+    "electro",
+    "nu-metal"
+   ],
+   "website": "https://strasse-e.de/",
+   "address": "",
+   "sources": [
+    "https://www.strasse-e.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "AZ Conni",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "concerts",
+    "parties"
+   ],
+   "website": "https://azconni.de/",
+   "address": "Rudolf-Leonhard-Str. 39, 01097 Dresden",
+   "sources": [
+    "https://www.azconni.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Studentenclub Bärenzwinger",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "swing",
+    "jazz",
+    "singer-songwriter",
+    "techno",
+    "indie",
+    "rock"
+   ],
+   "website": "https://baerenzwinger.de/",
+   "address": "Brühlscher Garten 1, 01067 Dresden",
+   "sources": [
+    "https://www.baerenzwinger.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Blue Note Dresden",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "jazz",
+    "blues",
+    "roots"
+   ],
+   "website": "https://bluenote-dresden.de/",
+   "address": "Görlitzer Straße 2b, 01099 Dresden",
+   "sources": [
+    "https://www.bluenote-dresden.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Zentralwerk",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "jazz",
+    "jam session",
+    "rock"
+   ],
+   "website": "https://zentralwerk.de/",
+   "address": "Heidestr. 2 (Foyer)",
+   "sources": [
+    "https://www.zentralwerk.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sachsentrance",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "trance"
+   ],
+   "website": "https://sachsentrance.com/",
+   "address": "",
+   "sources": [
+    "https://sachsentrance.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "coloRadio",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "community",
+    "ambient",
+    "dungeon synth",
+    "rock",
+    "rap"
+   ],
+   "website": "https://coloradio.org/",
+   "address": "Zentralwerk, Riesaer Straße 32, 01127 Dresden",
+   "sources": [
+    "https://coloradio.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Campusradio Dresden",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "college",
+    "indie"
+   ],
+   "website": "https://campusradiodresden.de/",
+   "address": "",
+   "sources": [
+    "https://www.campusradiodresden.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Dresden",
+   "city": "Dresden, Germany",
+   "region": "DE",
+   "genres": [
+    "pop"
+   ],
+   "website": "https://radiodresden.de/",
+   "address": "",
+   "sources": [
+    "https://www.radiodresden.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Climax Institutes",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "house",
+    "techno",
+    "melodic techno",
+    "minimal",
+    "deep tech",
+    "tech house"
+   ],
+   "website": "https://climax-institutes.de/",
+   "address": "Calwer Str. 25, 70173 Stuttgart",
+   "sources": [
+    "https://www.climax-institutes.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lehmann Club",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "techno"
+   ],
+   "website": "https://lehmannclub.de/",
+   "address": "Breitscheidstr. 12, 70174 Stuttgart",
+   "sources": [
+    "https://www.lehmannclub.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Club Zentral",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "metal",
+    "prog",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://club-zentral.de/",
+   "address": "Hohe Str. 9, 70174 Stuttgart",
+   "sources": [
+    "https://www.club-zentral.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "LKA-Longhorn",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "metal",
+    "pop",
+    "80s/90s",
+    "dance",
+    "books outside acts"
+   ],
+   "website": "https://lka-longhorn.de/",
+   "address": "Heiligenwiesen 6, 70327 Stuttgart",
+   "sources": [
+    "https://www.lka-longhorn.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Im Wizemann",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "metal",
+    "funk",
+    "soul",
+    "pop",
+    "books outside acts"
+   ],
+   "website": "https://imwizemann.de/",
+   "address": "Quellenstr. 7, 70376 Stuttgart",
+   "sources": [
+    "https://www.imwizemann.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kulturzentrum Merlin",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "pop",
+    "singer-songwriter"
+   ],
+   "website": "https://merlinstuttgart.de/",
+   "address": "Augustenstraße 72, 70178 Stuttgart",
+   "sources": [
+    "https://www.merlinstuttgart.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "BIX Jazzclub",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "jazz",
+    "soul",
+    "funk",
+    "big band"
+   ],
+   "website": "https://bix-stuttgart.de/",
+   "address": "Gustav-Siegle-Haus, Leonhardsplatz 28, 70182 Stuttgart",
+   "sources": [
+    "https://www.bix-stuttgart.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Jazzclub Kiste",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "jazz",
+    "funk",
+    "rock",
+    "punk"
+   ],
+   "website": "https://kiste-stuttgart.de/",
+   "address": "",
+   "sources": [
+    "https://www.kiste-stuttgart.de/programm"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Romy S.",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "hip hop",
+    "reggaeton",
+    "afrobeats",
+    "amapiano",
+    "house",
+    "techno"
+   ],
+   "website": "https://romy-s.de/",
+   "address": "Langestrasse 7, 70173 Stuttgart",
+   "sources": [
+    "https://www.romy-s.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Music Circus Concertbüro",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "hard & heavy",
+    "indie",
+    "rock",
+    "pop",
+    "hip hop",
+    "club concerts"
+   ],
+   "website": "https://musiccircus.de/",
+   "address": "Charlottenplatz 17, 70173 Stuttgart",
+   "sources": [
+    "https://www.musiccircus.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Russ Live",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "pop",
+    "rock",
+    "metal",
+    "hip hop",
+    "electronic"
+   ],
+   "website": "https://russ-live.de/",
+   "address": "",
+   "sources": [
+    "https://www.russ-live.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "C2 Concerts",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "pop",
+    "shows"
+   ],
+   "website": "https://c2concerts.de/",
+   "address": "Kölner Straße 8, 70376 Stuttgart",
+   "sources": [
+    "https://www.c2concerts.de/impressum"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "POP-BÜRO Region Stuttgart (About Pop festival)",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "pop",
+    "regional scene"
+   ],
+   "website": "https://popbuero.de/",
+   "address": "",
+   "sources": [
+    "https://www.popbuero.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Ratzer Records & Beer",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "electronic",
+    "rock",
+    "metal"
+   ],
+   "website": "https://ratzer-records.de/",
+   "address": "Hauptstätter Straße 154, 70178 Stuttgart",
+   "sources": [
+    "https://www.ratzer-records.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Second Hand Records",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "all genres"
+   ],
+   "website": "https://secondhandrecords.de/",
+   "address": "Leuschnerstraße 3, 70174 Stuttgart",
+   "sources": [
+    "https://www.secondhandrecords.de/impressum"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Cheap Trash Records",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "garage",
+    "hardcore",
+    "indie",
+    "new wave",
+    "ska",
+    "psychobilly"
+   ],
+   "website": "https://cheaptrashrecords.de/",
+   "address": "Forststraße 166, 70193 Stuttgart",
+   "sources": [
+    "https://www.cheaptrashrecords.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Die Schallplatte",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "pop",
+    "jazz",
+    "soul",
+    "punk",
+    "krautrock",
+    "electronic",
+    "in-stores"
+   ],
+   "website": "https://die-schallplatte.de/",
+   "address": "Spreuergasse 3, 70372 Stuttgart Bad Cannstatt",
+   "sources": [
+    "https://die-schallplatte.de/events"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Freies Radio für Stuttgart (FRS)",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "jazz",
+    "latin",
+    "electronic",
+    "vinyl",
+    "community"
+   ],
+   "website": "https://freies-radio.de/",
+   "address": "Stöckachstr. 16a, 70190 Stuttgart",
+   "sources": [
+    "https://www.freies-radio.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "DIE NEUE 107.7",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "pop",
+    "classic rock"
+   ],
+   "website": "https://dieneue1077.de/",
+   "address": "",
+   "sources": [
+    "https://www.dieneue1077.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "ENERGY Stuttgart",
+   "city": "Stuttgart, Germany",
+   "region": "DE",
+   "genres": [
+    "pop",
+    "dance",
+    "hits"
+   ],
+   "website": "https://energy.de/",
+   "address": "",
+   "sources": [
+    "https://www.energy.de/stuttgart"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Paradiso",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "post-punk",
+    "indie pop",
+    "psychedelic folk",
+    "UK garage",
+    "club nights"
+   ],
+   "website": "https://paradiso.nl/",
+   "address": "Weteringschans 6, 1017SG Amsterdam",
+   "sources": [
+    "https://www.paradiso.nl/contact"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Melkweg",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "live music",
+    "club nights"
+   ],
+   "website": "https://melkweg.nl/",
+   "address": "",
+   "sources": [
+    "https://www.melkweg.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "OCCII",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "hardcore punk",
+    "garage punk",
+    "death metal",
+    "grindcore",
+    "noise rock",
+    "shoegaze",
+    "goth",
+    "krautrock",
+    "books outside acts"
+   ],
+   "website": "https://occii.org/",
+   "address": "Amstelveenseweg 134, 1075 XL Amsterdam",
+   "sources": [
+    "https://occii.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Vrankrijk",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "punk",
+    "hip hop",
+    "queer nights"
+   ],
+   "website": "https://vrankrijk.org/",
+   "address": "",
+   "sources": [
+    "https://www.vrankrijk.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bitterzoet",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "hip hop",
+    "R&B",
+    "dancehall",
+    "reggaeton",
+    "EDM"
+   ],
+   "website": "https://bitterzoet.com/",
+   "address": "",
+   "sources": [
+    "https://www.bitterzoet.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "De Nieuwe Anita",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "live music",
+    "funk",
+    "DJ nights",
+    "cabaret"
+   ],
+   "website": "https://denieuweanita.nl/",
+   "address": "",
+   "sources": [
+    "https://www.denieuweanita.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cinetol",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "indie",
+    "krautwave",
+    "live music"
+   ],
+   "website": "https://cinetol.nl/",
+   "address": "Tolstraat 182, 1074VM Amsterdam",
+   "sources": [
+    "https://www.cinetol.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Shelter",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "minimal house",
+    "trance",
+    "afro house",
+    "italo disco"
+   ],
+   "website": "https://shelteramsterdam.nl/",
+   "address": "Overhoeksplein 3, 1031 KS Amsterdam",
+   "sources": [
+    "https://www.shelteramsterdam.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "RADION",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "techno"
+   ],
+   "website": "https://radion.amsterdam/",
+   "address": "Louwesweg 1, 1066 EA Amsterdam",
+   "sources": [
+    "https://radion.amsterdam/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Garage Noord",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "electronic",
+    "club nights"
+   ],
+   "website": "https://garagenoord.com/",
+   "address": "",
+   "sources": [
+    "https://www.garagenoord.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Dekmantel",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "electronic"
+   ],
+   "website": "https://dekmantel.com/",
+   "address": "",
+   "sources": [
+    "https://www.dekmantel.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Amsterdam Alternative",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "experimental",
+    "alternative",
+    "live electronic",
+    "techno"
+   ],
+   "website": "https://amsterdamalternative.nl/",
+   "address": "Wenslauerstraat 16-2, 1053BA Amsterdam",
+   "sources": [
+    "https://amsterdamalternative.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Subbacultcha",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "experimental",
+    "jazz",
+    "electronic",
+    "lo-fi"
+   ],
+   "website": "https://subbacultcha.nl/",
+   "address": "",
+   "sources": [
+    "https://subbacultcha.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Rush Hour",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "house",
+    "disco",
+    "jazz",
+    "hip hop",
+    "african",
+    "brazil"
+   ],
+   "website": "https://rushhour.nl/",
+   "address": "Spuistraat 110, 1012 VA Amsterdam",
+   "sources": [
+    "https://www.rushhour.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Concerto Recordstore",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "all genres",
+    "ambient",
+    "hip hop",
+    "in-stores"
+   ],
+   "website": "https://concerto.nl/",
+   "address": "Utrechtsestraat 52-60, 1017 VP Amsterdam",
+   "sources": [
+    "https://concerto.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Bordello A Parigi",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "italo disco",
+    "electro",
+    "house",
+    "disco",
+    "techno"
+   ],
+   "website": "https://bordelloaparigi.com/",
+   "address": "Oudezijds Kolk 71, 1012 AL Amsterdam",
+   "sources": [
+    "https://bordelloaparigi.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Killacutz",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "house",
+    "techno",
+    "drum and bass",
+    "garage",
+    "soul",
+    "funk",
+    "hip hop",
+    "reggae"
+   ],
+   "website": "https://killacutz.com/",
+   "address": "Nieuwe Nieuwstraat 21hs, 1012 NG Amsterdam",
+   "sources": [
+    "https://www.killacutz.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Record Friend",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "soul",
+    "funk",
+    "jazz",
+    "psychedelic",
+    "hard rock",
+    "reggae",
+    "hip hop"
+   ],
+   "website": "https://recordfriendamsterdam.nl/",
+   "address": "Sint Antoniesbreestraat 64, 1011 HB Amsterdam",
+   "sources": [
+    "https://www.recordfriendamsterdam.nl/c-2304253/english/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Waxwell Records",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "soul",
+    "hip hop",
+    "funk",
+    "jazz",
+    "disco",
+    "classic rock",
+    "reggae"
+   ],
+   "website": "https://waxwell.com/",
+   "address": "Gasthuismolensteeg 8A, Amsterdam",
+   "sources": [
+    "https://waxwell.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Echobox Radio",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "independent",
+    "DJ sets",
+    "talk"
+   ],
+   "website": "https://echobox.radio/",
+   "address": "",
+   "sources": [
+    "https://echobox.radio/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio TNP",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "experimental",
+    "downtempo",
+    "ambient",
+    "jazz",
+    "hip hop",
+    "cumbia"
+   ],
+   "website": "https://tnp.live/",
+   "address": "",
+   "sources": [
+    "https://tnp.live/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "SALTO (Radio SALTO, Mokum Radio, CaribbeanFM, RAZO)",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "community",
+    "public access"
+   ],
+   "website": "https://salto.nl/",
+   "address": "Oosterdokskade 143, 1011 DL Amsterdam",
+   "sources": [
+    "https://www.salto.nl/contact"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Broadcast Amsterdam (BRAM Radio)",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "local music",
+    "talk",
+    "news"
+   ],
+   "website": "https://broadcastamsterdam.nl/",
+   "address": "",
+   "sources": [
+    "https://www.broadcastamsterdam.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "PinQradio",
+   "city": "Amsterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "LGBTQ",
+    "independent"
+   ],
+   "website": "https://pinqradio.com/",
+   "address": "",
+   "sources": [
+    "https://pinqradio.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Baroeg",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "metal",
+    "punk",
+    "hardcore",
+    "rock",
+    "psychobilly",
+    "industrial",
+    "electro",
+    "drum and bass",
+    "books outside acts"
+   ],
+   "website": "https://baroeg.nl/",
+   "address": "Spinozaweg 300, 3076 ET Rotterdam",
+   "sources": [
+    "https://baroeg.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Rotown",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "indie",
+    "post-punk",
+    "alternative",
+    "pop",
+    "electronic"
+   ],
+   "website": "https://rotown.nl/",
+   "address": "Nieuwe Binnenweg 19, Rotterdam",
+   "sources": [
+    "https://www.rotown.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "WORM",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "experimental",
+    "underground",
+    "punk"
+   ],
+   "website": "https://worm.org/",
+   "address": "Boomgaardstraat 71",
+   "sources": [
+    "https://worm.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Annabel",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "hip hop",
+    "pop",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://annabel.nu/",
+   "address": "Schiestraat 20, 3013 AH Rotterdam",
+   "sources": [
+    "https://www.annabel.nu/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Maassilo",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "techno",
+    "hard techno",
+    "drum and bass",
+    "house",
+    "hardstyle",
+    "rock"
+   ],
+   "website": "https://maassilo.com/",
+   "address": "Maashaven Zuidzijde 2, 3081 AE Rotterdam",
+   "sources": [
+    "https://www.maassilo.com/agenda/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "BIRD",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "jazz",
+    "soul",
+    "funk",
+    "hip hop",
+    "afro",
+    "electronic"
+   ],
+   "website": "https://bird-rotterdam.nl/",
+   "address": "Raampoortstraat 24/26/28, 3032 AH Rotterdam",
+   "sources": [
+    "https://bird-rotterdam.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Vessel 11",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "live bands",
+    "DJ sets"
+   ],
+   "website": "https://vessel11.nl/",
+   "address": "Wijnhaven 101, 3011 WN Rotterdam",
+   "sources": [
+    "https://www.vessel11.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Roodkapje",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "art and music",
+    "experimental"
+   ],
+   "website": "https://roodkapje.org/",
+   "address": "Keileweg 10A, 3029 BS Rotterdam",
+   "sources": [
+    "https://roodkapje.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Rotterdam Rave",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "techno",
+    "rave"
+   ],
+   "website": "https://rotterdamrave.com/",
+   "address": "",
+   "sources": [
+    "https://www.rotterdamrave.com/events"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Motel Mozaïque (MOMO Festival)",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "alternative",
+    "indie",
+    "club"
+   ],
+   "website": "https://motelmozaique.nl/",
+   "address": "",
+   "sources": [
+    "https://motelmozaique.nl/festival/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Baroeg Open Air",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "metal",
+    "punk",
+    "hardcore",
+    "alternative"
+   ],
+   "website": "https://baroegopenair.nl/",
+   "address": "Zuiderpark, Spinozaweg 300, 3076 ET Rotterdam",
+   "sources": [
+    "https://baroegopenair.nl"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Clone Records",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "house",
+    "electro",
+    "techno",
+    "acid",
+    "disco",
+    "italo",
+    "ambient",
+    "wave"
+   ],
+   "website": "https://clone.nl/",
+   "address": "Raampoortstraat 12, 3032 AH Rotterdam",
+   "sources": [
+    "https://clone.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Velvet Music Rotterdam",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "pop",
+    "rock",
+    "metal",
+    "jazz",
+    "hip hop",
+    "soul",
+    "dance",
+    "reggae"
+   ],
+   "website": "https://velvetmusic.nl/",
+   "address": "Oude Binnenweg 121-A, 3012 JC Rotterdam",
+   "sources": [
+    "https://www.velvetmusic.nl/pages/velvet-music-rotterdam"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "De Plaatboef Rotterdam",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "punk",
+    "metal",
+    "wave",
+    "garage",
+    "jazz",
+    "soul",
+    "funk",
+    "hip hop",
+    "reggae",
+    "electronic"
+   ],
+   "website": "https://plaatboef.nl/",
+   "address": "Nieuwe Binnenweg 81-A, 3014 GE Rotterdam",
+   "sources": [
+    "https://plaatboef.nl/en/rotterdam/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Operator Radio",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "alternative",
+    "techno",
+    "club",
+    "talk"
+   ],
+   "website": "https://operator-radio.com/",
+   "address": "Schiestraat 18, Rotterdam",
+   "sources": [
+    "https://operator-radio.com/residents/cqc"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "FunX Rotterdam",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "hip hop",
+    "R&B",
+    "latin",
+    "afrobeats",
+    "dance"
+   ],
+   "website": "https://funx.nl/",
+   "address": "",
+   "sources": [
+    "https://www.funx.nl/rotterdam/online-radio-luisteren"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "XEZ Rotterdam",
+   "city": "Rotterdam, Netherlands",
+   "region": "NL",
+   "genres": [
+    "dance",
+    "anthems",
+    "hits"
+   ],
+   "website": "https://xez.nl/",
+   "address": "",
+   "sources": [
+    "https://www.xez.nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  }
+ ]
+}
