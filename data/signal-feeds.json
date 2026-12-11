@@ -12,6 +12,12 @@
     { "name": "Metal Insider", "site": "https://metalinsider.net", "genres": ["Metal"], "language": "en", "feedUrl": "https://metalinsider.net/feed", "checkedAt": "" },
     { "name": "Louder (Metal Hammer)", "site": "https://www.loudersound.com", "genres": ["Metal", "Rock"], "language": "en", "feedUrl": "https://www.loudersound.com/feeds.xml", "checkedAt": "" },
     { "name": "IDIOTEQ", "site": "https://idioteq.com", "genres": ["Punk", "Hardcore", "Metal"], "language": "en", "feedUrl": "https://idioteq.com/feed/", "checkedAt": "" },
-    { "name": "Pollstar", "site": "https://news.pollstar.com", "genres": ["Live music", "Touring", "Music business"], "language": "en", "feedUrl": "https://news.pollstar.com/feed/", "checkedAt": "" }
+    { "name": "Pollstar", "site": "https://news.pollstar.com", "genres": ["Live music", "Touring", "Music business"], "language": "en", "feedUrl": "https://news.pollstar.com/feed/", "checkedAt": "" },
+    { "name": "Deadline", "site": "https://deadline.com", "genres": ["Music business", "Film", "TV"], "language": "en", "feedUrl": "https://deadline.com/v/music/feed/", "checkedAt": "" },
+    { "name": "The Hollywood Reporter", "site": "https://www.hollywoodreporter.com", "genres": ["Music business", "Film", "TV"], "language": "en", "feedUrl": "https://www.hollywoodreporter.com/c/music/feed/", "checkedAt": "" },
+    { "name": "IndieWire", "site": "https://www.indiewire.com", "genres": ["Film", "TV"], "language": "en", "feedUrl": "https://www.indiewire.com/feed/", "checkedAt": "" },
+    { "name": "NME", "site": "https://www.nme.com", "genres": ["Rock", "Indie", "Pop"], "language": "en", "feedUrl": "https://www.nme.com/news/music/feed", "checkedAt": "" },
+    { "name": "Jammerzine", "site": "https://jammerzine.com", "genres": ["Indie", "Rock", "Metal"], "language": "en", "feedUrl": "https://jammerzine.com/feed/", "checkedAt": "" },
+    { "name": "The Cage Magazine", "site": "https://thecagemagazine.com", "genres": ["Indie", "Rock", "Pop"], "language": "en", "feedUrl": "https://thecagemagazine.com/rss.xml", "checkedAt": "" }
   ]
 }
