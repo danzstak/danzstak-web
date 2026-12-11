@@ -19,6 +19,7 @@
     { "name": "NME", "site": "https://www.nme.com", "genres": ["Rock", "Indie", "Pop"], "language": "en", "feedUrl": "https://www.nme.com/news/music/feed", "checkedAt": "" },
     { "name": "Jammerzine", "site": "https://jammerzine.com", "genres": ["Indie", "Rock", "Metal"], "language": "en", "feedUrl": "https://jammerzine.com/feed/", "checkedAt": "" },
     { "name": "The Cage Magazine", "site": "https://thecagemagazine.com", "genres": ["Indie", "Rock", "Pop"], "language": "en", "feedUrl": "https://thecagemagazine.com/rss.xml", "checkedAt": "" },
-    { "name": "Hypebot", "site": "https://www.hypebot.com", "genres": ["Music business", "Indie"], "language": "en", "feedUrl": "https://www.hypebot.com/latest/rss/", "checkedAt": "" }
+    { "name": "Hypebot", "site": "https://www.hypebot.com", "genres": ["Music business", "Indie"], "language": "en", "feedUrl": "https://www.hypebot.com/latest/rss/", "checkedAt": "" },
+    { "name": "Headbangerz Magazine", "site": "https://www.headbangerz-magazine.de", "genres": ["Metal", "Rock"], "language": "de", "feedUrl": "https://www.headbangerz-magazine.de/rss/blog", "checkedAt": "" }
   ]
 }
