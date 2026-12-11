@@ -28,10 +28,13 @@ const httpsLink = value => { try { const url = new URL(String(value || "").trim(
 const host = value => { try { return new URL(value).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
 const clean = (value, max) => decodeHtml(decodeHtml(String(value || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]*>/g, " ")).replace(/<[^>]*>/g, " ")).replace(/<[^>]*>/g, " ").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
+// The language an outlet writes in: two letters, English when the list doesn't say.
+export const feedLanguage = value => /^[a-z]{2}$/.test(String(value || "").toLowerCase()) ? String(value).toLowerCase() : "en";
+
 // The outlets that can be read: a name, an https site and an https feed address. An entry with no feed is skipped.
 export function feedOutlets(data) {
   const list = Array.isArray(data?.outlets) ? data.outlets : [];
-  return list.map(entry => ({ name: clean(entry?.name, 80), site: httpsLink(entry?.site), feedUrl: httpsLink(entry?.feedUrl), genres: Array.isArray(entry?.genres) ? entry.genres.map(value => clean(value, 30)).filter(Boolean).slice(0, 4) : [] }))
+  return list.map(entry => ({ name: clean(entry?.name, 80), site: httpsLink(entry?.site), feedUrl: httpsLink(entry?.feedUrl), language: feedLanguage(entry?.language), genres: Array.isArray(entry?.genres) ? entry.genres.map(value => clean(value, 30)).filter(Boolean).slice(0, 4) : [] }))
     .filter(entry => entry.name && entry.site && entry.feedUrl && host(entry.feedUrl) && host(entry.feedUrl).endsWith(host(entry.site).split(".").slice(-2).join(".")));
 }
 
@@ -70,26 +73,35 @@ export function parseFeed(xml, outlet) {
     const when = clean((block.match(/<(pubDate|published|updated|dc:date)\b[^>]*>([\s\S]*?)<\/\1>/i) || [])[2], 80);
     const at = Date.parse(when);
     if (!headline || !link || !host(link).endsWith(siteHost) || !Number.isFinite(at)) continue;
-    rows.push({ outlet: outlet.name, site: outlet.site, headline, link, at: new Date(at).toISOString(), picture: feedPicture(block) });
+    rows.push({ outlet: outlet.name, site: outlet.site, language: feedLanguage(outlet.language), headline, link, at: new Date(at).toISOString(), picture: feedPicture(block) });
   }
   return rows.sort((a, b) => b.at.localeCompare(a.at)).slice(0, PER_OUTLET);
 }
 
 // The rows an issue shows: newest first, but one outlet at a time (round robin), so a busy outlet never fills the strip
 // and two cards in a row never come from the same outlet while another outlet has a row left. Rows with a picture first.
-export function mixOutlets(rows, count) {
+// language (owner 11 Dec: "if they are in Italy then have news articles that are in Italian"): the reader's language
+// first, then the rest only to fill the strip.
+function roundRobin(rows, count) {
   const queues = new Map();
-  const ordered = [...(rows || [])].sort((a, b) => Number(!a.picture) - Number(!b.picture) || String(b.at).localeCompare(String(a.at)));
+  const ordered = [...rows].sort((a, b) => Number(!a.picture) - Number(!b.picture) || String(b.at).localeCompare(String(a.at)));
   for (const row of ordered) { if (!queues.has(row.outlet)) queues.set(row.outlet, []); queues.get(row.outlet).push(row); }
   const out = [];
   while (out.length < count && queues.size) {
     for (const [outlet, queue] of queues) { if (out.length >= count) break; out.push(queue.shift()); if (!queue.length) queues.delete(outlet); }
   }
-  return out.map(({ pictureTried, ...row }) => row);
+  return out;
+}
+export function mixOutlets(rows, count, language = "") {
+  const all = [...(rows || [])];
+  const want = language ? feedLanguage(language) : "";
+  const own = want ? roundRobin(all.filter(row => feedLanguage(row.language) === want), count) : [];
+  const rest = roundRobin(want ? all.filter(row => feedLanguage(row.language) !== want) : all, count - own.length);
+  return [...own, ...rest].map(({ pictureTried, ...row }) => row);
 }
 
-// Fresh rows merged into the kept ones: one row per link, outlets no longer on the list dropped, 14 days, 50 at most,
-// newest first.
+// Fresh rows merged into the kept ones: one row per link, outlets no longer on the list dropped, 14 days, 50 at most
+// in each language (so the English outlets never push the Italian, French, German or Spanish ones out), newest first.
 export function mergeRows(kept, fresh, outlets, now) {
   const names = new Set(outlets.map(outlet => outlet.name));
   const byLink = new Map();
@@ -105,9 +117,14 @@ export function mergeRows(kept, fresh, outlets, now) {
     const at = Date.parse(row.at);
     if (!Number.isFinite(at) || at > now + 3600000 || now - at > SCENE_KEEP_MS) continue;
     const picture = httpsLink(row.picture);
-    byLink.set(row.link, { outlet: row.outlet, site: row.site, headline: row.headline, link: row.link, at: row.at, picture, ...(!picture && row.pictureTried ? { pictureTried: true } : {}) });
+    byLink.set(row.link, { outlet: row.outlet, site: row.site, language: feedLanguage(row.language), headline: row.headline, link: row.link, at: row.at, picture, ...(!picture && row.pictureTried ? { pictureTried: true } : {}) });
   }
-  return [...byLink.values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, SCENE_MAX);
+  const perLanguage = new Map();
+  return [...byLink.values()].sort((a, b) => b.at.localeCompare(a.at)).filter(row => {
+    const n = (perLanguage.get(row.language) || 0) + 1;
+    perLanguage.set(row.language, n);
+    return n <= SCENE_MAX;
+  });
 }
 
 // Reads one feed: public address, robots.txt allows it, at most 3 redirects on the same site, 600 KB, 4 s.
