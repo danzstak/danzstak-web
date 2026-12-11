@@ -1,0 +1,1905 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Owner-directed run: Brussels, Metz, Paris, Belgian coast (Oostende, Blankenberge, Brugge, Knokke-Heist), Normandy",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Magasin 4",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "punk",
+    "metal",
+    "noise rock",
+    "post-punk",
+    "experimental",
+    "psych",
+    "electronic"
+   ],
+   "website": "https://magasin4.be/",
+   "address": "Rue de l'Entrepôt 7",
+   "sources": [
+    "https://www.magasin4.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Botanique",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "indie",
+    "rock",
+    "pop",
+    "live music"
+   ],
+   "website": "https://botanique.be/",
+   "address": "Rue Royale 236",
+   "sources": [
+    "https://botanique.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Ancienne Belgique (AB)",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "pop",
+    "live music"
+   ],
+   "website": "https://abconcerts.be/",
+   "address": "Anspachlaan 110",
+   "sources": [
+    "https://www.abconcerts.be/en/contact"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Fuse",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "techno",
+    "house",
+    "electronic",
+    "club"
+   ],
+   "website": "https://fuse.be/",
+   "address": "Rue Blaes 208",
+   "sources": [
+    "https://www.fuse.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Recyclart",
+   "city": "Molenbeek-Saint-Jean, Belgium",
+   "region": "BE",
+   "genres": [
+    "experimental",
+    "electronic",
+    "live",
+    "DJ"
+   ],
+   "website": "https://recyclart.be/",
+   "address": "Rue de Manchester 13/15",
+   "sources": [
+    "https://www.recyclart.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Atelier 210",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "concerts",
+    "DJ",
+    "house",
+    "eclectic"
+   ],
+   "website": "https://atelier210.be/",
+   "address": "Chaussée Saint-Pierre 210",
+   "sources": [
+    "https://www.atelier210.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Madame Moustache",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "DJ",
+    "club",
+    "disco",
+    "house",
+    "dancehall",
+    "global bass"
+   ],
+   "website": "https://madamemoustache.be/",
+   "address": "Quai au Bois à Brûler 5-7",
+   "sources": [
+    "https://www.madamemoustache.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "VK Concerts (Vaartkapoen)",
+   "city": "Molenbeek-Saint-Jean, Belgium",
+   "region": "BE",
+   "genres": [
+    "hip hop",
+    "pop",
+    "rock",
+    "world",
+    "live music"
+   ],
+   "website": "https://vaartkapoen.be/",
+   "address": "Schoolstraat",
+   "sources": [
+    "https://www.vaartkapoen.be/en/VKconcerts"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "BRASS",
+   "city": "Forest, Belgium",
+   "region": "BE",
+   "genres": [
+    "concerts",
+    "experimental",
+    "noise",
+    "live music"
+   ],
+   "website": "https://lebrass.be/",
+   "address": "Avenue Van Volxem 364",
+   "sources": [
+    "https://www.lebrass.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Baixu",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "world",
+    "jazz",
+    "live music"
+   ],
+   "website": "https://lebaixu.com/",
+   "address": "",
+   "sources": [
+    "https://www.lebaixu.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cirque Royal",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "pop",
+    "rock",
+    "live music"
+   ],
+   "website": "https://cirque-royal-bruxelles.be/",
+   "address": "Rue de l'Enseignement 81",
+   "sources": [
+    "https://www.cirque-royal-bruxelles.be/agenda"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "LaVallée",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "DJ",
+    "club nights",
+    "queer",
+    "indie dance",
+    "latin"
+   ],
+   "website": "https://lavallee.brussels/",
+   "address": "Rue Adolphe Lavallée 39",
+   "sources": [
+    "https://lavallee.brussels/events/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Jazz Station",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "jazz",
+    "jam sessions",
+    "live music"
+   ],
+   "website": "https://jazzstation.be/",
+   "address": "",
+   "sources": [
+    "https://club.jazzstation.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Piknik Elektronik",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "techno",
+    "house",
+    "electronic",
+    "open air",
+    "Zukunft nights"
+   ],
+   "website": "https://piknikelektronik.com/",
+   "address": "",
+   "sources": [
+    "https://www.piknikelektronik.com/events"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Rebel Up!",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "global bass",
+    "dub",
+    "jungle",
+    "breaks",
+    "afrohouse",
+    "collective",
+    "label"
+   ],
+   "website": "https://rebelup.org/",
+   "address": "",
+   "sources": [
+    "https://www.rebelup.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "SMOG",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "contemporary",
+    "experimental",
+    "concert series"
+   ],
+   "website": "https://smogmusic.org/",
+   "address": "",
+   "sources": [
+    "http://www.smogmusic.org"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Muziekpublique",
+   "city": "Ixelles, Belgium",
+   "region": "BE",
+   "genres": [
+    "folk",
+    "world",
+    "traditional",
+    "concert series"
+   ],
+   "website": "https://muziekpublique.be/",
+   "address": "Rue des Chevaliers 4",
+   "sources": [
+    "https://muziekpublique.be/about/?lang=en"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Court-Circuit",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "rock",
+    "metal",
+    "electronic",
+    "hip hop",
+    "emerging artists",
+    "showcases",
+    "takes applications"
+   ],
+   "website": "https://court-circuit.be/",
+   "address": "Avenue de la Toison d'Or 72",
+   "sources": [
+    "https://www.court-circuit.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Ars Musica",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "contemporary music",
+    "festival"
+   ],
+   "website": "https://arsmusica.be/",
+   "address": "Galerie de la Porte Louise 203/1",
+   "sources": [
+    "https://www.arsmusica.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Lotto Brussels Jazz Weekend",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "jazz",
+    "free festival"
+   ],
+   "website": "https://lottobrusselsjazzweekend.be/",
+   "address": "",
+   "sources": [
+    "https://lottobrusselsjazzweekend.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Doctor Vinyl",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "vinyl",
+    "electronic",
+    "DJ records"
+   ],
+   "website": "https://doctorvinylrecords.be/",
+   "address": "Rue de la Grande Île 1",
+   "sources": [
+    "http://doctorvinylrecords.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Veals & Geeks",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "vinyl",
+    "hi-fi"
+   ],
+   "website": "https://vealsandgeeks.com/",
+   "address": "Rue des Grands Carmes 8a",
+   "sources": [
+    "http://vealsandgeeks.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Caroline Music",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "vinyl",
+    "CD",
+    "DVD",
+    "second-hand",
+    "rock",
+    "indie",
+    "hip hop",
+    "soul",
+    "electro"
+   ],
+   "website": "https://carolinemusic-bxl.be/",
+   "address": "",
+   "sources": [
+    "https://www.carolinemusic-bxl.be/access"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Paradis Superstore",
+   "city": "Saint-Gilles, Belgium",
+   "region": "BE",
+   "genres": [
+    "vinyl",
+    "books",
+    "art"
+   ],
+   "website": "https://paradis-superstore.com/",
+   "address": "Chaussée de Charleroi 49",
+   "sources": [
+    "https://paradis-superstore.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Kiosk Radio",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "internet radio",
+    "live DJs",
+    "electronic",
+    "jazz",
+    "experimental",
+    "hip hop",
+    "takes submissions"
+   ],
+   "website": "https://kioskradio.com/",
+   "address": "Place des Palais 10",
+   "sources": [
+    "https://kioskradio.com/about"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Panik",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "community radio",
+    "105.4 FM",
+    "eclectic"
+   ],
+   "website": "https://radiopanik.org/",
+   "address": "",
+   "sources": [
+    "https://www.radiopanik.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Vibration",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "electronic",
+    "107.2 FM",
+    "DAB+",
+    "DJ shows"
+   ],
+   "website": "https://vibration.fm/",
+   "address": "",
+   "sources": [
+    "https://vibration.fm/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "BX1 Radio",
+   "city": "Schaerbeek, Belgium",
+   "region": "BE",
+   "genres": [
+    "regional public",
+    "music shows",
+    "Brussels scene"
+   ],
+   "website": "https://bx1.be/",
+   "address": "Boulevard Auguste Reyers 84",
+   "sources": [
+    "https://bx1.be/radio?theme=classic"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "BRUZZ Radio",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "regional public",
+    "Dutch-language",
+    "music"
+   ],
+   "website": "https://bruzz.be/",
+   "address": "",
+   "sources": [
+    "https://www.bruzz.be/radio"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "BXFM",
+   "city": "Brussels, Belgium",
+   "region": "BE",
+   "genres": [
+    "independent radio",
+    "104.3 FM",
+    "DAB+",
+    "City Groove"
+   ],
+   "website": "https://bxfm.be/",
+   "address": "Avenue Louise 500",
+   "sources": [
+    "https://www.bxfm.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cité musicale-Metz (La BAM, Les Trinitaires, Arsenal)",
+   "city": "Metz, France",
+   "region": "FR",
+   "genres": [
+    "musiques actuelles",
+    "rap",
+    "pop",
+    "jazz",
+    "classical",
+    "electronic"
+   ],
+   "website": "https://citemusicale-metz.fr/",
+   "address": "20 boulevard d'Alsace",
+   "sources": [
+    "https://www.citemusicale-metz.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Gueulard Plus",
+   "city": "Nilvange, France",
+   "region": "FR",
+   "genres": [
+    "musiques actuelles",
+    "rock",
+    "pop",
+    "rap",
+    "SMAC"
+   ],
+   "website": "https://legueulardplus.fr/",
+   "address": "3, rue Victor Hugo",
+   "sources": [
+    "https://www.legueulardplus.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le 112",
+   "city": "Terville, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "pop",
+    "chanson",
+    "latin"
+   ],
+   "website": "https://le-112.fr/",
+   "address": "Hôtel de Ville, Rte de Verdun",
+   "sources": [
+    "http://www.le-112.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "L'amphY",
+   "city": "Yutz, France",
+   "region": "FR",
+   "genres": [
+    "concerts",
+    "jazz",
+    "spectacles"
+   ],
+   "website": "https://lamphy.ville-yutz.fr/",
+   "address": "126 rue de la République",
+   "sources": [
+    "https://www.lamphy.ville-yutz.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Les Arènes de Metz",
+   "city": "Metz, France",
+   "region": "FR",
+   "genres": [
+    "arena",
+    "pop",
+    "chanson",
+    "electronic"
+   ],
+   "website": "https://arenes-de-metz.com/",
+   "address": "5 Avenue Louis de Débonnaire",
+   "sources": [
+    "https://www.arenes-de-metz.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Galaxie",
+   "city": "Amnéville, France",
+   "region": "FR",
+   "genres": [
+    "arena",
+    "pop",
+    "rap",
+    "rock"
+   ],
+   "website": "https://le-galaxie.com/",
+   "address": "Rue des Artistes",
+   "sources": [
+    "https://www.le-galaxie.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "La Face Cachée",
+   "city": "Metz, France",
+   "region": "FR",
+   "genres": [
+    "vinyl",
+    "CD",
+    "new and used"
+   ],
+   "website": "https://la-face-cachee.com/",
+   "address": "6 rue du Lancieu",
+   "sources": [
+    "http://www.la-face-cachee.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Campus Lorraine",
+   "city": "Metz, France",
+   "region": "FR",
+   "genres": [
+    "college",
+    "student",
+    "eclectic",
+    "DAB+",
+    "webradio"
+   ],
+   "website": "https://radiocampuslorraine.com/",
+   "address": "",
+   "sources": [
+    "https://www.radiocampuslorraine.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Mélodie",
+   "city": "Sarreguemines, France",
+   "region": "FR",
+   "genres": [
+    "local FM",
+    "102.7 FM",
+    "DAB+",
+    "music podcast"
+   ],
+   "website": "https://radiomelodie.com/",
+   "address": "",
+   "sources": [
+    "https://www.radiomelodie.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Fajet",
+   "city": "Nancy, France",
+   "region": "FR",
+   "genres": [
+    "associative",
+    "94.2 FM",
+    "DAB+",
+    "music discoveries"
+   ],
+   "website": "https://radiofajet.net/",
+   "address": "47 rue Charles III",
+   "sources": [
+    "https://radiofajet.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Boule Noire",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "live music",
+    "concerts"
+   ],
+   "website": "https://laboule-noire.fr/",
+   "address": "120 Boulevard de Rochechouart, 75018 Paris",
+   "sources": [
+    "https://laboule-noire.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Gibus Club",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "club nights",
+    "DJ"
+   ],
+   "website": "https://gibusclub.fr/",
+   "address": "",
+   "sources": [
+    "https://gibusclub.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Gaîté Lyrique",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "concerts",
+    "performance",
+    "festivals"
+   ],
+   "website": "https://gaite-lyrique.net/",
+   "address": "",
+   "sources": [
+    "https://gaite-lyrique.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Triton",
+   "city": "Les Lilas, France",
+   "region": "FR",
+   "genres": [
+    "jazz",
+    "improvised music",
+    "experimental"
+   ],
+   "website": "https://letriton.com/",
+   "address": "11 bis rue du Coq Français, 93260 Les Lilas",
+   "sources": [
+    "https://www.letriton.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Café de la Danse",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "pop/rock",
+    "jazz",
+    "folk",
+    "soul",
+    "world"
+   ],
+   "website": "https://cafedeladanse.com/",
+   "address": "05 Passage Louis-Philippe, 75011 Paris",
+   "sources": [
+    "https://www.cafedeladanse.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "New Morning",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "jazz",
+    "funk",
+    "soul",
+    "reggae",
+    "world",
+    "blues"
+   ],
+   "website": "https://newmorning.com/",
+   "address": "7 & 9 Rue des Petites Ecuries, 75010 Paris",
+   "sources": [
+    "https://www.newmorning.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Cigale",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "pop/rock",
+    "rap",
+    "electro",
+    "hard rock/metal",
+    "reggae"
+   ],
+   "website": "https://lacigale.fr/",
+   "address": "120 boulevard Marguerite de Rochechouart, 75018 Paris",
+   "sources": [
+    "https://www.lacigale.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Trianon",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "concerts",
+    "punk/rock"
+   ],
+   "website": "https://letrianon.fr/",
+   "address": "80 Boulevard de Rochechouart, 75018 Paris",
+   "sources": [
+    "https://www.letrianon.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "L'Olympia",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "concerts",
+    "pop"
+   ],
+   "website": "https://olympiahall.com/",
+   "address": "28 boulevard des Capucines, 75009 Paris",
+   "sources": [
+    "https://www.olympiahall.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bataclan",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "metal",
+    "concerts"
+   ],
+   "website": "https://bataclan.fr/",
+   "address": "50 Boulevard Voltaire, 75011 Paris",
+   "sources": [
+    "https://www.bataclan.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Élysée Montmartre",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "rap",
+    "metal",
+    "rock",
+    "electronic"
+   ],
+   "website": "https://elyseemontmartre.com/",
+   "address": "72 Boulevard de Rochechouart, 75018 Paris",
+   "sources": [
+    "https://www.elyseemontmartre.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Bellevilloise",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "concerts",
+    "club nights",
+    "funk",
+    "jazz"
+   ],
+   "website": "https://labellevilloise.com/",
+   "address": "",
+   "sources": [
+    "https://www.labellevilloise.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Gonzaï",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "magazine",
+    "club nights",
+    "rock"
+   ],
+   "website": "https://gonzai.com/",
+   "address": "",
+   "sources": [
+    "https://www.gonzai.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Superfly Records",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "vinyl",
+    "soul/funk",
+    "jazz",
+    "afro",
+    "latin",
+    "reggae"
+   ],
+   "website": "https://superflyrecords.com/",
+   "address": "53 rue Notre Dame de Nazareth, 75003 Paris",
+   "sources": [
+    "https://www.superflyrecords.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Balades Sonores",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "indie",
+    "electronic",
+    "jazz",
+    "in-stores"
+   ],
+   "website": "https://baladessonores.com/",
+   "address": "8 rue Pierre Picard, 75018 Paris",
+   "sources": [
+    "https://www.baladessonores.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Paris Jazz Corner",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "jazz",
+    "vinyl",
+    "CDs"
+   ],
+   "website": "https://parisjazzcorner.com/",
+   "address": "5 rue de Navarre, 75005 Paris",
+   "sources": [
+    "https://www.parisjazzcorner.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Music Fear Satan",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "metal",
+    "punk/hardcore",
+    "doom",
+    "noise rock",
+    "vinyl",
+    "CDs"
+   ],
+   "website": "https://musicfearsatan.com/",
+   "address": "4 bis rue Richard Lenoir, 75011 Paris",
+   "sources": [
+    "https://www.musicfearsatan.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Syncrophone",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "vinyl",
+    "house",
+    "techno",
+    "electro",
+    "disco"
+   ],
+   "website": "https://syncrophone.fr/",
+   "address": "4-6 rue des Taillandiers, 75011 Paris",
+   "sources": [
+    "https://www.syncrophone.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Monster Melodies",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "vinyl",
+    "rare records"
+   ],
+   "website": "https://monstermelodies.com/",
+   "address": "9 Rue des Déchargeurs, 75001 Paris",
+   "sources": [
+    "https://www.monstermelodies.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Toolbox Records",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "freetekno",
+    "techno",
+    "punk",
+    "industrial"
+   ],
+   "website": "https://toolboxrecords.com/",
+   "address": "30 rue St Ambroise, 75011 Paris",
+   "sources": [
+    "https://www.toolboxrecords.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Néo",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "new music",
+    "FM 95.2",
+    "takes submissions"
+   ],
+   "website": "https://radioneo.fr/",
+   "address": "",
+   "sources": [
+    "https://www.radioneo.fr/page/contact-1"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Cause Commune",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "community radio",
+    "FM 93.1",
+    "eclectic"
+   ],
+   "website": "https://cause-commune.fm/",
+   "address": "",
+   "sources": [
+    "https://cause-commune.fm/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio FG",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "house",
+    "electro",
+    "techno",
+    "DJ mixes"
+   ],
+   "website": "https://radiofg.com/",
+   "address": "",
+   "sources": [
+    "https://www.radiofg.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Generations",
+   "city": "Paris, France",
+   "region": "FR",
+   "genres": [
+    "hip hop",
+    "rap",
+    "soul",
+    "R&B",
+    "FM 88.2"
+   ],
+   "website": "https://generations.fr/",
+   "address": "",
+   "sources": [
+    "https://www.generations.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "De Grote Post",
+   "city": "Oostende, Belgium",
+   "region": "BE",
+   "genres": [
+    "rock",
+    "psychedelic",
+    "folk",
+    "hip hop",
+    "punk",
+    "electronic",
+    "free cafe concerts"
+   ],
+   "website": "https://degrotepost.be/",
+   "address": "",
+   "sources": [
+    "https://www.degrotepost.be/agenda/flying-horseman-8zyj"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kursaal Oostende",
+   "city": "Oostende, Belgium",
+   "region": "BE",
+   "genres": [
+    "rock",
+    "pop",
+    "jazz",
+    "concert hall"
+   ],
+   "website": "https://kursaaloostende.be/",
+   "address": "Kursaal-Westhelling 12",
+   "sources": [
+    "https://www.kursaaloostende.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lafayette",
+   "city": "Oostende, Belgium",
+   "region": "BE",
+   "genres": [
+    "soul",
+    "funk",
+    "blues",
+    "jazz",
+    "reggae",
+    "ska",
+    "live acts",
+    "DJs"
+   ],
+   "website": "https://lafayette.be/",
+   "address": "Langestraat 12",
+   "sources": [
+    "https://lafayette.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cactus Club / Cactus Muziekcentrum",
+   "city": "Brugge, Belgium",
+   "region": "BE",
+   "genres": [
+    "rock",
+    "electronic",
+    "techno",
+    "house",
+    "hip hop",
+    "dub",
+    "reggae",
+    "drum & bass",
+    "psych rock",
+    "folk",
+    "americana"
+   ],
+   "website": "https://cactusmusic.be/",
+   "address": "Bargeweg 10",
+   "sources": [
+    "https://www.cactusmusic.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Concertgebouw Brugge",
+   "city": "Brugge, Belgium",
+   "region": "BE",
+   "genres": [
+    "classical",
+    "jazz",
+    "sound art",
+    "contemporary",
+    "concert hall"
+   ],
+   "website": "https://concertgebouw.be/",
+   "address": "'t Zand 34",
+   "sources": [
+    "https://www.concertgebouw.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cultuurcentrum Blankenberge",
+   "city": "Blankenberge, Belgium",
+   "region": "BE",
+   "genres": [
+    "concerts",
+    "singer-songwriter",
+    "culture centre"
+   ],
+   "website": "https://ccblankenberge.be/",
+   "address": "Hoogstraat 2",
+   "sources": [
+    "https://www.ccblankenberge.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "CC CasinoKoksijde",
+   "city": "Koksijde, Belgium",
+   "region": "BE",
+   "genres": [
+    "indie",
+    "alternative rock",
+    "culture centre"
+   ],
+   "website": "https://casinokoksijde.be/",
+   "address": "Casinoplein 10/11",
+   "sources": [
+    "https://www.casinokoksijde.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Ostend Beach Festival",
+   "city": "Oostende, Belgium",
+   "region": "BE",
+   "genres": [
+    "techno",
+    "house",
+    "electronic",
+    "festival"
+   ],
+   "website": "https://ostendbeach.be/",
+   "address": "Klein Strand",
+   "sources": [
+    "https://www.ostendbeach.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Paulusfeesten",
+   "city": "Oostende, Belgium",
+   "region": "BE",
+   "genres": [
+    "free city festival",
+    "live music",
+    "street theatre"
+   ],
+   "website": "https://paulusfeesten.be/",
+   "address": "Sint-Petrus & Paulusplein",
+   "sources": [
+    "https://www.paulusfeesten.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Leffingeleuren",
+   "city": "Leffinge, Belgium",
+   "region": "BE",
+   "genres": [
+    "post-punk",
+    "psychedelic",
+    "indie",
+    "electronic",
+    "festival"
+   ],
+   "website": "https://leffingeleurenfestival.be/",
+   "address": "",
+   "sources": [
+    "https://www.leffingeleurenfestival.be/info"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "KAAP",
+   "city": "Brugge, Belgium",
+   "region": "BE",
+   "genres": [
+    "jazz",
+    "free jazz",
+    "experimental",
+    "ambient",
+    "arts centre"
+   ],
+   "website": "https://kaap.be/",
+   "address": "",
+   "sources": [
+    "https://www.kaap.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Cactusfestival",
+   "city": "Brugge, Belgium",
+   "region": "BE",
+   "genres": [
+    "rock",
+    "roots",
+    "indie",
+    "electronic",
+    "festival"
+   ],
+   "website": "https://cactusfestival.be/",
+   "address": "Minnewaterpark",
+   "sources": [
+    "https://www.cactusfestival.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "WECANDANCE",
+   "city": "Zeebrugge, Belgium",
+   "region": "BE",
+   "genres": [
+    "electronic",
+    "beach festival"
+   ],
+   "website": "https://wecandance.be/",
+   "address": "",
+   "sources": [
+    "https://www.wecandance.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Kneistival",
+   "city": "Knokke-Heist, Belgium",
+   "region": "BE",
+   "genres": [
+    "pop",
+    "rock",
+    "free festival"
+   ],
+   "website": "https://kneistival.be/",
+   "address": "Heldenplein",
+   "sources": [
+    "https://www.kneistival.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Down By The Sea",
+   "city": "Knokke-Heist, Belgium",
+   "region": "BE",
+   "genres": [
+    "pop",
+    "live music",
+    "beach festival"
+   ],
+   "website": "https://downbythesea.be/",
+   "address": "",
+   "sources": [
+    "https://www.downbythesea.be"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "BE ONE!",
+   "city": "Oostende, Belgium",
+   "region": "BE",
+   "genres": [
+    "pop",
+    "rock",
+    "soul",
+    "funk",
+    "classic rock",
+    "live presenters"
+   ],
+   "website": "https://radiobeone.be/",
+   "address": "H. Serryslaan 76",
+   "sources": [
+    "https://www.radiobeone.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "VBRO Brugse Radio",
+   "city": "Brugge, Belgium",
+   "region": "BE",
+   "genres": [
+    "Dutch-language songs",
+    "new singles",
+    "local"
+   ],
+   "website": "https://vbro.be/",
+   "address": "Vlamingstraat 35",
+   "sources": [
+    "https://vbro.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Brugs Ommeland (VBRO2)",
+   "city": "Brugge, Belgium",
+   "region": "BE",
+   "genres": [
+    "oldies",
+    "hits",
+    "local artists"
+   ],
+   "website": "https://radiobrugsommeland.be/",
+   "address": "Vlamingstraat 35",
+   "sources": [
+    "https://radiobrugsommeland.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Melinda FM",
+   "city": "Middelkerke, Belgium",
+   "region": "BE",
+   "genres": [
+    "80s",
+    "90s",
+    "dance classics",
+    "chill",
+    "live DJs"
+   ],
+   "website": "https://melindafm.be/",
+   "address": "",
+   "sources": [
+    "https://melindafm.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le 106",
+   "city": "Rouen, France",
+   "region": "FR",
+   "genres": [
+    "SMAC",
+    "indie",
+    "rock",
+    "pop",
+    "rap"
+   ],
+   "website": "https://le106.com/",
+   "address": "Allée François Mitterrand",
+   "sources": [
+    "https://www.le106.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Cargö",
+   "city": "Caen, France",
+   "region": "FR",
+   "genres": [
+    "SMAC",
+    "concerts",
+    "clubbing",
+    "electronic"
+   ],
+   "website": "https://lecargo.fr/",
+   "address": "",
+   "sources": [
+    "https://www.lecargo.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Tetris",
+   "city": "Le Havre, France",
+   "region": "FR",
+   "genres": [
+    "SMAC",
+    "rock",
+    "pop rock"
+   ],
+   "website": "https://letetris.fr/",
+   "address": "Fort de Tourneville, 33 Rue du 329ème R.I",
+   "sources": [
+    "https://www.letetris.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Luciole",
+   "city": "Alençon, France",
+   "region": "FR",
+   "genres": [
+    "SMAC",
+    "punk",
+    "rock",
+    "concerts"
+   ],
+   "website": "https://laluciole.org/",
+   "address": "171 Rue de Bretagne",
+   "sources": [
+    "https://www.laluciole.org/agenda/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Normandy",
+   "city": "Saint-Lô, France",
+   "region": "FR",
+   "genres": [
+    "SMAC",
+    "folk",
+    "pop",
+    "rap",
+    "rehearsal and residencies"
+   ],
+   "website": "https://lenormandy.net/",
+   "address": "4 Rue de l'Abbaye",
+   "sources": [
+    "https://www.lenormandy.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Kubb",
+   "city": "Évreux, France",
+   "region": "FR",
+   "genres": [
+    "SMAC",
+    "rap",
+    "pop rock",
+    "books outside acts"
+   ],
+   "website": "https://lekubb.com/",
+   "address": "1, avenue Aristide Briand",
+   "sources": [
+    "https://lekubb.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Dieppe Scène Nationale",
+   "city": "Dieppe, France",
+   "region": "FR",
+   "genres": [
+    "scène nationale",
+    "concerts",
+    "multidisciplinary"
+   ],
+   "website": "https://dsn.asso.fr/",
+   "address": "Quai Bérigny",
+   "sources": [
+    "https://www.dsn.asso.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Festival Papillons de Nuit",
+   "city": "Saint-Laurent-de-Cuves, France",
+   "region": "FR",
+   "genres": [
+    "festival",
+    "association",
+    "independent"
+   ],
+   "website": "https://papillonsdenuit.com/",
+   "address": "",
+   "sources": [
+    "https://www.papillonsdenuit.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Festival Beauregard",
+   "city": "Hérouville-Saint-Clair, France",
+   "region": "FR",
+   "genres": [
+    "festival",
+    "rock",
+    "pop"
+   ],
+   "website": "https://festivalbeauregard.com/",
+   "address": "Château de Beauregard",
+   "sources": [
+    "https://www.festivalbeauregard.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "NDK Festival",
+   "city": "Caen, France",
+   "region": "FR",
+   "genres": [
+    "festival",
+    "electronic",
+    "clubbing",
+    "live"
+   ],
+   "website": "https://ndkfestival.com/",
+   "address": "",
+   "sources": [
+    "https://ndkfestival.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Jazz sous les pommiers",
+   "city": "Coutances, France",
+   "region": "FR",
+   "genres": [
+    "festival",
+    "jazz"
+   ],
+   "website": "https://jazzsouslespommiers.com/",
+   "address": "",
+   "sources": [
+    "https://www.jazzsouslespommiers.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Bazarnaom",
+   "city": "Caen, France",
+   "region": "FR",
+   "genres": [
+    "associative",
+    "web radio",
+    "live shows"
+   ],
+   "website": "https://radiobazarnaom.com/",
+   "address": "35 Cours Caffarelli",
+   "sources": [
+    "https://www.radiobazarnaom.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Ouest Track Radio",
+   "city": "Le Havre, France",
+   "region": "FR",
+   "genres": [
+    "associative",
+    "DAB+",
+    "podcasts"
+   ],
+   "website": "https://ouest-track.com/",
+   "address": "",
+   "sources": [
+    "https://ouest-track.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio 666",
+   "city": "Caen, France",
+   "region": "FR",
+   "genres": [
+    "associative",
+    "rock",
+    "punk",
+    "99.1 FM",
+    "local scene"
+   ],
+   "website": "https://radio666.com/",
+   "address": "",
+   "sources": [
+    "https://www.radio666.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Albatros",
+   "city": "Le Havre, France",
+   "region": "FR",
+   "genres": [
+    "local radio",
+    "FM",
+    "DAB+"
+   ],
+   "website": "https://radio-albatros.com/",
+   "address": "",
+   "sources": [
+    "https://www.radio-albatros.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Pulse",
+   "city": "Alençon, France",
+   "region": "FR",
+   "genres": [
+    "associative",
+    "90 FM",
+    "house",
+    "trip hop",
+    "psychedelic rock",
+    "takes submissions"
+   ],
+   "website": "https://radiopulse.fr/",
+   "address": "",
+   "sources": [
+    "https://www.radiopulse.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  }
+ ]
+}
