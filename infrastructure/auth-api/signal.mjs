@@ -138,7 +138,7 @@ export const coverLine = headline => { const head = String(headline || "").split
 // SVG, so it scales with the wordmark; the same drawing is in signal.html.
 export const MAST_SVG = '<svg class="sg-mastI" viewBox="-30 -8 180 208" aria-hidden="true" focusable="false"><path d="M44 200 L50 70 H70 L76 200 Z" fill="currentColor"/><circle cx="60" cy="48" r="17" fill="#e10600"/><path d="M31 20a40 40 0 0 0 0 56M89 20a40 40 0 0 1 0 56" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M10 2a66 66 0 0 0 0 92M110 2a66 66 0 0 1 0 92" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round" opacity=".55"/></svg>';
 const WORDMARK = `<span class="sg-wm" translate="no">The S${MAST_SVG}<span class="sg-sr">i</span>gnal<span class="sg-dot">.</span></span>`;
-export const SIGNAL_CSS = `${SIGNAL_SITE}/assets/signal.css?v=10`;
+export const SIGNAL_CSS = `${SIGNAL_SITE}/assets/signal.css?v=11`;
 
 // The NewsArticle structured data; every value is also on the visible page (Google's rule for structured data).
 export function articleJsonLd(story) {
@@ -172,7 +172,7 @@ const head = ({ title, description, url, image, imageSize, imageAlt, type, extra
     `<link rel="stylesheet" href="${SIGNAL_CSS}">`
   ].join("");
 };
-const frameTop = (words, issue, month, language) => `<div class="sg-util"><a href="${SIGNAL_SITE}/signal.html">${escapeHtml(fill(words.issue, { n: issue }))} ·<b>${escapeHtml(monthName(month, language))}</b></a><a class="sg-util__go" href="${SIGNAL_SITE}/signal.html#write">${escapeHtml(words.publishYour)}</a></div>`
+const frameTop = (words, issue, month, language) => `<div class="sg-util"><a href="${SIGNAL_SITE}/signal.html">${escapeHtml(fill(words.issue, { n: issue }))}<span class="sg-util__dot"> ·</span><b>${escapeHtml(monthName(month, language))}</b></a><a class="sg-util__go" href="${SIGNAL_SITE}/signal.html#write">${escapeHtml(words.publishYour)}</a></div>`
   + `<header class="signal-masthead signal-masthead--small"><a class="signal-masthead__link" href="${SIGNAL_SITE}/signal.html"><img class="signal-logo__img" src="${SIGNAL_SITE}/assets/signal/the-signal-masthead.png" width="966" height="358" alt="The Signal by DanzStak"></a></header>`;
 const frameFoot = words => `<footer class="signal-foot sg-foot"><a class="sg-foot__mark" href="${SIGNAL_SITE}/signal.html" aria-label="The Signal">${WORDMARK}</a><nav class="sg-foot__links"><a href="${SIGNAL_SITE}/signal.html#about">${escapeHtml(words.about)}</a><a href="${SIGNAL_SITE}/signal.html#contact">${escapeHtml(words.contact)}</a><a href="${SIGNAL_API}/signal/rss">${escapeHtml(words.rss)}</a><a href="${SIGNAL_SITE}/signal.html#write">${escapeHtml(words.publishYour)}</a><a href="${SIGNAL_SITE}/signal.html#back">${escapeHtml(words.backIssues)}</a></nav></footer>`;
 const kicker = (story, words, { cover, editor } = {}) => [cover ? words.cover : "", story.byline === "danzstak" ? words.update : editor ? words.editors : (words.kinds[story.kind] || words.kinds.news), ...story.genres].filter(Boolean).join(" · ");

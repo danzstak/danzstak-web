@@ -240,6 +240,8 @@ const contrastFailures = page => page.evaluate(() => {
         const bare = await page.evaluate(() => [...document.querySelectorAll(".sg-spot, .sg-row__link, .sg-scard")].filter(tile => tile.offsetHeight && !tile.querySelector("img")).map(tile => tile.className));
         assert.deepEqual(bare, [], `${where}: every tile has a picture`);
         assert.equal(await page.locator(".sg-spot .sg-spot__art .sg-spot__name").count(), await page.locator(".sg-spot").count(), `${where}: each spot's name sits over its picture`);
+        // Owner 11 Dec ("the sizing where it says December"): the issue and month line is never cut off.
+        assert.equal(await page.locator(".sg-util>:first-child").evaluate(node => node.scrollWidth <= node.clientWidth + 1 && node.getBoundingClientRect().right <= document.querySelector(".sg-util__go").getBoundingClientRect().left), true, `${where}: the issue and month show whole`);
         const low = await contrastFailures(page);
         assert.deepEqual(low, [], `${where}: contrast 4.5:1`);
         if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `signal-${width}-${locale.slice(0, 2)}.png`), fullPage: true });
