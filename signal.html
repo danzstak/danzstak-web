@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; font-src 'self'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; style-src 'self'; script-src 'self'; img-src 'self' data: https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com; style-src 'self'; script-src 'self'; img-src 'self' data: https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <title>The Signal by DanzStak · Independent music, monthly</title>
   <meta name="description" content="The Signal by DanzStak: a monthly music magazine of independent artists and their scenes. New releases, tours, videos and signings, straight from the acts, and the newsletters DanzStak members make public.">
@@ -26,8 +26,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="The Signal by DanzStak">
   <meta name="twitter:image" content="https://danzstak.com/assets/signal-share-card.jpg">
-  <link rel="stylesheet" href="/assets/signal.css?v=5">
-  <script src="/assets/signal.js?v=7" defer></script>
+  <link rel="stylesheet" href="/assets/signal.css?v=6">
+  <script src="/assets/signal.js?v=8" defer></script>
   <script src="/assets/signal-advent.js?v=1" defer></script>
 </head>
 <body class="signal-page sg">
@@ -100,7 +100,7 @@
     </section>
   </main>
   <section class="sg-band" id="sgWatch" hidden aria-labelledby="sgWatchTitle">
-    <div class="sg-wrap"><h2 class="sg-h" id="sgWatchTitle" data-t="watch">Watch</h2><div class="sg-vids" id="sgVids"></div></div>
+    <div class="sg-wrap"><h2 class="sg-h" id="sgWatchTitle" data-t="watch">Watch</h2><div class="sg-vids" id="sgVids"></div><h3 class="sg-h sg-h--sub" id="sgNewsVidsTitle" data-t="newsVideos" hidden>Music news videos</h3><div class="sg-vids sg-vids--news" id="sgNewsVids"></div><button type="button" class="sg-morevids" id="sgMoreVids" data-t="moreVideos" hidden>More videos</button></div>
   </section>
   <main class="sg-wrap">
     <section class="sg-sec" id="sgNews" aria-labelledby="signalLatest">

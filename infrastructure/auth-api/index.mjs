@@ -98,6 +98,7 @@ import { createFollows } from "./follows.mjs";
 import { createEpkSearch, indexEntry as epkIndexEntry } from "./epk-search.mjs";
 import { createSignal } from "./signal.mjs";
 import { SCENE_PARTITION, createFeedFetcher, createScene, feedOutlets } from "./signal-feeds.mjs";
+import { NEWS_VIDEO_PARTITION, createNewsVideos, createVideoFeedReader } from "./news-videos.mjs";
 import { createEpkCovers } from "./epk-covers.mjs";
 import { budgetRooms } from "./budget-rooms.mjs";
 import { createEpkPlayer } from "./epk-player.mjs";
@@ -5992,8 +5993,37 @@ const epkCoversService = () => epkCoversInstance ||= createEpkCovers({ fetchPage
 async function mixSlots(event) {
   const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "public, max-age=60" };
   if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
-  const [{ status, body }, news] = await Promise.all([epkSearchService().recent(), mixNewsletters().catch(error => { console.warn("Mix newsletters unavailable", { errorName: error?.name || "Error" }); return []; })]);
-  return { statusCode: status, headers, body: JSON.stringify(status === 200 ? { ...body, news } : body) };
+  const [{ status, body }, news, videos] = await Promise.all([epkSearchService().recent(), mixNewsletters().catch(error => { console.warn("Mix newsletters unavailable", { errorName: error?.name || "Error" }); return []; }), newsVideos().catch(error => { console.warn("News videos unavailable", { errorName: error?.name || "Error" }); return []; })]);
+  return { statusCode: status, headers, body: JSON.stringify(status === 200 ? { ...body, news, videos: videos.slice(0, 120) } : body) };
+}
+// Music news videos (news-videos.mjs; owner 9 and 11 Dec 2026): the checked channels' own YouTube feeds, read at most every
+// 30 minutes by one request. GET /signal/videos is public (no member data); The Signal's Watch and Mix's slots use it.
+let newsVideosInstance = null;
+const newsVideos = () => (newsVideosInstance ||= createNewsVideos({
+  readFeed: createVideoFeedReader(),
+  store: {
+    async load() {
+      const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: NEWS_VIDEO_PARTITION }, tourId: { S: "rows" } } }))).Item;
+      if (!item) return null;
+      let rows = []; try { rows = JSON.parse(item.rows?.S || "[]"); } catch { rows = []; }
+      return { fetchedAt: Number(item.fetchedAt?.N || 0), rows };
+    },
+    async lease(previous, now) {
+      try {
+        await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: NEWS_VIDEO_PARTITION }, tourId: { S: "rows" } }, UpdateExpression: "SET fetchedAt = :now", ConditionExpression: "attribute_not_exists(fetchedAt) OR fetchedAt = :previous", ExpressionAttributeValues: { ":now": { N: String(now) }, ":previous": { N: String(previous) } } }));
+        return true;
+      } catch (error) { if (error?.name === "ConditionalCheckFailedException") return false; throw error; }
+    },
+    async save({ fetchedAt, rows }) {
+      await db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: NEWS_VIDEO_PARTITION }, tourId: { S: "rows" }, fetchedAt: { N: String(fetchedAt) }, rows: { S: JSON.stringify(rows) } } }));
+    }
+  },
+  log: (message, name) => console.warn(message, { errorName: name })
+}))();
+async function signalVideos(event) {
+  const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "public, max-age=300" };
+  try { return { statusCode: 200, headers, body: JSON.stringify({ videos: (await newsVideos()).slice(0, 120) }) }; }
+  catch (error) { console.warn("News videos unavailable", { errorName: error?.name || "Error" }); return { statusCode: 200, headers, body: JSON.stringify({ videos: [] }) }; }
 }
 // NEWS-MIX (owner 9 Dec 2026): newsletters their writers put in Mix, newest first, the last 30 days, one per act.
 async function mixNewsletters() {
@@ -7878,6 +7908,7 @@ async function routeRequest(event) {
     if (path === "/card-credit" || path === "/card-credit/claim") return await cardCreditRoute(event, method, path);
     if (path?.startsWith("/fans/")) { const fanResponse = await newsSenders.handle(event, method, path) || await newsletter.handle(event, method, path) || await fanList(event, method, path); if (fanResponse) return fanResponse; }
     if (path?.startsWith("/signal-invite/")) { const inviteResponse = await signalInviteService().handle(event, method, path); if (inviteResponse) return inviteResponse; }
+    if (method === "GET" && path === "/signal/videos") return await signalVideos(event);
     if (path?.startsWith("/signal/") || path?.startsWith("/share/signal/")) { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (method === "GET" && path === "/signup/status") return await signupStatus(event);
     if (method === "POST" && path === "/waitlist") return await joinWaitlist(event);

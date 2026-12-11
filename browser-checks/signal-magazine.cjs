@@ -35,7 +35,10 @@ const issueFor = withVideo => {
 };
 const newsletters = [{ act: "Eroticon", subject: "January dates are in", preheader: "Berlin, Paris, Bologna", picture: "", url: "https://danzstak.com/news.html?a=x&n=y", createdAt: "2026-12-08T00:00:00Z" }];
 
-async function open(browser, width, locale, who, { video = true } = {}) {
+// NEWS-VIDEOS: ten music news videos from four channels (the route answers newest first).
+const newsVideos = Array.from({ length: 10 }, (_, i) => ({ id: `newsvid${String(i).padStart(4, "0")}`, title: `Music news video ${i + 1}`, channelId: `UC${String(i % 4).repeat(22)}`, channel: ["Gear Desk", "Scene Wire", "Money Talk", "Studio Hour"][i % 4], kind: ["gear", "news", "business", "making"][i % 4], region: "", tags: [], at: `2026-12-${String(10 - (i % 9)).padStart(2, "0")}T10:00:00Z` }));
+
+async function open(browser, width, locale, who, { video = true, news = true } = {}) {
   const touch = width < 900;
   const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, locale, hasTouch: touch, isMobile: touch });
   const page = await context.newPage();
@@ -45,10 +48,12 @@ async function open(browser, width, locale, who, { video = true } = {}) {
   let mine = who === "writer" ? [{ id: "0000000a0-dddddddd", url: "https://danzstak.com/signal/0000000a0-dddddddd", headline: "Eroticon signs to Sleeping Dragon", language: "en", createdAt: "2026-12-01T10:00:00Z", genres: [], kind: "signing", act: "Eroticon" }] : [];
   await page.route("**/*", async route => {
     const request = route.request(), url = new URL(request.url());
-    if (/youtube-nocookie\.com|player\.vimeo\.com/.test(url.hostname)) { providers.push(url.href); return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title>" }); }
+    if (url.hostname === "i.ytimg.com") return route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync("assets/signal/the-signal-mark.png") });
+    if (/youtube-nocookie\.com|www\.youtube\.com|player\.vimeo\.com/.test(url.hostname)) { providers.push(url.href); return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title>" }); }
     if (url.hostname === "api.danzstak.com") {
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "GET,POST,DELETE", "access-control-allow-headers": "content-type" } });
       if (url.pathname === "/signal/issue/current") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(issueFor(video)) });
+      if (url.pathname === "/signal/videos") return news ? route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ videos: newsVideos }) }) : route.abort();
       if (url.pathname === "/signal/issues") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ issues: [{ number: 1, month: "2026-12", open: true, url: "https://danzstak.com/signal/issue/1", stories: 4, cover: { headline: letter.headline, picture: letter.picture }, drawnCover: "" }] }) });
       if (url.pathname === "/signal/stories" && request.method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories: [], newsletters }) });
       if (url.pathname === "/signup/status") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ open: true, cap: 250, left: 218 }) });
@@ -152,6 +157,22 @@ const contrastFailures = page => page.evaluate(() => {
         await tapCentre(page, page.locator(".sg-vid").first(), width, `${where}: the video tile`);
         await page.waitForSelector(".sg-vid__frame");
         assert.match(await page.locator(".sg-vid__frame").getAttribute("src"), /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=1$/);
+        // Music news videos: 8 at first, mixed so two in a row never share a channel, More shows the rest; a centre tap plays
+        // YouTube's own player with captions in the visitor's language. Nothing from YouTube's player loads before the tap.
+        assert.equal(await page.locator("#sgNewsVidsTitle").isVisible(), true, `${where}: the music news heading shows`);
+        assert.equal(await page.locator("#sgNewsVids .sg-vid--news").count(), 8, `${where}: eight news videos at first`);
+        const channels = await page.locator("#sgNewsVids .sg-vid__meta").allTextContents();
+        assert.ok(channels.every((text, i) => i === 0 || text.split(" · ")[0] !== channels[i - 1].split(" · ")[0]), `${where}: never the same channel twice in a row (${channels})`);
+        assert.ok(!providers.some(href => href.includes("www.youtube.com")), `${where}: no YouTube player before the tap`);
+        const more = page.locator("#sgMoreVids");
+        assert.ok((await more.boundingBox()).height >= 44, `${where}: More videos is 44px`);
+        await tapCentre(page, more, width, `${where}: More videos`);
+        assert.equal(await page.locator("#sgNewsVids .sg-vid--news").count(), 10, `${where}: More shows the rest`);
+        assert.equal(await more.isHidden(), true, `${where}: More hides when all are shown`);
+        await tapCentre(page, page.locator("#sgNewsVids button.sg-vid--news").first(), width, `${where}: a news video`);
+        await page.waitForSelector("#sgNewsVids .sg-vid__frame");
+        assert.match(await page.locator("#sgNewsVids .sg-vid__frame").getAttribute("src"), new RegExp(`^https://www\\.youtube\\.com/embed/newsvid\\d{4}\\?.*cc_lang_pref=${italian ? "it" : "en"}`), `${where}: the news video plays with captions in the visitor's language`);
+        assert.equal(await sideways(page), false, `${where}: nothing sideways with the news videos`);
         // Nav: sticky with 44px items; centre taps switch sections.
         for (const item of await page.locator(".sg-nav__item:visible").all()) assert.ok((await item.boundingBox()).height >= 44, `${where}: nav items are 44px`);
         const tours = page.locator('.sg-nav__item[data-go="tour"]');
@@ -179,7 +200,7 @@ const contrastFailures = page => page.evaluate(() => {
       }
       // A member, no story with a video: the Watch band hides; no places spot; Get on the list joins DanzStak News.
       if (width === 360 || width === 1280) {
-        const { context, page, errors, joined } = await open(browser, width, locale, "writer", { video: false });
+        const { context, page, errors, joined } = await open(browser, width, locale, "writer", { video: false, news: false });
         await page.waitForSelector("#sgSpots1 .sg-spot");
         assert.equal(await page.locator("#sgWatch").isHidden(), true, `${where}: no video, no Watch band`);
         assert.equal(await page.locator(".sg-spot").count(), 7, `${where}: no places spot for a member`);

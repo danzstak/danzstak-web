@@ -19,7 +19,15 @@
   let language = "en";
   try { const saved = localStorage.getItem("danzstak_language"); if (WORDS[saved]) language = saved; } catch { /* private mode */ }
   if (language === "en") for (const tag of navigator.languages || [navigator.language || ""]) { const base = String(tag).slice(0, 2).toLowerCase(); if (WORDS[base]) { language = base; break; } if (base === "en") break; }
-  const words = { ...EN, ...(WORDS[language] || {}) };
+  // Music news videos (news-videos.mjs; owner 11 Dec 2026: "Both"): the words for the strip under Watch.
+  const VIDEO_WORDS = {
+    en: { newsVideos: "Music news videos", moreVideos: "More videos", videoKind_news: "News", videoKind_interview: "Interview", videoKind_gear: "Gear", videoKind_lesson: "Lesson", videoKind_making: "Making music", videoKind_business: "Music business" },
+    it: { newsVideos: "Video di notizie musicali", moreVideos: "Altri video", videoKind_news: "Notizie", videoKind_interview: "Intervista", videoKind_gear: "Strumenti", videoKind_lesson: "Lezione", videoKind_making: "Fare musica", videoKind_business: "Business musicale" },
+    fr: { newsVideos: "Vidéos d'actu musicale", moreVideos: "Plus de vidéos", videoKind_news: "Actu", videoKind_interview: "Interview", videoKind_gear: "Matériel", videoKind_lesson: "Cours", videoKind_making: "Faire de la musique", videoKind_business: "Business de la musique" },
+    es: { newsVideos: "Vídeos de noticias musicales", moreVideos: "Más vídeos", videoKind_news: "Noticias", videoKind_interview: "Entrevista", videoKind_gear: "Equipo", videoKind_lesson: "Clase", videoKind_making: "Hacer música", videoKind_business: "Negocio musical" },
+    de: { newsVideos: "Musik-News-Videos", moreVideos: "Mehr Videos", videoKind_news: "News", videoKind_interview: "Interview", videoKind_gear: "Equipment", videoKind_lesson: "Lektion", videoKind_making: "Musik machen", videoKind_business: "Musikbusiness" }
+  };
+  const words = { ...EN, ...VIDEO_WORDS.en, ...(WORDS[language] || {}), ...(VIDEO_WORDS[language] || {}) };
   const say = (key, values = {}) => String(words[key] || key).replace(/\{(\w+)\}/g, (all, name) => name in values ? String(values[name]) : all);
   if (WORDS[language]) {
     document.documentElement.lang = language;
@@ -148,7 +156,48 @@
       });
       box.append(tile);
     }
-    byId("sgWatch").hidden = !videos.length;
+    paintNewsVideos(true);
+    byId("sgWatch").hidden = !videos.length && !newsQueue.length;
+  }
+  // Music news videos from the checked YouTube channels: one per channel at a time, the channels in a new order each
+  // visit, so the strip never shows two from the same channel in a row. YouTube's own player loads only after a tap, with
+  // captions in the reader's language when the video has them.
+  let newsVideos = [], newsQueue = [], newsShown = 0;
+  function queueNewsVideos() {
+    const byChannel = new Map();
+    for (const video of newsVideos) if (/^[\w-]{11}$/.test(video?.id || "") && video.title) (byChannel.get(video.channelId) || byChannel.set(video.channelId, []).get(video.channelId)).push(video);
+    const channels = [...byChannel.values()];
+    for (let i = channels.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [channels[i], channels[j]] = [channels[j], channels[i]]; }
+    newsQueue = [];
+    for (let round = 0; channels.some(list => list[round]); round += 1) for (const list of channels) if (list[round]) newsQueue.push(list[round]);
+  }
+  function newsVideoTile(video) {
+    const tile = el("button", "sg-vid sg-vid--news"); tile.type = "button"; tile.setAttribute("aria-label", say("play", { title: video.title }));
+    const pic = el("img", "sg-vid__pic"); pic.src = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`; pic.alt = ""; pic.loading = "lazy"; pic.decoding = "async"; pic.referrerPolicy = "no-referrer";
+    const meta = el("span", "sg-vid__meta", [video.channel, say(`videoKind_${video.kind}`), ago(video.at)].filter(Boolean).join(" · "));
+    const title = el("span", "sg-vid__t", video.title); title.translate = false;
+    tile.append(pic, el("span", "sg-vid__play"), meta, title);
+    tile.addEventListener("click", () => {
+      const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1", cc_load_policy: "1", cc_lang_pref: language, hl: language });
+      const frame = el("iframe", "sg-vid__frame"); frame.src = `https://www.youtube.com/embed/${video.id}?${params}`; frame.title = video.title;
+      frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
+      const holder = el("div", "sg-vid sg-vid--on sg-vid--news"); holder.append(frame, meta.cloneNode(true), title.cloneNode(true)); tile.replaceWith(holder);
+    });
+    return tile;
+  }
+  function paintNewsVideos(reset) {
+    const box = byId("sgNewsVids"); if (!box) return;
+    if (reset) { box.replaceChildren(); newsShown = 0; }
+    const next = newsQueue.slice(newsShown, newsShown + 8);
+    box.append(...next.map(newsVideoTile)); newsShown += next.length;
+    byId("sgNewsVidsTitle").hidden = !newsShown;
+    byId("sgMoreVids").hidden = newsShown >= newsQueue.length;
+  }
+  byId("sgMoreVids")?.addEventListener("click", () => paintNewsVideos(false));
+  async function loadNewsVideos() {
+    try { const data = await api("/signal/videos"); newsVideos = Array.isArray(data?.videos) ? data.videos : []; } catch { newsVideos = []; }
+    queueNewsVideos();
+    if (issue) paintWatch();
   }
   function riverRow(story, { newsletter = false } = {}) {
     const row = el("article", "sg-row"), link = el("a", "sg-row__link"); link.href = story.url;
@@ -426,5 +475,6 @@
   }
   const memberLoad = member();
   loadIssue().then(() => Promise.all([loadNewsletters(), loadShelf()]));
+  loadNewsVideos();
   memberLoad.finally(loadSpots);
 })();
