@@ -12,6 +12,21 @@
 // kinds: a Bazaar item, an EPK (newly published, or a verified artist) and a newsletter its writer put in Mix. The same
 // kind never takes two slots in a row while another kind has something to show: every three slots hold one of each.
 (() => {
+  // Owner 11 Dec ("it also keeps playing when you scroll away"): a playing video goes back to its picture, and its sound
+  // stops, when it scrolls half out of view, when another video starts, or when the page is hidden. One player at a time.
+  let playing = null;
+  function playUntilGone(holder, tile) {
+    if (playing) playing();
+    let seen = false, observer = null;
+    const stop = () => { if (playing !== stop) return; playing = null; observer?.disconnect(); document.removeEventListener("visibilitychange", hidden); if (holder.isConnected) holder.replaceWith(tile); };
+    const hidden = () => { if (document.hidden) stop(); };
+    playing = stop;
+    document.addEventListener("visibilitychange", hidden);
+    if ("IntersectionObserver" in window) {
+      observer = new IntersectionObserver(entries => { for (const entry of entries) { if (entry.intersectionRatio >= 0.5) seen = true; else if (seen) stop(); } }, { threshold: [0, 0.5] });
+      observer.observe(holder);
+    }
+  }
   const API = "https://api.danzstak.com", EVERY = 4, SEED_KEY = "danzstak_mix_seed", AWAY_MS = 30 * 60 * 1000;
   const feed = document.getElementById("feed"); if (!feed) return;
   const say = value => window.danzstakTranslate?.(value) || value;
@@ -106,7 +121,7 @@
         const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1", cc_load_policy: "1", cc_lang_pref: language, hl: language });
         const frame = el("iframe", "mix-video__frame"); frame.src = `https://www.youtube.com/embed/${entry.id}?${params}`; frame.title = entry.title;
         frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
-        tile.replaceWith(frame);
+        tile.replaceWith(frame); playUntilGone(frame, tile);
       });
       wrap.append(tile, body); return wrap;
     },

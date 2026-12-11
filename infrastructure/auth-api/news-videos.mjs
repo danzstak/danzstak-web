@@ -25,6 +25,19 @@ export function videoSources(list = NEWS_VIDEO_SOURCES) {
   return list.filter(source => CHANNEL_ID.test(source?.id || "") && source.name && source.kind && source.region);
 }
 
+// Owner 11 Dec ("This is kind of an ad"): a video a brand paid for is an ad, and DanzStak never shows ads in Mix. It is left out
+// when it says so (sponsored, paid promotion, presented by, in partnership with, #ad) or when a brand's name leads the title
+// ("Honda | Hit-Boy | SPIN") or the description credits a brand's account ("with @hondamotorcycles").
+const PAID_WORDS = /\b(sponsored|paid (?:promotion|partnership)|in partnership with|presented by|brought to you by|powered by|in association with)\b|#(?:ad|ads|sponsored|partner|paidpartnership)\b/i;
+const BRANDS = ["honda", "toyota", "ford", "chevrolet", "chevy", "jeep", "hyundai", "kia", "nissan", "bmw", "mercedes", "audi", "volkswagen", "subaru", "harley-davidson", "yamaha motor", "red bull", "monster energy", "coca-cola", "coke", "pepsi", "mountain dew", "bud light", "budweiser", "heineken", "corona", "jack daniel's", "hennessy", "jägermeister", "jagermeister", "smirnoff", "samsung", "verizon", "at&t", "t-mobile", "nike", "adidas", "puma", "converse", "vans", "levi's", "mcdonald's", "taco bell", "doritos", "bose", "jbl", "uber", "lyft", "visa", "mastercard", "american express", "amex", "chase", "capital one", "squarespace", "nordvpn", "expressvpn", "crocs", "skechers", "white claw", "liquid death", "celsius"];
+const escapeRe = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const BRAND_LEAD = new RegExp(`^\\s*(?:${BRANDS.map(escapeRe).join("|")})\\s*(?:[|:x×–—-]|presents\\b)`, "i");
+const BRAND_HANDLE = new RegExp(`(?:with|by|from|x)\\s+@(?:${BRANDS.map(brand => escapeRe(brand.replace(/[^a-z0-9]/g, ""))).join("|")})[a-z0-9_.]*`, "i");
+export function brandedVideo(title, description = "") {
+  const words = `${title || ""}\n${description || ""}`;
+  return PAID_WORDS.test(words) || BRAND_LEAD.test(title || "") || BRAND_HANDLE.test(description || "");
+}
+
 // One channel's feed as rows, newest first. Shorts (their link says /shorts/) are left out; the channel in the feed must be
 // the one asked for.
 export function parseVideoFeed(xml, source) {
@@ -36,7 +49,9 @@ export function parseVideoFeed(xml, source) {
     const link = (block.match(/<link\b[^>]*href=["']([^"']+)["']/i) || [])[1] || "";
     const title = clean((block.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i) || [])[1], 200);
     const at = Date.parse(clean((block.match(/<published>([\s\S]*?)<\/published>/i) || [])[1], 40));
+    const description = clean((block.match(/<media:description\b[^>]*>([\s\S]*?)<\/media:description>/i) || [])[1], 2000);
     if (!VIDEO_ID.test(id) || channel !== source.id || /\/shorts\//i.test(link) || !title || !Number.isFinite(at)) continue;
+    if (brandedVideo(title, description)) continue;
     rows.push({ id, title, channelId: source.id, channel: source.name, kind: source.kind, region: source.region, tags: source.tags || [], at: new Date(at).toISOString() });
   }
   return rows.sort((a, b) => b.at.localeCompare(a.at)).slice(0, PER_CHANNEL);
@@ -49,7 +64,7 @@ export function mergeVideos(kept, fresh, sources, now) {
   const byId = new Map();
   for (const row of [...(fresh || []), ...(kept || [])]) {
     const source = row && channels.get(row.channelId);
-    if (!source || !VIDEO_ID.test(row.id || "") || byId.has(row.id)) continue;
+    if (!source || !VIDEO_ID.test(row.id || "") || byId.has(row.id) || brandedVideo(row.title)) continue;
     const at = Date.parse(row.at);
     if (!Number.isFinite(at) || at > now + 3600000 || now - at > NEWS_VIDEO_KEEP_MS) continue;
     byId.set(row.id, { id: row.id, title: clean(row.title, 200), channelId: source.id, channel: source.name, kind: source.kind, region: source.region, tags: source.tags || [], at: row.at });

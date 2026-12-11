@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 
 (async () => {
   const { NEWS_VIDEO_SOURCES } = await import("./infrastructure/auth-api/news-video-sources.mjs");
-  const { videoSources, parseVideoFeed, mergeVideos, createNewsVideos, createVideoFeedReader, PER_CHANNEL, NEWS_VIDEO_REFRESH_MS } = await import("./infrastructure/auth-api/news-videos.mjs");
+  const { videoSources, parseVideoFeed, mergeVideos, brandedVideo, createNewsVideos, createVideoFeedReader, PER_CHANNEL, NEWS_VIDEO_REFRESH_MS } = await import("./infrastructure/auth-api/news-videos.mjs");
 
   // The channel list: real ids (UC + 22), no duplicates, a name, a kind, a region and tags each; Pollstar is in it.
   const ids = new Set();
@@ -64,6 +64,18 @@ const assert = require("node:assert/strict");
   clock = now + NEWS_VIDEO_REFRESH_MS + 1;
   await createNewsVideos({ sources: [source, second], store, clock: () => clock, readFeed: async () => { reads += 1; return { xml }; } })();
   assert.equal(reads, 4, "after 30 minutes the feeds are read again");
+
+  // Owner 11 Dec ("This is kind of an ad"): a brand-paid video never reaches Mix or The Signal.
+  assert.equal(brandedVideo("Honda | Hit-Boy | SPIN", "enters his zone with @hondamotorcycles and SPIN Magazine"), true);
+  assert.equal(brandedVideo("Live set", "This video is sponsored by NordVPN"), true);
+  assert.equal(brandedVideo("Red Bull x Skrillex"), true);
+  assert.equal(brandedVideo("Studio tour #ad"), true);
+  assert.equal(brandedVideo("BEHIND THE NAME: Fruit Bats", "Eric D. Johnson gives us the lowdown"), false);
+  assert.equal(brandedVideo("Red Bull Music Academy lecture"), false, "a brand named in passing is not an ad");
+  assert.equal(brandedVideo("Interview: Ford Pier on the new album"), false);
+  const adFeed = `<feed><entry><yt:videoId>AAAAAAAAAAA</yt:videoId><yt:channelId>${source.id}</yt:channelId><link rel="alternate" href="https://www.youtube.com/watch?v=AAAAAAAAAAA"/><title>Honda | Hit-Boy | SPIN</title><published>${new Date(now - 3600000).toISOString()}</published><media:group><media:description>with @hondamotorcycles</media:description></media:group></entry><entry><yt:videoId>BBBBBBBBBBB</yt:videoId><yt:channelId>${source.id}</yt:channelId><link rel="alternate" href="https://www.youtube.com/watch?v=BBBBBBBBBBB"/><title>BEHIND THE NAME: Wavves</title><published>${new Date(now - 7200000).toISOString()}</published></entry></feed>`;
+  assert.deepEqual(parseVideoFeed(adFeed, source).map(row => row.id), ["BBBBBBBBBBB"], "the brand video is left out of the feed");
+  assert.deepEqual(mergeVideos([], [{ id: "AAAAAAAAAAA", title: "Honda | Hit-Boy | SPIN", channelId: source.id, at: new Date(now - 3600000).toISOString() }], [source], now).map(row => row.id), [], "a brand video kept from before is dropped");
 
   // Wiring: the public route, Mix's slot data and the smoke check.
   const fs = require("node:fs");

@@ -152,6 +152,21 @@
     byId("sgLede2").hidden = !update;
   }
   // Watch: only stories that carry a YouTube or Vimeo link; the provider's own player loads only after a tap.
+  // Owner 11 Dec ("it also keeps playing when you scroll away"): a playing video goes back to its picture, and its sound
+  // stops, when it scrolls half out of view, when another video starts, or when the page is hidden. One player at a time.
+  let playing = null;
+  function playUntilGone(holder, tile) {
+    if (playing) playing();
+    let seen = false, observer = null;
+    const stop = () => { if (playing !== stop) return; playing = null; observer?.disconnect(); document.removeEventListener("visibilitychange", hidden); if (holder.isConnected) holder.replaceWith(tile); };
+    const hidden = () => { if (document.hidden) stop(); };
+    playing = stop;
+    document.addEventListener("visibilitychange", hidden);
+    if ("IntersectionObserver" in window) {
+      observer = new IntersectionObserver(entries => { for (const entry of entries) { if (entry.intersectionRatio >= 0.5) seen = true; else if (seen) stop(); } }, { threshold: [0, 0.5] });
+      observer.observe(holder);
+    }
+  }
   function videoOf(link) {
     try {
       const url = new URL(link), host = url.hostname.replace(/^www\.|^m\./, "");
@@ -172,7 +187,7 @@
       tile.append(picture(video.frame || story.video || story.picture, "sg-vid__pic"), el("span", "sg-vid__play"), text("span", "sg-vid__t", story.headline, story.language));
       tile.addEventListener("click", () => {
         const frame = el("iframe", "sg-vid__frame"); frame.src = video.src; frame.title = story.headline; frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
-        const holder = el("div", "sg-vid sg-vid--on"); holder.append(frame); tile.replaceWith(holder);
+        const holder = el("div", "sg-vid sg-vid--on"); holder.append(frame); tile.replaceWith(holder); playUntilGone(holder, tile);
       });
       box.append(tile);
     }
@@ -201,7 +216,7 @@
       const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1", cc_load_policy: "1", cc_lang_pref: language, hl: language });
       const frame = el("iframe", "sg-vid__frame"); frame.src = `https://www.youtube.com/embed/${video.id}?${params}`; frame.title = video.title;
       frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
-      const holder = el("div", "sg-vid sg-vid--on sg-vid--news"); holder.append(frame, meta.cloneNode(true), title.cloneNode(true)); tile.replaceWith(holder);
+      const holder = el("div", "sg-vid sg-vid--on sg-vid--news"); holder.append(frame, meta.cloneNode(true), title.cloneNode(true)); tile.replaceWith(holder); playUntilGone(holder, tile);
     });
     return tile;
   }
