@@ -39,7 +39,9 @@
   document.querySelectorAll?.('video').forEach(video=>{if(eligible(video)){video.muted=video!==audibleMedia;syncAudioButton(video);}});
   applyingSound=false;
   updateYouTubeSound();
-  if(typeof window!=='undefined'&&typeof CustomEvent!=='undefined')window.dispatchEvent(new CustomEvent('danzstak-video-sound-change',{detail:{enabled:soundEnabled()}}));
+  if(typeof window!=='undefined'&&typeof CustomEvent!=='undefined'){window.dispatchEvent(new CustomEvent('danzstak-video-sound-change',{detail:{enabled:soundEnabled()}}));
+   // Owner 11 Dec ("Both videos can play at the same time"): a member's video with sound, or one a member pressed play on, stops any outside player.
+   if(audibleMedia&&!audibleMedia.paused&&!audibleMedia.muted)window.dispatchEvent(new CustomEvent('danzstak:feed-sound'));}
  }
  function saveSoundPreference(enabled,source){
   if(source)soundChoice=Boolean(enabled);
@@ -191,7 +193,7 @@
   for(const entry of entries){const ratio=entry.isIntersecting?entry.intersectionRatio:0,inView=ratio>=thresholdFor(entry.target);ratios.set(entry.target,ratio);visible.set(entry.target,inView);if(!inView){manualPlayback.delete(entry.target);pause(entry.target);clearActive(entry.target);continue;}if(entry.target.tagName!=='VIDEO'||document.hidden)continue;const feedVideo=isFeedVideo(entry.target);if(feedVideo&&dataSaverEnabled())continue;entry.target.preload=feedVideo?'auto':'metadata';if(entry.target.readyState===0)entry.target.load?.();}
   reconcilePlayback();
  }, {threshold:[0,0.15,0.5,0.6,1]});
- function track(element){if(!eligible(element)||tracked.has(element))return;ensureAudioControl(element);tracked.add(element);observer.observe(element);if(isYouTubeFrame(element))listenToYouTube(element);if(element.tagName==='VIDEO'){element.muted=true;if(element.dataset?.visibilityPrepared!=='1'){if(element.dataset)element.dataset.visibilityPrepared='1';prepareVideoPreview(element);element.addEventListener('play',()=>{const manual=manualPlayback.has(element);manualPlayback.delete(element);if(document.hidden||(ratios.get(element)||0)<thresholdFor(element)){element.pause();clearActive(element);return;}if(!claimPlayback(element,manual)){element.pause();return;}if(wantsSound(element)&&audibleMedia!==element){audibleMedia=element;applySoundPreference();}});}}}
+ function track(element){if(!eligible(element)||tracked.has(element))return;ensureAudioControl(element);tracked.add(element);observer.observe(element);if(isYouTubeFrame(element))listenToYouTube(element);if(element.tagName==='VIDEO'){element.muted=true;if(element.dataset?.visibilityPrepared!=='1'){if(element.dataset)element.dataset.visibilityPrepared='1';prepareVideoPreview(element);element.addEventListener('play',()=>{const manual=manualPlayback.has(element);if(manual){outsidePlayer=false;globalThis.dispatchEvent?.(new CustomEvent('danzstak:feed-sound'));}manualPlayback.delete(element);if(document.hidden||(ratios.get(element)||0)<thresholdFor(element)){element.pause();clearActive(element);return;}if(!claimPlayback(element,manual)){element.pause();return;}if(!outsidePlayer&&wantsSound(element)&&audibleMedia!==element){audibleMedia=element;applySoundPreference();}});}}}
  function added(root){
   // New media start muted. Media that is only moved keeps its sound: The Roll moves itself to <body> for full screen,
   // and re-muting it there turned the member's sound off (T0-A3).
@@ -237,6 +239,10 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAll();});
  globalThis.addEventListener?.('pagehide',pauseAll);
  globalThis.addEventListener?.('blur',pauseAll);
+ // Owner 11 Dec ("When I push play on one video it should stop the other video"): an outside player (a music news video
+ // in its YouTube frame) starting pauses every member video, and they don't take the sound back until it stops.
+ let outsidePlayer=false;
+ globalThis.addEventListener?.('danzstak:outside-player',event=>{outsidePlayer=Boolean(event.detail?.playing);if(outsidePlayer)pauseAll();});
  globalThis.addEventListener?.('danzstak:message-drawer',event=>{if(event.detail?.open)pauseAll();});
  globalThis.addEventListener?.('danzstak:notification-drawer',event=>{if(event.detail?.open)pauseAll();});
  document.addEventListener('click',event=>{if(event.target?.closest?.('[data-feature],#messagesNav,.mobile-menu-control'))pauseAll();},true);

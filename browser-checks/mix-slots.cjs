@@ -77,6 +77,20 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
       // NEWS-VIDEOS: a music news video in Mix; a centre tap plays it in YouTube's own player, captions in the member's language.
       const vid = await page.locator(".mix-slot--video").first().evaluate(async node => { node.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => setTimeout(done, 300)); const tile = node.querySelector(".mix-video__tile"), r = tile.getBoundingClientRect(), c = node.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const before = { w: Math.round(r.width), h: Math.round(r.height), cardW: Math.round(c.width), onTile: Boolean(hit?.closest(".mix-video__tile")), kicker: node.querySelector(".mix-slot__kicker")?.textContent, channel: node.querySelector(".mix-slot__meta")?.textContent }; hit?.closest(".mix-video__tile")?.click(); await new Promise(done => setTimeout(done, 200)); const frame = node.querySelector("iframe.mix-video__frame"); return { ...before, src: frame?.src || "", fh: frame ? Math.round(frame.getBoundingClientRect().height) : 0 }; });
       fail(vid.onTile && vid.w === vid.cardW && Math.abs(vid.h - vid.w * 9 / 16) <= 2 && /^Music news video · /.test(vid.kicker) && vid.channel && /^https:\/\/www\.youtube\.com\/embed\/[\w-]{11}\?.*cc_lang_pref=en/.test(vid.src) && Math.abs(vid.fh - vid.h) <= 2, `the video card is a full-width 16:9 tile whose centre tap plays YouTube's player in place: ${JSON.stringify(vid)}`);
+      // Owner 11 Dec ("keeps playing when you scroll away"): scrolled out of view, the player goes and its picture comes back.
+      await page.evaluate(async () => { scrollTo(0, 0); await new Promise(done => setTimeout(done, 600)); });
+      const gone = await page.evaluate(() => ({ frames: document.querySelectorAll(".mix-video__frame").length, tile: Boolean(document.querySelector(".mix-slot--video .mix-video__tile")) }));
+      fail(gone.frames === 0 && gone.tile, `a playing video scrolled away stops and shows its picture again: ${JSON.stringify(gone)}`);
+      // Owner 11 Dec ("Both videos can play at the same time"): a news video quiets member videos, and a member video with sound stops it.
+      const shared = await page.locator(".mix-slot--video").first().evaluate(async node => {
+        let told = null; addEventListener("danzstak:outside-player", event => { told = event.detail?.playing; }, { once: true });
+        node.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => setTimeout(done, 300));
+        node.querySelector(".mix-video__tile")?.click(); await new Promise(done => setTimeout(done, 200));
+        const playingNow = Boolean(node.querySelector(".mix-video__frame"));
+        dispatchEvent(new CustomEvent("danzstak:feed-sound")); await new Promise(done => setTimeout(done, 100));
+        return { told, playingNow, stopped: !node.querySelector(".mix-video__frame") && Boolean(node.querySelector(".mix-video__tile")) };
+      });
+      fail(shared.told === true && shared.playingNow && shared.stopped, `one sound at a time between news videos and member videos: ${JSON.stringify(shared)}`);
       const vidChannels = await page.evaluate(() => [...document.querySelectorAll(".mix-slot--video .mix-slot__meta")].map(n => n.textContent));
       fail(vidChannels.every((c, i) => i === 0 || c !== vidChannels[i - 1]), `two video slots in a row never from the same channel: ${vidChannels}`);
       fail(groups.slice(0, 6).every((kind, i) => i === 0 || kind !== groups[i - 1]), `never the same kind twice in a row while others have cards: ${groups}`);
