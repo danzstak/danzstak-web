@@ -3151,7 +3151,19 @@ function orderMixPosts(posts) {
   return [...posts].sort((a, b) => Number(Boolean(b.pinnedUntil)) - Number(Boolean(a.pinnedUntil)) || b.createdAt.localeCompare(a.createdAt));
 }
 
+// A music news video in Mix takes comments like a public post (owner 11 Dec 2026: "Make it so users can comment on the
+// news video"). Its id is "nv-" + the YouTube id, and it counts only while the video is in DanzStak's news-video list.
+const NEWS_VIDEO_POST = /^nv-[A-Za-z0-9_-]{11}$/;
+const COMMENT_POST = id => /^[a-f0-9-]{36}$/.test(id) || NEWS_VIDEO_POST.test(id);
+async function newsVideoPost(postId) {
+  let list = [];
+  try { list = await newsVideos(); } catch (error) { console.warn("News videos unavailable", { errorName: error?.name || "Error" }); return { error: "Comments are not available right now.", statusCode: 503 }; }
+  if (!list.some(video => video.id === postId.slice(3))) return { error: "Post not found.", statusCode: 404 };
+  return { post: { postId: { S: postId }, audience: { S: "public" }, newsVideo: { BOOL: true } } };
+}
+
 async function postForEngagement(postId, userId) {
+  if (NEWS_VIDEO_POST.test(postId)) return newsVideoPost(postId);
   if (!/^[a-f0-9-]{36}$/.test(postId)) return { error: "Invalid post.", statusCode: 400 };
   const found = await db.send(new GetItemCommand({ TableName: postsTable, Key: { postId: { S: postId } }, ConsistentRead: true }));
   const post = found.Item;
@@ -3300,7 +3312,9 @@ async function recordPostView(event) {
   const headers = corsHeaders(event.headers?.origin);
   if (!allowedOrigins.has(event.headers?.origin) && !/^Bearer\s+[a-f0-9]{64}$/i.test(event.headers?.authorization || event.headers?.Authorization || "")) return {statusCode:403,headers,body:JSON.stringify({error:"Forbidden origin"})};
   const userId = await getAuthenticatedUser(event); if (!userId) return {statusCode:401,headers,body:JSON.stringify({error:"Authentication required"})};
-  const data = parseJsonBody(event), postId = String(data?.postId || ""), access = await postForEngagement(postId,userId);
+  const data = parseJsonBody(event), postId = String(data?.postId || "");
+  if (/^nv-[A-Za-z0-9_-]{11}$/.test(postId)) return {statusCode:200,headers,body:JSON.stringify({viewCount:0,recorded:false})};
+  const access = await postForEngagement(postId,userId);
   if (!access.post) return {statusCode:access.statusCode,headers,body:JSON.stringify({error:access.error})};
   if (access.post.userId?.S === userId) return {statusCode:200,headers,body:JSON.stringify({viewCount:Number(access.post.viewCount?.N || 0),recorded:false})};
   if (!process.env.POST_VIEWS_TABLE) return {statusCode:503,headers,body:JSON.stringify({error:"View counting is not available yet"})};
@@ -3387,8 +3401,8 @@ async function addComment(event) {
   }
   const commentId = `${String(Date.now()).padStart(13, "0")}#${randomUUID()}`, createdAt = new Date().toISOString();
   await db.send(new PutItemCommand({ TableName: commentsTable, Item: { postId: { S: postId }, commentId: { S: commentId }, userId: { S: userId }, userEmail: { S: userEmail }, content: { S: content }, createdAt: { S: createdAt }, ...(parentComment ? { parentCommentId: { S: parentCommentId }, replyToName: { S: replyToName } } : {}) } }));
-  await notifyPostOwner(access.post, `comment#${commentId}`, "comment", userEmail, content);
-  if (parentComment?.userEmail?.S && parentComment.userEmail.S !== access.post.userEmail?.S) await notifyPostOwner({ ...access.post, userEmail: parentComment.userEmail }, `reply#${commentId}`, "reply", userEmail, content);
+  if (!access.post.newsVideo?.BOOL) await notifyPostOwner(access.post, `comment#${commentId}`, "comment", userEmail, content);
+  if (!access.post.newsVideo?.BOOL && parentComment?.userEmail?.S && parentComment.userEmail.S !== access.post.userEmail?.S) await notifyPostOwner({ ...access.post, userEmail: parentComment.userEmail }, `reply#${commentId}`, "reply", userEmail, content);
   return { statusCode: 201, headers, body: JSON.stringify({ comment: { commentId, authorMemberId:userId, content, createdAt, authorName: actorProfile.name || "DanzStak member", authorPicture: actorProfile.picture || "", isOwner: true, canEdit: true, canDelete: true, ...(parentComment ? { parentCommentId, replyToName } : {}) } }) };
 }
 
@@ -3407,6 +3421,7 @@ async function reportPost(event) {
     if (!details) return { statusCode: 400, headers, body: JSON.stringify({ error: "Describe the Tribe concern." }) };
     if (!(await groupExists(groupId))) return { statusCode: 404, headers, body: JSON.stringify({ error: "Tribe not found." }) };
   } else {
+    if (/^nv-[A-Za-z0-9_-]{11}$/.test(postId)) return { statusCode: 400, headers, body: JSON.stringify({ error: "Only members' posts can be reported." }) };
     const access = await postForEngagement(postId, userId);
     if (!access.post) return { statusCode: access.statusCode, headers, body: JSON.stringify({ error: access.error }) };
     if (access.post.userId?.S === userId) return { statusCode: 400, headers, body: JSON.stringify({ error: "Only other members' posts can be reported." }) };
@@ -3438,7 +3453,7 @@ async function editComment(event) {
   if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
   const userId = await getAuthenticatedUser(event), postId = String(event.queryStringParameters?.postId || ""), commentId = String(event.pathParameters?.commentId || decodeURIComponent(String(event.rawPath || "").split("/")[2] || ""));
   if (!userId) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
-  if (!/^[a-f0-9-]{36}$/.test(postId) || !/^\d{13}#[a-f0-9-]{36}$/.test(commentId)) return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid comment." }) };
+  if (!COMMENT_POST(postId) || !/^\d{13}#[a-f0-9-]{36}$/.test(commentId)) return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid comment." }) };
   const content = String(parseJsonBody(event)?.content || "").trim();
   if (!content || content.length > 1000) return { statusCode: 400, headers, body: JSON.stringify({ error: "Comment must contain 1–1000 characters." }) };
   const editedAt = new Date().toISOString();
@@ -3456,10 +3471,10 @@ async function deleteComment(event) {
   if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
   const userId = await getAuthenticatedUser(event), postId = String(event.queryStringParameters?.postId || ""), commentId = String(event.pathParameters?.commentId || "");
   if (!userId) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
-  if (!/^[a-f0-9-]{36}$/.test(postId) || !/^\d{13}#[a-f0-9-]{36}$/.test(commentId)) return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid comment." }) };
+  if (!(/^[a-f0-9-]{36}$/.test(postId) || /^nv-[A-Za-z0-9_-]{11}$/.test(postId)) || !/^\d{13}#[a-f0-9-]{36}$/.test(commentId)) return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid comment." }) };
   const [commentResult, post] = await Promise.all([
     db.send(new GetItemCommand({ TableName: commentsTable, Key: { postId: { S: postId }, commentId: { S: commentId } }, ConsistentRead: true })),
-    db.send(new GetItemCommand({ TableName: postsTable, Key: { postId: { S: postId } }, ConsistentRead: true }))
+    /^nv-[A-Za-z0-9_-]{11}$/.test(postId) ? {} : db.send(new GetItemCommand({ TableName: postsTable, Key: { postId: { S: postId } }, ConsistentRead: true }))
   ]);
   const comment = commentResult.Item;
   if (!comment) return { statusCode: 404, headers, body: JSON.stringify({ error: "Comment not found." }) };
