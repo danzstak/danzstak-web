@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-11",
-  "scope": "News outlets found 11 Dec 2026 (East Coast US, Florida metal, Netherlands, Japan, Spain, France)",
+  "scope": "News outlets found 11 Dec 2026 (East Coast US, Florida metal, Netherlands, Japan, Spain, France, Italy)",
   "note": "Gathered by Claude (managing session) from each outlet's own pages. Public organisation information only; no email addresses or personal names. Inserted in DANZSTAK-VenueDirectory as candidates (venueKey outlet:<host>).",
   "fields": [
     "type",
@@ -287,6 +287,28 @@
       "checkedAt": "2026-12-11",
       "status": "candidate",
       "id": "outlet-2155-thesoundcafe-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Metal Hammer Italia",
+      "website": "https://metalhammer.it/",
+      "host": "metalhammer.it",
+      "submitPage": "https://www.metalhammer.it/contatti/",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Metal · Hard Rock",
+      "region": "Italy",
+      "language": "it",
+      "notes": "",
+      "sources": [
+        "https://www.metalhammer.it/recensioni/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-metalhammer-it"
     }
   ]
 }
