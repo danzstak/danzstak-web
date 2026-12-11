@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-11",
-  "scope": "News outlets found 11 Dec 2026 (US East Coast, Europe, SE Asia, Middle East, South America)",
+  "scope": "News outlets found 11 Dec 2026 (US East Coast, Europe, Baltics, Caucasus, SE Asia, Middle East, South America)",
   "note": "Gathered by Claude (managing session) from each outlet's own pages. Public organisation information only; no email addresses or personal names. Inserted in DANZSTAK-VenueDirectory as candidates (venueKey outlet:<host>).",
   "fields": [
     "type",
@@ -661,6 +661,160 @@
       "checkedAt": "2026-12-11",
       "status": "candidate",
       "id": "outlet-2155-sunderbeats-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Neighborhood.lv",
+      "website": "https://neighborhood.lv/",
+      "host": "neighborhood.lv",
+      "submitPage": "https://neighborhood.lv/en/contacts/",
+      "contributorsUrl": "",
+      "outletType": "regional",
+      "zine": false,
+      "channel": "none",
+      "genres": "Indie · Culture",
+      "region": "Latvia · Riga",
+      "language": "en · lv",
+      "notes": "",
+      "sources": [
+        "https://neighborhood.lv/en/the-latvian-indie-who-to-follow-right-now/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-neighborhood-lv"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Deep Baltic",
+      "website": "https://deepbaltic.com/",
+      "host": "deepbaltic.com",
+      "submitPage": "https://deepbaltic.com/about/",
+      "contributorsUrl": "https://deepbaltic.com/contributors/",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Culture · Underground · Electronic",
+      "region": "Estonia · Latvia · Lithuania",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://deepbaltic.com/2018/04/28/a-hive-of-activity-overview-riga-underground-music-scene/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-deepbaltic-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Music Information Centre Lithuania",
+      "website": "https://mic.lt/",
+      "host": "mic.lt",
+      "submitPage": "https://www.mic.lt/en/about-us/",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Electronic · Experimental · Jazz · Contemporary",
+      "region": "Lithuania",
+      "language": "en · lt",
+      "notes": "",
+      "sources": [
+        "https://www.mic.lt/en/news/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-mic-lt"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "The Attic",
+      "website": "https://theatticmag.com/",
+      "host": "theatticmag.com",
+      "submitPage": "https://theatticmag.com/contact/",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Electronic · Global · Experimental",
+      "region": "International · Georgia",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://theatticmag.com/reports/2410/a-brief-history-of-electronic-music-in-tbilisi.html"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-theatticmag-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "OC Media",
+      "website": "https://oc-media.org/",
+      "host": "oc-media.org",
+      "submitPage": "https://oc-media.org/pages/about-us/",
+      "contributorsUrl": "",
+      "outletType": "regional",
+      "zine": false,
+      "channel": "none",
+      "genres": "Culture · Music",
+      "region": "Georgia · Armenia · Azerbaijan",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://oc-media.org/between-the-beats-live-music-in-techno-driven-tbilisi"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-oc-media-org"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "EVN Report",
+      "website": "https://evnreport.com/",
+      "host": "evnreport.com",
+      "submitPage": "https://evnreport.com/article-submissions/",
+      "contributorsUrl": "",
+      "outletType": "regional",
+      "zine": false,
+      "channel": "none",
+      "genres": "Culture · Pop · Music",
+      "region": "Armenia",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://evnreport.com/?p=47484"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-evnreport-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Georgia Today",
+      "website": "https://georgiatoday.ge/",
+      "host": "georgiatoday.ge",
+      "submitPage": "https://georgiatoday.ge/contact/",
+      "contributorsUrl": "",
+      "outletType": "regional",
+      "zine": false,
+      "channel": "none",
+      "genres": "Culture · Bands",
+      "region": "Georgia",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://georgiatoday.ge/tag/georgian-bands/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-georgiatoday-ge"
     }
   ]
 }
