@@ -2,7 +2,7 @@
  "version": 1,
  "generatedAt": "2026-12-11",
  "scope": "Owner-requested East Coast run (11 Dec, 08:54 PT): Boston/Cambridge, Jacksonville, Savannah, Norfolk. 8 new places kept; 5 Boston radio stations already in as outlets were skipped.",
- "note": "Public business info read from each place's own website. No emails, no personal names. NOT yet inserted into DANZSTAK-VenueDirectory: the AWS connector was signed out this run; load these with the usual UpdateItem (venueKey <kind>:<host>) once it is signed in.",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory by the 11 Dec 18:02 UTC run (the AWS connector was signed out when this file was made).",
  "items": [
   {
    "type": "club",
