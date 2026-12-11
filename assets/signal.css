@@ -31,6 +31,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .sg-util>:first-child b{margin-left:.3em}
 .sg-util b{color:var(--red);font-weight:600}
 .sg-util__go{flex:none;background:var(--red);color:#fff;padding:0 12px;white-space:nowrap}
+/* Owner 11 Dec ("the sizing where it says December"): on a phone the issue and month stack in two lines, never cut off. */
+@media (max-width:519px){.sg-util{gap:10px;padding:0 12px 0 16px;letter-spacing:.08em}.sg-util>:first-child{overflow:visible;white-space:nowrap;text-overflow:clip;display:block;line-height:1.3;padding:5px 0}.sg-util>:first-child b{display:block;margin-left:0}.sg-util__dot{display:none}.sg-util__go{flex:0 1 auto;max-width:56%;white-space:normal;text-align:center;line-height:1.2;padding:5px 10px}}
 .sg-mast{text-align:center;padding:18px 12px 6px;border-bottom:4px solid var(--ink)}
 .sg-wordmark{margin:0;font:400 clamp(64px,17vw,190px)/.82 var(--poster);letter-spacing:-.01em;text-transform:uppercase}
 .sg-wordmark a,.sg-mast--small .sg-wordmark{display:inline-flex;min-height:44px;align-items:center;justify-content:center}
@@ -61,6 +63,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .sg-nav__item{-webkit-tap-highlight-color:transparent;flex:none;min-height:44px;padding:0 10px;border:0;background:transparent;color:#fff;font:700 13px/44px var(--label);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;cursor:pointer}
 .sg-nav__item.on{box-shadow:inset 0 -4px 0 var(--red)}
 .sg-nav__item:hover{color:#ffb3ad}
+.sg-nav__item:focus{outline:none}
+.sg-nav__item:focus-visible{outline:2px solid #fff;outline-offset:-6px}
 @media (min-width:900px){.sg-nav{justify-content:center;gap:12px}}
 
 .sg-wrap{width:100%;max-width:1200px;margin:0 auto;padding:0 16px}
@@ -269,13 +273,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .signal-mine{margin-top:8px}
 .signal-mine h2{margin:20px 0 0;font:800 30px/1.08 var(--display);letter-spacing:-.015em;text-transform:uppercase}
 .signal-mine__list{list-style:none;margin:0;padding:0}
-.signal-mine__row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--rule)}
-.signal-mine__headline{display:flex;align-items:center;min-height:44px;font:700 17px var(--serif);overflow-wrap:anywhere}
-.signal-mine__date{grid-column:1;color:var(--grey);font:500 12px var(--label);letter-spacing:.06em;text-transform:uppercase}
-.signal-mine__row .signal-mine__down{grid-column:3;grid-row:2}
-.signal-mine__row .signal-mine__change{grid-column:3;grid-row:1}
-.signal-mine__pic{grid-column:1;grid-row:1 / span 2}
-.signal-mine__headline,.signal-mine__date{grid-column:2}
+/* Owner 11 Dec ("this needs cleaned up"): picture, headline and date side by side; the two actions in one quiet row under them. */
+.signal-mine__row{display:grid;grid-template-columns:72px minmax(0,1fr);grid-template-areas:"pic head" "pic date" "acts acts";column-gap:14px;row-gap:2px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.signal-mine__pic{grid-area:pic;align-self:start}
+.signal-mine__headline{grid-area:head;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:800 18px/1.2 var(--display,var(--serif));overflow-wrap:normal;word-break:normal;hyphens:manual}
+.signal-mine__date{grid-area:date;align-self:start;color:var(--grey);font:500 12px/1.6 var(--label);letter-spacing:.06em;text-transform:uppercase}
+.signal-mine__acts{grid-area:acts;display:flex;gap:8px;margin-top:10px}
+.signal-mine__acts .signal-button{flex:1 1 0;min-height:44px;padding:0 10px;border-width:1px;font-size:12px;letter-spacing:.08em;white-space:nowrap}
 .signal-about{padding:28px 0 0;border-top:4px solid var(--ink);margin-top:28px}
 .signal-about h2{display:flex;align-items:center;gap:10px;margin:0 0 6px;font:800 32px/1.08 var(--display);letter-spacing:-.015em;text-transform:uppercase}
 .signal-about h2::before{content:"";width:12px;height:24px;background:var(--red)}
@@ -401,4 +405,4 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 /* A story's own picture (owner 11 Dec). */
 .signal-picture__row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .signal-picture__thumb{width:88px;height:88px;object-fit:cover;background:var(--ink)}
-.signal-mine__pic{width:56px;height:56px;object-fit:cover;background:var(--ink);flex:none}
+.signal-mine__pic{width:72px;height:72px;object-fit:cover;background:var(--ink);flex:none}

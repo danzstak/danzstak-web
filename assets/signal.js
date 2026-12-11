@@ -537,7 +537,7 @@
   function mineRow(story) {
     const row = el("li", "signal-mine__row");
     const link = el("a", "signal-mine__headline", story.headline); link.href = story.url; link.lang = story.language || "";
-    const thumb = el("img", "signal-mine__pic"); thumb.alt = ""; thumb.loading = "lazy"; if (story.picture) thumb.src = story.picture; else thumb.hidden = true;
+    const thumb = el("img", "signal-mine__pic"); thumb.alt = ""; thumb.loading = "lazy"; thumb.addEventListener("error", () => { if (!thumb.src.endsWith("/the-signal-mark.png")) thumb.src = "/assets/signal/the-signal-mark.png"; }); if (story.picture) thumb.src = story.picture; else thumb.hidden = true;
     row.append(thumb, link, el("span", "signal-mine__date", day(story.createdAt)));
     const file = el("input"); file.type = "file"; file.accept = "image/jpeg,image/png,image/webp"; file.hidden = true;
     const change = el("button", "signal-button signal-button--quiet signal-button--small signal-mine__change", say("changePicture")); change.type = "button";
@@ -556,7 +556,8 @@
       } catch (error) { status.textContent = error?.data?.error || error?.message || say("sorry"); }
       finally { change.disabled = false; }
     });
-    row.append(change, file);
+    const acts = el("div", "signal-mine__acts"); acts.append(change);
+    row.append(acts, file);
     const button = el("button", "signal-button signal-button--quiet signal-button--small signal-mine__down", say("takeDown")); button.type = "button";
     let armed = false;
     button.addEventListener("click", async () => {
@@ -565,7 +566,7 @@
       try { await api(`/signal/stories/${encodeURIComponent(story.id)}`, { method: "DELETE" }); row.remove(); status.textContent = say("removed"); loadIssue(); }
       catch (error) { status.textContent = error?.data?.error || say("sorry"); button.disabled = false; armed = false; button.textContent = say("takeDown"); }
     });
-    row.append(button);
+    acts.append(button);
     return row;
   }
   async function member() {
