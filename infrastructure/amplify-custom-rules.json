@@ -150,6 +150,11 @@
     "status": "301"
   },
   {
+    "source": "/advertise.html/",
+    "target": "/advertise.html",
+    "status": "301"
+  },
+  {
     "source": "/eu.html/",
     "target": "/eu.html",
     "status": "301"
@@ -222,6 +227,11 @@
   {
     "source": "/redeem.html/",
     "target": "/redeem.html",
+    "status": "301"
+  },
+  {
+    "source": "/claim.html/",
+    "target": "/claim.html",
     "status": "301"
   },
   {

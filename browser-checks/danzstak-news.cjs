@@ -16,7 +16,7 @@ const json = (body, status = 200) => ({ status, contentType: "application/json",
 const output = path.join(__dirname, "..", "docs", "screenshots", "danzstak-news");
 
 async function open(browser, width, locale, state) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, locale, serviceWorkers: "block", hasTouch: width < 760, isMobile: width < 760 });
+  const context = await browser.newContext({ viewport: { width, height: 900 }, locale, serviceWorkers: "block", hasTouch: width < 760, isMobile: width < 760, timezoneId: state.tz || "Europe/London" });
   await context.addInitScript(language => { try { localStorage.setItem("danzstak_language", language); } catch {} }, locale.slice(0, 2));
   const page = await context.newPage(), errors = [], calls = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -30,9 +30,9 @@ async function open(browser, width, locale, state) {
     if (p.startsWith("/fans/")) {
       calls.push({ method: request.method(), path: p, query: url.search, body: request.postData() ? JSON.parse(request.postData()) : null });
       if (state.signedOut) return route.fulfill(json({ error: "Sign in first." }, 401));
-      if (p === "/fans/join") { state.joined = true; return route.fulfill(json({ joined: true, act: "DanzStak" })); }
+      if (p === "/fans/join") { if (state.off) return route.fulfill(json({ joined: false, off: true, act: "DanzStak" })); state.joined = true; return route.fulfill(json({ joined: true, act: "DanzStak" })); }
       if (p === "/fans/me" && request.method() === "POST") { state.joined = false; return route.fulfill(json({ joined: false, act: "DanzStak" })); }
-      if (p === "/fans/me") return route.fulfill(json({ joined: state.joined, act: "DanzStak" }));
+      if (p === "/fans/me") return route.fulfill(json({ joined: state.joined, off: Boolean(state.off), act: "DanzStak" }));
       return route.fulfill(json({}));
     }
     const body = p === "/auth/session" ? (state.signedOut ? { authenticated: false } : { authenticated: true, user: { sub: me, email: "a@example.test" } })
@@ -58,6 +58,37 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
   try {
     for (const width of [320, 360, 390, 430, 1280]) for (const locale of ["en-GB", "it-IT"]) {
       const where = `${width}px ${locale}`, italian = locale.startsWith("it");
+      // NEWS-ALL: outside Europe a member who was never on the list is added (auto) and told once how to stop.
+      {
+        const state = { joined: false, tz: "America/Los_Angeles" };
+        const { context, page, errors, calls } = await open(browser, width, locale, state);
+        await page.goto(`${baseUrl}/feed.html?view=feed`, { waitUntil: "domcontentloaded" });
+        const note = page.locator(".ds-news-card--note");
+        await note.waitFor({ timeout: 15000 });
+        const join = calls.find(call => call.path === "/fans/join");
+        assert.equal(join?.body?.auto, true, `${where}: an automatic join, never over a member who stopped`);
+        assert.equal(await note.locator(".ds-news-card__title").textContent(), italian ? "Ricevi le notizie di DanzStak" : "You get DanzStak news", `${where}: told in the member's language`);
+        assert.match(await note.textContent(), italian ? /Modifica profilo/ : /Edit profile → DanzStak news/, `${where}: says how to stop`);
+        assert.equal(await page.locator(".ds-news-card__yes").count(), 0, `${where}: no question outside Europe`);
+        assert.equal(await sideways(page), false, `${where}: nothing sideways (note)`);
+        if (width === 390) await page.screenshot({ path: path.join(output, `mix-auto-390-${locale.slice(0, 2)}.png`) });
+        await tapCentre(page, note.locator(".ds-news-card__no"), `${where}: OK`);
+        assert.equal(await note.count(), 0, `${where}: OK closes it`);
+        await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForTimeout(800);
+        assert.equal(await page.locator(".ds-news-card").count(), 0, `${where}: told once`);
+        assert.deepEqual(errors, [], `${where}: no page errors (auto)`);
+        await context.close();
+      }
+      // A member who stopped stays off: no join, nothing shown, in or out of Europe.
+      for (const tz of ["America/New_York", "Europe/Rome"]) {
+        const state = { joined: false, off: true, tz };
+        const { context, page, calls } = await open(browser, width, locale, state);
+        await page.goto(`${baseUrl}/feed.html?view=feed`, { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(() => document.getElementById("feed")); await page.waitForTimeout(1200);
+        assert.equal(calls.filter(call => call.path === "/fans/join").length, 0, `${where} ${tz}: never added back`);
+        assert.equal(await page.locator(".ds-news-card").count(), 0, `${where} ${tz}: nothing asked`);
+        await context.close();
+      }
       // Yes: joins, then the next visit asks nothing.
       {
         const state = { joined: false };

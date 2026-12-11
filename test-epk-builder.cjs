@@ -42,7 +42,7 @@ assert.match(client, /remove\.textContent = "🗑️"[\s\S]*remove\.setAttribute
 assert.match(client, /Replace /, "EPK media should support replacement");
 assert.match(client, /discardEpkMedia/, "failed EPK uploads should be removed from private storage");
 assert.match(client, /method:"DELETE"[\s\S]*EPK and its private files were deleted/, "the EPK owner should receive an explicit permanent-delete flow");
-assert.match(client, /youtube-nocookie\.com\/embed/, "supported video providers should render privacy-enhanced embeds");
+assert.match(client, /www\.youtube\.com\/embed/, "YouTube plays in its standard player (the privacy-mode one showed a bot wall on phones, owner 2026-12-10)");
 assert.match(client, /open\.spotify\.com\/embed/, "supported music providers should render provider-hosted embeds");
 assert.match(client, /Load \$\{provider\} player[\s\S]*addEventListener\("click", \(\) => activateProvider/, "provider players must load only after explicit interaction");
 assert.match(client, /stopProviderEmbeds\(card\)[\s\S]*card\.querySelector\("iframe"\)\?\.remove\(\)/, "starting an EPK player must stop any previous player");
@@ -61,7 +61,7 @@ assert.match(client, /section\("Follow", links\(kit\.socialLinks\)\)/, "social l
 assert.match(client, /mailto:\$\{publicEmail\}/, "the artist-approved public booking email should be actionable");
 assert.match(api, /socialLinks: links\(data\.socialLinks\)/, "social links should persist through server validation");
 assert.match(api, /publicView[\s\S]*copy\.publicDetails[\s\S]*copy\.bookingEmail = ""[\s\S]*copy\.techRequirements = ""/, "private contacts and riders must be removed from public EPK responses");
-assert.match(html, /frame-src https:\/\/www\.youtube-nocookie\.com https:\/\/player\.vimeo\.com https:\/\/open\.spotify\.com/, "EPK embeds need a narrow provider CSP");
+assert.match(html, /frame-src https:\/\/www\.youtube\.com https:\/\/www\.youtube-nocookie\.com https:\/\/player\.vimeo\.com https:\/\/open\.spotify\.com/, "EPK embeds need a narrow provider CSP");
 assert.match(api, /epkPublicPartition = "epk-public"/, "public EPKs should use isolated opaque records");
 assert.match(api, /epkSharePartition = "epk-private-share"/, "private EPK shares should use an isolated partition");
 assert.match(api, /epkShareTokenMatches[\s\S]*safeEqual\(sha256\(`epk-share:\$\{token\}`\), storedHash\)/, "private EPK tokens must be stored hashed and compared in constant time");

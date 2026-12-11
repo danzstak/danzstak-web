@@ -1,0 +1,1009 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-10",
+  "scope": "Hourly places run H=10: Raleigh, Asheville, Columbus, Cleveland",
+  "note": "Public business info from each place's own website. No emails or personal names.",
+  "items": [
+    {
+      "type": "club",
+      "name": "The Orange Peel",
+      "city": "Asheville",
+      "region": "US-NC",
+      "genres": [
+        "rock",
+        "indie",
+        "electronic",
+        "hip-hop",
+        "americana"
+      ],
+      "website": "https://theorangepeel.net/",
+      "sources": [
+        "https://theorangepeel.net/events/page/7"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Grey Eagle",
+      "city": "Asheville",
+      "region": "US-NC",
+      "genres": [
+        "mixed genres"
+      ],
+      "website": "https://thegreyeagle.com/",
+      "sources": [
+        "https://www.thegreyeagle.com/about/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "Asheville FM (WSFM-LP 103.3)",
+      "city": "Asheville",
+      "region": "US-NC",
+      "genres": [
+        "community radio",
+        "eclectic",
+        "live sessions"
+      ],
+      "website": "https://ashevillefm.org/",
+      "sources": [
+        "https://ashevillefm.org/category/station-news"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "Radio Asheville 103.7 (WPVM)",
+      "city": "Asheville",
+      "region": "US-NC",
+      "genres": [
+        "community radio",
+        "arts & culture"
+      ],
+      "website": "https://wpvmfm.org/",
+      "sources": [
+        "https://wpvmfm.org/about-wpvm-2/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Kings",
+      "city": "Raleigh",
+      "region": "US-NC",
+      "genres": [
+        "punk",
+        "metal",
+        "emo",
+        "post-punk",
+        "electronic",
+        "hip hop",
+        "indie rock"
+      ],
+      "website": "https://kingsraleigh.com/",
+      "sources": [
+        "https://www.kingsraleigh.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Pour House",
+      "city": "Raleigh",
+      "region": "US-NC",
+      "genres": [
+        "rock",
+        "metal",
+        "emo",
+        "indie",
+        "electronic",
+        "country",
+        "blues",
+        "soul",
+        "reggae",
+        "books outside acts"
+      ],
+      "website": "https://pourhouseraleigh.com/",
+      "sources": [
+        "https://www.pourhouseraleigh.com/calendar"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Lincoln Theatre",
+      "city": "Raleigh",
+      "region": "US-NC",
+      "genres": [
+        "rock",
+        "electronic",
+        "jam",
+        "country",
+        "bluegrass"
+      ],
+      "website": "https://lincolntheatre.com/",
+      "sources": [
+        "https://lincolntheatre.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Slim's Raleigh",
+      "city": "Raleigh",
+      "region": "US-NC",
+      "genres": [
+        "live bands",
+        "open jam",
+        "jazz"
+      ],
+      "website": "https://slimsraleigh.com/",
+      "sources": [
+        "https://slimsraleigh.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Local 506",
+      "city": "Chapel Hill",
+      "region": "US-NC",
+      "genres": [
+        "punk",
+        "metal",
+        "indie",
+        "books outside acts"
+      ],
+      "website": "https://local506.com/",
+      "sources": [
+        "https://local506.com/booking/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Cat's Cradle",
+      "city": "Carrboro",
+      "region": "US-NC",
+      "genres": [
+        "indie",
+        "rock",
+        "punk",
+        "emo",
+        "books outside acts"
+      ],
+      "website": "https://catscradle.com/",
+      "sources": [
+        "https://catscradle.com/booking/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Motorco Music Hall",
+      "city": "Durham",
+      "region": "US-NC",
+      "genres": [
+        "indie",
+        "dance parties",
+        "hip hop"
+      ],
+      "website": "https://motorcomusic.com/",
+      "sources": [
+        "https://motorcomusic.com/event/cant-feel-my-face-12-5-26/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Fruit",
+      "city": "Durham",
+      "region": "US-NC",
+      "genres": [
+        "electronic",
+        "EDM",
+        "hip hop"
+      ],
+      "website": "https://durhamfruit.com/",
+      "sources": [
+        "https://www.durhamfruit.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "andmoreagain presents",
+      "city": "Raleigh",
+      "region": "US-NC",
+      "genres": [
+        "indie",
+        "rock",
+        "dance parties"
+      ],
+      "website": "https://andmoreagainpresents.com/",
+      "sources": [
+        "https://www.andmoreagainpresents.com/#/events"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Bassbunny Productions",
+      "city": "Raleigh",
+      "region": "US-NC",
+      "genres": [
+        "drum and bass",
+        "bass music",
+        "electronic"
+      ],
+      "website": "https://bassbunnyproductions.com/",
+      "sources": [
+        "https://bassbunnyproductions.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Crank It Loud",
+      "city": "Greensboro",
+      "region": "US-NC",
+      "genres": [
+        "emo",
+        "pop punk",
+        "hardcore",
+        "metal"
+      ],
+      "website": "https://crankitloud.net/",
+      "sources": [
+        "https://crankitloud.net/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Sonic Pie Productions",
+      "city": "Durham",
+      "region": "US-NC",
+      "genres": [
+        "concert production",
+        "festivals"
+      ],
+      "website": "https://sonicpieproductions.com/",
+      "sources": [
+        "https://sonicpieproductions.com/tag/cicely-mitchell/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Sorry State Records",
+      "city": "Raleigh",
+      "region": "US-NC",
+      "genres": [
+        "vinyl",
+        "7-inch",
+        "cassettes",
+        "punk",
+        "metal",
+        "jazz",
+        "hip hop"
+      ],
+      "website": "https://sorrystaterecords.com/",
+      "sources": [
+        "https://www.sorrystaterecords.com/pages/store"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Schoolkids Records",
+      "city": "Raleigh",
+      "region": "US-NC",
+      "genres": [
+        "vinyl",
+        "in-stores"
+      ],
+      "website": "https://schoolkidsrecords.com/",
+      "sources": [
+        "https://schoolkidsrecords.com/CustomPage/349"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Carolina Soul Records",
+      "city": "Durham",
+      "region": "US-NC",
+      "genres": [
+        "vinyl",
+        "soul",
+        "jazz",
+        "funk",
+        "hip hop",
+        "in-stores"
+      ],
+      "website": "https://carolinasoul.com/",
+      "sources": [
+        "https://carolinasoul.com/pages/about"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Nice Price Books & Records",
+      "city": "Raleigh",
+      "region": "US-NC",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "cassettes",
+        "books"
+      ],
+      "website": "https://nicepriceboo.com/",
+      "sources": [
+        "https://nicepriceboo.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Record Krate",
+      "city": "Wake Forest",
+      "region": "US-NC",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "punk",
+        "hip hop",
+        "soul",
+        "electronic"
+      ],
+      "website": "https://recordkrate.com/",
+      "sources": [
+        "https://recordkrate.com/CustomPage/11140"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WXYC 89.3 FM",
+      "city": "Chapel Hill",
+      "region": "US-NC",
+      "genres": [
+        "college radio",
+        "freeform"
+      ],
+      "website": "https://wxyc.org/",
+      "sources": [
+        "https://wxyc.org/programming"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WXDU 88.7 FM",
+      "city": "Durham",
+      "region": "US-NC",
+      "genres": [
+        "college radio",
+        "alternative",
+        "hip hop"
+      ],
+      "website": "https://wxdu.org/",
+      "sources": [
+        "https://www.wxdu.org/schedule/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WCOM 103.5 FM",
+      "city": "Carrboro",
+      "region": "US-NC",
+      "genres": [
+        "community radio",
+        "blues"
+      ],
+      "website": "https://wcomfm.org/",
+      "sources": [
+        "https://wcomfm.org/show/state-of-the-station-wcom/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WNCU 90.7 FM",
+      "city": "Durham",
+      "region": "US-NC",
+      "genres": [
+        "jazz",
+        "public radio"
+      ],
+      "website": "https://wncu.org/",
+      "sources": [
+        "https://www.wncu.org/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WCPE The Classical Station 89.7 FM",
+      "city": "Wake Forest",
+      "region": "US-NC",
+      "genres": [
+        "classical",
+        "listener-supported"
+      ],
+      "website": "https://theclassicalstation.org/",
+      "sources": [
+        "https://theclassicalstation.org/about-us/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Grog Shop",
+      "city": "Cleveland Heights",
+      "region": "US-OH",
+      "genres": [
+        "punk",
+        "hardcore",
+        "rock",
+        "hip-hop",
+        "DJ nights"
+      ],
+      "website": "https://grogshop.gs/",
+      "sources": [
+        "https://grogshop.gs/calendar/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Brothers Lounge",
+      "city": "Cleveland",
+      "region": "US-OH",
+      "genres": [
+        "rock",
+        "indie",
+        "reggae",
+        "funk",
+        "country",
+        "jazz",
+        "books outside acts"
+      ],
+      "website": "https://brotherslounge.com/",
+      "sources": [
+        "https://brotherslounge.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Jilly's Music Room",
+      "city": "Akron",
+      "region": "US-OH",
+      "genres": [
+        "pop",
+        "soul",
+        "funk",
+        "rock"
+      ],
+      "website": "https://jillysmusicroom.com/",
+      "sources": [
+        "https://jillysmusicroom.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Music Box Supper Club",
+      "city": "Cleveland",
+      "region": "US-OH",
+      "genres": [
+        "americana",
+        "irish",
+        "tribute",
+        "reggae"
+      ],
+      "website": "https://musicboxcle.com/",
+      "sources": [
+        "https://musicboxcle.com/schedule/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "SUB:MERGED Events",
+      "city": "Cleveland",
+      "region": "US-OH",
+      "genres": [
+        "electronic",
+        "bass music"
+      ],
+      "website": "https://submerged.events/",
+      "sources": [
+        "https://submerged.events/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Blue Arrow Records",
+      "city": "Cleveland",
+      "region": "US-OH",
+      "genres": [
+        "vinyl",
+        "books"
+      ],
+      "website": "https://bluearrowrecords.com/",
+      "sources": [
+        "https://www.bluearrowrecords.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Brittany's Record Shop",
+      "city": "Cleveland",
+      "region": "US-OH",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "hip-hop",
+        "R&B",
+        "soul",
+        "jazz",
+        "electronic"
+      ],
+      "website": "https://brittanysrecordshop.com/",
+      "sources": [
+        "https://brittanysrecordshop.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Hollow Bone Records",
+      "city": "Fairlawn",
+      "region": "US-OH",
+      "genres": [
+        "vinyl",
+        "turntables"
+      ],
+      "website": "https://hollowbonerecords.com/",
+      "sources": [
+        "https://hollowbonerecords.com"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WRUW-FM",
+      "city": "Cleveland",
+      "region": "US-OH",
+      "genres": [
+        "college radio",
+        "freeform",
+        "jazz"
+      ],
+      "website": "https://wruw.org/",
+      "sources": [
+        "https://wruw.org/shows-schedule/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WJCU 88.7",
+      "city": "University Heights",
+      "region": "US-OH",
+      "genres": [
+        "college radio",
+        "rock",
+        "metal",
+        "punk",
+        "electronic",
+        "hip-hop",
+        "jazz"
+      ],
+      "website": "https://wjcu.org/",
+      "sources": [
+        "https://www.wjcu.org/programs/schedule"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "The Summit FM (91.3)",
+      "city": "Akron",
+      "region": "US-OH",
+      "genres": [
+        "public radio",
+        "indie rock",
+        "folk",
+        "americana",
+        "soul",
+        "local music",
+        "takes submissions"
+      ],
+      "website": "https://thesummit.fm/",
+      "sources": [
+        "https://thesummit.fm/the-330/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "Black Squirrel Radio",
+      "city": "Kent",
+      "region": "US-OH",
+      "genres": [
+        "college radio"
+      ],
+      "website": "https://blacksquirrelradio.com/",
+      "sources": [
+        "https://blacksquirrelradio.com/about/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WKHR 91.5",
+      "city": "Bainbridge",
+      "region": "US-OH",
+      "genres": [
+        "community radio",
+        "jazz",
+        "big band"
+      ],
+      "website": "https://wkhr.org/",
+      "sources": [
+        "https://www.wkhr.org/schedule"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Ace of Cups",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "punk",
+        "dark alt",
+        "dance nights"
+      ],
+      "website": "https://aceofcupsbar.com/",
+      "sources": [
+        "https://aceofcupsbar.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Skully's Music-Diner",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "live music",
+        "dance nights",
+        "books outside acts"
+      ],
+      "website": "https://skullys.org/",
+      "sources": [
+        "https://skullys.org/booking/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "The Spacebar",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "punk",
+        "indie",
+        "house DJ nights"
+      ],
+      "website": "https://spacebarcolumbus.com/",
+      "sources": [
+        "https://www.spacebarcolumbus.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Rambling House Music Bar",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "soul",
+        "roots",
+        "books outside acts"
+      ],
+      "website": "https://ramblinghousemusic.com/",
+      "sources": [
+        "https://www.ramblinghousemusic.com/book-your-band"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Natalie's Grandview",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "jazz",
+        "soul",
+        "eclectic"
+      ],
+      "website": "https://nataliesgrandview.com/",
+      "sources": [
+        "https://nataliesgrandview.com/about/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "club",
+      "name": "Woodlands Tavern",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "funk",
+        "rock",
+        "soul",
+        "jam",
+        "roots"
+      ],
+      "website": "https://woodlandstavern.com/",
+      "sources": [
+        "https://woodlandstavern.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "PromoWest Productions",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "rock",
+        "punk",
+        "electronic"
+      ],
+      "website": "https://promowestlive.com/",
+      "sources": [
+        "https://promowestlive.com/columbus"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Woodlands Productions",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "funk",
+        "rock",
+        "soul",
+        "jam",
+        "country",
+        "jazz"
+      ],
+      "website": "https://woodlandsproductions.com/",
+      "sources": [
+        "https://www.woodlandsproductions.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "LUXDET Culture",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "house",
+        "tech house",
+        "minimal",
+        "techno"
+      ],
+      "website": "https://luxdetculture.com/",
+      "sources": [
+        "https://luxdetculture.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "promoter",
+      "name": "Be Louder Group",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "bass",
+        "dubstep",
+        "riddim",
+        "techno"
+      ],
+      "website": "https://beloudergroup.com/",
+      "sources": [
+        "https://beloudergroup.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Used Kids Records",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "cassettes",
+        "in-stores"
+      ],
+      "website": "https://usedkidsrecords.com/",
+      "sources": [
+        "https://www.usedkidsrecords.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Spoonful Records",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "cassettes",
+        "in-stores"
+      ],
+      "website": "https://spoonfulrecordsohio.com/",
+      "sources": [
+        "https://spoonfulrecordsohio.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Magnolia Thunderpussy",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "posters"
+      ],
+      "website": "https://thunderpussy.com/",
+      "sources": [
+        "https://thunderpussy.com/CustomPage/1687"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "record_shop",
+      "name": "Lost Weekend Records",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "vinyl",
+        "CDs",
+        "in-stores"
+      ],
+      "website": "https://lostweekendrecords.com/",
+      "sources": [
+        "https://www.lostweekendrecords.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WCBE 90.5 FM",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "public radio",
+        "adult alternative",
+        "local music"
+      ],
+      "website": "https://wcbe.org/",
+      "sources": [
+        "https://www.wcbe.org/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WCRS FM (Columbus Community Radio)",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "community radio",
+        "punk",
+        "industrial",
+        "electronic",
+        "drum & bass",
+        "hip-hop",
+        "reggae"
+      ],
+      "website": "https://wcrsfm.org/",
+      "sources": [
+        "https://wcrsfm.org/news/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    },
+    {
+      "type": "radio",
+      "name": "WXCU Radio (Capital University)",
+      "city": "Columbus",
+      "region": "US-OH",
+      "genres": [
+        "college radio",
+        "live sessions",
+        "takes submissions"
+      ],
+      "website": "https://wxcuradio.com/",
+      "sources": [
+        "https://www.wxcuradio.com/"
+      ],
+      "checkedAt": "2026-12-10",
+      "status": "found"
+    }
+  ]
+}

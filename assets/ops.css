@@ -212,3 +212,17 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-paste__dropped summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--ds-ink);font-weight:600}
 .ds .ops-paste__dropped ul{margin:0;padding-left:18px;max-height:220px;overflow:auto}
 @media (prefers-reduced-motion:reduce){.ds .ops-paste__bar span{transition:none}}
+/* Admin → Ads (spec 59) */
+.ds .ops-ad__form .ops-section__title{margin:0}
+.ds .ops-ad__picture{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ds .ops-ad__picture img{width:120px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--ds-hairline)}
+.ds .ops-ad__picture .ds-btn,.ds .ops-ad__buttons .ds-btn,.ds .ops-ad .ds-btn{min-height:44px}
+.ds .ops-ad__select{width:100%;min-height:44px;box-sizing:border-box;padding:0 12px;border:1px solid var(--ds-hairline);border-radius:12px;background:var(--ds-surface);color:var(--ds-ink);font:inherit}
+.ds .ops-ad__dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ds .ops-ad__dates input{width:100%;min-height:44px;box-sizing:border-box;padding:0 10px;border:1px solid var(--ds-hairline);border-radius:12px;background:var(--ds-surface);color:var(--ds-ink);font:inherit}
+.ds .ops-ad__buttons{display:grid;gap:8px}
+.ds .ops-ad__thumb{width:64px;height:40px;object-fit:cover;border-radius:6px}
+.ds .ops-ad__days{flex:1 0 100%;font-size:13px;color:var(--ds-muted)}
+.ds .ops-ad__days summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer}
+.ds .ops-ad__daylist{margin:0;padding-left:18px}
+.ds .ops-ad__on{margin-top:var(--ds-space-12)}

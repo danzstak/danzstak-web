@@ -1,0 +1,1309 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10T16:20:00Z",
+ "scope": "Hourly places run H=15: Detroit (+Ferndale, Royal Oak, Dearborn), Baltimore (+Annapolis, Towson, Bel Air), Toronto + Hamilton, Montréal",
+ "note": "Public business info from each place's own website. No emails or personal names.",
+ "items": [
+  {
+   "type": "club",
+   "name": "The Marble Bar",
+   "city": "Detroit",
+   "region": "Michigan, US",
+   "genres": [
+    "house",
+    "techno",
+    "tech-house",
+    "deep house"
+   ],
+   "website": "https://themarblebar.com/",
+   "address": "1501 Holden St, Detroit, MI 48208",
+   "sources": [
+    "https://themarblebar.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "TV Lounge",
+   "city": "Detroit",
+   "region": "Michigan, US",
+   "genres": [
+    "electronic",
+    "house",
+    "techno",
+    "afrobeats",
+    "hip hop"
+   ],
+   "website": "https://tvloungedetroit.com/",
+   "address": "2548 Grand River Ave, Detroit, MI 48201",
+   "sources": [
+    "https://www.tvloungedetroit.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Majestic Detroit (Magic Stick, Majestic Theatre)",
+   "city": "Detroit",
+   "region": "Michigan, US",
+   "genres": [
+    "garage",
+    "alternative rock",
+    "electronic",
+    "hardcore"
+   ],
+   "website": "https://majesticdetroit.com/",
+   "address": "4140 Woodward Ave, Detroit, MI 48201",
+   "sources": [
+    "https://www.majesticdetroit.com/tm-venue/magic-stick/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Magic Bag",
+   "city": "Ferndale",
+   "region": "Michigan, US",
+   "genres": [
+    "rock",
+    "indie rock",
+    "power pop",
+    "tribute nights"
+   ],
+   "website": "https://themagicbag.com/",
+   "address": "22920 Woodward Ave, Ferndale, MI 48220",
+   "sources": [
+    "https://www.themagicbag.com/magicbag-concerts-calendar"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Paxahau",
+   "city": "Detroit",
+   "region": "Michigan, US",
+   "genres": [
+    "electronic",
+    "techno",
+    "house"
+   ],
+   "website": "https://paxahau.com/",
+   "address": "",
+   "sources": [
+    "https://www.paxahau.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Third Man Records Cass Corridor",
+   "city": "Detroit",
+   "region": "Michigan, US",
+   "genres": [
+    "vinyl",
+    "rock"
+   ],
+   "website": "https://thirdmanrecords.com/",
+   "address": "441 W Canfield St, Detroit, MI 48201",
+   "sources": [
+    "https://thirdmanrecords.com/pages/detroit-store"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "UHF Records",
+   "city": "Royal Oak",
+   "region": "Michigan, US",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "rock",
+    "pop",
+    "new releases"
+   ],
+   "website": "https://uhfrecords.com/",
+   "address": "",
+   "sources": [
+    "https://uhfrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Hello Records",
+   "city": "Lincoln Park",
+   "region": "Michigan, US",
+   "genres": [
+    "vinyl",
+    "soul",
+    "jazz",
+    "rock",
+    "experimental",
+    "techno",
+    "house"
+   ],
+   "website": "https://hellorecordsdetroit.com/",
+   "address": "4165 Fort St., Lincoln Park, MI 48146",
+   "sources": [
+    "https://www.hellorecordsdetroit.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Spot Lite",
+   "city": "Detroit",
+   "region": "Michigan, US",
+   "genres": [
+    "vinyl",
+    "gallery",
+    "bar",
+    "DJ nights"
+   ],
+   "website": "https://spotlitedetroit.com/",
+   "address": "",
+   "sources": [
+    "https://www.spotlitedetroit.com/mission"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WHFR 89.3 FM",
+   "city": "Dearborn",
+   "region": "Michigan, US",
+   "genres": [
+    "jazz",
+    "soul",
+    "blues",
+    "gospel",
+    "big band",
+    "talk",
+    "takes submissions"
+   ],
+   "website": "https://whfr.fm/",
+   "address": "",
+   "sources": [
+    "https://whfr.fm/?page=96"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WXOU 88.3 FM",
+   "city": "Auburn Hills",
+   "region": "Michigan, US",
+   "genres": [
+    "college",
+    "metal",
+    "rock",
+    "talk"
+   ],
+   "website": "https://wxou.org/",
+   "address": "",
+   "sources": [
+    "https://www.wxou.org/blog"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "100.7 Ferndale Radio (WFCB-LP)",
+   "city": "Ferndale",
+   "region": "Michigan, US",
+   "genres": [
+    "community",
+    "local music"
+   ],
+   "website": "https://ferndaleradio.com/",
+   "address": "22801 Woodward Ave, Ferndale, MI 48220",
+   "sources": [
+    "https://ferndaleradio.com/because-the-nite/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Ottobar",
+   "city": "Baltimore",
+   "region": "Maryland, US",
+   "genres": [
+    "indie rock",
+    "punk",
+    "metal",
+    "DJ dance parties",
+    "books outside acts"
+   ],
+   "website": "https://theottobar.com/",
+   "address": "2549 N Howard St, Baltimore, MD 21218",
+   "sources": [
+    "https://theottobar.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The 8x10",
+   "city": "Baltimore",
+   "region": "Maryland, US",
+   "genres": [
+    "jam",
+    "indie rock",
+    "funk",
+    "reggae/dub",
+    "electronic",
+    "bluegrass"
+   ],
+   "website": "https://the8x10.com/",
+   "address": "10 E Cross Street, Baltimore, MD 21230",
+   "sources": [
+    "https://the8x10.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Baltimore Soundstage",
+   "city": "Baltimore",
+   "region": "Maryland, US",
+   "genres": [
+    "metal",
+    "rock",
+    "electronic/rave",
+    "comedy"
+   ],
+   "website": "https://baltimoresoundstage.com/",
+   "address": "124 Market Place, Baltimore, MD 21202",
+   "sources": [
+    "https://www.baltimoresoundstage.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Rams Head On Stage",
+   "city": "Annapolis",
+   "region": "Maryland, US",
+   "genres": [
+    "rock",
+    "folk",
+    "americana"
+   ],
+   "website": "https://ramsheadonstage.com/",
+   "address": "33 West Street, Annapolis, MD 21401",
+   "sources": [
+    "https://www.ramsheadonstage.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Keystone Korner Baltimore",
+   "city": "Baltimore",
+   "region": "Maryland, US",
+   "genres": [
+    "jazz",
+    "R&B",
+    "soul",
+    "neo-soul",
+    "brass band"
+   ],
+   "website": "https://keystonekornerbaltimore.com/",
+   "address": "1350 Lancaster Street, Baltimore, MD 21231",
+   "sources": [
+    "https://www.keystonekornerbaltimore.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "AREA 405",
+   "city": "Baltimore",
+   "region": "Maryland, US",
+   "genres": [
+    "ambient techno",
+    "electronic",
+    "experimental",
+    "no-wave"
+   ],
+   "website": "https://area405.com/",
+   "address": "405 East Oliver Street, Baltimore, MD 21202",
+   "sources": [
+    "https://www.area405.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Maryland Deathfest",
+   "city": "Baltimore",
+   "region": "Maryland, US",
+   "genres": [
+    "death metal",
+    "grindcore",
+    "doom",
+    "black metal",
+    "hardcore"
+   ],
+   "website": "https://deathfests.com/",
+   "address": "",
+   "sources": [
+    "https://deathfests.com/tours/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "24-7 Entertainment",
+   "city": "Baltimore",
+   "region": "Maryland, US",
+   "genres": [
+    "rock"
+   ],
+   "website": "https://24-7booking.com/",
+   "address": "",
+   "sources": [
+    "https://24-7booking.com/future/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "REB Records",
+   "city": "Bel Air",
+   "region": "Maryland, US",
+   "genres": [
+    "new and used vinyl",
+    "CDs",
+    "turntables"
+   ],
+   "website": "https://rebrecordsmd.com/",
+   "address": "4 N. Main Street, Bel Air, MD 21014",
+   "sources": [
+    "https://rebrecordsmd.com/pages/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WTMD 89.7",
+   "city": "Towson",
+   "region": "Maryland, US",
+   "genres": [
+    "adult alternative",
+    "indie",
+    "live sessions"
+   ],
+   "website": "https://wtmd.org/",
+   "address": "",
+   "sources": [
+    "https://www.wtmd.org/radio/live-lunch/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WRNR",
+   "city": "Annapolis",
+   "region": "Maryland, US",
+   "genres": [
+    "rock",
+    "alternative",
+    "indie",
+    "classic"
+   ],
+   "website": "https://wrnr.com/",
+   "address": "25 Silopanna Road, Annapolis, MD 21403",
+   "sources": [
+    "https://wrnr.com/contact/station-info"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WLOY Loyola Radio",
+   "city": "Baltimore",
+   "region": "Maryland, US",
+   "genres": [
+    "college radio",
+    "new releases"
+   ],
+   "website": "https://wloy.org/",
+   "address": "",
+   "sources": [
+    "https://wloy.org/category/news/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Horseshoe Tavern",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "rock",
+    "punk",
+    "ska",
+    "country",
+    "roots",
+    "books outside acts"
+   ],
+   "website": "https://horseshoetavern.com/",
+   "address": "370 Queen Street W",
+   "sources": [
+    "https://horseshoetavern.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lee's Palace",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "rock",
+    "dance nights",
+    "reggae",
+    "books outside acts"
+   ],
+   "website": "https://leespalace.com/",
+   "address": "529 Bloor Street W",
+   "sources": [
+    "https://www.leespalace.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sneaky Dee's",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "punk",
+    "metal",
+    "alternative",
+    "emo",
+    "dance parties",
+    "books outside acts"
+   ],
+   "website": "https://sneakydees.com/",
+   "address": "",
+   "sources": [
+    "https://www.sneakydees.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Garrison",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "live music",
+    "DJ nights",
+    "dance parties",
+    "books outside acts"
+   ],
+   "website": "https://garrisontoronto.com/",
+   "address": "1197 Dundas St West",
+   "sources": [
+    "https://www.garrisontoronto.com/listings.html"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Linsmore Tavern",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "rock",
+    "new wave",
+    "blues",
+    "funk",
+    "tribute",
+    "books outside acts"
+   ],
+   "website": "https://linsmoretavern.com/",
+   "address": "1298 Danforth Ave",
+   "sources": [
+    "https://www.linsmoretavern.com/tc-event-category/paid-events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "REBEL",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "electronic",
+    "EDM",
+    "bass",
+    "rock"
+   ],
+   "website": "https://rebeltoronto.com/",
+   "address": "11 Polson Street",
+   "sources": [
+    "https://rebeltoronto.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Coda",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "electronic"
+   ],
+   "website": "https://codatoronto.com/",
+   "address": "",
+   "sources": [
+    "https://codatoronto.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bridgeworks",
+   "city": "Hamilton",
+   "region": "Ontario, Canada",
+   "genres": [
+    "rock",
+    "DJ nights",
+    "folk",
+    "roots"
+   ],
+   "website": "https://bridgeworks.ca/",
+   "address": "200 Caroline St. N.",
+   "sources": [
+    "https://bridgeworks.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Music Hall",
+   "city": "Hamilton",
+   "region": "Ontario, Canada",
+   "genres": [
+    "metal",
+    "hardcore",
+    "emo",
+    "post-hardcore",
+    "roots"
+   ],
+   "website": "https://musichallhamilton.ca/",
+   "address": "24 Main Street West",
+   "sources": [
+    "https://musichallhamilton.ca/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "B-Side Social",
+   "city": "Hamilton",
+   "region": "Ontario, Canada",
+   "genres": [
+    "cover bands"
+   ],
+   "website": "https://bsidesocial.ca/",
+   "address": "17 Augusta St",
+   "sources": [
+    "https://bsidesocial.ca/livemusic.html"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Embrace Presents",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "electronic"
+   ],
+   "website": "https://embracepresents.com/",
+   "address": "",
+   "sources": [
+    "https://embracepresents.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Small World Music",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "world",
+    "jazz",
+    "raga",
+    "Sufi"
+   ],
+   "website": "https://smallworldmusic.com/",
+   "address": "",
+   "sources": [
+    "https://tickets.smallworldmusic.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "NXNE Music Festival",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "emerging artists"
+   ],
+   "website": "https://nxne.com/",
+   "address": "",
+   "sources": [
+    "https://www.nxne.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Sonic Boom",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "in-stores"
+   ],
+   "website": "https://sonicboommusic.com/",
+   "address": "215 Spadina Ave.",
+   "sources": [
+    "https://www.sonicboommusic.com/blogs/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Kops Records",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "vinyl",
+    "new and used LPs",
+    "45s",
+    "in-stores"
+   ],
+   "website": "https://kopsrecords.ca/",
+   "address": "395 Queen St. West",
+   "sources": [
+    "https://www.kopsrecords.ca/service/our-locations"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Play De Record",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "techno",
+    "house",
+    "drum & bass",
+    "hip hop",
+    "DJ store"
+   ],
+   "website": "https://playderecord.com/",
+   "address": "411 Spadina Ave",
+   "sources": [
+    "https://www.playderecord.com/service/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Tonality Records",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "vinyl",
+    "indie rock",
+    "electronic",
+    "metal",
+    "punk"
+   ],
+   "website": "https://tonalityrecords.com/",
+   "address": "2173 Dundas Street West",
+   "sources": [
+    "https://tonalityrecords.com/collections/new-vinyl"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Resolute Records",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "vinyl",
+    "metal/punk",
+    "electronic/experimental",
+    "rock",
+    "hip hop"
+   ],
+   "website": "https://resoluterecords.ca/",
+   "address": "703A Queen Street West",
+   "sources": [
+    "https://resoluterecords.ca/pages/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CIUT 89.5 FM",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "campus and community",
+    "folk",
+    "jazz",
+    "reggae",
+    "psychedelic rock",
+    "takes submissions"
+   ],
+   "website": "https://ciut.fm/",
+   "address": "89.5 Tower Road, 3rd Floor",
+   "sources": [
+    "https://ciut.fm/contact/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Met Radio CJTM 1280 AM",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "campus and community",
+    "new albums",
+    "mixed"
+   ],
+   "website": "https://metradio.ca/",
+   "address": "55 Gould Street, Room 201",
+   "sources": [
+    "https://www.metradio.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "JAZZ.FM91",
+   "city": "Toronto",
+   "region": "Ontario, Canada",
+   "genres": [
+    "jazz",
+    "blues"
+   ],
+   "website": "https://jazz.fm/",
+   "address": "4 Pardee Avenue, Suite 100",
+   "sources": [
+    "https://jazz.fm/live-events/list/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "93.3 CFMU",
+   "city": "Hamilton",
+   "region": "Ontario, Canada",
+   "genres": [
+    "campus and community"
+   ],
+   "website": "https://cfmu.ca/",
+   "address": "",
+   "sources": [
+    "https://cfmu.ca/posts/meet-the-2026-cfmu-bursary-recipient-abbie-mamba/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Turbo Haüs",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "rock",
+    "punk"
+   ],
+   "website": "https://turbohaus.ca/",
+   "address": "2040 Rue Saint-Denis, Montréal, QC H2X 1E7",
+   "sources": [
+    "https://www.turbohaus.ca/calendrier"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Casa del Popolo / La Sala Rossa / La Sotterenea",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "indie",
+    "experimental",
+    "punk",
+    "folk"
+   ],
+   "website": "https://casadelpopolo.com/",
+   "address": "4873 St-Laurent, Montréal, QC H2T 1R6",
+   "sources": [
+    "https://www.casadelpopolo.com/en/events/casa-del-popolo"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Newspeak",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "electronic",
+    "techno",
+    "house"
+   ],
+   "website": "https://newspeakmtl.com/",
+   "address": "1403 Rue Sainte-Élisabeth, Montréal, QC",
+   "sources": [
+    "https://www.newspeakmtl.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Ministère",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "reggae",
+    "jazz",
+    "electronic",
+    "francophone"
+   ],
+   "website": "https://leministere.ca/",
+   "address": "4521 boul. Saint-Laurent, Montréal, QC H2T 1R2",
+   "sources": [
+    "https://leministere.ca/evenements"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bar le Ritz PDB",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "indie rock",
+    "post-punk",
+    "darkwave",
+    "techno",
+    "house"
+   ],
+   "website": "https://barleritzpdb.com/",
+   "address": "",
+   "sources": [
+    "https://www.barleritzpdb.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Quai des Brumes",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "jazz",
+    "rock",
+    "punk",
+    "latin"
+   ],
+   "website": "https://quaidesbrumes.ca/",
+   "address": "",
+   "sources": [
+    "https://quaidesbrumes.ca/calendrier/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Foufounes Électriques",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "alternative",
+    "punk",
+    "metal",
+    "books outside acts"
+   ],
+   "website": "https://foufouneselectriques.com/",
+   "address": "87 Ste-Catherine E, Montréal, QC H2X 1K5",
+   "sources": [
+    "https://www.foufouneselectriques.com/en/venue-rental/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Société des arts technologiques (SAT)",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "electronic",
+    "house",
+    "techno"
+   ],
+   "website": "https://sat.qc.ca/",
+   "address": "",
+   "sources": [
+    "https://sat.qc.ca/fr/concerts-djs/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Blue Skies Turn Black",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "indie",
+    "alternative",
+    "experimental"
+   ],
+   "website": "https://blueskiesturnblack.com/",
+   "address": "",
+   "sources": [
+    "https://www.blueskiesturnblack.com/show"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "POP Montréal",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "indie",
+    "various"
+   ],
+   "website": "https://popmontreal.com/",
+   "address": "5585 ave du Parc, Montréal, QC H2V 4H2",
+   "sources": [
+    "https://popmontreal.com/calendar"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "evenko",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "rock",
+    "indie",
+    "electronic",
+    "pop"
+   ],
+   "website": "https://evenko.ca/",
+   "address": "",
+   "sources": [
+    "https://evenko.ca/en/events/music"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Moonshine",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "afrohouse",
+    "amapiano",
+    "gqom",
+    "baile funk",
+    "house",
+    "techno"
+   ],
+   "website": "https://moonshine.mu/",
+   "address": "",
+   "sources": [
+    "https://moonshine.mu/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Piknic Électronik",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "electronic"
+   ],
+   "website": "https://piknicelectronik.com/",
+   "address": "",
+   "sources": [
+    "https://piknicelectronik.com/en/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Aux 33 Tours",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassette",
+    "punk",
+    "metal",
+    "electronic",
+    "rock"
+   ],
+   "website": "https://aux33tours.com/",
+   "address": "1373 avenue Mont-Royal Est, Montréal, QC",
+   "sources": [
+    "https://aux33tours.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Phonopolis",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "vinyl",
+    "indie",
+    "experimental",
+    "electronic",
+    "local",
+    "in-stores"
+   ],
+   "website": "https://phonopolis.ca/",
+   "address": "207 Rue Bernard Ouest, Montréal, QC",
+   "sources": [
+    "https://online.phonopolis.ca/pages/about-us"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Cheap Thrills",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassette",
+    "metal",
+    "punk",
+    "rock"
+   ],
+   "website": "https://cheapthrills.ca/",
+   "address": "2044 rue Metcalfe, Montréal, QC",
+   "sources": [
+    "https://cheapthrills.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Atom Heart",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassette",
+    "indie rock",
+    "electronic",
+    "techno"
+   ],
+   "website": "https://atomheart.ca/",
+   "address": "364 rue Sherbrooke Est, Montréal, QC H2X 1E6",
+   "sources": [
+    "https://www.atomheart.ca/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Death of Vinyl / La fin du vinyle",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassette",
+    "rock",
+    "metal",
+    "punk",
+    "jazz"
+   ],
+   "website": "https://deathofvinyl.com/",
+   "address": "6442 boul. St-Laurent, Montréal, QC",
+   "sources": [
+    "https://www.deathofvinyl.com/en/new-arrivals/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CKUT 90.3 FM",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "campus/community",
+    "various",
+    "takes submissions"
+   ],
+   "website": "https://ckut.ca/",
+   "address": "3647 Rue University, Montréal, QC H3A 2B3",
+   "sources": [
+    "https://ckut.ca/about/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CISM 89,3 FM",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "campus",
+    "punk/metal",
+    "electro",
+    "hip-hop",
+    "pop/rock",
+    "jazz",
+    "takes submissions"
+   ],
+   "website": "https://cism893.ca/",
+   "address": "",
+   "sources": [
+    "https://cism893.ca/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CHOQ.ca",
+   "city": "Montréal",
+   "region": "Québec, Canada",
+   "genres": [
+    "campus web radio",
+    "emerging",
+    "independent",
+    "takes submissions"
+   ],
+   "website": "https://choq.ca/",
+   "address": "400 rue Sainte-Catherine Est, local A-M930, Montréal, QC H2L 2C5",
+   "sources": [
+    "https://www.choq.ca/a-propos"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "CKVL.fm",
+   "city": "LaSalle (Montréal)",
+   "region": "Québec, Canada",
+   "genres": [
+    "community",
+    "jazz",
+    "blues",
+    "rock",
+    "country",
+    "caribbean"
+   ],
+   "website": "https://ckvl.fm/",
+   "address": "",
+   "sources": [
+    "https://ckvl.fm/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}

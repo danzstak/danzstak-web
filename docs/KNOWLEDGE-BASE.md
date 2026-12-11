@@ -87,6 +87,15 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 - **AI limits (owner 7 Dec 2026: "make them all 3", "or wait 24 hours", "yes").** Every AI feature allows 3 uses, then the member waits 24 hours: each use opens again 24 hours after it was made (rolling, not at midnight), and the screen says when the next one opens. Covers AI EPK redesigns, AI newsletters, AI profile drafts, the AI EPK start search, Facebook download reads, best press photo and new hometown looks. Two exceptions: the AI shop (20 calls a day, so the 10 listings a purchase includes can be made) and Ask Sigmund (30 questions a day). A failed try is never counted. Built 8 Dec 2026 (one shared limiter, `infrastructure/auth-api/ai-limits.mjs`) for every feature named here, AI newsletters included; the EPK PDF import uses it too.
 - **Pivot (free).** Bring your posts, photos and videos over from Facebook and other platforms using your own downloaded data, invite your people, and export or delete everything any time.
 
+## DanzStak credit from a card (owner 10 Dec 2026)
+
+- Every advent card (the Twelve Days of Christmas cards, 13-24 Dec) has a door button that opens danzstak.com/claim.html with that person's card token. The email never mentions money: the door is there to bring people in to join, and **$5.00 of DanzStak credit** is a surprise bonus on the page that opens ("make it so everyone who opens the card get $5 free credit", "$5 store credit", "no dont warn them … so its a suprise", "the $5 is the bonus for opening the door").
+- Anyone on the list can claim it: members and new sign-ups. One claim per card (a forwarded card works once) and one per account.
+- It pays for DanzStak's own products only: AI EPK, AI profile, AI shop, AI newsletters, booking emails, contact unlocks. Not Bazaar items, tickets or the DS number.
+- It ends at the end of **31 January 2027** (California time).
+- **No refunds on the $5** (owner 10 Dec). A purchase the credit paid in full can't be refunded; a part paid by card refunds as usual (minus Stripe's fee) and the credit isn't given back. It is never paid out as cash. An abandoned checkout gives the held credit back (that isn't a refund).
+- A purchase still unlocks only from Stripe's signed webhook: the credit comes off as a one-time Stripe coupon, and a purchase the credit covers in full is a $0 Stripe checkout.
+
 ## Marketplace (Bazaar shops and event tickets)
 
 | Fact | Value | Since |

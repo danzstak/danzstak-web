@@ -8,7 +8,7 @@ export const FIRST_ISSUE_MONTH = "2026-12";
 export const ISSUE_SEEDS = Object.freeze({ "2026-12": Object.freeze({ cover: "0mxgs0szb-31f097f6", editor: "0mxgs0szb-31f097f6" }) });
 // The 1080×1350 issue covers drawn ahead (scripts/make-signal-cards.cjs), served from danzstak.com.
 export const DRAWN_COVERS = Object.freeze({ 1: "https://danzstak.com/assets/signal/issue-01-cover.jpg" });
-export const SIGNAL_CARD = "https://danzstak.com/assets/signal/the-signal-card.jpg";
+export const SIGNAL_CARD = "https://danzstak.com/assets/signal-share-card.jpg";
 export const SIGNAL_MARK = "https://danzstak.com/assets/signal/the-signal-mark.png";
 export const DANZSTAK_LOGO = "https://danzstak.com/assets/danzstak-d-icon.png";
 

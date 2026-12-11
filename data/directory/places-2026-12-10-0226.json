@@ -1,0 +1,387 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=2: Denver, Boulder, Hartford, Washington DC",
+ "note": "Public business information read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "DC9 Nightclub",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "live music",
+    "indie rock",
+    "dance parties"
+   ],
+   "website": "https://dc9.club/",
+   "sources": [
+    "https://dc9.club/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Galaxy Hut",
+   "city": "Arlington, VA",
+   "region": "US-VA",
+   "genres": [
+    "original music",
+    "rock",
+    "dark electronic",
+    "books outside acts"
+   ],
+   "website": "https://galaxyhut.com/",
+   "sources": [
+    "https://www.galaxyhut.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Union Stage",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "live music",
+    "indie",
+    "all ages"
+   ],
+   "website": "https://unionstagepresents.com/",
+   "sources": [
+    "https://www.unionstagepresents.com/union-stage/shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Smash! Records",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "punk",
+    "alternative",
+    "in-stores"
+   ],
+   "website": "https://smashrecords.com/",
+   "sources": [
+    "https://www.smashrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Joint Custody",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "CDs",
+    "rock",
+    "jazz",
+    "hip-hop",
+    "soul",
+    "punk",
+    "electronic"
+   ],
+   "website": "https://jointcustodydc.com/",
+   "sources": [
+    "https://jointcustodydc.com/pages/record-store"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Byrdland Records",
+   "city": "Washington, DC",
+   "region": "US-DC",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "in-stores"
+   ],
+   "website": "https://byrdlandrecords.com/",
+   "sources": [
+    "https://byrdlandrecords.com/events"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Crooked Beat Records",
+   "city": "Alexandria, VA",
+   "region": "US-VA",
+   "genres": [
+    "vinyl",
+    "punk",
+    "metal",
+    "soul",
+    "jazz",
+    "reggae",
+    "DC and regional artists",
+    "in-stores"
+   ],
+   "website": "https://crookedbeat.com/",
+   "sources": [
+    "https://crookedbeat.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Shady Lane Records",
+   "city": "Hyattsville, MD",
+   "region": "US-MD",
+   "genres": [
+    "records"
+   ],
+   "website": "https://redonionrecords.com/",
+   "sources": [
+    "https://www.redonionrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Twist and Shout",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "DVDs/Blu-ray",
+    "buys used"
+   ],
+   "website": "https://twistandshout.com/",
+   "sources": [
+    "https://www.twistandshout.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Invincible Vinyl",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "7-inch",
+    "new",
+    "used"
+   ],
+   "website": "https://invinciblevinyl.com/",
+   "sources": [
+    "https://www.invinciblevinyl.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Angelo's CDs & More",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "new",
+    "used",
+    "punk"
+   ],
+   "website": "https://angeloscds.com/",
+   "sources": [
+    "https://shop.angeloscds.com/CustomPage/9464"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Paradise Found Records & Music",
+   "city": "Boulder, CO",
+   "region": "US-CO",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "used"
+   ],
+   "website": "https://paradisefoundrecordsmusic.com/",
+   "sources": [
+    "https://paradisefoundrecordsmusic.com/locations/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KUVO Jazz 89.3",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "public",
+    "jazz",
+    "Latin jazz",
+    "blues"
+   ],
+   "website": "https://kuvo.org/",
+   "sources": [
+    "https://kuvo.org/about-kuvo"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Seventh Circle Music Collective",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "punk",
+    "metal",
+    "hardcore",
+    "techno",
+    "noise",
+    "dark electronic",
+    "all ages",
+    "DIY",
+    "books outside acts"
+   ],
+   "website": "https://7thcirclemusiccollective.org/",
+   "sources": [
+    "https://7thcirclemusiccollective.org/about-7th"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lost Lake",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "rock",
+    "emo",
+    "pop punk",
+    "indie",
+    "books outside acts"
+   ],
+   "website": "https://lost-lake.com/",
+   "sources": [
+    "https://lost-lake.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Summit",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "metal",
+    "emo",
+    "electronic",
+    "indie rock"
+   ],
+   "website": "https://summitdenver.com/",
+   "sources": [
+    "https://www.summitdenver.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cervantes' Masterpiece Ballroom",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "electronic",
+    "bass music",
+    "hip-hop",
+    "jam",
+    "funk",
+    "books outside acts"
+   ],
+   "website": "https://cervantesmasterpiece.com/",
+   "sources": [
+    "https://cervantesmasterpiece.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "HQ",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "punk",
+    "metal",
+    "goth",
+    "pop punk",
+    "DJ nights"
+   ],
+   "website": "https://hqdenver.com/",
+   "sources": [
+    "https://hqdenver.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Goosetown Tavern",
+   "city": "Denver, CO",
+   "region": "US-CO",
+   "genres": [
+    "punk",
+    "rock",
+    "americana",
+    "hip-hop",
+    "jazz",
+    "books outside acts"
+   ],
+   "website": "https://goosetowntavern.com/",
+   "sources": [
+    "https://goosetowntavern.com/calendar/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Space Ballroom",
+   "city": "Hamden, CT",
+   "region": "US-CT",
+   "genres": [
+    "rock",
+    "punk",
+    "metal",
+    "hip hop",
+    "folk",
+    "dance parties"
+   ],
+   "website": "https://spaceballroom.com/",
+   "sources": [
+    "https://spaceballroom.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}

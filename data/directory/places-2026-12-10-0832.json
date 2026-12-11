@@ -1,0 +1,454 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-10",
+ "scope": "Hourly places run H=8: Kansas City (extras), St. Louis, Omaha/Lincoln, Las Vegas",
+ "note": "Public business info from each place's own website. No emails or personal names.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Off Broadway",
+   "city": "St. Louis, MO",
+   "region": "US-Central",
+   "genres": [
+    "indie",
+    "rock",
+    "noise",
+    "bluegrass",
+    "books outside acts"
+   ],
+   "website": "https://offbroadwaystl.com/",
+   "sources": [
+    "https://www.offbroadwaystl.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Red Flag",
+   "city": "St. Louis, MO",
+   "region": "US-Central",
+   "genres": [
+    "metal",
+    "punk",
+    "hip-hop",
+    "EDM",
+    "comedy"
+   ],
+   "website": "https://redflagstl.com/",
+   "sources": [
+    "https://www.redflagstl.com/shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Pageant / Delmar Hall",
+   "city": "St. Louis, MO",
+   "region": "US-Central",
+   "genres": [
+    "touring acts",
+    "rock",
+    "indie",
+    "hip-hop"
+   ],
+   "website": "https://thepageant.com/",
+   "sources": [
+    "https://www.thepageant.com/event/night-lovell-121226/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Reverb Lounge",
+   "city": "Omaha, NE",
+   "region": "US-Central",
+   "genres": [
+    "punk",
+    "rock",
+    "comedy"
+   ],
+   "website": "https://reverblounge.com/",
+   "sources": [
+    "https://reverblounge.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Waiting Room Lounge",
+   "city": "Omaha, NE",
+   "region": "US-Central",
+   "genres": [
+    "metal",
+    "rock",
+    "emo"
+   ],
+   "website": "https://waitingroomlounge.com/",
+   "sources": [
+    "https://waitingroomlounge.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Slowdown",
+   "city": "Omaha, NE",
+   "region": "US-Central",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "post punk",
+    "indie",
+    "electronic",
+    "DJ/dance",
+    "reggae",
+    "Americana"
+   ],
+   "website": "https://theslowdown.com/",
+   "sources": [
+    "https://theslowdown.com/events/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Sand Dollar Lounge",
+   "city": "Las Vegas, NV",
+   "region": "US-West",
+   "genres": [
+    "psych rock",
+    "alternative",
+    "jam band",
+    "soul"
+   ],
+   "website": "https://thesanddollarlv.com/",
+   "sources": [
+    "https://thesanddollarlv.com/events/moksha-4/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Heavy Anchor",
+   "city": "St. Louis, MO",
+   "region": "US-Central",
+   "genres": [
+    "live music",
+    "comedy",
+    "dive bar"
+   ],
+   "website": "https://theheavyanchor.com/",
+   "sources": [
+    "https://www.theheavyanchor.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Brooklyn Bowl Las Vegas",
+   "city": "Las Vegas, NV",
+   "region": "US-West",
+   "genres": [
+    "touring acts",
+    "rock",
+    "country"
+   ],
+   "website": "https://lasvegas.brooklynbowl.com/",
+   "sources": [
+    "https://lasvegas.brooklynbowl.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "One Percent Productions",
+   "city": "Omaha, NE",
+   "region": "US-Central",
+   "genres": [
+    "indie",
+    "rock",
+    "Americana",
+    "The Waiting Room",
+    "Reverb Lounge",
+    "The Sydney",
+    "The Astro",
+    "Bourbon Theatre",
+    "The Admiral"
+   ],
+   "website": "https://onepercentproductions.com/",
+   "sources": [
+    "https://onepercentproductions.com/the-astro/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Euclid Records",
+   "city": "Webster Groves, MO",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "new and used",
+    "events"
+   ],
+   "website": "https://euclidrecords.com/",
+   "sources": [
+    "https://euclidrecords.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Vintage Vinyl",
+   "city": "St. Louis, MO",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "buys and sells"
+   ],
+   "website": "https://vintagevinyl.com/",
+   "sources": [
+    "https://vintagevinyl.com/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Josey Records",
+   "city": "Kansas City, MO",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "45s",
+    "new and used"
+   ],
+   "website": "https://joseyrecords.com/",
+   "sources": [
+    "https://joseyrecords.com/collections/new-arrivals"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Homer's Music",
+   "city": "Omaha, NE",
+   "region": "US-Central",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "DVDs",
+    "new and used"
+   ],
+   "website": "https://homersmusic.com/",
+   "sources": [
+    "https://homersmusic.com/Genre/696203"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Zia Records",
+   "city": "Las Vegas, NV",
+   "region": "US-West",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "new and used",
+    "3 Las Vegas stores"
+   ],
+   "website": "https://ziarecords.com/",
+   "sources": [
+    "https://www.ziarecords.com/content/locations"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KZUM 89.3 FM",
+   "city": "Lincoln, NE",
+   "region": "US-Central",
+   "genres": [
+    "community radio",
+    "jazz",
+    "local programmers"
+   ],
+   "website": "https://kzum.org/",
+   "sources": [
+    "https://kzum.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "90.9 The Bridge",
+   "city": "Kansas City, MO",
+   "region": "US-Central",
+   "genres": [
+    "public radio",
+    "adult alternative"
+   ],
+   "website": "https://bridge909.org/",
+   "sources": [
+    "https://bridge909.org/kansascitycurrent"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KIOS 91.5 FM",
+   "city": "Omaha, NE",
+   "region": "US-Central",
+   "genres": [
+    "public radio",
+    "jazz",
+    "blues"
+   ],
+   "website": "https://kios.org/",
+   "sources": [
+    "https://www.kios.org/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KDHX 88.1 FM",
+   "city": "St. Louis, MO",
+   "region": "US-Central",
+   "genres": [
+    "community radio",
+    "live DJs"
+   ],
+   "website": "https://kdhx.org/",
+   "sources": [
+    "https://new.kdhx.org/shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KWUR 90.3 FM",
+   "city": "St. Louis, MO",
+   "region": "US-Central",
+   "genres": [
+    "college radio",
+    "live DJs"
+   ],
+   "website": "https://kwur.wustl.edu/",
+   "sources": [
+    "http://kwur.wustl.edu/stream/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "St. Louis Public Radio",
+   "city": "St. Louis, MO",
+   "region": "US-Central",
+   "genres": [
+    "public radio",
+    "jazz",
+    "classical"
+   ],
+   "website": "https://stlpr.org/",
+   "sources": [
+    "https://www.stlpr.org/jazz"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Power 88 KCEP-FM",
+   "city": "Las Vegas, NV",
+   "region": "US-West",
+   "genres": [
+    "community radio",
+    "R&B",
+    "hip-hop",
+    "jazz",
+    "blues",
+    "gospel",
+    "live DJs"
+   ],
+   "website": "https://power88lv.com/",
+   "sources": [
+    "https://www.power88lv.com/radio-schedule"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Nevada Public Radio (KNPR)",
+   "city": "Las Vegas, NV",
+   "region": "US-West",
+   "genres": [
+    "public radio",
+    "classical"
+   ],
+   "website": "https://knpr.org/",
+   "sources": [
+    "https://knpr.org/music"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KCUR 89.3",
+   "city": "Kansas City, MO",
+   "region": "US-Central",
+   "genres": [
+    "public radio",
+    "blues",
+    "roots"
+   ],
+   "website": "https://kcur.org/",
+   "sources": [
+    "https://www.kcur.org/music-shows"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KVNO",
+   "city": "Omaha, NE",
+   "region": "US-Central",
+   "genres": [
+    "public radio",
+    "classical"
+   ],
+   "website": "https://kvno.org/",
+   "sources": [
+    "https://www.kvno.org/programs/"
+   ],
+   "checkedAt": "2026-12-10",
+   "status": "found"
+  }
+ ]
+}

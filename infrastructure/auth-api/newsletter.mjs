@@ -16,7 +16,7 @@
 //   news#<artistId> / <sortable newsId>   one per newsletter: subject, text, status, counts, cursor, lease
 //   news-gate / <artistId>                 when this artist may send the next newsletter
 //   news-waiting / <artistId>#<newsId>     a send that hit the day's limit, and when it may carry on
-import { cleanExtras, newsletterHtml, extrasText, textLinks } from "./newsletter-design.mjs";
+import { cleanExtras, cleanSignoff, newsletterHtml, extrasText, textLinks } from "./newsletter-design.mjs";
 
 export const NEWS_PARTITION = artistId => `news#${artistId}`;
 export const NEWS_GATE = "news-gate";
@@ -57,14 +57,15 @@ export function footer(language, act, link) {
 
 // The whole email, as the fan gets it: the designed HTML (newsletter-design.mjs) and a plain-text copy.
 // images: [{ url, caption }] already public; video, button, preheader, issue and epkUrl are optional.
-export function newsletterMail({ act, subject, text, language, unsubscribeLink, test = false, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, epkUrl = "", look = "backstage", track = null, openPixel = "" }) {
+export function newsletterMail({ act, subject, text, language, unsubscribeLink, test = false, preheader = "", images = [], tracks = [], video = null, button = null, issue = 0, epkUrl = "", look = "backstage", track = null, openPixel = "", signoff = "" }) {
   const lead = test ? `${TEST_LINE[language] || TEST_LINE.en}\n\n` : "";
-  const html = newsletterHtml({ act, subject, text, preheader, images, tracks, video, button, issue, language, unsubscribeLink, epkUrl, test, look, track, openPixel });
-  return { subject, text: `${lead}${text}${extrasText({ images, tracks, video, button, language })}\n\n--\n${footer(language, act, unsubscribeLink)}`, html, unsubscribeLink };
+  const html = newsletterHtml({ act, subject, text, preheader, images, tracks, video, button, issue, language, unsubscribeLink, epkUrl, test, look, track, openPixel, signoff });
+  const closing = cleanSignoff(signoff) ? `\n\n${cleanSignoff(signoff)}` : "";
+  return { subject, text: `${lead}${text}${closing}${extrasText({ images, tracks, video, button, language })}\n\n--\n${footer(language, act, unsubscribeLink)}`, html, unsubscribeLink };
 }
 // A stored newsletter's extras as the email needs them; imageUrl(index, key) gives each picture's public address.
 export function mailExtras(job, imageUrl) {
-  return { preheader: job.preheader || "", images: (job.images || []).map((image, index) => ({ url: imageUrl(index, image.key), caption: image.caption || "" })), tracks: job.tracks || [], video: job.video || null, button: job.button || null, issue: job.issue || 0, look: job.look || "backstage" };
+  return { preheader: job.preheader || "", images: (job.images || []).map((image, index) => ({ url: imageUrl(index, image.key), caption: image.caption || "" })), tracks: job.tracks || [], video: job.video || null, button: job.button || null, issue: job.issue || 0, look: job.look || "backstage", signoff: job.signoff || "" };
 }
 
 // The brake, on the newsletter's own counts.
@@ -134,6 +135,7 @@ export const mixEntry = (job, imageLink) => ({
 //   waiting(job, resumeMs) / dueWaiting(nowMs) → [{ artistId, id }] / unwait(artistId, id)
 //   countTest(artistId, day) → true | false       (5 tests a day)
 //   templates(userId) → [saved template]          saveTemplates(userId, list)   (the writer's own templates)
+//   signoff(artistId) → string                    saveSignoff(artistId, text)   (the act's sign-off line; "" clears it)
 //   count(artistId, id, field) → ADD 1 to a counter (opens, unsubs, tap_<kind>_<n>) on a sent newsletter
 //   history(artistId, limit) → [job] newest first
 //   mixAdd(entry) / mixRemove(artistId, id)       (NEWS-MIX: the newsletter's public record Mix rotates)
@@ -230,7 +232,19 @@ export function createNewsletter({ tapLink = null, openLink = null, imagePrefix 
     const nextAt = job ? Date.parse(job.createdAt) + GAP_HOURS * 3600000 : 0;
     const sigmund = ai ? await ai.status(session.userId, artistId).catch(() => null) : null;
     const templates = await Promise.resolve().then(() => store.templates(session.userId)).catch(() => []);
-    return reply(event, 200, { templates, fans: await store.fanCount(artistId), last: publicNews(job), nextAt: nextAt > now ? iso(nextAt) : "", perDay: PER_DAY, ...(artistId !== session.userId ? { act: await actOf(artistId) } : {}), ...(sigmund ? { ai: sigmund } : {}) });
+    const signoff = await signoffOf(artistId);
+    return reply(event, 200, { templates, signoff, ownList: artistId === session.userId, fans: await store.fanCount(artistId), last: publicNews(job), nextAt: nextAt > now ? iso(nextAt) : "", perDay: PER_DAY, ...(artistId !== session.userId ? { act: await actOf(artistId) } : {}), ...(sigmund ? { ai: sigmund } : {}) });
+  }
+
+  // The act's sign-off: one line printed under the words of every newsletter on that list, whoever writes it.
+  const signoffOf = artistId => Promise.resolve().then(() => store.signoff(artistId)).then(cleanSignoff).catch(() => "");
+  // POST /fans/newsletter { action: "signoff", signoff }: only the artist sets it, on their own list; empty clears it.
+  async function signoffRoute(event, session, artistId, body) {
+    if (artistId !== session.userId) return reply(event, 403, { error: "Only the artist can change their sign-off." });
+    if (typeof body.signoff !== "string" || /[\r\n]/.test(body.signoff.trim())) return reply(event, 400, { error: "Write the sign-off on one line." });
+    const signoff = cleanSignoff(body.signoff);
+    await store.saveSignoff(artistId, signoff);
+    return reply(event, 200, { signoff });
   }
 
   async function test(event, session, artistId, body) {
@@ -244,7 +258,7 @@ export function createNewsletter({ tapLink = null, openLink = null, imagePrefix 
     if (!await store.countTest(session.userId, dayOf(clock()))) return reply(event, 429, { error: "That's 5 tests today. Try again tomorrow." });
     const act = await actOf(artistId), language = String(body.language || "en").slice(0, 2);
     const latest = await store.latest(artistId);
-    const look = { ...mailExtras({ ...added, issue: (latest?.issue || 0) + 1 }, (index, key) => signImage(key)), epkUrl: await epkUrlOf(artistId).catch(() => "") };
+    const look = { ...mailExtras({ ...added, issue: (latest?.issue || 0) + 1, signoff: await signoffOf(artistId) }, (index, key) => signImage(key)), epkUrl: await epkUrlOf(artistId).catch(() => "") };
     await mail.send({ to: email, act, ...newsletterMail({ act, ...written, language: FOOTER[language] ? language : "en", unsubscribeLink: unsubscribeLink(""), test: true, ...look }), tags: { artistId, newsId: "test", fanKey: "test" } });
     return reply(event, 200, { tested: true });
   }
@@ -262,7 +276,8 @@ export function createNewsletter({ tapLink = null, openLink = null, imagePrefix 
     const by = artistId === session.userId ? {} : { by: session.userId, byName: String(await nameOf(session.userId) || "").slice(0, 80) };
     const latest = await store.latest(artistId);
     const mix = body.mix === false ? "no" : "yes";
-    const job = { artistId, id: newId(now), act, ...written, ...added, issue: (latest?.issue || 0) + 1, ...by, mix, status: "sending", total, sent: 0, bounced: 0, complained: 0, cursor: "", day: dayOf(now), sentToday: 0, createdAt: iso(now) };
+    const signoff = await signoffOf(artistId);
+    const job = { artistId, id: newId(now), act, ...written, ...added, ...(signoff ? { signoff } : {}), issue: (latest?.issue || 0) + 1, ...by, mix, status: "sending", total, sent: 0, bounced: 0, complained: 0, cursor: "", day: dayOf(now), sentToday: 0, createdAt: iso(now) };
     if (!await store.createJob(job, now + GAP_HOURS * 3600000)) return reply(event, 429, { error: "One newsletter a day. Your next one can go out 24 hours after the last." });
     // NEWS part 4: sending closes the newsletter Sigmund was writing for this list; the next one is a new purchase.
     if (ai) await ai.close(session.userId, artistId);
@@ -432,6 +447,7 @@ export function createNewsletter({ tapLink = null, openLink = null, imagePrefix 
       if (path === "/fans/newsletter/history") return method === "GET" ? await history(event, artistId) : reply(event, 405, { error: "Method not allowed." });
       if (method === "GET") return await status(event, session, artistId);
       if (body.action === "mix-off" || body.action === "mix-on") return await mixRoute(event, artistId, body);
+      if (body.action === "signoff") return await signoffRoute(event, session, artistId, body);
       return await send(event, session, artistId, body);
     } catch (error) {
       log("Newsletter unavailable", error?.name || "Error");

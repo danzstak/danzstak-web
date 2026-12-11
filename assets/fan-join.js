@@ -197,6 +197,34 @@
   const saveDraft = (forId, value) => { try { if (value && (value.subject || value.text)) localStorage.setItem(DRAFT_KEY(forId), JSON.stringify(value)); else localStorage.removeItem(DRAFT_KEY(forId)); } catch { /* fine without it */ } };
 
   // forId: the artist whose list it is, when a label, manager or agency writes for them (NEWS part 3).
+  // The act's sign-off (owner 9 Dec: "make sure every newsletter from eroticon says Peace & Happiness - Love &
+  // Friendliness", "like every 12' i sell"): one line set once, printed under the words of every newsletter on the list.
+  function signoffRow(news, forId) {
+    const box = el("div", "ds-fan-news-signoff");
+    if (forId || news.ownList === false) {
+      if (news.signoff) box.append(el("p", "ds-fan-news-last", t("Every newsletter ends with: {line}", { line: news.signoff })));
+      return box;
+    }
+    const label = el("label", "ds-fan-join-label", t("Sign-off on every newsletter")), input = el("input", "ds-fan-join-input");
+    Object.assign(input, { type: "text", id: "dsFanNewsSignoff", maxLength: 120, autocomplete: "off", value: news.signoff || "", placeholder: t("Your motto, on one line") });
+    label.htmlFor = input.id;
+    const note = el("p", "ds-fan-join-note", t("One line printed at the end of every newsletter you send, whoever writes it."));
+    const save = el("button", "ds-fan-join-quiet", t("Save sign-off")); save.type = "button";
+    const status = el("p", "ds-fan-join-status"); status.setAttribute("role", "status");
+    input.addEventListener("input", () => { status.textContent = ""; delete status.dataset.tone; });
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        const done = await api("/fans/newsletter", { method: "POST", body: JSON.stringify({ action: "signoff", signoff: input.value.trim() }) });
+        news.signoff = done.signoff || ""; input.value = news.signoff;
+        status.textContent = t(news.signoff ? "Sign-off saved. Every newsletter ends with it." : "Sign-off taken off."); status.dataset.tone = "ok";
+      } catch (error) { delete status.dataset.tone; status.textContent = sorry(error); }
+      finally { save.disabled = false; }
+    });
+    box.append(label, input, note, save, status);
+    return box;
+  }
+
   function writer(news, forId = "") {
     const target = forId ? { for: forId } : {};
     const part = el("div", "ds-fan-news");
@@ -216,6 +244,7 @@
       mixRow.append(mixWords, mixButton); part.append(mixRow);
     }
     if (next) part.append(next);
+    part.append(signoffRow(news, forId));
     if (news.nextAt) return part;
     // No fans yet: the writer still opens so the newsletter is ready (and can be tested) when they join.
     if (!news.fans) part.append(el("p", "ds-fan-news-last", t("No fans on your list yet. Write your first newsletter now and send yourself a test; you can send it when fans join.")));
