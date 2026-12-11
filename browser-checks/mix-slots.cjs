@@ -81,6 +81,16 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
       await page.evaluate(async () => { scrollTo(0, 0); await new Promise(done => setTimeout(done, 600)); });
       const gone = await page.evaluate(() => ({ frames: document.querySelectorAll(".mix-video__frame").length, tile: Boolean(document.querySelector(".mix-slot--video .mix-video__tile")) }));
       fail(gone.frames === 0 && gone.tile, `a playing video scrolled away stops and shows its picture again: ${JSON.stringify(gone)}`);
+      // Owner 11 Dec ("Both videos can play at the same time"): a news video quiets member videos, and a member video with sound stops it.
+      const shared = await page.locator(".mix-slot--video").first().evaluate(async node => {
+        let told = null; addEventListener("danzstak:outside-player", event => { told = event.detail?.playing; }, { once: true });
+        node.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => setTimeout(done, 300));
+        node.querySelector(".mix-video__tile")?.click(); await new Promise(done => setTimeout(done, 200));
+        const playingNow = Boolean(node.querySelector(".mix-video__frame"));
+        dispatchEvent(new CustomEvent("danzstak:feed-sound")); await new Promise(done => setTimeout(done, 100));
+        return { told, playingNow, stopped: !node.querySelector(".mix-video__frame") && Boolean(node.querySelector(".mix-video__tile")) };
+      });
+      fail(shared.told === true && shared.playingNow && shared.stopped, `one sound at a time between news videos and member videos: ${JSON.stringify(shared)}`);
       const vidChannels = await page.evaluate(() => [...document.querySelectorAll(".mix-slot--video .mix-slot__meta")].map(n => n.textContent));
       fail(vidChannels.every((c, i) => i === 0 || c !== vidChannels[i - 1]), `two video slots in a row never from the same channel: ${vidChannels}`);
       fail(groups.slice(0, 6).every((kind, i) => i === 0 || kind !== groups[i - 1]), `never the same kind twice in a row while others have cards: ${groups}`);

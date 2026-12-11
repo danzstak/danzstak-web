@@ -158,10 +158,13 @@
   function playUntilGone(holder, tile) {
     if (playing) playing();
     let seen = false, observer = null;
-    const stop = () => { if (playing !== stop) return; playing = null; observer?.disconnect(); document.removeEventListener("visibilitychange", hidden); if (holder.isConnected) holder.replaceWith(tile); };
+    const stop = () => { if (playing !== stop) return; playing = null; observer?.disconnect(); document.removeEventListener("visibilitychange", hidden); removeEventListener("danzstak:feed-sound", stop); dispatchEvent(new CustomEvent("danzstak:outside-player", { detail: { playing: false } })); if (holder.isConnected) holder.replaceWith(tile); };
     const hidden = () => { if (document.hidden) stop(); };
     playing = stop;
     document.addEventListener("visibilitychange", hidden);
+    // A member's video turned up with sound stops this one; starting this one quiets every member video.
+    addEventListener("danzstak:feed-sound", stop);
+    dispatchEvent(new CustomEvent("danzstak:outside-player", { detail: { playing: true } }));
     if ("IntersectionObserver" in window) {
       observer = new IntersectionObserver(entries => { for (const entry of entries) { if (entry.intersectionRatio >= 0.5) seen = true; else if (seen) stop(); } }, { threshold: [0, 0.5] });
       observer.observe(holder);
