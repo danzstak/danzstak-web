@@ -1,0 +1,1481 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Hourly places run H=30: Antwerp, Ghent, Barcelona, Madrid",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Trix",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "alternative",
+    "rock",
+    "metal",
+    "electronic"
+   ],
+   "website": "https://trixonline.be/",
+   "address": "Noordersingel 28-30, 2140 Antwerpen",
+   "sources": [
+    "https://www.trixonline.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "De Roma",
+   "city": "Borgerhout, Belgium",
+   "region": "BE",
+   "genres": [
+    "pop",
+    "rock",
+    "jazz",
+    "classical"
+   ],
+   "website": "https://deroma.be/",
+   "address": "Turnhoutsebaan 286, 2140 Borgerhout",
+   "sources": [
+    "https://www.deroma.be/en/about-us"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kavka",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "hardcore",
+    "gabber",
+    "hip-hop",
+    "jazz",
+    "funk",
+    "rock"
+   ],
+   "website": "https://kavka.be/",
+   "address": "Oudaan 14, 2000 Antwerpen",
+   "sources": [
+    "https://www.kavka.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Het Bos",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "experimental",
+    "doom",
+    "world",
+    "party"
+   ],
+   "website": "https://hetbos.be/",
+   "address": "Ankerrui 5-7, 2000 Antwerpen",
+   "sources": [
+    "https://www.hetbos.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Arenberg",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "pop",
+    "rock"
+   ],
+   "website": "https://arenberg.be/",
+   "address": "Arenbergstraat 28, 2000 Antwerpen",
+   "sources": [
+    "https://www.arenberg.be/nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Club Vaag",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "electronic",
+    "techno",
+    "rave"
+   ],
+   "website": "https://clubvaag.be/",
+   "address": "Rijnkaai 4, 2000 Antwerp",
+   "sources": [
+    "https://www.clubvaag.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "De Studio",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "jazz",
+    "experimental rock",
+    "post-punk",
+    "electronic"
+   ],
+   "website": "https://destudio.com/",
+   "address": "Maarschalk Gérardstraat 4, 2000 Antwerp",
+   "sources": [
+    "https://destudio.com/en/music"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Zuiderpershuis",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "concerts",
+    "belpop"
+   ],
+   "website": "https://zuiderpershuis.be/",
+   "address": "Timmerwerfstraat 40, B-2000 Antwerpen",
+   "sources": [
+    "https://www.zuiderpershuis.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Jazzcafé De Muze",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://jazzcafedemuze.be/",
+   "address": "Melkmarkt 15, 2000 Antwerpen",
+   "sources": [
+    "https://www.jazzcafedemuze.be/programma"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "VIERNULVIER",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "concerts",
+    "club nights",
+    "electronic",
+    "gabber"
+   ],
+   "website": "https://viernulvier.gent/",
+   "address": "",
+   "sources": [
+    "https://www.viernulvier.gent/en/home"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kinky Star",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "punk",
+    "metal",
+    "hardcore",
+    "rock",
+    "electronic",
+    "rave",
+    "jazz",
+    "books outside acts"
+   ],
+   "website": "https://kinkystar.com/",
+   "address": "Vlasmarkt 9, 9000 Gent",
+   "sources": [
+    "https://www.kinkystar.com/en/about"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Ha Concerts",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "jazz",
+    "pop",
+    "global"
+   ],
+   "website": "https://haconcerts.be/",
+   "address": "Kouter 29, 9000 Gent",
+   "sources": [
+    "https://www.haconcerts.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "De Centrale",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "world",
+    "folk"
+   ],
+   "website": "https://decentrale.be/",
+   "address": "Kraankindersstraat 2, 9000 Gent",
+   "sources": [
+    "https://www.decentrale.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Club Wintercircus",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "concerts",
+    "nightlife",
+    "electronic"
+   ],
+   "website": "https://clubwintercircus.be/",
+   "address": "Platteberg 24, 9000 Gent",
+   "sources": [
+    "https://www.clubwintercircus.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hot Club Gent",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "jazz",
+    "swing",
+    "improvisation"
+   ],
+   "website": "https://hotclub.gent/",
+   "address": "Schuddevisstraatje 2, 9000 Gent",
+   "sources": [
+    "https://www.hotclub.gent/programma.php"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Trefpunt",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "folk",
+    "world",
+    "flamenco"
+   ],
+   "website": "https://trefpuntfestival.be/",
+   "address": "",
+   "sources": [
+    "https://trefpuntfestival.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kompass Klub",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "techno",
+    "house"
+   ],
+   "website": "https://kompassklub.com/",
+   "address": "Nieuwevaart 51, 9000 Gent",
+   "sources": [
+    "https://www.kompassklub.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sound in Motion",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "experimental",
+    "improvised",
+    "free jazz",
+    "noise",
+    "post-rock"
+   ],
+   "website": "https://soundinmotion.be/",
+   "address": "",
+   "sources": [
+    "https://soundinmotion.be/concerts/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Zomer van Antwerpen",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "summer festival"
+   ],
+   "website": "https://zva.be/",
+   "address": "",
+   "sources": [
+    "https://www.zva.be/nl/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sfinks",
+   "city": "Boechout, Belgium",
+   "region": "BE",
+   "genres": [
+    "world",
+    "festival"
+   ],
+   "website": "https://sfinks.be/",
+   "address": "",
+   "sources": [
+    "https://www.sfinks.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Gent Jazz",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "jazz",
+    "festival"
+   ],
+   "website": "https://gentjazz.com/",
+   "address": "",
+   "sources": [
+    "https://www.gentjazz.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Jazz in't Park",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "jazz",
+    "soul",
+    "hip-hop",
+    "festival"
+   ],
+   "website": "https://jazzintpark.be/",
+   "address": "",
+   "sources": [
+    "https://www.jazzintpark.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Polé Polé",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "festival"
+   ],
+   "website": "https://polepole.be/",
+   "address": "",
+   "sources": [
+    "https://www.polepole.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Gentse Feesten",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "festival"
+   ],
+   "website": "https://gentsefeesten.stad.gent/",
+   "address": "",
+   "sources": [
+    "https://gentsefeesten.stad.gent/nl"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Warrecords",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "techno",
+    "electronic",
+    "vinyl",
+    "second-hand"
+   ],
+   "website": "https://warrecords.be/",
+   "address": "St. Katelijnevest 42, 2000 Antwerp",
+   "sources": [
+    "https://warrecords.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "VinylKitchen",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "vinyl",
+    "second-hand"
+   ],
+   "website": "https://vinylkitchen.be/",
+   "address": "Lange Violettestraat 160, 9000 Gent",
+   "sources": [
+    "https://www.vinylkitchen.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Vynilla",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "wave",
+    "rock",
+    "electronica",
+    "jazz",
+    "reggae",
+    "world",
+    "Belgian"
+   ],
+   "website": "https://vynilla.be/",
+   "address": "Sint-Kwintensberg 38, 9000 Ghent",
+   "sources": [
+    "https://www.vynilla.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Gen X Recordstore & Music Bar",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "rock",
+    "jazz",
+    "hip-hop",
+    "metal",
+    "electronic",
+    "vinyl"
+   ],
+   "website": "https://genxrecordsgent.be/",
+   "address": "Bagattenstraat 197, 9000 Gent",
+   "sources": [
+    "https://genxrecordsgent.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Urgent.fm",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "105.3 FM",
+    "community",
+    "new talent",
+    "takes submissions"
+   ],
+   "website": "https://urgent.fm/",
+   "address": "Miriam Makebaplein 1, 9000 Gent",
+   "sources": [
+    "https://urgent.fm/contact"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Ruit",
+   "city": "Ghent, Belgium",
+   "region": "BE",
+   "genres": [
+    "community",
+    "electronic",
+    "techno",
+    "house",
+    "ambient",
+    "takes submissions"
+   ],
+   "website": "https://radioruit.com/",
+   "address": "Dok-Noord 5L, 9000 Gent",
+   "sources": [
+    "https://www.radioruit.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Expres",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "105.4 FM",
+    "local"
+   ],
+   "website": "https://radioexpres.be/",
+   "address": "",
+   "sources": [
+    "http://radioexpres.be/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Stad",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "hip-hop",
+    "urban",
+    "dance"
+   ],
+   "website": "https://radiostad.com/",
+   "address": "",
+   "sources": [
+    "http://www.radiostad.com"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Minerva",
+   "city": "Antwerp, Belgium",
+   "region": "BE",
+   "genres": [
+    "98.0 FM",
+    "local"
+   ],
+   "website": "https://radiominerva.be/",
+   "address": "Wandeldijk 20, 2050 Antwerpen",
+   "sources": [
+    "https://www.radiominerva.be/radio/index.php"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sala Razzmatazz",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "live music",
+    "electronic",
+    "techno",
+    "house",
+    "indie",
+    "rock",
+    "club nights"
+   ],
+   "website": "https://salarazzmatazz.com/",
+   "address": "Carrer dels Almogàvers 122",
+   "sources": [
+    "https://www.salarazzmatazz.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sala Apolo",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "live music",
+    "indie",
+    "electronic",
+    "techno",
+    "house",
+    "club nights"
+   ],
+   "website": "https://sala-apolo.com/",
+   "address": "",
+   "sources": [
+    "https://www.sala-apolo.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Heliogàbal",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "live music",
+    "indie",
+    "alternative rock",
+    "punk",
+    "folk",
+    "electronic",
+    "open mic"
+   ],
+   "website": "https://heliogabal.com/",
+   "address": "Ramón y Cajal, 80, 08012 Barcelona",
+   "sources": [
+    "https://www.heliogabal.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "WOLF Barcelona",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "live music",
+    "club nights"
+   ],
+   "website": "https://wolfbarcelona.com/",
+   "address": "Almogavers 88, 08018 Barcelona",
+   "sources": [
+    "https://www.wolfbarcelona.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sala Salamandra",
+   "city": "L'Hospitalet de Llobregat, Spain",
+   "region": "ES",
+   "genres": [
+    "live music",
+    "indie",
+    "pop",
+    "rock",
+    "club nights"
+   ],
+   "website": "https://salamandra.cat/",
+   "address": "Av. Carrilet, 235, 08907 L'Hospitalet de Llobregat",
+   "sources": [
+    "https://www.salamandra.cat/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Jamboree",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "live music",
+    "jazz",
+    "Cuban pop rock"
+   ],
+   "website": "https://jamboreejazz.com/",
+   "address": "Plaça Reial, 17, 08002 Barcelona",
+   "sources": [
+    "https://jamboreejazz.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sala Upload",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "live music",
+    "independent",
+    "club nights"
+   ],
+   "website": "https://sala-upload.com/",
+   "address": "",
+   "sources": [
+    "https://www.sala-upload.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sala VOL",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "live music",
+    "non-commercial",
+    "independent",
+    "books outside acts"
+   ],
+   "website": "https://salavol.com/",
+   "address": "Carrer de Sancho d'Àvila, 78, 08018 Barcelona",
+   "sources": [
+    "https://www.salavol.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "INPUT High Fidelity Dance Club",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "techno",
+    "house",
+    "electronic",
+    "club nights"
+   ],
+   "website": "https://inputbcn.com/",
+   "address": "Av. de Francesc Ferrer i Guàrdia, 13 (Poble Espanyol)",
+   "sources": [
+    "https://www.inputbcn.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Sónar",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "electronic",
+    "festival"
+   ],
+   "website": "https://sonar.es/",
+   "address": "",
+   "sources": [
+    "https://sonar.es/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Cruïlla Concerts",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "concerts",
+    "festival",
+    "pop",
+    "rock",
+    "world"
+   ],
+   "website": "https://cruillaconcerts.cat/",
+   "address": "",
+   "sources": [
+    "https://www.cruillaconcerts.cat/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Guitar BCN",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "concerts",
+    "festival",
+    "pop",
+    "rock",
+    "singer-songwriter"
+   ],
+   "website": "https://guitarbcn.com/",
+   "address": "",
+   "sources": [
+    "https://www.guitarbcn.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Barcelona Rock Fest",
+   "city": "Santa Coloma de Gramenet, Spain",
+   "region": "ES",
+   "genres": [
+    "rock",
+    "metal",
+    "festival"
+   ],
+   "website": "https://barcelonarockfest.com/",
+   "address": "Parc de Can Zam",
+   "sources": [
+    "https://www.barcelonarockfest.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Be Prog! My Friend",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "progressive rock",
+    "alternative rock",
+    "metal",
+    "festival"
+   ],
+   "website": "https://beprogmyfriend.com/",
+   "address": "La Carpa, Poble Espanyol",
+   "sources": [
+    "https://www.beprogmyfriend.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Disco 100",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "vinyl",
+    "CD",
+    "7\"",
+    "12\""
+   ],
+   "website": "https://disco100.com/",
+   "address": "C/ Escorial, 33, 08024 Barcelona",
+   "sources": [
+    "https://www.disco100.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "La Botiga El Genio Equivocado",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassette",
+    "books",
+    "indie"
+   ],
+   "website": "https://egebotiga.com/",
+   "address": "Benet Mercadé, 22 Bajos 1ª, 08012 Barcelona",
+   "sources": [
+    "https://egebotiga.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Revólver Records",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "vinyl",
+    "CD",
+    "used records",
+    "punk",
+    "garage",
+    "metal",
+    "indie",
+    "jazz",
+    "soul"
+   ],
+   "website": "https://revolverrecords.es/",
+   "address": "C/ Tallers, 11, 08002 Barcelona",
+   "sources": [
+    "https://www.revolverrecords.es/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Club del Disco Barcelona",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "vinyl",
+    "listening bar",
+    "live music",
+    "in-stores"
+   ],
+   "website": "https://clubdeldiscobarcelona.com/",
+   "address": "Carrer Casp, 62",
+   "sources": [
+    "https://clubdeldiscobarcelona.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Subwax BCN",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "vinyl",
+    "house",
+    "techno",
+    "electro",
+    "ambient",
+    "online shop"
+   ],
+   "website": "https://subwax.es/",
+   "address": "",
+   "sources": [
+    "https://www.subwax.es/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Ràdio Contrabanda",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "91.4 FM",
+    "community",
+    "non-commercial",
+    "live DJ sessions",
+    "flamenco",
+    "world"
+   ],
+   "website": "https://contrabanda.org/",
+   "address": "",
+   "sources": [
+    "https://www.contrabanda.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Canino FM",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "community",
+    "internet",
+    "electronic",
+    "live DJ"
+   ],
+   "website": "https://canino.fm/",
+   "address": "",
+   "sources": [
+    "https://canino.fm/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "dublab Barcelona",
+   "city": "Barcelona, Spain",
+   "region": "ES",
+   "genres": [
+    "internet",
+    "electronic",
+    "experimental",
+    "underground",
+    "punk",
+    "hip hop"
+   ],
+   "website": "https://dublab.cat/",
+   "address": "",
+   "sources": [
+    "https://www.dublab.cat/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sala El Sol",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "concerts",
+    "club nights",
+    "hardcore",
+    "hard techno",
+    "neo rave",
+    "pop electronic"
+   ],
+   "website": "https://salaelsol.com/",
+   "address": "Calle de los Jardines, 3",
+   "sources": [
+    "https://www.salaelsol.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Moby Dick Club",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "indie",
+    "pop-rock",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://mobydickclub.com/",
+   "address": "Avenida de Brasil, 5, 28080 Madrid",
+   "sources": [
+    "https://www.mobydickclub.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sala Siroco",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "live music",
+    "clubbing",
+    "digital art"
+   ],
+   "website": "https://siroco.es/",
+   "address": "Calle San Dimas, 3, 28015 Madrid",
+   "sources": [
+    "https://www.siroco.es/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Café La Palma",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "live music",
+    "DJ sessions",
+    "books outside acts"
+   ],
+   "website": "https://cafelapalma.com/",
+   "address": "C/ La Palma 62, 28015 Madrid",
+   "sources": [
+    "https://www.cafelapalma.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Wurlitzer Ballroom",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "punk",
+    "garage",
+    "post-punk",
+    "hardcore",
+    "new wave",
+    "power-pop",
+    "indie",
+    "stoner",
+    "rock and roll",
+    "books outside acts"
+   ],
+   "website": "https://wurlitzerballroom.com/",
+   "address": "Tres Cruces 12, 28013 Madrid",
+   "sources": [
+    "https://www.wurlitzerballroom.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Independance Club",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "indie",
+    "punk",
+    "pop punk",
+    "heavy metal",
+    "grunge",
+    "techno",
+    "house",
+    "rock"
+   ],
+   "website": "https://independanceclub.com/",
+   "address": "Calle de Atocha, 127, 28012 Madrid",
+   "sources": [
+    "https://www.independanceclub.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sala Clamores",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "jazz",
+    "soul",
+    "funk",
+    "blues",
+    "flamenco",
+    "rock"
+   ],
+   "website": "https://salaclamores.es/",
+   "address": "",
+   "sources": [
+    "https://www.salaclamores.es/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sala But",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "live music",
+    "club nights",
+    "underground"
+   ],
+   "website": "https://salabut.es/",
+   "address": "C. de Barceló 11, Local B, 28004 Madrid",
+   "sources": [
+    "https://www.salabut.es/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sala Villanos",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "jazz",
+    "flamenco",
+    "electronic",
+    "soul",
+    "funk"
+   ],
+   "website": "https://salavillanos.es/",
+   "address": "C/ Bernardino Obregón, 18, 28012 Madrid",
+   "sources": [
+    "https://www.salavillanos.es/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Inverfest",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "pop",
+    "rock",
+    "indie",
+    "flamenco",
+    "electronic",
+    "jazz",
+    "festival"
+   ],
+   "website": "https://inverfest.com/",
+   "address": "",
+   "sources": [
+    "https://inverfest.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Noches del Botánico",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "festival",
+    "summer concerts"
+   ],
+   "website": "https://nochesdelbotanico.com/",
+   "address": "",
+   "sources": [
+    "https://www.nochesdelbotanico.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Mad Cool Festival",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "festival",
+    "rock",
+    "indie",
+    "pop"
+   ],
+   "website": "https://madcoolfestival.es/",
+   "address": "",
+   "sources": [
+    "https://madcoolfestival.es/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Bajoelvolcán",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "vinyl",
+    "new and used",
+    "books",
+    "rock",
+    "soul",
+    "funk",
+    "jazz",
+    "pop"
+   ],
+   "website": "https://bajoelvolcan.es/",
+   "address": "C/ Ave María 42, 28012 Madrid",
+   "sources": [
+    "https://www.bajoelvolcan.es/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Discos Killer's",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "vinyl",
+    "CD",
+    "heavy and hard rock",
+    "jazz",
+    "blues",
+    "pop-rock",
+    "soundtracks"
+   ],
+   "website": "https://discoskillers.com/",
+   "address": "",
+   "sources": [
+    "https://www.discoskillers.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Discos La Metralleta",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassette",
+    "merchandise"
+   ],
+   "website": "https://lametralleta.com/",
+   "address": "Calle de Esparteros 5",
+   "sources": [
+    "https://www.lametralleta.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Palma39",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "vinyl",
+    "techno",
+    "electro",
+    "house",
+    "EBM",
+    "ambient",
+    "dub",
+    "synth-pop",
+    "darkwave"
+   ],
+   "website": "https://palma39.com/",
+   "address": "Calle Velarde 12, Local Iz, 28004 Madrid",
+   "sources": [
+    "https://www.palma39.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Discos La Gramola",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "vinyl",
+    "CD",
+    "used"
+   ],
+   "website": "https://la-gramola-discos.ueniweb.com/",
+   "address": "Postigo de San Martín 4, 28013 Madrid",
+   "sources": [
+    "https://la-gramola-discos.ueniweb.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Vallekas Radio",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "community radio",
+    "live stream"
+   ],
+   "website": "https://radiovallekas.org/",
+   "address": "",
+   "sources": [
+    "https://www.radiovallekas.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Ágora Sol Radio",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "free radio",
+    "metal",
+    "jazz",
+    "rock"
+   ],
+   "website": "https://agorasolradio.org/",
+   "address": "",
+   "sources": [
+    "https://www.agorasolradio.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Enlace",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "community radio",
+    "107.5 FM"
+   ],
+   "website": "https://radioenlace.org/",
+   "address": "",
+   "sources": [
+    "https://www.radioenlace.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Almenara",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "community radio",
+    "106.7 FM",
+    "specialised music programming"
+   ],
+   "website": "https://radioalmenara.net/",
+   "address": "C/ Magnolias, 35 – B, 28029 Madrid",
+   "sources": [
+    "https://www.radioalmenara.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "OMC Radio",
+   "city": "Madrid, Spain",
+   "region": "ES",
+   "genres": [
+    "community radio"
+   ],
+   "website": "https://omcradio.org/",
+   "address": "C/Diamante, 22, Villaverde Bajo",
+   "sources": [
+    "https://www.omcradio.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  }
+ ]
+}
