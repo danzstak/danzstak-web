@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-11",
+  "scope": "Outlet run 2026-12-11, part 4 (19:35-19:40 UTC): metal, jazz, hip hop, bluegrass and folk outlets. Inserted in DANZSTAK-VenueDirectory.",
+  "note": "Gathered by Claude (managing session) from each outlet's own pages. Public organisation information only; no email addresses or personal names. Inserted in DANZSTAK-VenueDirectory as candidates (venueKey outlet:<host>).",
+  "fields": [
+    "type",
+    "kind",
+    "name",
+    "website",
+    "host",
+    "submitPage",
+    "contributorsUrl",
+    "outletType",
+    "zine",
+    "channel",
+    "genres",
+    "region",
+    "language",
+    "notes",
+    "sources",
+    "checkedAt",
+    "status",
+    "id"
+  ],
+  "items": [
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "MetalSucks",
+      "website": "https://metalsucks.net/",
+      "host": "metalsucks.net",
+      "submitPage": "",
+      "contributorsUrl": "",
+      "outletType": "blog",
+      "zine": false,
+      "channel": "none",
+      "genres": "Metal · Hardcore · Metalcore",
+      "region": "US Northeast · NY",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.metalsucks.net/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-1940-metalsucks-net"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "JazzTimes",
+      "website": "https://jazztimes.com/",
+      "host": "jazztimes.com",
+      "submitPage": "https://www.jazztimes.com/contact/",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Jazz",
+      "region": "US Northeast",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://jazztimes.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-1940-jazztimes-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "UK Jazz News",
+      "website": "https://ukjazznews.com/",
+      "host": "ukjazznews.com",
+      "submitPage": "https://ukjazznews.com/contact/",
+      "contributorsUrl": "",
+      "outletType": "blog",
+      "zine": false,
+      "channel": "none",
+      "genres": "Jazz",
+      "region": "UK · London",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://ukjazznews.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-1940-ukjazznews-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Okayplayer",
+      "website": "https://okayplayer.com/",
+      "host": "okayplayer.com",
+      "submitPage": "https://www.okayplayer.com/contact/408957",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Hip Hop · R&B · Soul",
+      "region": "US Northeast · NY",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.okayplayer.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-1940-okayplayer-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "The Bluegrass Situation",
+      "website": "https://thebluegrasssituation.com/",
+      "host": "thebluegrasssituation.com",
+      "submitPage": "https://thebluegrasssituation.com/bgs-advertising-inquiry-form/",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "form_only",
+      "genres": "Bluegrass · Americana · Folk · Country",
+      "region": "US South · TN · Nashville",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://thebluegrasssituation.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-1940-thebluegrasssituation-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Folk Alley",
+      "website": "https://folkalley.com/",
+      "host": "folkalley.com",
+      "submitPage": "https://folkalley.com/contact-folk-alley/",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "Folk · Americana · Bluegrass",
+      "region": "US Midwest · OH",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.folkalley.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-1940-folkalley-com"
+    }
+  ]
+}
