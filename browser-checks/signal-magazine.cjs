@@ -9,6 +9,8 @@
 //   the distribution box never shows an outlet count; Around the scene links out in a new tab;
 // - text on the page reaches 4.5:1 contrast;
 // - the writer still works: Publish your story → write → Preview (every word) → Publish sends exactly what was typed;
+// - a story's own picture (owner 11 Dec): Add a picture on the form shows in the preview and is sent; Change picture on
+//   Your stories uploads and puts it on that story;
 //   Take down needs two taps; a member with no name is sent to Edit profile;
 // - the article page has the logo circle and the drop cap; the back issue page draws its cover and contents.
 const fs = require("node:fs");
@@ -17,9 +19,10 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
 const base = "https://review.danzstak.test";
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
 const output = path.resolve("docs/screenshots/signal");
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+const BUCKET = "https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com";
 const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
 const spots = JSON.parse(fs.readFileSync("assets/signal-spots.json", "utf8"));
 
@@ -31,25 +34,31 @@ const tour = story("0mxgr0000-aaaaaaaa", { act: "Le Gatte Nere", kind: "tour", l
 const issueFor = withVideo => {
   const list = withVideo ? [letter, update, release, tour] : [letter, update, release, { ...tour, link: "" }];
   return { issue: { number: 1, month: "2026-12", open: true, closes: "2026-12-31" }, next: { number: 2, month: "2027-01", closes: "2026-12-31" }, cover: letter, editorId: letter.id, contents: list, stories: list, counts: {}, members: 2,
-    scene: [{ outlet: "Mixmag", site: "https://mixmag.net", headline: "France grants electronic music heritage status", link: "https://mixmag.net/read/france", at: "2026-12-09T08:00:00Z" }] };
+    scene: [{ outlet: "Mixmag", site: "https://mixmag.net", headline: "France grants electronic music heritage status", link: "https://mixmag.net/read/france", at: "2026-12-09T08:00:00Z", picture: "https://cdn.mixmag.test/france.jpg" }, { outlet: "Kerrang!", site: "https://www.kerrang.com", headline: "A row with no picture", link: "https://www.kerrang.com/x", at: "2026-12-08T08:00:00Z", picture: "" }] };
 };
 const newsletters = [{ act: "Eroticon", subject: "January dates are in", preheader: "Berlin, Paris, Bologna", picture: "", url: "https://danzstak.com/news.html?a=x&n=y", createdAt: "2026-12-08T00:00:00Z" }];
 
-async function open(browser, width, locale, who, { video = true } = {}) {
+// NEWS-VIDEOS: ten music news videos from four channels (the route answers newest first).
+const newsVideos = Array.from({ length: 10 }, (_, i) => ({ id: `newsvid${String(i).padStart(4, "0")}`, title: `Music news video ${i + 1}`, channelId: `UC${String(i % 4).repeat(22)}`, channel: ["Gear Desk", "Scene Wire", "Money Talk", "Studio Hour"][i % 4], kind: ["gear", "news", "business", "making"][i % 4], region: "", tags: [], at: `2026-12-${String(10 - (i % 9)).padStart(2, "0")}T10:00:00Z` }));
+
+async function open(browser, width, locale, who, { video = true, news = true, past = false } = {}) {
   const touch = width < 900;
-  const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, locale, hasTouch: touch, isMobile: touch });
+  const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, locale, hasTouch: touch, isMobile: touch, permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
-  const errors = [], posted = [], providers = [], joined = [];
+  const errors = [], posted = [], providers = [], joined = [], changed = [], uploads = [];
   page.on("pageerror", error => errors.push(error.message));
   const cors = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "content-type": "application/json" };
   let mine = who === "writer" ? [{ id: "0000000a0-dddddddd", url: "https://danzstak.com/signal/0000000a0-dddddddd", headline: "Eroticon signs to Sleeping Dragon", language: "en", createdAt: "2026-12-01T10:00:00Z", genres: [], kind: "signing", act: "Eroticon" }] : [];
   await page.route("**/*", async route => {
     const request = route.request(), url = new URL(request.url());
-    if (/youtube-nocookie\.com|player\.vimeo\.com/.test(url.hostname)) { providers.push(url.href); return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title>" }); }
+    if (url.hostname === "i.ytimg.com") return route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync("assets/signal/the-signal-mark.png") });
+    if (url.hostname === "cdn.mixmag.test") return route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync("assets/signal/the-signal-mark.png") });
+    if (/youtube-nocookie\.com|www\.youtube\.com|player\.vimeo\.com/.test(url.hostname)) { providers.push(url.href); return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title>" }); }
     if (url.hostname === "api.danzstak.com") {
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "GET,POST,DELETE", "access-control-allow-headers": "content-type" } });
       if (url.pathname === "/signal/issue/current") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(issueFor(video)) });
-      if (url.pathname === "/signal/issues") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ issues: [{ number: 1, month: "2026-12", open: true, url: "https://danzstak.com/signal/issue/1", stories: 4, cover: { headline: letter.headline, picture: letter.picture }, drawnCover: "" }] }) });
+      if (url.pathname === "/signal/videos") return news ? route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ videos: newsVideos }) }) : route.abort();
+      if (url.pathname === "/signal/issues") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ issues: [...(past ? [{ number: 0, month: "2026-11", open: false, url: "https://danzstak.com/signal/issue/0", stories: 2, cover: { headline: "November", picture: "" }, drawnCover: "" }] : []), { number: 1, month: "2026-12", open: true, url: "https://danzstak.com/signal/issue/1", stories: 4, cover: { headline: letter.headline, picture: letter.picture }, drawnCover: "" }] }) });
       if (url.pathname === "/signal/stories" && request.method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories: [], newsletters }) });
       if (url.pathname === "/signup/status") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ open: true, cap: 250, left: 218 }) });
       if (url.pathname === "/fans/join") { joined.push(JSON.parse(request.postData())); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ joined: true }) }); }
@@ -61,12 +70,17 @@ async function open(browser, width, locale, who, { video = true } = {}) {
         posted.push(JSON.parse(request.postData()));
         return route.fulfill({ status: 201, headers: cors, body: JSON.stringify({ story: { id: "0000000c0-eeeeeeee", url: `${base}/published-story` } }) });
       }
+      // A story's own picture: the upload ticket (the same one newsletters use), then the change on a published story.
+      if (url.pathname === "/stories" && request.method() === "POST") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ uploadUrl: `${BUCKET}/upload-${uploads.length}`, mediaKey: `epk/aaa/0f8fad5b-d9cb-469f-a165-70867728950${uploads.length}.jpg` }) });
+      if (url.pathname.startsWith("/signal/stories/") && request.method() === "POST") { changed.push({ id: url.pathname.split("/").pop(), ...JSON.parse(request.postData()) }); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ story: { id: url.pathname.split("/").pop(), picture: "https://api.danzstak.com/share/signal/x/photo?v=2" } }) }); }
       if (url.pathname.startsWith("/signal/stories/") && request.method() === "DELETE") { mine = []; return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ removed: url.pathname.split("/").pop() }) }); }
       if (url.pathname.startsWith("/share/signal/0mxgs0szb")) return route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync("assets/signal/the-signal-mark.png") });
       if (url.pathname.startsWith("/share/signal/0mxgrzion")) return route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync("assets/danzstak-d-icon.png") });
       if (url.pathname.startsWith("/share/signal/")) return route.fulfill({ status: 200, contentType: "image/jpeg", body: fs.readFileSync("assets/signal/the-signal-issue-01-poster.jpg") });
       return route.abort();
     }
+    if (url.origin === BUCKET && request.method() === "PUT") { uploads.push(url.pathname); return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: "" }); }
+    if (url.origin === BUCKET && request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "PUT", "access-control-allow-headers": "content-type" } });
     if (url.origin === base && url.pathname === "/published-story") return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>story</title><p>story</p>" });
     if (url.origin !== base) return route.abort();
     const local = path.join(process.cwd(), decodeURIComponent(url.pathname));
@@ -74,12 +88,19 @@ async function open(browser, width, locale, who, { video = true } = {}) {
     return route.fulfill({ status: 200, contentType: types[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
   });
   await page.goto(`${base}/signal.html`, { waitUntil: "networkidle" });
-  return { context, page, errors, posted, providers, joined };
+  return { context, page, errors, posted, providers, joined, changed, uploads };
 }
 
 async function tapCentre(page, locator, width, what) {
   await locator.scrollIntoViewIfNeeded();
-  const box = await locator.boundingBox();
+  // Wait until the target stops moving (late sections, fonts, a sticky bar) so the tap lands where it was measured.
+  let box = await locator.boundingBox();
+  for (let tries = 0; tries < 20; tries += 1) {
+    await page.waitForTimeout(100);
+    const again = await locator.boundingBox();
+    if (box && again && Math.abs(again.x - box.x) < 0.5 && Math.abs(again.y - box.y) < 0.5) break;
+    box = again;
+  }
   assert.ok(box && box.height >= 44, `${what} is at least 44px tall (${box?.height})`);
   assert.ok(box.x >= -0.5 && box.x + box.width <= width + 0.5, `${what} is inside the screen`);
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -144,14 +165,57 @@ const contrastFailures = page => page.evaluate(() => {
         // The update's own short list.
         assert.equal(await page.locator("#sgWeekList li").count(), 3, `${where}: This week on the platform`);
         // Around the scene.
-        const out = page.locator(".sg-wire__out");
-        assert.equal(await out.count(), 1); assert.equal(await out.getAttribute("target"), "_blank"); assert.equal(await out.getAttribute("rel"), "noopener");
-        // Watch: one video, nothing loaded before the tap.
+        // Around the scene: photo cards (owner 11 Dec: "get the previews to the articles"); the whole card opens the outlet in a
+        // new tab; the article's own picture, no referrer sent; a row with no picture gets a poster of the outlet's name.
+        const cards = page.locator(".sg-scard");
+        assert.equal(await cards.count(), 2, `${where}: one card per row`);
+        assert.equal(await cards.first().getAttribute("target"), "_blank"); assert.equal(await cards.first().getAttribute("rel"), "noopener");
+        assert.equal(await cards.first().getAttribute("href"), "https://mixmag.net/read/france");
+        assert.equal(await cards.first().locator(".sg-scard__pic").getAttribute("src"), "https://cdn.mixmag.test/france.jpg", `${where}: the article's own picture`);
+        assert.equal(await cards.first().locator(".sg-scard__pic").evaluate(img => img.referrerPolicy), "no-referrer");
+        assert.equal(await cards.nth(1).locator(".sg-scard__pic").count(), 0, `${where}: no picture, no broken image`);
+        assert.match(await cards.nth(1).locator(".sg-scard__poster").textContent(), /Kerrang!/, `${where}: the poster names the outlet`);
+        const lead = await cards.first().boundingBox(), second = await cards.nth(1).boundingBox();
+        assert.ok(lead.width >= second.width - 1, `${where}: the lead card is the largest`);
+        // Watch: one video, nothing loaded before the tap; its picture is the video's own frame, never The Signal's card
+        // (owner 11 Dec: "The videos should have the preview", "Not the signals placeholder").
+        assert.equal(await page.locator("#sgVids .sg-vid__pic").first().getAttribute("src"), "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg", `${where}: the video's own frame`);
         assert.equal(await page.locator("#sgWatch").isVisible(), true, `${where}: Watch shows a story's video`);
         assert.equal(providers.length, 0, `${where}: nothing loads from the provider before the tap`);
         await tapCentre(page, page.locator(".sg-vid").first(), width, `${where}: the video tile`);
         await page.waitForSelector(".sg-vid__frame");
-        assert.match(await page.locator(".sg-vid__frame").getAttribute("src"), /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=1$/);
+        assert.match(await page.locator(".sg-vid__frame").getAttribute("src"), /^https:\/\/www\.youtube\.com\/embed\/abcdefghijk\?autoplay=1&playsinline=1&rel=0$/);
+        // Music news videos: 8 at first, mixed so two in a row never share a channel, More shows the rest; a centre tap plays
+        // YouTube's own player with captions in the visitor's language. Nothing from YouTube's player loads before the tap.
+        assert.equal(await page.locator("#sgNewsVidsTitle").isVisible(), true, `${where}: the music news heading shows`);
+        assert.equal(await page.locator("#sgNewsVids .sg-vid--news").count(), 8, `${where}: eight news videos at first`);
+        const channels = await page.locator("#sgNewsVids .sg-vid__meta").allTextContents();
+        assert.ok(channels.every((text, i) => i === 0 || text.split(" · ")[0] !== channels[i - 1].split(" · ")[0]), `${where}: never the same channel twice in a row (${channels})`);
+        assert.ok(!providers.some(href => href.includes("/embed/newsvid")), `${where}: no news video player before the tap`);
+        const more = page.locator("#sgMoreVids");
+        assert.ok((await more.boundingBox()).height >= 44, `${where}: More videos is 44px`);
+        await tapCentre(page, more, width, `${where}: More videos`);
+        await page.waitForFunction(() => document.querySelectorAll("#sgNewsVids .sg-vid--news").length === 10, null, { timeout: 5000 }).catch(() => {});
+        const afterMore = await page.evaluate(() => { const b = document.getElementById("sgMoreVids"), r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { count: document.querySelectorAll("#sgNewsVids .sg-vid--news").length, hidden: b.hidden, top: Math.round(r.top), scrollY: Math.round(scrollY), hit: hit ? `${hit.tagName}#${hit.id}.${[...hit.classList].join(".")}` : null }; });
+        assert.equal(afterMore.count, 10, `${where}: More shows the rest (${JSON.stringify(afterMore)})`);
+        assert.equal(await more.isHidden(), true, `${where}: More hides when all are shown`);
+        await tapCentre(page, page.locator("#sgNewsVids button.sg-vid--news").first(), width, `${where}: a news video`);
+        await page.waitForSelector("#sgNewsVids .sg-vid__frame");
+        assert.match(await page.locator("#sgNewsVids .sg-vid__frame").getAttribute("src"), new RegExp(`^https://www\\.youtube\\.com/embed/newsvid\\d{4}\\?.*cc_lang_pref=${italian ? "it" : "en"}`), `${where}: the news video plays with captions in the visitor's language`);
+        assert.equal(await sideways(page), false, `${where}: nothing sideways with the news videos`);
+        // Sharing (owner 11 Dec: "make it public and easy to share"): the share bar under the issue line, each link 44px and
+        // opening that site's own share page with The Signal's address; a Share button on every story.
+        const shareLinks = await page.locator("#sgShare a").evaluateAll(links => links.map(link => link.href));
+        assert.ok(shareLinks.some(href => href.startsWith("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fdanzstak.com%2Fsignal")), `${where}: Facebook share`);
+        assert.ok(shareLinks.some(href => href.startsWith("https://x.com/intent/post?url=")) && shareLinks.some(href => href.startsWith("https://wa.me/?text=")) && shareLinks.some(href => href.startsWith("mailto:?subject=")), `${where}: X, WhatsApp and email`);
+        for (const item of await page.locator("#sgShare .sg-sharebar__a:visible").all()) assert.ok((await item.boundingBox()).height >= 44, `${where}: share buttons are 44px`);
+        assert.equal(await page.locator("#signalList .sg-row__share").count(), 4, `${where}: a Share button on every story`);
+        assert.equal(await page.locator("#signalList .sg-row__share").first().textContent(), italian ? "Condividi" : "Share");
+        // The copy path: a browser with its own Share sheet (Edge on Windows) would open that instead, so take it away here.
+        await page.evaluate(() => { try { delete Navigator.prototype.share; } catch {} });
+        await tapCentre(page, page.locator("#signalList .sg-row__share").first(), width, `${where}: a story's Share`);
+        await page.waitForFunction(() => /copied|copiato/i.test(document.querySelector("#signalList .sg-row__share")?.textContent || ""), null, { timeout: 3000 });
+        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), letter.url, `${where}: the story's own link is copied`);
         // Nav: sticky with 44px items; centre taps switch sections.
         for (const item of await page.locator(".sg-nav__item:visible").all()) assert.ok((await item.boundingBox()).height >= 44, `${where}: nav items are 44px`);
         const tours = page.locator('.sg-nav__item[data-go="tour"]');
@@ -167,10 +231,15 @@ const contrastFailures = page => page.evaluate(() => {
         assert.ok(Math.abs(await page.evaluate(() => document.getElementById("sgTop").getBoundingClientRect().top) - (await page.locator("#signalSections").boundingBox()).height) < 12, `${where}: This issue goes to the cover`);
         // Newsletters and back issues.
         assert.equal(await page.locator("#sgNewsletters .sg-row").count(), 1);
-        assert.equal(await page.locator("#sgShelf .sg-iss").count(), 2, `${where}: this issue and the next one`);
-        assert.match(await page.locator(".sg-iss--next .sg-iss__l").textContent(), italian ? /chiude/ : /closes/);
+        // Owner 11 Dec: "There wont be any back issues yet": with only this issue, no Back issues section and no tab.
+        assert.equal(await page.locator("#back").isHidden(), true, `${where}: no Back issues section before an issue has closed`);
+        assert.equal(await page.locator('.sg-nav__item[data-go="back"]').isHidden(), true, `${where}: no Back issues tab yet`);
         assert.equal(await page.locator("#signalJoin").isVisible(), true, `${where}: a visitor sees the join link`);
         assert.equal(await sideways(page), false, `${where}: still nothing sideways`);
+        // Owner 11 Dec: "Every tile gets a preview": no tile without a picture, the tile's words over it.
+        const bare = await page.evaluate(() => [...document.querySelectorAll(".sg-spot, .sg-row__link, .sg-scard")].filter(tile => tile.offsetHeight && !tile.querySelector("img")).map(tile => tile.className));
+        assert.deepEqual(bare, [], `${where}: every tile has a picture`);
+        assert.equal(await page.locator(".sg-spot .sg-spot__art .sg-spot__name").count(), await page.locator(".sg-spot").count(), `${where}: each spot's name sits over its picture`);
         const low = await contrastFailures(page);
         assert.deepEqual(low, [], `${where}: contrast 4.5:1`);
         if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `signal-${width}-${locale.slice(0, 2)}.png`), fullPage: true });
@@ -179,9 +248,14 @@ const contrastFailures = page => page.evaluate(() => {
       }
       // A member, no story with a video: the Watch band hides; no places spot; Get on the list joins DanzStak News.
       if (width === 360 || width === 1280) {
-        const { context, page, errors, joined } = await open(browser, width, locale, "writer", { video: false });
+        const { context, page, errors, joined } = await open(browser, width, locale, "writer", { video: false, news: false, past: true });
         await page.waitForSelector("#sgSpots1 .sg-spot");
         assert.equal(await page.locator("#sgWatch").isHidden(), true, `${where}: no video, no Watch band`);
+        // Once an issue has closed, Back issues shows it, linking to its own page, and never this issue.
+        await page.waitForSelector("#back:not([hidden]) .sg-iss");
+        assert.equal(await page.locator("#sgShelf .sg-iss").count(), 1, `${where}: only the closed issue`);
+        assert.equal(await page.locator("#sgShelf .sg-iss").getAttribute("href"), "https://danzstak.com/signal/issue/0");
+        assert.equal(await page.locator('.sg-nav__item[data-go="back"]').isVisible(), true, `${where}: the Back issues tab shows`);
         assert.equal(await page.locator(".sg-spot").count(), 7, `${where}: no places spot for a member`);
         await tapCentre(page, page.locator("#sgDistJoin"), width, `${where}: Get on the list`);
         await page.waitForSelector("#sgDistNote:not([hidden])");
@@ -191,8 +265,16 @@ const contrastFailures = page => page.evaluate(() => {
       }
       // Writer.
       if (width !== 1280 || !italian) {
-        const { context, page, errors, posted } = await open(browser, width, locale, "writer");
+        const { context, page, errors, posted, changed, uploads } = await open(browser, width, locale, "writer");
         await page.waitForSelector("#signalMine:not([hidden]) .signal-mine__row");
+        // Your stories: Change picture (44px) uploads the member's own picture and puts it on that story.
+        const change = page.locator(".signal-mine__change").first();
+        assert.ok((await change.boundingBox()).height >= 44, `${where}: Change picture is 44px`);
+        assert.equal(await change.textContent(), italian ? "Cambia immagine" : "Change picture");
+        await page.locator(".signal-mine__row input[type=file]").first().setInputFiles("assets/signal/the-signal-issue-01-poster.jpg");
+        await page.waitForFunction(() => /changed|cambiata/i.test(document.querySelector("#signalStatus")?.textContent || ""), null, { timeout: 5000 }).catch(async error => { throw new Error(`${where}: status "${await page.locator("#signalStatus").textContent()}", uploads ${uploads.length}, changed ${changed.length}`); });
+        assert.deepEqual(changed, [{ id: "0000000a0-dddddddd", pictureKey: "epk/aaa/0f8fad5b-d9cb-469f-a165-708677289500.jpg" }], `${where}: the story's picture is the upload`);
+        assert.ok(await page.locator(".signal-mine__pic").first().evaluate(img => img.src.startsWith("blob:")), `${where}: the new picture shows in Your stories`);
         await tapCentre(page, page.locator("#signalWriteTop"), width, `${where}: Publish your story`);
         await page.waitForSelector("#signalWrite:not([hidden])");
         await page.locator("#signalHeadline").fill("Short");
@@ -202,21 +284,43 @@ const contrastFailures = page => page.evaluate(() => {
         await tapCentre(page, page.locator(".signal-kind", { hasText: italian ? "Tour e concerti" : "Tour and shows" }), width, `${where}: Tour pill`);
         await page.locator("#signalHeadline").fill("Eroticon announces a January tour");
         await page.locator("#signalLink").fill("https://eroticon.bandcamp.com");
+        // The story's own picture: Add a picture (44px), then the preview shows it instead of the EPK photo.
+        assert.ok((await page.locator("#signalPictureAdd").boundingBox()).height >= 44, `${where}: Add a picture is 44px`);
+        await page.locator("#signalPictureFile").setInputFiles("assets/signal/the-signal-issue-01-poster.jpg");
+        await page.waitForSelector("#signalPictureThumb:not([hidden])");
+        assert.equal(await page.locator("#signalPictureAdd").textContent(), italian ? "Cambia immagine" : "Change picture");
         await tapCentre(page, page.locator("#signalPreviewButton"), width, `${where}: Preview`);
+        assert.ok(await page.locator("#signalPreviewCard .signal-photo img").evaluate(img => img.src.startsWith("blob:")), `${where}: the preview shows the story's own picture`);
         assert.equal(await page.locator("#signalPreview").isVisible(), true, `${where}: the preview shows`);
         assert.match(await page.locator("#signalPreviewCard").textContent(), /Eroticon announces a January tour[\s\S]*Latch-On EP/, `${where}: every word in the preview`);
         assert.equal(await page.locator("#signalPreviewCard .signal-body p").first().evaluate(node => getComputedStyle(node, "::first-letter").float), "left", `${where}: the drop cap`);
         assert.equal(await sideways(page), false, `${where}: preview, nothing sideways`);
         if (width === 390) await page.screenshot({ path: path.join(output, `signal-preview-${locale.slice(0, 2)}.png`), fullPage: true });
         await Promise.all([page.waitForURL(`${base}/published-story`), tapCentre(page, page.locator("#signalPublish"), width, `${where}: Publish`)]);
-        assert.deepEqual(posted, [{ kind: "tour", headline: "Eroticon announces a January tour", city: "", body: "Eroticon releases the Latch-On EP on 14 January on Sleeping Dragon Records.", link: "https://eroticon.bandcamp.com", language: italian ? "it" : "en" }], `${where}: exactly what was typed`);
+        assert.deepEqual(posted, [{ kind: "tour", headline: "Eroticon announces a January tour", city: "", body: "Eroticon releases the Latch-On EP on 14 January on Sleeping Dragon Records.", link: "https://eroticon.bandcamp.com", language: italian ? "it" : "en", pictureKey: "epk/aaa/0f8fad5b-d9cb-469f-a165-708677289501.jpg" }], `${where}: exactly what was typed`);
         assert.deepEqual(errors, [], `${where}: no page errors (writer)`);
         await context.close();
       }
     }
     {
+      // Owner 11 Dec (live screenshot: an empty pink cover while the issue didn't load): the cover is never an empty box.
+      const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
+      const page = await context.newPage();
+      await page.route("**/*", route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== base) return route.abort();
+        const local = path.join(process.cwd(), url.pathname === "/" ? "signal.html" : url.pathname.split("?")[0]);
+        return fs.existsSync(local) ? route.fulfill({ status: 200, contentType: types[path.extname(local)] || "text/plain", body: fs.readFileSync(local) }) : route.fulfill({ status: 404, body: "" });
+      });
+      await page.goto(`${base}/signal.html`, { waitUntil: "networkidle" });
+      const poster = page.locator(".sg-mag__poster");
+      assert.equal(await poster.isVisible(), true, "issue didn't load: the printed Issue 1 cover shows");
+      assert.ok(await poster.evaluate(img => img.naturalWidth) > 0, "issue didn't load: the cover picture loaded");
+      await context.close();
+    }
+    {
       const { context, page, errors } = await open(browser, 390, "en-GB", "writer");
-      const button = page.locator(".signal-mine__row .signal-button");
+      const button = page.locator(".signal-mine__row .signal-mine__down");
       await page.waitForSelector(".signal-mine__row");
       await tapCentre(page, button, 390, "Take down");
       assert.equal(await button.textContent(), "Tap again to take it down");

@@ -89,6 +89,27 @@
       out.setAttribute("aria-label", `${say("Open on")} ${siteName(entry.verifiedUrl)}`); row.append(out);
       wrap.append(card, row); return wrap;
     },
+    // NEWS-VIDEOS (owner 9 and 11 Dec 2026): one music news video from the next channel in the rotation. YouTube's picture,
+    // the channel · kind · time, the title as the channel wrote it; a tap plays it here in YouTube's own player, with
+    // captions in the member's language when the video has them. Never downloaded or copied.
+    video(entry) {
+      const wrap = el("article", "mix-slot mix-slot--video"), tile = el("button", "mix-video__tile"); tile.type = "button";
+      tile.setAttribute("aria-label", `${say("Music news video")}: ${entry.title}`);
+      const pic = el("img", "mix-video__pic"); pic.src = `https://i.ytimg.com/vi/${entry.id}/hqdefault.jpg`; pic.alt = ""; pic.loading = "lazy"; pic.decoding = "async"; pic.referrerPolicy = "no-referrer";
+      tile.append(pic, el("span", "mix-video__play"));
+      const KIND = { news: "News", interview: "Interview", gear: "Gear", lesson: "Lesson", making: "Making music", business: "Music business" };
+      const body = el("div", "mix-slot__body"), title = el("strong", "mix-slot__title", entry.title), channel = el("span", "mix-slot__meta", entry.channel);
+      title.dataset.noTranslate = ""; title.translate = false; channel.dataset.noTranslate = "";
+      body.append(el("span", "mix-slot__kicker", `${say("Music news video")} · ${say(KIND[entry.kind] || "News")}`), title, channel);
+      tile.addEventListener("click", () => {
+        const language = (document.documentElement.lang || "en").slice(0, 2);
+        const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1", cc_load_policy: "1", cc_lang_pref: language, hl: language });
+        const frame = el("iframe", "mix-video__frame"); frame.src = `https://www.youtube.com/embed/${entry.id}?${params}`; frame.title = entry.title;
+        frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
+        tile.replaceWith(frame);
+      });
+      wrap.append(tile, body); return wrap;
+    },
     // NEWS-MIX: a newsletter its writer put in Mix. Its first picture (or the act's first letter), the act, the subject,
     // the preview line; a tap opens it on news.html.
     news(entry) {
@@ -114,10 +135,24 @@
     pools = {
       bazaar: shuffle(((bazaar && bazaar.products) || []).filter(product => product && product.id && product.available !== false)),
       epk: shuffle([...verified, ...epks]),
-      news: shuffle(((slots && slots.news) || []).filter(entry => entry && /^[a-f0-9-]{36}$/.test(entry.artistId || "") && /^[a-z0-9-]{8,40}$/.test(entry.id || "") && entry.subject))
+      news: shuffle(((slots && slots.news) || []).filter(entry => entry && /^[a-f0-9-]{36}$/.test(entry.artistId || "") && /^[a-z0-9-]{8,40}$/.test(entry.id || "") && entry.subject)),
+      video: videoRotation((slots && slots.videos) || [])
     };
   }
-  const KINDS = ["bazaar", "epk", "news"];
+  // One video per channel per turn: the channels in this visit's order, each channel's newest first, so two video slots
+  // in a row never come from the same channel (spec 53-news-videos: "always something different coming up").
+  function videoRotation(list) {
+    const byChannel = new Map();
+    for (const entry of list) {
+      if (!entry || !/^[\w-]{11}$/.test(entry.id || "") || !/^UC[\w-]{22}$/.test(entry.channelId || "") || !entry.title) continue;
+      if (!byChannel.has(entry.channelId)) byChannel.set(entry.channelId, []);
+      byChannel.get(entry.channelId).push(entry);
+    }
+    const channels = shuffle([...byChannel.values()]), out = [];
+    for (let round = 0; channels.some(rows => rows[round]); round += 1) for (const rows of channels) if (rows[round]) out.push(rows[round]);
+    return out;
+  }
+  const KINDS = ["bazaar", "epk", "news", "video"];
   function place() {
     if (!pools) return;
     observer.disconnect();
@@ -125,9 +160,9 @@
     const posts = [...feed.querySelectorAll(":scope > article.post")];
     // The same draw each time place() runs for this visit (posts load as the member scrolls), new on the next visit.
     state = startState;
-    // A shuffled bag: every three slots carry one of each kind with something to show, in a new random order each round,
+    // A shuffled bag: every four slots carry one of each kind with something to show, in a new random order each round,
     // and a round never starts with the kind that ended the last one.
-    const used = { bazaar: 0, epk: 0, news: 0 }; let last = "", bag = [];
+    const used = { bazaar: 0, epk: 0, news: 0, video: 0 }; let last = "", bag = [];
     for (let index = EVERY - 1; index < posts.length; index += EVERY) {
       const has = kind => Boolean(pools[kind][used[kind]]);
       bag = bag.filter(has);

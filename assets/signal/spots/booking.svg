@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><defs><style>.road{animation:road 1.2s linear infinite}@keyframes road{to{stroke-dashoffset:-48}}.bob{animation:bob .6s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-3px)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.1" fill="#000" opacity=".18"/></pattern><filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0"/><feComposite in2="SourceGraphic" operator="in"/></filter><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-opacity=".45"/></filter></defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2bff"/><stop offset=".45" stop-color="#ff3b8d"/><stop offset=".62" stop-color="#ffc93c"/></linearGradient><rect width="800" height="600" fill="url(#sky)"/><circle cx="400" cy="330" r="90" fill="#ffe600" opacity=".85"/><path d="M0 600 L330 330 L470 330 L800 600Z" fill="#2a2a2e"/><path class="road" d="M400 340 L400 600" stroke="#ffe600" stroke-width="16" stroke-dasharray="26 22"/>
+<rect width="800" height="600" fill="url(#dots)" opacity=".5"/>
+<g transform="rotate(5 470 250)" filter="url(#sh)">
+<rect x="300" y="40" width="340" height="430" fill="#f4f1e8"/>
+<rect x="300" y="40" width="340" height="120" fill="#ffe600"/>
+<text x="470" y="128" text-anchor="middle" font-family="Archivo,Arial Black,Impact,sans-serif" font-weight="900" font-size="78" fill="#0b0b0c" letter-spacing="-2">ON TOUR</text>
+<g font-family="monospace" font-weight="700" font-size="21" fill="#0b0b0c">
+<text x="326" y="206">12 FEB</text><text x="430" y="206">SEATTLE</text>
+<text x="326" y="246">13 FEB</text><text x="430" y="246">TACOMA</text>
+<text x="326" y="286">15 FEB</text><text x="430" y="286">PORTLAND</text>
+<text x="326" y="326">16 FEB</text><text x="430" y="326">EUGENE</text>
+<text x="326" y="366">18 FEB</text><text x="430" y="366">OAKLAND</text>
+</g>
+<g stroke="#0b0b0c" stroke-width="2" opacity=".25"><path d="M326 216H614M326 256H614M326 296H614M326 336H614M326 376H614"/></g>
+<g transform="rotate(-14 560 420)"><rect x="482" y="390" width="150" height="58" fill="none" stroke="#e10600" stroke-width="5"/><text x="557" y="428" text-anchor="middle" font-family="Archivo,Arial Black,Impact,sans-serif" font-weight="900" font-size="26" fill="#e10600">BOOKED</text></g>
+</g>
+<g transform="translate(70 380)" filter="url(#sh)"><g class="bob"><rect x="0" y="40" width="200" height="90" rx="10" fill="#f4f1e8"/><path d="M200 70 h40 l26 30 v30 h-66z" fill="#f4f1e8"/><rect x="210" y="78" width="28" height="22" fill="#1b1b1f"/><rect x="0" y="92" width="266" height="10" fill="#e10600"/><circle cx="52" cy="134" r="22" fill="#0b0b0c"/><circle cx="52" cy="134" r="8" fill="#c9ccd1"/><circle cx="214" cy="134" r="22" fill="#0b0b0c"/><circle cx="214" cy="134" r="8" fill="#c9ccd1"/></g></g>
+<rect width="800" height="600" filter="url(#grain)"/></svg>

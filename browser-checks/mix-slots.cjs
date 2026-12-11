@@ -29,6 +29,11 @@ const news = [
   { artistId: "44444444-4444-4444-8444-444444444444", id: "mixnews0001", act: "Night Circuit", subject: "New record out Friday", preheader: "Vinyl only, 300 copies", picture: `${baseUrl}/assets/danzstak-share-card.jpg` },
   { artistId: "55555555-5555-4555-8555-555555555555", id: "mixnews0002", act: "Dead Air", subject: "Tour dates", preheader: "", picture: "" }
 ];
+const videos = [
+  { id: "aaaaaaaaaa1", title: "Studio tour: building a techno live rig", channelId: "UCaaaaaaaaaaaaaaaaaaaaaa", channel: "Gear Desk", kind: "gear", at: "2026-12-10T10:00:00Z" },
+  { id: "bbbbbbbbbb2", title: "Festival season news roundup", channelId: "UCbbbbbbbbbbbbbbbbbbbbbb", channel: "Scene Wire", kind: "news", at: "2026-12-10T09:00:00Z" },
+  { id: "cccccccccc3", title: "How royalties reach the band", channelId: "UCcccccccccccccccccccccc", channel: "Money Talk", kind: "business", at: "2026-12-09T09:00:00Z" }
+];
 const kindOf = kind => kind === "verified" ? "epk" : kind;
 const order = page => page.evaluate(() => [...document.querySelectorAll("#feed > .mix-slot-row")].map(row => { const card = row.querySelector(".mix-slot"); return `${card.className.match(/mix-slot--(\w+)/)[1]}:${card.dataset.name || card.querySelector(".mix-slot__title").textContent}`; }));
 
@@ -44,9 +49,10 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
       const body = p === "/auth/session" ? { authenticated: true, user: { sub: ownerId, email: "a@example.test" } }
         : p === "/profiles" ? { profile: { memberId: ownerId, name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } }
         : p === "/secure-posts" ? { posts } : p === "/stories" ? { stories: [], reels: [] } : p === "/settings/posts" ? { hiddenPostIds: [] }
-        : p === "/marketplace/bazaar" ? { products, total: products.length } : p === "/mix/slots" ? { epks, verified, news } : {};
+        : p === "/marketplace/bazaar" ? { products, total: products.length } : p === "/mix/slots" ? { epks, verified, news, videos } : {};
       return route.fulfill(json(body));
     });
+    await page.route(/^https:\/\/(i\.ytimg\.com|www\.youtube\.com)\//, route => route.request().resourceType() === "image" ? route.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="#333"/></svg>' }) : route.fulfill({ status: 200, contentType: "text/html", body: "<title>player</title>" }));
     await page.route(/^https:\/\/(soundcloud\.com|danzstak\.com)\//, route => route.fulfill({ status: 200, contentType: "text/html", body: "<title>out</title>" }));
     await page.goto(`${baseUrl}/feed.html?view=feed`, { waitUntil: "domcontentloaded" });
     await page.locator("#feed > .mix-slot-row").first().waitFor({ timeout: 20000 });
@@ -67,7 +73,12 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
       const first = await order(page);
       const kinds = first.map(item => item.split(":")[0]);
       const groups = kinds.map(kindOf);
-      fail(["bazaar", "epk", "news"].every(kind => groups.includes(kind)), `Bazaar, EPK and newsletter all take slots: ${first}`);
+      fail(["bazaar", "epk", "news", "video"].every(kind => groups.includes(kind)), `Bazaar, EPK, newsletter and music news video all take slots: ${first}`);
+      // NEWS-VIDEOS: a music news video in Mix; a centre tap plays it in YouTube's own player, captions in the member's language.
+      const vid = await page.locator(".mix-slot--video").first().evaluate(async node => { node.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => setTimeout(done, 300)); const tile = node.querySelector(".mix-video__tile"), r = tile.getBoundingClientRect(), c = node.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const before = { w: Math.round(r.width), h: Math.round(r.height), cardW: Math.round(c.width), onTile: Boolean(hit?.closest(".mix-video__tile")), kicker: node.querySelector(".mix-slot__kicker")?.textContent, channel: node.querySelector(".mix-slot__meta")?.textContent }; hit?.closest(".mix-video__tile")?.click(); await new Promise(done => setTimeout(done, 200)); const frame = node.querySelector("iframe.mix-video__frame"); return { ...before, src: frame?.src || "", fh: frame ? Math.round(frame.getBoundingClientRect().height) : 0 }; });
+      fail(vid.onTile && vid.w === vid.cardW && Math.abs(vid.h - vid.w * 9 / 16) <= 2 && /^Music news video · /.test(vid.kicker) && vid.channel && /^https:\/\/www\.youtube\.com\/embed\/[\w-]{11}\?.*cc_lang_pref=en/.test(vid.src) && Math.abs(vid.fh - vid.h) <= 2, `the video card is a full-width 16:9 tile whose centre tap plays YouTube's player in place: ${JSON.stringify(vid)}`);
+      const vidChannels = await page.evaluate(() => [...document.querySelectorAll(".mix-slot--video .mix-slot__meta")].map(n => n.textContent));
+      fail(vidChannels.every((c, i) => i === 0 || c !== vidChannels[i - 1]), `two video slots in a row never from the same channel: ${vidChannels}`);
       fail(groups.slice(0, 6).every((kind, i) => i === 0 || kind !== groups[i - 1]), `never the same kind twice in a row while others have cards: ${groups}`);
       const letter = await page.locator(".mix-slot--news").first().evaluate(async node => { node.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise(done => setTimeout(done, 300)); const r = node.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const img = node.querySelector("img"); return { href: node.getAttribute("href"), title: node.querySelector(".mix-slot__title")?.textContent, kicker: node.querySelector(".mix-slot__kicker")?.textContent, tap: hit?.closest("a") === node, h: Math.round(r.height), picture: !img || (img.complete && img.naturalWidth > 0) }; });
       fail(/^news\.html\?a=[a-f0-9-]{36}&n=mixnews000\d$/.test(letter.href) && letter.kicker === "Newsletter" && letter.tap && letter.h >= 44 && letter.picture && /New record out Friday|Tour dates/.test(letter.title), `the newsletter card shows its subject and opens news.html: ${JSON.stringify(letter)}`);
@@ -117,5 +128,5 @@ const order = page => page.evaluate(() => [...document.querySelectorAll("#feed >
     }
   } finally { await browser.close(); }
   assert.deepEqual(failures, [], failures.join("\n"));
-  console.log("Mix slots: ok (320/360/390/430/1280px: a card after every fourth post; Bazaar, EPK and newsletter shuffled, never the same kind twice in a row; the newsletter card opens news.html; no item twice; the verified card names and links its proof page; all-in price; a new visit changes the order).");
+  console.log("Mix slots: ok (320/360/390/430/1280px: a card after every fourth post; Bazaar, EPK, newsletter and music news video shuffled, never the same kind twice in a row; the newsletter card opens news.html; a video plays in place on a centre tap; no item twice; the verified card names and links its proof page; all-in price; a new visit changes the order).");
 })().catch(error => { console.error(error); process.exitCode = 1; });

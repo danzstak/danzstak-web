@@ -19,7 +19,23 @@
   let language = "en";
   try { const saved = localStorage.getItem("danzstak_language"); if (WORDS[saved]) language = saved; } catch { /* private mode */ }
   if (language === "en") for (const tag of navigator.languages || [navigator.language || ""]) { const base = String(tag).slice(0, 2).toLowerCase(); if (WORDS[base]) { language = base; break; } if (base === "en") break; }
-  const words = { ...EN, ...(WORDS[language] || {}) };
+  // Music news videos (news-videos.mjs; owner 11 Dec 2026: "Both"): the words for the strip under Watch.
+  const VIDEO_WORDS = {
+    en: { share: "Share", shareIssue: "Share The Signal", copyLink: "Copy link", copied: "Link copied", email: "Email", shareThis: "Share: {title}", newsVideos: "Music news videos", moreVideos: "More videos", videoKind_news: "News", videoKind_interview: "Interview", videoKind_gear: "Gear", videoKind_lesson: "Lesson", videoKind_making: "Making music", videoKind_business: "Music business" },
+    it: { share: "Condividi", shareIssue: "Condividi The Signal", copyLink: "Copia link", copied: "Link copiato", email: "Email", shareThis: "Condividi: {title}", newsVideos: "Video di notizie musicali", moreVideos: "Altri video", videoKind_news: "Notizie", videoKind_interview: "Intervista", videoKind_gear: "Strumenti", videoKind_lesson: "Lezione", videoKind_making: "Fare musica", videoKind_business: "Business musicale" },
+    fr: { share: "Partager", shareIssue: "Partager The Signal", copyLink: "Copier le lien", copied: "Lien copié", email: "E-mail", shareThis: "Partager : {title}", newsVideos: "Vidéos d'actu musicale", moreVideos: "Plus de vidéos", videoKind_news: "Actu", videoKind_interview: "Interview", videoKind_gear: "Matériel", videoKind_lesson: "Cours", videoKind_making: "Faire de la musique", videoKind_business: "Business de la musique" },
+    es: { share: "Compartir", shareIssue: "Comparte The Signal", copyLink: "Copiar enlace", copied: "Enlace copiado", email: "Correo", shareThis: "Compartir: {title}", newsVideos: "Vídeos de noticias musicales", moreVideos: "Más vídeos", videoKind_news: "Noticias", videoKind_interview: "Entrevista", videoKind_gear: "Equipo", videoKind_lesson: "Clase", videoKind_making: "Hacer música", videoKind_business: "Negocio musical" },
+    de: { share: "Teilen", shareIssue: "The Signal teilen", copyLink: "Link kopieren", copied: "Link kopiert", email: "E-Mail", shareThis: "Teilen: {title}", newsVideos: "Musik-News-Videos", moreVideos: "Mehr Videos", videoKind_news: "News", videoKind_interview: "Interview", videoKind_gear: "Equipment", videoKind_lesson: "Lektion", videoKind_making: "Musik machen", videoKind_business: "Musikbusiness" }
+  };
+  // A story's own picture (owner 11 Dec: the Seven Judges cover on its story).
+  const PICTURE_WORDS = {
+    en: { pictureLabel: "Picture for this story", pictureHint: "A cover, a flyer or a photo. JPEG, PNG or WebP, up to 10 MB. Without one, your EPK photo is used.", addPicture: "Add a picture", changePicture: "Change picture", removePicture: "Remove", pictureType: "Pictures can be JPEG, PNG or WebP.", pictureBig: "That picture is over 10 MB. Pick a smaller one.", pictureFailed: "The picture didn't upload. Try again.", pictureUploading: "Uploading the picture…", pictureChanged: "Picture changed." },
+    it: { pictureLabel: "Immagine della notizia", pictureHint: "Una copertina, un flyer o una foto. JPEG, PNG o WebP, fino a 10 MB. Senza, si usa la foto del tuo EPK.", addPicture: "Aggiungi un'immagine", changePicture: "Cambia immagine", removePicture: "Rimuovi", pictureType: "Le immagini possono essere JPEG, PNG o WebP.", pictureBig: "L'immagine supera i 10 MB. Scegline una più leggera.", pictureFailed: "L'immagine non è stata caricata. Riprova.", pictureUploading: "Caricamento dell'immagine…", pictureChanged: "Immagine cambiata." },
+    fr: { pictureLabel: "Image de l'actu", pictureHint: "Une pochette, un flyer ou une photo. JPEG, PNG ou WebP, jusqu'à 10 Mo. Sans image, la photo de ton EPK est utilisée.", addPicture: "Ajouter une image", changePicture: "Changer l'image", removePicture: "Retirer", pictureType: "Les images peuvent être en JPEG, PNG ou WebP.", pictureBig: "Cette image dépasse 10 Mo. Choisis-en une plus légère.", pictureFailed: "L'image n'a pas été envoyée. Réessaie.", pictureUploading: "Envoi de l'image…", pictureChanged: "Image changée." },
+    es: { pictureLabel: "Imagen de la noticia", pictureHint: "Una portada, un flyer o una foto. JPEG, PNG o WebP, hasta 10 MB. Sin imagen, se usa la foto de tu EPK.", addPicture: "Añadir una imagen", changePicture: "Cambiar imagen", removePicture: "Quitar", pictureType: "Las imágenes pueden ser JPEG, PNG o WebP.", pictureBig: "Esa imagen pesa más de 10 MB. Elige una más ligera.", pictureFailed: "La imagen no se subió. Inténtalo de nuevo.", pictureUploading: "Subiendo la imagen…", pictureChanged: "Imagen cambiada." },
+    de: { pictureLabel: "Bild zur Meldung", pictureHint: "Ein Cover, ein Flyer oder ein Foto. JPEG, PNG oder WebP, bis 10 MB. Ohne Bild wird dein EPK-Foto verwendet.", addPicture: "Bild hinzufügen", changePicture: "Bild ändern", removePicture: "Entfernen", pictureType: "Bilder können JPEG, PNG oder WebP sein.", pictureBig: "Das Bild ist größer als 10 MB. Wähle ein kleineres.", pictureFailed: "Das Bild wurde nicht hochgeladen. Versuch es noch einmal.", pictureUploading: "Bild wird hochgeladen…", pictureChanged: "Bild geändert." }
+  };
+  const words = { ...EN, ...VIDEO_WORDS.en, ...PICTURE_WORDS.en, ...(WORDS[language] || {}), ...(VIDEO_WORDS[language] || {}), ...(PICTURE_WORDS[language] || {}) };
   const say = (key, values = {}) => String(words[key] || key).replace(/\{(\w+)\}/g, (all, name) => name in values ? String(values[name]) : all);
   if (WORDS[language]) {
     document.documentElement.lang = language;
@@ -67,9 +83,18 @@
   const byline = story => [say("by", { act: story.act }), story.city].filter(Boolean).join(" · ");
   const picture = (url, className) => {
     const img = el("img", className); img.src = url; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
-    img.addEventListener("error", () => { img.replaceWith(el("span", `${className} sg-tile`, "")); });
+    img.addEventListener("error", () => { img.replaceWith(posterTile(className)); });
     return img;
   };
+  // A tile with no picture of its own still gets one: The Signal's mark on one of four poster grounds.
+  let posters = 0;
+  function posterTile(className, label) {
+    const tile = el("span", `${className} sg-poster sg-poster--${posters++ % 4}`);
+    const mark = el("img", "sg-poster__mark"); mark.src = "/assets/signal/the-signal-mark.png"; mark.alt = ""; mark.decoding = "async";
+    tile.append(mark);
+    if (label) tile.append(el("span", "sg-poster__label", label));
+    return tile;
+  }
   const text = (tag, className, value, lang) => { const node = el(tag, className, value); if (lang) node.lang = lang; return node; };
 
   // A cover line is short: the part of the headline before its colon, when that part says enough on its own.
@@ -79,8 +104,11 @@
     const mag = byId("sgMag"), pic = byId("sgMagPic");
     mag.href = cover ? cover.url : "#sgNews";
     mag.classList.toggle("sg-mag--mark", Boolean(cover && cover.byline));
-    mag.classList.toggle("sg-mag--type", !cover || !cover.photo);
-    if (cover && cover.photo) { pic.src = cover.photo; pic.hidden = false; pic.onerror = () => { pic.hidden = true; mag.classList.add("sg-mag--type"); }; } else pic.hidden = true;
+    // Issue 1 without a cover photo shows its printed cover; later issues fall back to the type cover.
+    const poster = !(cover && cover.photo) && issue.issue?.number === 1;
+    mag.classList.toggle("sg-mag--poster", poster);
+    mag.classList.toggle("sg-mag--type", !poster && (!cover || !cover.photo));
+    if (cover && cover.photo) { pic.src = cover.photo; pic.hidden = false; pic.onerror = () => { pic.hidden = true; mag.classList.add(issue.issue?.number === 1 ? "sg-mag--poster" : "sg-mag--type"); }; } else pic.hidden = true;
     byId("sgMagKicker").textContent = cover ? kicker(cover, { cover: true }) : say("coverStory");
     const headline = byId("sgMagHeadline"), title = cover ? coverLine(cover.headline) : say("empty");
     headline.textContent = title; headline.lang = cover?.language || ""; headline.classList.toggle("sg-mag__h--long", title.length > 28);
@@ -127,11 +155,11 @@
   function videoOf(link) {
     try {
       const url = new URL(link), host = url.hostname.replace(/^www\.|^m\./, "");
-      if (host === "youtu.be") return { src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(url.pathname.slice(1).split("/")[0])}?autoplay=1` };
-      if (host === "youtube.com" || host === "music.youtube.com") {
-        const id = url.searchParams.get("v") || (url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{6,})/) || [])[1];
-        if (id && /^[\w-]{6,20}$/.test(id)) return { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1` };
-      }
+      // YouTube's standard player (its privacy-mode player showed a "sign in to confirm you're not a bot" wall on
+      // phones), and the video's own frame as the picture until the tap.
+      const youtube = id => /^[\w-]{11}$/.test(id || "") ? { src: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0`, frame: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` } : null;
+      if (host === "youtu.be") return youtube(url.pathname.slice(1).split("/")[0]);
+      if (host === "youtube.com" || host === "music.youtube.com") return youtube(url.searchParams.get("v") || (url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1]);
       if (host === "vimeo.com") { const id = (url.pathname.match(/^\/(\d{4,12})/) || [])[1]; if (id) return { src: `https://player.vimeo.com/video/${id}?autoplay=1` }; }
     } catch { /* not a link */ }
     return null;
@@ -141,24 +169,91 @@
     const box = byId("sgVids"); box.replaceChildren();
     for (const { story, video } of videos) {
       const tile = el("button", "sg-vid"); tile.type = "button"; tile.setAttribute("aria-label", say("play", { title: story.headline }));
-      tile.append(picture(story.picture, "sg-vid__pic"), el("span", "sg-vid__play"), text("span", "sg-vid__t", story.headline, story.language));
+      tile.append(picture(video.frame || story.video || story.picture, "sg-vid__pic"), el("span", "sg-vid__play"), text("span", "sg-vid__t", story.headline, story.language));
       tile.addEventListener("click", () => {
         const frame = el("iframe", "sg-vid__frame"); frame.src = video.src; frame.title = story.headline; frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
         const holder = el("div", "sg-vid sg-vid--on"); holder.append(frame); tile.replaceWith(holder);
       });
       box.append(tile);
     }
-    byId("sgWatch").hidden = !videos.length;
+    paintNewsVideos(true);
+    byId("sgWatch").hidden = !videos.length && !newsQueue.length;
+  }
+  // Music news videos from the checked YouTube channels: one per channel at a time, the channels in a new order each
+  // visit, so the strip never shows two from the same channel in a row. YouTube's own player loads only after a tap, with
+  // captions in the reader's language when the video has them.
+  let newsVideos = [], newsQueue = [], newsShown = 0, paintedQueue = null;
+  function queueNewsVideos() {
+    const byChannel = new Map();
+    for (const video of newsVideos) if (/^[\w-]{11}$/.test(video?.id || "") && video.title) (byChannel.get(video.channelId) || byChannel.set(video.channelId, []).get(video.channelId)).push(video);
+    const channels = [...byChannel.values()];
+    for (let i = channels.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [channels[i], channels[j]] = [channels[j], channels[i]]; }
+    newsQueue = [];
+    for (let round = 0; channels.some(list => list[round]); round += 1) for (const list of channels) if (list[round]) newsQueue.push(list[round]);
+  }
+  function newsVideoTile(video) {
+    const tile = el("button", "sg-vid sg-vid--news"); tile.type = "button"; tile.setAttribute("aria-label", say("play", { title: video.title }));
+    const pic = el("img", "sg-vid__pic"); pic.src = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`; pic.alt = ""; pic.loading = "lazy"; pic.decoding = "async"; pic.referrerPolicy = "no-referrer";
+    const meta = el("span", "sg-vid__meta", [video.channel, say(`videoKind_${video.kind}`), ago(video.at)].filter(Boolean).join(" · "));
+    const title = el("span", "sg-vid__t", video.title); title.translate = false;
+    tile.append(pic, el("span", "sg-vid__play"), meta, title);
+    tile.addEventListener("click", () => {
+      const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1", cc_load_policy: "1", cc_lang_pref: language, hl: language });
+      const frame = el("iframe", "sg-vid__frame"); frame.src = `https://www.youtube.com/embed/${video.id}?${params}`; frame.title = video.title;
+      frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
+      const holder = el("div", "sg-vid sg-vid--on sg-vid--news"); holder.append(frame, meta.cloneNode(true), title.cloneNode(true)); tile.replaceWith(holder);
+    });
+    return tile;
+  }
+  function paintNewsVideos(reset) {
+    const box = byId("sgNewsVids"); if (!box) return;
+    // Redrawing the issue keeps what is already shown (More, a playing video); only a new list starts again.
+    if (reset && paintedQueue === newsQueue) return;
+    if (reset) { box.replaceChildren(); newsShown = 0; paintedQueue = newsQueue; }
+    const next = newsQueue.slice(newsShown, newsShown + 8);
+    box.append(...next.map(newsVideoTile)); newsShown += next.length;
+    byId("sgNewsVidsTitle").hidden = !newsShown;
+    byId("sgMoreVids").hidden = newsShown >= newsQueue.length;
+  }
+  byId("sgMoreVids")?.addEventListener("click", () => paintNewsVideos(false));
+  async function loadNewsVideos() {
+    try { const data = await api("/signal/videos"); newsVideos = Array.isArray(data?.videos) ? data.videos : []; } catch { newsVideos = []; }
+    queueNewsVideos();
+    if (issue) paintWatch();
+  }
+  // Sharing (owner 11 Dec: "make it public and easy to share this needs to spread around"): the phone's own share sheet
+  // where there is one, otherwise the link is copied. Nothing from other sites is loaded.
+  async function shareUrl(url, title, button) {
+    if (navigator.share) { try { await navigator.share({ title, url }); } catch {} return; }
+    try { await navigator.clipboard.writeText(url); } catch { window.prompt(say("copyLink"), url); return; }
+    if (!button) return;
+    const before = button.textContent; button.textContent = say("copied");
+    setTimeout(() => { button.textContent = before; }, 2000);
+  }
+  const SIGNAL_HOME = "https://danzstak.com/signal", SIGNAL_TITLE = "The Signal by DanzStak: independent music news, from the people who make it";
+  if (navigator.share) byId("sgShareNative").hidden = false;
+  byId("sgShareNative")?.addEventListener("click", event => shareUrl(SIGNAL_HOME, SIGNAL_TITLE, event.currentTarget));
+  byId("sgShareCopy")?.addEventListener("click", async event => {
+    const button = event.currentTarget, before = button.textContent;
+    try { await navigator.clipboard.writeText(SIGNAL_HOME); button.textContent = say("copied"); setTimeout(() => { button.textContent = before; }, 2000); }
+    catch { window.prompt(say("copyLink"), SIGNAL_HOME); }
+  });
+  function shareButton(url, title) {
+    const button = el("button", "sg-row__share", say("share")); button.type = "button";
+    button.setAttribute("aria-label", say("shareThis", { title }));
+    button.addEventListener("click", () => shareUrl(url, title, button));
+    return button;
   }
   function riverRow(story, { newsletter = false } = {}) {
     const row = el("article", "sg-row"), link = el("a", "sg-row__link"); link.href = story.url;
-    link.append(story.picture ? picture(story.picture, "sg-row__pic") : el("span", "sg-row__pic sg-tile"));
+    link.append(story.picture ? picture(story.picture, "sg-row__pic") : posterTile("sg-row__pic", newsletter ? say("newsletter") : kicker(story)));
     const words = el("span", "sg-row__words");
     words.append(el("span", "sg-k", [newsletter ? say("newsletter") : kicker(story, { cover: issue?.cover?.id === story.id }), ago(story.createdAt)].filter(Boolean).join(" · ")));
     words.append(text("span", "sg-row__h", story.headline, story.language));
     if (story.deck || story.summary) words.append(text("span", "sg-row__d", story.deck || story.summary, story.language));
     words.append(el("span", "sg-b", byline(story)));
     link.append(words); row.append(link);
+    if (story.url && /^https:\/\//.test(story.url)) row.append(shareButton(story.url, story.headline));
     return row;
   }
   function paintRiver() {
@@ -168,17 +263,30 @@
     if (!shown.length) { list.append(el("p", "signal-empty", say("empty"))); return; }
     for (const story of shown) list.append(riverRow(story));
   }
+  // Around the scene as photo cards (owner 11 Dec: "get the previews to the articles", "look dope as spin"): each card is the
+  // outlet's own article with the picture its feed or page gives, the outlet tag on the picture, the headline in display
+  // type and a link out. No picture: a type poster of the outlet's name. The whole card opens the outlet's page.
+  function sceneCard(row, index) {
+    const card = el("a", `sg-scard${index === 0 ? " sg-scard--lead" : ""}`); card.href = row.link; card.target = "_blank"; card.rel = "noopener";
+    const frame = el("span", "sg-scard__frame");
+    const poster = () => posterTile(`sg-scard__poster sg-scard__poster--${index % 4}`, row.outlet || "");
+    if (/^https:\/\//.test(row.picture || "")) {
+      const img = el("img", "sg-scard__pic"); img.src = row.picture; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", () => img.replaceWith(poster()));
+      frame.append(img);
+    } else frame.append(poster());
+    frame.append(el("span", "sg-scard__tag", row.outlet || ""));
+    card.append(frame);
+    const words = el("span", "sg-scard__words");
+    words.append(el("span", "sg-k sg-k--grey", ago(row.at)), el("span", "sg-scard__h", row.headline), el("span", "sg-wire__out", `${say("readOn", { outlet: row.outlet })} ↗`));
+    card.append(words);
+    const item = el("li", "sg-wire__row"); item.append(card);
+    return item;
+  }
   function paintScene() {
     const rows = Array.isArray(issue.scene) ? issue.scene : [];
     const list = byId("sgSceneList"); list.replaceChildren();
-    for (const row of rows) {
-      const item = el("li", "sg-wire__row");
-      item.append(el("span", "sg-wire__src", (row.outlet || "?").trim().charAt(0).toUpperCase()));
-      const words = el("span", "sg-wire__words");
-      words.append(el("span", "sg-k sg-k--grey", [row.outlet, ago(row.at)].filter(Boolean).join(" · ")), el("span", "sg-wire__h", row.headline));
-      const out = el("a", "sg-wire__out", `${say("readOn", { outlet: row.outlet })} ↗`); out.href = row.link; out.target = "_blank"; out.rel = "noopener";
-      words.append(out); item.append(words); list.append(item);
-    }
+    rows.forEach((row, index) => list.append(sceneCard(row, index)));
     byId("sgScene").hidden = !rows.length;
   }
   function paintIssueLine() {
@@ -213,28 +321,33 @@
       document.querySelector('[data-go="newsletters"]').hidden = !news.length;
     } catch { document.querySelector('[data-go="newsletters"]').hidden = true; }
   }
+  // Back issues: only months that are over (owner 11 Dec: "There wont be any back issues yet"). Until Issue 1 closes, the
+  // section and its tab stay hidden.
   async function loadShelf() {
     const shelf = byId("sgShelf");
     let issues = [];
     try { issues = (await api("/signal/issues")).issues || []; } catch { issues = []; }
+    const past = issues.filter(entry => !entry.open && entry.url);
+    byId("back").hidden = !past.length;
+    const tab = document.querySelector('.sg-nav__item[data-go="back"]'); if (tab) tab.hidden = !past.length;
     shelf.replaceChildren();
-    const current = issues.find(entry => entry.open);
-    for (const entry of issues) {
-      const link = el("a", "sg-iss"); link.href = entry.open ? "#sgTop" : entry.url;
+    for (const entry of past) {
+      const link = el("a", "sg-iss"); link.href = entry.url;
       const face = el("span", "sg-iss__c");
       if (entry.drawnCover) face.append(picture(entry.drawnCover, "sg-iss__pic"));
       else { face.append(el("span", "", say("issueWord")), el("br"), el("span", "", two(entry.number))); face.append(el("span", "sg-dot", ".")); }
-      link.append(face, el("span", "sg-iss__l", `${monthName(entry.month)}${entry.open ? ` · ${say("onNow")}` : ""}`));
+      link.append(face, el("span", "sg-iss__l", monthName(entry.month)));
       shelf.append(link);
     }
-    const base = current || (issue ? { number: issue.issue.number, month: issue.issue.month } : null);
-    if (base) {
-      const next = el("div", "sg-iss sg-iss--next");
-      const [y, m] = base.month.split("-").map(Number), nextMonth = m === 12 ? `${y + 1}-01` : `${y}-${two(m + 1)}`;
-      const face = el("span", "sg-iss__c sg-iss__c--next"); face.append(el("span", "", say("issueWord")), el("br"), el("span", "", two(base.number + 1)));
-      next.append(face, el("span", "sg-iss__l", `${monthName(nextMonth)} · ${say("closes", { date: shortDate(issue?.issue?.closes || `${base.month}-28`) })}`));
-      shelf.append(next);
-    }
+  }
+
+  // Every platform spot opens with a picture: Sigmund's face, or the spot's own drawing (vector, in colour, with a little motion).
+  const SPOT_ART = new Set(["epk", "ai-epk", "booking", "newsletters", "sync", "bazaar", "places"]);
+  function spotArt(spot) {
+    const art = el("span", "sg-spot__art");
+    const src = spot.id === "sigmund" ? "/assets/sigmund-face.jpg" : SPOT_ART.has(spot.id) ? `/assets/signal/spots/${spot.id}.svg?v=1` : "";
+    if (src) { const img = el("img", "sg-spot__face"); img.src = src; img.alt = ""; img.setAttribute("aria-hidden", "true"); img.loading = "lazy"; img.decoding = "async"; art.append(img); }
+    return art;
   }
 
   // ---- The platform between the stories (spec 58 v2): spots from signal-spots.json, prices from the knowledge base.
@@ -250,7 +363,10 @@
     const card = spot => {
       const words = pick(spot.words);
       const box = el("div", "sg-spot");
-      box.append(el("span", "sg-spot__tag", words.tag || pick(data.tag)), el("b", "sg-spot__name", String(words.name || "").replace("{n}", places)));
+      // The tile's words sit over its picture, like a magazine card.
+      const art = spotArt(spot), over = el("span", "sg-spot__over");
+      over.append(el("span", "sg-spot__tag", words.tag || pick(data.tag)), el("b", "sg-spot__name", String(words.name || "").replace("{n}", places)));
+      art.append(over); box.append(art);
       const amount = spot.price?.amount === "Free" ? pick(data.free) : spot.price?.amount || "";
       const price = spot.places ? words.price : String(pick(spot.price?.format) || "{amount}").replace("{amount}", amount);
       if (price) box.append(el("span", "sg-spot__price", price));
@@ -317,8 +433,36 @@
   function fail(text) { errorLine.textContent = text; errorLine.hidden = !text; }
   function draft() {
     const kind = form.querySelector("input[name=kind]:checked")?.value || "news";
-    return { kind, headline: byId("signalHeadline").value.trim(), city: byId("signalCity").value.trim(), body: byId("signalBody").value.trim(), link: byId("signalLink").value.trim(), language: byId("signalLanguage").value };
+    return { kind, headline: byId("signalHeadline").value.trim(), city: byId("signalCity").value.trim(), body: byId("signalBody").value.trim(), link: byId("signalLink").value.trim(), language: byId("signalLanguage").value, ...(storyPicture ? { pictureKey: storyPicture.key } : {}) };
   }
+  // The story's own picture: uploaded to the member's own media (the same ticket newsletters use), kept as a key.
+  let storyPicture = null;
+  async function uploadPicture(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error(say("pictureType"));
+    if (file.size > 10 * 1024 * 1024) throw new Error(say("pictureBig"));
+    try {
+      const ticket = await api("/stories", { method: "POST", body: JSON.stringify({ contentType: file.type, purpose: "epk" }) });
+      if (!ticket?.uploadUrl || !ticket?.mediaKey) throw new Error("");
+      const put = await fetch(ticket.uploadUrl, { method: "PUT", headers: { "content-type": file.type }, body: file });
+      if (!put.ok) throw new Error("");
+      return { key: ticket.mediaKey, preview: URL.createObjectURL(file) };
+    } catch { throw new Error(say("pictureFailed")); }
+  }
+  function paintPicture() {
+    const thumb = byId("signalPictureThumb");
+    thumb.hidden = !storyPicture; if (storyPicture) thumb.src = storyPicture.preview;
+    byId("signalPictureRemove").hidden = !storyPicture;
+    byId("signalPictureAdd").textContent = say(storyPicture ? "changePicture" : "addPicture");
+  }
+  byId("signalPictureAdd").addEventListener("click", () => byId("signalPictureFile").click());
+  byId("signalPictureRemove").addEventListener("click", () => { storyPicture = null; paintPicture(); });
+  byId("signalPictureFile").addEventListener("change", async () => {
+    const input = byId("signalPictureFile"), file = input.files?.[0]; input.value = "";
+    if (!file) return;
+    const note = byId("signalPictureNote"); note.textContent = say("pictureUploading"); fail("");
+    try { storyPicture = await uploadPicture(file); note.textContent = ""; paintPicture(); }
+    catch (error) { note.textContent = ""; fail(error.message); }
+  });
   function check(story) {
     if (story.headline.length < 8) return say("headlineShort");
     if (story.body.length < 40) return say("bodyShort");
@@ -341,7 +485,8 @@
     if (actLogo) { const img = el("img", "signal-meta__logo"); img.src = actLogo; img.alt = ""; img.width = 40; img.height = 40; img.addEventListener("error", () => img.remove()); meta.append(img); }
     meta.append(el("span", "signal-meta__by", say("by", { act })));
     article.append(meta);
-    if (actPhoto) { const figure = el("figure", "signal-photo"); const img = el("img"); img.src = actPhoto; img.alt = act; img.addEventListener("error", () => figure.remove()); figure.append(img); article.append(figure); }
+    const shownPhoto = storyPicture?.preview || actPhoto;
+    if (shownPhoto) { const figure = el("figure", "signal-photo"); const img = el("img"); img.src = shownPhoto; img.alt = act; img.addEventListener("error", () => figure.remove()); figure.append(img); article.append(figure); }
     const body = el("div", "signal-body"); body.lang = story.language;
     story.body.split(/\n{2,}/).forEach((part, index) => {
       const p = el("p");
@@ -379,7 +524,7 @@
     const button = byId("signalPublish"); button.disabled = true; const label = button.textContent; button.textContent = say("sending");
     try {
       const { story } = await api("/signal/stories", { method: "POST", body: JSON.stringify(draft()) });
-      form.reset(); byId("signalCount").textContent = say("count", { n: 0 }); byId("signalLanguage").value = WORDS[language] || language === "en" ? language : "en";
+      form.reset(); storyPicture = null; paintPicture(); byId("signalCount").textContent = say("count", { n: 0 }); byId("signalLanguage").value = WORDS[language] || language === "en" ? language : "en";
       byId("signalPreview").hidden = true; form.hidden = false; writeBox.hidden = true; byId("signalWriteOpen").hidden = false;
       status.textContent = say("published");
       if (story) location.assign(story.url);
@@ -392,8 +537,27 @@
   function mineRow(story) {
     const row = el("li", "signal-mine__row");
     const link = el("a", "signal-mine__headline", story.headline); link.href = story.url; link.lang = story.language || "";
-    row.append(link, el("span", "signal-mine__date", day(story.createdAt)));
-    const button = el("button", "signal-button signal-button--quiet signal-button--small", say("takeDown")); button.type = "button";
+    const thumb = el("img", "signal-mine__pic"); thumb.alt = ""; thumb.loading = "lazy"; if (story.picture) thumb.src = story.picture; else thumb.hidden = true;
+    row.append(thumb, link, el("span", "signal-mine__date", day(story.createdAt)));
+    const file = el("input"); file.type = "file"; file.accept = "image/jpeg,image/png,image/webp"; file.hidden = true;
+    const change = el("button", "signal-button signal-button--quiet signal-button--small signal-mine__change", say("changePicture")); change.type = "button";
+    change.addEventListener("click", () => file.click());
+    file.addEventListener("change", async () => {
+      const picked = file.files?.[0]; file.value = "";
+      if (!picked) return;
+      change.disabled = true; status.textContent = say("pictureUploading");
+      try {
+        const { key, preview } = await uploadPicture(picked);
+        const answer = await api(`/signal/stories/${encodeURIComponent(story.id)}`, { method: "POST", body: JSON.stringify({ pictureKey: key }) });
+        thumb.src = preview; thumb.hidden = false;
+        if (answer?.story) Object.assign(story, answer.story);
+        await loadIssue().catch(() => {});
+        status.textContent = say("pictureChanged");
+      } catch (error) { status.textContent = error?.data?.error || error?.message || say("sorry"); }
+      finally { change.disabled = false; }
+    });
+    row.append(change, file);
+    const button = el("button", "signal-button signal-button--quiet signal-button--small signal-mine__down", say("takeDown")); button.type = "button";
     let armed = false;
     button.addEventListener("click", async () => {
       if (!armed) { armed = true; button.textContent = say("takeDownAgain"); return; }
@@ -426,5 +590,6 @@
   }
   const memberLoad = member();
   loadIssue().then(() => Promise.all([loadNewsletters(), loadShelf()]));
+  loadNewsVideos();
   memberLoad.finally(loadSpots);
 })();

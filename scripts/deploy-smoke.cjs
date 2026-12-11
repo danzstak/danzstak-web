@@ -25,6 +25,8 @@ const checks = [
   // API Gateway's "Not Found".
   { name: "Auth API (Newsletter pictures route reaches the function)", path: "/fans/img/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/smoke0000/0", status: code => code === 404, expected: "our own 404", body: json => json?.error === "That picture isn't here." },
   { name: "Auth API (Newsletter web page route reaches the function)", path: "/fans/view/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/smoke0000", status: code => code === 404, expected: "our own 404", body: json => json?.error === "This newsletter isn't public." },
+  // News videos (news-videos.mjs): public, always a list (empty while no feed has been read yet).
+  { name: "Auth API (News videos route reaches the function)", path: "/signal/videos", status: code => code === 200, expected: "200 with a list", body: json => Array.isArray(json?.videos) },
   // The Signal (spec 53): an unknown story answers our own JSON 404.
   { name: "Auth API (The Signal issue route reaches the function)", path: "/signal/issue/9999", status: code => code === 404, expected: "our own 404", body: json => json?.error === "That issue of The Signal isn't out." },
   { name: "Auth API (The Signal story route reaches the function)", path: "/signal/story/000000000-00000000", status: code => code === 404, expected: "our own 404", body: json => json?.error === "This story isn't on The Signal." },

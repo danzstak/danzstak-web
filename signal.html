@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; font-src 'self'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; style-src 'self'; script-src 'self'; img-src 'self' data: https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com; style-src 'self'; script-src 'self'; img-src 'self' data: blob: https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <title>The Signal by DanzStak · Independent music, monthly</title>
   <meta name="description" content="The Signal by DanzStak: a monthly music magazine of independent artists and their scenes. New releases, tours, videos and signings, straight from the acts, and the newsletters DanzStak members make public.">
@@ -26,8 +26,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="The Signal by DanzStak">
   <meta name="twitter:image" content="https://danzstak.com/assets/signal-share-card.jpg">
-  <link rel="stylesheet" href="/assets/signal.css?v=5">
-  <script src="/assets/signal.js?v=7" defer></script>
+  <link rel="stylesheet" href="/assets/signal.css?v=10">
+  <script src="/assets/signal.js?v=14" defer></script>
   <script src="/assets/signal-advent.js?v=1" defer></script>
 </head>
 <body class="signal-page sg">
@@ -42,6 +42,7 @@
     <h1 class="signal-logo" id="signalTitle"><a href="/signal.html"><img class="signal-logo__img" src="/assets/signal/the-signal-masthead-still.png" width="966" height="358" alt="The Signal by DanzStak"><svg class="signal-waves" viewBox="0 0 966 358" aria-hidden="true" focusable="false"><circle class="signal-waves__ping" cx="238.35" cy="121.07" r="20"/><path class="signal-waves__in" d="M269.1 86.9 A46 46 0 0 1 269.1 155.3 M207.6 155.3 A46 46 0 0 1 207.6 86.9"/><path class="signal-waves__out" d="M292.5 65.0 A78 78 0 0 1 292.5 177.2 M184.2 177.2 A78 78 0 0 1 184.2 65.0"/></svg></a></h1>
   </header>
   <div class="sg-issueline"><span><span data-t="issueWord">Issue</span> <span id="sgIssueNo">01</span></span><span class="sgIssueMonth"></span><span data-t="free">Free</span></div>
+  <nav class="sg-sharebar" id="sgShare" aria-label="Share The Signal" data-ta="shareIssue"><span class="sg-sharebar__l" data-t="shareIssue">Share The Signal</span><button type="button" class="sg-sharebar__a sg-sharebar__a--native" id="sgShareNative" data-t="share" hidden>Share</button><a class="sg-sharebar__a sg-sharebar__a--facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fdanzstak.com%2Fsignal" target="_blank" rel="noopener">Facebook</a><a class="sg-sharebar__a sg-sharebar__a--x" href="https://x.com/intent/post?url=https%3A%2F%2Fdanzstak.com%2Fsignal&amp;text=The%20Signal%20by%20DanzStak%3A%20independent%20music%20news%2C%20from%20the%20people%20who%20make%20it" target="_blank" rel="noopener">X</a><a class="sg-sharebar__a sg-sharebar__a--whatsapp" href="https://wa.me/?text=The%20Signal%20by%20DanzStak%3A%20independent%20music%20news%2C%20from%20the%20people%20who%20make%20it%20https%3A%2F%2Fdanzstak.com%2Fsignal" target="_blank" rel="noopener">WhatsApp</a><a class="sg-sharebar__a sg-sharebar__a--email" href="mailto:?subject=The%20Signal%20by%20DanzStak%3A%20independent%20music%20news%2C%20from%20the%20people%20who%20make%20it&amp;body=The%20Signal%20by%20DanzStak%3A%20independent%20music%20news%2C%20from%20the%20people%20who%20make%20it%0Ahttps%3A%2F%2Fdanzstak.com%2Fsignal" data-t="email">Email</a><button type="button" class="sg-sharebar__a sg-sharebar__a--copy" id="sgShareCopy" data-t="copyLink">Copy link</button></nav>
   <nav class="sg-nav" id="signalSections" aria-label="Sections" data-ta="sections">
     <button type="button" class="sg-nav__item on" aria-current="true" data-go="issue" data-t="navIssue">This issue</button>
     <button type="button" class="sg-nav__item" data-go="release" data-t="navMusic">New Music</button>
@@ -49,7 +50,7 @@
     <button type="button" class="sg-nav__item" data-go="tour" data-t="navTours">Tours</button>
     <button type="button" class="sg-nav__item" data-go="watch" data-t="navWatch">Watch</button>
     <button type="button" class="sg-nav__item" data-go="newsletters" data-t="navNewsletters">Newsletters</button>
-    <button type="button" class="sg-nav__item" data-go="back" data-t="navBack">Back issues</button>
+    <button type="button" class="sg-nav__item" data-go="back" data-t="navBack" hidden>Back issues</button>
   </nav>
   <main class="sg-wrap" id="signalMain">
     <section class="signal-advent" id="signalAdvent" hidden aria-labelledby="signalAdventTitle">
@@ -58,7 +59,8 @@
       <p class="signal-advent__text" id="signalAdventText"></p>
     </section>
     <section class="sg-cover" id="sgTop" aria-labelledby="sgTocTitle">
-      <a class="sg-mag sg-mag--type" id="sgMag" href="#sgNews">
+      <a class="sg-mag sg-mag--poster" id="sgMag" href="#sgNews">
+        <img class="sg-mag__poster" src="/assets/signal/issue-01-cover.jpg" width="1080" height="1350" alt="The Signal, Issue 1: This is The Signal" decoding="async" fetchpriority="high">
         <img class="sg-mag__pic" id="sgMagPic" alt="" hidden>
         <span class="sg-mag__mt" aria-hidden="true"><span class="sg-wm" translate="no">The S<svg class="sg-mastI" viewBox="-30 -8 180 208" aria-hidden="true" focusable="false"><path d="M44 200 L50 70 H70 L76 200 Z" fill="currentColor"/><circle cx="60" cy="48" r="17" fill="#e10600"/><path d="M31 20a40 40 0 0 0 0 56M89 20a40 40 0 0 1 0 56" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M10 2a66 66 0 0 0 0 92M110 2a66 66 0 0 1 0 92" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round" opacity=".55"/></svg><span class="sg-sr">i</span>gnal<span class="sg-dot">.</span></span></span>
         <span class="sg-mag__mi"><span><span data-t="issueWord">Issue</span> <span class="sgIssueNN">01</span></span><span class="sgIssueMonth"></span><span>danzstak.com/signal</span></span>
@@ -73,7 +75,21 @@
       </div>
     </section>
     <p class="signal-status" id="signalStatus" role="status"></p>
+    <section class="sg-sec" id="sgNews" aria-labelledby="signalLatest">
+      <h2 class="sg-h" id="signalLatest" data-t="latest">News</h2>
+      <div class="sg-river" id="signalList"></div>
+    </section>
+    <section class="sg-sec sg-wire" id="sgScene" hidden aria-labelledby="sgSceneTitle">
+      <h2 class="sg-h" id="sgSceneTitle" data-t="sceneTitle">Around the scene</h2>
+      <p class="sg-sub" data-t="sceneSub">Headlines from other outlets · tap to read on their site</p>
+      <ul class="sg-wire__list" id="sgSceneList"></ul>
+    </section>
     <section class="sg-spots" id="sgSpots1" aria-label="On DanzStak" data-ta="onDanzStak"></section>
+  </main>
+  <section class="sg-band" id="sgWatch" hidden aria-labelledby="sgWatchTitle">
+    <div class="sg-wrap"><h2 class="sg-h" id="sgWatchTitle" data-t="watch">Watch</h2><div class="sg-vids" id="sgVids"></div><h3 class="sg-h sg-h--sub" id="sgNewsVidsTitle" data-t="newsVideos" hidden>Music news videos</h3><div class="sg-vids sg-vids--news" id="sgNewsVids"></div><button type="button" class="sg-morevids" id="sgMoreVids" data-t="moreVideos" hidden>More videos</button></div>
+  </section>
+  <main class="sg-wrap">
     <section class="sg-lede" id="sgLede1" hidden>
       <div class="sg-lede__story" id="sgLetter"></div>
       <aside class="sg-dist" id="sgDist" aria-labelledby="sgDistTitle">
@@ -98,25 +114,11 @@
         <ul id="sgWeekList"></ul>
       </div>
     </section>
-  </main>
-  <section class="sg-band" id="sgWatch" hidden aria-labelledby="sgWatchTitle">
-    <div class="sg-wrap"><h2 class="sg-h" id="sgWatchTitle" data-t="watch">Watch</h2><div class="sg-vids" id="sgVids"></div></div>
-  </section>
-  <main class="sg-wrap">
-    <section class="sg-sec" id="sgNews" aria-labelledby="signalLatest">
-      <h2 class="sg-h" id="signalLatest" data-t="latest">News</h2>
-      <div class="sg-river" id="signalList"></div>
-    </section>
     <section class="sg-sec" id="sgNewsletters" hidden aria-labelledby="sgNewslettersTitle">
       <h2 class="sg-h" id="sgNewslettersTitle" data-t="newslettersTitle">Newsletters</h2>
       <div class="sg-river" id="sgNewsletterList"></div>
     </section>
-    <section class="sg-sec sg-wire" id="sgScene" hidden aria-labelledby="sgSceneTitle">
-      <h2 class="sg-h" id="sgSceneTitle" data-t="sceneTitle">Around the scene</h2>
-      <p class="sg-sub" data-t="sceneSub">Headlines from other outlets · tap to read on their site</p>
-      <ul class="sg-wire__list" id="sgSceneList"></ul>
-    </section>
-    <section class="sg-sec" id="back" aria-labelledby="sgBackTitle">
+    <section class="sg-sec" id="back" hidden aria-labelledby="sgBackTitle">
       <h2 class="sg-h" id="sgBackTitle" data-t="backIssues">Back issues</h2>
       <div class="sg-shelf" id="sgShelf"></div>
     </section>
@@ -157,6 +159,13 @@
         <label class="signal-field"><span data-t="city">Town</span><input id="signalCity" name="city" maxlength="60" autocomplete="off"><small class="signal-hint" data-t="cityHint">Where the news is from. Leave it empty for your home town.</small></label>
         <label class="signal-field"><span data-t="body">Story</span><textarea id="signalBody" name="body" rows="8" maxlength="3000" required></textarea><small class="signal-hint"><span data-t="bodyHint">Start with who, what, when and where.</span> <span id="signalCount">0 / 3000</span></small></label>
         <label class="signal-field"><span data-t="link">Link (optional)</span><input id="signalLink" name="link" type="url" inputmode="url" maxlength="600" placeholder="https://" autocomplete="off"><small class="signal-hint" data-t="linkHint">Where to listen, watch or buy tickets.</small></label>
+        <div class="signal-field signal-picture">
+          <span data-t="pictureLabel">Picture for this story</span>
+          <div class="signal-picture__row"><img class="signal-picture__thumb" id="signalPictureThumb" alt="" hidden><button type="button" class="signal-button signal-button--quiet" id="signalPictureAdd" data-t="addPicture">Add a picture</button><button type="button" class="signal-button signal-button--quiet signal-button--small" id="signalPictureRemove" data-t="removePicture" hidden>Remove</button></div>
+          <input type="file" id="signalPictureFile" accept="image/jpeg,image/png,image/webp" hidden>
+          <small class="signal-hint" data-t="pictureHint">A cover, a flyer or a photo. JPEG, PNG or WebP, up to 10 MB. Without one, your EPK photo is used.</small>
+          <small class="signal-hint" id="signalPictureNote" role="status"></small>
+        </div>
         <label class="signal-field"><span data-t="language">Language of the story</span><select id="signalLanguage" name="language"><option value="en">English</option><option value="it">Italiano</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option></select></label>
         <p class="signal-error" id="signalError" role="alert" hidden></p>
         <div class="signal-form__actions">

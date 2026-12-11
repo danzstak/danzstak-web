@@ -1,0 +1,55 @@
+// Music news videos for The Signal and Mix (spec 53-news-videos; owner 9 Dec 2026: "pull and embed music news videos
+// from YouTube channels"; 11 Dec: "Both", headlines and videos on The Signal). Every channel id below was read from the
+// channel's own YouTube page and its public feed opened on 11 Dec 2026 (never guessed). A channel whose id could not be
+// confirmed is left out until it is: Billboard Dance, FACT, Punk Rock MBA, Arirang News, Music180, Music Ally, CULTR
+// (no videos in its feed).
+// kind: news | interview | gear | lesson | making | business. region: world | north-america | latin-america | europe |
+// africa | asia.
+export const NEWS_VIDEO_SOURCES = [
+  { id: "UCDHvlud7Hf86FxFsogrBcMg", name: "Resident Advisor", kind: "news", region: "world", tags: ["techno", "house", "electronic"] },
+  { id: "UCGBpxWJr9FNOcFYA5GkKrMg", name: "Boiler Room", kind: "interview", region: "world", tags: ["electronic", "techno", "house"] },
+  { id: "UC1sxbxdkwQKWV5YUzDVftcA", name: "Underdog Electronic Music School", kind: "making", region: "world", tags: ["electronic"] },
+  { id: "UCxHcoI9ndIdAihEB7ODTOfQ", name: "Trash Theory", kind: "news", region: "europe", tags: ["punk", "rock", "alt"] },
+  { id: "UCOwSCdQi9YRIVq6H2iX3qWg", name: "Professor of Rock", kind: "interview", region: "north-america", tags: ["rock", "metal"] },
+  { id: "UC3I2GFN_F8WudD_2jUZbojA", name: "KEXP", kind: "interview", region: "north-america", tags: ["indie", "punk", "rock"] },
+  { id: "UC3ryxd1mNNX0RKJfQQ8XI2g", name: "Best New Indie", kind: "news", region: "world", tags: ["indie"] },
+  { id: "UCRCOCvfOkoqneyQCbNOUPwg", name: "The FADER", kind: "interview", region: "north-america", tags: ["hip-hop", "pop", "indie"] },
+  { id: "UCsVcseUYbYjldc-XgcsiEbg", name: "Billboard", kind: "news", region: "north-america", tags: ["pop", "hip-hop"] },
+  { id: "UCiTFwf4VFGMyfg3cQlXP9JQ", name: "NME", kind: "news", region: "europe", tags: ["indie", "rock", "pop"] },
+  { id: "UCWWL4eQCV--gS2rSF9yznRg", name: "Consequence", kind: "news", region: "north-america", tags: ["rock", "indie", "metal"] },
+  { id: "UCfyM1QKCQoS7pUDQpgDzgfQ", name: "SPIN", kind: "interview", region: "north-america", tags: ["rock", "indie"] },
+  { id: "UC7kI8WjpCfFoMSNDuRh_4lA", name: "Pitchfork", kind: "interview", region: "north-america", tags: ["indie", "electronic", "hip-hop"] },
+  { id: "UCt7fwAhXDy3oNFTAzF2o8Pw", name: "theneedledrop", kind: "news", region: "north-america", tags: ["indie", "hip-hop", "metal"] },
+  { id: "UCJquYOG5EL82sKTfH9aMA9Q", name: "Rick Beato", kind: "interview", region: "north-america", tags: ["rock", "making"] },
+  { id: "UC4eYXhJI4-7wSWc8UNRwD4A", name: "NPR Music", kind: "interview", region: "north-america", tags: ["indie", "latin", "world"] },
+  { id: "UCvhPRRiwI1_p4OBsY0yz6mg", name: "BBC News Africa", kind: "news", region: "africa", tags: ["african", "afrobeats"] },
+  { id: "UCCBnUpzIfbDqeUqM_8qsshg", name: "Afropop Worldwide", kind: "news", region: "africa", tags: ["african", "world"] },
+  { id: "UCK2tHydaC2p7h4khE4e61gw", name: "AfrobeatsGlobal", kind: "news", region: "africa", tags: ["afrobeats", "african"] },
+  { id: "UCMi1Cf-wT7uS63qG9htYXEg", name: "Billboard Latin", kind: "news", region: "latin-america", tags: ["latin", "reggaeton"] },
+  { id: "UCFi8NYxoXkQk3cVmOMZzepg", name: "Remezcla", kind: "news", region: "latin-america", tags: ["latin"] },
+  { id: "UCHSWiYfkKAnjn7q-hq2A_WA", name: "DIVE Studios", kind: "interview", region: "asia", tags: ["k-pop", "pop"] },
+  { id: "UCZW5lIUz93q_aZIkJPAC0IQ", name: "88rising", kind: "news", region: "asia", tags: ["hip-hop", "pop"] },
+  { id: "UCQnVFNAF9wQ9unubnJK2Bhw", name: "World Music Views", kind: "news", region: "world", tags: ["reggae", "dancehall", "world"] },
+  { id: "UC-RA5BzE_BnZhf5iVdNF1hA", name: "loopop", kind: "gear", region: "world", tags: ["synths", "electronic"] },
+  { id: "UCFTK8Oiiny_vt4tzZkM4X0A", name: "BoBeats", kind: "gear", region: "world", tags: ["synths", "electronic"] },
+  { id: "UCOJVsjPZcE9HxsgPKCxZfAg", name: "AudioPilz", kind: "gear", region: "europe", tags: ["synths", "electronic"] },
+  { id: "UCJP2E6KQ48y9dpQGg9_z8fA", name: "Perfect Circuit", kind: "gear", region: "north-america", tags: ["synths", "electronic"] },
+  { id: "UCnUXq8mGmoHt0e6ItuTs10w", name: "That Pedal Show", kind: "gear", region: "europe", tags: ["guitar"] },
+  { id: "UCSNxIry_FPFcQDFRbi3VOAw", name: "Andertons Music Co", kind: "gear", region: "europe", tags: ["guitar"] },
+  { id: "UCdcemy56JtVTrsFIOoqvV8g", name: "Andrew Huang", kind: "making", region: "north-america", tags: ["electronic", "making"] },
+  { id: "UChnxLLvzviaR5NeKOevB8iQ", name: "Red Means Recording", kind: "making", region: "north-america", tags: ["synths", "making"] },
+  { id: "UCl-C9hI0Km5jXfGq8l7Bxmg", name: "Gabe Miller Music", kind: "making", region: "north-america", tags: ["making"] },
+  { id: "UCapo4XcpVOlTLkbKIDL0WlA", name: "You Suck at Producing", kind: "making", region: "north-america", tags: ["electronic", "making"] },
+  { id: "UC0tK9G9GMeWQzJJsVjBrEhQ", name: "The House of Kush", kind: "making", region: "north-america", tags: ["hip-hop", "making"] },
+  { id: "UCBiJBaDaM3K6vPVggLhTyWA", name: "Drumeo", kind: "lesson", region: "north-america", tags: ["drums"] },
+  { id: "UC3unJShm6iXtw9QgDnb9KPg", name: "66Samus", kind: "lesson", region: "north-america", tags: ["drums"] },
+  { id: "UCwT7TWaFxT-UZAPa9wdNChA", name: "Stephen Taylor (Drum Better Daily)", kind: "lesson", region: "europe", tags: ["drums"] },
+  { id: "UC_Oa7Ph3v94om5OyxY1nPKg", name: "Paul Davids", kind: "lesson", region: "europe", tags: ["guitar"] },
+  { id: "UCBNkm8o5LiEVLxO8w0p2sfQ", name: "JustinGuitar", kind: "lesson", region: "europe", tags: ["guitar"] },
+  { id: "UCmnlTWVJysjWPFiZhQ5uudg", name: "Marty Music", kind: "lesson", region: "north-america", tags: ["guitar"] },
+  { id: "UCEM2vVVIqCJAsDzE0xJHLMQ", name: "The Manager's Playbook", kind: "business", region: "north-america", tags: ["business"] },
+  { id: "UCUlow3wRJ-gCriGDMFvph5w", name: "MUBUTV", kind: "business", region: "world", tags: ["business"] },
+  { id: "UCXWCcmka1bZu-BIfF2YN7-w", name: "Ari's Take", kind: "business", region: "north-america", tags: ["business"] },
+  { id: "UCTpkJ48dh_qk1F8yIqbXFng", name: "Pollstar", kind: "business", region: "north-america", tags: ["business", "touring"] },
+  { id: "UC6XBLV4jgBpzD1TzDWYxuMg", name: "Music Business Association", kind: "business", region: "north-america", tags: ["business"] }
+];

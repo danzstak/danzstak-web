@@ -51,3 +51,14 @@
 .mix-verified__proof{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin-top:4px;font-size:13px;color:#344054}
 .mix-verified__label{font-weight:700}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) .mix-verified__proof{color:#d4d4d4}}
+/* Music news video (news-videos.mjs; owner 9 and 11 Dec 2026): the video full width at 16:9, YouTube's own player only
+   after a tap, then the kind, the title as the channel wrote it and the channel. */
+.mix-slot--video{display:block;min-height:0}
+.mix-video__tile{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:12px;overflow:hidden;background:#0b0b0c;cursor:pointer}
+.mix-video__pic{display:block;width:100%;height:100%;object-fit:cover}
+.mix-video__play{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:#e10600;box-shadow:0 6px 18px #0006;display:grid;place-items:center}
+.mix-video__play::after{content:"";margin-left:5px;border-left:20px solid #fff;border-top:12px solid transparent;border-bottom:12px solid transparent}
+.mix-video__frame{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+.mix-slot--video .mix-slot__body{margin-top:10px}
+.mix-slot--video .mix-slot__title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mix-video__tile:focus-visible{outline:3px solid #ff5a1f;outline-offset:3px}
