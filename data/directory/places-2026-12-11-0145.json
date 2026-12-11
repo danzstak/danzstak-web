@@ -1,0 +1,828 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Hourly places run H=25: Lyon, Marseille, Bordeaux, Lille",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Transbordeur",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "chanson",
+    "pop",
+    "dub",
+    "nu jazz",
+    "books outside acts"
+   ],
+   "website": "https://transbordeur.fr/",
+   "address": "",
+   "sources": [
+    "https://www.transbordeur.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Sucre",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "electronic",
+    "club"
+   ],
+   "website": "https://le-sucre.eu/",
+   "address": "50, quai Rambaud",
+   "sources": [
+    "https://www.le-sucre.eu/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Périscope",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "jazz",
+    "improvised",
+    "experimental"
+   ],
+   "website": "https://periscope-lyon.com/",
+   "address": "13 rue Delandine, 69002 Lyon",
+   "sources": [
+    "https://www.periscope-lyon.com/en/concerts/jingle-zbeul-party-j-zbel-almond-butyl-djs/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Rayonne",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "metal",
+    "hardcore",
+    "rock",
+    "electronic"
+   ],
+   "website": "https://larayonne.org/",
+   "address": "7 rue Henri Legay, 69100 Villeurbanne",
+   "sources": [
+    "https://larayonne.org/agenda/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Marché Gare",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "jazz",
+    "rock",
+    "electro",
+    "hip hop",
+    "punk",
+    "metal"
+   ],
+   "website": "https://marchegare.fr/",
+   "address": "4-6 Place Hubert Mounier, 69002 Lyon",
+   "sources": [
+    "https://marchegare.fr/agenda"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "L'Épicerie Moderne",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "indie",
+    "metal",
+    "electronic",
+    "rap",
+    "pop",
+    "folk"
+   ],
+   "website": "https://epiceriemoderne.com/",
+   "address": "Place René Lescot, 69320 Feyzin",
+   "sources": [
+    "https://epiceriemoderne.com/agenda"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Mediatone",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "electro",
+    "pop",
+    "rap",
+    "reggae"
+   ],
+   "website": "https://mediatone.net/",
+   "address": "25 & 29 rue des Capucins, 69001 Lyon",
+   "sources": [
+    "https://mediatone.net/association/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Jarring Effects",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "dub",
+    "hip-hop",
+    "techno",
+    "drum'n'bass",
+    "electronic"
+   ],
+   "website": "https://jarringeffects.net/",
+   "address": "",
+   "sources": [
+    "https://www.jarringeffects.net/news/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Sofa Records",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "jazz",
+    "afro-funk",
+    "world",
+    "brazilian",
+    "reggae"
+   ],
+   "website": "https://sofarecords.fr/",
+   "address": "7 rue d'Algérie, 69001 Lyon",
+   "sources": [
+    "https://www.sofarecords.fr"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Dangerhouse Record Store",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "garage",
+    "punk",
+    "post-punk",
+    "psych",
+    "soul",
+    "pop"
+   ],
+   "website": "https://dangerhouse.fr/",
+   "address": "",
+   "sources": [
+    "https://dangerhouse.fr/news_eng.php"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Underground Store",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "hip hop"
+   ],
+   "website": "https://undergroundstore.fr/",
+   "address": "",
+   "sources": [
+    "https://www.undergroundstore.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Pluriel",
+   "city": "Lyon, France",
+   "region": "FR",
+   "genres": [
+    "french variety",
+    "urban pop",
+    "world"
+   ],
+   "website": "https://radiopluriel.fr/",
+   "address": "",
+   "sources": [
+    "https://www.radiopluriel.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Molotov",
+   "city": "Marseille, France",
+   "region": "FR",
+   "genres": [
+    "metal",
+    "punk",
+    "drum and bass",
+    "psytrance",
+    "post-punk",
+    "rap"
+   ],
+   "website": "https://lemolotov.com/",
+   "address": "3 Place Paul Cézanne, 13006 Marseille",
+   "sources": [
+    "https://lemolotov.com/agenda/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Espace Julien",
+   "city": "Marseille, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "garage/punk",
+    "metal",
+    "electro",
+    "rap/hip-hop",
+    "reggae",
+    "pop"
+   ],
+   "website": "https://espace-julien.com/",
+   "address": "39 Cours Julien, 13006 Marseille",
+   "sources": [
+    "https://espace-julien.com/agenda"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cabaret Aléatoire",
+   "city": "Marseille, France",
+   "region": "FR",
+   "genres": [
+    "electronic",
+    "techno",
+    "club"
+   ],
+   "website": "https://cabaret-aleatoire.com/",
+   "address": "",
+   "sources": [
+    "https://cabaret-aleatoire.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Dôme de Marseille",
+   "city": "Marseille, France",
+   "region": "FR",
+   "genres": [
+    "pop",
+    "rap",
+    "tribute"
+   ],
+   "website": "https://dome.marseille.fr/",
+   "address": "",
+   "sources": [
+    "https://dome.marseille.fr/programmation/concert"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Friche la Belle de Mai",
+   "city": "Marseille, France",
+   "region": "FR",
+   "genres": [
+    "experimental",
+    "electronic",
+    "electroacoustic"
+   ],
+   "website": "https://lafriche.org/",
+   "address": "41 rue Jobin, 13003 Marseille",
+   "sources": [
+    "https://lafriche.org/fr/les-residents/gmem-cncm-marseille"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Marsatac",
+   "city": "Marseille, France",
+   "region": "FR",
+   "genres": [
+    "rap",
+    "electronic",
+    "house",
+    "r&b"
+   ],
+   "website": "https://marsatac.com/",
+   "address": "",
+   "sources": [
+    "https://www.marsatac.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Marseille Jazz des cinq continents",
+   "city": "Marseille, France",
+   "region": "FR",
+   "genres": [
+    "jazz"
+   ],
+   "website": "https://marseillejazz.com/",
+   "address": "",
+   "sources": [
+    "https://www.marseillejazz.com/festival/nos-engagements/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Lollipop Music Store",
+   "city": "Marseille, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "indie",
+    "punk",
+    "garage",
+    "new wave",
+    "post-punk",
+    "hip hop",
+    "electro"
+   ],
+   "website": "https://lollipopmusicstore.fr/",
+   "address": "2 Boulevard Théodore Thurner, 13006 Marseille",
+   "sources": [
+    "https://www.lollipopmusicstore.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Grenouille",
+   "city": "Marseille, France",
+   "region": "FR",
+   "genres": [
+    "jazz",
+    "rock",
+    "hip hop",
+    "electronic",
+    "dub",
+    "funk",
+    "latin"
+   ],
+   "website": "https://radiogrenouille.com/",
+   "address": "41 rue Jobin, 13003 Marseille (Friche Belle de Mai)",
+   "sources": [
+    "https://www.radiogrenouille.com/programmation/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "United Radio",
+   "city": "Marseille, France",
+   "region": "FR",
+   "genres": [
+    "zouk",
+    "konpa",
+    "kizomba",
+    "salsa",
+    "reggaeton",
+    "dancehall"
+   ],
+   "website": "https://unitedradio.net/",
+   "address": "Centre commercial Le Merlan, Marseille 14e",
+   "sources": [
+    "https://unitedradio.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Ola Radio",
+   "city": "Marseille, France",
+   "region": "FR",
+   "genres": [
+    "electronic",
+    "avant-garde"
+   ],
+   "website": "https://olaradio.fr/",
+   "address": "",
+   "sources": [
+    "https://www.olaradio.fr/en/infos"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Rock School Barbey",
+   "city": "Bordeaux, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "electro",
+    "hip-hop",
+    "reggae/dub",
+    "metal",
+    "indie rock/post punk"
+   ],
+   "website": "https://rockschool-barbey.com/",
+   "address": "18 cours Barbey, 33800 Bordeaux",
+   "sources": [
+    "https://www.rockschool-barbey.com/agenda"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Krakatoa",
+   "city": "Bordeaux, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "pop",
+    "reggae",
+    "hip-hop",
+    "chanson"
+   ],
+   "website": "https://krakatoa.org/",
+   "address": "3 avenue Victor Hugo, 33700 Mérignac",
+   "sources": [
+    "https://krakatoa.org/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Rocher de Palmer",
+   "city": "Bordeaux, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "techno",
+    "electro",
+    "hip-hop",
+    "jazz"
+   ],
+   "website": "https://lerocherdepalmer.fr/",
+   "address": "1 rue Aristide Briand, 33152 Cenon",
+   "sources": [
+    "https://lerocherdepalmer.fr/agenda"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "L'Inconnue",
+   "city": "Bordeaux, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "chanson",
+    "néo trad"
+   ],
+   "website": "https://linconnue.fr/",
+   "address": "181 rue François Boucher, 33400 Talence",
+   "sources": [
+    "https://linconnue.fr/lieu/linconnue/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Les Vivres de l'Art",
+   "city": "Bordeaux, France",
+   "region": "FR",
+   "genres": [
+    "electronic",
+    "rock",
+    "pop",
+    "hip-hop"
+   ],
+   "website": "https://lesvivresdelart.org/",
+   "address": "4 rue Achard, Place Victor Raulin, 33300 Bordeaux",
+   "sources": [
+    "https://lesvivresdelart.org/les-evenements/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Bordeaux Rock",
+   "city": "Bordeaux, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "pop",
+    "indie"
+   ],
+   "website": "https://bordeauxrock.com/",
+   "address": "",
+   "sources": [
+    "https://bordeauxrock.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Archi Pop Records",
+   "city": "Bordeaux, France",
+   "region": "FR",
+   "genres": [
+    "city-pop",
+    "hip-hop",
+    "rock",
+    "jazz",
+    "ambient",
+    "disco",
+    "funk",
+    "vgm"
+   ],
+   "website": "https://archi-pop.com/",
+   "address": "18 rue des Allamandiers, 33800 Bordeaux",
+   "sources": [
+    "https://archi-pop.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Campus Bordeaux",
+   "city": "Bordeaux, France",
+   "region": "FR",
+   "genres": [
+    "hip-hop",
+    "electro",
+    "jazz",
+    "blues",
+    "rock",
+    "reggae",
+    "folk",
+    "classical"
+   ],
+   "website": "https://radiocampusbordeaux.fr/",
+   "address": "",
+   "sources": [
+    "https://www.radiocampusbordeaux.fr/actualites/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "La Clé des Ondes",
+   "city": "Bordeaux, France",
+   "region": "FR",
+   "genres": [
+    "punk",
+    "metal",
+    "indie rock",
+    "folk",
+    "reggae",
+    "hip-hop",
+    "world"
+   ],
+   "website": "https://lacledesondes.fr/",
+   "address": "",
+   "sources": [
+    "https://www.lacledesondes.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Bordo FM",
+   "city": "Bordeaux, France",
+   "region": "FR",
+   "genres": [
+    "electro",
+    "rock",
+    "rap",
+    "takes submissions"
+   ],
+   "website": "https://bordofm.com/",
+   "address": "",
+   "sources": [
+    "https://www.bordofm.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Wanted Radio (Wanted Médias)",
+   "city": "Bordeaux, France",
+   "region": "FR",
+   "genres": [
+    "hip-hop"
+   ],
+   "website": "https://wanted-medias.fr/",
+   "address": "",
+   "sources": [
+    "https://wanted-medias.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "L'Aéronef",
+   "city": "Lille, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "post-punk",
+    "noise rock",
+    "stoner"
+   ],
+   "website": "https://aeronef.fr/",
+   "address": "168 avenue Willy Brandt, centre commercial Euralille, 59777 Euralille",
+   "sources": [
+    "https://aeronef.fr/agenda/slift2026"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Grand Mix",
+   "city": "Lille, France",
+   "region": "FR",
+   "genres": [
+    "rock"
+   ],
+   "website": "https://legrandmix.com/",
+   "address": "5 place Notre-Dame, 59200 Tourcoing",
+   "sources": [
+    "https://legrandmix.com/agenda/big-special"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "La Condition Publique",
+   "city": "Lille, France",
+   "region": "FR",
+   "genres": [
+    "electro",
+    "hip-hop",
+    "DJ sets"
+   ],
+   "website": "https://laconditionpublique.com/",
+   "address": "14 place Faidherbe, 59100 Roubaix",
+   "sources": [
+    "https://laconditionpublique.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Splendid",
+   "city": "Lille, France",
+   "region": "FR",
+   "genres": [],
+   "website": "https://le-splendid.com/",
+   "address": "",
+   "sources": [
+    "https://www.le-splendid.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "A Gauche de la Lune",
+   "city": "Lille, France",
+   "region": "FR",
+   "genres": [
+    "musiques actuelles"
+   ],
+   "website": "https://agauchedelalune.com/",
+   "address": "98 bis rue Brûle Maison, 59000 Lille",
+   "sources": [
+    "https://www.billetterie.agauchedelalune.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Disconnexion Records",
+   "city": "Lille, France",
+   "region": "FR",
+   "genres": [
+    "techno",
+    "house",
+    "dubstep",
+    "drum & bass",
+    "reggae/dub",
+    "funk/disco/soul",
+    "hip-hop",
+    "punk/post-punk",
+    "rock"
+   ],
+   "website": "https://disconnexion.fr/",
+   "address": "32 rue de L'Hôpital Militaire, 59800 Lille",
+   "sources": [
+    "https://disconnexion.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Campus Lille",
+   "city": "Lille, France",
+   "region": "FR",
+   "genres": [
+    "jazz",
+    "soul",
+    "funk",
+    "reggae",
+    "hip-hop",
+    "metal",
+    "classical"
+   ],
+   "website": "https://campuslille.com/",
+   "address": "Avenue Carl Gauss, Cité scientifique, Villeneuve d'Ascq",
+   "sources": [
+    "https://www.campuslille.com/index.php/programmes"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Plus",
+   "city": "Lille, France",
+   "region": "FR",
+   "genres": [
+    "funk",
+    "oldies",
+    "rock",
+    "chanson",
+    "regional artists",
+    "takes submissions"
+   ],
+   "website": "https://radioplus.fr/",
+   "address": "",
+   "sources": [
+    "https://www.radioplus.fr/la-grille-de-la-semaine/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  }
+ ]
+}
