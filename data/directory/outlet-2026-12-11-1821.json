@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-11",
-  "scope": "Outlet run 2026-12-11 18:21 UTC: East Coast part on Maine and Delaware (fewest saved); worldwide slice industrial/EBM/goth in the US West, California and the Pacific Northwest, then Canada, UK/Ireland and mainland Europe. 22 new, short of 100: most goth/industrial outlets found were already saved, or showed nothing dated in the last 6 months.",
+  "scope": "Outlet run 2026-12-11 18:21 UTC: East Coast part on Maine and Delaware (fewest saved); worldwide slice industrial/EBM/goth in the US West, California and the Pacific Northwest, then Canada, UK/Ireland and mainland Europe. Then, at the owner's word, Eastern Canada and small East Coast towns. 33 new, short of 100: most goth/industrial outlets found were already saved, or showed nothing dated in the last 6 months.",
   "note": "Gathered by Claude (managing session) from each outlet's own pages. Public organisation information only; no email addresses or personal names. Inserted in DANZSTAK-VenueDirectory as candidates (venueKey outlet:<host>).",
   "fields": [
     "type",
@@ -507,6 +507,248 @@
       "checkedAt": "2026-12-11",
       "status": "candidate",
       "id": "outlet-202612111821-threeimaginarygirls-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "The Coast",
+      "website": "https://thecoast.ca/",
+      "host": "thecoast.ca",
+      "submitPage": "https://www.thecoast.ca/halifax-contactus-page/",
+      "contributorsUrl": "https://www.thecoast.ca/halifax-workwithus-page/",
+      "outletType": "regional",
+      "zine": false,
+      "channel": "none",
+      "genres": "Indie · Rock · Pop · All Genres",
+      "region": "Canada · Halifax · NS",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.thecoast.ca/category/arts-music/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111821-thecoast-ca"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "CHSR 97.9 FM",
+      "website": "https://chsrfm.ca/",
+      "host": "chsrfm.ca",
+      "submitPage": "https://chsrfm.ca/blog/about/get-your-music-on-chsr",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "All Genres",
+      "region": "Canada · Fredericton · NB",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://chsrfm.ca/blog/about/get-your-music-on-chsr"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111821-chsrfm-ca"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "CFRU 93.3 FM",
+      "website": "https://cfru.ca/",
+      "host": "cfru.ca",
+      "submitPage": "https://cfru.ca/local-music-submissions-form/",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "none",
+      "genres": "All Genres",
+      "region": "Canada · Guelph · ON",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.cfru.ca/music/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111821-cfru-ca"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Montreal Rocks",
+      "website": "https://montrealrocks.ca/",
+      "host": "montrealrocks.ca",
+      "submitPage": "https://montrealrocks.ca/contact-us/",
+      "contributorsUrl": "",
+      "outletType": "blog",
+      "zine": false,
+      "channel": "none",
+      "genres": "Rock · Punk · Indie",
+      "region": "Canada · Montreal · QC",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://montrealrocks.ca/category/latest-news/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111821-montrealrocks-ca"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Apartment613",
+      "website": "https://apt613.ca/",
+      "host": "apt613.ca",
+      "submitPage": "https://apt613.ca/contact-us/",
+      "contributorsUrl": "",
+      "outletType": "blog",
+      "zine": false,
+      "channel": "none",
+      "genres": "Indie · All Genres",
+      "region": "Canada · Ottawa · ON",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://apt613.ca/tag/ottawa-music"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111821-apt613-ca"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Product of Newfoundland",
+      "website": "https://productofnewfoundland.ca/",
+      "host": "productofnewfoundland.ca",
+      "submitPage": "https://www.productofnewfoundland.ca/contact",
+      "contributorsUrl": "",
+      "outletType": "blog",
+      "zine": false,
+      "channel": "none",
+      "genres": "Folk · Traditional",
+      "region": "Canada · Gander · NL",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.productofnewfoundland.ca/articles?format=rss"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111821-productofnewfoundland-ca"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Asheville Stages",
+      "website": "https://ashevillestages.com/",
+      "host": "ashevillestages.com",
+      "submitPage": "https://ashevillestages.com/contact",
+      "contributorsUrl": "",
+      "outletType": "blog",
+      "zine": false,
+      "channel": "form_only",
+      "genres": "Rock · Metal · Punk · Post-Punk · Electronic · Hip Hop · Americana",
+      "region": "US South · Asheville · NC",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://ashevillestages.com/music"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111821-ashevillestages-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Macon Magazine",
+      "website": "https://maconmagazine.com/",
+      "host": "maconmagazine.com",
+      "submitPage": "https://maconmagazine.com/submissions/",
+      "contributorsUrl": "",
+      "outletType": "regional",
+      "zine": false,
+      "channel": "form_only",
+      "genres": "Local Music · Album Reviews",
+      "region": "US South · Macon · GA",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://maconmagazine.com/homespun-album-reviews/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111821-maconmagazine-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Erie Reader",
+      "website": "https://eriereader.com/",
+      "host": "eriereader.com",
+      "submitPage": "https://www.eriereader.com/contact-us",
+      "contributorsUrl": "https://www.eriereader.com/writing",
+      "outletType": "regional",
+      "zine": false,
+      "channel": "form_only",
+      "genres": "Local Music · Music Reviews",
+      "region": "US Northeast · Erie · PA",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.eriereader.com/podcasts"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111821-eriereader-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "WEXT Radio",
+      "website": "https://wextradio.org/",
+      "host": "wextradio.org",
+      "submitPage": "https://www.wextradio.org/contact-us",
+      "contributorsUrl": "",
+      "outletType": "radio_station",
+      "zine": false,
+      "channel": "form_only",
+      "genres": "Triple A · Roots · Rock · Local Music",
+      "region": "US Northeast · Capital Region · NY",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.wextradio.org/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111821-wextradio-org"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Extra Chill",
+      "website": "https://extrachill.com/",
+      "host": "extrachill.com",
+      "submitPage": "https://extrachill.com/contact/",
+      "contributorsUrl": "https://extrachill.com/contribute",
+      "outletType": "blog",
+      "zine": false,
+      "channel": "form_only",
+      "genres": "Rock · Metal · Indie · Live Reviews",
+      "region": "US South · Charleston · SC",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://extrachill.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-202612111821-extrachill-com"
     }
   ]
 }
