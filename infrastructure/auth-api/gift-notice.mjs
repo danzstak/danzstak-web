@@ -4,7 +4,7 @@
 // member's language (feed-enhancements.js, kind "gift").
 export const GIFT_NOTICE_TYPE = "gift";
 // AI redesigns come with the AI EPK and aren't given on their own (owner 2026-12-07).
-export const GIFT_NOTICE_PRODUCTS = Object.freeze(["aiEpk", "aiProfile", "aiShop", "bookingEmails", "translationMinutes"]);
+export const GIFT_NOTICE_PRODUCTS = Object.freeze(["aiEpk", "aiProfile", "aiShop", "bookingEmails", "translationMinutes", "signalSends"]);
 
 export function giftNotice({ tableName, email, product, quantity, requestId, at }) {
   const address = String(email || "").trim().toLowerCase(), count = Number(quantity);

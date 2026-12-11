@@ -136,9 +136,10 @@ const GIFT_NOTICE_TEMPLATES = Object.freeze({
   aiRedesign: "Gift from {name}: AI redesign × {count}",
   aiProfile: "Gift from {name}: AI profile",
   aiShop: "Gift from {name}: AI shop × {count}",
-  bookingEmails: "Gift from {name}: booking emails × {count}"
+  bookingEmails: "Gift from {name}: booking emails × {count}",
+  signalSends: "Gift from {name}: press release sends × {count}"
 });
-const GIFT_NOTICE_PAGES = Object.freeze({ translationMinutes: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html", bookingEmails: "booking.html" });
+const GIFT_NOTICE_PAGES = Object.freeze({ translationMinutes: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html", bookingEmails: "booking.html", signalSends: "signal.html#distribution" });
 function socialBadgeCount(notices) {
   return (Array.isArray(notices) ? notices : []).filter(notice => notice && notice.type !== "friend_accepted").length;
 }

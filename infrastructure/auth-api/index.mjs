@@ -66,7 +66,7 @@ import { createSigmund } from "./sigmund.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createAds } from "./ads.mjs";
-import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
+import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -1244,14 +1244,15 @@ function opsAdmin() {
     async accountExists(sub) { return Boolean(await opsUserBy(`sub = "${sub.replace(/["\\]/g, "")}"`)); },
     async balances(userId) {
       const get = (partition, slot) => db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: partition + userId }, tourId: { S: slot } }, ConsistentRead: true })).then(found => found.Item || null);
-      const [epk, emails, profile, shop, minutes] = await Promise.all([get("", "AI_EPK#CREDITS"), get("", OPS_BOOKING_SLOT), get("", "AI_PROFILE#CREDITS"), get("", "AI_SHOP#CREDITS"), get("call-translate#", "trial")]);
+      const [epk, emails, profile, shop, minutes, sends] = await Promise.all([get("", "AI_EPK#CREDITS"), get("", OPS_BOOKING_SLOT), get("", "AI_PROFILE#CREDITS"), get("", "AI_SHOP#CREDITS"), get("call-translate#", "trial"), get("", OPS_SIGNAL_SEND_SLOT)]);
       const shopBought = Math.max(0, opsNum(shop, "purchased") + opsNum(shop, "gifted") - opsNum(shop, "refunded"));
       return {
         aiEpk: opsNum(epk, "builds"),
         aiProfile: opsNum(profile, "purchased") + opsNum(profile, "gifted") - opsNum(profile, "refunded") > 0 ? 1 : 0,
         aiShop: Math.max(0, shopBought * 10 - opsNum(shop, "listingsUsed")),
         bookingEmails: opsNum(emails, "credits"),
-        translationMinutes: Math.max(0, 10 + opsNum(minutes, "giftedMinutes") - opsNum(minutes, "minutes"))
+        translationMinutes: Math.max(0, 10 + opsNum(minutes, "giftedMinutes") - opsNum(minutes, "minutes")),
+        signalSends: Math.max(0, opsNum(sends, "sends") - opsNum(sends, "used"))
       };
     },
     async giveCredits({ accountId, plan, note, by, requestId, at }) {
