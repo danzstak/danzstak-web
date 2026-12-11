@@ -243,17 +243,30 @@
     if (!shown.length) { list.append(el("p", "signal-empty", say("empty"))); return; }
     for (const story of shown) list.append(riverRow(story));
   }
+  // Around the scene as photo cards (owner 11 Dec: "get the previews to the articles", "look dope as spin"): each card is the
+  // outlet's own article with the picture its feed or page gives, the outlet tag on the picture, the headline in display
+  // type and a link out. No picture: a type poster of the outlet's name. The whole card opens the outlet's page.
+  function sceneCard(row, index) {
+    const card = el("a", `sg-scard${index === 0 ? " sg-scard--lead" : ""}`); card.href = row.link; card.target = "_blank"; card.rel = "noopener";
+    const frame = el("span", "sg-scard__frame");
+    const poster = () => { const p = el("span", `sg-scard__poster sg-scard__poster--${index % 4}`); p.append(el("span", "sg-scard__name", row.outlet || "")); return p; };
+    if (/^https:\/\//.test(row.picture || "")) {
+      const img = el("img", "sg-scard__pic"); img.src = row.picture; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", () => img.replaceWith(poster()));
+      frame.append(img);
+    } else frame.append(poster());
+    frame.append(el("span", "sg-scard__tag", row.outlet || ""));
+    card.append(frame);
+    const words = el("span", "sg-scard__words");
+    words.append(el("span", "sg-k sg-k--grey", ago(row.at)), el("span", "sg-scard__h", row.headline), el("span", "sg-wire__out", `${say("readOn", { outlet: row.outlet })} ↗`));
+    card.append(words);
+    const item = el("li", "sg-wire__row"); item.append(card);
+    return item;
+  }
   function paintScene() {
     const rows = Array.isArray(issue.scene) ? issue.scene : [];
     const list = byId("sgSceneList"); list.replaceChildren();
-    for (const row of rows) {
-      const item = el("li", "sg-wire__row");
-      item.append(el("span", "sg-wire__src", (row.outlet || "?").trim().charAt(0).toUpperCase()));
-      const words = el("span", "sg-wire__words");
-      words.append(el("span", "sg-k sg-k--grey", [row.outlet, ago(row.at)].filter(Boolean).join(" · ")), el("span", "sg-wire__h", row.headline));
-      const out = el("a", "sg-wire__out", `${say("readOn", { outlet: row.outlet })} ↗`); out.href = row.link; out.target = "_blank"; out.rel = "noopener";
-      words.append(out); item.append(words); list.append(item);
-    }
+    rows.forEach((row, index) => list.append(sceneCard(row, index)));
     byId("sgScene").hidden = !rows.length;
   }
   function paintIssueLine() {

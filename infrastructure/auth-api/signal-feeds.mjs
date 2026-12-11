@@ -1,10 +1,12 @@
 // "Around the scene" (spec 58 v2; owner 9 Dec 2026: "pull some free news from some sites to fill in the holes", "so its
 // not just danzstak membrs until there is enough members"). Headlines from outlets' own public RSS or Atom feeds, on the
 // list Claude keeps in data/signal-feeds.json. A row keeps only the outlet's headline exactly as published, the outlet's
-// name and site, the time and the link to the outlet's own page. Never article text, a summary or the outlet's photos.
+// name and site, the time, the link to the outlet's own page and the address of the preview picture the outlet's own feed
+// gives for that article (owner 11 Dec: "get the previews to the articles"), shown like a link preview and linking to the
+// outlet. Never article text or a summary; the picture is never copied or stored, only its https address.
 // robots.txt is read before every fetch; public addresses only; small reads; once an hour; 50 rows kept, 14 days each.
 import { lookup } from "node:dns/promises";
-import { safePublicUrl } from "./link-preview.mjs";
+import { safePublicUrl, parseHead } from "./link-preview.mjs";
 import { robotsAllows, decodeHtml } from "./ai-epk.mjs";
 
 export const SCENE_PARTITION = "signal-scene";
@@ -12,12 +14,16 @@ export const SCENE_KEEP_MS = 14 * 86400000;
 export const SCENE_REFRESH_MS = 3600000;
 export const SCENE_MAX = 50;
 export const PER_OUTLET = 5;
+export const PICTURE_TRIES = 16;
+const PAGE_BYTES = 600_000, PAGE_CHUNK = 70_000;
+const PICTURE_TAG = /<meta\b[^>]*(og|twitter):image[^>]*>/i;
 const MAX_BYTES = 600_000, TIMEOUT_MS = 4000, MAX_REDIRECTS = 3;
 const AGENT = "DanzStakSignal/1.0 (+https://danzstak.com/signal)";
 
 // How many outside headlines an issue carries: 8 while it has fewer than 10 member stories, 4 at 10–29, none from 30.
 export const sceneRowCount = memberStories => memberStories < 10 ? 8 : memberStories < 30 ? 4 : 0;
 
+const notIcon = link => link && !/favicon|apple-touch-icon|\/icons?\/|site-?logo|[-_/]logo[-_.]/i.test(new URL(link).pathname) ? link : "";
 const httpsLink = value => { try { const url = new URL(String(value || "").trim()); return url.protocol === "https:" && url.href.length <= 600 ? url.href : ""; } catch { return ""; } };
 const host = value => { try { return new URL(value).hostname.replace(/^www\./, "").toLowerCase(); } catch { return ""; } };
 const clean = (value, max) => decodeHtml(decodeHtml(String(value || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]*>/g, " ")).replace(/<[^>]*>/g, " ")).replace(/<[^>]*>/g, " ").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -29,8 +35,27 @@ export function feedOutlets(data) {
     .filter(entry => entry.name && entry.site && entry.feedUrl && host(entry.feedUrl) && host(entry.feedUrl).endsWith(host(entry.site).split(".").slice(-2).join(".")));
 }
 
-// A feed's items as rows: { outlet, site, headline, link, at }. RSS 2.0 <item> or Atom <entry>. The link must be on the
-// outlet's own site; nothing else from the item is kept.
+// The article's preview picture as the feed gives it: media:thumbnail, media:content (an image), an image enclosure, then the
+// first <img> in the item's own content. https only, at most 600 characters; anything else gives "".
+export function feedPicture(block) {
+  const text = String(block || "");
+  const attr = (tag, name) => decodeHtml(((tag.match(new RegExp(`\\b${name}=["']([^"']+)["']`, "i")) || [])[1]) || "");
+  const tags = name => [...text.matchAll(new RegExp(`<${name}\\b[^>]*>`, "gi"))].map(match => match[0]);
+  const isImage = tag => { const type = attr(tag, "type"), medium = attr(tag, "medium"); return medium === "image" || /^image\//i.test(type) || (!type && !medium && /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(attr(tag, "url"))); };
+  const candidates = [
+    ...tags("media:thumbnail").map(tag => attr(tag, "url")),
+    ...tags("media:content").filter(isImage).map(tag => attr(tag, "url")),
+    ...tags("enclosure").filter(isImage).map(tag => attr(tag, "url")),
+  ];
+  const body = text.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+  const img = decodeHtml(body).match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);
+  if (img) candidates.push(decodeHtml(img[1]));
+  for (const candidate of candidates) { const link = notIcon(httpsLink(candidate)); if (link) return link; }
+  return "";
+}
+
+// A feed's items as rows: { outlet, site, headline, link, at, picture }. RSS 2.0 <item> or Atom <entry>. The link must be
+// on the outlet's own site; the picture is the feed's own preview address or "".
 export function parseFeed(xml, outlet) {
   const text = String(xml || "").slice(0, MAX_BYTES);
   const blocks = [...text.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(match => match[2]);
@@ -45,9 +70,22 @@ export function parseFeed(xml, outlet) {
     const when = clean((block.match(/<(pubDate|published|updated|dc:date)\b[^>]*>([\s\S]*?)<\/\1>/i) || [])[2], 80);
     const at = Date.parse(when);
     if (!headline || !link || !host(link).endsWith(siteHost) || !Number.isFinite(at)) continue;
-    rows.push({ outlet: outlet.name, site: outlet.site, headline, link, at: new Date(at).toISOString() });
+    rows.push({ outlet: outlet.name, site: outlet.site, headline, link, at: new Date(at).toISOString(), picture: feedPicture(block) });
   }
   return rows.sort((a, b) => b.at.localeCompare(a.at)).slice(0, PER_OUTLET);
+}
+
+// The rows an issue shows: newest first, but one outlet at a time (round robin), so a busy outlet never fills the strip
+// and two cards in a row never come from the same outlet while another outlet has a row left. Rows with a picture first.
+export function mixOutlets(rows, count) {
+  const queues = new Map();
+  const ordered = [...(rows || [])].sort((a, b) => Number(!a.picture) - Number(!b.picture) || String(b.at).localeCompare(String(a.at)));
+  for (const row of ordered) { if (!queues.has(row.outlet)) queues.set(row.outlet, []); queues.get(row.outlet).push(row); }
+  const out = [];
+  while (out.length < count && queues.size) {
+    for (const [outlet, queue] of queues) { if (out.length >= count) break; out.push(queue.shift()); if (!queue.length) queues.delete(outlet); }
+  }
+  return out.map(({ pictureTried, ...row }) => row);
 }
 
 // Fresh rows merged into the kept ones: one row per link, outlets no longer on the list dropped, 14 days, 50 at most,
@@ -56,10 +94,18 @@ export function mergeRows(kept, fresh, outlets, now) {
   const names = new Set(outlets.map(outlet => outlet.name));
   const byLink = new Map();
   for (const row of [...(fresh || []), ...(kept || [])]) {
-    if (!row || !names.has(row.outlet) || byLink.has(row.link)) continue;
+    if (!row || !names.has(row.outlet)) continue;
+    const seen = byLink.get(row.link);
+    if (seen) {
+      // A fresh row wins, but keeps the picture found earlier and the mark that its page was already tried.
+      if (!seen.picture && httpsLink(row.picture)) { seen.picture = httpsLink(row.picture); delete seen.pictureTried; }
+      else if (!seen.picture && row.pictureTried) seen.pictureTried = true;
+      continue;
+    }
     const at = Date.parse(row.at);
     if (!Number.isFinite(at) || at > now + 3600000 || now - at > SCENE_KEEP_MS) continue;
-    byLink.set(row.link, { outlet: row.outlet, site: row.site, headline: row.headline, link: row.link, at: row.at });
+    const picture = httpsLink(row.picture);
+    byLink.set(row.link, { outlet: row.outlet, site: row.site, headline: row.headline, link: row.link, at: row.at, picture, ...(!picture && row.pictureTried ? { pictureTried: true } : {}) });
   }
   return [...byLink.values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, SCENE_MAX);
 }
@@ -79,7 +125,40 @@ export function createFeedFetcher({ fetcher = fetch, resolver = lookup } = {}) {
     robots.set(origin, body);
     return body;
   }
-  return async function readFeed(feedUrl) {
+  // The article's own link-preview picture (og:image or twitter:image), read only when the feed gave none: the outlet's own
+  // page, robots.txt allows it, same site, read only until its og:image tag (at most 600 KB; some sites put it after the
+  // <head> or behind 300 KB of scripts), 4 s. Returns an https address or "".
+  async function pictureOf(link) {
+    let url = await safePublicUrl(link, resolver);
+    if (!url) return "";
+    const startHost = url.hostname.replace(/^www\./, "");
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      if (!robotsAllows(await robotsText(url.origin), url.pathname)) return "";
+      let response;
+      try { response = await get(url.href, "text/html,application/xhtml+xml"); } catch { return ""; }
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const next = await safePublicUrl(new URL(response.headers.get("location") || "", url).href, resolver);
+        if (!next || next.hostname.replace(/^www\./, "") !== startHost) return "";
+        url = next; continue;
+      }
+      if (!response.ok || !String(response.headers.get("content-type") || "").includes("html")) return "";
+      let html = "";
+      try {
+        const reader = response.body?.getReader?.();
+        if (reader) {
+          const decoder = new TextDecoder();
+          while (html.length < PAGE_BYTES) { const { done, value } = await reader.read(); if (done) break; html += decoder.decode(value, { stream: true }); if (PICTURE_TAG.test(html.slice(-PAGE_CHUNK))) break; }
+          try { await reader.cancel(); } catch {}
+        } else html = (await response.text()).slice(0, PAGE_BYTES);
+      } catch { return ""; }
+      const tags = (html.match(/<meta\b[^>]*>/gi) || []).filter(tag => /(og|twitter):image/i.test(tag)).join("");
+      return notIcon(httpsLink(parseHead(tags, url.href).image));
+    }
+    return "";
+  }
+  readFeed.pictureOf = pictureOf;
+  return readFeed;
+  async function readFeed(feedUrl) {
     let url = await safePublicUrl(feedUrl, resolver);
     if (!url) return { reason: "not_public" };
     const startHost = url.hostname;
@@ -98,12 +177,12 @@ export function createFeedFetcher({ fetcher = fetch, resolver = lookup } = {}) {
       return { xml: text };
     }
     return { reason: "redirects" };
-  };
+  }
 }
 
 // The kept rows, refreshed at most once an hour (a lease on the stored record, so one request reads the feeds).
 // store: { load() → { fetchedAt, rows } | null, lease(previousFetchedAt, now) → boolean, save({ fetchedAt, rows }) }
-export function createScene({ outlets = () => [], store, readFeed, clock = Date.now, log = () => {}, budgetMs = 4000 }) {
+export function createScene({ outlets = () => [], store, readFeed, pictureOf = readFeed?.pictureOf, clock = Date.now, log = () => {}, budgetMs = 4000, pictureBudgetMs = 3000 }) {
   let memory = null, memoryAt = 0;
   async function refresh(kept, now) {
     const list = outlets();
@@ -117,7 +196,18 @@ export function createScene({ outlets = () => [], store, readFeed, clock = Date.
       } catch (error) { log("Signal feed failed", error?.name || "Error"); }
     }));
     await Promise.race([work, new Promise(resolve => setTimeout(resolve, budgetMs))]);
-    return mergeRows(kept, fresh, list, now);
+    const merged = mergeRows(kept, fresh, list, now);
+    // The newest rows the feed gave no picture for: the article's own preview picture, each article tried once.
+    if (typeof pictureOf === "function") {
+      const missing = merged.filter(row => !row.picture && !row.pictureTried).slice(0, PICTURE_TRIES);
+      const fill = Promise.all(missing.map(async row => {
+        row.pictureTried = true;
+        try { row.picture = (await pictureOf(row.link)) || ""; } catch { row.picture = ""; }
+        if (row.picture) delete row.pictureTried;
+      }));
+      await Promise.race([fill, new Promise(resolve => setTimeout(resolve, pictureBudgetMs))]);
+    }
+    return merged;
   }
   return async function rows() {
     const now = clock();

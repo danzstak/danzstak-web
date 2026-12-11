@@ -179,10 +179,25 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .sg-row__d{display:block;color:var(--body);font:15px/1.45 var(--sans)}
 
 /* Around the scene: outlets' headlines, linking to their own pages */
-.sg-wire__list{list-style:none;margin:0;padding:0}
-.sg-wire__row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--rule)}
-.sg-wire__src{display:grid;place-items:center;aspect-ratio:1;background:var(--band);font:800 26px/1.08 var(--display)}
-.sg-wire__h{display:block;margin:4px 0;font:800 20px/1.08 var(--display);letter-spacing:-.015em;overflow-wrap:anywhere}
+.sg-wire__list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.sg-wire__row{margin:0;padding:0}
+.sg-scard{display:flex;flex-direction:column;gap:10px;color:var(--ink);text-decoration:none}
+.sg-scard__frame{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;background:var(--ink)}
+.sg-scard__pic{display:block;width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
+.sg-scard:hover .sg-scard__pic{transform:scale(1.04)}
+.sg-scard__tag{position:absolute;left:0;bottom:0;max-width:85%;padding:6px 10px;background:var(--red);color:#fff;font:700 12px/1.2 var(--label);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-scard__poster{display:grid;place-items:center;width:100%;height:100%;padding:16px;box-sizing:border-box;text-align:center}
+.sg-scard__poster--0{background:var(--ink);color:#fff}
+.sg-scard__poster--1{background:var(--red);color:#fff}
+.sg-scard__poster--2{background:var(--pale);color:var(--ink)}
+.sg-scard__poster--3{background:#1d1d22;color:#ffd400}
+.sg-scard__name{font:400 clamp(30px,9vw,52px)/.95 var(--poster);text-transform:uppercase;overflow-wrap:anywhere}
+.sg-scard__h{display:block;font:800 20px/1.1 var(--display);letter-spacing:-.015em;overflow-wrap:anywhere}
+.sg-scard:hover .sg-scard__h{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--red)}
+.sg-scard__words{display:flex;flex-direction:column;gap:4px}
+@media (min-width:560px){.sg-wire__list{grid-template-columns:repeat(2,minmax(0,1fr))}.sg-scard--lead{grid-column:1/-1}.sg-wire__row:first-child{grid-column:1/-1}.sg-scard--lead .sg-scard__frame{aspect-ratio:16/8}.sg-scard--lead .sg-scard__h{font-size:clamp(26px,4vw,40px);line-height:1.08}}
+@media (min-width:560px) and (max-width:999px){.sg-wire__row:last-child:nth-child(even){grid-column:1/-1}.sg-wire__row:last-child:nth-child(even) .sg-scard__frame{aspect-ratio:16/8}}
+@media (min-width:1000px){.sg-wire__list{grid-template-columns:repeat(4,minmax(0,1fr))}.sg-wire__row:first-child{grid-column:span 2;grid-row:span 2}.sg-scard--lead .sg-scard__frame{aspect-ratio:4/3}.sg-wire__row:last-child:nth-child(4n){grid-column:span 2}.sg-wire__row:last-child:nth-child(4n) .sg-scard__frame{aspect-ratio:16/8}}
 .sg-wire__out{display:inline-flex;align-items:center;min-height:44px;color:#b30500;font:600 12px/1.2 var(--label);letter-spacing:.08em;text-transform:uppercase}
 
 /* Back issues: a shelf of covers, sideways */

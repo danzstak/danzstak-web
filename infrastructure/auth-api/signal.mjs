@@ -14,7 +14,7 @@
 // Records (tours table):
 //   signal / <id>                 the public story (ownerId = the author), newest first by its time-ordered id
 //   <authorId> / SIGNAL#<id>      the author's own pointer (erased with the account's partition)
-import { sceneRowCount } from "./signal-feeds.mjs";
+import { sceneRowCount, mixOutlets } from "./signal-feeds.mjs";
 import { DANZSTAK_LOGO, DRAWN_COVERS, HELD_ISSUE, ISSUE_SEEDS, heldMonth, SIGNAL_CARD, SIGNAL_MARK, deck, issueMonth, issueNumber, kindCounts, lastDay, monthBounds, nextMonth, pacificMonth, pickCover, pickEditor, points, storyIssue } from "./signal-issues.mjs";
 
 export const SIGNAL_PARTITION = "signal";
@@ -300,7 +300,7 @@ export function rssFeed(stories, now = new Date()) {
 //   mediaUrl(key) → a short-lived link to the member's own EPK picture, for the writer's preview
 //   newsletters() → [ { act, subject, preheader, picture, url, createdAt } ]   (public newsletters, the Mix ones)
 //   isOwner(userId) → boolean                         (the danzstak-owner group: The Signal's editors)
-//   scene() → [ { outlet, site, headline, link, at } ] (Around the scene, signal-feeds.mjs)
+//   scene() → [ { outlet, site, headline, link, at, picture } ] (Around the scene, signal-feeds.mjs)
 //   clock, random, log
 export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 const ISSUE_PAGES = 10;
@@ -404,7 +404,7 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     let around = [];
     if (view.issue.open) {
       const room = sceneRowCount(view.members);
-      if (room) around = (await scene().catch(error => { log("Signal scene unavailable", error?.name || "Error"); return []; })).slice(0, room);
+      if (room) around = mixOutlets(await scene().catch(error => { log("Signal scene unavailable", error?.name || "Error"); return []; }), room);
     }
     return json(event, 200, { ...rest, stories, scene: around }, "public, max-age=60");
   }

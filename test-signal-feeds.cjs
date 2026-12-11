@@ -1,6 +1,10 @@
 "use strict";
 // "Around the scene" (spec 58 v2): headlines from outlets' own public feeds. Checks:
-// - an RSS and an Atom feed are parsed; a row keeps only headline, outlet, site, link and time; no description text;
+// - an RSS and an Atom feed are parsed; a row keeps only headline, outlet, site, link, time and the article's preview
+//   picture address (owner 11 Dec: "get the previews to the articles"); no description text;
+// - the picture: media:thumbnail, an image media:content or enclosure, the first <img>; https only, never an icon or logo;
+//   no picture in the feed → the article page's og:image, robots.txt first, same site, each article tried once;
+// - an issue mixes outlets round robin, rows with a picture first;
 // - a link off the outlet's own site is dropped; robots.txt that disallows the feed skips it (the feed is never fetched);
 //   a redirect to another site is not followed; a private address is never read;
 // - rows merge one per link, 14 days, 50 at most, newest first; a removed outlet disappears;
@@ -21,11 +25,20 @@ const fs = require("node:fs");
   </channel></rss>`;
   const rows = F.parseFeed(rss, outlet);
   assert.equal(rows.length, 2, "only dated rows on the outlet's own site");
-  assert.deepEqual(Object.keys(rows[0]).sort(), ["at", "headline", "link", "outlet", "site"], "a row keeps only headline, outlet, site, link, time");
+  assert.deepEqual(Object.keys(rows[0]).sort(), ["at", "headline", "link", "outlet", "picture", "site"], "a row keeps only headline, outlet, site, link, time, picture");
+  assert.equal(rows[0].picture, "https://mixmag.net/photo.jpg", "the enclosure is the article's preview picture");
+  assert.equal(rows[1].picture, "", "no picture in the feed: empty");
   assert.equal(rows[0].headline, "France grants electronic music & club culture heritage status", "the headline exactly as published");
   assert.equal(rows[0].link, "https://mixmag.net/read/france-heritage");
   assert.equal(rows[0].at, "2026-12-09T08:00:00.000Z");
-  assert.ok(!JSON.stringify(rows).includes("SECRET") && !JSON.stringify(rows).includes("photo.jpg"), "no article text, no photos");
+  assert.ok(!JSON.stringify(rows).includes("SECRET"), "no article text");
+  const pic = block => F.feedPicture(block);
+  assert.equal(pic('<media:thumbnail url="https://cdn.test/t.jpg"/><media:content url="https://cdn.test/c.jpg" medium="image"/>'), "https://cdn.test/t.jpg", "media:thumbnail first");
+  assert.equal(pic('<media:content url="https://cdn.test/v.mp4" type="video/mp4"/><media:content url="https://cdn.test/c.jpg" type="image/jpeg"/>'), "https://cdn.test/c.jpg", "only an image media:content");
+  assert.equal(pic('<enclosure url="https://cdn.test/a.mp3" type="audio/mpeg"/>'), "", "never audio");
+  assert.equal(pic('<content:encoded><![CDATA[<p>Hi</p><img src="https://cdn.test/body.webp?w=600&amp;h=400" alt="">]]></content:encoded>'), "https://cdn.test/body.webp?w=600&h=400", "the first <img> in the content");
+  assert.equal(pic('<media:thumbnail url="http://cdn.test/t.jpg"/>'), "", "https only");
+  assert.equal(pic('<media:thumbnail url="https://cdn.test/favicon.png"/><img src="https://cdn.test/site-logo.png">'), "", "never an icon or logo");
   const atom = `<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="html">Metallica &lt;b&gt;announce&lt;/b&gt; a Sphere run</title><link rel="alternate" href="https://www.kerrang.com/metallica-sphere"/><updated>2026-12-08T12:00:00Z</updated><summary>Not kept</summary></entry></feed>`;
   const atomRows = F.parseFeed(atom, { name: "Kerrang!", site: "https://www.kerrang.com" });
   assert.deepEqual(atomRows.map(row => [row.headline, row.link]), [["Metallica announce a Sphere run", "https://www.kerrang.com/metallica-sphere"]], "Atom entries, tags out of the headline");
@@ -36,6 +49,11 @@ const fs = require("node:fs");
   assert.ok(Array.isArray(data.outlets) && data.outlets.length, "the feed list loads");
   for (const entry of data.outlets) assert.ok(entry.name && /^https:\/\//.test(entry.site), `${entry.name}: a name and an https site`);
   assert.equal(F.feedOutlets(data).length, data.outlets.filter(entry => entry.feedUrl).length, "only entries Claude filled with a feed address are read");
+
+  // An issue mixes outlets, rows with a picture first.
+  const mixRows = [["A", 9, 1], ["A", 8, 1], ["A", 7, 1], ["B", 6, 1], ["B", 5, 0], ["C", 4, 1]].map(([outlet, day, hasPic]) => ({ outlet, headline: `${outlet}${day}`, link: `https://${outlet}.test/${day}`, at: `2026-12-0${day}T00:00:00Z`, picture: hasPic ? `https://${outlet}.test/${day}.jpg` : "", pictureTried: !hasPic }));
+  assert.deepEqual(F.mixOutlets(mixRows, 5).map(row => row.headline), ["A9", "B6", "C4", "A8", "B5"], "round robin by outlet, newest first");
+  assert.ok(F.mixOutlets(mixRows, 6).every(row => !("pictureTried" in row)), "the try mark never leaves the server");
 
   // The fetcher: public addresses, robots.txt, same-site redirects.
   const publicResolver = async () => [{ address: "93.184.216.34" }];
@@ -53,6 +71,29 @@ const fs = require("node:fs");
   assert.deepEqual(await read("https://mixmag.net/rss.xml"), { reason: "not_public" }, "a private address is never read");
   read = F.createFeedFetcher({ resolver: publicResolver, fetcher: fetcherFor({ "https://mixmag.net/rss.xml": { body: "<html>not a feed</html>" } }) });
   assert.deepEqual(await read("https://mixmag.net/rss.xml"), { reason: "not_a_feed" });
+
+  // No picture in the feed: the article page's own og:image, robots.txt first, same site only, never an icon.
+  const html = { "content-type": "text/html; charset=utf-8" };
+  calls.length = 0;
+  read = F.createFeedFetcher({ resolver: publicResolver, fetcher: fetcherFor({ "https://mixmag.net/read/older": { headers: html, body: '<html><head><script>x</script></head><body><meta property="og:image" content="https://cdn.mixmag.test/older.jpg?w=1200&amp;h=630"></body>' } }) });
+  assert.equal(await read.pictureOf("https://www.mixmag.net/read/older".replace("www.", "")), "https://cdn.mixmag.test/older.jpg?w=1200&h=630", "the page's og:image, even after the <head>");
+  read = F.createFeedFetcher({ resolver: publicResolver, fetcher: fetcherFor({ "https://mixmag.net/robots.txt": { body: "User-agent: *\nDisallow: /read/" }, "https://mixmag.net/read/older": { headers: html, body: '<meta property="og:image" content="https://cdn.test/x.jpg">' } }) });
+  calls.length = 0;
+  assert.equal(await read.pictureOf("https://mixmag.net/read/older"), "", "robots.txt says no: no picture");
+  assert.ok(!calls.includes("https://mixmag.net/read/older"), "a disallowed article page is never fetched");
+  read = F.createFeedFetcher({ resolver: publicResolver, fetcher: fetcherFor({ "https://mixmag.net/read/older": { status: 301, headers: { location: "https://elsewhere.test/a" } } }) });
+  assert.equal(await read.pictureOf("https://mixmag.net/read/older"), "", "a redirect to another site: no picture");
+  read = F.createFeedFetcher({ resolver: publicResolver, fetcher: fetcherFor({ "https://mixmag.net/read/older": { headers: html, body: '<meta property="og:image" content="https://mixmag.net/favicon-512.png">' } }) });
+  assert.equal(await read.pictureOf("https://mixmag.net/read/older"), "", "never the site's icon");
+  // The scene fills missing pictures once per article.
+  let pageReads = 0, sceneSaved = null, sceneClock = Date.parse("2026-12-10T00:00:00Z");
+  const fill = F.createScene({ outlets: () => [outlet], readFeed: async () => ({ xml: rss }), pictureOf: async link => { pageReads += 1; return link.endsWith("older") ? "" : "https://cdn.test/never.jpg"; }, clock: () => sceneClock,
+    store: { load: async () => sceneSaved, lease: async () => true, save: async value => { sceneSaved = value; } } });
+  let filled = await fill();
+  assert.equal(filled.find(row => row.link.endsWith("france-heritage")).picture, "https://mixmag.net/photo.jpg", "the feed's picture is kept, no page read for it");
+  assert.equal(pageReads, 1, "only the row with no picture reads its page");
+  sceneClock += 3600000; filled = await fill();
+  assert.equal(pageReads, 1, "an article whose page had no picture is not read again");
 
   // Merging: one row per link, 14 days, 50 at most, a removed outlet disappears.
   const now = Date.parse("2026-12-10T00:00:00Z");
