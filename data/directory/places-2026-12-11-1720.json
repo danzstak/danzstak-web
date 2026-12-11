@@ -1,0 +1,168 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Owner-requested East Coast run (11 Dec, 08:54 PT): Boston/Cambridge, Jacksonville, Savannah, Norfolk. 8 new places kept; 5 Boston radio stations already in as outlets were skipped.",
+ "note": "Public business info read from each place's own website. No emails, no personal names. NOT yet inserted into DANZSTAK-VenueDirectory: the AWS connector was signed out this run; load these with the usual UpdateItem (venueKey <kind>:<host>) once it is signed in.",
+ "items": [
+  {
+   "type": "club",
+   "name": "The Sinclair",
+   "city": "Cambridge, MA",
+   "region": "US-MA",
+   "genres": [
+    "indie",
+    "dance parties",
+    "tribute nights"
+   ],
+   "website": "https://sinclaircambridge.com/",
+   "address": "52 Church Street",
+   "sources": [
+    "https://www.sinclaircambridge.com/events"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found",
+   "categories": "indie · dance parties"
+  },
+  {
+   "type": "club",
+   "name": "The Middle East",
+   "city": "Cambridge, MA",
+   "region": "US-MA",
+   "genres": [
+    "rock",
+    "rave",
+    "hip-hop",
+    "techno/house"
+   ],
+   "website": "https://mideastoffers.com/",
+   "address": "472 Massachusetts Ave",
+   "sources": [
+    "https://www.mideastoffers.com/tm-venue/middle-east-downstairs/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found",
+   "categories": "rock · rave · hip-hop · techno/house"
+  },
+  {
+   "type": "club",
+   "name": "O'Brien's Pub",
+   "city": "Allston, MA",
+   "region": "US-MA",
+   "genres": [
+    "punk",
+    "metal",
+    "rock",
+    "noise",
+    "electronic",
+    "garage"
+   ],
+   "website": "https://obrienspubboston.com/",
+   "address": "3 Harvard Avenue",
+   "sources": [
+    "https://obrienspubboston.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found",
+   "categories": "punk · metal · rock · noise · electronic · garage"
+  },
+  {
+   "type": "club",
+   "name": "The Lilypad",
+   "city": "Cambridge, MA",
+   "region": "US-MA",
+   "genres": [
+    "indie",
+    "rock",
+    "jazz",
+    "electronic",
+    "avant-garde"
+   ],
+   "website": "https://lilypadinman.com/",
+   "address": "1353 Cambridge Street",
+   "sources": [
+    "https://www.lilypadinman.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found",
+   "categories": "indie · rock · jazz · electronic · avant-garde"
+  },
+  {
+   "type": "club",
+   "name": "Victory North",
+   "city": "Savannah, GA",
+   "region": "US-GA",
+   "genres": [
+    "rock",
+    "jazz",
+    "R&B"
+   ],
+   "website": "https://victorynorthsavannah.com/",
+   "address": "2603 Whitaker St.",
+   "sources": [
+    "https://www.victorynorthsavannah.com/lineup-upcoming-shows"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found",
+   "categories": "rock · jazz · R&B"
+  },
+  {
+   "type": "club",
+   "name": "Jack Rabbits",
+   "city": "Jacksonville, FL",
+   "region": "US-FL",
+   "genres": [
+    "rock",
+    "punk/emo",
+    "ska",
+    "hip-hop"
+   ],
+   "website": "https://jaxlive.com/",
+   "address": "",
+   "sources": [
+    "https://jaxlive.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found",
+   "categories": "rock · punk/emo · ska · hip-hop"
+  },
+  {
+   "type": "record_shop",
+   "name": "Good Taste Records",
+   "city": "Boston, MA",
+   "region": "US-MA",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes"
+   ],
+   "website": "https://goodtasterecords.com/",
+   "address": "4 Thacher Street",
+   "sources": [
+    "https://www.goodtasterecords.com"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found",
+   "categories": "vinyl · CDs · cassettes"
+  },
+  {
+   "type": "record_shop",
+   "name": "Graveface Records & Curiosities",
+   "city": "Savannah, GA",
+   "region": "US-GA",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "CDs",
+    "label"
+   ],
+   "website": "https://graveface.com/",
+   "address": "5 W 40th St",
+   "sources": [
+    "https://graveface.com/pages/retail-locations"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found",
+   "categories": "vinyl · cassettes · CDs · label"
+  }
+ ]
+}
