@@ -26,7 +26,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="The Signal by DanzStak">
   <meta name="twitter:image" content="https://danzstak.com/assets/signal-share-card.jpg">
-  <link rel="stylesheet" href="/assets/signal.css?v=11">
+  <link rel="stylesheet" href="/assets/signal.css?v=12">
   <script src="/assets/signal.js?v=16" defer></script>
   <script src="/assets/signal-advent.js?v=1" defer></script>
 </head>
@@ -90,21 +90,8 @@
     <div class="sg-wrap"><h2 class="sg-h" id="sgWatchTitle" data-t="watch">Watch</h2><div class="sg-vids" id="sgVids"></div><h3 class="sg-h sg-h--sub" id="sgNewsVidsTitle" data-t="newsVideos" hidden>Music news videos</h3><div class="sg-vids sg-vids--news" id="sgNewsVids"></div><button type="button" class="sg-morevids" id="sgMoreVids" data-t="moreVideos" hidden>More videos</button></div>
   </section>
   <main class="sg-wrap">
-    <section class="sg-lede" id="sgLede1" hidden>
+    <section class="sg-lede sg-lede--solo" id="sgLede1" hidden>
       <div class="sg-lede__story" id="sgLetter"></div>
-      <aside class="sg-dist" id="sgDist" aria-labelledby="sgDistTitle">
-        <span class="sg-soon" data-t="distSoon">Opening soon</span>
-        <h3 class="sg-dist__h" id="sgDistTitle" data-t="distTitle">The Signal distribution</h3>
-        <p data-t="distBody">Send your news to the magazines, blogs, papers and radio shows that joined The Signal, matched to your genre and region.</p>
-        <ul>
-          <li data-t="distOptIn">Outlets opt in. Nobody gets mail they didn't ask for.</li>
-          <li data-t="distReview">You write it, preview every word, then tap Send.</li>
-          <li data-t="distWhere">Radio, Press, or Everywhere that fits.</li>
-        </ul>
-        <p class="sg-dist__price" id="sgDistPrice"></p>
-        <button type="button" class="sg-go" id="sgDistJoin" data-t="distJoin">Get on the list</button>
-        <p class="sg-note" id="sgDistNote" role="status" hidden></p>
-      </aside>
     </section>
     <section class="sg-spots" id="sgSpots2" aria-label="On DanzStak" data-ta="onDanzStak"></section>
     <section class="sg-lede" id="sgLede2" hidden>
@@ -192,6 +179,21 @@
       <p data-t="about1">The Signal is the zine and news portal of DanzStak, the home for independent artists, fans, venues and record shops. It publishes news from DanzStak members, in their own words, and gathers the newsletters they make public.</p>
       <p data-t="about2">Every story is written and published by the member it is about, and says so. DanzStak does not edit stories. A member can take a story down at any time.</p>
       <p data-t="about3">Corrections: if a story is wrong, write to us and we'll pass it to the act, or take it down when it breaks our rules.</p>
+    </section>
+    <section class="sg-sec sg-distsec" id="distribution">
+      <aside class="sg-dist" id="sgDist" aria-labelledby="sgDistTitle">
+        <span class="sg-soon" data-t="distSoon">Opening soon</span>
+        <h3 class="sg-dist__h" id="sgDistTitle" data-t="distTitle">The Signal distribution</h3>
+        <p data-t="distBody">Send your news to the magazines, blogs, papers and radio shows that joined The Signal, matched to your genre and region.</p>
+        <ul>
+          <li data-t="distOptIn">Outlets opt in. Nobody gets mail they didn't ask for.</li>
+          <li data-t="distReview">You write it, preview every word, then tap Send.</li>
+          <li data-t="distWhere">Radio, Press, or Everywhere that fits.</li>
+        </ul>
+        <p class="sg-dist__price" id="sgDistPrice"></p>
+        <button type="button" class="sg-go" id="sgDistJoin" data-t="distJoin">Get on the list</button>
+        <p class="sg-note" id="sgDistNote" role="status" hidden></p>
+      </aside>
     </section>
     <section class="signal-about" id="contact" aria-labelledby="signalContactTitle">
       <h2 class="signal-section" id="signalContactTitle" data-t="contactTitle">Contact</h2>
