@@ -1,0 +1,1135 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Hourly places run H=26: Nantes, Toulouse, Berlin, Hamburg",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Le Bikini",
+   "city": "Ramonville-Saint-Agne, France",
+   "region": "FR",
+   "genres": [
+    "punk/metal",
+    "rock",
+    "electro",
+    "hip-hop",
+    "reggae"
+   ],
+   "website": "https://lebikini.com/",
+   "address": "",
+   "sources": [
+    "https://www.lebikini.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Rex de Toulouse",
+   "city": "Toulouse, France",
+   "region": "FR",
+   "genres": [
+    "live",
+    "club",
+    "books outside acts"
+   ],
+   "website": "https://lerextoulouse.com/",
+   "address": "15 avenue Honoré Serres, 31000 Toulouse",
+   "sources": [
+    "https://www.lerextoulouse.com/fr/pro/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Taquin",
+   "city": "Toulouse, France",
+   "region": "FR",
+   "genres": [
+    "jazz",
+    "funk"
+   ],
+   "website": "https://le-taquin.fr/",
+   "address": "23 Rue des Amidonniers, 31000 Toulouse",
+   "sources": [
+    "https://www.le-taquin.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Bijou",
+   "city": "Toulouse, France",
+   "region": "FR",
+   "genres": [
+    "chanson",
+    "rock'n'roll",
+    "DJ set",
+    "books outside acts"
+   ],
+   "website": "https://le-bijou.net/",
+   "address": "",
+   "sources": [
+    "https://www.le-bijou.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Les Siestes Électroniques",
+   "city": "Toulouse, France",
+   "region": "FR",
+   "genres": [
+    "electronic"
+   ],
+   "website": "https://les-siestes.com/",
+   "address": "",
+   "sources": [
+    "https://www.les-siestes.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Canal Sud",
+   "city": "Toulouse, France",
+   "region": "FR",
+   "genres": [
+    "rock & roll",
+    "garage",
+    "punk",
+    "jazz",
+    "African music"
+   ],
+   "website": "https://canalsud.net/",
+   "address": "",
+   "sources": [
+    "https://www.canalsud.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Mon Païs",
+   "city": "Toulouse, France",
+   "region": "FR",
+   "genres": [
+    "community"
+   ],
+   "website": "https://radiomonpais.fr/",
+   "address": "19 place Saint-Sernin, 31000 Toulouse",
+   "sources": [
+    "https://www.radiomonpais.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio FMR",
+   "city": "Toulouse, France",
+   "region": "FR",
+   "genres": [
+    "community"
+   ],
+   "website": "https://radio-fmr.net/",
+   "address": "9 Boulevard des Minimes, 31200 Toulouse",
+   "sources": [
+    "https://radio-fmr.net/bonjour-2/contacts/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Schokoladen",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "ska",
+    "post-punk",
+    "indie rock",
+    "experimental"
+   ],
+   "website": "https://schokoladen-mitte.de/",
+   "address": "Ackerstraße 169, 10115 Berlin",
+   "sources": [
+    "https://www.schokoladen-mitte.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "SO36",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "ska",
+    "hip hop",
+    "techno"
+   ],
+   "website": "https://so36.com/",
+   "address": "",
+   "sources": [
+    "https://www.so36.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Supamolly",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "deutschpunk",
+    "techno",
+    "experimental"
+   ],
+   "website": "https://supamolly.de/",
+   "address": "Jessnerstr. 41, 10247 Berlin",
+   "sources": [
+    "https://www.supamolly.de/rss.php"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Urban Spree",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "post-punk",
+    "darkwave",
+    "indie",
+    "electronic"
+   ],
+   "website": "https://urbanspree.com/",
+   "address": "Revaler Straße 99, 10245 Berlin",
+   "sources": [
+    "https://www.urbanspree.com/program/concerts/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Gretchen",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "drum and bass",
+    "dubstep",
+    "house",
+    "post-punk",
+    "hip hop"
+   ],
+   "website": "https://gretchen-club.de/",
+   "address": "Obentrautstr. 19-21, 10963 Berlin",
+   "sources": [
+    "https://www.gretchen-club.de/en/?id=1708"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Tresor",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "techno"
+   ],
+   "website": "https://tresorberlin.com/",
+   "address": "",
+   "sources": [
+    "https://tresorberlin.com/club/events/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lido",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "punk",
+    "metal",
+    "indie",
+    "electronic"
+   ],
+   "website": "https://lido-berlin.de/",
+   "address": "Cuvrystraße 7, 10997 Berlin",
+   "sources": [
+    "https://www.lido-berlin.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cassiopeia",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "pop punk",
+    "alternative",
+    "darkwave",
+    "hip hop"
+   ],
+   "website": "https://cassiopeia-berlin.de/",
+   "address": "",
+   "sources": [
+    "https://cassiopeia-berlin.de/club"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Puschen",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "alternative"
+   ],
+   "website": "https://puschen.net/",
+   "address": "",
+   "sources": [
+    "https://puschen.net/shows/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Landstreicher Konzerte",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "punk",
+    "metal",
+    "techno",
+    "hip hop"
+   ],
+   "website": "https://landstreicher-konzerte.de/",
+   "address": "",
+   "sources": [
+    "https://landstreicher-konzerte.de/konzerte-in-berlin"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Berlin Atonal",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "experimental",
+    "electronic"
+   ],
+   "website": "https://berlin-atonal.com/",
+   "address": "",
+   "sources": [
+    "https://berlin-atonal.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Coretex Records",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "hardcore",
+    "punk",
+    "oi!",
+    "ska",
+    "metal",
+    "in-stores"
+   ],
+   "website": "https://coretexrecords.com/",
+   "address": "Oranienstrasse 3, 10997 Berlin",
+   "sources": [
+    "https://coretexrecords.com/?lang=eng"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Dodo Beach Record Store",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal",
+    "indie",
+    "electronic",
+    "in-stores"
+   ],
+   "website": "https://dodobeach.de/",
+   "address": "Vorbergstraße 8, 10823 Berlin",
+   "sources": [
+    "https://dodobeach.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Bis Aufs Messer Records",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "post punk",
+    "metal",
+    "noise",
+    "experimental"
+   ],
+   "website": "https://bisaufsmesser.com/",
+   "address": "Marchlewski Strasse 107, 10243 Berlin",
+   "sources": [
+    "https://bisaufsmesser.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Spacehall",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "vinyl",
+    "CDs"
+   ],
+   "website": "https://spacehall.de/",
+   "address": "Zossener Straße 35, Berlin",
+   "sources": [
+    "https://spacehall.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "OYE Records",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "house",
+    "disco",
+    "techno",
+    "electro",
+    "hip hop"
+   ],
+   "website": "https://oye-records.com/",
+   "address": "Friedelstr. 49, 12047 Berlin",
+   "sources": [
+    "https://oye-records.com/info"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Cashmere Radio",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "experimental",
+    "ambient",
+    "post-punk",
+    "electronic"
+   ],
+   "website": "https://cashmereradio.com/",
+   "address": "",
+   "sources": [
+    "https://cashmereradio.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Refuge Worldwide",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "house",
+    "techno",
+    "ambient",
+    "electronic"
+   ],
+   "website": "https://refugeworldwide.com/",
+   "address": "",
+   "sources": [
+    "https://refugeworldwide.com/radio"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Pi Radio",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "experimental",
+    "independent labels"
+   ],
+   "website": "https://piradio.de/",
+   "address": "",
+   "sources": [
+    "https://piradio.de/agenda/programm.html"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "HÖR Berlin",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "techno",
+    "house",
+    "drum and bass",
+    "electro"
+   ],
+   "website": "https://hoer.live/",
+   "address": "",
+   "sources": [
+    "https://hoer.live/members/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "ALEX Offener Kanal Berlin",
+   "city": "Berlin, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "rock",
+    "community"
+   ],
+   "website": "https://about.alex-berlin.de/",
+   "address": "Rudolfstraße 1-8, 10245 Berlin",
+   "sources": [
+    "https://about.alex-berlin.de/audio/radio-programm"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Molotow",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "garage",
+    "post-punk",
+    "indie"
+   ],
+   "website": "https://molotowclub.com/",
+   "address": "Reeperbahn 136, 20359 Hamburg",
+   "sources": [
+    "https://www.molotowclub.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Knust",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal",
+    "industrial"
+   ],
+   "website": "https://knusthamburg.de/",
+   "address": "",
+   "sources": [
+    "https://knusthamburg.de/programm/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Uebel & Gefährlich",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "live",
+    "club"
+   ],
+   "website": "https://uebelundgefaehrlich.com/",
+   "address": "Feldstraße 66, 20359 Hamburg",
+   "sources": [
+    "https://www.uebelundgefaehrlich.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Logo",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "gothic rock"
+   ],
+   "website": "https://logohamburg.de/",
+   "address": "",
+   "sources": [
+    "https://www.logohamburg.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Gruenspan",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "metal",
+    "hardcore"
+   ],
+   "website": "https://gruenspan.de/",
+   "address": "Lagerstraße 11 (Halle D), Hamburg",
+   "sources": [
+    "https://www.gruenspan.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Markthalle Hamburg",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "metal",
+    "rock"
+   ],
+   "website": "https://markthalle-hamburg.de/",
+   "address": "Klosterwall 11, 20095 Hamburg",
+   "sources": [
+    "https://markthalle-hamburg.de/programm/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Golden Pudel Club",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "electronic",
+    "bass"
+   ],
+   "website": "https://pudel.com/",
+   "address": "",
+   "sources": [
+    "https://pudel.com/programm"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Karsten Jahnke Konzertdirektion",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "pop",
+    "metal",
+    "jazz"
+   ],
+   "website": "https://kj.de/",
+   "address": "Lerchenstraße 12, 22767 Hamburg",
+   "sources": [
+    "https://kj.de/konzerte.html"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "MS Dockville",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "electronic",
+    "punk",
+    "rap"
+   ],
+   "website": "https://msdockville.de/",
+   "address": "",
+   "sources": [
+    "https://msdockville.de/en/line-up"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Gängeviertel",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "techno",
+    "jazz"
+   ],
+   "website": "https://das-gaengeviertel.info/",
+   "address": "",
+   "sources": [
+    "https://das-gaengeviertel.info/programm/aktuelles-programm.html"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Groove City",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "hip hop",
+    "soul",
+    "jazz",
+    "electronic",
+    "in-stores"
+   ],
+   "website": "https://groovecityrecordstore.com/",
+   "address": "Marktstr. 114, 20357 Hamburg",
+   "sources": [
+    "https://groovecityrecordstore.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Slam Records",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "hard rock",
+    "metal",
+    "jazz",
+    "soul",
+    "in-stores"
+   ],
+   "website": "https://slam-records.com/",
+   "address": "Schulterblatt 104, 20357 Hamburg",
+   "sources": [
+    "https://slam-records.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Michelle Records",
+   "city": "Hamburg, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "pop",
+    "metal",
+    "electro",
+    "jazz",
+    "in-stores"
+   ],
+   "website": "https://michelle-records.de/",
+   "address": "Gertrudenkirchhof 10, 20095 Hamburg",
+   "sources": [
+    "https://www.michelle-records.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Ferrailleur",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "punk",
+    "noise",
+    "black metal",
+    "techno",
+    "post-hardcore"
+   ],
+   "website": "https://leferrailleur.fr/",
+   "address": "Quai des Antilles, 44200 Nantes",
+   "sources": [
+    "https://www.leferrailleur.fr"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Macadam",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "techno",
+    "trance",
+    "house",
+    "acid",
+    "bass"
+   ],
+   "website": "https://macadam-nantes.fr/",
+   "address": "17 Rue Jules Launey, 44100 Nantes",
+   "sources": [
+    "https://www.macadam-nantes.fr/agenda-a-venir"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Warehouse",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "techno",
+    "hard techno",
+    "hardcore",
+    "house"
+   ],
+   "website": "https://warehouse-nantes.fr/",
+   "address": "Hangar à bananes, 21 quai des Antilles, 44200 Nantes",
+   "sources": [
+    "https://www.warehouse-nantes.fr"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cold Crash",
+   "city": "Rezé, France",
+   "region": "FR",
+   "genres": [
+    "metal",
+    "death metal",
+    "punk rock",
+    "darkwave",
+    "post-punk"
+   ],
+   "website": "https://coldcrash.fr/",
+   "address": "4, rue du Seil, 44400 Rezé",
+   "sources": [
+    "https://coldcrash.fr/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "OHM Town",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "techno",
+    "trance",
+    "house",
+    "breakbeat"
+   ],
+   "website": "https://ohm-town.fr/",
+   "address": "",
+   "sources": [
+    "https://ohm-town.fr/programme/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Trempo",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "rock",
+    "metal",
+    "jazz",
+    "rap",
+    "DJ sets",
+    "books outside acts"
+   ],
+   "website": "https://trempo.com/",
+   "address": "6 bd Léon Bureau, 44200 Nantes",
+   "sources": [
+    "https://trempo.com/actualites/notre-programmation-de-septembre-a-decembre-2026/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Pannonica",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "jazz",
+    "improvised",
+    "experimental",
+    "hip hop"
+   ],
+   "website": "https://pannonica.com/",
+   "address": "9 rue Basse Porte, 44000 Nantes",
+   "sources": [
+    "https://www.pannonica.com"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Lieu Unique",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "experimental",
+    "techno",
+    "electronic",
+    "hip hop"
+   ],
+   "website": "https://lelieuunique.com/",
+   "address": "",
+   "sources": [
+    "https://www.lelieuunique.com"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Black Speech Production",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "black metal",
+    "post-metal",
+    "darkwave",
+    "post-punk"
+   ],
+   "website": "https://blackspeech.net/",
+   "address": "",
+   "sources": [
+    "https://www.blackspeech.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Hard Kolision",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "punk",
+    "metal",
+    "hardcore",
+    "thrash"
+   ],
+   "website": "https://asso.hk/",
+   "address": "",
+   "sources": [
+    "https://www.asso.hk/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Krumpp",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "rap",
+    "hip hop",
+    "reggae",
+    "techno"
+   ],
+   "website": "https://krumpp.fr/",
+   "address": "",
+   "sources": [
+    "https://krumpp.fr/agenda"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Frozen Records",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "black metal",
+    "death metal",
+    "doom",
+    "hardcore",
+    "punk",
+    "post-punk"
+   ],
+   "website": "https://frozen-records.com/",
+   "address": "18 rue Mercoeur",
+   "sources": [
+    "https://frozen-records.com/en"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Jet FM",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "eclectic",
+    "punk",
+    "metal"
+   ],
+   "website": "https://jetfm.fr/",
+   "address": "",
+   "sources": [
+    "https://www.jetfm.fr"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "AlterNantes FM",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "eclectic",
+    "jazz",
+    "world"
+   ],
+   "website": "https://alternantesfm.net/",
+   "address": "",
+   "sources": [
+    "https://www.alternantesfm.net"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Prun'",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "electronic",
+    "dub",
+    "soul funk",
+    "rap"
+   ],
+   "website": "https://prun.net/",
+   "address": "23, rue Jeanne d'Arc, 44000 Nantes",
+   "sources": [
+    "https://www.prun.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "SUN (Le Son Unique)",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "eclectic",
+    "rock",
+    "metal",
+    "local emerging artists"
+   ],
+   "website": "https://lesonunique.com/",
+   "address": "",
+   "sources": [
+    "https://lesonunique.com/mysun/podcast/le-fil-rock34-autour-de-lucie-27003"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "euradio",
+   "city": "Nantes, France",
+   "region": "FR",
+   "genres": [
+    "indie rock",
+    "electro-pop",
+    "punk",
+    "post-punk"
+   ],
+   "website": "https://euradio.fr/",
+   "address": "",
+   "sources": [
+    "https://euradio.fr/emission/43Zj-novorama"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Canal B",
+   "city": "Rennes, France",
+   "region": "FR",
+   "genres": [
+    "punk",
+    "garage",
+    "metal",
+    "bass music",
+    "electronic"
+   ],
+   "website": "https://canalb.fr/",
+   "address": "Maison des Associations, 6 cours des Alliés, 35000 Rennes",
+   "sources": [
+    "https://canalb.fr/index.php/emissions"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  }
+ ]
+}
