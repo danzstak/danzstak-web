@@ -84,7 +84,14 @@ async function open(browser, width, locale, who, { video = true, news = true } =
 
 async function tapCentre(page, locator, width, what) {
   await locator.scrollIntoViewIfNeeded();
-  const box = await locator.boundingBox();
+  // Wait until the target stops moving (late sections, fonts, a sticky bar) so the tap lands where it was measured.
+  let box = await locator.boundingBox();
+  for (let tries = 0; tries < 20; tries += 1) {
+    await page.waitForTimeout(100);
+    const again = await locator.boundingBox();
+    if (box && again && Math.abs(again.x - box.x) < 0.5 && Math.abs(again.y - box.y) < 0.5) break;
+    box = again;
+  }
   assert.ok(box && box.height >= 44, `${what} is at least 44px tall (${box?.height})`);
   assert.ok(box.x >= -0.5 && box.x + box.width <= width + 0.5, `${what} is inside the screen`);
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -168,7 +175,8 @@ const contrastFailures = page => page.evaluate(() => {
         assert.ok((await more.boundingBox()).height >= 44, `${where}: More videos is 44px`);
         await tapCentre(page, more, width, `${where}: More videos`);
         await page.waitForFunction(() => document.querySelectorAll("#sgNewsVids .sg-vid--news").length === 10, null, { timeout: 5000 }).catch(() => {});
-        assert.equal(await page.locator("#sgNewsVids .sg-vid--news").count(), 10, `${where}: More shows the rest`);
+        const afterMore = await page.evaluate(() => { const b = document.getElementById("sgMoreVids"), r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { count: document.querySelectorAll("#sgNewsVids .sg-vid--news").length, hidden: b.hidden, top: Math.round(r.top), scrollY: Math.round(scrollY), hit: hit ? `${hit.tagName}#${hit.id}.${[...hit.classList].join(".")}` : null }; });
+        assert.equal(afterMore.count, 10, `${where}: More shows the rest (${JSON.stringify(afterMore)})`);
         assert.equal(await more.isHidden(), true, `${where}: More hides when all are shown`);
         await tapCentre(page, page.locator("#sgNewsVids button.sg-vid--news").first(), width, `${where}: a news video`);
         await page.waitForSelector("#sgNewsVids .sg-vid__frame");
