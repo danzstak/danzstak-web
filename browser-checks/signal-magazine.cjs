@@ -162,6 +162,16 @@ const contrastFailures = page => page.evaluate(() => {
         assert.match(await page.locator(".sg-spot__name").last().textContent(), /218/, `${where}: places left`);
         assert.match(await page.locator("#sgDistPrice").textContent(), /\$31\.74[\s\S]*\$104\.94[\s\S]*\$263\.94/, `${where}: distribution prices`);
         assert.doesNotMatch(await page.locator("#sgDist").textContent(), /\d+\+/, `${where}: never a made-up outlet count`);
+        // Owner 11 Dec: the distribution box sits near the bottom, right above Contact, then the footer.
+        const order = await page.evaluate(() => {
+          const dist = document.getElementById("distribution"), contact = document.getElementById("contact"), foot = document.querySelector(".sg-foot");
+          let next = dist.nextElementSibling; while (next && next.hidden) next = next.nextElementSibling;
+          const box = dist.getBoundingClientRect();
+          return { next: next && next.id, beforeFoot: Boolean(dist.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING), afterLetter: Boolean(document.getElementById("sgLede1").compareDocumentPosition(dist) & Node.DOCUMENT_POSITION_FOLLOWING), wide: box.width, inside: box.left >= 0 && box.right <= innerWidth + 0.5 };
+        });
+        assert.equal(order.next, "contact", `${where}: distribution sits right above Contact`);
+        assert.ok(order.beforeFoot && order.afterLetter, `${where}: distribution is near the bottom, before the footer`);
+        assert.ok(order.inside && order.wide > 0, `${where}: distribution box inside the screen`);
         // The update's own short list.
         assert.equal(await page.locator("#sgWeekList li").count(), 3, `${where}: This week on the platform`);
         // Around the scene.
