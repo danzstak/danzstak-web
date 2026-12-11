@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-11",
-  "scope": "News outlets found 11 Dec 2026 (US East Coast, Europe, Baltics, Caucasus, SE Asia, Middle East, South America)",
+  "scope": "News outlets found 11 Dec 2026 (US, Europe, Baltics, Caucasus, SE Asia, Middle East, South America)",
   "note": "Gathered by Claude (managing session) from each outlet's own pages. Public organisation information only; no email addresses or personal names. Inserted in DANZSTAK-VenueDirectory as candidates (venueKey outlet:<host>).",
   "fields": [
     "type",
@@ -815,6 +815,292 @@
       "checkedAt": "2026-12-11",
       "status": "candidate",
       "id": "outlet-2155-georgiatoday-ge"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Blogcritics",
+      "website": "https://blogcritics.org/",
+      "host": "blogcritics.org",
+      "submitPage": "https://blogcritics.org/contact/",
+      "contributorsUrl": "https://blogcritics.org/write-for-blogcritics/",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Music · Reviews · Arts",
+      "region": "US",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://blogcritics.org/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-blogcritics-org"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Coachella Valley Independent",
+      "website": "https://cvindependent.com/",
+      "host": "cvindependent.com",
+      "submitPage": "https://cvindependent.com/about-the-independent/",
+      "contributorsUrl": "",
+      "outletType": "regional",
+      "zine": false,
+      "channel": "none",
+      "genres": "Music · Arts · Culture",
+      "region": "US · California · Coachella Valley",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://cvindependent.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-cvindependent-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Kings of A&R",
+      "website": "https://kingsofar.com/",
+      "host": "kingsofar.com",
+      "submitPage": "https://kingsofar.com/contact",
+      "contributorsUrl": "",
+      "outletType": "blog",
+      "zine": false,
+      "channel": "none",
+      "genres": "Indie · Pop · Country",
+      "region": "US · International",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://kingsofar.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-kingsofar-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Largehearted Boy",
+      "website": "https://largeheartedboy.com/",
+      "host": "largeheartedboy.com",
+      "submitPage": "https://largeheartedboy.com/about/",
+      "contributorsUrl": "",
+      "outletType": "blog",
+      "zine": false,
+      "channel": "none",
+      "genres": "Music · Books",
+      "region": "US",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.largeheartedboy.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-largeheartedboy-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "NEO Music Scene",
+      "website": "https://neomusicscene.com/",
+      "host": "neomusicscene.com",
+      "submitPage": "",
+      "contributorsUrl": "",
+      "outletType": "regional",
+      "zine": false,
+      "channel": "none",
+      "genres": "Music · Arts · Theater",
+      "region": "US · Ohio · Cleveland",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://neomusicscene.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-neomusicscene-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "ReviewSTL",
+      "website": "https://reviewstl.com/",
+      "host": "reviewstl.com",
+      "submitPage": "https://www.reviewstl.com/contact/",
+      "contributorsUrl": "",
+      "outletType": "regional",
+      "zine": false,
+      "channel": "none",
+      "genres": "Music · Theater · Opera",
+      "region": "US · Missouri · St. Louis",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.reviewstl.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-reviewstl-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Brooklyn Street Art",
+      "website": "https://brooklynstreetart.com/",
+      "host": "brooklynstreetart.com",
+      "submitPage": "https://www.brooklynstreetart.com/new-about-bsa/",
+      "contributorsUrl": "",
+      "outletType": "blog",
+      "zine": false,
+      "channel": "none",
+      "genres": "Street Art · Graffiti · Visual Art",
+      "region": "US · New York · International",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.brooklynstreetart.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-brooklynstreetart-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "HypeFresh",
+      "website": "https://hypefresh.com/",
+      "host": "hypefresh.com",
+      "submitPage": "https://www.hypefresh.com/contact/",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Hip Hop · R&B · Independent Artists",
+      "region": "US",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://hypefresh.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-hypefresh-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Hyperallergic",
+      "website": "https://hyperallergic.com/",
+      "host": "hyperallergic.com",
+      "submitPage": "https://hyperallergic.com/how-to-pitch/",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Art · Visual Art · Culture",
+      "region": "US · International",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://hyperallergic.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-hyperallergic-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Entertainment Voice",
+      "website": "https://entertainmentvoice.com/",
+      "host": "entertainmentvoice.com",
+      "submitPage": "https://entertainmentvoice.com/contact-us/",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Music · Film · TV",
+      "region": "US",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://entertainmentvoice.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-entertainmentvoice-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Complex",
+      "website": "https://complex.com/",
+      "host": "complex.com",
+      "submitPage": "https://www.complex.com/contact",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Hip Hop · Pop Culture",
+      "region": "US · International",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.complex.com/music"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-complex-com"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Artsy",
+      "website": "https://artsy.net/",
+      "host": "artsy.net",
+      "submitPage": "https://www.artsy.net/contact",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Art · Visual Art",
+      "region": "International",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.artsy.net/articles"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-artsy-net"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "Rolling Stone",
+      "website": "https://rollingstone.com/",
+      "host": "rollingstone.com",
+      "submitPage": "",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Music · Pop Culture",
+      "region": "US · International",
+      "language": "en",
+      "notes": "",
+      "sources": [
+        "https://www.rollingstone.com/"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-rollingstone-com"
     }
   ]
 }
