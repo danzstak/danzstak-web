@@ -1,0 +1,102 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Hourly worldwide run 11 Dec 18:32-19:12 UTC. East Coast: West Palm Beach and Fort Myers (both had 0). Worldwide: Gothenburg. Most guessed own-site fetches went unanswered (permission prompts) and searches returned listing sites, so the run found few places.",
+ "note": "Public business info read from each place's own website. No emails, no personal names. All inserted into DANZSTAK-VenueDirectory this run (venueKey <kind>:<host>).",
+ "items": [
+  {
+   "type": "record_shop",
+   "name": "Rust & Wax Record Shop",
+   "city": "West Palm Beach, FL",
+   "region": "US-FL",
+   "address": "2512 Florida Ave",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "new and used"
+   ],
+   "website": "https://rustandwax.com/",
+   "sources": [
+    "https://rustandwax.com/pages/about"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Revolution Records",
+   "city": "Cape Coral, FL",
+   "region": "US-FL",
+   "address": "1031 Cape Coral Parkway E, Unit 101",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "cassettes",
+    "rock",
+    "jazz",
+    "reggae",
+    "blues"
+   ],
+   "website": "https://revolutionrecordsfl.com/",
+   "sources": [
+    "http://revolutionrecordsfl.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Stellar Records",
+   "city": "Fort Myers, FL",
+   "region": "US-FL",
+   "address": "",
+   "genres": [
+    "vinyl",
+    "cassettes",
+    "new and used"
+   ],
+   "website": "https://stellarrecordsfl.com/",
+   "sources": [
+    "http://stellarrecordsfl.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Ranch Concert Hall & Saloon",
+   "city": "Fort Myers, FL",
+   "region": "US-FL",
+   "address": "2158 Colonial Blvd",
+   "genres": [
+    "country",
+    "live music"
+   ],
+   "website": "https://theranchfortmyers.com/",
+   "sources": [
+    "https://theranchfortmyers.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Bengans Skivbutik",
+   "city": "Göteborg, Sweden",
+   "region": "SE",
+   "address": "Stigbergstorget 1",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "in-stores"
+   ],
+   "website": "https://bengans.com/",
+   "sources": [
+    "https://www.bengans.com/our-stores"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  }
+ ]
+}
