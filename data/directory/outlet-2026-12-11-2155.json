@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generatedAt": "2026-12-11",
-  "scope": "News outlets found 11 Dec 2026 (East Coast US, Florida metal, Netherlands, Japan)",
+  "scope": "News outlets found 11 Dec 2026 (East Coast US, Florida metal, Netherlands, Japan, Spain, France)",
   "note": "Gathered by Claude (managing session) from each outlet's own pages. Public organisation information only; no email addresses or personal names. Inserted in DANZSTAK-VenueDirectory as candidates (venueKey outlet:<host>).",
   "fields": [
     "type",
@@ -243,6 +243,50 @@
       "checkedAt": "2026-12-11",
       "status": "candidate",
       "id": "outlet-2155-ototoy-jp"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "La Ganzúa",
+      "website": "https://laganzua.net/",
+      "host": "laganzua.net",
+      "submitPage": "https://www.laganzua.net/contacto/",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Indie · Rock · Hip Hop",
+      "region": "Spain · Galicia",
+      "language": "es",
+      "notes": "",
+      "sources": [
+        "https://www.laganzua.net/discos/pagina-23-hiphop"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-laganzua-net"
+    },
+    {
+      "type": "outlet",
+      "kind": "outlet",
+      "name": "The Sound Café",
+      "website": "https://thesoundcafe.com/",
+      "host": "thesoundcafe.com",
+      "submitPage": "https://thesoundcafe.com/fr/about-and-submissions",
+      "contributorsUrl": "",
+      "outletType": "magazine",
+      "zine": false,
+      "channel": "none",
+      "genres": "Independent · Rock · Pop",
+      "region": "International",
+      "language": "fr · en",
+      "notes": "",
+      "sources": [
+        "https://thesoundcafe.com/fr/about-and-submissions"
+      ],
+      "checkedAt": "2026-12-11",
+      "status": "candidate",
+      "id": "outlet-2155-thesoundcafe-com"
     }
   ]
 }
