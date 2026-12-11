@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Outlets whose own public news feeds fill The Signal's 'Around the scene' strip (spec 58 v2). Claude keeps this list. feedUrl is filled only after Claude has opened the feed and seen it work; an entry with no feedUrl is not read. Headline, outlet name, time and link only; never article text or photos.",
+  "note": "Outlets whose own public news feeds fill The Signal's 'Around the scene' strip (spec 58 v2). Claude keeps this list. feedUrl is filled only after Claude has opened the feed and seen it work; an entry with no feedUrl is not read. Headline, outlet name, time and link only; never article text or photos. Outlets marked checkedBy \"server\" (Italian, French, German, Spanish, and Portuguese from Brazil and Portugal; owner 11 Dec 2026) could not be opened from Claude's session: the live server reads them like every other feed, skips any that don't answer or that robots.txt refuses, and Claude removes the ones that never produce a headline.",
   "outlets": [
     { "name": "Resident Advisor", "site": "https://ra.co", "genres": ["Techno", "House", "Electronic"], "language": "en", "feedUrl": "", "checkedAt": "" },
     { "name": "Mixmag", "site": "https://mixmag.net", "genres": ["Electronic", "Techno", "House"], "language": "en", "feedUrl": "https://mixmag.net/rss.xml", "checkedAt": "" },
@@ -28,6 +28,34 @@
     { "name": "Rockera Magazine", "site": "https://rockeramagazine.com", "genres": ["Rock", "Metal"], "language": "en", "feedUrl": "https://rockeramagazine.com/feed/", "checkedAt": "" },
     { "name": "Screamer Magazine", "site": "https://screamermagazine.com", "genres": ["Metal", "Hard rock"], "language": "en", "feedUrl": "https://screamermagazine.com/feed/", "checkedAt": "" },
     { "name": "Rock Sound", "site": "https://rocksound.tv", "genres": ["Rock", "Punk", "Emo"], "language": "en", "feedUrl": "https://rocksound.tv/feed", "checkedAt": "" },
-    { "name": "Far Out Magazine", "site": "https://faroutmagazine.co.uk", "genres": ["Rock", "Indie", "Film"], "language": "en", "feedUrl": "https://faroutmagazine.co.uk/feed/", "checkedAt": "" }
+    { "name": "Far Out Magazine", "site": "https://faroutmagazine.co.uk", "genres": ["Rock", "Indie", "Film"], "language": "en", "feedUrl": "https://faroutmagazine.co.uk/feed/", "checkedAt": "" },
+    { "name": "Soundwall", "site": "https://www.soundwall.it", "genres": ["Electronic", "Techno", "House"], "language": "it", "feedUrl": "https://www.soundwall.it/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Rockit", "site": "https://www.rockit.it", "genres": ["Indie", "Rock"], "language": "it", "feedUrl": "https://www.rockit.it/rss", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Metalitalia", "site": "https://www.metalitalia.com", "genres": ["Metal"], "language": "it", "feedUrl": "https://www.metalitalia.com/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Rockol", "site": "https://www.rockol.it", "genres": ["Rock", "Pop"], "language": "it", "feedUrl": "https://www.rockol.it/rss/news", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Rolling Stone Italia", "site": "https://www.rollingstone.it", "genres": ["Rock", "Pop"], "language": "it", "feedUrl": "https://www.rollingstone.it/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Tsugi", "site": "https://www.tsugi.fr", "genres": ["Electronic", "Techno", "House"], "language": "fr", "feedUrl": "https://www.tsugi.fr/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Trax", "site": "https://www.traxmag.com", "genres": ["Electronic", "Techno"], "language": "fr", "feedUrl": "https://www.traxmag.com/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Radio Metal", "site": "https://www.radiometal.com", "genres": ["Metal"], "language": "fr", "feedUrl": "https://www.radiometal.com/feed", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Metalorgie", "site": "https://www.metalorgie.com", "genres": ["Metal", "Punk"], "language": "fr", "feedUrl": "https://www.metalorgie.com/rss", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Rolling Stone France", "site": "https://www.rollingstone.fr", "genres": ["Rock", "Pop"], "language": "fr", "feedUrl": "https://www.rollingstone.fr/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Groove", "site": "https://groove.de", "genres": ["Electronic", "Techno", "House"], "language": "de", "feedUrl": "https://groove.de/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Metal Hammer Deutschland", "site": "https://www.metal-hammer.de", "genres": ["Metal"], "language": "de", "feedUrl": "https://www.metal-hammer.de/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "VISIONS", "site": "https://www.visions.de", "genres": ["Rock", "Punk", "Metal"], "language": "de", "feedUrl": "https://www.visions.de/rss", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Musikexpress", "site": "https://www.musikexpress.de", "genres": ["Rock", "Pop", "Indie"], "language": "de", "feedUrl": "https://www.musikexpress.de/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "laut.de", "site": "https://www.laut.de", "genres": ["Rock", "Pop", "Electronic"], "language": "de", "feedUrl": "https://www.laut.de/rss", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Mondo Sonoro", "site": "https://www.mondosonoro.com", "genres": ["Indie", "Rock", "Electronic"], "language": "es", "feedUrl": "https://www.mondosonoro.com/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "DJ Mag España", "site": "https://djmag.es", "genres": ["Electronic", "Techno", "House"], "language": "es", "feedUrl": "https://djmag.es/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Rockzone", "site": "https://www.rockzone.com.es", "genres": ["Metal", "Rock", "Punk"], "language": "es", "feedUrl": "https://www.rockzone.com.es/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Binaural", "site": "https://www.binaural.es", "genres": ["Electronic", "Indie"], "language": "es", "feedUrl": "https://www.binaural.es/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Rolling Stone en Español", "site": "https://es.rollingstone.com", "genres": ["Rock", "Pop"], "language": "es", "feedUrl": "https://es.rollingstone.com/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Rolling Stone Brasil", "site": "https://rollingstone.com.br", "genres": ["Rock", "Pop"], "language": "pt", "feedUrl": "https://rollingstone.com.br/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Tenho Mais Discos Que Amigos!", "site": "https://www.tenhomaisdiscosqueamigos.com", "genres": ["Indie", "Rock"], "language": "pt", "feedUrl": "https://www.tenhomaisdiscosqueamigos.com/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Monkeybuzz", "site": "https://monkeybuzz.com.br", "genres": ["Indie", "Pop", "Electronic"], "language": "pt", "feedUrl": "https://monkeybuzz.com.br/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Igor Miranda", "site": "https://igormiranda.com.br", "genres": ["Metal", "Rock"], "language": "pt", "feedUrl": "https://igormiranda.com.br/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Blitz", "site": "https://blitz.pt", "genres": ["Rock", "Pop", "Indie"], "language": "pt", "feedUrl": "https://blitz.pt/rss", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Rimas e Batidas", "site": "https://www.rimasebatidas.pt", "genres": ["Hip-hop", "Electronic"], "language": "pt", "feedUrl": "https://www.rimasebatidas.pt/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Altamont", "site": "https://www.altamont.pt", "genres": ["Rock", "Indie"], "language": "pt", "feedUrl": "https://www.altamont.pt/feed/", "checkedAt": "", "checkedBy": "server" },
+    { "name": "Comunidade Cultura e Arte", "site": "https://www.comunidadeculturaearte.com", "genres": ["Indie", "Rock"], "language": "pt", "feedUrl": "https://www.comunidadeculturaearte.com/feed/", "checkedAt": "", "checkedBy": "server" }
   ]
 }

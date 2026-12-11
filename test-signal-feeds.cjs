@@ -25,7 +25,8 @@ const fs = require("node:fs");
   </channel></rss>`;
   const rows = F.parseFeed(rss, outlet);
   assert.equal(rows.length, 2, "only dated rows on the outlet's own site");
-  assert.deepEqual(Object.keys(rows[0]).sort(), ["at", "headline", "link", "outlet", "picture", "site"], "a row keeps only headline, outlet, site, link, time, picture");
+  assert.deepEqual(Object.keys(rows[0]).sort(), ["at", "headline", "language", "link", "outlet", "picture", "site"], "a row keeps only headline, outlet, site, language, link, time, picture");
+  assert.equal(rows[0].language, "en", "an outlet with no language on the list reads as English");
   assert.equal(rows[0].picture, "https://mixmag.net/photo.jpg", "the enclosure is the article's preview picture");
   assert.equal(rows[1].picture, "", "no picture in the feed: empty");
   assert.equal(rows[0].headline, "France grants electronic music & club culture heritage status", "the headline exactly as published");
@@ -104,6 +105,25 @@ const fs = require("node:fs");
   assert.equal(new Set(merged.map(row => row.link)).size, 50, "one row per link");
   assert.equal(F.mergeRows([{ ...many[0], at: new Date(now - 15 * 86400000).toISOString() }], [], [outlet], now).length, 0, "14 days at most");
   assert.equal(F.mergeRows(many, [], [{ ...outlet, name: "DJ Mag" }], now).length, 0, "an outlet taken off the list disappears");
+
+  // The reader's language first (owner 11 Dec: "if they are in Italy then have news articles that are in Italian").
+  assert.deepEqual(F.feedOutlets({ outlets: [{ name: "Soundwall", site: "https://www.soundwall.it", feedUrl: "https://www.soundwall.it/feed/", language: "IT" }, { name: "Groove", site: "https://groove.de", feedUrl: "https://groove.de/feed/", language: "deutsch" }] }).map(entry => entry.language), ["it", "en"], "two-letter language kept; anything else reads as English");
+  const world = [
+    ...["A", "B"].flatMap(o => [1, 2, 3].map(i => ({ outlet: `En${o}`, language: "en", headline: `en${o}${i}`, link: `https://e${o}.test/${i}`, at: new Date(now - i * 60000).toISOString(), picture: "" }))),
+    ...[1, 2].map(i => ({ outlet: "Soundwall", language: "it", headline: `it${i}`, link: `https://s.test/${i}`, at: new Date(now - i * 3600000).toISOString(), picture: "" })),
+    { outlet: "Groove", language: "de", headline: "de1", link: "https://g.test/1", at: new Date(now).toISOString(), picture: "" }
+  ];
+  assert.deepEqual(F.mixOutlets(world, 4, "it").map(row => row.headline), ["it1", "it2", "de1", "enA1"], "an Italian reader gets the Italian headlines first, the rest only to fill");
+  assert.deepEqual(F.mixOutlets(world, 2, "de").map(row => row.language), ["de", "en"], "a German reader: the German one, then the strip filled");
+  assert.ok(F.mixOutlets(world, 3, "en").every(row => row.language === "en"), "an English reader gets English while there is enough");
+  assert.equal(F.mixOutlets(world, 3).length, 3, "no language: as before");
+  const english = Array.from({ length: 60 }, (_, i) => ({ outlet: "Mixmag", site: "https://mixmag.net", language: "en", headline: `E${i}`, link: `https://mixmag.net/e/${i}`, at: new Date(now - i * 60000).toISOString() }));
+  const italian = Array.from({ length: 5 }, (_, i) => ({ outlet: "Soundwall", site: "https://www.soundwall.it", language: "it", headline: `I${i}`, link: `https://www.soundwall.it/i/${i}`, at: new Date(now - (i + 70) * 3600000).toISOString() }));
+  const kept = F.mergeRows(english, italian, [outlet, { name: "Soundwall", site: "https://www.soundwall.it" }], now);
+  assert.equal(kept.filter(row => row.language === "it").length, 5, "English rows never push the Italian ones out: 50 kept per language");
+  assert.equal(kept.filter(row => row.language === "en").length, 50);
+  const list = JSON.parse(fs.readFileSync("data/signal-feeds.json", "utf8")).outlets;
+  for (const code of ["it", "fr", "de", "es", "pt"]) assert.ok(F.feedOutlets({ outlets: list }).filter(entry => entry.language === code).length >= 4, `at least four ${code} outlets with a feed`);
 
   // How many rows an issue carries.
   assert.equal(F.sceneRowCount(0), 8); assert.equal(F.sceneRowCount(9), 8); assert.equal(F.sceneRowCount(10), 4); assert.equal(F.sceneRowCount(29), 4); assert.equal(F.sceneRowCount(30), 0);

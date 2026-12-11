@@ -6043,7 +6043,9 @@ async function mixNewsletters() {
 // articles at danzstak.com/signal/<id>, a front page and an RSS feed, next to the newsletters made public. Built on first use.
 let signalInstance = null;
 const signalService = () => signalInstance ||= createSignal({
-  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand }, tableName: toursTable,
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand }, tableName: toursTable,
+  // Stories translated for readers in another language (Amazon Translate, the same permission as call captions).
+  translate: translateText,
   mediaPrefix: async userId => mediaOwnerPrefixForUser(userId),
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
