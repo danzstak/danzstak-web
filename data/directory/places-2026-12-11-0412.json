@@ -1,0 +1,1589 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-11",
+ "scope": "Hourly places run H=27: Munich, Cologne, Leipzig, Frankfurt",
+ "note": "Public business info read from each place's own website. No emails, no personal names. Inserted into DANZSTAK-VenueDirectory as status found.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Strom",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "rock",
+    "punk",
+    "pop",
+    "concerts",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://strom-muc.de/",
+   "address": "Lindwurmstr. 88, 80337 München",
+   "sources": [
+    "https://www.strom-muc.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Import Export",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "experimental",
+    "electronic",
+    "club nights",
+    "world music",
+    "concerts",
+    "books outside acts"
+   ],
+   "website": "https://import-export.cc/",
+   "address": "",
+   "sources": [
+    "https://www.import-export.cc"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Blitz",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "techno",
+    "electronic",
+    "club nights"
+   ],
+   "website": "https://blitz.club/",
+   "address": "Prinzregentenstr. 1",
+   "sources": [
+    "https://www.blitz.club"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Rote Sonne",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "electronic",
+    "techno",
+    "trance",
+    "club nights",
+    "concerts",
+    "books outside acts"
+   ],
+   "website": "https://rote-sonne.com/",
+   "address": "Maximiliansplatz 5, 80333 München",
+   "sources": [
+    "https://www.rote-sonne.com"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Muffatwerk",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "hip hop",
+    "electronic",
+    "concerts",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://muffatwerk.de/",
+   "address": "Zellstraße 4, 81667 München",
+   "sources": [
+    "https://www.muffatwerk.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Milla Club",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "garage",
+    "indie",
+    "rap",
+    "concerts",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://milla-club.de/",
+   "address": "",
+   "sources": [
+    "https://www.milla-club.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bahnwärter Thiel",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "techno",
+    "house",
+    "trance",
+    "electronic",
+    "club nights"
+   ],
+   "website": "https://bahnwaerterthiel.de/",
+   "address": "Tumblingerstraße 45, 80337 München",
+   "sources": [
+    "https://www.bahnwaerterthiel.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Feierwerk",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "metal",
+    "punk",
+    "indie",
+    "rock",
+    "electronic",
+    "concerts",
+    "books outside acts"
+   ],
+   "website": "https://feierwerk.de/",
+   "address": "",
+   "sources": [
+    "https://www.feierwerk.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bürgerhaus Glockenbachwerkstatt",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "concerts",
+    "sessions"
+   ],
+   "website": "https://glockenbachwerkstatt.de/",
+   "address": "Blumenstrasse 7, 80331 München",
+   "sources": [
+    "https://www.glockenbachwerkstatt.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "target concerts",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "rock",
+    "hardcore",
+    "metal",
+    "concerts"
+   ],
+   "website": "https://target-concerts.de/",
+   "address": "",
+   "sources": [
+    "https://www.target-concerts.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "CLUBZWEI",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "pop",
+    "rock",
+    "rap",
+    "concerts"
+   ],
+   "website": "https://clubzwei.de/",
+   "address": "",
+   "sources": [
+    "https://www.clubzwei.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Behind the Green Door",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "psychedelic",
+    "krautrock",
+    "jazz",
+    "experimental",
+    "global",
+    "concerts",
+    "festivals"
+   ],
+   "website": "https://behindthegreendoor.de/",
+   "address": "",
+   "sources": [
+    "https://www.behindthegreendoor.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Theatron Musiksommer",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "free open-air festival",
+    "Olympiasee",
+    "books outside acts"
+   ],
+   "website": "https://theatron.net/",
+   "address": "",
+   "sources": [
+    "https://theatron.net"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "MünchenMusik",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "classical",
+    "opera",
+    "jazz",
+    "world music",
+    "concerts"
+   ],
+   "website": "https://muenchenmusik.de/",
+   "address": "",
+   "sources": [
+    "https://www.muenchenmusik.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Optimal Records",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "vinyl",
+    "CD",
+    "books",
+    "indie",
+    "punk",
+    "electronic",
+    "hip hop",
+    "second-hand",
+    "in-stores"
+   ],
+   "website": "https://optimal-records.de/",
+   "address": "Kolosseumstraße 6, 80469 München",
+   "sources": [
+    "https://www.optimal-records.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Second Music & Fun",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "vinyl",
+    "CD",
+    "cassettes",
+    "punk",
+    "metal",
+    "electronic",
+    "second-hand"
+   ],
+   "website": "https://second-music.com/",
+   "address": "Theresienstraße 114-116, 80333 München",
+   "sources": [
+    "https://second-music.com/de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Dock's LP & CD Börse",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "vinyl",
+    "CD",
+    "jazz",
+    "classical",
+    "second-hand"
+   ],
+   "website": "https://cdboerse-muenchen.de/",
+   "address": "Aventinstr. 8, 80469 München",
+   "sources": [
+    "https://www.cdboerse-muenchen.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "M2 Music 2nd Hand",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "vinyl",
+    "CD",
+    "metal",
+    "punk",
+    "techno",
+    "house",
+    "second-hand"
+   ],
+   "website": "https://m2music.de/",
+   "address": "Rosenheimer Str. 77, 81677 München",
+   "sources": [
+    "https://www.m2music.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "M94.5",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "student radio",
+    "DAB+ 11C",
+    "new music",
+    "album reviews",
+    "concerts"
+   ],
+   "website": "https://m945.de/",
+   "address": "",
+   "sources": [
+    "https://www.m945.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio LORA München",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "community radio",
+    "92.4 MHz",
+    "music and talk"
+   ],
+   "website": "https://lora924.de/",
+   "address": "",
+   "sources": [
+    "https://lora924.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "egoFM",
+   "city": "Munich, Germany",
+   "region": "DE",
+   "genres": [
+    "independent",
+    "alternative",
+    "indie",
+    "UKW/DAB+",
+    "14 streams"
+   ],
+   "website": "https://egofm.de/",
+   "address": "",
+   "sources": [
+    "https://www.egofm.de"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sonic Ballroom",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "garage",
+    "ska",
+    "rock'n'roll",
+    "power pop",
+    "dark rock"
+   ],
+   "website": "https://sonic-ballroom.de/",
+   "address": "Oskar-Jäger Str. 190, 50825 Köln",
+   "sources": [
+    "https://www.sonic-ballroom.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Tsunami Club",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "post-punk",
+    "alternative",
+    "emo",
+    "electro",
+    "80s/90s parties"
+   ],
+   "website": "https://tsunami-club.de/",
+   "address": "Im Ferkulum 9, 50678 Köln",
+   "sources": [
+    "https://www.tsunami-club.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Artheater",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "techno",
+    "hard techno",
+    "jazz",
+    "concerts",
+    "club nights"
+   ],
+   "website": "https://artheater.de/",
+   "address": "Ehrenfeldgürtel 127, 50823 Köln",
+   "sources": [
+    "https://www.artheater.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "LUXOR",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "metal",
+    "indie",
+    "pop",
+    "electro",
+    "house"
+   ],
+   "website": "https://luxor-koeln.de/",
+   "address": "Luxemburger Strasse 40, 50674 Köln",
+   "sources": [
+    "https://www.luxor-koeln.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Club Bahnhof Ehrenfeld (CBE) / YUCA",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "concerts",
+    "parties",
+    "reggae"
+   ],
+   "website": "https://clubbahnhofehrenfeld.de/",
+   "address": "Bartholomäus-Schink-Str. 65/67, 50825 Köln",
+   "sources": [
+    "https://www.clubbahnhofehrenfeld.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Blue Shell",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "concerts",
+    "parties",
+    "spoken word"
+   ],
+   "website": "https://blue-shell.de/",
+   "address": "",
+   "sources": [
+    "https://www.blue-shell.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Stadtgarten Köln (incl. JAKI)",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "jazz",
+    "contemporary music",
+    "club nights"
+   ],
+   "website": "https://stadtgarten.de/",
+   "address": "Venloer Straße 40, 50672 Köln",
+   "sources": [
+    "https://www.stadtgarten.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Gewölbe",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "techno",
+    "house",
+    "electronic"
+   ],
+   "website": "https://gewoelbe.club/",
+   "address": "Hans-Böckler-Platz 2, 50672 Köln",
+   "sources": [
+    "https://www.gewoelbe.club/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bootshaus",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "electronic",
+    "techno",
+    "EDM",
+    "rave"
+   ],
+   "website": "https://bootshaus.tv/",
+   "address": "Auenweg 173, 51063 Köln",
+   "sources": [
+    "https://www.bootshaus.tv/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "prime entertainment",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "pop",
+    "punk",
+    "metal",
+    "indie"
+   ],
+   "website": "https://prime-entertainment.de/",
+   "address": "",
+   "sources": [
+    "https://www.prime-entertainment.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "c/o pop (cologne on pop GmbH)",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "festival",
+    "convention",
+    "pop",
+    "newcomers"
+   ],
+   "website": "https://c-o-pop.de/",
+   "address": "Bartholomäus-Schink-Straße 4",
+   "sources": [
+    "https://www.c-o-pop.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Week-End Fest",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "festival",
+    "electronic",
+    "experimental",
+    "DJs",
+    "live acts"
+   ],
+   "website": "https://weekendfest.de/",
+   "address": "Krefelder Wall 10, 50670 Köln",
+   "sources": [
+    "https://www.weekendfest.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Summerjam (Contour Festival Organisations)",
+   "city": "Leverkusen, Germany",
+   "region": "DE",
+   "genres": [
+    "reggae",
+    "dancehall",
+    "hip hop",
+    "festival"
+   ],
+   "website": "https://summerjam.de/",
+   "address": "",
+   "sources": [
+    "https://www.summerjam.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "a-musik",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "experimental",
+    "electronic",
+    "ambient",
+    "avant-garde",
+    "vinyl",
+    "CD",
+    "tape",
+    "in-stores"
+   ],
+   "website": "https://a-musik.com/",
+   "address": "Kleiner Griechenmarkt 28-30, 50676 Köln",
+   "sources": [
+    "https://www.a-musik.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Underdog Recordstore",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "hardcore",
+    "indie",
+    "metal",
+    "noise",
+    "garage",
+    "vinyl",
+    "in-stores"
+   ],
+   "website": "https://underdogrecordstore.de/",
+   "address": "Ritterstraße 52, 50668 Köln",
+   "sources": [
+    "https://www.underdogrecordstore.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "plattschallen!",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "jazz",
+    "electronic",
+    "vinyl"
+   ],
+   "website": "https://plattschallen.de/",
+   "address": "Zülpicher Str. 24, 50674 Köln",
+   "sources": [
+    "https://www.plattschallen.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Kompakt Record Store",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "electronic",
+    "techno",
+    "vinyl",
+    "CD"
+   ],
+   "website": "https://kompakt.fm/",
+   "address": "",
+   "sources": [
+    "https://kompakt.fm/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Good Mood Records",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "soul",
+    "jazz",
+    "rock'n'roll",
+    "R&B",
+    "45s",
+    "vinyl",
+    "vintage"
+   ],
+   "website": "https://goodmoodrecords.de/",
+   "address": "Bachemer Str. 170, 50935 Köln",
+   "sources": [
+    "https://www.goodmoodrecords.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Sally Records",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "second-hand vinyl",
+    "CD",
+    "cassettes"
+   ],
+   "website": "https://sallyrecords.de/",
+   "address": "Gleueler Str. 179, 50931 Köln",
+   "sources": [
+    "https://www.sallyrecords.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Kölncampus",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "college radio",
+    "100.0 MHz"
+   ],
+   "website": "https://koelncampus.com/",
+   "address": "",
+   "sources": [
+    "https://www.koelncampus.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "dublab DE",
+   "city": "Cologne, Germany",
+   "region": "DE",
+   "genres": [
+    "internet radio",
+    "ambient",
+    "experimental",
+    "techno",
+    "electro",
+    "jazz",
+    "live DJs"
+   ],
+   "website": "https://dublab.de/",
+   "address": "Hansaring 94",
+   "sources": [
+    "https://www.dublab.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Erft",
+   "city": "Rhein-Erft-Kreis, Germany",
+   "region": "DE",
+   "genres": [
+    "local commercial radio",
+    "NRW Lokalradio"
+   ],
+   "website": "https://radioerft.de/",
+   "address": "",
+   "sources": [
+    "https://www.radioerft.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Leverkusen",
+   "city": "Leverkusen, Germany",
+   "region": "DE",
+   "genres": [
+    "local commercial radio",
+    "new music feature"
+   ],
+   "website": "https://radioleverkusen.de/",
+   "address": "",
+   "sources": [
+    "https://www.radioleverkusen.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Berg",
+   "city": "Bergisches Land, Germany",
+   "region": "DE",
+   "genres": [
+    "local commercial radio",
+    "artist interviews",
+    "new releases"
+   ],
+   "website": "https://radioberg.de/",
+   "address": "",
+   "sources": [
+    "https://www.radioberg.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "UT Connewitz",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "post-punk",
+    "doom",
+    "post-rock",
+    "experimental",
+    "jazz",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://utconnewitz.de/",
+   "address": "Wolfgang-Heinze-Str. 12a, 04277 Leipzig",
+   "sources": [
+    "https://www.utconnewitz.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "WERK 2 - Kulturfabrik",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "punk",
+    "dark wave",
+    "post-hardcore",
+    "metal",
+    "metalcore",
+    "hip hop",
+    "indie",
+    "books outside acts"
+   ],
+   "website": "https://werk-2.de/",
+   "address": "",
+   "sources": [
+    "https://www.werk-2.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Moritzbastei",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "electro pop",
+    "singer-songwriter",
+    "concerts",
+    "books outside acts"
+   ],
+   "website": "https://moritzbastei.de/",
+   "address": "Kurt-Masur-Platz 1, 04109 Leipzig",
+   "sources": [
+    "https://www.moritzbastei.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Felsenkeller Leipzig",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "folk",
+    "singer-songwriter",
+    "disco",
+    "swing",
+    "books outside acts"
+   ],
+   "website": "https://felsenkeller-leipzig.com/",
+   "address": "Karl-Heine-Straße 32, 04229 Leipzig",
+   "sources": [
+    "https://www.felsenkeller-leipzig.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Täubchenthal",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "concerts",
+    "parties",
+    "books outside acts"
+   ],
+   "website": "https://taeubchenthal.com/",
+   "address": "Wachsmuthstrasse 1, 04229 Leipzig",
+   "sources": [
+    "https://www.taeubchenthal.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hellraiser",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "metal",
+    "black metal",
+    "death metal",
+    "power metal",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://hellraiser-leipzig.de/",
+   "address": "",
+   "sources": [
+    "https://www.hellraiser-leipzig.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Haus Auensee",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "metal",
+    "rock",
+    "concerts",
+    "books outside acts"
+   ],
+   "website": "https://haus-auensee-leipzig.de/",
+   "address": "Gustav-Esche-Straße 6, 04159 Leipzig",
+   "sources": [
+    "https://www.haus-auensee-leipzig.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Horns Erben",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "indie",
+    "math rock",
+    "pop",
+    "books outside acts"
+   ],
+   "website": "https://horns-erben.de/",
+   "address": "Arndtstr. 33, 04275 Leipzig",
+   "sources": [
+    "https://www.horns-erben.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "die naTo",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "experimental jazz",
+    "new music",
+    "performance"
+   ],
+   "website": "https://nato-leipzig.de/",
+   "address": "Karl-Liebknecht-Straße 46, 04275 Leipzig",
+   "sources": [
+    "https://www.nato-leipzig.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "MAWI Concert",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "rock",
+    "pop",
+    "concerts",
+    "comedy",
+    "tours"
+   ],
+   "website": "https://mawi-concert.de/",
+   "address": "Karl-Tauchnitz-Str. 4, 04107 Leipzig",
+   "sources": [
+    "https://www.mawi-concert.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Jazzclub Leipzig e.V.",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "jazz",
+    "contemporary jazz",
+    "festival"
+   ],
+   "website": "https://jazzclub-leipzig.de/",
+   "address": "",
+   "sources": [
+    "https://www.jazzclub-leipzig.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Wave-Gotik-Treffen",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "goth",
+    "dark wave",
+    "industrial",
+    "festival"
+   ],
+   "website": "https://wave-gotik-treffen.de/",
+   "address": "",
+   "sources": [
+    "https://www.wave-gotik-treffen.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Nachtdigital",
+   "city": "Olganitz, Germany",
+   "region": "DE",
+   "genres": [
+    "electronic",
+    "techno",
+    "house",
+    "festival"
+   ],
+   "website": "https://nachtdigital.de/",
+   "address": "",
+   "sources": [
+    "https://www.nachtdigital.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Phonocentrum",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "vinyl",
+    "CDs",
+    "second-hand",
+    "classical",
+    "hi-fi"
+   ],
+   "website": "https://phonocentrum.jimdofree.com/",
+   "address": "Peterssteinweg 13, 04107 Leipzig",
+   "sources": [
+    "https://phonocentrum.jimdofree.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Blau",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "community radio",
+    "FM 99.2",
+    "punk (Maximum Rocknroll Radio)",
+    "open access"
+   ],
+   "website": "https://radioblau.de/",
+   "address": "Paul-Gruner-Straße 62, 04107 Leipzig",
+   "sources": [
+    "https://www.radioblau.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio CORAX",
+   "city": "Halle (Saale), Germany",
+   "region": "DE",
+   "genres": [
+    "community radio",
+    "FM 95.9",
+    "jazz",
+    "punk"
+   ],
+   "website": "https://radiocorax.de/",
+   "address": "",
+   "sources": [
+    "https://www.radiocorax.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Leipzig",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "commercial radio",
+    "local",
+    "pop"
+   ],
+   "website": "https://radioleipzig.de/",
+   "address": "",
+   "sources": [
+    "https://www.radioleipzig.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "detektor.fm",
+   "city": "Leipzig, Germany",
+   "region": "DE",
+   "genres": [
+    "internet radio",
+    "podcasts",
+    "music section"
+   ],
+   "website": "https://detektor.fm/",
+   "address": "Erich-Zeigner-Allee 69-73, 04229 Leipzig",
+   "sources": [
+    "https://detektor.fm/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Batschkapp",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "metal",
+    "metalcore",
+    "hardcore",
+    "punk",
+    "rock",
+    "alternative",
+    "darkwave",
+    "parties",
+    "books outside acts"
+   ],
+   "website": "https://batschkapp.net/",
+   "address": "Gwinnerstrasse 5, 60388 Frankfurt",
+   "sources": [
+    "https://www.batschkapp.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hafen 2",
+   "city": "Offenbach am Main, Germany",
+   "region": "DE",
+   "genres": [
+    "live concerts",
+    "indie",
+    "club nights",
+    "film",
+    "books outside acts"
+   ],
+   "website": "https://hafen2.net/",
+   "address": "",
+   "sources": [
+    "https://www.hafen2.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Tanzhaus West",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "techno",
+    "acid",
+    "tech house",
+    "hardgroove",
+    "trance",
+    "drum'n'bass",
+    "house"
+   ],
+   "website": "https://tanzhaus-west.de/",
+   "address": "Gutleutstraße 294, Frankfurt",
+   "sources": [
+    "https://www.tanzhaus-west.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "ZOOM Frankfurt",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "live concerts",
+    "electronic",
+    "metal",
+    "pop",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://zoomfrankfurt.com/",
+   "address": "Carl-Benz-Strasse 21, 60386 Frankfurt",
+   "sources": [
+    "https://www.zoomfrankfurt.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Ponyhof Club Frankfurt",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "metal",
+    "metalcore",
+    "indie rock",
+    "rap",
+    "pop",
+    "soul",
+    "books outside acts"
+   ],
+   "website": "https://ponyhof-club.de/",
+   "address": "Klappergasse 16, 60594 Frankfurt am Main",
+   "sources": [
+    "https://www.ponyhof-club.de/konzerte"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Club Voltaire",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "concerts",
+    "parties",
+    "improvised music"
+   ],
+   "website": "https://club-voltaire.de/",
+   "address": "Kleine Hochstraße 5, 60313 Frankfurt am Main",
+   "sources": [
+    "https://www.club-voltaire.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Gibson Club Frankfurt",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "hip hop",
+    "urban",
+    "afrobeats",
+    "live band + DJ",
+    "club nights"
+   ],
+   "website": "https://gibson-club.de/",
+   "address": "Zeil 85-93, 60313 Frankfurt am Main",
+   "sources": [
+    "https://www.gibson-club.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Brotfabrik (Kulturprojekt 21)",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "live concerts",
+    "indie",
+    "folk",
+    "world",
+    "piano",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://brotfabrik.de/",
+   "address": "Bachmannstr. 2-4, 60488 Frankfurt am Main",
+   "sources": [
+    "https://www.brotfabrik.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Cocoon",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "techno",
+    "electronic",
+    "club nights",
+    "label"
+   ],
+   "website": "https://cocoon.net/",
+   "address": "",
+   "sources": [
+    "https://www.cocoon.net/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Love Family Park",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "techno",
+    "house",
+    "open-air festival"
+   ],
+   "website": "https://lovefamilypark.com/",
+   "address": "",
+   "sources": [
+    "https://www.lovefamilypark.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "World Club Dome",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "EDM",
+    "electronic",
+    "festival"
+   ],
+   "website": "https://worldclubdome.com/",
+   "address": "",
+   "sources": [
+    "https://www.worldclubdome.com/en/info"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Mythos Records",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "vinyl"
+   ],
+   "website": "https://mythos-records.de/",
+   "address": "Höhenstraße 20, 60385 Frankfurt am Main",
+   "sources": [
+    "https://mythos-records.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "No.2 Records",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "vinyl"
+   ],
+   "website": "https://no2-records.de/",
+   "address": "Wallstraße 15, 60594 Frankfurt am Main",
+   "sources": [
+    "https://no2-records.de/uber-no2-plattenladen-rhein-main/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Lucky Star Records",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "vinyl"
+   ],
+   "website": "https://lucky-star-records.com/",
+   "address": "Heidestrasse 152, 60385 Frankfurt am Main",
+   "sources": [
+    "https://www.lucky-star-records.com/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "analogetontraeger",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "vinyl",
+    "buys and sells records"
+   ],
+   "website": "https://analogetontraeger.de/",
+   "address": "Gronauer Strasse 2, 60385 Frankfurt am Main",
+   "sources": [
+    "https://www.analogetontraeger.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "radio x (Frankfurter Stadtradio)",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "community radio",
+    "FM 91.8",
+    "jazz",
+    "soul",
+    "funk",
+    "psychedelic",
+    "electronic",
+    "volunteer shows"
+   ],
+   "website": "https://radiox.de/",
+   "address": "Kurfürstenstraße 18 HH, 60486 Frankfurt am Main",
+   "sources": [
+    "https://www.radiox.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Radio Frankfurt 95.1",
+   "city": "Frankfurt, Germany",
+   "region": "DE",
+   "genres": [
+    "local commercial radio",
+    "FM 95.1",
+    "pop",
+    "evening mix show"
+   ],
+   "website": "https://radiofrankfurt.de/",
+   "address": "",
+   "sources": [
+    "https://radiofrankfurt.de/"
+   ],
+   "checkedAt": "2026-12-11",
+   "status": "found"
+  }
+ ]
+}
