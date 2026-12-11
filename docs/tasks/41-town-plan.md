@@ -20,6 +20,12 @@ Earlier directive (2026-11-15) this completes: "After a show is booked, DanzStak
 5. **Tour Manager "makes sure they get there"**: confirmed in-stores and interviews become day-sheet items with time, address, contact and travel time from the previous stop; they are routed into the day's line (load-in, interview, in-store, soundcheck, show) and flag clashes ("Interview at 16:00 overlaps load-in 15:30"). Reminders the morning of and 1 hour before.
 6. **Events and Music HQ:** a confirmed in-store shows in that town's Events and on the band's tour. Music HQ gets **In-stores** and **Radio** next to Gigs (count + next one), and its buttons open the Booking Agent's town plan, never an empty page.
 
+**Order of asking (owner 2026-12-11: "first contact would be the radio station where you would ask if they would be interested in a on location broadcast at a record shop that hosts a Meet & Greet", "the second contact would be the record shop", "this is for bands"):**
+- **First the radio station:** the band's first request asks whether the station would like to do an **on-location broadcast** from a record shop in town that hosts the band's meet & greet for fans (the shop is the host, the band is the guest, the station broadcasts). The interview and the ad-quote fallback stay as above.
+- **Then the record shop:** the shop request goes second and asks the shop to host the meet & greet; when a station has already said yes, it says so ("{Station} would like to broadcast it live").
+- The town plan card shows the order (1 Radio, 2 Record shop) and pre-fills the shop email from the station's answer. A band can still ask a shop alone when no station answers.
+- Radio requests ask the station's preferred music format (320 kbps MP3 with full metadata as the default; WAV, MP2, streaming links, vinyl, CD or MiniDisc) and remember it for later sends. DanzStak never hosts the audio: the band supplies its own links or copies.
+
 ## Data
 - `TownPlanRequest`: gigId, kind (`instore` | `radio-interview` | `radio-ad-quote`), placeId, status, proposedTime, confirmedTime, replyThreadId, creditUsed (bool), createdAt. Free allowance counted per gigId (2 + 2).
 - No phone numbers or contact emails shown to other members; contacts come from the directories under existing unlock rules.
