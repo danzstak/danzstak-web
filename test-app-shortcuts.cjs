@@ -39,7 +39,10 @@ function png(file) {
   return { width, height, pixel, channels };
 }
 
-for (const icon of shop.icons) {
+// Owner 11 Dec (phone): the long-press menu showed both pictures as blank white squares. Each shortcut has its own
+// 96, 192 and maskable 512 icon at a shortcut-only address, so an installed app fetches them fresh.
+for (const icon of manifest.shortcuts.flatMap(item => item.icons)) {
+  assert.match(icon.src, /^\/assets\/(sync|shop)-shortcut-(96|192|512)\.png$/, `${icon.src}: a shortcut icon`);
   const file = icon.src.replace(/^\//, "");
   assert.ok(fs.existsSync(file), `${file} exists`);
   const [w, h] = icon.sizes.split("x").map(Number), image = png(file);
@@ -47,7 +50,7 @@ for (const icon of shop.icons) {
   // DanzStak orange in the storefront, black ground behind it (same family as the SYNC icon).
   let orange = 0;
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const [r, g, b] = image.pixel(x, y); if (r > 240 && g > 70 && g < 110 && b < 50) orange++; }
-  assert.ok(orange / ((w / 2) * (h / 2)) > (icon.purpose === "maskable" ? 0.06 : 0.12), `${file}: a bold orange storefront`);
+  assert.ok(orange / ((w / 2) * (h / 2)) > (icon.purpose === "maskable" ? 0.06 : 0.12), `${file}: a bold orange picture`);
   const ground = image.pixel(Math.round(w / 2), Math.round(h * 0.06));
   assert.ok(ground[0] < 20 && ground[1] < 20 && ground[2] < 20, `${file}: black ground`);
   if (icon.purpose === "maskable") {
@@ -62,8 +65,11 @@ for (const icon of shop.icons) {
     assert.equal(image.pixel(0, 0)[3], 0, `${file}: rounded corners are see-through`);
   }
 }
-assert.ok(shop.icons.some(icon => icon.sizes === "192x192" && icon.purpose === "any"), "192px icon");
-assert.ok(shop.icons.some(icon => icon.purpose === "maskable"), "maskable icon");
+for (const item of manifest.shortcuts) for (const [size, purpose] of [["96x96", "any"], ["192x192", "any"], ["512x512", "maskable"]]) {
+  assert.ok(item.icons.some(icon => icon.sizes === size && icon.purpose === purpose), `${item.name}: ${size} ${purpose} icon`);
+}
+const worker = fs.readFileSync("service-worker.js", "utf8");
+for (const icon of manifest.shortcuts.flatMap(item => item.icons)) assert.ok(worker.includes(`"${icon.src}"`), `cached: ${icon.src}`);
 assert.ok(fs.existsSync("assets/shop-icon.svg"), "the icon's source artwork is in the repo");
 
 // Signed out, My shop goes to sign in and comes back to the shop manager.
@@ -73,6 +79,6 @@ const home = fs.readFileSync("assets/home.js", "utf8");
 const rule = home.match(/return (\/\^.*?\/)\.test\(path\)/)[1];
 assert.ok(new Function(`return ${rule}`)().test("/store.html?manage=1"), "home.js accepts the shop manager as a return page");
 
-const worker = fs.readFileSync("service-worker.js", "utf8");
+const shellWorker = fs.readFileSync("service-worker.js", "utf8");
 for (const file of ["/assets/shop-icon-96.png", "/assets/shop-icon-192.png"]) assert.equal(worker.split(`"${file}"`).length - 1, 1, `cached once: ${file}`);
 console.log("App shortcut checks passed: SYNC and My shop, with the shop icon.");
