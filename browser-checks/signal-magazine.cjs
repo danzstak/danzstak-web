@@ -1,0 +1,277 @@
+"use strict";
+// The Signal as a monthly magazine (spec 58; replaces signal-page.cjs). At 320/360/390/430 (touch) and 1280, English
+// and Italian:
+// - nothing is wider than the screen; the cover keeps its 8.5:11 shape; the contents list the issue, cover first;
+// - the section nav is sticky, every item is 44px, and centre taps switch sections (Tours narrows the News list);
+// - every story row shows a picture, never a bare letter; the Watch band hides when no story has a video and plays
+//   the provider's player only after a tap;
+// - the platform spots show the knowledge-base prices from signal-spots.json, "N places left" only for a visitor;
+//   the distribution box never shows an outlet count; Around the scene links out in a new tab;
+// - text on the page reaches 4.5:1 contrast;
+// - the writer still works: Publish your story → write → Preview (every word) → Publish sends exactly what was typed;
+//   Take down needs two taps; a member with no name is sent to Edit profile;
+// - the article page has the logo circle and the drop cap; the back issue page draws its cover and contents.
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+const base = "https://review.danzstak.test";
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2" };
+const output = path.resolve("docs/screenshots/signal");
+const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
+const spots = JSON.parse(fs.readFileSync("assets/signal-spots.json", "utf8"));
+
+const story = (id, extra) => ({ id, url: `https://danzstak.com/signal/${id}`, genres: [], language: "en", city: "San Francisco", byline: "", photo: "", logo: "", link: "", issue: 1, picture: `https://api.danzstak.com/share/signal/${id}/photo?v=1`, ...extra });
+const letter = story("0mxgs0szb-31f097f6", { act: "The Signal", byline: "signal", kind: "news", headline: "This is The Signal: independent music news, from the people who make it", deck: "The Signal is DanzStak's own music news outlet, and it starts today.", summary: "The Signal is DanzStak's own music news outlet, and it starts today. It is built on a simple idea.", createdAt: "2026-12-09T23:45:52.823Z", photo: "https://api.danzstak.com/share/signal/0mxgs0szb-31f097f6/photo?v=1" });
+const update = story("0mxgrzion-ae5577ed", { act: "DanzStak", byline: "danzstak", kind: "news", headline: "What's new on DanzStak: The Signal, newsletters for everyone, and Ask Sigmund", deck: "Here is what changed on DanzStak this week, and how to use it.", summary: "Here is what changed on DanzStak this week, and how to use it.", points: ["The Signal is open.", "Newsletters are for everyone now.", "Ask Sigmund."], createdAt: "2026-12-09T23:44:52.823Z" });
+const release = story("0mxgry8dz-e964574b", { act: "Eroticon", kind: "release", genres: ["Techno", "Electro"], headline: "Eroticon announces Seven Judges, out in February", deck: "Eroticon has a new record coming.", summary: "Eroticon has a new record coming. Seven Judges lands in February.", createdAt: "2026-12-09T23:43:52.823Z", photo: "https://api.danzstak.com/share/signal/0mxgry8dz-e964574b/photo?v=1" });
+const tour = story("0mxgr0000-aaaaaaaa", { act: "Le Gatte Nere", kind: "tour", language: "it", city: "Bologna", genres: ["Punk"], headline: "Le Gatte Nere in tour in Italia a gennaio", deck: "Dieci date tra Bologna, Milano e Roma.", summary: "Dieci date.", createdAt: "2026-12-08T10:00:00Z", link: "https://www.youtube.com/watch?v=abcdefghijk" });
+const issueFor = withVideo => {
+  const list = withVideo ? [letter, update, release, tour] : [letter, update, release, { ...tour, link: "" }];
+  return { issue: { number: 1, month: "2026-12", open: true, closes: "2026-12-31" }, next: { number: 2, month: "2027-01", closes: "2026-12-31" }, cover: letter, editorId: letter.id, contents: list, stories: list, counts: {}, members: 2,
+    scene: [{ outlet: "Mixmag", site: "https://mixmag.net", headline: "France grants electronic music heritage status", link: "https://mixmag.net/read/france", at: "2026-12-09T08:00:00Z" }] };
+};
+const newsletters = [{ act: "Eroticon", subject: "January dates are in", preheader: "Berlin, Paris, Bologna", picture: "", url: "https://danzstak.com/news.html?a=x&n=y", createdAt: "2026-12-08T00:00:00Z" }];
+
+async function open(browser, width, locale, who, { video = true } = {}) {
+  const touch = width < 900;
+  const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, locale, hasTouch: touch, isMobile: touch });
+  const page = await context.newPage();
+  const errors = [], posted = [], providers = [], joined = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const cors = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "content-type": "application/json" };
+  let mine = who === "writer" ? [{ id: "0000000a0-dddddddd", url: "https://danzstak.com/signal/0000000a0-dddddddd", headline: "Eroticon signs to Sleeping Dragon", language: "en", createdAt: "2026-12-01T10:00:00Z", genres: [], kind: "signing", act: "Eroticon" }] : [];
+  await page.route("**/*", async route => {
+    const request = route.request(), url = new URL(request.url());
+    if (/youtube-nocookie\.com|player\.vimeo\.com/.test(url.hostname)) { providers.push(url.href); return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title>" }); }
+    if (url.hostname === "api.danzstak.com") {
+      if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "GET,POST,DELETE", "access-control-allow-headers": "content-type" } });
+      if (url.pathname === "/signal/issue/current") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(issueFor(video)) });
+      if (url.pathname === "/signal/issues") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ issues: [{ number: 1, month: "2026-12", open: true, url: "https://danzstak.com/signal/issue/1", stories: 4, cover: { headline: letter.headline, picture: letter.picture }, drawnCover: "" }] }) });
+      if (url.pathname === "/signal/stories" && request.method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories: [], newsletters }) });
+      if (url.pathname === "/signup/status") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ open: true, cap: 250, left: 218 }) });
+      if (url.pathname === "/fans/join") { joined.push(JSON.parse(request.postData())); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ joined: true }) }); }
+      if (url.pathname === "/signal/mine") {
+        if (who === "out") return route.fulfill({ status: 401, headers: cors, body: JSON.stringify({ error: "Sign in first." }) });
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories: mine, act: who === "writer" ? "Eroticon" : "", photo: who === "writer" ? `${base}/assets/signal/the-signal-mark.png` : "", hasEpk: who === "writer", perDay: 3, editor: false }) });
+      }
+      if (url.pathname === "/signal/stories" && request.method() === "POST") {
+        posted.push(JSON.parse(request.postData()));
+        return route.fulfill({ status: 201, headers: cors, body: JSON.stringify({ story: { id: "0000000c0-eeeeeeee", url: `${base}/published-story` } }) });
+      }
+      if (url.pathname.startsWith("/signal/stories/") && request.method() === "DELETE") { mine = []; return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ removed: url.pathname.split("/").pop() }) }); }
+      if (url.pathname.startsWith("/share/signal/0mxgs0szb")) return route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync("assets/signal/the-signal-mark.png") });
+      if (url.pathname.startsWith("/share/signal/0mxgrzion")) return route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync("assets/danzstak-d-icon.png") });
+      if (url.pathname.startsWith("/share/signal/")) return route.fulfill({ status: 200, contentType: "image/jpeg", body: fs.readFileSync("assets/signal/the-signal-issue-01-poster.jpg") });
+      return route.abort();
+    }
+    if (url.origin === base && url.pathname === "/published-story") return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>story</title><p>story</p>" });
+    if (url.origin !== base) return route.abort();
+    const local = path.join(process.cwd(), decodeURIComponent(url.pathname));
+    if (!local.startsWith(process.cwd()) || !fs.existsSync(local) || fs.statSync(local).isDirectory()) return route.fulfill({ status: 404, body: "" });
+    return route.fulfill({ status: 200, contentType: types[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
+  });
+  await page.goto(`${base}/signal.html`, { waitUntil: "networkidle" });
+  return { context, page, errors, posted, providers, joined };
+}
+
+async function tapCentre(page, locator, width, what) {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  assert.ok(box && box.height >= 44, `${what} is at least 44px tall (${box?.height})`);
+  assert.ok(box.x >= -0.5 && box.x + box.width <= width + 0.5, `${what} is inside the screen`);
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  const handle = await locator.elementHandle();
+  assert.ok(await page.evaluate(([px, py, node]) => { const hit = document.elementFromPoint(px, py); return hit === node || node.contains(hit); }, [x, y, handle]), `${what}: its centre reaches it`);
+  if (width < 900) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+}
+const sideways = page => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+// Every visible text element outside the cover (which sits on a photo) reaches 4.5:1 against the background behind it.
+const contrastFailures = page => page.evaluate(() => {
+  const rgb = value => { const m = value.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(",").map(Number); return { r, g, b, a }; };
+  const lum = ({ r, g, b }) => { const c = [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const background = node => { for (let at = node; at; at = at.parentElement) { const bg = rgb(getComputedStyle(at).backgroundColor); if (bg && bg.a > 0.5) return bg; } return { r: 255, g: 255, b: 255 }; };
+  const out = [];
+  for (const node of document.querySelectorAll("body *")) {
+    if (node.closest(".sg-mag, .sg-vid, .sg-iss__c, svg, [hidden]") || !node.childNodes.length) continue;
+    const own = [...node.childNodes].some(child => child.nodeType === 3 && child.textContent.trim());
+    if (!own) continue;
+    const box = node.getBoundingClientRect(); if (!box.width || !box.height) continue;
+    const style = getComputedStyle(node); if (style.visibility === "hidden" || Number(style.opacity) < 0.5) continue;
+    const fg = rgb(style.color), bg = background(node);
+    const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+    const ratio = (a + 0.05) / (b + 0.05);
+    if (ratio < 4.5) out.push(`${node.className || node.tagName} "${node.textContent.trim().slice(0, 30)}" ${ratio.toFixed(2)}`);
+  }
+  return out;
+});
+
+(async () => {
+  fs.mkdirSync(output, { recursive: true });
+  const browser = await launch();
+  try {
+    for (const width of [320, 360, 390, 430, 1280]) for (const locale of ["en-GB", "it-IT"]) {
+      const italian = locale.startsWith("it"), where = `${width}px ${locale}`;
+      // A visitor (signed out).
+      {
+        const { context, page, errors, providers } = await open(browser, width, locale, "out");
+        await page.waitForSelector("#signalList .sg-row");
+        await page.waitForSelector("#sgSpots2 .sg-spot");
+        assert.equal(await sideways(page), false, `${where}: nothing sideways`);
+        const mag = await page.locator("#sgMag").boundingBox();
+        assert.ok(Math.abs(mag.width / mag.height - 8.5 / 11) < 0.01, `${where}: the cover keeps 8.5:11 (${(mag.width / mag.height).toFixed(3)})`);
+        if (width >= 900) assert.ok(mag.width <= 520.5, `${where}: the cover is at most 520px wide`);
+        assert.equal(await page.locator("#sgMagHeadline").textContent(), "This is The Signal", `${where}: the cover line is the headline before its colon`);
+        assert.equal(await page.locator("#sgMagSide .sg-mag__line").count(), 2, `${where}: two cover lines, never the cover story again`);
+        assert.equal(await page.locator("#sgToc li").count(), 4, `${where}: the contents list the issue`);
+        assert.equal(await page.locator("#sgToc .sg-toc__h").first().textContent(), letter.headline, `${where}: the cover first`);
+        assert.equal(await page.locator("#sgToc .sg-toc__n").first().textContent(), "01");
+        assert.equal(await page.locator("html").getAttribute("lang"), italian ? "it" : "en");
+        assert.equal(await page.locator(".sg-nav__item").first().textContent(), italian ? "Questo numero" : "This issue", `${where}: the nav in the visitor's language`);
+        // Every story row has a picture, never a letter.
+        const rows = page.locator("#signalList .sg-row");
+        assert.equal(await rows.count(), 4);
+        assert.equal(await page.locator("#signalList .sg-row img.sg-row__pic").count(), 4, `${where}: a picture on every story`);
+        // Spots: the knowledge base's prices; "218 places left" for a visitor.
+        assert.equal(await page.locator(".sg-spot").count(), 8, `${where}: eight platform spots for a visitor`);
+        const prices = await page.locator(".sg-spot__price").allTextContents();
+        assert.ok(prices.some(text => text.includes("$6.30")) && prices.some(text => text.includes("$3.65")) && prices.some(text => text.includes("6%")), `${where}: the spots carry the knowledge base's prices`);
+        assert.match(await page.locator(".sg-spot__name").last().textContent(), /218/, `${where}: places left`);
+        assert.match(await page.locator("#sgDistPrice").textContent(), /\$31\.74[\s\S]*\$104\.94[\s\S]*\$263\.94/, `${where}: distribution prices`);
+        assert.doesNotMatch(await page.locator("#sgDist").textContent(), /\d+\+/, `${where}: never a made-up outlet count`);
+        // The update's own short list.
+        assert.equal(await page.locator("#sgWeekList li").count(), 3, `${where}: This week on the platform`);
+        // Around the scene.
+        const out = page.locator(".sg-wire__out");
+        assert.equal(await out.count(), 1); assert.equal(await out.getAttribute("target"), "_blank"); assert.equal(await out.getAttribute("rel"), "noopener");
+        // Watch: one video, nothing loaded before the tap.
+        assert.equal(await page.locator("#sgWatch").isVisible(), true, `${where}: Watch shows a story's video`);
+        assert.equal(providers.length, 0, `${where}: nothing loads from the provider before the tap`);
+        await tapCentre(page, page.locator(".sg-vid").first(), width, `${where}: the video tile`);
+        await page.waitForSelector(".sg-vid__frame");
+        assert.match(await page.locator(".sg-vid__frame").getAttribute("src"), /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=1$/);
+        // Nav: sticky with 44px items; centre taps switch sections.
+        for (const item of await page.locator(".sg-nav__item:visible").all()) assert.ok((await item.boundingBox()).height >= 44, `${where}: nav items are 44px`);
+        const tours = page.locator('.sg-nav__item[data-go="tour"]');
+        await tours.scrollIntoViewIfNeeded();
+        await tapCentre(page, tours, width, `${where}: Tours`);
+        assert.deepEqual(await page.locator("#signalList .sg-row__h").allTextContents(), [tour.headline], `${where}: Tours narrows the News list`);
+        assert.equal(await tours.getAttribute("aria-current"), "true");
+        const navTop = await page.locator("#signalSections").evaluate(node => node.getBoundingClientRect().top);
+        assert.ok(Math.abs(navTop) < 1, `${where}: the nav sticks to the top (${navTop})`);
+        await tapCentre(page, page.locator('.sg-nav__item[data-go="news"]'), width, `${where}: News`);
+        assert.equal(await page.locator("#signalList .sg-row").count(), 4, `${where}: News shows the whole issue`);
+        await tapCentre(page, page.locator('.sg-nav__item[data-go="issue"]'), width, `${where}: This issue`);
+        assert.ok(Math.abs(await page.evaluate(() => document.getElementById("sgTop").getBoundingClientRect().top) - (await page.locator("#signalSections").boundingBox()).height) < 12, `${where}: This issue goes to the cover`);
+        // Newsletters and back issues.
+        assert.equal(await page.locator("#sgNewsletters .sg-row").count(), 1);
+        assert.equal(await page.locator("#sgShelf .sg-iss").count(), 2, `${where}: this issue and the next one`);
+        assert.match(await page.locator(".sg-iss--next .sg-iss__l").textContent(), italian ? /chiude/ : /closes/);
+        assert.equal(await page.locator("#signalJoin").isVisible(), true, `${where}: a visitor sees the join link`);
+        assert.equal(await sideways(page), false, `${where}: still nothing sideways`);
+        const low = await contrastFailures(page);
+        assert.deepEqual(low, [], `${where}: contrast 4.5:1`);
+        if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `signal-${width}-${locale.slice(0, 2)}.png`), fullPage: true });
+        assert.deepEqual(errors, [], `${where}: no page errors`);
+        await context.close();
+      }
+      // A member, no story with a video: the Watch band hides; no places spot; Get on the list joins DanzStak News.
+      if (width === 360 || width === 1280) {
+        const { context, page, errors, joined } = await open(browser, width, locale, "writer", { video: false });
+        await page.waitForSelector("#sgSpots1 .sg-spot");
+        assert.equal(await page.locator("#sgWatch").isHidden(), true, `${where}: no video, no Watch band`);
+        assert.equal(await page.locator(".sg-spot").count(), 7, `${where}: no places spot for a member`);
+        await tapCentre(page, page.locator("#sgDistJoin"), width, `${where}: Get on the list`);
+        await page.waitForSelector("#sgDistNote:not([hidden])");
+        assert.deepEqual(joined, [{ member: "danzstak", language: italian ? "it" : "en" }], `${where}: joins DanzStak News`);
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+      // Writer.
+      if (width !== 1280 || !italian) {
+        const { context, page, errors, posted } = await open(browser, width, locale, "writer");
+        await page.waitForSelector("#signalMine:not([hidden]) .signal-mine__row");
+        await tapCentre(page, page.locator("#signalWriteTop"), width, `${where}: Publish your story`);
+        await page.waitForSelector("#signalWrite:not([hidden])");
+        await page.locator("#signalHeadline").fill("Short");
+        await page.locator("#signalBody").fill("Eroticon releases the Latch-On EP on 14 January on Sleeping Dragon Records.");
+        await tapCentre(page, page.locator("#signalPreviewButton"), width, `${where}: Preview`);
+        assert.equal(await page.locator("#signalError").isVisible(), true, `${where}: a short headline is refused on the page`);
+        await tapCentre(page, page.locator(".signal-kind", { hasText: italian ? "Tour e concerti" : "Tour and shows" }), width, `${where}: Tour pill`);
+        await page.locator("#signalHeadline").fill("Eroticon announces a January tour");
+        await page.locator("#signalLink").fill("https://eroticon.bandcamp.com");
+        await tapCentre(page, page.locator("#signalPreviewButton"), width, `${where}: Preview`);
+        assert.equal(await page.locator("#signalPreview").isVisible(), true, `${where}: the preview shows`);
+        assert.match(await page.locator("#signalPreviewCard").textContent(), /Eroticon announces a January tour[\s\S]*Latch-On EP/, `${where}: every word in the preview`);
+        assert.equal(await page.locator("#signalPreviewCard .signal-body p").first().evaluate(node => getComputedStyle(node, "::first-letter").float), "left", `${where}: the drop cap`);
+        assert.equal(await sideways(page), false, `${where}: preview, nothing sideways`);
+        if (width === 390) await page.screenshot({ path: path.join(output, `signal-preview-${locale.slice(0, 2)}.png`), fullPage: true });
+        await Promise.all([page.waitForURL(`${base}/published-story`), tapCentre(page, page.locator("#signalPublish"), width, `${where}: Publish`)]);
+        assert.deepEqual(posted, [{ kind: "tour", headline: "Eroticon announces a January tour", city: "", body: "Eroticon releases the Latch-On EP on 14 January on Sleeping Dragon Records.", link: "https://eroticon.bandcamp.com", language: italian ? "it" : "en" }], `${where}: exactly what was typed`);
+        assert.deepEqual(errors, [], `${where}: no page errors (writer)`);
+        await context.close();
+      }
+    }
+    {
+      const { context, page, errors } = await open(browser, 390, "en-GB", "writer");
+      const button = page.locator(".signal-mine__row .signal-button");
+      await page.waitForSelector(".signal-mine__row");
+      await tapCentre(page, button, 390, "Take down");
+      assert.equal(await button.textContent(), "Tap again to take it down");
+      await tapCentre(page, button, 390, "Take down again");
+      await page.waitForFunction(() => !document.querySelector(".signal-mine__row"));
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+    {
+      const { context, page, errors } = await open(browser, 360, "it-IT", "noname");
+      await page.waitForSelector("#signalWrite:not([hidden])");
+      assert.match(await page.locator("#signalWriteNote").textContent(), /scegli il tuo nome/);
+      assert.equal(await page.locator("#signalWriteNote a").getAttribute("href"), "/profile.html");
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+    // The article page and the back issue page the server draws.
+    const S = await import("../infrastructure/auth-api/signal.mjs");
+    const item = { id: { S: "0mxgry8dz-e964574b" }, act: { S: "Eroticon" }, headline: { S: "Eroticon announces Seven Judges, out in February" }, body: { S: "Eroticon has a new record coming. Seven Judges lands in February on Sleeping Dragon Records.\n\nEroticon has been making machine music since 1988." }, city: { S: "San Francisco" }, kind: { S: "release" }, language: { S: "en" }, link: { S: "" }, epkId: { S: "eroticon-epk1" }, genres: { S: "[\"Techno\",\"Electro\"]" }, photoKey: { S: "epk/x/photo.jpg" }, logoKey: { S: "epk/x/logo.png" }, createdAt: { S: "2026-12-09T23:43:52.823Z" }, updatedAt: { S: "2026-12-09T23:43:52.823Z" } };
+    const one = S.publicStory(item);
+    const pages = {
+      "/signal/article": S.articlePage(one, { cover: one.id, editor: "", month: "2026-12", more: [letter, update, one] }).body,
+      "/signal/issue/1": S.issuePage({ issue: { number: 1, month: "2026-12", open: true }, cover: letter, editorId: letter.id, contents: [letter, update, release] }, "it").body
+    };
+    for (const width of [320, 360, 390, 430, 1280]) {
+      const touch = width < 900;
+      const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: touch, isMobile: touch });
+      const page = await context.newPage();
+      await page.route("**/*", route => {
+        const url = new URL(route.request().url());
+        if (pages[url.pathname]) return route.fulfill({ status: 200, contentType: "text/html", body: pages[url.pathname].replaceAll("https://danzstak.com/assets/", `${base}/assets/`) });
+        if (url.hostname === "api.danzstak.com") return route.fulfill({ status: 200, contentType: "image/png", body: pixel });
+        if (url.origin === base) { const local = path.join(process.cwd(), url.pathname.split("?")[0]); return fs.existsSync(local) ? route.fulfill({ status: 200, contentType: types[path.extname(local)] || "text/plain", body: fs.readFileSync(local) }) : route.fulfill({ status: 404, body: "" }); }
+        return route.abort();
+      });
+      await page.goto(`${base}/signal/article`, { waitUntil: "networkidle" });
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(255, 255, 255)", `${width}px: the magazine stylesheet loads`);
+      assert.equal(await sideways(page), false, `${width}px: the article, nothing sideways`);
+      const logo = await page.locator(".sg-art__logo").evaluate(node => ({ w: node.getBoundingClientRect().width, radius: getComputedStyle(node).borderRadius }));
+      assert.equal(Math.round(logo.w), 56, `${width}px: the logo circle is 56px`); assert.equal(logo.radius, "50%");
+      assert.equal(await page.locator(".signal-body p").first().evaluate(node => getComputedStyle(node, "::first-letter").float), "left", `${width}px: the drop cap`);
+      assert.match(await page.locator(".sg-art__kicker").textContent(), /^Cover story · Release/, `${width}px: the cover kicker`);
+      assert.equal(await page.locator(".sg-more__row").count(), 2, `${width}px: More from Issue 1`);
+      for (const link of await page.locator(".signal-links a, .sg-foot a, .sg-util a").all()) assert.ok((await link.boundingBox()).height >= 44, `${width}px: links are 44px`);
+      assert.deepEqual(await contrastFailures(page), [], `${width}px: article contrast`);
+      if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `signal-article-${width}.png`), fullPage: true });
+      await page.goto(`${base}/signal/issue/1`, { waitUntil: "networkidle" });
+      assert.equal(await sideways(page), false, `${width}px: the back issue, nothing sideways`);
+      const cover = await page.locator(".sg-mag").boundingBox();
+      assert.ok(Math.abs(cover.width / cover.height - 8.5 / 11) < 0.01, `${width}px: the back issue's cover keeps 8.5:11`);
+      assert.equal(await page.locator(".sg-toc__list li").count(), 3);
+      assert.match(await page.locator(".sg-toc .sg-h").textContent(), /In questo numero/);
+      if (width === 390) await page.screenshot({ path: path.join(output, `signal-issue-${width}.png`), fullPage: true });
+      await context.close();
+    }
+    console.log("The Signal magazine checks passed.");
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exit(1); });

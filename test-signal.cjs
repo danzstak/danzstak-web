@@ -203,7 +203,7 @@ const fs = require("node:fs");
   let at = 2, size = null;
   while (at < card.length) { const marker = card.readUInt16BE(at); if (marker >= 0xffc0 && marker <= 0xffc3) { size = [card.readUInt16BE(at + 7), card.readUInt16BE(at + 5)]; break; } at += 2 + card.readUInt16BE(at + 2); }
   assert.deepEqual(size, [1200, 630], "the card is 1200x630");
-  assert.ok(require("node:fs").readFileSync(require("node:path").join(__dirname, "infrastructure/auth-api/signal.mjs"), "utf8").includes("/assets/signal-share-card.jpg"), "an article with no photo previews as The Signal card");
+  assert.ok(require("node:fs").readFileSync(require("node:path").join(__dirname, "infrastructure/auth-api/signal-issues.mjs"), "utf8").includes('SIGNAL_CARD = "https://danzstak.com/assets/signal-share-card.jpg"'), "an article with no picture previews as The Signal card");
   // The masthead is The Signal's own logo picture (owner 2026-12-10: "the logo should go here too").
   assert.ok(html.includes('src="/assets/signal/the-signal-masthead-still.png"') && html.includes('alt="The Signal by DanzStak"'), "signal.html masthead is the logo");
   assert.ok(/class="signal-waves"[^>]*aria-hidden="true"/.test(html) && html.includes("signal-waves__in") && html.includes("signal-waves__out"), "the logo's waves are drawn so they can animate");

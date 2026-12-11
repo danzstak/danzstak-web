@@ -1,18 +1,20 @@
 "use strict";
-// The Signal by DanzStak (spec 53, Part 4; owner 9 Dec 2026: "the Signal new outlet", "kinda a newletter agrigator").
-// The front page: the latest member stories (each opens its own article page, danzstak.com/signal/<id>), a genre filter,
-// the newsletters their writers made public, About and Contact. Any signed-in member publishes a
-// story here: write, preview every word, Publish (free). Their own stories are listed with Take down. Reads in the
-// visitor's language (it/fr/es/de); a story stays in the language it was written in.
+// The Signal by DanzStak, a monthly music magazine (spec 58; owner 9 Dec 2026: "the signal should be like an online
+// magazine like a spin and rollingstone cross", "the signal is a once a month magazine"). Claude's design
+// (docs/tasks/58-signal-look-mockup.html): this month's issue with its cover and contents, the platform between the
+// stories, Watch, News, the public newsletters, "Around the scene" (headlines from other outlets, until members fill the
+// issue), back issues. Any signed-in member publishes a story: write, preview every word, Publish (free); their own
+// stories are listed with Take down. Owners pick the cover on the Editor's desk. Reads in the visitor's language
+// (it/fr/es/de); a story stays in the language it was written in.
 (() => {
   const API = "https://api.danzstak.com";
   const WORDS = {
-    it: { home: "DanzStak", needName: "Prima scegli il tuo nome in Modifica profilo: The Signal firma ogni notizia con un nome.", openProfile: "Modifica profilo", newsletters: "Newsletter", allNews: "Tutte le notizie", rssCopied: "Indirizzo del feed copiato. Incollalo nella tua app di notizie (Feedly, Inoreader, NetNewsWire…) per seguire The Signal.", rssHow: "Per seguire The Signal, aggiungi questo indirizzo alla tua app di notizie: {url}", lede: "Lo zine e il notiziario di DanzStak: articoli e newsletter di artisti, etichette e membri di DanzStak, tutti in un posto.", write: "Pubblica la tua notizia", join: "Artisti: entrate in DanzStak per pubblicare", rss: "Feed RSS", writeTitle: "Pubblica la tua notizia", writeNote: "La tua notizia esce su The Signal con il tuo nome, o con il nome del tuo progetto, la foto e il logo del tuo EPK se ne hai uno. Gratis. Fino a 3 notizie al giorno.", kindLabel: "Di cosa si tratta?", kind_release: "Uscita", kind_tour: "Tour e concerti", kind_video: "Video", kind_signing: "Contratto", kind_news: "Altre notizie", headline: "Titolo", headlineHint: "Una riga che dice cosa è successo.", city: "Città", cityHint: "Da dove arriva la notizia. Lascia vuoto per la tua città.", body: "Notizia", bodyHint: "Inizia con chi, cosa, quando e dove.", link: "Link (facoltativo)", linkHint: "Dove ascoltare, guardare o comprare i biglietti.", language: "Lingua della notizia", preview: "Anteprima", cancel: "Annulla", previewNote: "Ecco come si leggerà la tua notizia su The Signal. Controlla ogni parola.", publish: "Pubblica su The Signal", edit: "Modifica", mineTitle: "Le tue notizie", latest: "Ultime", newsTitle: "Dalle newsletter degli artisti", aboutTitle: "Cos'è The Signal", about1: "The Signal è lo zine e il notiziario di DanzStak, la casa di artisti indipendenti, fan, locali e negozi di dischi. Pubblica le notizie dei membri di DanzStak, con le loro parole, e raccoglie le newsletter che rendono pubbliche.", about2: "Ogni notizia è scritta e pubblicata dal membro di cui parla, e lo dice. DanzStak non modifica le notizie. Un membro può togliere una notizia in qualsiasi momento.", about3: "Correzioni: se una notizia è sbagliata, scrivici e la passeremo al progetto, o la toglieremo se viola le nostre regole.", contactTitle: "Contatti", contact1: "Segnalazioni, correzioni e domande della stampa:", loading: "Carico le notizie…", empty: "Ancora nessuna notizia. La prima può essere la tua.", failed: "Le notizie non si caricano adesso. Riprova tra un minuto.", all: "Tutte", by: "Di {act}", read: "Leggi", takeDown: "Togli", takeDownAgain: "Tocca di nuovo per togliere", removed: "Notizia tolta da The Signal.", published: "Pubblicata. Ecco la tua notizia su The Signal.", needEpk: "Pubblica prima il tuo EPK: The Signal mostra il tuo progetto da lì.", openEpk: "Apri l'EPK", sending: "Pubblico…", count: "{n} / 3000", headlineShort: "Scrivi un titolo: una riga che dice cosa è successo.", bodyShort: "Scrivi qualche frase: chi, cosa, quando e dove.", linkBad: "Il link deve iniziare con https://.", sorry: "Non è andata. Riprova tra un momento.", none: "Non hai ancora pubblicato notizie.", newsletter: "Newsletter" },
-    fr: { home: "DanzStak", needName: "Choisissez d'abord votre nom dans Modifier le profil : The Signal signe chaque actu d'un nom.", openProfile: "Modifier le profil", newsletters: "Newsletters", allNews: "Toutes les actus", rssCopied: "Adresse du flux copiée. Collez-la dans votre lecteur d'actus (Feedly, Inoreader, NetNewsWire…) pour suivre The Signal.", rssHow: "Pour suivre The Signal, ajoutez cette adresse à votre lecteur d'actus : {url}", lede: "Le zine et le fil d'actus de DanzStak : articles et newsletters des artistes, labels et membres de DanzStak, réunis au même endroit.", write: "Publier votre actu", join: "Artistes : rejoignez DanzStak pour publier", rss: "Flux RSS", writeTitle: "Publier votre actu", writeNote: "Votre actu paraît sur The Signal sous votre nom, ou sous le nom de votre projet avec la photo et le logo de votre EPK si vous en avez un. Gratuit. Jusqu'à 3 actus par jour.", kindLabel: "De quoi s'agit-il ?", kind_release: "Sortie", kind_tour: "Tournée et concerts", kind_video: "Vidéo", kind_signing: "Signature", kind_news: "Autre actu", headline: "Titre", headlineHint: "Une ligne qui dit ce qui s'est passé.", city: "Ville", cityHint: "D'où vient la nouvelle. Laissez vide pour votre ville.", body: "Article", bodyHint: "Commencez par qui, quoi, quand et où.", link: "Lien (facultatif)", linkHint: "Où écouter, regarder ou acheter des billets.", language: "Langue de l'article", preview: "Aperçu", cancel: "Annuler", previewNote: "Voici comment votre actu se lira sur The Signal. Vérifiez chaque mot.", publish: "Publier sur The Signal", edit: "Modifier", mineTitle: "Vos actus", latest: "À la une", newsTitle: "Des newsletters des artistes", aboutTitle: "À propos de The Signal", about1: "The Signal est le zine et le portail d'actus de DanzStak, la maison des artistes indépendants, des fans, des salles et des disquaires. Il publie les actus des membres de DanzStak, avec leurs mots, et réunit les newsletters qu'ils rendent publiques.", about2: "Chaque actu est écrite et publiée par le membre dont elle parle, et le dit. DanzStak ne modifie pas les actus. Un membre peut retirer une actu à tout moment.", about3: "Corrections : si une actu est fausse, écrivez-nous et nous la transmettrons au projet, ou la retirerons si elle enfreint nos règles.", contactTitle: "Contact", contact1: "Infos, corrections et questions de presse :", loading: "Chargement des actus…", empty: "Pas encore d'actu. La première peut être la vôtre.", failed: "Les actus ne se chargent pas pour l'instant. Réessayez dans une minute.", all: "Toutes", by: "Par {act}", read: "Lire", takeDown: "Retirer", takeDownAgain: "Touchez encore pour retirer", removed: "Actu retirée de The Signal.", published: "Publiée. Voici votre actu sur The Signal.", needEpk: "Publiez d'abord votre EPK : The Signal y prend votre projet.", openEpk: "Ouvrir l'EPK", sending: "Publication…", count: "{n} / 3000", headlineShort: "Écrivez un titre : une ligne qui dit ce qui s'est passé.", bodyShort: "Écrivez quelques phrases : qui, quoi, quand et où.", linkBad: "Le lien doit commencer par https://.", sorry: "Ça n'a pas marché. Réessayez dans un instant.", none: "Vous n'avez encore publié aucune actu.", newsletter: "Newsletter" },
-    es: { home: "DanzStak", needName: "Primero elige tu nombre en Editar perfil: The Signal firma cada noticia con un nombre.", openProfile: "Editar perfil", newsletters: "Boletines", allNews: "Todas las noticias", rssCopied: "Dirección del feed copiada. Pégala en tu app de noticias (Feedly, Inoreader, NetNewsWire…) para seguir The Signal.", rssHow: "Para seguir The Signal, añade esta dirección a tu app de noticias: {url}", lede: "El zine y el portal de noticias de DanzStak: artículos y boletines de artistas, sellos y miembros de DanzStak, todo en un sitio.", write: "Publica tu noticia", join: "Artistas: únete a DanzStak para publicar", rss: "Feed RSS", writeTitle: "Publica tu noticia", writeNote: "Tu noticia sale en The Signal con tu nombre, o con el nombre de tu proyecto, la foto y el logo de tu EPK si tienes uno. Gratis. Hasta 3 noticias al día.", kindLabel: "¿De qué trata?", kind_release: "Lanzamiento", kind_tour: "Gira y conciertos", kind_video: "Vídeo", kind_signing: "Fichaje", kind_news: "Otra noticia", headline: "Titular", headlineHint: "Una línea que diga qué pasó.", city: "Ciudad", cityHint: "De dónde es la noticia. Déjalo vacío para tu ciudad.", body: "Noticia", bodyHint: "Empieza por quién, qué, cuándo y dónde.", link: "Enlace (opcional)", linkHint: "Dónde escuchar, ver o comprar entradas.", language: "Idioma de la noticia", preview: "Vista previa", cancel: "Cancelar", previewNote: "Así se leerá tu noticia en The Signal. Revisa cada palabra.", publish: "Publicar en The Signal", edit: "Editar", mineTitle: "Tus noticias", latest: "Lo último", newsTitle: "De los boletines de los artistas", aboutTitle: "Qué es The Signal", about1: "The Signal es el zine y portal de noticias de DanzStak, la casa de artistas independientes, fans, salas y tiendas de discos. Publica las noticias de los miembros de DanzStak, con sus palabras, y reúne los boletines que hacen públicos.", about2: "Cada noticia la escribe y la publica el miembro del que habla, y lo dice. DanzStak no edita las noticias. Un miembro puede retirar una noticia cuando quiera.", about3: "Correcciones: si una noticia está mal, escríbenos y se la pasaremos al proyecto, o la retiraremos si rompe nuestras reglas.", contactTitle: "Contacto", contact1: "Avisos, correcciones y preguntas de prensa:", loading: "Cargando noticias…", empty: "Aún no hay noticias. La primera puede ser la tuya.", failed: "Las noticias no cargan ahora. Inténtalo en un minuto.", all: "Todas", by: "Por {act}", read: "Leer", takeDown: "Retirar", takeDownAgain: "Toca otra vez para retirar", removed: "Noticia retirada de The Signal.", published: "Publicada. Aquí está tu noticia en The Signal.", needEpk: "Publica primero tu EPK: The Signal muestra tu proyecto desde ahí.", openEpk: "Abrir el EPK", sending: "Publicando…", count: "{n} / 3000", headlineShort: "Escribe un titular: una línea que diga qué pasó.", bodyShort: "Escribe unas frases: quién, qué, cuándo y dónde.", linkBad: "El enlace tiene que empezar por https://.", sorry: "No ha salido. Inténtalo en un momento.", none: "Aún no has publicado noticias.", newsletter: "Boletín" },
-    de: { home: "DanzStak", needName: "Wähle zuerst deinen Namen unter Profil bearbeiten: The Signal nennt bei jeder News einen Namen.", openProfile: "Profil bearbeiten", newsletters: "Newsletter", allNews: "Alle News", rssCopied: "Feed-Adresse kopiert. Füge sie in deine News-App ein (Feedly, Inoreader, NetNewsWire…), um The Signal zu folgen.", rssHow: "Um The Signal zu folgen, füge diese Adresse in deine News-App ein: {url}", lede: "Das Zine und Nachrichtenportal von DanzStak: Artikel und Newsletter von Artists, Labels und Mitgliedern auf DanzStak, alles an einem Ort.", write: "Deine News veröffentlichen", join: "Artists: bei DanzStak mitmachen und veröffentlichen", rss: "RSS-Feed", writeTitle: "Deine News veröffentlichen", writeNote: "Deine News erscheint auf The Signal unter deinem Namen, oder unter dem Namen deines Acts mit Foto und Logo aus deinem EPK, wenn du eins hast. Kostenlos. Bis zu 3 News am Tag.", kindLabel: "Worum geht es?", kind_release: "Release", kind_tour: "Tour und Konzerte", kind_video: "Video", kind_signing: "Signing", kind_news: "Andere News", headline: "Überschrift", headlineHint: "Eine Zeile, die sagt, was passiert ist.", city: "Stadt", cityHint: "Woher die News kommt. Leer lassen für deine Heimatstadt.", body: "Text", bodyHint: "Beginne mit wer, was, wann und wo.", link: "Link (optional)", linkHint: "Wo man hören, schauen oder Tickets kaufen kann.", language: "Sprache des Textes", preview: "Vorschau", cancel: "Abbrechen", previewNote: "So liest sich deine News auf The Signal. Prüfe jedes Wort.", publish: "Auf The Signal veröffentlichen", edit: "Bearbeiten", mineTitle: "Deine News", latest: "Neueste", newsTitle: "Aus den Newslettern der Artists", aboutTitle: "Über The Signal", about1: "The Signal ist das Zine und Nachrichtenportal von DanzStak, dem Zuhause für unabhängige Artists, Fans, Clubs und Plattenläden. Es veröffentlicht News von DanzStak-Mitgliedern in ihren eigenen Worten und sammelt die Newsletter, die sie öffentlich machen.", about2: "Jede News wird von dem Mitglied geschrieben und veröffentlicht, um das es geht, und sagt das. DanzStak bearbeitet keine News. Ein Mitglied kann eine News jederzeit zurückziehen.", about3: "Korrekturen: Wenn eine News falsch ist, schreib uns, wir geben es an den Act weiter oder nehmen sie herunter, wenn sie gegen unsere Regeln verstößt.", contactTitle: "Kontakt", contact1: "Hinweise, Korrekturen und Presseanfragen:", loading: "News werden geladen…", empty: "Noch keine News. Die erste kann deine sein.", failed: "Die News laden gerade nicht. Versuch es in einer Minute.", all: "Alle", by: "Von {act}", read: "Lesen", takeDown: "Herunternehmen", takeDownAgain: "Nochmal tippen zum Herunternehmen", removed: "News von The Signal genommen.", published: "Veröffentlicht. Hier ist deine News auf The Signal.", needEpk: "Veröffentliche zuerst dein EPK: The Signal zeigt deinen Act von dort.", openEpk: "EPK öffnen", sending: "Wird veröffentlicht…", count: "{n} / 3000", headlineShort: "Schreib eine Überschrift: eine Zeile, die sagt, was passiert ist.", bodyShort: "Schreib ein paar Sätze: wer, was, wann und wo.", linkBad: "Der Link muss mit https:// beginnen.", sorry: "Das hat nicht geklappt. Versuch es gleich nochmal.", none: "Du hast noch keine News veröffentlicht.", newsletter: "Newsletter" }
+    it: { sections: "Sezioni", onDanzStak: "Su DanzStak", home: "DanzStak", needName: "Prima scegli il tuo nome in Modifica profilo: The Signal firma ogni notizia con un nome.", openProfile: "Modifica profilo", rssCopied: "Indirizzo del feed copiato. Incollalo nella tua app di notizie (Feedly, Inoreader, NetNewsWire…) per seguire The Signal.", rssHow: "Per seguire The Signal, aggiungi questo indirizzo alla tua app di notizie: {url}", write: "Pubblica la tua notizia", join: "Artisti: entrate in DanzStak per pubblicare", rss: "Feed RSS", writeTitle: "Pubblica la tua notizia", writeNote: "La tua notizia esce su The Signal con il tuo nome, o con il nome del tuo progetto, la foto e il logo del tuo EPK se ne hai uno. Gratis. Fino a 3 notizie al giorno.", kindLabel: "Di cosa si tratta?", kind_release: "Uscita", kind_tour: "Tour e concerti", kind_video: "Video", kind_signing: "Contratto", kind_news: "Altre notizie", headline: "Titolo", headlineHint: "Una riga che dice cosa è successo.", city: "Città", cityHint: "Da dove arriva la notizia. Lascia vuoto per la tua città.", body: "Notizia", bodyHint: "Inizia con chi, cosa, quando e dove.", link: "Link (facoltativo)", linkHint: "Dove ascoltare, guardare o comprare i biglietti.", language: "Lingua della notizia", preview: "Anteprima", cancel: "Annulla", previewNote: "Ecco come si leggerà la tua notizia su The Signal. Controlla ogni parola.", publish: "Pubblica su The Signal", edit: "Modifica", mineTitle: "Le tue notizie", contactTitle: "Contatti", contact1: "Segnalazioni, correzioni e domande della stampa:", loading: "Carico le notizie…", empty: "Ancora nessuna notizia in questo numero. La prima può essere la tua.", failed: "Le notizie non si caricano adesso. Riprova tra un minuto.", by: "Di {act}", takeDown: "Togli", takeDownAgain: "Tocca di nuovo per togliere", removed: "Notizia tolta da The Signal.", published: "Pubblicata. Ecco la tua notizia su The Signal.", sending: "Pubblico…", count: "{n} / 3000", headlineShort: "Scrivi un titolo: una riga che dice cosa è successo.", bodyShort: "Scrivi qualche frase: chi, cosa, quando e dove.", linkBad: "Il link deve iniziare con https://.", sorry: "Non è andata. Riprova tra un momento.", none: "Non hai ancora pubblicato notizie.", newsletter: "Newsletter", issueWord: "Numero", publishYour: "Pubblica la tua notizia", byLine: "by DanzStak · musica indipendente, ogni mese", free: "Gratis", navIssue: "Questo numero", navMusic: "Nuova musica", navNews: "Notizie", navTours: "Tour", navWatch: "Video", navNewsletters: "Newsletter", navBack: "Numeri arretrati", coverStory: "Storia di copertina", inThisIssue: "In questo numero", readCover: "Leggi la storia di copertina", distSoon: "Apre presto", distTitle: "La distribuzione di The Signal", distBody: "Manda la tua notizia alle riviste, ai blog, ai giornali e alle radio che hanno aderito a The Signal, scelti per genere e zona.", distOptIn: "Le testate aderiscono da sole. Nessuno riceve posta che non ha chiesto.", distReview: "La scrivi tu, controlli ogni parola, poi tocchi Invia.", distWhere: "Radio, Stampa o Tutto ciò che è adatto.", distJoin: "Mettimi in lista", thisWeek: "Questa settimana sulla piattaforma", watch: "Video", latest: "Notizie", newslettersTitle: "Newsletter", sceneTitle: "Dalla scena", sceneSub: "Titoli di altre testate · tocca per leggerli sul loro sito", backIssues: "Numeri arretrati", deskTitle: "Scrivania della redazione", deskNote: "Lo vede solo la redazione di DanzStak. Scegli la storia di copertina e l'editoriale del mese.", deskCover: "Storia di copertina", deskEditor: "Editoriale", deskSave: "Salva il numero", lede: "La rivista musicale di DanzStak: notizie di artisti, etichette e membri che la fanno, pubblicate da loro, un numero al mese.", aboutLink: "Chi siamo", contactLink: "Contatti", rssLink: "RSS", aboutTitle: "Cos'è The Signal", about1: "The Signal è la rivista musicale mensile di DanzStak, la casa di artisti indipendenti, fan, locali e negozi di dischi. Pubblica le notizie dei membri di DanzStak, con le loro parole, e raccoglie le newsletter che rendono pubbliche. Un nuovo numero apre il primo di ogni mese.", about2: "Ogni notizia è scritta e pubblicata dal membro di cui parla, e lo dice. DanzStak non modifica le notizie dei membri. Un membro può togliere una notizia in qualsiasi momento. Le storie di The Signal e le novità DanzStak sono scritte da DanzStak.", about3: "Correzioni: se una notizia è sbagliata, scrivici e la passeremo al progetto, o la toglieremo se viola le nostre regole.", editors: "Dalla redazione", update: "Novità DanzStak", storyN: "Storia {n}", stories: "{n} notizie", oneStory: "1 notizia", readLetter: "Leggi l'editoriale", readUpdate: "Leggi le novità", distPrice: "{send} a invio, tutto compreso. Pacchetti: 5 invii {pack5} · 15 invii {pack15}.", distJoined: "Sei iscritto a DanzStak News. Lì ti diremo il giorno in cui apre la distribuzione.", distSignedOut: "Entra in DanzStak per metterti in lista.", onNow: "in edicola", closes: "chiude il {date}", readOn: "Leggi su {outlet}", play: "Riproduci: {title}", deskSaved: "Salvato. Il numero mostra le tue scelte.", deskSignIn: "Accedi di nuovo per salvare", deskNone: "Automatico", issueFailed: "Questo numero non si carica adesso. Riprova tra un minuto." },
+    fr: { sections: "Rubriques", onDanzStak: "Sur DanzStak", home: "DanzStak", needName: "Choisissez d'abord votre nom dans Modifier le profil : The Signal signe chaque actu d'un nom.", openProfile: "Modifier le profil", rssCopied: "Adresse du flux copiée. Collez-la dans votre lecteur d'actus (Feedly, Inoreader, NetNewsWire…) pour suivre The Signal.", rssHow: "Pour suivre The Signal, ajoutez cette adresse à votre lecteur d'actus : {url}", write: "Publier votre actu", join: "Artistes : rejoignez DanzStak pour publier", rss: "Flux RSS", writeTitle: "Publier votre actu", writeNote: "Votre actu paraît sur The Signal sous votre nom, ou sous le nom de votre projet avec la photo et le logo de votre EPK si vous en avez un. Gratuit. Jusqu'à 3 actus par jour.", kindLabel: "De quoi s'agit-il ?", kind_release: "Sortie", kind_tour: "Tournée et concerts", kind_video: "Vidéo", kind_signing: "Signature", kind_news: "Autre actu", headline: "Titre", headlineHint: "Une ligne qui dit ce qui s'est passé.", city: "Ville", cityHint: "D'où vient la nouvelle. Laissez vide pour votre ville.", body: "Article", bodyHint: "Commencez par qui, quoi, quand et où.", link: "Lien (facultatif)", linkHint: "Où écouter, regarder ou acheter des billets.", language: "Langue de l'article", preview: "Aperçu", cancel: "Annuler", previewNote: "Voici comment votre actu se lira sur The Signal. Vérifiez chaque mot.", publish: "Publier sur The Signal", edit: "Modifier", mineTitle: "Vos actus", contactTitle: "Contact", contact1: "Infos, corrections et questions de presse :", loading: "Chargement des actus…", empty: "Pas encore d'actu dans ce numéro. La première peut être la vôtre.", failed: "Les actus ne se chargent pas pour l'instant. Réessayez dans une minute.", by: "Par {act}", takeDown: "Retirer", takeDownAgain: "Touchez encore pour retirer", removed: "Actu retirée de The Signal.", published: "Publiée. Voici votre actu sur The Signal.", sending: "Publication…", count: "{n} / 3000", headlineShort: "Écrivez un titre : une ligne qui dit ce qui s'est passé.", bodyShort: "Écrivez quelques phrases : qui, quoi, quand et où.", linkBad: "Le lien doit commencer par https://.", sorry: "Ça n'a pas marché. Réessayez dans un instant.", none: "Vous n'avez encore publié aucune actu.", newsletter: "Newsletter", issueWord: "Numéro", publishYour: "Publier votre actu", byLine: "by DanzStak · musique indépendante, chaque mois", free: "Gratuit", navIssue: "Ce numéro", navMusic: "Nouveautés", navNews: "Actus", navTours: "Tournées", navWatch: "Vidéos", navNewsletters: "Newsletters", navBack: "Anciens numéros", coverStory: "En couverture", inThisIssue: "Dans ce numéro", readCover: "Lire l'article de couverture", distSoon: "Bientôt ouvert", distTitle: "La diffusion The Signal", distBody: "Envoyez votre actu aux magazines, blogs, journaux et radios qui ont rejoint The Signal, choisis selon votre genre et votre région.", distOptIn: "Les médias s'inscrivent eux-mêmes. Personne ne reçoit de mail qu'il n'a pas demandé.", distReview: "Vous l'écrivez, vérifiez chaque mot, puis touchez Envoyer.", distWhere: "Radio, Presse, ou Partout où ça colle.", distJoin: "M'inscrire sur la liste", thisWeek: "Cette semaine sur la plateforme", watch: "Vidéos", latest: "Actus", newslettersTitle: "Newsletters", sceneTitle: "Dans la scène", sceneSub: "Titres d'autres médias · touchez pour lire sur leur site", backIssues: "Anciens numéros", deskTitle: "Bureau de la rédaction", deskNote: "Seule la rédaction de DanzStak voit ceci. Choisissez l'article de couverture et l'édito du mois.", deskCover: "En couverture", deskEditor: "Édito", deskSave: "Enregistrer le numéro", lede: "Le magazine musical de DanzStak : les actus des artistes, labels et membres qui le font, publiées par eux, un numéro par mois.", aboutLink: "À propos", contactLink: "Contact", rssLink: "RSS", aboutTitle: "À propos de The Signal", about1: "The Signal est le magazine musical mensuel de DanzStak, la maison des artistes indépendants, des fans, des salles et des disquaires. Il publie les actus des membres de DanzStak, avec leurs mots, et réunit les newsletters qu'ils rendent publiques. Un nouveau numéro ouvre le premier de chaque mois.", about2: "Chaque actu est écrite et publiée par le membre dont elle parle, et le dit. DanzStak ne modifie pas les actus des membres. Un membre peut retirer une actu à tout moment. Les articles de The Signal et les nouveautés DanzStak sont écrits par DanzStak.", about3: "Corrections : si une actu est fausse, écrivez-nous et nous la transmettrons au projet, ou la retirerons si elle enfreint nos règles.", editors: "L'édito", update: "Nouveautés DanzStak", storyN: "Article {n}", stories: "{n} articles", oneStory: "1 article", readLetter: "Lire l'édito", readUpdate: "Lire les nouveautés", distPrice: "{send} l'envoi, tout compris. Packs : 5 envois {pack5} · 15 envois {pack15}.", distJoined: "Vous êtes inscrit à DanzStak News. On vous y dira le jour où la diffusion ouvre.", distSignedOut: "Rejoignez DanzStak pour vous inscrire sur la liste.", onNow: "en kiosque", closes: "ferme le {date}", readOn: "Lire sur {outlet}", play: "Lire : {title}", deskSaved: "Enregistré. Le numéro montre vos choix.", deskSignIn: "Reconnectez-vous pour enregistrer", deskNone: "Automatique", issueFailed: "Ce numéro ne se charge pas pour l'instant. Réessayez dans une minute." },
+    es: { sections: "Secciones", onDanzStak: "En DanzStak", home: "DanzStak", needName: "Primero elige tu nombre en Editar perfil: The Signal firma cada noticia con un nombre.", openProfile: "Editar perfil", rssCopied: "Dirección del feed copiada. Pégala en tu app de noticias (Feedly, Inoreader, NetNewsWire…) para seguir The Signal.", rssHow: "Para seguir The Signal, añade esta dirección a tu app de noticias: {url}", write: "Publica tu noticia", join: "Artistas: únete a DanzStak para publicar", rss: "Feed RSS", writeTitle: "Publica tu noticia", writeNote: "Tu noticia sale en The Signal con tu nombre, o con el nombre de tu proyecto, la foto y el logo de tu EPK si tienes uno. Gratis. Hasta 3 noticias al día.", kindLabel: "¿De qué trata?", kind_release: "Lanzamiento", kind_tour: "Gira y conciertos", kind_video: "Vídeo", kind_signing: "Fichaje", kind_news: "Otra noticia", headline: "Titular", headlineHint: "Una línea que diga qué pasó.", city: "Ciudad", cityHint: "De dónde es la noticia. Déjalo vacío para tu ciudad.", body: "Noticia", bodyHint: "Empieza por quién, qué, cuándo y dónde.", link: "Enlace (opcional)", linkHint: "Dónde escuchar, ver o comprar entradas.", language: "Idioma de la noticia", preview: "Vista previa", cancel: "Cancelar", previewNote: "Así se leerá tu noticia en The Signal. Revisa cada palabra.", publish: "Publicar en The Signal", edit: "Editar", mineTitle: "Tus noticias", contactTitle: "Contacto", contact1: "Avisos, correcciones y preguntas de prensa:", loading: "Cargando noticias…", empty: "Aún no hay noticias en este número. La primera puede ser la tuya.", failed: "Las noticias no cargan ahora. Inténtalo en un minuto.", by: "Por {act}", takeDown: "Retirar", takeDownAgain: "Toca otra vez para retirar", removed: "Noticia retirada de The Signal.", published: "Publicada. Aquí está tu noticia en The Signal.", sending: "Publicando…", count: "{n} / 3000", headlineShort: "Escribe un titular: una línea que diga qué pasó.", bodyShort: "Escribe unas frases: quién, qué, cuándo y dónde.", linkBad: "El enlace tiene que empezar por https://.", sorry: "No ha salido. Inténtalo en un momento.", none: "Aún no has publicado noticias.", newsletter: "Boletín", issueWord: "Número", publishYour: "Publica tu noticia", byLine: "by DanzStak · música independiente, cada mes", free: "Gratis", navIssue: "Este número", navMusic: "Música nueva", navNews: "Noticias", navTours: "Giras", navWatch: "Vídeos", navNewsletters: "Boletines", navBack: "Números anteriores", coverStory: "Portada", inThisIssue: "En este número", readCover: "Lee la historia de portada", distSoon: "Abre pronto", distTitle: "La distribución de The Signal", distBody: "Envía tu noticia a las revistas, blogs, periódicos y radios que se unieron a The Signal, según tu género y tu zona.", distOptIn: "Los medios se apuntan ellos mismos. Nadie recibe correo que no pidió.", distReview: "Tú lo escribes, revisas cada palabra y tocas Enviar.", distWhere: "Radio, Prensa o Todo lo que encaje.", distJoin: "Apúntame a la lista", thisWeek: "Esta semana en la plataforma", watch: "Vídeos", latest: "Noticias", newslettersTitle: "Boletines", sceneTitle: "En la escena", sceneSub: "Titulares de otros medios · toca para leerlos en su web", backIssues: "Números anteriores", deskTitle: "Mesa de redacción", deskNote: "Solo la redacción de DanzStak ve esto. Elige la portada y el editorial del mes.", deskCover: "Portada", deskEditor: "Editorial", deskSave: "Guardar el número", lede: "La revista musical de DanzStak: noticias de los artistas, sellos y miembros que la hacen, publicadas por ellos, un número al mes.", aboutLink: "Quiénes somos", contactLink: "Contacto", rssLink: "RSS", aboutTitle: "Qué es The Signal", about1: "The Signal es la revista musical mensual de DanzStak, la casa de artistas independientes, fans, salas y tiendas de discos. Publica las noticias de los miembros de DanzStak, con sus palabras, y reúne los boletines que hacen públicos. Un número nuevo abre el primero de cada mes.", about2: "Cada noticia la escribe y la publica el miembro del que habla, y lo dice. DanzStak no edita las noticias de los miembros. Un miembro puede retirar una noticia cuando quiera. Las historias de The Signal y las novedades de DanzStak las escribe DanzStak.", about3: "Correcciones: si una noticia está mal, escríbenos y se la pasaremos al proyecto, o la retiraremos si rompe nuestras reglas.", editors: "De la redacción", update: "Novedades de DanzStak", storyN: "Historia {n}", stories: "{n} noticias", oneStory: "1 noticia", readLetter: "Lee el editorial", readUpdate: "Lee las novedades", distPrice: "{send} por envío, todo incluido. Paquetes: 5 envíos {pack5} · 15 envíos {pack15}.", distJoined: "Estás en DanzStak News. Allí te diremos el día que abra la distribución.", distSignedOut: "Únete a DanzStak para apuntarte a la lista.", onNow: "a la venta", closes: "cierra el {date}", readOn: "Leer en {outlet}", play: "Reproducir: {title}", deskSaved: "Guardado. El número muestra lo que elegiste.", deskSignIn: "Vuelve a entrar para guardar", deskNone: "Automático", issueFailed: "Este número no carga ahora. Inténtalo en un minuto." },
+    de: { sections: "Rubriken", onDanzStak: "Auf DanzStak", home: "DanzStak", needName: "Wähle zuerst deinen Namen unter Profil bearbeiten: The Signal nennt bei jeder News einen Namen.", openProfile: "Profil bearbeiten", rssCopied: "Feed-Adresse kopiert. Füge sie in deine News-App ein (Feedly, Inoreader, NetNewsWire…), um The Signal zu folgen.", rssHow: "Um The Signal zu folgen, füge diese Adresse in deine News-App ein: {url}", write: "Deine News veröffentlichen", join: "Artists: bei DanzStak mitmachen und veröffentlichen", rss: "RSS-Feed", writeTitle: "Deine News veröffentlichen", writeNote: "Deine News erscheint auf The Signal unter deinem Namen, oder unter dem Namen deines Acts mit Foto und Logo aus deinem EPK, wenn du eins hast. Kostenlos. Bis zu 3 News am Tag.", kindLabel: "Worum geht es?", kind_release: "Release", kind_tour: "Tour und Konzerte", kind_video: "Video", kind_signing: "Signing", kind_news: "Andere News", headline: "Überschrift", headlineHint: "Eine Zeile, die sagt, was passiert ist.", city: "Stadt", cityHint: "Woher die News kommt. Leer lassen für deine Heimatstadt.", body: "Text", bodyHint: "Beginne mit wer, was, wann und wo.", link: "Link (optional)", linkHint: "Wo man hören, schauen oder Tickets kaufen kann.", language: "Sprache des Textes", preview: "Vorschau", cancel: "Abbrechen", previewNote: "So liest sich deine News auf The Signal. Prüfe jedes Wort.", publish: "Auf The Signal veröffentlichen", edit: "Bearbeiten", mineTitle: "Deine News", contactTitle: "Kontakt", contact1: "Hinweise, Korrekturen und Presseanfragen:", loading: "News werden geladen…", empty: "Noch keine Storys in dieser Ausgabe. Die erste kann deine sein.", failed: "Die News laden gerade nicht. Versuch es in einer Minute.", by: "Von {act}", takeDown: "Herunternehmen", takeDownAgain: "Nochmal tippen zum Herunternehmen", removed: "News von The Signal genommen.", published: "Veröffentlicht. Hier ist deine News auf The Signal.", sending: "Wird veröffentlicht…", count: "{n} / 3000", headlineShort: "Schreib eine Überschrift: eine Zeile, die sagt, was passiert ist.", bodyShort: "Schreib ein paar Sätze: wer, was, wann und wo.", linkBad: "Der Link muss mit https:// beginnen.", sorry: "Das hat nicht geklappt. Versuch es gleich nochmal.", none: "Du hast noch keine News veröffentlicht.", newsletter: "Newsletter", issueWord: "Ausgabe", publishYour: "Deine News veröffentlichen", byLine: "by DanzStak · unabhängige Musik, monatlich", free: "Kostenlos", navIssue: "Diese Ausgabe", navMusic: "Neue Musik", navNews: "News", navTours: "Touren", navWatch: "Videos", navNewsletters: "Newsletter", navBack: "Frühere Ausgaben", coverStory: "Titelgeschichte", inThisIssue: "In dieser Ausgabe", readCover: "Titelgeschichte lesen", distSoon: "Bald geöffnet", distTitle: "Die Signal-Verteilung", distBody: "Schick deine News an die Magazine, Blogs, Zeitungen und Radios, die The Signal beigetreten sind, passend zu Genre und Region.", distOptIn: "Medien tragen sich selbst ein. Niemand bekommt Mails, die er nicht wollte.", distReview: "Du schreibst sie, prüfst jedes Wort und tippst auf Senden.", distWhere: "Radio, Presse oder Überall, wo es passt.", distJoin: "Auf die Liste", thisWeek: "Diese Woche auf der Plattform", watch: "Videos", latest: "News", newslettersTitle: "Newsletter", sceneTitle: "Aus der Szene", sceneSub: "Schlagzeilen anderer Medien · tippen, um sie auf deren Seite zu lesen", backIssues: "Frühere Ausgaben", deskTitle: "Redaktionstisch", deskNote: "Nur die Redaktion von DanzStak sieht das. Wähle die Titelgeschichte und das Editorial des Monats.", deskCover: "Titelgeschichte", deskEditor: "Editorial", deskSave: "Ausgabe speichern", lede: "Das Musikmagazin von DanzStak: News der Artists, Labels und Mitglieder, die es machen, von ihnen veröffentlicht, eine Ausgabe im Monat.", aboutLink: "Über uns", contactLink: "Kontakt", rssLink: "RSS", aboutTitle: "Über The Signal", about1: "The Signal ist das monatliche Musikmagazin von DanzStak, dem Zuhause für unabhängige Artists, Fans, Clubs und Plattenläden. Es veröffentlicht News von DanzStak-Mitgliedern in ihren eigenen Worten und sammelt die Newsletter, die sie öffentlich machen. Jeden Monatsersten erscheint eine neue Ausgabe.", about2: "Jede News wird von dem Mitglied geschrieben und veröffentlicht, um das es geht, und sagt das. DanzStak bearbeitet keine News von Mitgliedern. Ein Mitglied kann eine News jederzeit zurückziehen. Storys von The Signal und DanzStak-Updates schreibt DanzStak.", about3: "Korrekturen: Wenn eine News falsch ist, schreib uns, wir geben es an den Act weiter oder nehmen sie herunter, wenn sie gegen unsere Regeln verstößt.", editors: "Von der Redaktion", update: "DanzStak-Update", storyN: "Story {n}", stories: "{n} Storys", oneStory: "1 Story", readLetter: "Editorial lesen", readUpdate: "Update lesen", distPrice: "{send} pro Versand, alles inklusive. Pakete: 5 Versände {pack5} · 15 Versände {pack15}.", distJoined: "Du bist bei DanzStak News. Dort sagen wir dir, an welchem Tag die Verteilung startet.", distSignedOut: "Tritt DanzStak bei, um auf die Liste zu kommen.", onNow: "aktuell", closes: "schließt am {date}", readOn: "Auf {outlet} lesen", play: "Abspielen: {title}", deskSaved: "Gespeichert. Die Ausgabe zeigt deine Wahl.", deskSignIn: "Neu anmelden zum Speichern", deskNone: "Automatisch", issueFailed: "Diese Ausgabe lädt gerade nicht. Versuch es in einer Minute." }
   };
-  const EN = { needName: "Choose your name in Edit profile first: The Signal credits every story by name.", openProfile: "Edit profile", allNews: "All news", newsletters: "Newsletters", latest: "Latest", rssCopied: "Feed address copied. Paste it into your news reader app (Feedly, Inoreader, NetNewsWire…) to follow The Signal.", rssHow: "To follow The Signal, add this address to your news reader app: {url}", loading: "Loading stories…", empty: "No stories yet. The first one could be yours.", failed: "The stories won't load just now. Try again in a minute.", all: "All", by: "By {act}", read: "Read", takeDown: "Take down", takeDownAgain: "Tap again to take it down", removed: "Story taken off The Signal.", published: "Published. Here's your story on The Signal.", needEpk: "Publish your EPK first: The Signal shows your act from it.", openEpk: "Open the EPK", sending: "Publishing…", count: "{n} / 3000", headlineShort: "Write a headline: one line that says what happened.", bodyShort: "Write a few sentences: who, what, when and where.", linkBad: "The link has to start with https://.", sorry: "That didn't go through. Try again in a moment.", none: "You haven't published any stories yet.", newsletter: "Newsletter", kind_release: "Release", kind_tour: "Tour and shows", kind_video: "Video", kind_signing: "Signing", kind_news: "News" };
+  const EN = { sections: "Sections", onDanzStak: "On DanzStak", needName: "Choose your name in Edit profile first: The Signal credits every story by name.", openProfile: "Edit profile", rssCopied: "Feed address copied. Paste it into your news reader app (Feedly, Inoreader, NetNewsWire…) to follow The Signal.", rssHow: "To follow The Signal, add this address to your news reader app: {url}", loading: "Loading stories…", empty: "No stories in this issue yet. The first one could be yours.", failed: "The stories won't load just now. Try again in a minute.", by: "By {act}", takeDown: "Take down", takeDownAgain: "Tap again to take it down", removed: "Story taken off The Signal.", published: "Published. Here's your story on The Signal.", sending: "Publishing…", count: "{n} / 3000", headlineShort: "Write a headline: one line that says what happened.", bodyShort: "Write a few sentences: who, what, when and where.", linkBad: "The link has to start with https://.", sorry: "That didn't go through. Try again in a moment.", none: "You haven't published any stories yet.", newsletter: "Newsletter", kind_release: "Release", kind_tour: "Tour and shows", kind_video: "Video", kind_signing: "Signing", kind_news: "News", issueWord: "Issue", publishYour: "Publish your story", byLine: "by DanzStak · independent music, monthly", free: "Free", navIssue: "This issue", navMusic: "New Music", navNews: "News", navTours: "Tours", navWatch: "Watch", navNewsletters: "Newsletters", navBack: "Back issues", coverStory: "Cover story", inThisIssue: "In this issue", readCover: "Read the cover story", distSoon: "Opening soon", distTitle: "The Signal distribution", distBody: "Send your news to the magazines, blogs, papers and radio shows that joined The Signal, matched to your genre and region.", distOptIn: "Outlets opt in. Nobody gets mail they didn't ask for.", distReview: "You write it, preview every word, then tap Send.", distWhere: "Radio, Press, or Everywhere that fits.", distJoin: "Get on the list", thisWeek: "This week on the platform", watch: "Watch", latest: "News", newslettersTitle: "Newsletters", sceneTitle: "Around the scene", sceneSub: "Headlines from other outlets · tap to read on their site", backIssues: "Back issues", deskTitle: "Editor's desk", deskNote: "Only DanzStak's editors see this. Pick this month's cover story and editor's letter.", deskCover: "Cover story", deskEditor: "Editor's letter", deskSave: "Save the issue", lede: "The music magazine of DanzStak: news from the artists, labels and members who make it, published by them, one issue a month.", aboutLink: "About", contactLink: "Contact", rssLink: "RSS", home: "DanzStak", aboutTitle: "About The Signal", about1: "The Signal is the monthly music magazine of DanzStak, the home for independent artists, fans, venues and record shops. It publishes news from DanzStak members, in their own words, and gathers the newsletters they make public. A new issue opens on the first of every month.", about2: "Every story is written and published by the member it is about, and says so. DanzStak does not edit members' stories. A member can take a story down at any time. Stories by The Signal and DanzStak updates are written by DanzStak.", about3: "Corrections: if a story is wrong, write to us and we'll pass it to the act, or take it down when it breaks our rules.", editors: "From the editors", update: "DanzStak update", storyN: "Story {n}", stories: "{n} stories", oneStory: "1 story", readLetter: "Read the full letter", readUpdate: "Read the update", distPrice: "{send} a send, all in. Packs: 5 sends {pack5} · 15 sends {pack15}.", distJoined: "You're on DanzStak News. We'll tell you there the day distribution opens.", distSignedOut: "Join DanzStak to get on the list.", onNow: "on now", closes: "closes {date}", readOn: "Read on {outlet}", play: "Play: {title}", deskSaved: "Saved. The issue shows your picks.", deskSignIn: "Sign in again to save", deskNone: "Automatic", issueFailed: "This issue won't load just now. Try again in a minute." };
   const LOCALES = { en: "en-GB", it: "it-IT", fr: "fr-FR", es: "es-ES", de: "de-DE" };
   let language = "en";
   try { const saved = localStorage.getItem("danzstak_language"); if (WORDS[saved]) language = saved; } catch { /* private mode */ }
@@ -22,10 +24,24 @@
   if (WORDS[language]) {
     document.documentElement.lang = language;
     for (const node of document.querySelectorAll("[data-t]")) if (words[node.dataset.t]) node.textContent = words[node.dataset.t];
+    for (const node of document.querySelectorAll("[data-ta]")) if (words[node.dataset.ta]) node.setAttribute("aria-label", words[node.dataset.ta]);
   }
   const byId = id => document.getElementById(id);
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node; };
-  const day = iso => { try { return new Date(iso).toLocaleDateString(LOCALES[language] || "en-GB", { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; } };
+  const locale = LOCALES[language] || "en-GB";
+  const day = iso => { try { return new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; } };
+  const monthName = month => { try { const [y, m] = month.split("-").map(Number); return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" }); } catch { return month; } };
+  const shortDate = date => { try { const [y, m, d] = date.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" }); } catch { return date; } };
+  const two = n => String(n).padStart(2, "0");
+  const ago = iso => {
+    const seconds = (Date.parse(iso) - Date.now()) / 1000;
+    if (!Number.isFinite(seconds)) return "";
+    try {
+      const format = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+      for (const [unit, size] of [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]]) if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+      return format.format(0, "minute");
+    } catch { return day(iso); }
+  };
   async function api(path, options = {}) {
     const response = await fetch(API + path, { credentials: "include", cache: "no-store", ...options, ...(options.body ? { headers: { "Content-Type": "application/json" } } : {}) });
     const data = await response.json().catch(() => ({}));
@@ -33,90 +49,270 @@
     return data;
   }
   const status = byId("signalStatus");
-  { const today = byId("signalToday"); if (today) try { today.textContent = new Date().toLocaleDateString(LOCALES[language] || "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); } catch { /* no date line */ } }
   // The feed is for news reader apps; opened in a browser it is raw code (owner 9 Dec: "When I hit the RSS").
   // A tap copies its address and says what to do with it; readers still find it through <link rel="alternate">.
-  const rss = document.querySelector(".signal-rss");
-  rss?.addEventListener("click", async event => {
+  for (const rss of document.querySelectorAll(".signal-rss")) rss.addEventListener("click", async event => {
     event.preventDefault();
-    const url = rss.href;
-    const note = byId("signalRssNote");
+    const url = rss.href, note = byId("signalRssNote");
     try { await navigator.clipboard.writeText(url); note.textContent = say("rssCopied"); }
     catch { note.textContent = say("rssHow", { url }); }
     note.hidden = false;
+    note.scrollIntoView({ block: "nearest" });
   });
 
-  // One story on the front page: the act's photo (or its logo, or its name), the kind, headline, act and date, a summary.
-  function storyCard(story, lead) {
-    const card = el("article", `signal-card${lead ? " signal-card--lead" : ""}`);
-    const link = el("a", "signal-card__link"); link.href = story.url;
-    if (story.photo) { const img = el("img", "signal-card__photo"); img.src = story.photo; img.alt = ""; img.loading = lead ? "eager" : "lazy"; img.addEventListener("error", () => img.remove()); link.append(img); }
-    const text = el("div", "signal-card__text");
-    text.append(el("p", "signal-kicker", [say(story.kind === "newsletter" ? "newsletter" : `kind_${story.kind}`), ...(story.genres || []).slice(0, 2)].join(" · ")));
-    const headline = el(lead ? "h2" : "h3", "signal-card__headline", story.headline); headline.lang = story.language || "";
-    text.append(headline);
-    if (story.summary) { const summary = el("p", "signal-card__summary", story.summary); summary.lang = story.language || ""; text.append(summary); }
-    const meta = el("p", "signal-card__meta");
-    if (story.logo) { const logo = el("img", "signal-card__logo"); logo.src = story.logo; logo.alt = ""; logo.width = 24; logo.height = 24; logo.addEventListener("error", () => logo.remove()); meta.append(logo); }
-    meta.append(el("span", "", [say("by", { act: story.act }), story.city, day(story.createdAt)].filter(Boolean).join(" · ")));
-    text.append(meta);
-    link.append(text); card.append(link);
-    return card;
-  }
+  // ---- The issue (spec 58): cover, contents, the platform between the stories, Watch, News, Around the scene.
+  let issue = null, filter = "", who = { known: false, signedIn: false, canWrite: false };
+  const kindLabel = kind => say(`kind_${kind}`) === `kind_${kind}` ? say("kind_news") : say(`kind_${kind}`);
+  const kicker = (story, { cover = false } = {}) => [cover ? say("coverStory") : "", story.byline === "danzstak" ? say("update") : issue && story.id === issue.editorId ? say("editors") : kindLabel(story.kind)].filter(Boolean).join(" · ");
+  const byline = story => [say("by", { act: story.act }), story.city].filter(Boolean).join(" · ");
+  const picture = (url, className) => {
+    const img = el("img", className); img.src = url; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+    img.addEventListener("error", () => { img.replaceWith(el("span", `${className} sg-tile`, "")); });
+    return img;
+  };
+  const text = (tag, className, value, lang) => { const node = el(tag, className, value); if (lang) node.lang = lang; return node; };
 
-  let all = [];
-  let genre = "", kind = "";
-  // The magazine front (owner 9 Dec: "like a spin", "mixed with" Rolling Stone's music news): the lead story big, the
-  // next four as numbered Top stories beside it on wide screens, then the rest as a news river.
-  function paint() {
+  // A cover line is short: the part of the headline before its colon, when that part says enough on its own.
+  const coverLine = headline => { const head = String(headline || "").split(/:\s/)[0]; return head.length >= 8 && head.length < String(headline).length ? head : String(headline || ""); };
+  function paintCover() {
+    const { cover, contents } = issue;
+    const mag = byId("sgMag"), pic = byId("sgMagPic");
+    mag.href = cover ? cover.url : "#sgNews";
+    mag.classList.toggle("sg-mag--mark", Boolean(cover && cover.byline));
+    mag.classList.toggle("sg-mag--type", !cover || !cover.photo);
+    if (cover && cover.photo) { pic.src = cover.photo; pic.hidden = false; pic.onerror = () => { pic.hidden = true; mag.classList.add("sg-mag--type"); }; } else pic.hidden = true;
+    byId("sgMagKicker").textContent = cover ? kicker(cover, { cover: true }) : say("coverStory");
+    const headline = byId("sgMagHeadline"), title = cover ? coverLine(cover.headline) : say("empty");
+    headline.textContent = title; headline.lang = cover?.language || ""; headline.classList.toggle("sg-mag__h--long", title.length > 28);
+    const deck = byId("sgMagDeck"); deck.textContent = cover?.deck || ""; deck.lang = cover?.language || "";
+    const side = byId("sgMagSide"); side.replaceChildren();
+    contents.filter(story => !cover || story.id !== cover.id).slice(0, 2).forEach((story, index) => { const line = el("span", "sg-mag__line"); line.append(el("b", "", two(index + 2)), text("span", "", coverLine(story.headline), story.language)); side.append(line); });
+    const toc = byId("sgToc"); toc.replaceChildren();
+    contents.forEach((story, index) => {
+      const item = el("li"), link = el("a", "sg-toc__link"); link.href = story.url;
+      link.append(el("span", "sg-toc__n", two(index + 1)));
+      const words = el("span", "sg-toc__words");
+      words.append(el("span", "sg-k", kicker(story, { cover: Boolean(cover) && story.id === cover.id })), text("span", "sg-toc__h", story.headline, story.language));
+      if (story.deck) words.append(text("span", "sg-toc__d", story.deck, story.language));
+      words.append(el("span", "sg-b", byline(story)));
+      link.append(words); item.append(link); toc.append(item);
+    });
+    const count = contents.length;
+    byId("sgTocSub").textContent = [count === 1 ? say("oneStory") : say("stories", { n: count }), `${say("issueWord")} ${two(issue.issue.number)}`, monthName(issue.issue.month)].join(" · ");
+    const read = byId("sgReadCover"); read.hidden = !cover; if (cover) read.href = cover.url;
+  }
+  function ledeStory(box, story, number, readKey) {
+    box.replaceChildren();
+    box.hidden = !story;
+    if (!story) return;
+    box.append(el("p", "sg-k", `${kicker(story)} · ${say("storyN", { n: two(number) })}`));
+    const h = el("h3", "sg-lede__h"); const a = text("a", "", story.headline, story.language); a.href = story.url; h.append(a); box.append(h);
+    if (story.summary || story.deck) box.append(text("p", "sg-lede__p", story.summary || story.deck, story.language));
+    const more = el("a", "sg-b sg-more-link", `${byline(story)} · ${say(readKey)} →`); more.href = story.url; box.append(more);
+  }
+  function paintLedes() {
+    const { contents, editorId } = issue;
+    const letter = contents.find(story => story.id === editorId) || contents[1] || null;
+    const same = (a, b) => Boolean(a && b) && a.id === b.id;
+    const update = contents.find(story => story.byline === "danzstak" && !same(story, letter)) || contents.find(story => !same(story, letter) && !same(story, issue.cover)) || null;
+    ledeStory(byId("sgLetter"), letter, letter ? contents.indexOf(letter) + 1 : 0, letter && letter.id === editorId ? "readLetter" : "readUpdate");
+    byId("sgLede1").hidden = false;
+    ledeStory(byId("sgUpdate"), update, update ? contents.indexOf(update) + 1 : 0, update && update.byline === "danzstak" ? "readUpdate" : "readLetter");
+    const points = update && Array.isArray(update.points) ? update.points : [];
+    byId("sgWeekList").replaceChildren(...points.map(point => text("li", "", point, update.language)));
+    byId("sgWeek").hidden = !points.length;
+    byId("sgLede2").hidden = !update;
+  }
+  // Watch: only stories that carry a YouTube or Vimeo link; the provider's own player loads only after a tap.
+  function videoOf(link) {
+    try {
+      const url = new URL(link), host = url.hostname.replace(/^www\.|^m\./, "");
+      if (host === "youtu.be") return { src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(url.pathname.slice(1).split("/")[0])}?autoplay=1` };
+      if (host === "youtube.com" || host === "music.youtube.com") {
+        const id = url.searchParams.get("v") || (url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{6,})/) || [])[1];
+        if (id && /^[\w-]{6,20}$/.test(id)) return { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1` };
+      }
+      if (host === "vimeo.com") { const id = (url.pathname.match(/^\/(\d{4,12})/) || [])[1]; if (id) return { src: `https://player.vimeo.com/video/${id}?autoplay=1` }; }
+    } catch { /* not a link */ }
+    return null;
+  }
+  function paintWatch() {
+    const videos = issue.stories.map(story => ({ story, video: story.link ? videoOf(story.link) : null })).filter(entry => entry.video).slice(0, 4);
+    const box = byId("sgVids"); box.replaceChildren();
+    for (const { story, video } of videos) {
+      const tile = el("button", "sg-vid"); tile.type = "button"; tile.setAttribute("aria-label", say("play", { title: story.headline }));
+      tile.append(picture(story.picture, "sg-vid__pic"), el("span", "sg-vid__play"), text("span", "sg-vid__t", story.headline, story.language));
+      tile.addEventListener("click", () => {
+        const frame = el("iframe", "sg-vid__frame"); frame.src = video.src; frame.title = story.headline; frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
+        const holder = el("div", "sg-vid sg-vid--on"); holder.append(frame); tile.replaceWith(holder);
+      });
+      box.append(tile);
+    }
+    byId("sgWatch").hidden = !videos.length;
+  }
+  function riverRow(story, { newsletter = false } = {}) {
+    const row = el("article", "sg-row"), link = el("a", "sg-row__link"); link.href = story.url;
+    link.append(story.picture ? picture(story.picture, "sg-row__pic") : el("span", "sg-row__pic sg-tile"));
+    const words = el("span", "sg-row__words");
+    words.append(el("span", "sg-k", [newsletter ? say("newsletter") : kicker(story, { cover: issue?.cover?.id === story.id }), ago(story.createdAt)].filter(Boolean).join(" · ")));
+    words.append(text("span", "sg-row__h", story.headline, story.language));
+    if (story.deck || story.summary) words.append(text("span", "sg-row__d", story.deck || story.summary, story.language));
+    words.append(el("span", "sg-b", byline(story)));
+    link.append(words); row.append(link);
+    return row;
+  }
+  function paintRiver() {
     const list = byId("signalList"); list.replaceChildren();
-    const shown = all.filter(story => (!kind || story.kind === kind) && (!genre || (story.genres || []).some(value => value.toLowerCase() === genre)));
+    const shown = issue.stories.filter(story => !filter || story.kind === filter);
+    byId("signalLatest").textContent = filter === "release" ? say("navMusic") : filter === "tour" ? say("navTours") : filter === "video" ? say("navWatch") : say("latest");
     if (!shown.length) { list.append(el("p", "signal-empty", say("empty"))); return; }
-    shown.forEach((story, index) => { const card = storyCard(story, index === 0); if (index > 0 && index < 5) card.classList.add("signal-card--top"); list.append(card); });
-    list.classList.toggle("signal-list--front", shown.length > 1);
+    for (const story of shown) list.append(riverRow(story));
   }
-  // Sections across the top, like a magazine's: All news, then each kind that has a story.
-  function paintSections() {
-    const nav = byId("signalSections"); if (!nav) return;
-    const kinds = ["release", "tour", "video", "signing", "news", "newsletter"].filter(value => all.some(story => story.kind === value));
-    nav.replaceChildren();
-    const tab = (label, value) => {
-      const button = el("button", "signal-tab", label); button.type = "button"; button.setAttribute("aria-pressed", String(kind === value));
-      button.addEventListener("click", () => { kind = value; paintSections(); paint(); byId("signalLatest").textContent = value === "newsletter" ? say("newsletters") : value ? say(`kind_${value}`) : say("latest"); });
-      return button;
-    };
-    nav.append(tab(say("allNews"), ""), ...kinds.map(value => tab(value === "newsletter" ? say("newsletters") : say(`kind_${value}`), value)));
+  function paintScene() {
+    const rows = Array.isArray(issue.scene) ? issue.scene : [];
+    const list = byId("sgSceneList"); list.replaceChildren();
+    for (const row of rows) {
+      const item = el("li", "sg-wire__row");
+      item.append(el("span", "sg-wire__src", (row.outlet || "?").trim().charAt(0).toUpperCase()));
+      const words = el("span", "sg-wire__words");
+      words.append(el("span", "sg-k sg-k--grey", [row.outlet, ago(row.at)].filter(Boolean).join(" · ")), el("span", "sg-wire__h", row.headline));
+      const out = el("a", "sg-wire__out", `${say("readOn", { outlet: row.outlet })} ↗`); out.href = row.link; out.target = "_blank"; out.rel = "noopener";
+      words.append(out); item.append(words); list.append(item);
+    }
+    byId("sgScene").hidden = !rows.length;
   }
-  function paintGenres() {
-    const nav = byId("signalGenres");
-    const counts = new Map();
-    for (const story of all) for (const value of story.genres || []) { const key = value.toLowerCase(); counts.set(key, { name: counts.get(key)?.name || value, n: (counts.get(key)?.n || 0) + 1 }); }
-    if (counts.size < 2) { nav.hidden = true; return; }
-    nav.replaceChildren();
-    const chip = (label, value) => {
-      const button = el("button", "signal-chip", label); button.type = "button"; button.setAttribute("aria-pressed", String(genre === value));
-      button.addEventListener("click", () => { genre = genre === value ? "" : value; paintGenres(); paint(); });
-      return button;
-    };
-    nav.append(chip(say("all"), ""));
-    for (const [key, entry] of [...counts].sort((a, b) => b[1].n - a[1].n).slice(0, 12)) nav.append(chip(entry.name, key));
-    nav.hidden = false;
+  function paintIssueLine() {
+    const n = issue.issue.number;
+    for (const node of document.querySelectorAll(".sgIssueN")) node.textContent = String(n);
+    for (const node of document.querySelectorAll(".sgIssueNN")) node.textContent = two(n);
+    byId("sgIssueNo").textContent = two(n);
+    for (const node of document.querySelectorAll(".sgIssueMonth")) node.textContent = monthName(issue.issue.month);
   }
-  async function load() {
+  async function loadIssue() {
     status.textContent = say("loading");
     try {
-      const data = await api("/signal/stories");
-      // One river for everything DanzStak members publish (owner 9 Dec: "an online zine and a news portal aggregator
-      // for newsletters and articles"): their articles and the newsletters they made public, newest first.
-      const stories = Array.isArray(data.stories) ? data.stories : [];
-      const news = (Array.isArray(data.newsletters) ? data.newsletters : []).map(item => ({ kind: "newsletter", headline: item.subject, summary: item.preheader, photo: item.picture, act: item.act, url: item.url, createdAt: item.createdAt, genres: [] }));
-      all = [...stories, ...news].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+      const data = await api("/signal/issue/current");
+      if (!data || !data.issue || !Number(data.issue.number)) throw new Error("no issue");
+      issue = data;
+      for (const key of ["contents", "stories", "scene"]) if (!Array.isArray(issue[key])) issue[key] = [];
       status.textContent = "";
-      paintSections(); paintGenres(); paint();
-    } catch { status.textContent = say("failed"); }
+      paintIssueLine(); paintCover(); paintLedes(); paintWatch(); paintRiver(); paintScene(); paintDesk();
+    } catch {
+      status.textContent = say("issueFailed");
+      byId("sgLede1").hidden = false;
+    }
+  }
+  async function loadNewsletters() {
+    try {
+      const data = await api("/signal/stories");
+      const month = issue?.issue?.month || "";
+      const news = (Array.isArray(data.newsletters) ? data.newsletters : []).filter(item => !month || String(item.createdAt || "").slice(0, 7) === month || String(item.createdAt || "").slice(0, 7) >= month)
+        .map(item => ({ kind: "newsletter", headline: item.subject, summary: item.preheader, picture: item.picture, act: item.act, url: item.url, createdAt: item.createdAt, genres: [] }));
+      byId("sgNewsletterList").replaceChildren(...news.map(item => riverRow(item, { newsletter: true })));
+      byId("sgNewsletters").hidden = !news.length;
+      document.querySelector('[data-go="newsletters"]').hidden = !news.length;
+    } catch { document.querySelector('[data-go="newsletters"]').hidden = true; }
+  }
+  async function loadShelf() {
+    const shelf = byId("sgShelf");
+    let issues = [];
+    try { issues = (await api("/signal/issues")).issues || []; } catch { issues = []; }
+    shelf.replaceChildren();
+    const current = issues.find(entry => entry.open);
+    for (const entry of issues) {
+      const link = el("a", "sg-iss"); link.href = entry.open ? "#sgTop" : entry.url;
+      const face = el("span", "sg-iss__c");
+      if (entry.drawnCover) face.append(picture(entry.drawnCover, "sg-iss__pic"));
+      else { face.append(el("span", "", say("issueWord")), el("br"), el("span", "", two(entry.number))); face.append(el("span", "sg-dot", ".")); }
+      link.append(face, el("span", "sg-iss__l", `${monthName(entry.month)}${entry.open ? ` · ${say("onNow")}` : ""}`));
+      shelf.append(link);
+    }
+    const base = current || (issue ? { number: issue.issue.number, month: issue.issue.month } : null);
+    if (base) {
+      const next = el("div", "sg-iss sg-iss--next");
+      const [y, m] = base.month.split("-").map(Number), nextMonth = m === 12 ? `${y + 1}-01` : `${y}-${two(m + 1)}`;
+      const face = el("span", "sg-iss__c sg-iss__c--next"); face.append(el("span", "", say("issueWord")), el("br"), el("span", "", two(base.number + 1)));
+      next.append(face, el("span", "sg-iss__l", `${monthName(nextMonth)} · ${say("closes", { date: shortDate(issue?.issue?.closes || `${base.month}-28`) })}`));
+      shelf.append(next);
+    }
   }
 
-  // The writer (signed-in members with a published EPK).
+  // ---- The platform between the stories (spec 58 v2): spots from signal-spots.json, prices from the knowledge base.
+  async function loadSpots() {
+    let data;
+    try { data = await (await fetch("/assets/signal-spots.json?v=1", { cache: "no-cache" })).json(); } catch { return; }
+    const pick = map => (map && (map[language] || map.en)) || "";
+    let places = null;
+    const placesSpot = (data.spots || []).find(spot => spot.places);
+    if (placesSpot) {
+      try { const doors = await (await fetch(`${API}/signup/status`, { cache: "no-store" })).json(); if (doors && doors.open && Number(doors.left) > 0) places = Number(doors.left); } catch { places = null; }
+    }
+    const card = spot => {
+      const words = pick(spot.words);
+      const box = el("div", "sg-spot");
+      box.append(el("span", "sg-spot__tag", words.tag || pick(data.tag)), el("b", "sg-spot__name", String(words.name || "").replace("{n}", places)));
+      const amount = spot.price?.amount === "Free" ? pick(data.free) : spot.price?.amount || "";
+      const price = spot.places ? words.price : String(pick(spot.price?.format) || "{amount}").replace("{amount}", amount);
+      if (price) box.append(el("span", "sg-spot__price", price));
+      box.append(el("p", "sg-spot__copy", words.copy || ""));
+      const go = el("a", "sg-spot__go", `${words.go} →`); go.href = spot.link; box.append(go);
+      return box;
+    };
+    const shown = (data.spots || []).filter(spot => !spot.places || (places && !who.signedIn));
+    byId("sgSpots1").replaceChildren(...shown.slice(0, 4).map(card));
+    byId("sgSpots2").replaceChildren(...shown.slice(4, 8).map(card));
+    if (data.distribution) byId("sgDistPrice").textContent = say("distPrice", data.distribution);
+
+  }
+
+  // "Get on the list": until distribution opens, a member joins DanzStak News, where the opening is announced.
+  byId("sgDistJoin").addEventListener("click", async () => {
+    const note = byId("sgDistNote"), button = byId("sgDistJoin");
+    if (who.known && !who.signedIn) { location.assign("https://danzstak.com/?src=signal"); return; }
+    button.disabled = true;
+    try { await api("/fans/join", { method: "POST", body: JSON.stringify({ member: "danzstak", language }) }); note.textContent = say("distJoined"); }
+    catch (error) { note.textContent = error?.status === 401 ? say("distSignedOut") : say("sorry"); }
+    finally { note.hidden = false; button.disabled = false; }
+  });
+
+  // ---- The section nav: sticky; a tap goes to its part of the issue (New Music and Tours narrow the News list).
+  const nav = byId("signalSections");
+  function go(where) {
+    for (const item of nav.querySelectorAll(".sg-nav__item")) { const on = item.dataset.go === where; item.classList.toggle("on", on); if (on) item.setAttribute("aria-current", "true"); else item.removeAttribute("aria-current"); }
+    const offset = () => nav.getBoundingClientRect().height + 4;
+    const to = target => { if (!target) return; window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - offset(), behavior: "instant" in document.documentElement.style ? "instant" : "auto" }); };
+    if (where === "issue") { filter = ""; if (issue) paintRiver(); to(byId("sgTop")); return; }
+    if (where === "watch" && !byId("sgWatch").hidden) { to(byId("sgWatch")); return; }
+    if (where === "newsletters") { to(byId("sgNewsletters")); return; }
+    if (where === "back") { to(byId("back")); return; }
+    filter = where === "release" ? "release" : where === "tour" ? "tour" : where === "watch" ? "video" : "";
+    if (issue) paintRiver();
+    to(byId("sgNews"));
+  }
+  nav.addEventListener("click", event => { const item = event.target.closest(".sg-nav__item"); if (item) go(item.dataset.go); });
+
+  // ---- The editor's desk (owners only; the server checks): this month's cover and editor's letter.
+  function paintDesk() {
+    if (!who.editor || !issue || !issue.issue.open) { byId("sgDesk").hidden = true; return; }
+    const fill = (select, chosen) => {
+      select.replaceChildren(el("option", "", say("deskNone")));
+      select.firstChild.value = "";
+      for (const story of issue.stories) { const option = el("option", "", `${story.act}: ${story.headline}`); option.value = story.id; option.selected = story.id === chosen; select.append(option); }
+    };
+    fill(byId("sgDeskCover"), issue.cover?.id || ""); fill(byId("sgDeskEditor"), issue.editorId || "");
+    byId("sgDesk").hidden = false;
+  }
+  byId("sgDeskSave").addEventListener("click", async () => {
+    const note = byId("sgDeskNote"); note.replaceChildren();
+    try {
+      await api("/ops/signal-issue", { method: "POST", body: JSON.stringify({ number: issue.issue.number, cover: byId("sgDeskCover").value, editor: byId("sgDeskEditor").value }) });
+      note.textContent = say("deskSaved"); await loadIssue();
+    } catch (error) {
+      if (error?.data?.reauthenticationRequired) { const again = el("a", "", say("deskSignIn")); again.href = `${API}/auth/reauth?next=signal`; note.append(again); }
+      else note.textContent = error?.data?.error || say("sorry");
+    }
+  });
+  // ---- The writer: any signed-in member with a name (a published EPK adds the act's photo and logo).
   const form = byId("signalForm"), writeBox = byId("signalWrite"), errorLine = byId("signalError");
   function fail(text) { errorLine.textContent = text; errorLine.hidden = !text; }
   function draft() {
@@ -168,9 +364,16 @@
   byId("signalBody").addEventListener("input", () => { byId("signalCount").textContent = say("count", { n: byId("signalBody").value.length }); });
   byId("signalEdit").addEventListener("click", () => { byId("signalPreview").hidden = true; form.hidden = false; byId("signalHeadline").focus(); });
   byId("signalCancel").addEventListener("click", () => { writeBox.hidden = true; byId("signalWriteOpen").hidden = false; });
-  byId("signalWriteOpen").addEventListener("click", () => {
+  function openWriter() {
     writeBox.hidden = false; byId("signalWriteOpen").hidden = true; form.hidden = false; byId("signalPreview").hidden = true;
-    byId("signalHeadline").focus();
+    writeBox.scrollIntoView({ block: "start" });
+    byId("signalHeadline").focus({ preventScroll: true });
+  }
+  byId("signalWriteOpen").addEventListener("click", openWriter);
+  // "Publish your story" at the top: the writer for a member, DanzStak's sign-up for a visitor.
+  byId("signalWriteTop").addEventListener("click", event => {
+    if (who.canWrite) { event.preventDefault(); openWriter(); }
+    else if (who.known && !who.signedIn) { event.preventDefault(); location.assign("https://danzstak.com/?src=signal"); }
   });
   byId("signalPublish").addEventListener("click", async () => {
     const button = byId("signalPublish"); button.disabled = true; const label = button.textContent; button.textContent = say("sending");
@@ -195,7 +398,7 @@
     button.addEventListener("click", async () => {
       if (!armed) { armed = true; button.textContent = say("takeDownAgain"); return; }
       button.disabled = true;
-      try { await api(`/signal/stories/${encodeURIComponent(story.id)}`, { method: "DELETE" }); row.remove(); status.textContent = say("removed"); all = all.filter(entry => entry.id !== story.id); paintGenres(); paint(); }
+      try { await api(`/signal/stories/${encodeURIComponent(story.id)}`, { method: "DELETE" }); row.remove(); status.textContent = say("removed"); loadIssue(); }
       catch (error) { status.textContent = error?.data?.error || say("sorry"); button.disabled = false; armed = false; button.textContent = say("takeDown"); }
     });
     row.append(button);
@@ -204,7 +407,9 @@
   async function member() {
     try {
       const data = await api("/signal/mine");
+      who = { known: true, signedIn: true, canWrite: Boolean(data.act), editor: Boolean(data.editor) };
       act = data.act || ""; actPhoto = data.photo || ""; actLogo = data.logo || "";
+      paintDesk();
       if (!act) {
         const note = byId("signalWriteNote"); note.textContent = say("needName") + " ";
         const open = el("a", "", say("openProfile")); open.href = "/profile.html"; note.append(open);
@@ -216,9 +421,10 @@
       byId("signalMine").hidden = false;
       byId("signalMineList").replaceChildren(...(stories.length ? stories.map(mineRow) : [el("li", "signal-empty", say("none"))]));
     } catch (error) {
-      if (error?.status === 401) byId("signalJoin").hidden = false;
+      if (error?.status === 401) { who = { known: true, signedIn: false, canWrite: false }; byId("signalJoin").hidden = false; }
     }
   }
-  load();
-  member();
+  const memberLoad = member();
+  loadIssue().then(() => Promise.all([loadNewsletters(), loadShelf()]));
+  memberLoad.finally(loadSpots);
 })();

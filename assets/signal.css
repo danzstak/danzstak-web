@@ -1,33 +1,50 @@
-/* The Signal by DanzStak (spec 53; owner 9 Dec 2026: "the signal should be an online zine", "opens to a magazine",
-   "like a spin", "mixed with" Rolling Stone's music news). A music magazine of our own: a black top line, a big condensed
-   masthead, section tabs, the lead story full width with numbered Top stories beside it, then a news river with the photo
-   on the left. White paper, black ink, one red accent. Used by the front page (signal.html) and by every article page the
-   server draws (danzstak.com/signal/<id>). Original design: no other magazine's name, logo or layout. */
+/* The Signal by DanzStak, a monthly music magazine (spec 58; owner 9 Dec 2026: "like a spin and rollingstone cross",
+   "less black spaces and more about danzstak platform"). Claude's design (docs/tasks/58-signal-look-mockup.html): white
+   paper, ink, one Signal red, light grey bands; Anton for the wordmark and headlines, Oswald for labels, Source Serif for
+   decks and body, Archivo for buttons. The wordmark is our own, with the broadcast mast for the I. Used by the front page
+   (signal.html), every article page and every back issue page the server draws. */
 @font-face{font-family:"Signal Display";src:url(fonts/anton.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Signal Label";src:url(fonts/oswald.woff2) format("woff2");font-weight:200 700;font-display:swap}
 @font-face{font-family:"Signal Serif";src:url(fonts/source-serif-4.woff2) format("woff2");font-weight:200 900;font-display:swap}
 @font-face{font-family:"Signal Sans";src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{--paper:#fff;--sheet:#f6f5f2;--ink:#111;--soft:#4b4b4b;--accent:#c8102e;--go:#15803d;--rule:#1111111f;
-  --display:"Signal Display",Impact,"Arial Narrow",Arial,sans-serif;--label:"Signal Label","Arial Narrow",Arial,sans-serif;
+:root{--paper:#fff;--ink:#0b0b0c;--red:#e10600;--grey:#6b6b70;--rule:#d9d9dc;--band:#f4f4f2;--pale:#fff1ef;--pale-line:#f3c9c4;--ghost:#fbd9d5;--go:#15803d;--body:#333;
+  --display:"Signal Display",Impact,"Arial Narrow",sans-serif;--label:"Signal Label","Arial Narrow",Arial,sans-serif;
   --serif:"Signal Serif",Georgia,"Times New Roman",serif;--sans:"Signal Sans",Arial,Helvetica,sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--paper);color:var(--ink)}
 body.signal-page{min-height:100vh;font:17px/1.6 var(--sans);overflow-x:hidden}
-a{color:inherit}
-/* A hidden button stays hidden (the button styles below set display). */
-.signal-page [hidden]{display:none}
-a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+a{color:inherit;text-decoration:none}
+/* A hidden element stays hidden (the component styles below set display). */
+.signal-page [hidden]{display:none !important}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.sg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* Top line, masthead and sections */
-.signal-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 16px;background:var(--ink);color:#e9e9e9;font:500 12px var(--label);letter-spacing:1.5px;text-transform:uppercase}
-.signal-top__date{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.signal-bar__home{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:inherit;font:600 12px var(--label);letter-spacing:2px;text-transform:uppercase;text-decoration:none}
+/* The wordmark: "THE SIGNAL." in Anton, the I a broadcast mast, the full stop red */
+.sg-wm{display:inline-flex;align-items:baseline;white-space:nowrap}
+.sg-mastI{display:inline-block;height:.8em;width:auto;margin:0 -.04em;vertical-align:-.02em;align-self:center;transform:translateY(-.02em)}
+.sg-dot{color:var(--red)}
+
+/* Utility bar, masthead, issue line */
+.sg-util{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 16px;background:var(--band);border-bottom:1px solid var(--rule);font:600 12px/1.2 var(--label);letter-spacing:.12em;text-transform:uppercase}
+.sg-util a{display:inline-flex;align-items:center;min-height:44px}
+.sg-util>:first-child{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sg-util>:first-child b{margin-left:.3em}
+.sg-util b{color:var(--red);font-weight:600}
+.sg-util__go{flex:none;background:var(--red);color:#fff;padding:0 12px;white-space:nowrap}
+.sg-mast{text-align:center;padding:18px 12px 6px;border-bottom:4px solid var(--ink)}
+.sg-wordmark{margin:0;font:400 clamp(64px,17vw,190px)/.82 var(--display);letter-spacing:-.01em;text-transform:uppercase}
+.sg-wordmark a,.sg-mast--small .sg-wordmark{display:inline-flex;min-height:44px;align-items:center;justify-content:center}
+.sg-mast--small{padding:12px 12px 4px}
+.sg-mast--small .sg-wordmark{font:400 clamp(44px,12vw,96px)/.85 var(--display);text-transform:uppercase}
+.sg-by{margin:10px 0 4px;font:600 12px/1.3 var(--label);letter-spacing:.3em;text-transform:uppercase}
+@media (max-width:480px){.sg-by{font-size:11px;letter-spacing:.14em}}
+.sg-issueline{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid var(--ink);font:600 12px/1.2 var(--label);letter-spacing:.14em;text-transform:uppercase}
+
+/* The Signal's logo on the masthead (owner 10 Dec: "the logo should go here too"), its waves animated ("Animate the waveform") */
 .signal-masthead{padding:14px 16px 8px;text-align:center;border-bottom:1px solid var(--ink)}
 .signal-logo{display:flex;justify-content:center;margin:0;line-height:0}
 .signal-logo a{display:block;width:min(100%,560px);text-decoration:none;color:inherit}
 .signal-logo__img{display:block;width:100%;height:auto}
-/* The Signal broadcasts (owner 2026-12-10: "The signal should animate as well in the logo", "Animate the waveform"):
-   the logo's two pairs of waves are drawn over a copy of the logo without them, and pulse out from the red dot. */
 .signal-waves{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .signal-waves path{fill:none;stroke-width:14;stroke-linecap:round;transform-origin:238.35px 121.07px;animation:signal-wave 2s ease-out infinite}
 .signal-waves__in{stroke:#e10600}
@@ -37,143 +54,223 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 @keyframes signal-ping{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(5.2)}}
 @keyframes signal-wave{0%{opacity:.15;transform:scale(.82)}30%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:.15;transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){.signal-waves path{animation:none}.signal-waves__ping{display:none}}
-.signal-sections{position:sticky;top:0;z-index:3;display:flex;gap:4px;justify-content:flex-start;overflow-x:auto;padding:0 12px;background:var(--paper);border-bottom:4px solid var(--ink);scrollbar-width:none}
-.signal-sections:empty{display:none}
-.signal-tab{flex:none;min-height:48px;padding:0 12px;border:0;border-bottom:4px solid transparent;margin-bottom:-4px;background:transparent;color:var(--ink);font:600 15px var(--label);letter-spacing:1px;text-transform:uppercase;cursor:pointer}
-.signal-tab[aria-pressed="true"]{border-bottom-color:var(--accent);color:var(--accent)}
 
-/* The article page keeps the bar the server draws */
-.signal-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 16px;background:var(--paper);border-bottom:4px solid var(--ink)}
-.signal-brand{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
-.signal-brand__img{display:block;width:150px;height:auto}
-.signal-bar .signal-bar__home{color:var(--ink)}
+/* Sticky section nav: 44px items, a 4px red underline on the active one, sideways on phones */
+.sg-nav{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;padding:0 12px;background:var(--paper);border-bottom:1px solid var(--rule);scrollbar-width:none}
+.sg-nav::-webkit-scrollbar{display:none}
+.sg-nav__item{-webkit-tap-highlight-color:transparent;flex:none;min-height:44px;padding:0 10px;border:0;background:transparent;color:var(--ink);font:600 14px/44px var(--label);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:pointer}
+.sg-nav__item.on{box-shadow:inset 0 -4px 0 var(--red)}
+@media (min-width:900px){.sg-nav{justify-content:center;gap:12px}}
 
-.signal-front,.signal-article{width:100%;max-width:1180px;margin:0 auto;padding:16px 16px 40px}
-.signal-article{max-width:760px}
-.signal-mast{display:grid;gap:10px;padding:16px 0 18px;border-bottom:1px solid var(--rule)}
-.signal-mast__lede{margin:0;max-width:40em;font:italic 400 clamp(17px,4.4vw,21px)/1.45 var(--serif);color:var(--soft)}
+.sg-wrap{width:100%;max-width:1200px;margin:0 auto;padding:0 16px}
+.sg-k{display:block;color:var(--red);font:700 11px/1.3 var(--label);letter-spacing:.14em;text-transform:uppercase}
+.sg-k--grey{color:var(--grey)}
+.sg-b{display:block;margin-top:8px;color:var(--grey);font:600 12px/1.3 var(--label);letter-spacing:.08em;text-transform:uppercase}
+.sg-sub{margin:0 0 12px;color:var(--grey);font:600 12px/1.3 var(--label);letter-spacing:.14em;text-transform:uppercase}
+.sg-note{margin:8px 0 0;color:var(--grey);font:14px/1.4 var(--sans)}
+.sg-h{display:flex;align-items:center;gap:10px;margin:0 0 6px;font:400 40px/1 var(--display);text-transform:uppercase}
+.sg-h::before{content:"";flex:none;width:14px;height:30px;background:var(--red)}
+.sg-tile{display:block;background:var(--pale)}
+.signal-status{margin:8px 0 0;color:var(--grey);font:14px var(--sans);min-height:1em}
+.signal-status:empty{margin:0;min-height:0}
+.signal-empty{margin:12px 0;color:var(--grey);font-family:var(--serif)}
+
+/* The cover and the contents */
+.sg-cover{display:grid;gap:24px;padding:24px 0;grid-template-columns:1fr}
+@media (min-width:900px){.sg-cover{grid-template-columns:minmax(0,520px) minmax(0,1fr);align-items:start;justify-content:center}}
+.sg-mag{position:relative;display:block;aspect-ratio:8.5/11;overflow:hidden;background:#111;color:#fff;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+.sg-mag::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.55) 0,transparent 28%,transparent 55%,rgba(0,0,0,.85))}
+.sg-mag__pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sg-mag--mark{background:var(--red)}
+.sg-mag--mark .sg-mag__pic{inset:24% 19% auto;width:62%;height:auto;aspect-ratio:1;object-fit:contain}
+.sg-mag--type{background:var(--pale);color:var(--ink)}
+.sg-mag--type::after{background:none}
+.sg-mag--type .sg-mag__mt .sg-mastI path:first-child{fill:var(--ink)}
+.sg-mag>*:not(.sg-mag__pic){position:relative;z-index:2}
+.sg-mag__mt{display:block;padding:14px 16px 0;font:400 clamp(52px,14vw,112px)/.8 var(--display);letter-spacing:-.01em;text-transform:uppercase}
+.sg-mag--mark .sg-mag__mt .sg-dot{color:#fff}
+.sg-mag--mark .sg-mag__mt .sg-mastI circle,.sg-mag--mark .sg-mag__mt .sg-mastI path:not(:first-child){fill:#fff;stroke:#fff}
+.sg-mag__mi{display:flex;justify-content:space-between;gap:8px;padding:6px 18px;font:600 11px/1.2 var(--label);letter-spacing:.2em;text-transform:uppercase}
+.sg-mag__side{position:absolute!important;right:14px;top:30%;width:40%;text-align:right;font:600 13px/1.15 var(--label);letter-spacing:.04em;text-transform:uppercase}
+.sg-mag__line{display:block;margin-bottom:14px;overflow-wrap:anywhere}
+.sg-mag__line b{display:block;color:var(--red);font:400 24px/1 var(--display)}
+.sg-mag--mark .sg-mag__line b{color:#fff}
+.sg-mag__cl{position:absolute!important;left:0;right:0;bottom:0;padding:18px}
+.sg-mag__k{display:inline-block;padding:6px 8px;background:var(--red);color:#fff;font:700 12px/1.2 var(--label);letter-spacing:.14em;text-transform:uppercase}
+.sg-mag--mark .sg-mag__k{background:var(--ink)}
+.sg-mag__h{display:block;margin:10px 0 6px;font:400 clamp(34px,10vw,76px)/.88 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.sg-mag__h--long{font-size:clamp(28px,7vw,52px)}
+.sg-mag__d{display:block;max-width:28em;font:italic 500 17px/1.3 var(--serif)}
+.sg-toc__list{list-style:none;margin:0;padding:0}
+.sg-toc__list li{border-top:1px solid var(--rule)}
+.sg-toc__link{display:grid;grid-template-columns:48px 1fr;gap:12px;padding:14px 0}
+.sg-toc__n{color:var(--red);font:400 38px/1 var(--display)}
+.sg-toc__words{min-width:0}
+.sg-toc__h{display:block;margin:4px 0;font:400 24px/1.02 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.sg-toc__d{display:block;color:var(--body);font:16px/1.35 var(--serif)}
+.sg-toc__link:hover .sg-toc__h,.sg-row__link:hover .sg-row__h{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:3px}
+.sg-read{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;padding:0 18px;background:var(--red);color:#fff;font:600 14px/1 var(--label);letter-spacing:.1em;text-transform:uppercase}
+/* The back issue page (server) lists its contents as plain links in the same style */
+.sg-toc .sg-toc__list>li>a:not(.sg-toc__link){display:block;padding:14px 0}
+
+/* Platform spots: white cards with a red top */
+.sg-spots{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));padding:20px 0}
+.sg-spots:empty{display:none}
+@media (max-width:359px){.sg-spots{grid-template-columns:1fr}}
+@media (min-width:900px){.sg-spots{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sg-spot{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:150px;padding:14px;border:1px solid var(--rule);border-top:4px solid var(--red);background:#fff}
+.sg-spot__tag{color:var(--red);font:700 11px/1.2 var(--label);letter-spacing:.14em;text-transform:uppercase}
+.sg-spot__name{font:400 24px/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.sg-spot__price{color:var(--go);font:600 13px/1.25 var(--label);letter-spacing:.06em}
+.sg-spot__copy{flex:1;margin:0;color:var(--body);font:15px/1.35 var(--serif)}
+.sg-spot__go{display:flex;align-items:center;min-height:44px;border-top:1px solid var(--rule);font:600 13px/1.2 var(--label);letter-spacing:.1em;text-transform:uppercase}
+
+/* Story rows beside the platform: the editor's letter with the distribution box, the update with its list */
+.sg-lede{display:grid;gap:22px;grid-template-columns:1fr;padding:24px 0;border-top:4px solid var(--ink)}
+@media (min-width:900px){.sg-lede{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.sg-lede__h{margin:8px 0;font:400 clamp(34px,6vw,56px)/.92 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.sg-lede__h a{display:inline}
+.sg-lede__p{margin:0 0 10px;font:18px/1.5 var(--serif)}
+.sg-more-link{display:inline-flex;align-items:center;min-height:44px;margin-top:0}
+.sg-dist{display:grid;gap:10px;align-content:start;padding:20px;background:var(--pale);border:1px solid var(--pale-line)}
+.sg-soon{justify-self:start;padding:4px 6px;background:var(--ink);color:#fff;font:700 10px/1.2 var(--label);letter-spacing:.14em;text-transform:uppercase}
+.sg-dist__h{margin:0;font:400 28px/1 var(--display);text-transform:uppercase}
+.sg-dist p{margin:0;font:16px/1.4 var(--serif)}
+.sg-dist ul{margin:0;padding-left:18px;font:15px/1.5 var(--serif)}
+.sg-dist__price{font-weight:700}
+.sg-go{min-height:44px;padding:0 16px;border:0;background:var(--go);color:#fff;font:600 14px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.sg-go:disabled{opacity:.6}
+.sg-week ul{margin:8px 0;padding-left:18px;font:16px/1.6 var(--serif)}
+
+/* Watch: a light band of 16:9 tiles; the provider's player loads only after a tap */
+.sg-band{margin-top:8px;padding:28px 0;background:var(--band)}
+.sg-vids{display:grid;gap:16px;grid-template-columns:1fr;margin-top:14px}
+@media (min-width:700px){.sg-vids{grid-template-columns:1fr 1fr}}
+.sg-vid{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;overflow:hidden;background:#222;color:#fff;cursor:pointer;text-align:left}
+.sg-vid::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(transparent 50%,rgba(0,0,0,.8))}
+.sg-vid--on::before{display:none}
+.sg-vid__pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sg-vid__play{position:absolute;z-index:2;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:var(--red);display:grid;place-items:center}
+.sg-vid__play::after{content:"";margin-left:5px;border-left:20px solid #fff;border-top:12px solid transparent;border-bottom:12px solid transparent}
+.sg-vid__t{position:absolute;z-index:2;left:14px;right:14px;bottom:12px;font:400 22px/1 var(--display);text-transform:uppercase}
+.sg-vid__frame{position:absolute;inset:0;width:100%;height:100%;border:0}
+
+/* Sections, the news river, newsletters */
+.sg-sec{padding:28px 0;border-top:4px solid var(--ink)}
+.sg-row{border-top:1px solid var(--rule)}
+.sg-row__link{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:16px 0}
+@media (min-width:700px){.sg-row__link{grid-template-columns:220px minmax(0,1fr)}}
+.sg-row__pic{width:100%;aspect-ratio:1;object-fit:cover;background:var(--pale)}
+.sg-row__words{min-width:0}
+.sg-row__h{display:block;margin:6px 0;font:400 clamp(22px,4vw,32px)/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.sg-row__d{display:block;color:var(--body);font:16px/1.4 var(--serif)}
+
+/* Around the scene: outlets' headlines, linking to their own pages */
+.sg-wire__list{list-style:none;margin:0;padding:0}
+.sg-wire__row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--rule)}
+.sg-wire__src{display:grid;place-items:center;aspect-ratio:1;background:var(--band);font:400 26px/1 var(--display)}
+.sg-wire__h{display:block;margin:4px 0;font:400 20px/1.05 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.sg-wire__out{display:inline-flex;align-items:center;min-height:44px;color:#b30500;font:600 12px/1.2 var(--label);letter-spacing:.08em;text-transform:uppercase}
+
+/* Back issues: a shelf of covers, sideways */
+.sg-shelf{display:flex;gap:14px;overflow-x:auto;padding-bottom:6px}
+.sg-iss{flex:0 0 150px;display:block}
+.sg-iss__c{position:relative;display:block;aspect-ratio:8.5/11;overflow:hidden;padding:8px;background:var(--ink);color:#fff;font:400 34px/.82 var(--display);text-transform:uppercase}
+.sg-iss__pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sg-iss__c--next{background:repeating-linear-gradient(45deg,#f1f1f2 0 10px,#e6e6e8 10px 20px);color:#6b6b70}
+.sg-iss__l{display:block;margin-top:6px;font:600 12px/1.25 var(--label);letter-spacing:.1em;text-transform:uppercase}
+
+/* Footer */
+.sg-foot{margin-top:40px;padding:28px 16px;background:var(--band);border-top:4px solid var(--ink)}
+.sg-foot__mark{display:inline-flex;font:400 64px/.85 var(--display);text-transform:uppercase}
+.sg-foot__links{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:8px}
+.sg-foot__links a{display:inline-flex;align-items:center;min-height:44px;font:600 13px/1.2 var(--label);letter-spacing:.1em;text-transform:uppercase}
+
+/* Publishing a story, the writer, About, the editor's desk */
+.signal-mast{display:grid;gap:10px}
+.signal-mast__lede{margin:0;max-width:40em;font:italic 400 clamp(17px,4.4vw,21px)/1.45 var(--serif);color:var(--grey)}
 .signal-mast__actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .signal-rss-note{margin-top:0;overflow-wrap:anywhere}
-.signal-rss{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font:600 13px var(--label);letter-spacing:1.5px;text-transform:uppercase}
-
-.signal-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 22px;border:2px solid var(--go);border-radius:999px;background:var(--go);color:#fff;font:700 16px var(--sans);text-decoration:none;cursor:pointer}
+.signal-rss{display:inline-flex;align-items:center;min-height:44px;color:#b30500;font:600 13px var(--label);letter-spacing:.1em;text-transform:uppercase}
+.sg-foot .signal-rss{color:inherit}
+.signal-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:#fff;font:600 14px/1.2 var(--label);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.signal-button--go,.signal-mast__actions .signal-button:not(.signal-button--quiet),.signal-form__actions .signal-button:not(.signal-button--quiet){background:var(--go);border-color:var(--go)}
 .signal-button--quiet{background:transparent;border-color:var(--ink);color:var(--ink)}
-.signal-button--small{min-height:44px;padding:6px 14px;font-size:14px}
+.signal-button--small{padding:0 12px;font-size:13px}
 .signal-button:disabled{opacity:.6;cursor:default}
-
-/* Section titles: a thick rule with a red tab, like a magazine's department heads */
-.signal-section{display:flex;align-items:center;gap:10px;margin:34px 0 4px;padding-top:10px;border-top:4px solid var(--ink);font:400 clamp(26px,6vw,34px)/1 var(--display);letter-spacing:0.5px;text-transform:uppercase}
-.signal-section::before{content:"";width:12px;height:0.9em;background:var(--accent);flex:none}
-.signal-kicker{margin:0;color:var(--accent);font:600 13px/1.4 var(--label);letter-spacing:1.5px;text-transform:uppercase}
-.signal-status{margin:12px 0 0;color:var(--soft);font:14px var(--sans);min-height:1em}
-.signal-empty{margin:12px 0;color:var(--soft)}
-.signal-note{margin:8px 0;color:var(--soft);font-size:15px}
-
-.signal-genres{display:flex;gap:8px;margin-top:14px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.signal-chip{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font:600 14px var(--label);letter-spacing:1px;text-transform:uppercase;cursor:pointer}
-.signal-chip[aria-pressed="true"]{background:var(--ink);color:#fff}
-
-/* Stories: a news river, the photo on the left */
-.signal-list{display:grid;gap:0}
-.signal-card{border-bottom:1px solid var(--rule)}
-.signal-card__link{display:grid;grid-template-columns:112px 1fr;gap:14px;padding:16px 0;color:inherit;text-decoration:none}
-.signal-card__link:not(:has(.signal-card__photo)){grid-template-columns:1fr}
-.signal-card__photo{width:112px;height:84px;object-fit:cover;background:var(--sheet)}
-.signal-card__text{min-width:0}
-.signal-card__headline{margin:4px 0 0;font:800 21px/1.18 var(--serif);overflow-wrap:anywhere}
-.signal-card__summary{margin:6px 0 0;color:var(--soft);font-size:16px;line-height:1.5}
-.signal-card__meta{display:flex;align-items:center;gap:8px;margin:8px 0 0;color:var(--soft);font:500 12px var(--label);letter-spacing:1px;text-transform:uppercase}
-.signal-card__logo{width:24px;height:24px;object-fit:contain;flex:none}
-.signal-card__link:hover .signal-card__headline{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
-
-/* The cover story: the photo full width, a huge headline under it */
-.signal-card--lead{border-bottom:4px solid var(--ink)}
-.signal-card--lead .signal-card__link{grid-template-columns:1fr;gap:12px;padding:16px 0 22px}
-.signal-card--lead .signal-card__photo{width:100%;height:auto;aspect-ratio:3/2}
-.signal-card--lead .signal-card__headline{font:400 clamp(36px,10.5vw,76px)/0.95 var(--display);text-transform:uppercase;letter-spacing:0}
-.signal-card--lead .signal-card__summary{font:italic 400 clamp(17px,4.5vw,21px)/1.45 var(--serif);color:var(--ink)}
-.signal-card--lead .signal-kicker{font-size:14px}
-
-/* Top stories: numbered, like a magazine's most-read column */
-.signal-list--front{counter-reset:top}
-.signal-card--top .signal-card__link{grid-template-columns:44px 1fr}
-.signal-card--top .signal-card__link::before{counter-increment:top;content:counter(top);font:400 40px/1 var(--display);color:var(--accent)}
-.signal-card--top .signal-card__photo,.signal-card--top .signal-card__summary{display:none}
-.signal-card--top .signal-card__headline{font-size:19px}
-
-.signal-card__body{margin:10px 0 0;font-family:var(--serif)}
-.signal-card--news .signal-kicker{color:var(--ink)}
-
-/* Writing a story */
-.signal-write{margin-top:20px;padding:18px 16px;background:var(--sheet);border-top:4px solid var(--ink)}
+.signal-kicker{margin:0;color:var(--red);font:700 13px/1.4 var(--label);letter-spacing:.16em;text-transform:uppercase}
+.signal-note{margin:8px 0;color:var(--grey);font-size:15px}
+.signal-write{margin-top:0;padding:18px 16px;background:var(--band);border-top:4px solid var(--ink)}
 .signal-write h2{margin:0;font:400 30px/1 var(--display);text-transform:uppercase}
 .signal-form{display:grid;gap:14px;margin-top:10px}
 .signal-kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0}
 .signal-kinds legend{margin-bottom:8px;font:700 14px var(--sans)}
 .signal-kind{position:relative;display:inline-flex}
 .signal-kind input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.signal-kind span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--ink);border-radius:999px;font:600 14px var(--label);letter-spacing:1px;text-transform:uppercase}
+.signal-kind span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--ink);font:600 14px var(--label);letter-spacing:.06em;text-transform:uppercase}
 .signal-kind input:checked+span{background:var(--ink);color:#fff}
-.signal-kind input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.signal-kind input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}
 .signal-field{display:grid;gap:6px;font:700 14px var(--sans)}
 .signal-field input,.signal-field textarea,.signal-field select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);font:400 16px/1.5 var(--serif);appearance:none}
 .signal-field textarea{resize:vertical}
-.signal-hint{color:var(--soft);font:400 13px var(--sans)}
+.signal-hint{color:var(--grey);font:400 13px var(--sans)}
 .signal-error{margin:0;color:#a3200b;font-weight:700}
 .signal-form__actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
 .signal-preview{display:grid;gap:12px;margin-top:10px}
-
 .signal-mine{margin-top:8px}
+.signal-mine h2{margin:20px 0 0;font:400 30px/1 var(--display);text-transform:uppercase}
 .signal-mine__list{list-style:none;margin:0;padding:0}
 .signal-mine__row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--rule)}
 .signal-mine__headline{display:flex;align-items:center;min-height:44px;font:700 17px var(--serif);overflow-wrap:anywhere}
-.signal-mine__date{grid-column:1;color:var(--soft);font:500 12px var(--label);letter-spacing:1px;text-transform:uppercase}
+.signal-mine__date{grid-column:1;color:var(--grey);font:500 12px var(--label);letter-spacing:.06em;text-transform:uppercase}
 .signal-mine__row .signal-button{grid-column:2;grid-row:1 / span 2}
-
+.signal-about{padding:28px 0 0;border-top:4px solid var(--ink);margin-top:28px}
+.signal-about h2{display:flex;align-items:center;gap:10px;margin:0 0 6px;font:400 32px/1 var(--display);text-transform:uppercase}
+.signal-about h2::before{content:"";width:12px;height:24px;background:var(--red)}
 .signal-about p{margin:10px 0;max-width:40em;font-family:var(--serif)}
-.signal-about a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:700}
+.signal-about a{display:inline-flex;align-items:center;min-height:44px;color:#b30500;font-weight:700}
+.sg-desk{display:grid;gap:12px;max-width:640px}
+.sg-desk .sg-note a{display:inline-flex;align-items:center;min-height:44px;color:#b30500;font-weight:700}
 
-/* The article page */
-.signal-article article{padding-top:12px}
-.signal-headline{margin:8px 0 0;font:400 clamp(40px,11vw,72px)/0.95 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
-.signal-meta{display:flex;align-items:center;gap:10px;margin:14px 0 0;color:var(--soft);font:500 13px var(--label);letter-spacing:1px;text-transform:uppercase}
-.signal-meta__logo{width:40px;height:40px;object-fit:contain;flex:none}
-.signal-meta__by{font-weight:700;color:var(--ink)}
-.signal-photo{margin:20px 0 0}
+/* The article page (server-drawn) */
+.sg-art{max-width:760px;margin:0 auto;padding:28px 16px}
+.signal-headline{margin:10px 0;font:400 clamp(44px,9vw,84px)/.88 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.sg-art__deck{margin:0 0 16px;font:italic 500 22px/1.3 var(--serif)}
+.sg-art__by{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);font:600 13px/1.3 var(--label);letter-spacing:.08em;text-transform:uppercase}
+.sg-art__logo{flex:none;width:56px;height:56px;border-radius:50%;object-fit:contain;background:var(--ink)}
+.sg-art__by>span{display:grid}
+.sg-art__where{color:var(--grey)}
+.signal-meta__by{color:var(--ink)}
+.signal-photo{margin:20px -16px}
+@media (min-width:792px){.signal-photo{margin:20px -80px}}
 .signal-photo img{display:block;width:100%;height:auto}
-.signal-body{margin-top:20px;font:19px/1.7 var(--serif)}
+.signal-photo figcaption{padding:6px 16px;color:var(--grey);font:13px/1.3 var(--sans)}
+.signal-body{margin-top:20px;font:19px/1.6 var(--serif)}
 .signal-body p{margin:0 0 1em}
-.signal-body p:first-child::first-letter{float:left;margin:4px 8px 0 0;font:400 3.4em/0.8 var(--display);color:var(--accent)}
-.signal-dateline{font:700 15px var(--label);letter-spacing:1.5px;text-transform:uppercase}
+.signal-body p:first-child::first-letter{float:left;padding:6px 8px 0 0;font:400 86px/.78 var(--display);color:var(--red)}
+.signal-dateline{font:700 15px var(--label);letter-spacing:.1em;text-transform:uppercase}
 .signal-links{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 0}
-.signal-published{margin:28px 0 0;padding-top:10px;border-top:4px solid var(--ink);color:var(--soft);font:500 12px var(--label);letter-spacing:1px;text-transform:uppercase}
-.signal-gone{font:20px var(--serif);margin-top:40px}
-.signal-home{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-weight:700}
-.signal-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;max-width:1180px;margin:0 auto;padding:16px 16px 32px;border-top:4px solid var(--ink)}
-.signal-foot a{display:inline-flex;align-items:center;min-height:44px;font:600 13px var(--label);letter-spacing:1px;text-transform:uppercase}
+.signal-published{margin:28px 0 0;padding-top:10px;border-top:4px solid var(--ink);color:var(--grey);font:500 12px var(--label);letter-spacing:.08em;text-transform:uppercase}
+.signal-gone{margin-top:40px;font:20px var(--serif)}
+.signal-home{display:inline-flex;align-items:center;min-height:44px;color:#b30500;font-weight:700}
+.sg-more{margin-top:28px;padding-top:20px;border-top:4px solid var(--ink)}
+.sg-more ul{list-style:none;margin:10px 0 0;padding:0}
+.sg-more__row{border-top:1px solid var(--rule)}
+.sg-more__row a{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px 0}
+.sg-more__pic{width:96px;height:96px;object-fit:cover;background:var(--pale)}
+.sg-more__h{display:block;margin:4px 0;font:400 22px/1 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
 
-@media (min-width:640px){
-  .signal-card__link{grid-template-columns:200px 1fr;gap:20px}
-  .signal-card__photo{width:200px;height:134px}
-  .signal-sections{justify-content:center}
-}
-/* Wide screens: the cover story on the left, Top stories beside it, then the river under both */
-@media (min-width:960px){
-  .signal-list--front{grid-template-columns:minmax(0,2fr) minmax(0,1fr);column-gap:32px;align-items:start}
-  .signal-list--front .signal-card{grid-column:1 / -1}
-  .signal-list--front .signal-card--lead{grid-column:1;grid-row:1 / span 4;border-bottom:0}
-  .signal-list--front .signal-card--top{grid-column:2}
-  .signal-list--front .signal-card--top:nth-child(2){border-top:4px solid var(--ink)}
-}
-
-/* The writer's preview: the article as a page of the zine, framed like a sheet of paper */
+/* The writer's preview: the article as a page of the magazine, framed like a sheet of paper */
 .signal-zine{background:var(--paper);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
 .signal-zine__mast{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:4px solid var(--ink)}
 .signal-zine__logo{display:block;width:150px;height:auto}
-.signal-zine__date{color:var(--soft);font:500 11px var(--label);letter-spacing:1px;text-transform:uppercase;text-align:right}
+.signal-zine__date{color:var(--grey);font:500 11px var(--label);letter-spacing:.08em;text-transform:uppercase;text-align:right}
 .signal-zine__article{padding:14px 14px 20px}
 .signal-zine .signal-headline{font-size:clamp(34px,9vw,60px)}
 .signal-zine .signal-body{font-size:18px}
+.signal-zine .signal-meta{display:flex;align-items:center;gap:10px;color:var(--grey);font:600 13px var(--label);letter-spacing:.08em;text-transform:uppercase}
+.signal-meta__logo{width:40px;height:40px;object-fit:contain;flex:none;border-radius:50%}
+.signal-zine .signal-photo{margin:16px 0}
 
 /* The Christmas card until 12 Dec, then the Twelve Days advent card (13-24 Dec, a new door at the reader's midnight) */
 .signal-advent{margin:8px 16px 28px;padding-top:16px;border-top:4px solid var(--ink);text-align:center}
@@ -188,7 +285,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 
 /* Christmas header (owner 2026-12-10: "Should make a Christmas themed header"): on from 1 Dec to 6 Jan, set by
    signal-advent.js. Snow behind the logo, a string of lights under it, a candy-cane stripe under the date bar. */
-.signal-xmas .signal-top{border-bottom:6px solid transparent;border-image:repeating-linear-gradient(135deg,#c8102e 0 10px,#fff 10px 20px) 6}
+.signal-xmas .sg-util{border-bottom:6px solid transparent;border-image:repeating-linear-gradient(135deg,#c8102e 0 10px,#fff 10px 20px) 6}
 .signal-xmas .signal-masthead{position:relative;overflow:hidden;padding-bottom:30px;background:linear-gradient(#eef4fb,#fff 70%)}
 .signal-xmas .signal-masthead::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#b9cbe0 1.6px,transparent 2.2px),radial-gradient(circle,#d3dfec 1.1px,transparent 1.6px);background-size:46px 46px,26px 26px;background-position:0 0,13px 17px;animation:signal-snow 14s linear infinite}
 .signal-xmas .signal-masthead::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:22px;pointer-events:none;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='22' viewBox='0 0 96 22'><path d='M0 4 Q24 14 48 4 T96 4' fill='none' stroke='%231a3d1a' stroke-width='1.6'/><g stroke='%231a3d1a' stroke-width='1'><path d='M12 8v3M36 8v3M60 8v3M84 8v3'/></g><ellipse cx='12' cy='15' rx='3.6' ry='5' fill='%23c8102e'/><ellipse cx='36' cy='15' rx='3.6' ry='5' fill='%23f2b705'/><ellipse cx='60' cy='15' rx='3.6' ry='5' fill='%231b7f3a'/><ellipse cx='84' cy='15' rx='3.6' ry='5' fill='%232a6fdb'/></svg>") repeat-x 0 0/96px 22px}
@@ -219,3 +316,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 @keyframes signal-snow{from{background-position:0 0,13px 17px}to{background-position:46px 460px,-13px 277px}}
 @media (prefers-reduced-motion:reduce){.signal-xmas .signal-masthead::before{animation:none}}
 @media print{.signal-xmas .signal-masthead::before,.signal-xmas .signal-masthead::after{display:none}}
+/* Article and back-issue pages: the same logo, smaller */
+.signal-masthead--small{padding:12px 16px 10px}
+.signal-masthead__link{display:block;width:min(100%,280px);margin:0 auto}
