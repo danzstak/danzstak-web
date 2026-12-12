@@ -612,11 +612,166 @@
    "language": "en",
    "sentAt": "2026-12-12",
    "withButtons": true
+  },
+  {
+   "host": "magbloom.com",
+   "outlet": "Bloom Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "ketr.org",
+   "outlet": "88.9 KETR (Notably Texan)",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "jasperproject.org",
+   "outlet": "Jasper Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "bandwagon.asia",
+   "outlet": "Bandwagon",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "nodepression.org",
+   "outlet": "No Depression",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "womeninjazzmedia.com",
+   "outlet": "Women in Jazz Media",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "wuky.org",
+   "outlet": "WUKY 91.3",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "weru.org",
+   "outlet": "WERU Community Radio",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "wemu.org",
+   "outlet": "89.1 WEMU",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "rockindetroit.com",
+   "outlet": "Rock in Detroit",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "thisisdarkness.com",
+   "outlet": "This is Darkness",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "musicboxpete.com",
+   "outlet": "MusicBoxPete",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "thestranger.com",
+   "outlet": "The Stranger",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "remezcla.com",
+   "outlet": "Remezcla",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "valleyadvocate.com",
+   "outlet": "Valley Advocate",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "titanradio.org",
+   "outlet": "Titan Radio",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "scenenoise.com",
+   "outlet": "SceneNoise",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "littlevillagemag.com",
+   "outlet": "Little Village",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "mainepublic.org",
+   "outlet": "Maine Public",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "nepm.org",
+   "outlet": "New England Public Media 88.5 NEPM",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "nattydub.com",
+   "outlet": "Natty Dub",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
   }
  ],
  "checkedNoAddress": [
   {
    "host": "17caratkpop.substack.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "48hills.org",
+   "reason": "address only shown obfuscated"
+  },
+  {
+   "host": "acafe.com",
    "reason": "no role address"
   },
   {
@@ -632,8 +787,16 @@
    "reason": "address obfuscated"
   },
   {
+   "host": "artsandculturetx.com",
+   "reason": "form only"
+  },
+  {
    "host": "artsy.net",
    "reason": "addresses obfuscated"
+  },
+  {
+   "host": "atmostfear-entertainment.com",
+   "reason": "form only"
   },
   {
    "host": "attackmagazine.com",
@@ -654,6 +817,10 @@
   {
    "host": "baltimorebeat.com",
    "reason": "personal only"
+  },
+  {
+   "host": "baltimorejazz.com",
+   "reason": "only a webmaster address for questions/comments; events by f"
   },
   {
    "host": "baltimoremagazine.com",
@@ -684,6 +851,18 @@
    "reason": "no role address"
   },
   {
+   "host": "brainwashed.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "buffalorising.com",
+   "reason": "form only"
+  },
+  {
+   "host": "burialgroundfm.carrd.co",
+   "reason": "address obfuscated; airplay submissions only"
+  },
+  {
    "host": "caribbeanlife.com",
    "reason": "no role address"
   },
@@ -706,6 +885,14 @@
   {
    "host": "classicpopmag.com",
    "reason": "personal only"
+  },
+  {
+   "host": "columbiachronicle.com",
+   "reason": "no press releases"
+  },
+  {
+   "host": "columbuscalling.com",
+   "reason": "only a free-mail general contact, not stated for news or sub"
   },
   {
    "host": "crackmagazine.net",
@@ -748,8 +935,16 @@
    "reason": "no role address"
   },
   {
+   "host": "drownedinsound.org",
+   "reason": "no news/submissions address; editorial ideas by form only"
+  },
+  {
    "host": "eastbayexpress.com",
    "reason": "press release address is personal and on another domain"
+  },
+  {
+   "host": "edm.com",
+   "reason": "address obfuscated on page, visible only in meta tags"
   },
   {
    "host": "emeraldcityedm.com",
@@ -776,12 +971,24 @@
    "reason": "only a personal address; site reviews old fanzines"
   },
   {
+   "host": "ferndaleradio.com",
+   "reason": "form only"
+  },
+  {
+   "host": "firstfloor.substack.com",
+   "reason": "no role address"
+  },
+  {
    "host": "folkalley.com",
    "reason": "form only"
   },
   {
    "host": "freeformfreakout.com",
    "reason": "no role address"
+  },
+  {
+   "host": "freeformportland.org",
+   "reason": "only airplay music-library and volunteer addresses"
   },
   {
    "host": "fullmoonzine.cz",
@@ -802,6 +1009,10 @@
   {
    "host": "ghostcultmag.com",
    "reason": "form only"
+  },
+  {
+   "host": "godisinthetvzine.co.uk",
+   "reason": "no visible role address"
   },
   {
    "host": "gonzocircus.com",
@@ -832,8 +1043,16 @@
    "reason": "no role address"
   },
   {
+   "host": "heavymetalcitadel.com",
+   "reason": "form only"
+  },
+  {
    "host": "hiphop-n-more.com",
    "reason": "address obfuscated, not verbatim"
+  },
+  {
+   "host": "hofstra.edu/wrhu",
+   "reason": "no role address; music by mailed CD/vinyl to music director "
   },
   {
    "host": "hotclubofmichigan.substack.com",
@@ -936,6 +1155,14 @@
    "reason": "addresses obfuscated"
   },
   {
+   "host": "kfjc.org",
+   "reason": "form only"
+  },
+  {
+   "host": "kgnu.org",
+   "reason": "form only"
+  },
+  {
    "host": "knon.org",
    "reason": "no news address; only airplay music submissions and personal"
   },
@@ -944,8 +1171,16 @@
    "reason": "no role address found"
   },
   {
+   "host": "krvs.org",
+   "reason": "no role address for news"
+  },
+  {
    "host": "kspc.org",
    "reason": "music submissions only, addresses obfuscated"
+  },
+  {
+   "host": "kuaf.com",
+   "reason": "news contacts are personal addresses; general address not fo"
   },
   {
    "host": "kvrx.org",
@@ -956,12 +1191,28 @@
    "reason": "no role address"
   },
   {
+   "host": "lavendersound.substack.com",
+   "reason": "no role address published"
+  },
+  {
+   "host": "laweekly.com",
+   "reason": "form only"
+  },
+  {
    "host": "lawrencekstimes.com",
    "reason": "no role address"
   },
   {
    "host": "lollipopmagazine.com",
    "reason": "personal only"
+  },
+  {
+   "host": "longislandrap.com",
+   "reason": "only address shown is for paid link placement; submissions p"
+  },
+  {
+   "host": "loudersound.com",
+   "reason": "no address on the submissions page"
   },
   {
    "host": "matternews.org",
@@ -1012,12 +1263,32 @@
    "reason": "no role address"
   },
   {
+   "host": "myspiltmilk.com",
+   "reason": "form only"
+  },
+  {
    "host": "nashvillescene.com",
    "reason": "no role address"
   },
   {
+   "host": "neural.it",
+   "reason": "form only"
+  },
+  {
+   "host": "news.wttw.com",
+   "reason": "form only"
+  },
+  {
    "host": "newsamericasnow.com",
    "reason": "paid features"
+  },
+  {
+   "host": "nhmagazine.com",
+   "reason": "only address is for freelance queries/manuscripts"
+  },
+  {
+   "host": "ninecircles.co",
+   "reason": "no role address"
   },
   {
    "host": "nocturnazine.com",
@@ -1036,8 +1307,16 @@
    "reason": "personal only"
   },
   {
+   "host": "nysmusic.com",
+   "reason": "only a personal address for contributors and advertising"
+  },
+  {
    "host": "offrecord.blog",
    "reason": "addresses obfuscated, not verbatim; form"
+  },
+  {
+   "host": "okayplayer.com",
+   "reason": "paid platform"
   },
   {
    "host": "onlydeathisreal.rip",
@@ -1054,6 +1333,10 @@
   {
    "host": "ototoy.jp",
    "reason": "form only"
+  },
+  {
+   "host": "palmsout.net",
+   "reason": "music submissions via SubmitHub"
   },
   {
    "host": "panm360.com",
@@ -1132,6 +1415,10 @@
    "reason": "form only"
   },
   {
+   "host": "rockandrollglobe.com",
+   "reason": "addresses obfuscated on the page"
+  },
+  {
    "host": "rockdelux.com",
    "reason": "form only"
   },
@@ -1164,6 +1451,10 @@
    "reason": "no role address"
   },
   {
+   "host": "scranton.edu/wusr",
+   "reason": "only an airplay music-submission address and a station addre"
+  },
+  {
    "host": "secondwavemedia.com",
    "reason": "press-release address obfuscated"
   },
@@ -1182,6 +1473,10 @@
   {
    "host": "silverbackpublishing.rocks",
    "reason": "no role address"
+  },
+  {
+   "host": "smokymountainnews.com",
+   "reason": "only address seen is for letters to the editor; contact page"
   },
   {
    "host": "soapboxmedia.com",
@@ -1204,6 +1499,10 @@
    "reason": "no role address"
   },
   {
+   "host": "subjam.co.uk",
+   "reason": "contact page could not be fetched"
+  },
+  {
    "host": "subjectivisten.nl",
    "reason": "form only"
   },
@@ -1216,8 +1515,28 @@
    "reason": "personal only"
   },
   {
+   "host": "synthandswagger.substack.com",
+   "reason": "no role address; no submissions mentioned"
+  },
+  {
+   "host": "texashighways.com",
+   "reason": "editor address only shown obfuscated; travel magazine, event"
+  },
+  {
+   "host": "thebobcatpress.substack.com",
+   "reason": "only a free-mail address for business inquiries"
+  },
+  {
    "host": "thefader.com",
    "reason": "only media-relations and advertising addresses; no news/subm"
+  },
+  {
+   "host": "themetallist.com",
+   "reason": "addresses only shown obfuscated"
+  },
+  {
+   "host": "theothersidereviews.com",
+   "reason": "paid platform"
   },
   {
    "host": "therestisnoiseph.com",
@@ -1260,12 +1579,28 @@
    "reason": "no role address"
   },
   {
+   "host": "valleyofsteel.net",
+   "reason": "address shown only obfuscated"
+  },
+  {
    "host": "vm-underground.com",
    "reason": "form only"
   },
   {
+   "host": "wailingcity.com",
+   "reason": "only a personal address published; local New London County c"
+  },
+  {
    "host": "warp.la",
    "reason": "dead"
+  },
+  {
+   "host": "wbhm.org",
+   "reason": "form only"
+  },
+  {
+   "host": "weaa.org",
+   "reason": "no role address for news; only personal addresses and a gmai"
   },
   {
    "host": "wecb.live",
@@ -1296,8 +1631,20 @@
    "reason": "no role address for news"
   },
   {
+   "host": "whge953.com",
+   "reason": "form only"
+  },
+  {
    "host": "wjcu.org",
    "reason": "addresses obfuscated"
+  },
+  {
+   "host": "wkdu.org",
+   "reason": "form only"
+  },
+  {
+   "host": "wluw.org",
+   "reason": "no role address for news"
   },
   {
    "host": "wmhw.org",
@@ -1306,6 +1653,10 @@
   {
    "host": "wmpg.org",
    "reason": "no news address; only music director"
+  },
+  {
+   "host": "worldareggae.com",
+   "reason": "form only"
   },
   {
    "host": "worldmusiccentral.org",
@@ -1338,6 +1689,10 @@
   {
    "host": "wutc.org",
    "reason": "no role address for news"
+  },
+  {
+   "host": "wypr.org",
+   "reason": "addresses only shown obfuscated"
   },
   {
    "host": "yellowscene.com",
