@@ -220,11 +220,186 @@ Checks: an emailed release lands on the desk as incoming and can't be published 
 
 Build order (queue row SIGNAL-PRESSROOM): (a) the desk statuses and Admin → The Signal → Desk over the sends and feeds that exist; (b) the inbound news address; (c) the outlet's File a story and the full-story tick; (d) the daily and weekly wire emails; (e) pickups on each story.
 
+### Part 10. Every tool a digital newsroom has (owner 12 Dec 2026: "all the tools a digital news room has we need", "we want to cast a wide net and hit a home run", "monitor the outlets and see who really publish the press release", "soo it a real press release distribution")
+
+The Signal has to do everything the big wires' online newsrooms do for a company, done DanzStak's way:
+- outlets opt in, and nothing goes to a scraped list;
+- a press release is always labelled as one;
+- pickup is measured, never promised.
+
+Most of the pieces are already in this spec. This part lists every newsroom tool, where it already lives, and specifies the ones that are new. Queue rows: **PRESS-PICKUP** (point 11, first) and **SIGNAL-NEWSROOM** (the rest, one PR each).
+
+| # | Tool | Where |
+|---|---|---|
+| 1 | Release writer in the standard format | Part 3, plus new templates and checks (point 1) |
+| 2 | Embargo ("FOR RELEASE" at a set time) | new (point 2) |
+| 3 | Newsroom page per publisher, archive and search | Part 4, plus new (point 3) |
+| 4 | Media kit (logos, photos, fact sheet, boilerplate) | new; members' kits come from the EPK (point 4) |
+| 5 | Photos and video with captions, credits and alt text | Part 3 photo, plus new rules (point 5) |
+| 6 | Journalists' press pass (beats, embargoed previews) | new; answers open question 2 (point 6) |
+| 7 | Anyone can subscribe to a publisher's releases | RSS (D) and the fan digest (4b), plus new email alerts (point 7) |
+| 8 | Targeting by genre, region and language, translated | Parts 3 and 3b; new: arrives at 8–10 AM in the outlet's own time zone (point 8) |
+| 9 | Syndication: news apps and search, the wide net | Part 4c Google News, plus new (point 9) |
+| 10 | A tracked link per outlet | new (point 10) |
+| 11 | Automatic pickup monitoring | OPS-PRESS reads it; new job PRESS-PICKUP (point 11) |
+| 12 | Coverage report for each release | OPS-PRESS and MEMBER-DASH (b), plus export (point 12) |
+| 13 | Mentions: "you were written about" | new (point 13) |
+| 14 | Media inbox and replies | OPS-INBOX, PRESS-REPLIES |
+| 15 | Desk, approvals, corrections | Part 9; new: version history (point 15) |
+| 16 | Editorial calendar | new (point 16) |
+| 17 | Media database (outlets, beats, activity, grades) | DANZSTAK-VenueDirectory outlet rows; PRESS-PICKUP fills the activity (point 17) |
+
+1. **Release writer, standard format.**
+   - **Layout.** Every release keeps the wire layout DanzStak's own launch release used on 12 Dec: FOR IMMEDIATE RELEASE (or FOR RELEASE with a date, point 2), the release date, Media Contact, the headline (at most 100 characters), the subhead, then the dateline "CITY, Mon. D, YYYY /The Signal/ —" and the lead. After the lead come the body, an optional quote (only with the speaker's own approval), "About <publisher>" from the publisher's saved boilerplate, the Media Contact again, and ###.
+   - **Templates by kind:** new release, tour, booked show, signing, festival line-up, award, partnership, company news.
+   - **Format check before Send:**
+     - the headline is within the limit and not all capitals;
+     - the lead says who, what, when and where;
+     - the date and dateline are present;
+     - the boilerplate and the contact are present;
+     - every link works;
+     - every photo has alt text.
+
+     The check names what's missing; it never rewrites the words by itself.
+2. **Embargo.**
+   - **The release time.** A release can be "FOR RELEASE Thu, Dec. 24, 2026, 9:00 AM PT" instead of FOR IMMEDIATE RELEASE.
+   - **Before that time:**
+     - joined outlets and press-pass holders get it with "Embargoed until …" at the top, in red;
+     - the public page, RSS item and sitemap entry don't exist;
+     - each recipient gets an embargoed preview link (its own token, `noindex`).
+   - **At that time**, the page and feeds go live by themselves.
+   - **If an outlet publishes early** (PRESS-PICKUP finds it), its grade notes "broke the embargo".
+   - **Pickup checks** count from the release's own date, 3 and 7 days after (KNOWLEDGE-BASE).
+3. **Newsroom page per publisher.**
+   - **The page:** `danzstak.com/signal/from/<handle>` lists every release and story from one member, outlet or DanzStak itself, newest first, with filters by year and kind, and the publisher's media kit (point 4) and contact.
+   - **DanzStak's own** is `danzstak.com/press`, which redirects there.
+   - **Search on The Signal** covers every story and release by words, publisher, genre, region, language and year.
+   - **Google News:** every page follows Part 4c.
+4. **Media kit.**
+   - **Contents:** logos (SVG, plus PNG for light and dark grounds), colours, a fact sheet (what it is, where it's based, when it started, links), the boilerplate, and press photos with caption, credit and a usage line.
+   - **Download:** one tap downloads all of it as a zip, and each file shows its size.
+   - **Sources:** a member's kit is built from their EPK's press files and photos, read from the EPK itself and never copied, so a change in the EPK shows up in the kit. DanzStak's kit follows the owner's rule for DanzStak's own releases: no founder name.
+5. **Photos and video.**
+   - **Photos:** up to 5 per release, each with a caption, credit and alt text, and the sender's tick "I have the right to use this photo".
+   - **Video:** the publisher's own YouTube or Vimeo, as a link or embed.
+   - **Music** is only ever a link; DanzStak hosts none.
+6. **Press pass for journalists.**
+   - **Signing up:** a writer, editor or radio host signs up for themselves at `danzstak.com/signal/press-pass` with the email at their outlet, which gets one confirm link.
+   - **Approval:** if the email's domain is a joined outlet's own domain, the pass starts at once; otherwise the desk approves it.
+   - **What a pass holder chooses:** beats (genres, regions, languages) and how often (each item, daily, weekly).
+   - **What a pass holder gets:** embargoed previews, media kits, and releases straight to them, with one-click unsubscribe.
+   - **Privacy:** nobody is ever added by DanzStak, and a pass holder's email is never shown to anyone.
+   - **Open question 2:** the press pass is the recommended answer to "outlet accounts" (a login per person, tied to the outlet). The owner confirms before it is built.
+7. **Subscribe to a publisher.** Anyone can tap "Get releases from <publisher>" (double opt-in, one-click unsubscribe, a monthly or each-release choice). This sits alongside the RSS feeds (D).
+8. **Arrives in the morning.**
+   - **Timing:** a send is held per outlet so it arrives between 8 and 10 AM in the outlet's own time zone (from its region), unless the sender picks "now". Embargoed sends go at once with the embargo line.
+   - **Quiet days:** the calendar (point 16) shows quiet days. A send on one asks "send anyway?".
+9. **Syndication: the wide net.**
+   - **Feeds and news apps:** every Signal story is in the feeds that news apps and search engines read: Google News (Part 4c), Bing News (PubHub), Apple News (RSS), NewsNow, Feedly, Inoreader and Flipboard through RSS.
+   - **Code** makes the feeds valid and adds a `/signal/feeds` page listing them.
+   - **The owner** submits The Signal to each service once; Claude writes the steps.
+   - **Free release-hosting sites** (PRLog, openPR, PR.com and the like): DanzStak's own releases get a public, indexed copy there, posted by Claude under accounts the owner creates. Members' releases go there only with their own tick. Those copies count as **mirror** pickups, never as **publisher**.
+   - **A paid wire partner** stays the owner's decision (Owner additions E).
+10. **A tracked link per outlet.**
+    - **The link:** every release emailed to an outlet carries its links as `danzstak.com/s/<code>`. The code is random and different per release and outlet, and the redirect goes to the story on The Signal or the publisher's own page.
+    - **What a click records:** the release, the outlet and the referring site's host. Nothing about the person: no IP beyond /24, no cookie.
+    - **What it shows:** a click whose referrer is the outlet's own site, or another site, means someone ran the story with the link in it. PRESS-PICKUP then looks there first.
+11. **Automatic pickup monitoring (queue row PRESS-PICKUP, first).**
+    - **What becomes a daily job.** Claude ran this by hand on 12 Dec over the 396 outlets that got DanzStak's launch release. Each outlet's own public site was read for a published piece in three ways:
+      - its home page, to find its RSS or Atom feeds and what it is built on;
+      - its feeds;
+      - its own site search: WordPress search feed `/?s=<term>&feed=rss2` or `/wp-json/wp/v2/posts?search=<term>`, Blogger `/feeds/posts/default?q=<term>`, Substack `/api/v1/archive?search=<term>`.
+
+      A site search that ignores the term (it answers with its latest posts) never counts: the item's own text must contain the term.
+    - **Results.** The manual run is recorded in PR SIGNAL-NEWSROOM's description. A daily job makes it steady.
+    - **Build:**
+      - **The job.** A scheduled Lambda (`DANZSTAK-Press-Pickup`, EventBridge, daily 14:00 UTC) for each open release (`ops#press#<id>` gains `releaseDate`, `terms`: the publisher's name, the headline and its translations, and `closesAt` = release date + 7 days). For each sent outlet it reads, in this order:
+        1. its tracked-link hits;
+        2. its feeds;
+        3. its site search;
+        4. once a week, a web search limited to its site (the Brave Search API the AI EPK already uses), only for outlets with no feed and no site search.
+      - **A hit** is a page on the outlet's own site, published on or after the send date, whose text has a term. It writes `press-<id>-published` (`url`, `title`, `publishedAt`, `foundAt`, `foundBy`: link, feed, search or web) and sets `signalGrade` publisher. A copy on a paid or press-release site is graded **mirror**.
+      - **Outlet facts,** kept on `outlet:<host>`, re-read weekly: `feedUrls`, `platform`, `searchMethod` and `lastPostAt` (the newest item in its feeds). These feed the media database (point 17).
+      - **Check dates.** On release date + 3 days and + 7 days it writes the check summary into `ops#press#<id>`: `firstCheckAt`, `secondCheckAt`, `published`, `pickupPct`, `mirror`. Dashboards show "First check <date>" until then, never a bare 0.
+      - **At + 7 days, outlets still silent:**
+        - an outlet whose feed shows new posts since the send gets `ignored` ("Posted other stories, not this one");
+        - an outlet with no posts since stays `silent` ("No new posts since <date>");
+        - a bounce stays `dead`.
+    - **Fetch rules:**
+      - public pages only, https, `robots.txt` respected;
+      - 15 s and 2 MB a page, at most 4 requests per outlet per run, 8 outlets at a time;
+      - a user agent that names DanzStak's bot and links to `danzstak.com/signal/bot`, a page saying what it reads and how to opt out;
+      - never a form, a login or a contact;
+      - no email address or phone number is ever stored from a page.
+    - **Checks:** `test-press-pickup.cjs` with fixture feeds and search answers:
+      - a WordPress search feed with the term → a published row;
+      - a search that ignores the term → nothing;
+      - an item from before the send date → nothing;
+      - a translated headline → matched;
+      - `robots.txt` disallow → not read;
+      - +3 and +7 summaries written once;
+      - silent becomes ignored only with newer posts;
+      - no address in any stored field.
+
+      Also a deploy smoke check that the function exists and its schedule is enabled. Needs the Auth API deploy (the role gets read/write on those rows only).
+    - **Until it is live**, Claude's scheduled monitor runs the same reads on 15, 19, 27 and 31 Dec.
+12. **Coverage report.**
+    - **Contents, per release:**
+      - sent, delivered, bounced, Yes and No;
+      - link clicks by outlet (point 10);
+      - pickups, each with outlet, headline, link, date and how it was found;
+      - mirror copies;
+      - pickups by language and region;
+      - the +3 and +7 day checks.
+    - **Where:** the owner sees it in OPS-PRESS, and the sender sees their own in MEMBER-DASH (b).
+    - **Export:** "Download report" gives a PDF and a CSV, never any outlet's email.
+13. **Mentions.**
+    - **What it watches:** the same feeds PRESS-PICKUP reads are also checked for each member's act name, and for DanzStak.
+    - **Who gets it:** a member turns on "Tell me when I'm written about" (off by default) and gets "<Outlet> wrote about you" with the link, in their notifications and dashboard.
+    - **Matching:** only their own act name and its saved aliases; a common word as a name needs a second word from their EPK (city or genre) in the same item.
+15. **Version history.** Every story keeps its versions. A correction shows "Correction, <date>" and goes to everyone who got the original (Part 9).
+16. **Editorial calendar.**
+    - **Where:** Admin → The Signal → Calendar.
+    - **What it shows:**
+      - scheduled and embargoed releases;
+      - the monthly issue (spec 58);
+      - DanzStak's weekly update (4d);
+      - the +3 and +7 check dates of open releases;
+      - quiet days by region (point 8).
+17. **Media database.**
+    - **Outlet profile,** on Admin → The Signal → Outlets:
+      - beats (genres, sections);
+      - region and language;
+      - feed and platform;
+      - the last post date ("active" = posted in the last 90 days);
+      - pickups so far;
+      - the grade;
+      - Yes, No or invited.
+    - **Who fills it:** Claude keeps the rows (CLAUDE.md section 4), and PRESS-PICKUP fills the activity facts.
+
+**Rules that don't bend** (on top of Part 9's):
+- **Contact and consent:** no scraped or bought lists; journalists only sign themselves up; role addresses only for outlets.
+- **Labelling and honesty:**
+  - a press release is always labelled as one;
+  - pickup is measured, never promised;
+  - mirror copies are never counted as publishers;
+  - no email address in any report, export or log.
+- **Sending:** the brake applies, and never Germany or Austria by email.
+- **Language:** words in it/fr/es.
+
+**Build order (queue row SIGNAL-NEWSROOM, one PR each, after PRESS-PICKUP):**
+- (a) tracked links per outlet (point 10);
+- (b) embargo, templates and the format check (points 1 and 2);
+- (c) newsroom page per publisher, media kit, archive and search (points 3–5);
+- (d) the coverage report export and mentions (points 12 and 13);
+- (e) feeds page and syndication readiness, morning arrival, calendar and version history (points 8, 9, 15 and 16);
+- (f) the press pass (point 6), after the owner confirms open question 2.
+
 ## Radio promoter directory
 A small separate page in Music HQ → Signal: radio promoters the owner or staff added from each promoter's own website (same reader as Part 1), with genres and regions, "Contact them yourself", and a note that DanzStak takes no fee and has no deal with them.
 
 ## Open questions for the owner
-2. **Outlet accounts** (Part 6): email only for now, or a login later?
+2. **Outlet accounts** (Part 6): email only for now, or a login later? Recommended (12 Dec): a **press pass** per journalist, tied to their outlet (Part 10, point 6).
 3. **Trademark:** a web check on 9 Dec found other music publications already called "The Signal": David Katznelson's weekly music newsletter "The Signal" (Substack, since about 2020, also on Birdman Records' site, San Francisco), The Signal at thesgnl.com (music notes) and Signal Magazine (WHPK Chicago). Plus the Signal messaging app. So "The Signal" alone is not safe to own; always use **The Signal by DanzStak** (or a DanzStak-first name) in every title, email sender and page. The web check is not a USPTO/EUIPO search: the owner has a trademark lawyer run one before launch, and before any paid send goes live.
 4. **Legal review** of the invitation email and consent text for the EU before the first invitation goes out.
 5. **Order in the queue** relative to the doors-open work (CLAUDE.md ▶ CURRENT PLAN).
