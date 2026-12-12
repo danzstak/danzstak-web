@@ -809,7 +809,7 @@ function installOwnPostTools(article, post, text, tools) {
     return button;
   };
   if (!post.sharedPostId) {
-    const edit = iconButton("profile-post-edit", "pencil", "Edit post");
+    const edit = iconButton("profile-post-edit", "edit", "Edit post");
     edit.addEventListener("click", () => {
       let editor = article.querySelector(".profile-post-editor");
       if (editor) { editor.hidden = !editor.hidden; if (!editor.hidden) editor.querySelector("textarea").focus(); return; }
@@ -1134,26 +1134,24 @@ function profileWallComposer(profile) {
     form.hidden = false;
     opener.setAttribute("aria-expanded", "true");
   });
-  const addShortcut = (label, icon, handler) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "profile-create-shortcut";
-    const symbol = document.createElement("span");
-    symbol.setAttribute("aria-hidden", "true");
-    symbol.textContent = icon;
-    button.setAttribute("aria-label", label); button.title = label;
-    button.dataset.icon = icon; // icon-buttons.js draws it
-    button.append(symbol);
-    button.addEventListener("click", handler);
-    shortcuts.appendChild(button);
+  // Owner 12 Dec ("UNISON throughout"): the same as Mix's composer, each a drawn icon with its word under it, beside the
+  // "What's on your mind?" field (they were two small icons alone on a row of their own, 40px tall).
+  const shortcut = (control, label, icon, word) => {
+    control.className = "profile-create-shortcut";
+    control.dataset.iconLayout = "label"; // icon-buttons.js leaves the icon and the word as they are
+    control.setAttribute("aria-label", profileTranslate(label)); control.title = profileTranslate(label);
+    const text = document.createElement("span"); text.className = "profile-create-word"; text.textContent = profileTranslate(word);
+    if (window.danzstakIcon) control.append(window.danzstakIcon(icon));
+    control.append(text);
+    shortcuts.appendChild(control);
+    return control;
   };
   // Audit E9 (2026-11-19): one Photo/video button. "Add a video" opened the same picker as the button beside it.
-  addShortcut("Add a photo or video", "image", () => { mediaInput.accept = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"; mediaInput.click(); });
-  const eventLink = document.createElement("a");
-  eventLink.className = "profile-create-shortcut";
+  const photoButton = shortcut(document.createElement("button"), "Add a photo or video", "image", "Photo");
+  photoButton.type = "button";
+  photoButton.addEventListener("click", () => { mediaInput.accept = "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"; mediaInput.click(); });
+  const eventLink = shortcut(document.createElement("a"), "Add an event", "calendar", "Event");
   eventLink.href = "feed.html?view=feed#events";
-  eventLink.setAttribute("role", "button"); eventLink.dataset.icon = "calendar"; eventLink.setAttribute("aria-label", "Add an event"); eventLink.title = "Add an event";
-  shortcuts.appendChild(eventLink);
 
   const certifyLabel = document.createElement("label");
   const certify = document.createElement("input");
@@ -1231,7 +1229,8 @@ function profileWallComposer(profile) {
     }
     finally { submit.disabled = false; }
   });
-  section.append(compact, shortcuts, form);
+  compact.append(shortcuts);
+  section.append(compact, form);
   return section;
 }
 
