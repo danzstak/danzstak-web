@@ -177,8 +177,11 @@
    else setTimeout(()=>{if(activeMedia===candidate&&candidate.paused&&!document.hidden&&(ratios.get(candidate)||0)>=0.5)candidate.play().catch(()=>{});},250);
   });
  }
+ // Owner 12 Dec ("when I touch outside the box I should be able to position the window"): while a music news video plays in
+ // its YouTube frame, scrolling never starts a member video, so its sound can't stop the news video. They start again when it stops.
+ let outsidePlayer=false;
  function reconcilePlayback(){
-  if(document.hidden||(!sessionRoot&&!mutedAutoplayEnabled()))return;
+  if(outsidePlayer||document.hidden||(!sessionRoot&&!mutedAutoplayEnabled()))return;
   const activeRatio=ratios.get(activeMedia)||0;
   if(activeMedia&&inSession(activeMedia)&&activeRatio<=0.5){pause(activeMedia);clearActive(activeMedia);}
   else if(activeMedia&&visible.get(activeMedia)!==false&&activeRatio>=0.5)return;
@@ -241,7 +244,6 @@
  globalThis.addEventListener?.('blur',pauseAll);
  // Owner 11 Dec ("When I push play on one video it should stop the other video"): an outside player (a music news video
  // in its YouTube frame) starting pauses every member video, and they don't take the sound back until it stops.
- let outsidePlayer=false;
  globalThis.addEventListener?.('danzstak:outside-player',event=>{outsidePlayer=Boolean(event.detail?.playing);if(outsidePlayer)pauseAll();});
  globalThis.addEventListener?.('danzstak:message-drawer',event=>{if(event.detail?.open)pauseAll();});
  globalThis.addEventListener?.('danzstak:notification-drawer',event=>{if(event.detail?.open)pauseAll();});
