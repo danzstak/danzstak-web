@@ -189,6 +189,36 @@ Writers (journalists, bloggers, essayists, poets, fiction writers, photographers
 - **Compliance as Part 2:** only an address the organisation publishes for that purpose, the page and date kept, one invite ever, no reply = no more mail, the shared suppression list, Germany and Austria by form only, the brake.
 - Checks: a person's address (a personal name at a free mail provider, or a page that is a person's) is never invited; each kind's invite has its own wording and the same two buttons; the daily ramp covers all kinds together (one cap, not one per kind).
 
+### Part 9. The Signal is a pressroom (owner 12 Dec 2026: "the signal should be like a pressroom mentality and get the news and distribute other news")
+
+The Signal works like a news agency's pressroom, not only a paid send button. News comes in from everywhere, the desk checks it, The Signal publishes it as a wire story with its source credited, and the wire carries it out to the outlets that joined. The wire carries news The Signal picks itself as well as news someone paid to send. That is what makes joining worth it for an outlet, and an outlet that reads the wire every day is an outlet a paid send reaches.
+
+1. **News in (the intake desk).** One list, Admin → The Signal → Desk, holds everything that comes in, newest first:
+   - members' sends (Part 3) and guest sends (queue row SIGNAL-OPEN);
+   - **press releases emailed in** to one public news address on the reply domain the booking replies already use (for example `news@reply.danzstak.com`, routed by the existing receipt rule and inbound handler, like PRESS-REPLIES; never a change to the Zoho MX). The email is kept in the private bucket and the desk shows the sender's organisation, the headline and the date. Nothing emailed in is ever published or sent by itself, and the sender gets no automatic reply;
+   - **joined outlets filing their own stories** (a two-way wire): the outlet's page (Part 6) gets **File a story** with a headline, a two-line summary, the link to the story on the outlet's own site, genres, region and language;
+   - **headlines from the scene's own feeds** (`data/signal-feeds.json`, the joined outlets' RSS, as menu News already reads them, spec 42): the headline, the outlet's name and the link only;
+   - **DanzStak's own news:** booked gigs, in-stores and radio spots with "Announce on DanzStak" on (scene news, F15i), DanzStak's weekly update (Part 4d), and the stories Claude writes at the daily news desk (point 6).
+2. **The desk checks everything before it goes anywhere.** Each item has one status: incoming → checked → published → on the wire, or held or rejected with a one-line reason. Sigmund checks every item: spam or a sales pitch, a claim the release can't back, no source link, a private person's email, phone or home address, a copy of someone else's article, the wrong language, a repeat of an item already on the desk. Anything Sigmund flags waits for the owner, or an editor the owner names. Paid sends keep their own Part 3 flow and add only this check.
+3. **Publish on The Signal.** A checked item becomes a story at danzstak.com/signal with the wire dateline ("SAN FRANCISCO, Dec. 12, 2026 /The Signal/ —") and its source on top, so a reader always knows what it is:
+   - "Press release from <organisation>" for a release, member's, guest's or emailed (never dressed up as a news story);
+   - "Filed by <outlet>" for an outlet's story, with its link;
+   - "The Signal" for a story DanzStak writes.
+   Google News rules (Part 4c) and RSS (D) apply to all of them.
+4. **News out (the wire).** Checked items go to the joined outlets that match by genre, region and language, translated (Part 3b):
+   - **Paid sends** (members and guests) go out at once, as priced today (Signal 100/300/1,000).
+   - **The Signal's own picks** go out free in a **daily wire** email to joined outlets, the way a news agency sends its day's list: each item is the headline, two lines and the link to the full story on The Signal. Picks are news, not adverts: a big booking, a release a scene is waiting for, an outlet's scoop, DanzStak's own news. A paid send is never left out of the daily wire to sell more sends, and a pick is never sold.
+   - **Other outlets' stories** travel as the headline, two lines, the outlet's name and the link to its own site, unless that outlet ticked **"The Signal may carry our full stories"** on its page. Only then does the full text go out, with the outlet credited on top and its link as the original. A full article is never copied without that tick.
+   - **Each outlet chooses** on its page what it gets (paid releases, The Signal's picks, other outlets' stories), for which genres and regions, and how often: each item as it comes, the daily wire, or a weekly wire.
+   - Corrections: a corrected story shows "Correction" with the date, and every outlet that received the item gets one short correction note.
+5. **Track the pickups.** Every story's page in Admin shows where it went and who ran it, the same way the launch release is graded (publisher, mirror, no answer: queue row OPS-PRESS). An outlet that runs Signal stories rises in the daily wire's order; one that never opens a wire email in 60 days moves to the weekly wire; a bounce or unsubscribe stops it, as today.
+6. **Who works the desk.** Claude runs the **daily news desk** (a scheduled task): reads the intake, writes The Signal's own stories from DanzStak's scene news and checked releases, picks the day's wire items and reports the counts to the owner. Code builds the desk, the inbound address, File a story, the full-story tick and the daily wire; Claude writes the words (CLAUDE.md section 4). Until the desk is built, Claude publishes through SIGNAL-OFFICIAL.
+7. **Rules that don't bend:** outlets opt in (one invitation each, double opt-in, one-click unsubscribe); nothing goes to a scraped list; the brake; never Germany or Austria by email; no private person's contact details anywhere; nothing copied in full from another outlet without its tick; a press release is always labelled as one.
+
+Checks: an emailed release lands on the desk as incoming and can't be published until it is checked; an outlet without the full-story tick only ever gets headline, two lines and link; the daily wire lists only checked items; a correction reaches every outlet that got the original; a non-owner can't open the desk.
+
+Build order (queue row SIGNAL-PRESSROOM): (a) the desk statuses and Admin → The Signal → Desk over the sends and feeds that exist; (b) the inbound news address; (c) the outlet's File a story and the full-story tick; (d) the daily and weekly wire emails; (e) pickups on each story.
+
 ## Radio promoter directory
 A small separate page in Music HQ → Signal: radio promoters the owner or staff added from each promoter's own website (same reader as Part 1), with genres and regions, "Contact them yourself", and a note that DanzStak takes no fee and has no deal with them.
 
@@ -198,6 +228,7 @@ A small separate page in Music HQ → Signal: radio promoters the owner or staff
 4. **Legal review** of the invitation email and consent text for the EU before the first invitation goes out.
 5. **Order in the queue** relative to the doors-open work (CLAUDE.md ▶ CURRENT PLAN).
 6. Writers' wire sends (Part 7): the same price as a member's send ($29 + fee = $31.74; packs 5 for $104.94, 15 for $263.94), free, or a writer price?
+7. **The pressroom (Part 9):** The Signal's own picks on a free daily wire to joined outlets (yes, and how many a day), and who besides the owner may check and pick on the desk.
 
 ## Owner additions (9 Dec 2026, about 02:30-02:55 PST, from the chat session that wrote Terms 8C)
 

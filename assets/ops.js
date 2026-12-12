@@ -328,6 +328,7 @@
     const body = byId("opsBody"), c = data.counts || {};
     body.replaceChildren(
       ...(data.assets ? [assetsSection(data.assets)] : []),
+      ...(window.danzstakOpsPress ? [window.danzstakOpsPress.section()] : []),
       el("h2", "ds-sr-only", t("Health")), healthStrip(data.health),
       section(t("Doors"), [
         tile({ label: t("Places taken"), value: data.doors?.taken ?? null, sub: data.doors?.cap ? t("of {n}", { n: number(data.doors.cap) }) : "" }),
