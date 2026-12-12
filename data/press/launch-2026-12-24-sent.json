@@ -2,7 +2,7 @@
  "release": "DanzStak launch, doors open 24 December 2026 (Christmas Eve)",
  "wire": "The Signal",
  "sentBy": "claude-press-2026-12-24",
- "note": "One email per outlet, to the role address each outlet publishes on its own site for news or submissions. Addresses are never stored here. Every email carried The Signal's Yes / No links (outlet marked invited; Yes = joined).",
+ "note": "One email per outlet, to the role address each outlet publishes on its own site for news or submissions. Addresses are never stored here. Every email carried The Signal's Yes / No links (outlet marked invited; Yes = joined). checkedNoAddress lists outlets whose own sites were read and gave no usable news address (so the next run skips them).",
  "outlets": [
   {
    "host": "dubstepmag.com",
@@ -374,6 +374,982 @@
    "language": "en",
    "sentAt": "2026-12-11T23:44:26Z",
    "withButtons": true
+  },
+  {
+   "host": "ballade.no",
+   "outlet": "Ballade",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "soundvenue.com",
+   "outlet": "Soundvenue",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "darkplanet.pl",
+   "outlet": "DarkPlanet.Pl",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "synth.nu",
+   "outlet": "SYNTH.NU",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "whiteboardjournal.com",
+   "outlet": "Whiteboard Journal",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "blow.streetvoice.com",
+   "outlet": "Blow 吹音樂",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "dmcityview.com",
+   "outlet": "CITYVIEW",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "kaxe.org",
+   "outlet": "KAXE Northern Community Radio",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "inverted-audio.com",
+   "outlet": "Inverted Audio",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "indyjazzfoundation.org",
+   "outlet": "Indy Jazz Foundation Blog",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "thetonearm.com",
+   "outlet": "The Tonearm",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "chicago.suntimes.com",
+   "outlet": "Chicago Sun-Times",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "coldwarnightlife.com",
+   "outlet": "Cold War Night Life",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "mystificationzine.com",
+   "outlet": "Mystification Zine",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "web.sheffieldlive.org",
+   "outlet": "Sheffield Live!",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "imfromcleveland.com",
+   "outlet": "I'm From Cleveland",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "hipodrome.net",
+   "outlet": "The Hipodrome Of Music",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "punktuationmag.com",
+   "outlet": "Punktuation!",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "albumism.com",
+   "outlet": "Albumism",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "kdur.org",
+   "outlet": "KDUR 91.9 FM (Fort Lewis College)",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "southwestcontemporary.com",
+   "outlet": "Southwest Contemporary",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "jazzinspired.com",
+   "outlet": "Jazz Inspired",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "mpbonline.org",
+   "outlet": "Grassroots (Mississippi Public Broadcasting)",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "billypenn.com",
+   "outlet": "Billy Penn",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "sidebnews.substack.com",
+   "outlet": "Side-B News!",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "newnoisemagazine.com",
+   "outlet": "New Noise Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "wuwf.org",
+   "outlet": "Jazz After Hours (WUWF Public Media)",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "metalnation.com",
+   "outlet": "Metal Nation",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "exclaim.ca",
+   "outlet": "Exclaim!",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "wgcu.org",
+   "outlet": "WGCU",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "highway81revisited.com",
+   "outlet": "Highway 81 Revisited",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "midnightdonutszine.substack.com",
+   "outlet": "Midnight Donuts",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "wrsu.org",
+   "outlet": "WRSU 88.7 FM",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  },
+  {
+   "host": "tulsaflyer.org",
+   "outlet": "Tulsa Flyer",
+   "language": "en",
+   "sentAt": "2026-12-12",
+   "withButtons": true
+  }
+ ],
+ "checkedNoAddress": [
+  {
+   "host": "17caratkpop.substack.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "allaboutjazz.com",
+   "reason": "sells promotion"
+  },
+  {
+   "host": "americansongwriter.com",
+   "reason": "no role address visible"
+  },
+  {
+   "host": "amodelofcontrol.com",
+   "reason": "address obfuscated"
+  },
+  {
+   "host": "artsy.net",
+   "reason": "addresses obfuscated"
+  },
+  {
+   "host": "attackmagazine.com",
+   "reason": "form only"
+  },
+  {
+   "host": "atxmp.transistor.fm",
+   "reason": "no role address"
+  },
+  {
+   "host": "austin.culturemap.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "avopolis.gr",
+   "reason": "news address obfuscated"
+  },
+  {
+   "host": "baltimorebeat.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "baltimoremagazine.com",
+   "reason": "no editorial address; contact addresses obfuscated"
+  },
+  {
+   "host": "barstoolrevolution.com",
+   "reason": "not found"
+  },
+  {
+   "host": "beatsperminute.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "benzinemag.net",
+   "reason": "personal only"
+  },
+  {
+   "host": "bigtakeover.com",
+   "reason": "only a personal address"
+  },
+  {
+   "host": "bkmagazine.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "blackmetalzine.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "caribbeanlife.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "citizenjazz.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "ciut.fm",
+   "reason": "only airplay/music-director submission addresses"
+  },
+  {
+   "host": "cjsw.com",
+   "reason": "addresses obfuscated"
+  },
+  {
+   "host": "clashmusic.com",
+   "reason": "addresses obfuscated, not verbatim"
+  },
+  {
+   "host": "classicpopmag.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "crackmagazine.net",
+   "reason": "addresses obfuscated"
+  },
+  {
+   "host": "cvltnation.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "dailymemphian.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "dancehallflex.com",
+   "reason": "dead or not found in search"
+  },
+  {
+   "host": "darknation.eu",
+   "reason": "addresses obfuscated; promo page not reachable; possibly ina"
+  },
+  {
+   "host": "deepershades.net",
+   "reason": "form only"
+  },
+  {
+   "host": "destroyexist.com",
+   "reason": "paid platform"
+  },
+  {
+   "host": "diymag.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "dodmagazine.es",
+   "reason": "form only"
+  },
+  {
+   "host": "doyoucarezine.substack.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "eastbayexpress.com",
+   "reason": "press release address is personal and on another domain"
+  },
+  {
+   "host": "emeraldcityedm.com",
+   "reason": "address obfuscated"
+  },
+  {
+   "host": "es.rollingstone.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "everybodysmag.com",
+   "reason": "address only in meta tags, obfuscated on page"
+  },
+  {
+   "host": "everythingisnoise.net",
+   "reason": "personal only"
+  },
+  {
+   "host": "evnreport.com",
+   "reason": "not music/arts"
+  },
+  {
+   "host": "fanzinehemorrhage.com",
+   "reason": "only a personal address; site reviews old fanzines"
+  },
+  {
+   "host": "folkalley.com",
+   "reason": "form only"
+  },
+  {
+   "host": "freeformfreakout.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "fullmoonzine.cz",
+   "reason": "all addresses obfuscated"
+  },
+  {
+   "host": "gaffa.dk",
+   "reason": "all addresses obfuscated"
+  },
+  {
+   "host": "gaffa.se",
+   "reason": "editorial address obfuscated"
+  },
+  {
+   "host": "gardenandgun.com",
+   "reason": "addresses obfuscated, not verbatim"
+  },
+  {
+   "host": "ghostcultmag.com",
+   "reason": "form only"
+  },
+  {
+   "host": "gonzocircus.com",
+   "reason": "form only"
+  },
+  {
+   "host": "gothicbeauty.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "greenvillejournal.com",
+   "reason": "form only"
+  },
+  {
+   "host": "grimygoods.com",
+   "reason": "address obfuscated on page"
+  },
+  {
+   "host": "haitiantimes.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "harmoniousworld.buzzsprout.com",
+   "reason": "form only"
+  },
+  {
+   "host": "hartzine.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "hiphop-n-more.com",
+   "reason": "address obfuscated, not verbatim"
+  },
+  {
+   "host": "hotclubofmichigan.substack.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "houstoniamag.com",
+   "reason": "no role address on site pages checked"
+  },
+  {
+   "host": "idieyoudie.com",
+   "reason": "form only"
+  },
+  {
+   "host": "indienoxzine.com",
+   "reason": "form only"
+  },
+  {
+   "host": "indigodergisi.com",
+   "reason": "not music/arts"
+  },
+  {
+   "host": "indyweek.com",
+   "reason": "news tips address obfuscated, not visible on page"
+  },
+  {
+   "host": "inferno.fi",
+   "reason": "no role address"
+  },
+  {
+   "host": "insideofknoxville.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "invisibleoranges.com",
+   "reason": "no role address shown on page"
+  },
+  {
+   "host": "irock.cl",
+   "reason": "no role address"
+  },
+  {
+   "host": "izm.co.kr",
+   "reason": "no role address"
+  },
+  {
+   "host": "jamaica-gleaner.com",
+   "reason": "no email; form and phone only"
+  },
+  {
+   "host": "jamaicaobserver.com",
+   "reason": "form only"
+  },
+  {
+   "host": "jazzafterhours.net",
+   "reason": "form only"
+  },
+  {
+   "host": "jazzandheritage.org",
+   "reason": "not a news outlet"
+  },
+  {
+   "host": "jazzinchicago.org",
+   "reason": "no role address"
+  },
+  {
+   "host": "jazzizdiscovery.com",
+   "reason": "addresses obfuscated"
+  },
+  {
+   "host": "jcitytimes.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "jetfm.fr",
+   "reason": "no unsolicited"
+  },
+  {
+   "host": "jungledrumandbass.co.uk",
+   "reason": "form only"
+  },
+  {
+   "host": "junglistnetwork.com",
+   "reason": "form only"
+  },
+  {
+   "host": "junkpage.fr",
+   "reason": "no role address"
+  },
+  {
+   "host": "kabf.org",
+   "reason": "personal only"
+  },
+  {
+   "host": "kbcs.fm",
+   "reason": "only airplay/music-director and office addresses; none for n"
+  },
+  {
+   "host": "kedm.org",
+   "reason": "addresses obfuscated"
+  },
+  {
+   "host": "knon.org",
+   "reason": "no news address; only airplay music submissions and personal"
+  },
+  {
+   "host": "kpopledger.substack.com",
+   "reason": "no role address found"
+  },
+  {
+   "host": "kspc.org",
+   "reason": "music submissions only, addresses obfuscated"
+  },
+  {
+   "host": "kvrx.org",
+   "reason": "no news/press-release address"
+  },
+  {
+   "host": "laganzua.net",
+   "reason": "no role address"
+  },
+  {
+   "host": "lawrencekstimes.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "lollipopmagazine.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "matternews.org",
+   "reason": "press releases go to a personal address only; general address is for donations"
+  },
+  {
+   "host": "metaldevastationradio.com",
+   "reason": "sells promotion/PR services"
+  },
+  {
+   "host": "mikiki.tokyo.jp",
+   "reason": "no role address"
+  },
+  {
+   "host": "mixmag.asia",
+   "reason": "addresses obfuscated, not verbatim"
+  },
+  {
+   "host": "mondosonoro.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "morethangoodhooks.com",
+   "reason": "only address is personal"
+  },
+  {
+   "host": "moshville.co.uk",
+   "reason": "no role address"
+  },
+  {
+   "host": "music.newcity.com",
+   "reason": "addresses obfuscated, not visible on page"
+  },
+  {
+   "host": "musicdirectory.substack.com",
+   "reason": "form only"
+  },
+  {
+   "host": "musicis4lovers.com",
+   "reason": "only a personal editor address; sells advertising"
+  },
+  {
+   "host": "musiclatvia.lv",
+   "reason": "not a news outlet"
+  },
+  {
+   "host": "musiczine.net",
+   "reason": "no role address"
+  },
+  {
+   "host": "nashvillescene.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "newsamericasnow.com",
+   "reason": "paid features"
+  },
+  {
+   "host": "nocturnazine.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "noexpectations.fyi",
+   "reason": "no role address"
+  },
+  {
+   "host": "nowamuzyka.pl",
+   "reason": "no role address"
+  },
+  {
+   "host": "nycjazzrecord.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "offrecord.blog",
+   "reason": "addresses obfuscated, not verbatim; form"
+  },
+  {
+   "host": "onlydeathisreal.rip",
+   "reason": "form only"
+  },
+  {
+   "host": "onmilwaukee.com",
+   "reason": "form and phone only"
+  },
+  {
+   "host": "osotao.com",
+   "reason": "not a press outlet"
+  },
+  {
+   "host": "ototoy.jp",
+   "reason": "form only"
+  },
+  {
+   "host": "panm360.com",
+   "reason": "form only"
+  },
+  {
+   "host": "pclpodcast.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "peppermintiguana.co.uk",
+   "reason": "form only"
+  },
+  {
+   "host": "perfectduluthday.com",
+   "reason": "addresses obfuscated"
+  },
+  {
+   "host": "pinguinradio.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "positiverage.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "punkadeka.it",
+   "reason": "form only"
+  },
+  {
+   "host": "punksinvegas.com",
+   "reason": "personal address only, obfuscated"
+  },
+  {
+   "host": "radionica.rocks",
+   "reason": "form only"
+  },
+  {
+   "host": "rapolympus.com",
+   "reason": "paid platform"
+  },
+  {
+   "host": "rci.fm",
+   "reason": "no role address"
+  },
+  {
+   "host": "readdork.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "rebelnoise.com",
+   "reason": "form only"
+  },
+  {
+   "host": "reggae.it",
+   "reason": "no role address"
+  },
+  {
+   "host": "reggaehour.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "renonr.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "reviewstl.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "revuewm.com",
+   "reason": "address obfuscated, not verbatim"
+  },
+  {
+   "host": "rockambula.com",
+   "reason": "form only"
+  },
+  {
+   "host": "rockdelux.com",
+   "reason": "form only"
+  },
+  {
+   "host": "rockerilla.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "rocking.gr",
+   "reason": "addresses obfuscated"
+  },
+  {
+   "host": "rockit.it",
+   "reason": "no role address"
+  },
+  {
+   "host": "rocksound.tv",
+   "reason": "no role address for news"
+  },
+  {
+   "host": "rumba.fi",
+   "reason": "editorial address only obfuscated with"
+  },
+  {
+   "host": "salt-peanuts.eu",
+   "reason": "no role address"
+  },
+  {
+   "host": "scienceofnoise.net",
+   "reason": "no role address"
+  },
+  {
+   "host": "secondwavemedia.com",
+   "reason": "press-release address obfuscated"
+  },
+  {
+   "host": "section-26.fr",
+   "reason": "no role address"
+  },
+  {
+   "host": "sentireascoltare.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "shindig-magazine.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "silverbackpublishing.rocks",
+   "reason": "no role address"
+  },
+  {
+   "host": "soapboxmedia.com",
+   "reason": "form only"
+  },
+  {
+   "host": "songwritertrysts.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "soundi.fi",
+   "reason": "editorial address only obfuscated with"
+  },
+  {
+   "host": "spectrumculture.com",
+   "reason": "form only"
+  },
+  {
+   "host": "stpetecatalyst.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "subjectivisten.nl",
+   "reason": "form only"
+  },
+  {
+   "host": "sunderbeats.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "syncopatedtimes.com",
+   "reason": "personal only"
+  },
+  {
+   "host": "thefader.com",
+   "reason": "only media-relations and advertising addresses; no news/subm"
+  },
+  {
+   "host": "therestisnoiseph.com",
+   "reason": "form only"
+  },
+  {
+   "host": "thesummit.fm",
+   "reason": "personal only"
+  },
+  {
+   "host": "thevoidjournal.com",
+   "reason": "address obfuscated; contact form only"
+  },
+  {
+   "host": "toledojazz.substack.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "torchedmagazine.com",
+   "reason": "contact page failed to load"
+  },
+  {
+   "host": "tracktohell.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "truemetal.it",
+   "reason": "no role address"
+  },
+  {
+   "host": "tsugi.fr",
+   "reason": "no role address"
+  },
+  {
+   "host": "ukf.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "v13.net",
+   "reason": "no role address"
+  },
+  {
+   "host": "vm-underground.com",
+   "reason": "form only"
+  },
+  {
+   "host": "warp.la",
+   "reason": "dead"
+  },
+  {
+   "host": "wecb.live",
+   "reason": "only address is for bias reports; no news address"
+  },
+  {
+   "host": "weiv.co.kr",
+   "reason": "no role address"
+  },
+  {
+   "host": "weqx.com",
+   "reason": "no role address for news"
+  },
+  {
+   "host": "wersplus.org",
+   "reason": "no role address"
+  },
+  {
+   "host": "wfhb.org",
+   "reason": "music address is airplay pitches to the music director"
+  },
+  {
+   "host": "wfuv.org",
+   "reason": "addresses obfuscated"
+  },
+  {
+   "host": "whcr.org",
+   "reason": "no role address for news"
+  },
+  {
+   "host": "wjcu.org",
+   "reason": "addresses obfuscated"
+  },
+  {
+   "host": "wmhw.org",
+   "reason": "only music-director/airplay and personal addresses"
+  },
+  {
+   "host": "wmpg.org",
+   "reason": "no news address; only music director"
+  },
+  {
+   "host": "worldmusiccentral.org",
+   "reason": "address shown only as an image; postal submissions"
+  },
+  {
+   "host": "wprk.org",
+   "reason": "no role address"
+  },
+  {
+   "host": "wrir.org",
+   "reason": "addresses obfuscated"
+  },
+  {
+   "host": "writteninmusic.com",
+   "reason": "form only"
+  },
+  {
+   "host": "wruw.org",
+   "reason": "no role address"
+  },
+  {
+   "host": "wrvu.org",
+   "reason": "no visible role address"
+  },
+  {
+   "host": "wstw.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "wutc.org",
+   "reason": "no role address for news"
+  },
+  {
+   "host": "yellowscene.com",
+   "reason": "no role address"
+  },
+  {
+   "host": "youredm.com",
+   "reason": "form only"
+  },
+  {
+   "host": "zilesinopti.ro",
+   "reason": "no role address"
   }
  ]
 }
