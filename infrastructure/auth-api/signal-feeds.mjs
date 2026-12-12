@@ -128,11 +128,11 @@ export function mergeRows(kept, fresh, outlets, now) {
 }
 
 // Reads one feed: public address, robots.txt allows it, at most 3 redirects on the same site, 600 KB, 4 s.
-export function createFeedFetcher({ fetcher = fetch, resolver = lookup } = {}) {
+export function createFeedFetcher({ fetcher = fetch, resolver = lookup, agent = AGENT } = {}) {
   const robots = new Map();
   async function get(url, accept) {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    try { return await fetcher(url, { redirect: "manual", signal: controller.signal, headers: { accept, "user-agent": AGENT } }); }
+    try { return await fetcher(url, { redirect: "manual", signal: controller.signal, headers: { accept, "user-agent": agent } }); }
     finally { clearTimeout(timer); }
   }
   async function robotsText(origin) {

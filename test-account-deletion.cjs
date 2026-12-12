@@ -96,7 +96,8 @@ const command = kind => class { constructor(input) { this.input = input; this.ki
   assert.match(request, /accountDeletion\.request\(authenticated\.userId, \{ email \}\)/, "the email is stored with the request");
   // The eraser runs from the hourly schedule, never from a web request.
   assert.match(index, /const isEraserSchedule = event => event\?\.source === "aws\.events" && event\?\.\["detail-type"\] === "Scheduled Event" && !event\?\.requestContext;/);
-  assert.match(index, /isEraserSchedule\(event\) \? \{ erase: await accountEraser\.eraseDue\(/);
+  assert.match(index, /isEraserSchedule\(event\) \? await hourly\(\)/);
+  assert.match(index, /const erase = await accountEraser\.eraseDue\(\{ deadline: start \+ 12000 \}\)/, "the eraser runs first, inside its own budget");
   assert.match(index, /removeAccount: entry => removeAccountNow\(entry\)/, "the admin Remove erases");
   assert.match(deploy, /DanzStakAccountEraser/, "the deploy grants the eraser its own policy");
   assert.match(index, /leaving\.has\(item\.userId\?\.S\) && item\.userId\?\.S !== userId/, "a leaving member's posts leave Mix");
