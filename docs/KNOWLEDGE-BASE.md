@@ -144,6 +144,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | AI EPK: 1 EPK + 2 free redesigns, more redesigns $6.30 each | $6.30 per EPK, unlimited redesigns of it; AI newsletter $6.30 per newsletter, unlimited redesigns of it; AI profile one-time $6.30, unlimited drafts | 2026-12-07 |
 
 - **The music knowledge base (owner 9 Dec 2026: "i want danzstak to have the fattest dbase of music knowledge on the planet").** The directory is DanzStak's main business asset (spec 54): DanzStak's own facts from members' use first, every finder saves all it finds, then open data whose licence allows a commercial database (MusicBrainz CC0, Discogs dumps CC0, Wikidata CC0; Radio Browser after its licence check). OpenStreetMap stays search-time only (ODbL share-alike). Never private or paid lists.
+- **Lodging is not an asset (owner 12 Dec 2026: "not so concerned with lodging", "thats a dime a dozen", "we got apps for that").** Finders and imports don't save hostels, motels or hotels to the directory, and Our assets has no lodging tile (queue row LODGING-PULL). Clubs, promoters, record shops, radio and news outlets are what gets hunted.
 
 ## Open questions for the owner
 
