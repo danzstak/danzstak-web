@@ -99,6 +99,19 @@ Admin → Watch gets an **Our assets** section above the health strip: what Danz
 - Counts only for business tiles: no names of members or fans.
 - Translated (en/it/fr/es). Checks: totals move when a row is added or deleted; backfill matches a fixture table; amber after 7 flat days; a non-owner gets 403; no Scan on page load.
 
+## Part 7: Inbox (owner 12 Dec 2026: "in the ops there should be a way to view the emails from press and support", "i should not have to drop out of the dashboard to see danzstak emails")
+
+DanzStak's mail lives in Zoho: the support@danzstak.com mailbox, with press@danzstak.com as its alias (made 12 Dec). The owner reads and answers it inside Admin, without opening Zoho. Queue row OPS-INBOX.
+
+1. **Admin → Inbox**, a tab beside Watch and Admin, with an unread count. Two pills: **Press** (mail sent to press@) and **Support** (everything else in the Inbox folder). Rows look like Notifications (F8): sender's name and organisation in bold, subject, the first line, relative time, an unread dot and a paperclip when there are attachments. Newest first, 25 at a time, more as you scroll.
+2. **Open a message** in a sheet: the mail's HTML with scripts, forms and tracking pixels removed, remote pictures blocked until "Show pictures", links opening in a new tab with a "leaving DanzStak" note; attachments listed and downloaded through the server; Reply and Mark unread. Opening marks it read in Zoho too.
+3. **Reply** from the address it was sent to (press@ or support@). The reply goes out through Zoho, so it sits in Zoho's Sent folder and the thread stays whole.
+4. **Press only: "Send to the Signal desk"** copies the mail onto The Signal's desk as incoming (spec 53 Part 9), with the sender, headline, date and attachments.
+5. **Server:** the Auth API talks to the Zoho Mail API with an OAuth Self Client the owner makes once in Zoho's API console (scopes ZohoMail.accounts.READ, ZohoMail.folders.READ, ZohoMail.messages.READ, ZohoMail.messages.CREATE). The client id, client secret, refresh token and account id go into Secrets Manager as `danzstak/zoho/mail-api`, typed in CloudShell by the owner (never in a chat, an issue, the repo or a log); the deploy script grants `DanzStakZohoMailRead` on that one secret. Routes, all owner-only (group `danzstak-owner`, checked before anything else): `GET /ops/inbox?box=press|support&cursor=`, `GET /ops/inbox/<id>`, `GET /ops/inbox/<id>/attachment/<n>`, `POST /ops/inbox/<id>/reply`, `POST /ops/inbox/<id>/read`, `POST /ops/inbox/<id>/to-desk`. Mail is fetched live and never copied into DynamoDB, CloudWatch or analytics (the desk copy is the one exception, in the private bucket). The list is cached in memory for 60 seconds. When Zoho can't be reached, the tab says so in one translated line.
+6. **Never:** a change to the Zoho MX or DNS; a Zoho admin scope (no user, alias or domain changes from DanzStak); the Zoho password anywhere.
+7. Words in it/fr/es.
+8. **Checks:** `test-ops-inbox.cjs` (signed out 401 and member 403 before any Zoho call; Press holds only mail to press@; the sanitiser strips script, iframe, form, on* handlers and 1×1 pixels; no mail text or address in logs; a Zoho error gives the translated line), `browser-checks/ops-inbox.cjs` at 320/360/390/430/1280 with centre taps (open, reply, Send to the Signal desk). Deploy route list and smoke check. Needs the Auth API deploy and the owner's one-time secret.
+
 ## Look
 
 - On the UI kit, in Day and Night.
