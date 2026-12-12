@@ -397,6 +397,24 @@ Most of the pieces are already in this spec. This part lists every newsroom tool
 - (e) feeds page and syndication readiness, morning arrival, calendar and version history (points 8, 9, 15 and 16);
 - (f) the press pass (point 6), after the owner confirms open question 2.
 
+
+#### Article types and the press format (owner 12 Dec 2026)
+
+Owner: "the newsroom is for press release and it cant be a press release unless it follows strict formating. all other distribution can be called what ever they want"; then, correcting: "the signal will distribute prettyh much any tuype of article but a press release ahs to follow the format"; "that how you get published by following the rules"; "there is difference from a news article and a press release".
+
+- **The Signal distributes almost any article type** (news, feature, announcement, review, interview, tour or release news, event listing, opinion) through the same wire, outlets, feeds and pickup checks.
+- **Each item carries its type.** Only the type **Press release** must pass the strict format: release timing, a factual headline, the dateline, the five Ws, an objective body, an approved quote from a named person, boilerplate under 100 words, a verified media contact, ###. Otherwise the server answers **409 naming what's missing** and never rewrites anything.
+- **"Press release" is a reserved label in every language** (comunicato stampa, communiqué de presse, nota de prensa, persbericht, pressmeddelande, informacja prasowa, tisková zpráva…): in the item type, the subject, the page and the RSS item. When a member types it on something else, their text is kept, it is not put through the newsroom, and one line shows: "Only a release that passes the press format goes out as a press release. Check it as a press release →".
+- **Definitions** (used by the type picker and the check):
+  - **Press release:** the subject's own official announcement (artist, label, venue, company), source material for journalists; strict format; labelled "Press release"; passes the check or doesn't go out.
+  - **News article:** reporting by a writer in a journalist's voice, third person, byline and dateline, quotes from sources; no boilerplate or media-contact block; channel guardrails only.
+  - Feature, review, interview, event listing, opinion: like news articles (byline and type shown, no press format).
+- **Who wrote it shows on every item.** The byline is always shown; "From <member>" when the subject or their team wrote it. An item by the subject about their own announcement is a press release, so the format can't be gone around.
+- Other types go out labelled as what they are, never as a press release, under the channel guardrails only (opt-in outlets, verified contacts, the brake, never Germany or Austria by email, the outlet's language).
+- **Newsroom pages** (`/press`, `/signal/from/<handle>`) list a publisher's items with a type filter, press releases marked; the coverage report and pickup work for every type.
+- **Tone:** the format check is the way to get published, not a gate. The checklist beside the editor opens "Outlets publish releases that follow the press format" and ticks each part off as it is done.
+- In the member's Control Panel (spec 60), **Press releases** is its own panel (the newsroom and each release's results); every other distribution shows under the name the member gave it.
+
 ## Radio promoter directory
 A small separate page in Music HQ → Signal: radio promoters the owner or staff added from each promoter's own website (same reader as Part 1), with genres and regions, "Contact them yourself", and a note that DanzStak takes no fee and has no deal with them.
 

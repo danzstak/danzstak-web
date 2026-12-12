@@ -1,10 +1,13 @@
 "use strict";
-// Your dashboard (spec 60, MEMBER-DASH part a) at 320/360/390/430 (touch) and 1280, Day and Night, English and Italian:
+// Your Control Panel, CP (spec 60, MEMBER-DASH parts a, b, f) at 320/360/390/430 (touch) and 1280, Day and Night, English and Italian:
 // - your presence: 9 counted numbers and 2 that say "Not counted yet" as "--"; ▲/▼ only against counted days before;
 // - the 7 · 30 · 90 days pills ask the server for that period (centre tap) and show which is on;
 // - Manage: six 44px rows, each opening the screen that already holds that setting; a centre tap on one goes there;
 // - signed out: sent to sign-in and back to the dashboard;
-// - the profile shows Dashboard first in your own action row and never on someone else's;
+// - the first order is suggested from your own records (campaigns first when you have any, hidden when you have none);
+// - Arrange your CP: move up/down, pin, hide (never Manage), Add to your CP, Reset to suggested, saved on the account
+//   (POST /me/dashboard), kept on this phone when the server can't save yet; a saved layout is used as it is;
+// - the profile shows CP ("Control Panel") first in your own action row and never on someone else's;
 // - no sideways scroll, no page errors, no email or other person in the page.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -17,8 +20,8 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
 const output = path.resolve("docs/screenshots/dashboard");
 const ME = "11111111-1111-4111-8111-111111111111", OTHER = "22222222-2222-4222-8222-222222222222";
 const LABELS = {
-  en: { title: "Your dashboard", presence: "Your presence", campaigns: "Your campaigns", manage: "Manage how you use DanzStak", notCounted: "Not counted yet", posts: "Posts", days7: "7 days", newsletters: "Newsletters", signal: "Signal send · DanzStak launch", booking: "Booking pitches", bookingLine: "18 clubs pitched · 11 opened · 4 replied · 1 booked", credits: "Booking email credits: 6", check: /^Wave 1: first check Dec 27 · second check Dec 31$/, press: `Press release · ${"DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands"}`, pressLine: "Dec 12 · 622 outlets · 0 Yes · 0 published", pressCheck: /^Wave 2, 3: first check Dec 15 · second check Dec 19$/, none: "No campaigns yet. Send your first pitch →" },
-  it: { title: "La tua dashboard", presence: "La tua presenza", campaigns: "Le tue campagne", manage: "Gestisci come usi DanzStak", notCounted: "Non ancora contato", posts: "Post", days7: "7 giorni", newsletters: "Newsletter", signal: "Invio Signal · DanzStak launch", booking: "Proposte di booking", bookingLine: "18 locali contattati · 11 aperte · 4 risposte · 1 date", credits: "Crediti email di booking: 6", check: /^Ondata 1: primo controllo 27 dic · secondo controllo 31 dic$/, press: "Comunicato stampa · DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands", pressLine: "12 dic · 622 testate · 0 sì · 0 pubblicati", pressCheck: /^Ondata 2, 3: primo controllo 15 dic · secondo controllo 19 dic$/, none: "Ancora nessuna campagna. Manda la tua prima proposta →" }
+  en: { title: "Control Panel", presence: "Your presence", campaigns: "Your campaigns", manage: "Manage how you use DanzStak", notCounted: "Not counted yet", posts: "Posts", days7: "7 days", newsletters: "Newsletters", signal: "Signal send · DanzStak launch", booking: "Booking pitches", bookingLine: "18 clubs pitched · 11 opened · 4 replied · 1 booked", credits: "Booking email credits: 6", check: /^Wave 1: first check Dec 27 · second check Dec 31$/, press: `Press release · ${"DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands"}`, pressLine: "Dec 12 · 622 outlets · 0 Yes · 0 published", pressCheck: /^Wave 2, 3: first check Dec 15 · second check Dec 19$/, none: "No campaigns yet. Send your first pitch →" },
+  it: { title: "Pannello di controllo", presence: "La tua presenza", campaigns: "Le tue campagne", manage: "Gestisci come usi DanzStak", notCounted: "Non ancora contato", posts: "Post", days7: "7 giorni", newsletters: "Newsletter", signal: "Invio Signal · DanzStak launch", booking: "Proposte di booking", bookingLine: "18 locali contattati · 11 aperte · 4 risposte · 1 date", credits: "Crediti email di booking: 6", check: /^Ondata 1: primo controllo 27 dic · secondo controllo 31 dic$/, press: "Comunicato stampa · DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands", pressLine: "12 dic · 622 testate · 0 sì · 0 pubblicati", pressCheck: /^Ondata 2, 3: primo controllo 15 dic · secondo controllo 19 dic$/, none: "Ancora nessuna campagna. Manda la tua prima proposta →" }
 };
 // The launch went out two ways (owner 12 Dec: "danzstak did run a press release"): wave 1 held as the Signal send, waves
 // 2-4 FOR IMMEDIATE RELEASE as a press release. Waves checked on the same days share a line; a wave whose checks have
@@ -87,7 +90,7 @@ async function centreTap(page, locator, label, touch) {
       }));
       assert.equal(seen.title, L.title, `${who}: title`);
       assert.equal(seen.name, "Ana Rossi", `${who}: your name`);
-      assert.deepEqual(seen.sections, [L.presence, L.campaigns, L.manage], `${who}: sections`);
+      assert.deepEqual(seen.sections, [L.campaigns, L.presence, L.manage], `${who}: campaigns first for someone who has them`);
       // Your campaigns: the Signal send with the checks still to come (a wave whose checks have passed says nothing more),
       // then booking pitches with the credits left.
       const rows = await page.evaluate(() => [...document.querySelectorAll(".dash__campaign")].map(node => [node.dataset.campaign, node.getAttribute("href"), [...node.querySelectorAll(".dash__row-label, .dash__row-sub")].map(line => line.textContent)]));
@@ -131,22 +134,102 @@ async function centreTap(page, locator, label, touch) {
       await context.close();
     }
 
-    // No campaigns: one line that says what to do next.
-    {
-      const context = await browser.newContext({ viewport: { width: 360, height: 844 }, serviceWorkers: "block" });
-      const page = await context.newPage();
+    // No campaigns: suggested without them; Your campaigns waits under "Add to your CP"; adding it saves the layout on
+    // the account and shows one line that says what to do next.
+    for (const width of [320, 390]) {
+      const who = `no campaigns ${width}px`;
+      const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block", reducedMotion: "reduce" });
+      const page = await context.newPage(), posted = [];
       await serve(page);
       await page.route("https://api.danzstak.com/**", route => {
         const url = new URL(route.request().url()), headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true" };
-        const body = url.pathname === "/me/dashboard" ? DASH(30) : url.pathname === "/me/campaigns" ? { signal: [] } : url.pathname === "/booking-pipeline" ? { stats: { sent: 0 } } : {};
+        if (url.pathname === "/me/dashboard" && route.request().method() === "POST") { posted.push(JSON.parse(route.request().postData())); return route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify({ layout: posted.at(-1).layout || null }) }); }
+        const body = url.pathname === "/me/dashboard" ? { ...DASH(30), layout: null } : url.pathname === "/me/campaigns" ? { signal: [] } : url.pathname === "/booking-pipeline" ? { stats: { sent: 0 } } : {};
         return route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(body) });
       });
       await page.goto(`${base}/dashboard.html`, { waitUntil: "domcontentloaded" });
       await page.locator(".dash__stat").first().waitFor({ timeout: 15000 });
-      assert.equal(await page.locator(".dash__campaign").count(), 0, "no campaign rows");
+      const titles = () => page.evaluate(() => [...document.querySelectorAll("[data-panel] .dash__title")].map(node => node.textContent));
+      assert.deepEqual(await titles(), [LABELS.en.presence, LABELS.en.manage], `${who}: no campaigns panel until you add it`);
+      assert.equal(await page.locator(".dash__reset").count(), 0, `${who}: nothing to reset before you arrange`);
+      await centreTap(page, page.locator('.dash__add-row[data-add="campaigns"]'), `${who} Add Your campaigns`, true);
+      await page.locator('[data-panel="campaigns"]').waitFor();
+      assert.deepEqual(await titles(), [LABELS.en.presence, LABELS.en.campaigns, LABELS.en.manage], `${who}: added before Manage`);
+      assert.deepEqual(posted.at(-1), { layout: { order: ["presence", "campaigns", "manage"], hidden: [], pinned: [], seen: ["presence", "campaigns", "manage"] } }, `${who}: saved on the account`);
       const next = page.locator('#dashCampaigns ~ .dash__next');
       assert.equal(await next.textContent(), LABELS.en.none);
       assert.equal(await next.getAttribute("href"), "booking.html");
+      assert.equal(await page.locator("#dashStatus").textContent(), "Saved to your account.");
+      await context.close();
+    }
+
+    // Arrange your CP (part f): the member's order, pins and hides; Manage can't be hidden; reset; the server's saved
+    // layout is used as it is and never rearranged; when the server can't save, this phone keeps it.
+    for (const lang of ["en", "it"]) for (const width of [320, 360, 390, 430, 1280]) {
+      const touch = width < 900, who = `arrange ${lang} ${width}px`, L = LABELS[lang];
+      const context = await browser.newContext({ viewport: { width, height: 844 }, locale: lang === "it" ? "it-IT" : "en-US", hasTouch: touch, isMobile: touch, serviceWorkers: "block", reducedMotion: "reduce" });
+      const page = await context.newPage(), posted = [], errors = [];
+      await page.clock.setFixedTime(new Date("2026-12-12T20:00:00Z"));
+      page.on("pageerror", error => errors.push(error.message));
+      await serve(page);
+      let serverSaves = width !== 430;
+      await page.route("https://api.danzstak.com/**", route => {
+        const url = new URL(route.request().url()), headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true" };
+        if (url.pathname === "/me/dashboard" && route.request().method() === "POST") {
+          posted.push(JSON.parse(route.request().postData()));
+          return serverSaves ? route.fulfill({ status: 200, contentType: "application/json", headers, body: "{}" }) : route.fulfill({ status: 404, contentType: "application/json", headers, body: '{"error":"Not found"}' });
+        }
+        // 430px: a server that doesn't keep layouts yet (no layout field).
+        const body = url.pathname === "/me/dashboard" ? (serverSaves ? { ...DASH(30), layout: { order: ["manage", "presence", "campaigns"], hidden: [], pinned: [], seen: ["presence", "campaigns", "manage"] } } : DASH(30)) : url.pathname === "/me/campaigns" ? CAMPAIGNS : url.pathname === "/booking-pipeline" ? { stats: { sent: 18, opened: 11, replied: 4, booked: 1 } } : {};
+        return route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(body) });
+      });
+      await page.goto(`${base}/dashboard.html`, { waitUntil: "domcontentloaded" });
+      await page.locator("[data-panel]").first().waitFor({ timeout: 15000 });
+      const order = () => page.evaluate(() => [...document.querySelectorAll("[data-panel]")].map(node => node.dataset.panel));
+      const start = serverSaves ? ["manage", "presence", "campaigns"] : ["campaigns", "presence", "manage"];
+      assert.deepEqual(await order(), start, `${who}: ${serverSaves ? "the saved order, as it is" : "suggested order"}`);
+      await centreTap(page, page.locator(".dash__arrange"), `${who} Arrange`, touch);
+      await page.locator(".dash__tool").first().waitFor();
+      const tools = await page.evaluate(() => [...document.querySelectorAll("[data-panel]")].map(node => [node.dataset.panel, [...node.querySelectorAll(".dash__tool")].map(button => [button.dataset.tool, button.disabled, Math.round(button.getBoundingClientRect().height)]), Boolean(node.querySelector(".dash__always"))]));
+      const manage = tools.find(entry => entry[0] === "manage");
+      assert.ok(!manage[1].some(tool => tool[0] === "hide") && manage[2], `${who}: Manage can move but never be hidden`);
+      for (const [, list] of tools) for (const [name, , height] of list) assert.ok(height >= 44, `${who}: ${name} is 44px (${height})`);
+      assert.equal(tools[0][1].find(tool => tool[0] === "up")[1], true, `${who}: the first panel can't move up`);
+      // Move presence up one.
+      const before = await order(), at = before.indexOf("presence");
+      await centreTap(page, page.locator('[data-panel="presence"] [data-tool="up"]'), `${who} Move presence up`, touch);
+      await page.waitForFunction(at => document.querySelectorAll("[data-panel]")[at - 1]?.dataset.panel === "presence", at);
+      const moved = [...before]; [moved[at - 1], moved[at]] = [moved[at], moved[at - 1]];
+      assert.deepEqual(await order(), moved, `${who}: moved up`);
+      assert.deepEqual(posted.at(-1).layout.order, moved, `${who}: the new order is saved`);
+      // Pin campaigns: it goes to the top and says so.
+      await centreTap(page, page.locator('[data-panel="campaigns"] [data-tool="pin"]'), `${who} Pin campaigns`, touch);
+      await page.waitForFunction(() => document.querySelector("[data-panel]")?.dataset.panel === "campaigns");
+      assert.deepEqual(posted.at(-1).layout.pinned, ["campaigns"], `${who}: pinned is saved`);
+      assert.equal(await page.locator('[data-panel="campaigns"] [data-tool="pin"]').getAttribute("aria-pressed"), "true");
+      assert.match(await page.locator('[data-panel="campaigns"] .dash__title').textContent(), new RegExp(lang === "it" ? "Fissato" : "Pinned"));
+      // Hide presence: it leaves and waits under Add to your CP.
+      await centreTap(page, page.locator('[data-panel="presence"] [data-tool="hide"]'), `${who} Hide presence`, touch);
+      await page.locator('.dash__add-row[data-add="presence"]').waitFor();
+      assert.deepEqual(await order(), ["campaigns", "manage"], `${who}: hidden`);
+      assert.deepEqual(posted.at(-1).layout.hidden, ["presence"]);
+      assert.equal(await page.locator('#dashStatus').textContent(), serverSaves ? (lang === "it" ? "Salvato nel tuo account." : "Saved to your account.") : (lang === "it" ? "Salvato su questo telefono. Gli altri dispositivi lo avranno dopo il prossimo aggiornamento di DanzStak." : "Saved on this phone. Your other devices get it after DanzStak's next update."), `${who}: says where it was saved`);
+      if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `cp-arrange-${lang}-${width}.png`), fullPage: true });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.ok(overflow <= 0, `${who}: no sideways scroll (${overflow}px)`);
+      // A reload keeps the member's layout (from the account, or this phone when the server can't keep it yet).
+      if (!serverSaves) {
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await page.locator("[data-panel]").first().waitFor({ timeout: 15000 });
+        assert.deepEqual(await order(), ["campaigns", "manage"], `${who}: this phone keeps it until the server can`);
+      }
+      // Reset to suggested.
+      serverSaves = true;
+      await centreTap(page, page.locator(".dash__reset"), `${who} Reset`, touch);
+      await page.waitForFunction(() => !document.querySelector(".dash__reset"));
+      assert.deepEqual(posted.at(-1), { reset: true }, `${who}: reset clears the saved layout`);
+      assert.deepEqual(await order(), ["campaigns", "presence", "manage"], `${who}: back to suggested`);
+      assert.deepEqual(errors, [], `${who}: no page errors`);
       await context.close();
     }
 
@@ -167,7 +250,7 @@ async function centreTap(page, locator, label, touch) {
       await context.close();
     }
 
-    // The profile: Dashboard first in your own row, never on someone else's.
+    // The profile: CP (Control Panel) first in your own row, never on someone else's.
     for (const own of [true, false]) for (const width of [320, 390, 1280]) {
       const touch = width < 900, who = `${own ? "own" : "someone else's"} profile ${width}px`;
       const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: touch, isMobile: touch, serviceWorkers: "block", reducedMotion: "reduce" });
@@ -185,18 +268,19 @@ async function centreTap(page, locator, label, touch) {
       const row = await page.evaluate(() => {
         const link = document.querySelector(".profile-actions .profile-dashboard");
         const shown = [...document.querySelectorAll(".profile-actions > a, .profile-actions > button")].filter(node => !node.hidden && node.getBoundingClientRect().width);
-        return { exists: Boolean(link), visible: Boolean(link && !link.hidden && link.getBoundingClientRect().width), first: shown[0] === link, href: link?.getAttribute("href"), name: link?.getAttribute("aria-label") || link?.textContent.trim() };
+        return { exists: Boolean(link), visible: Boolean(link && !link.hidden && link.getBoundingClientRect().width), first: shown[0] === link, href: link?.getAttribute("href"), name: link?.getAttribute("aria-label") || "", text: link?.textContent.trim() };
       });
       assert.ok(row.exists, `${who}: the button exists in the row`);
       if (own) {
-        assert.ok(row.visible && row.first, `${who}: Dashboard shows first in your own row (${JSON.stringify(row)})`);
+        assert.ok(row.visible && row.first, `${who}: CP shows first in your own row (${JSON.stringify(row)})`);
         assert.equal(row.href, "dashboard.html");
-        assert.match(row.name || "", /Dashboard/);
-        await centreTap(page, page.locator(".profile-actions .profile-dashboard"), `${who} Dashboard`, touch);
+        assert.equal(row.name, "Control Panel", `${who}: named Control Panel`);
+        assert.equal(row.text, "CP", `${who}: reads CP`);
+        await centreTap(page, page.locator(".profile-actions .profile-dashboard"), `${who} CP`, touch);
         await page.waitForURL(/dashboard\.html$/, { timeout: 10000 });
       } else assert.equal(row.visible, false, `${who}: never on someone else's profile`);
       await context.close();
     }
   } finally { await browser.close(); }
-  console.log("Your dashboard: ok (320/360/390/430/1280, Day/Night, en+it: presence with --, period pills, Manage rows open their screens; signed out to sign-in; Dashboard first on your own profile only).");
+  console.log("Your Control Panel: ok (320/360/390/430/1280, Day/Night, en+it: suggested order from your records, arrange (move, pin, hide, add, reset) saved on the account or this phone, Manage never hidden; presence with --, period pills, Manage rows open their screens; signed out to sign-in; CP first on your own profile only).");
 })().catch(error => { console.error(error); process.exitCode = 1; });

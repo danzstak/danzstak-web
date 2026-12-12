@@ -1,4 +1,4 @@
-/* Your dashboard (dashboard.html, spec 60). Kit tokens only, so Day, Night and every DanzStak look follow. */
+/* Your Control Panel, CP (dashboard.html, spec 60). Kit tokens only, so Day, Night and every DanzStak look follow. */
 .dash-page{margin:0;background:var(--ds-canvas)}
 .ds .dash{box-sizing:border-box;width:100%;max-width:640px;margin:0 auto;padding:var(--ds-space-16);display:grid;gap:var(--ds-space-16)}
 .ds #dashBody{display:grid;gap:var(--ds-space-16);min-width:0}
@@ -37,4 +37,20 @@
 .ds .dash__chevron{color:var(--ds-muted)}
 .ds .dash__go{min-height:44px;justify-self:start;text-decoration:none}
 .ds .dash__status:empty{display:none}
+/* Arranging your CP (part f): 44px tools beside each panel's title; Manage says it always stays. */
+.ds .dash__panel-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;min-width:0}
+.ds .dash__tools{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.ds .dash__tool{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:999px;border:1px solid var(--ds-hairline);background:var(--ds-surface);color:var(--ds-ink);cursor:pointer}
+.ds .dash__tool[aria-pressed="true"]{background:var(--ds-ink);color:var(--ds-surface);border-color:var(--ds-ink)}
+.ds .dash__tool:disabled{opacity:.35;cursor:default}
+.ds .dash__tool:focus-visible,.ds .dash__arrange:focus-visible,.ds .dash__reset:focus-visible,.ds .dash__add-row:focus-visible,.ds .dash__new:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}
+.ds .dash__tool .ds-icon{width:20px;height:20px}
+.ds .dash__always{font-size:12px;line-height:16px;color:var(--ds-muted);padding:0 4px}
+.ds .dash__pin{text-transform:none;letter-spacing:0}
+.ds .dash__add-row{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.ds .dash__new{border:0;background:none;padding:0;font:700 15px/20px var(--ds-font);cursor:pointer;justify-self:start;text-align:left}
+.ds .dash__foot{display:grid;gap:var(--ds-space-8);justify-items:start}
+.ds .dash__arrange{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ds-hairline);background:var(--ds-surface);color:var(--ds-ink);font:600 14px/1 var(--ds-font);cursor:pointer}
+.ds .dash__arrange[aria-pressed="true"]{background:var(--ds-btn-go,#15803d);border-color:var(--ds-btn-go,#15803d);color:#fff}
+.ds .dash__reset{min-height:44px;padding:0;border:0;background:none;color:var(--ds-ink);font:600 14px/20px var(--ds-font);text-decoration:underline;cursor:pointer}
 @media (prefers-color-scheme:dark){.ds .dash__change--up{color:#4ade80}.ds .dash__change--down{color:#f87171}}

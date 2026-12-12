@@ -7,29 +7,29 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self'; script-src 'self'; img-src 'self' data: blob: https://dk7kawr758jtd.cloudfront.net https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
-  <title>Your dashboard | DanzStak</title>
+  <title>Control Panel | DanzStak</title>
   <link rel="canonical" href="https://danzstak.com/dashboard.html">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/dashboard.css?v=1">
+  <link rel="stylesheet" href="assets/dashboard.css?v=2">
   <script src="assets/ds-icon.js?v=3" defer></script>
-  <script src="assets/dashboard.js?v=3" defer></script>
+  <script src="assets/dashboard.js?v=4" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
 <script src="assets/ds-looks.js?v=1"></script>
 </head>
 <body class="dash-page">
-  <!-- Your dashboard (spec 60, MEMBER-DASH part a): your own presence and every control over how you use DanzStak. -->
+  <!-- Your Control Panel, CP (spec 60, MEMBER-DASH parts a, b, f): your own presence, your campaigns and every control over how you use DanzStak, in the order you choose. -->
   <div class="ds ds-page">
     <header class="ds-appbar">
       <a href="profile.html" id="dashBack" class="ds-icon-btn" aria-label="Back to your profile"><svg class="ds-icon" aria-hidden="true"><use href="assets/icons.svg#arrow-left"></use></svg></a>
-      <h1 id="dashTitle" class="ds-appbar__title">Your dashboard</h1>
+      <h1 id="dashTitle" class="ds-appbar__title">Control Panel</h1>
     </header>
     <main id="dashMain" class="ds-page__main dash" tabindex="-1" aria-busy="true">
       <div id="dashSignedOut" class="dash__block" hidden>
-        <p id="dashSignInText" class="dash__note">Sign in to see your dashboard.</p>
+        <p id="dashSignInText" class="dash__note">Sign in to see your Control Panel.</p>
         <a id="dashSignIn" class="ds-btn ds-btn--go dash__go" href="https://api.danzstak.com/auth/login?next=%2Fdashboard.html">Log In</a>
       </div>
       <div id="dashBody"></div>

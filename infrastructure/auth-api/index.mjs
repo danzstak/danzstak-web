@@ -69,7 +69,7 @@ import { createAds } from "./ads.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
 import { createPressPickup, pickupPartition, BOT_AGENT } from "./press-pickup.mjs";
-import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY } from "./member-dashboard.mjs";
+import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_KEY } from "./member-dashboard.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -1854,6 +1854,15 @@ const memberDash = createMemberDashboard({
     }));
     await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: DASH_PARTITION + member }, tourId: { S: DASH_SINCE_KEY } }, UpdateExpression: "SET since = if_not_exists(since, :day)", ExpressionAttributeValues: { ":day": { S: day } } }));
   },
+  // Your Control Panel layout: one record in the same partition (the eraser wipes medash#<member> with the rest).
+  async readLayout(member) {
+    const result = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: DASH_PARTITION + member }, tourId: { S: CP_KEY } } }));
+    const text = result.Item?.layout?.S;
+    if (!text) return null;
+    try { return JSON.parse(text); } catch { return null; }
+  },
+  writeLayout: (member, layout) => db.send(new PutItemCommand({ TableName: toursTable, Item: { userId: { S: DASH_PARTITION + member }, tourId: { S: CP_KEY }, layout: { S: JSON.stringify(layout) } } })),
+  deleteLayout: member => db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: { S: DASH_PARTITION + member }, tourId: { S: CP_KEY } } })),
   followCounts: member => followsService().counts(member),
   // Signal sends a member made. Members' own sends start with The Signal's distribution; until then DanzStak's own
   // releases belong to the owner group's accounts.
@@ -8228,7 +8237,13 @@ async function routeRequest(event) {
     if (path === "/me/dashboard" || path === "/me/campaigns") {
       const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store, private" };
       if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
-      const [statusCode, data] = await memberDash.handle({ method, path, member: await getAuthenticatedUser(event), query: event.queryStringParameters || {} });
+      let body = null;
+      if (method === "POST") {
+        const raw = event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : String(event.body || "");
+        if (raw.length > 4000) return { statusCode: 413, headers, body: JSON.stringify({ error: "Too much to save." }) };
+        try { body = JSON.parse(raw || "{}"); } catch { return { statusCode: 400, headers, body: JSON.stringify({ error: "Invalid JSON." }) }; }
+      }
+      const [statusCode, data] = await memberDash.handle({ method, path, member: await getAuthenticatedUser(event), query: event.queryStringParameters || {}, body });
       return { statusCode, headers, body: JSON.stringify(data) };
     }
     if (path === "/follows" || path.startsWith("/follows/")) { const follows = await followsService().handle(event, method, path); if (follows) return follows; }
