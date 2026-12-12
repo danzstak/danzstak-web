@@ -17,9 +17,10 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
 const output = path.resolve("docs/screenshots/dashboard");
 const ME = "11111111-1111-4111-8111-111111111111", OTHER = "22222222-2222-4222-8222-222222222222";
 const LABELS = {
-  en: { title: "Your dashboard", presence: "Your presence", manage: "Manage how you use DanzStak", notCounted: "Not counted yet", posts: "Posts", days7: "7 days", newsletters: "Newsletters" },
-  it: { title: "La tua dashboard", presence: "La tua presenza", manage: "Gestisci come usi DanzStak", notCounted: "Non ancora contato", posts: "Post", days7: "7 giorni", newsletters: "Newsletter" }
+  en: { title: "Your dashboard", presence: "Your presence", campaigns: "Your campaigns", manage: "Manage how you use DanzStak", notCounted: "Not counted yet", posts: "Posts", days7: "7 days", newsletters: "Newsletters", signal: "Signal send · DanzStak launch", booking: "Booking pitches", bookingLine: "18 clubs pitched · 11 opened · 4 replied · 1 booked", credits: "Booking email credits: 6", check: /^Wave 1: first check Dec 27 · second check Dec 31$/, none: "No campaigns yet. Send your first pitch →" },
+  it: { title: "La tua dashboard", presence: "La tua presenza", campaigns: "Le tue campagne", manage: "Gestisci come usi DanzStak", notCounted: "Non ancora contato", posts: "Post", days7: "7 giorni", newsletters: "Newsletter", signal: "Invio Signal · DanzStak launch", booking: "Proposte di booking", bookingLine: "18 locali contattati · 11 aperte · 4 risposte · 1 date", credits: "Crediti email di booking: 6", check: /^Ondata 1: primo controllo 27 dic · secondo controllo 31 dic$/, none: "Ancora nessuna campagna. Manda la tua prima proposta →" }
 };
+const CAMPAIGNS = { signal: [{ id: "2026-12-24", title: "DanzStak launch", distributedOn: "2026-12-11", releaseDate: "2026-12-24", sent: 396, yes: 4, published: 0, bounced: 2, waves: [{ wave: 1, sent: 108, format: "held", firstCheck: "2026-12-27", secondCheck: "2026-12-31" }, { wave: 2, sent: 288, format: "immediate", firstCheck: "2026-12-01", secondCheck: "2026-12-05" }] }] };
 const DASH = days => ({
   days, from: "2026-11-13", to: "2026-12-12", countingSince: "2026-10-01",
   presence: { posts: { value: 12, prev: 10 }, photos: { value: 6, prev: 6 }, videos: { value: 2, prev: null }, reactions: { value: 612, prev: 630 }, comments: { value: 40, prev: 0 }, postViews: { value: 1204, prev: 1000 }, followers: { value: 38, prev: 36 } },
@@ -58,6 +59,9 @@ async function centreTap(page, locator, label, touch) {
         const reply = body => route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(body) });
         if (url.pathname === "/me/dashboard") { const days = Number(url.searchParams.get("days")); asked.push(days); return reply(DASH(days)); }
         if (url.pathname === "/profiles") return reply({ profile: { memberId: ME, name: "Ana Rossi", handle: "anarossi", isOwner: true, cloudProfile: true } });
+        if (url.pathname === "/me/campaigns") return reply(CAMPAIGNS);
+        if (url.pathname === "/booking-pipeline") return reply({ venues: [], stats: { sent: 18, delivered: 17, bounced: 1, opened: 11, replied: 4, booked: 1 } });
+        if (url.pathname === "/tour-manager/credits") return reply({ bookingEmailCredits: 6 });
         return reply({});
       });
       await page.goto(`${base}/dashboard.html`, { waitUntil: "domcontentloaded" });
@@ -67,13 +71,21 @@ async function centreTap(page, locator, label, touch) {
         name: document.querySelector(".dash__name")?.textContent,
         sections: [...document.querySelectorAll(".dash__title")].map(node => node.textContent),
         stats: [...document.querySelectorAll(".dash__stat")].map(node => [node.querySelector(".dash__stat-label").textContent, node.querySelector(".dash__stat-value").textContent, node.querySelector(".dash__stat-note")?.textContent || "", node.querySelector(".dash__change")?.textContent || ""]),
-        rows: [...document.querySelectorAll(".dash__row")].map(node => [node.getAttribute("href"), Math.round(node.getBoundingClientRect().height)]),
+        rows: [...document.querySelectorAll(".dash__row:not(.dash__campaign)")].map(node => [node.getAttribute("href"), Math.round(node.getBoundingClientRect().height)]),
         overflow: document.documentElement.scrollWidth - innerWidth,
         email: /@/.test(document.body.textContent)
       }));
       assert.equal(seen.title, L.title, `${who}: title`);
       assert.equal(seen.name, "Ana Rossi", `${who}: your name`);
-      assert.deepEqual(seen.sections, [L.presence, L.manage], `${who}: sections`);
+      assert.deepEqual(seen.sections, [L.presence, L.campaigns, L.manage], `${who}: sections`);
+      // Your campaigns: the Signal send with the checks still to come (a wave whose checks have passed says nothing more),
+      // then booking pitches with the credits left.
+      const rows = await page.evaluate(() => [...document.querySelectorAll(".dash__campaign")].map(node => [node.dataset.campaign, node.getAttribute("href"), [...node.querySelectorAll(".dash__row-label, .dash__row-sub")].map(line => line.textContent)]));
+      assert.deepEqual(rows.map(row => row[0]), ["signal", "booking"], `${who}: campaign rows`);
+      assert.equal(rows[0][2][0], L.signal);
+      assert.equal(rows[0][2].length, 3, `${who}: the Signal row says the release and only the checks still to come (${rows[0][2]})`);
+      assert.match(rows[0][2][2], L.check, `${who}: first and second check dates`);
+      assert.deepEqual(rows[1][2], [L.booking, L.bookingLine, L.credits], `${who}: booking pitches`);
       assert.equal(seen.stats.length, 11, `${who}: 9 counted numbers and 2 not counted`);
       assert.equal(seen.stats[0][0], L.posts);
       assert.equal(seen.stats[0][3], "▲ 20%", `${who}: posts up 20% on the days before`);
@@ -92,10 +104,36 @@ async function centreTap(page, locator, label, touch) {
       assert.deepEqual(asked, [30, 7], `${who}: the 7-day pill asks for 7 days`);
       assert.equal(await page.locator('.dash__period[data-days="7"]').textContent(), L.days7);
       if (width === 360 || width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `dashboard-${lang}-${scheme}-${width}.png`), fullPage: true });
+      // A campaign row opens its results.
+      if (width === 390) {
+        await centreTap(page, page.locator('.dash__campaign[data-campaign="booking"]'), `${who} booking row`, touch);
+        await page.waitForURL(/booking-selections\.html$/, { timeout: 10000 });
+        await page.goto(`${base}/dashboard.html`, { waitUntil: "domcontentloaded" });
+        await page.locator(".dash__row").first().waitFor({ timeout: 15000 });
+      }
       // A Manage row goes where it says.
       await centreTap(page, page.locator('.dash__row[href="newsletters.html"]'), `${who} Newsletters row`, touch);
       await page.waitForURL(/newsletters\.html$/, { timeout: 10000 });
       assert.deepEqual(errors, [], `${who}: no page errors`);
+      await context.close();
+    }
+
+    // No campaigns: one line that says what to do next.
+    {
+      const context = await browser.newContext({ viewport: { width: 360, height: 844 }, serviceWorkers: "block" });
+      const page = await context.newPage();
+      await serve(page);
+      await page.route("https://api.danzstak.com/**", route => {
+        const url = new URL(route.request().url()), headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true" };
+        const body = url.pathname === "/me/dashboard" ? DASH(30) : url.pathname === "/me/campaigns" ? { signal: [] } : url.pathname === "/booking-pipeline" ? { stats: { sent: 0 } } : {};
+        return route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(body) });
+      });
+      await page.goto(`${base}/dashboard.html`, { waitUntil: "domcontentloaded" });
+      await page.locator(".dash__stat").first().waitFor({ timeout: 15000 });
+      assert.equal(await page.locator(".dash__campaign").count(), 0, "no campaign rows");
+      const next = page.locator('#dashCampaigns ~ .dash__next');
+      assert.equal(await next.textContent(), LABELS.en.none);
+      assert.equal(await next.getAttribute("href"), "booking.html");
       await context.close();
     }
 
