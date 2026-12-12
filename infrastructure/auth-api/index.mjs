@@ -1762,6 +1762,30 @@ const newsletter = createNewsletter({
   log: (message, name) => console.error(message, { errorName: name })
 });
 
+// Press release results (OPS-PRESS), read by Admin → Watch and by a sender's own dashboard (MEMBER-DASH b).
+const pressResults = createPressResults({
+    // One paged Query per partition, never a scan.
+    async readPartition(partition) {
+      const items = []; let start;
+      do {
+        const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: partition } }, ...(start ? { ExclusiveStartKey: start } : {}) }));
+        items.push(...(page.Items || [])); start = page.LastEvaluatedKey;
+      } while (start && items.length < 5000);
+      return items;
+    },
+    // Only the fields the panel shows: never the outlet's address or its invite token. GetItem, 10 at a time (the
+    // directory role reads one key at a time; no new permission).
+    async readOutlets(hosts) {
+      const found = {};
+      await mapLimit(hosts.slice(0, 5000), 10, async host => {
+        const result = await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: `outlet:${host}` } }, ProjectionExpression: "venueKey, #n, regions, outletStatus, joinedAt, leftAt, signalGrade, signalGradeWhy", ExpressionAttributeNames: { "#n": "name" } }));
+        if (result.Item) found[host] = result.Item;
+      });
+      return found;
+    },
+    async readWire(id) { return (await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: id } } }))).Item || null; }
+  });
+
 // Your dashboard (spec 60): each member's own counts, one record a day in the tours table, one Query per read.
 const memberDash = createMemberDashboard({
   async readDays(member, from) {
@@ -1784,33 +1808,15 @@ const memberDash = createMemberDashboard({
     await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: DASH_PARTITION + member }, tourId: { S: DASH_SINCE_KEY } }, UpdateExpression: "SET since = if_not_exists(since, :day)", ExpressionAttributeValues: { ":day": { S: day } } }));
   },
   followCounts: member => followsService().counts(member),
+  // Signal sends a member made. Members' own sends start with The Signal's distribution; until then DanzStak's own
+  // releases belong to the owner group's accounts.
+  signalCampaigns: async member => (await ops.isOwner(member)) ? (await pressResults.list()).releases : [],
   log: (message, name) => console.warn(message, name)
 });
 
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
-  pressResults: createPressResults({
-    // One paged Query per partition, never a scan.
-    async readPartition(partition) {
-      const items = []; let start;
-      do {
-        const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: partition } }, ...(start ? { ExclusiveStartKey: start } : {}) }));
-        items.push(...(page.Items || [])); start = page.LastEvaluatedKey;
-      } while (start && items.length < 5000);
-      return items;
-    },
-    // Only the fields the panel shows: never the outlet's address or its invite token. GetItem, 10 at a time (the
-    // directory role reads one key at a time; no new permission).
-    async readOutlets(hosts) {
-      const found = {};
-      await mapLimit(hosts.slice(0, 5000), 10, async host => {
-        const result = await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: `outlet:${host}` } }, ProjectionExpression: "venueKey, #n, regions, outletStatus, joinedAt, leftAt, signalGrade, signalGradeWhy", ExpressionAttributeNames: { "#n": "name" } }));
-        if (result.Item) found[host] = result.Item;
-      });
-      return found;
-    },
-    async readWire(id) { return (await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: id } } }))).Item || null; }
-  }),
+  pressResults,
   makeCodes: opsCodes.makeCodes, listCodes: opsCodes.listCodes, cancelCode: opsCodes.cancelCode, readAlarms: opsAlarms,
   readWaitlist: opsWaitlist.readWaitlist, letIn: opsWaitlist.letIn, removeFromWaitlist: opsWaitlist.removeFromWaitlist,
   listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
@@ -8162,7 +8168,7 @@ async function routeRequest(event) {
     if (method === "PATCH" && reviewMatch) return await updateReview(event, reviewMatch[1].toLowerCase());
     if (method === "DELETE" && reviewMatch) return await deleteReview(event, reviewMatch[1].toLowerCase());
     // Your dashboard (spec 60): only the signed-in member's own numbers.
-    if (path === "/me/dashboard") {
+    if (path === "/me/dashboard" || path === "/me/campaigns") {
       const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store, private" };
       if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
       const [statusCode, data] = await memberDash.handle({ method, path, member: await getAuthenticatedUser(event), query: event.queryStringParameters || {} });

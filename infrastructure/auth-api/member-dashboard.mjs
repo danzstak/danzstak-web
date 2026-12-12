@@ -40,7 +40,7 @@ export function presenceOf(items, period, since = "") {
 
 // readDays(member, fromDay) → { days: [{ day, counts }], since } (one Query from fromDay to SINCE_KEY);
 // addToDay(member, day, counts, expiresAt) also keeps "since" (set once); followCounts(member) → { followers, following }.
-export function createMemberDashboard({ readDays, addToDay, followCounts = async () => null, clock = Date.now, log = () => {} }) {
+export function createMemberDashboard({ readDays, addToDay, followCounts = async () => null, signalCampaigns = async () => [], clock = Date.now, log = () => {} }) {
   // Never fails what it counts: a count that can't be written is only logged.
   async function bump(member, counts) {
     if (!MEMBER.test(String(member || ""))) return;
@@ -63,12 +63,19 @@ export function createMemberDashboard({ readDays, addToDay, followCounts = async
       notCounted: [...DASH_NOT_COUNTED]
     };
   }
-  // GET /me/dashboard?days=7|30|90: the signed-in member's own numbers. Anyone else's never.
+  // Your campaigns (part b): Signal sends you made, counts only (never an outlet's address). Booking pitches come from
+  // the booking pipeline the page already reads.
+  async function campaigns(member) {
+    let signal = [];
+    try { signal = (await signalCampaigns(member)) || []; } catch (error) { log("Signal campaigns unavailable", error?.name || "Error"); }
+    return { signal: signal.map(release => ({ id: release.id, title: release.title, distributedOn: release.distributedOn, releaseDate: release.releaseDate, sent: release.sent, yes: release.yes, published: release.published, bounced: release.bounced, waves: (release.waves || []).map(wave => ({ wave: wave.wave, sent: wave.sent, format: wave.format, firstCheck: wave.firstCheck, secondCheck: wave.secondCheck })) })) };
+  }
+  // GET /me/dashboard?days=7|30|90 and GET /me/campaigns: the signed-in member's own numbers. Anyone else's never.
   async function handle({ method, path, member, query }) {
-    if (path !== "/me/dashboard") return null;
+    if (path !== "/me/dashboard" && path !== "/me/campaigns") return null;
     if (method !== "GET") return [405, { error: "Method not allowed." }];
     if (!MEMBER.test(String(member || ""))) return [401, { error: "Authentication required." }];
-    return [200, await dashboard(member, query?.days)];
+    return [200, path === "/me/campaigns" ? await campaigns(member) : await dashboard(member, query?.days)];
   }
-  return { bump, dashboard, handle };
+  return { bump, dashboard, campaigns, handle };
 }

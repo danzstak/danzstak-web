@@ -15,6 +15,7 @@ const fs = require("node:fs");
     async readDays(member, from) { reads.push([member, from]); const days = store.get(member) || new Map(); return { since: since.get(member) || "", days: [...days].filter(([day]) => day >= from).map(([day, counts]) => ({ day, counts })) }; },
     async addToDay(member, day, counts) { const days = store.get(member) || new Map(); const row = days.get(day) || {}; for (const [k, v] of Object.entries(counts)) row[k] = (row[k] || 0) + v; days.set(day, row); store.set(member, days); if (!since.has(member)) since.set(member, day); },
     followCounts: async member => member === ME ? { followers: 12, following: 7 } : null,
+    signalCampaigns: async member => member === ME ? [{ id: "2026-12-24", title: "DanzStak launch", distributedOn: "2026-12-11", releaseDate: "2026-12-24", sent: 396, yes: 4, published: 0, bounced: 2, wire: { sent: 396 }, outletsSecret: "x@y.z", waves: [{ wave: 1, sent: 108, format: "held", firstCheck: "2026-12-27", secondCheck: "2026-12-31", firstSentAt: "2026-12-11T23:00:00Z" }] }] : [],
     clock: () => now
   });
 
@@ -63,6 +64,16 @@ const fs = require("node:fs");
   const body = JSON.stringify(data);
   assert.ok(!/@|memberId|email|name/i.test(body.replace(/"notCounted"|"countingSince"/g, "")), "counts only, never who");
 
+  // Your campaigns: your own Signal sends, counts and check dates only (never the outlets or the wire's extra fields).
+  let campaigns;
+  [status, campaigns] = await dash.handle({ method: "GET", path: "/me/campaigns", member: ME, query: {} });
+  assert.equal(status, 200);
+  assert.deepEqual(campaigns.signal, [{ id: "2026-12-24", title: "DanzStak launch", distributedOn: "2026-12-11", releaseDate: "2026-12-24", sent: 396, yes: 4, published: 0, bounced: 2, waves: [{ wave: 1, sent: 108, format: "held", firstCheck: "2026-12-27", secondCheck: "2026-12-31" }] }]);
+  assert.deepEqual((await dash.handle({ method: "GET", path: "/me/campaigns", member: OTHER, query: {} }))[1], { signal: [] }, "someone without sends gets none, never anyone else's");
+  assert.equal((await dash.handle({ method: "GET", path: "/me/campaigns", member: "", query: {} }))[0], 401);
+  assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /signalCampaigns: async member => \(await ops\.isOwner\(member\)\) \? \(await pressResults\.list\(\)\)\.releases : \[\]/, "DanzStak's own releases belong to the owner group only");
+  assert.ok(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8").includes('"GET /me/campaigns"'));
+
   // Empty member: zeros, countingSince empty.
   [, data] = await dash.handle({ method: "GET", path: "/me/dashboard", member: OTHER, query: {} });
   assert.equal(data.presence.posts.value, 0);
@@ -86,7 +97,7 @@ const fs = require("node:fs");
   assert.ok(fs.readFileSync("infrastructure/auth-api/account-eraser.mjs", "utf8").includes("`medash#${m.userId}`"), "Delete my account erases the counts");
   // The page and its words.
   const page = fs.readFileSync("assets/dashboard.js", "utf8");
-  for (const code of ["it", "fr", "es"]) assert.match(page, new RegExp(`${code}: \\{ "Your dashboard"`), `${code} words`);
+  for (const code of ["it", "fr", "es"]) assert.match(page, new RegExp(`${code}: \\{[^\\n]*"Your dashboard"`), `${code} words`);
   assert.ok(fs.readFileSync("service-worker.js", "utf8").includes('"/dashboard.html"'));
   assert.ok(fs.readFileSync("feed.html", "utf8").includes('href="dashboard.html" id="menuDashboardLink"'), "Menu → Your dashboard");
   console.log("Your dashboard: own counts only, one read, previous days compared only when counted, counted where things happen, never a scan, never who.");

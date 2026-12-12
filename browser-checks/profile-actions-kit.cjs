@@ -3,7 +3,8 @@
 // At 320/360/390/430px, owner and visitor, Day and Night, plus Italian:
 // - the row is the kit row (.ds.ds-actions); every control is a round 44px kit icon button with a sprite icon and a
 //   name for screen readers, and a tap on its centre lands on it (elementFromPoint);
-// - one primary action in green: Edit on your own profile, Add friend on someone else's; the rest are quiet (white);
+// - your own row opens with Dashboard (spec 60); one primary action in green: Edit on your own profile, Add friend on
+//   someone else's; the rest are quiet (white);
 // - the visitor's Share lives in ⋯, which opens a kit sheet (Day on the not-yet-moved page) whose Share profile opens the
 //   share sheet;
 // - the friends' faces sit at the end of the row, on the row, inside the screen; no sideways scroll;
@@ -68,8 +69,10 @@ const GO = "rgb(21, 128, 61)", WHITE = "rgb(255, 255, 255)";
           if (c.words) failures.push(`${tag}: words on the button ("${c.words}")`);
           if (!c.hit) failures.push(`${tag}: its centre is covered`);
         }
-        const [first, ...rest] = row.controls;
-        const expected = owner ? ["edit", "store", "share"] : ["person-add", "chat", "more"];
+        // Your own row opens with Dashboard (spec 60: "[Dashboard] [+ Create] [Edit] [⋯]", quiet), then the green Edit.
+        const primaryIcon = owner ? "edit" : "person-add";
+        const first = row.controls.find(c => c.icon === primaryIcon), rest = row.controls.filter(c => c !== first);
+        const expected = owner ? ["activity", "edit", "store", "share"] : ["person-add", "chat", "more"];
         const icons = row.controls.map(c => c.icon);
         if (JSON.stringify(icons) !== JSON.stringify(expected)) failures.push(`${label}: row is ${JSON.stringify(icons)}, expected ${JSON.stringify(expected)}`);
         if (first?.background !== GO) failures.push(`${label}: the primary action is not green (${first?.background})`);
