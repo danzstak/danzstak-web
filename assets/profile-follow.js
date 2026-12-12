@@ -21,9 +21,12 @@
   // The counts, under the action row, as icons with numbers (owner 2026-11-29: "you can use an icon instead of words
   // for follow and followers"): headphones = who listens to you (followers), a radio = who you are tuned in to (following). The words stay for screen readers.
   function showCounts(actions, profile, data) {
-    let row = actions.parentElement?.querySelector(":scope > .profile-follow-row");
+    // In the action row itself, after the buttons and friends (owner 12 Dec: "get five in one row"); when a row has no room
+    // left it wraps to the next line instead of running off the screen.
+    let row = actions.querySelector(":scope > .profile-follow-row") || actions.parentElement?.querySelector(":scope > .profile-follow-row");
     if (!data.followers && !data.following) { row?.remove(); return; }
-    if (!row) { row = document.createElement("a"); row.className = "ds ds--day profile-follow-row profile-follow-counts"; actions.insertAdjacentElement("afterend", row); }
+    if (!row) row = document.createElement("a");
+    row.className = "profile-follow-row profile-follow-counts"; if (row.parentElement !== actions) actions.append(row);
     row.href = (profile.isOwner ? "friends.html" : `friends.html?member=${encodeURIComponent(profile.memberId)}`) + "#following";
     const label = `${t(data.followers === 1 ? "1 follower" : "{count} followers", { count: data.followers })} · ${t("{count} following", { count: data.following })}`;
     row.setAttribute("aria-label", label); row.title = label;
