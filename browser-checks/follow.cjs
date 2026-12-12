@@ -82,12 +82,12 @@ async function centreTap(page, locator, label) {
           const row = document.querySelector(".profile-follow-row").getBoundingClientRect(), actions = document.querySelector(".profile-actions").getBoundingClientRect();
           const pill = document.querySelector(".profile-follow-action").getBoundingClientRect(), pile = document.querySelector(".profile-facepile")?.getBoundingClientRect();
           const controls = [...document.querySelectorAll(".profile-actions > .ds-icon-btn")].filter(node => node.getClientRects().length);
-          return { below: row.top >= actions.bottom - 0.5, gap: row.top - actions.bottom, w: pill.width, h: pill.height, inRow: pill.top >= actions.top - 1 && pill.bottom <= actions.bottom + 1, rowRight: Math.max(...controls.map(node => node.getBoundingClientRect().right), pile && pile.width ? pile.right : 0), vw: innerWidth, overflow: document.documentElement.scrollWidth > innerWidth, words: controls.map(node => node.textContent.trim()).filter(Boolean), order: controls.map(node => node.dataset.icon) };
+          return { inside: document.querySelector(".profile-actions > .profile-follow-row") !== null, rowFits: row.right <= innerWidth + 0.5 && row.left >= -0.5, w: pill.width, h: pill.height, inRow: pill.top >= actions.top - 1 && pill.bottom <= actions.bottom + 1, rowRight: Math.max(...controls.map(node => node.getBoundingClientRect().right), pile && pile.width ? pile.right : 0), vw: innerWidth, overflow: document.documentElement.scrollWidth > innerWidth, words: controls.map(node => node.textContent.trim()).filter(Boolean), order: controls.map(node => node.dataset.icon) };
         });
         let seen = await layout();
         assert.ok(seen.w === 44 && seen.h === 44 && seen.inRow, `Follow is a 44px icon button in the action row (${seen.w}x${seen.h})`);
         assert.deepEqual(seen.order.slice(0, 2), ["person-add", "follow"], "Follow sits right after Add friend");
-        assert.ok(seen.below && seen.gap <= 12, `the counts sit right under the action row (gap ${seen.gap})`);
+        assert.ok(seen.inside && seen.rowFits, `the counts are part of the action row and stay on screen (${JSON.stringify(seen)})`);
         assert.ok(!seen.overflow && seen.rowRight <= seen.vw + 0.5, `nothing runs off the screen (${seen.rowRight} of ${seen.vw})`);
         assert.deepEqual(seen.words, [], "the action row is icon buttons only");
         await page.screenshot({ path: path.join(output, `profile-follow-${lang}-${width}.png`) });
@@ -121,6 +121,9 @@ async function centreTap(page, locator, label) {
         assert.equal(await mine.getAttribute("aria-label"), italian ? "3 follower · 2 seguiti" : "3 followers · 2 following");
         assert.deepEqual((await mine.innerText()).trim().split(/\s+/), ["3", "2"], "numbers only beside the icons");
         assert.equal(await page.locator(".profile-follow-action").count(), 0, "nobody follows themselves");
+        // Owner 12 Dec: "get five in one row": my buttons, friends and counts share one line from 360px up.
+        const line = await page.evaluate(() => { const row = document.querySelector(".profile-actions"), counts = row.querySelector(".profile-follow-row"); const first = [...row.children].find(node => node.getClientRects().length && node !== counts); const a = first.getBoundingClientRect(), b = counts?.getBoundingClientRect(); return { inside: Boolean(counts), same: b ? Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < 4 : false, right: b?.right || 0, vw: innerWidth }; });
+        assert.ok(line.inside && line.right <= line.vw + 0.5 && (width < 360 || line.same), `my counts share the action row (${JSON.stringify(line)})`);
         await centreTap(page, mine, "my counts line");
         await page.waitForURL("**/friends.html#following");
 

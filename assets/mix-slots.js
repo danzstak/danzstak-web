@@ -61,10 +61,16 @@
   // "nv-" + the YouTube id on the server. The card's count comes from the same engagement route.
   function videoComments(entry, tile) {
     const postId = `nv-${entry.id}`, row = el("div", "mix-video__actions");
-    const button = el("button", "mix-video__comment"); button.type = "button"; button.dataset.iconLayout = "label";
-    const icon = window.danzstakIcon?.("message-circle", { size: "sm" }) || el("span"); const label = el("span", "", say("Comment")), count = el("span", "mix-video__count");
-    button.append(icon, label, count);
-    const paint = total => { count.textContent = total ? String(total) : ""; button.setAttribute("aria-label", total ? `${say("Comments")} (${total})` : say("Comment")); };
+    // The same row a post has (owner 12 Dec: "looks like you just threw a button on there"): plain icons with their counts.
+    const action = (cls, name) => { const b = el("button", `mix-video__act ${cls}`); b.type = "button"; b.dataset.iconLayout = "label"; b.append(window.danzstakIcon?.(name) || el("span")); return b; };
+    const button = action("mix-video__comment", "message-circle"), count = el("span", "mix-video__count", "0"); button.append(count);
+    const share = action("mix-video__share", "share"); share.setAttribute("aria-label", say("Share"));
+    const watch = `https://www.youtube.com/watch?v=${entry.id}`;
+    share.addEventListener("click", async () => {
+      try { if (navigator.share) { await navigator.share({ title: entry.title, url: watch }); return; } } catch (error) { if (error?.name === "AbortError") return; }
+      try { await navigator.clipboard.writeText(watch); share.dataset.copied = ""; share.setAttribute("aria-label", say("Link copied")); setTimeout(() => { delete share.dataset.copied; share.setAttribute("aria-label", say("Share")); }, 1800); } catch {}
+    });
+    const paint = total => { count.textContent = String(total || 0); button.setAttribute("aria-label", `${say("Comments")} (${total || 0})`); };
     paint(0);
     const load = () => fetch(`${API}/engagement?postId=${encodeURIComponent(postId)}`, { credentials: "include", cache: "no-store" })
       .then(response => response.ok ? response.json() : null).then(data => { if (data) paint((data.comments || []).length); }).catch(() => {});
@@ -84,12 +90,12 @@
         removeEventListener("danzstak:comments", closed);
         dispatchEvent(new CustomEvent("danzstak:outside-player", { detail: { playing: false } }));
         document.documentElement.classList.remove("mix-video-layer-open");
-        setTimeout(() => layer.remove(), 230); load(); button.focus({ preventScroll: true });
+        setTimeout(() => layer.remove(), 230); load(); button.focus({ preventScroll: true, focusVisible: false });
       };
       addEventListener("danzstak:comments", closed);
       actions.openComments({ post: { postId }, layer });
     });
-    row.append(button); return row;
+    row.append(button, share); return row;
   }
   const cards = {
     bazaar(product) {
