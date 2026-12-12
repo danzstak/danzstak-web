@@ -29,7 +29,7 @@ const crypto = require("node:crypto");
   const results = P.createPressResults({
     readPartition: async partition => { reads.push(partition); return partition.endsWith("-published") ? published : partition === "press-2026-12-24" ? sends : []; },
     readOutlets: async hosts => { reads.push(`outlets:${hosts.length}`); return Object.fromEntries(hosts.filter(host => outlets[host]).map(host => [host, outlets[host]])); },
-    readWire: async id => { reads.push(id); return { sessionId: S(id), sent: N(4), deliveredPct: N(75), bounced: N(1), yes: N(1), published: N(1), pickupPct: N(25), mirror: N(0), updatedAt: S("2026-12-12T12:00:00Z"), secretThing: S("x") }; },
+    readWire: async id => { reads.push(id); return { sessionId: S(id), sent: N(4), deliveredPct: N(75), bounced: N(1), yes: N(1), published: N(1), pickupPct: N(25), mirror: N(0), pickupChecked: N(3), pickupLeft: N(2), pickupRunAt: S("2026-12-12T13:00:00Z"), updatedAt: S("2026-12-12T12:00:00Z"), secretThing: S("x") }; },
     clock: () => Date.parse("2026-12-12T14:00:00Z")
   });
 
@@ -59,7 +59,7 @@ const crypto = require("node:crypto");
   assert.equal(release.days.length, 14);
   assert.equal(release.yesSeries.at(-1), 1, "Yes today on the line");
   assert.equal(release.publishedSeries.at(-1), 1, "Published today on the line");
-  assert.deepEqual(release.wire, { sent: 4, deliveredPct: 75, bounced: 1, yes: 1, published: 1, pickupPct: 25, mirror: 0, updatedAt: "2026-12-12T12:00:00Z" }, "only the wire fields");
+  assert.deepEqual(release.wire, { sent: 4, deliveredPct: 75, bounced: 1, yes: 1, published: 1, pickupPct: 25, mirror: 0, pickupChecked: 3, pickupLeft: 2, updatedAt: "2026-12-12T12:00:00Z", pickupRunAt: "2026-12-12T13:00:00Z" }, "only the wire fields");
 
   // One release: its outlets, good first, then not yet, then not good.
   answer = await call(ops, "GET", { release: "2026-12-24" });

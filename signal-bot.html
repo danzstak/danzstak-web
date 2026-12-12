@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="no-referrer">
+  <title>DanzStakSignalBot · What it reads</title>
+  <meta name="description" content="DanzStakSignalBot reads the public news feed of outlets that got a DanzStak press release, 3 and 7 days after it, to see if they ran it. How to stop it.">
+  <link rel="icon" href="/assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="/assets/advertise.css?v=1">
+  <script src="/assets/signal-bot.js?v=1" defer></script>
+</head>
+<body>
+  <!-- PRESS-PICKUP (owner 12 Dec 2026: "monitor the outlets and see who really publish the press release"). The bot's
+       user agent points here: DanzStakSignalBot/1.0 (+https://danzstak.com/signal-bot.html). -->
+  <main class="adv">
+    <header class="adv-top">
+      <a class="adv-home" href="/"><img src="/assets/danzstak-logo.png" width="48" height="48" alt="DanzStak"></a>
+      <p class="adv-stamp" data-t="stamp">The Signal · Our reader</p>
+    </header>
+    <section class="adv-hero" aria-labelledby="botTitle">
+      <h1 id="botTitle" data-t="title">DanzStakSignalBot</h1>
+      <p class="adv-lede" data-t="lede">When The Signal sends a press release to an outlet, this reader looks once, 3 days and again 7 days later, to see whether the outlet ran it.</p>
+    </section>
+    <section class="adv-sec" aria-labelledby="botReadsTitle">
+      <h2 id="botReadsTitle" data-t="readsTitle">What it reads</h2>
+      <ul class="adv-rules">
+        <li><span data-t="r1">Only outlets that received a release from The Signal, only on those two days.</span></li>
+        <li><span data-t="r2">Your public news feed (RSS or Atom), and your own site search for "DanzStak" when your site has one. At most 4 pages a check.</span></li>
+        <li><span data-t="r3">It keeps only the link, title and date of a piece that names DanzStak. Nothing else from your pages is stored.</span></li>
+        <li><span data-t="r4">It follows robots.txt, never signs in, never fills in a form and never reads another site.</span></li>
+      </ul>
+    </section>
+    <section class="adv-sec" aria-labelledby="botStopTitle">
+      <h2 id="botStopTitle" data-t="stopTitle">How to stop it</h2>
+      <p data-t="stop">Add these two lines to your robots.txt:</p>
+      <pre class="adv-note">User-agent: DanzStakSignalBot
+Disallow: /</pre>
+      <p data-t="write">Or write to us and we stop sending you releases.</p>
+      <a class="adv-go" href="mailto:support@danzstak.com?subject=DanzStakSignalBot" data-t="writeBtn">Write to us</a>
+    </section>
+  </main>
+</body>
+</html>
