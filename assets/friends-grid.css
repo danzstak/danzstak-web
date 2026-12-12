@@ -1,0 +1,11 @@
+/* Friends screen on wider screens (owner 2026-12-12: "you could make this 2 or 3 columns as users grow").
+   Phones keep the one-column kit list (screen 4a). From 760px the page widens and every list of people flows into
+   as many columns as fit, each friend on a light card: 2 on a tablet or small laptop, 3 on a wide screen.
+   DOM order is unchanged, so tab order still reads row by row. */
+@media (min-width:760px){
+  .friends-page .ds .ds-page__main{width:min(100% - 32px,1200px)}
+  .friends-page .ds .friends-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;padding:0 16px}
+  .friends-page .ds .friends-list:empty{display:none}
+  .friends-page .ds .friends-list>.ds-row{min-width:0;border:1px solid var(--ds-hairline);border-radius:var(--ds-radius-card);overflow:hidden}
+  .friends-page .ds .friends-list>.ds-row::before{display:none}
+}
