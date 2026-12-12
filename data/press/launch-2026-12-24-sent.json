@@ -2,7 +2,7 @@
  "release": "DanzStak launch, doors open 24 December 2026 (Christmas Eve)",
  "wire": "The Signal",
  "sentBy": "claude-press-2026-12-24",
- "note": "One email per outlet, to the role address each outlet publishes on its own site for news or submissions. Addresses are never stored here. Every email carried The Signal's Yes / No links (outlet marked invited; Yes = joined). checkedNoAddress lists outlets whose own sites were read and gave no usable news address (so the next run skips them). Wave 2 (12 Dec): 'title' is the headline version (see titles). Five wave-2 outlets publish only a free-mail address that may be a person's rather than the outlet's (roots-archives.com, worldofmetalmag.com, thenoisebeneaththesnow.wordpress.com, darkdoomgrinddeath.blogspot.com, dancehallreggaeworld.com): they got the one email with No and unsubscribe, and get nothing more unless they tap Yes.",
+ "note": "One email per outlet, to the role address each outlet publishes on its own site for news or submissions. Addresses are never stored here. Every email carried The Signal's Yes / No links (outlet marked invited; Yes = joined). checkedNoAddress lists outlets whose own sites were read and gave no usable news address (so the next run skips them). Wave 2 (12 Dec): 'title' is the headline version (see titles). Five wave-2 outlets publish only a free-mail address that may be a person's rather than the outlet's (roots-archives.com, worldofmetalmag.com, thenoisebeneaththesnow.wordpress.com, darkdoomgrinddeath.blogspot.com, dancehallreggaeworld.com): they got the one email with No and unsubscribe, and get nothing more unless they tap Yes. Wave 3 (12 Dec) and later: only verified contacts are sent (see waves.3); a held outlet is listed in heldWave3 with the reason, never with its address.",
  "outlets": [
   {
    "host": "dubstepmag.com",
@@ -3747,16 +3747,3355 @@
    "wave": 2,
    "format": "immediate",
    "title": "v5"
+  },
+  {
+   "host": "akimbo.ca",
+   "outlet": "Akimbo",
+   "language": "en",
+   "sentAt": "2026-12-12T15:06:58Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "canalraprj.com.br",
+   "outlet": "Canal RapRJ",
+   "language": "pt",
+   "sentAt": "2026-12-12T15:06:59Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "corkindependent.com",
+   "outlet": "Cork Independent",
+   "language": "en",
+   "sentAt": "2026-12-12T15:06:59Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "limelight-arts.com.au",
+   "outlet": "Limelight",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:00Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "limerickpost.ie",
+   "outlet": "Limerick Post",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:00Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "mixdownmag.com.au",
+   "outlet": "Mixdown Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:00Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "muzika.hr",
+   "outlet": "Muzika.hr",
+   "language": "hr",
+   "sentAt": "2026-12-12T15:07:01Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "nowtoronto.com",
+   "outlet": "NOW Toronto",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:02Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "offtheleash.net.au",
+   "outlet": "Off The Leash",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:02Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "rapmidia.com.br",
+   "outlet": "RAP MÍDIA",
+   "language": "pt",
+   "sentAt": "2026-12-12T15:07:02Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "region.com.au",
+   "outlet": "Region Canberra",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:03Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "revistabula.com",
+   "outlet": "Revista Bula",
+   "language": "pt",
+   "sentAt": "2026-12-12T15:07:04Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "roadiecrew.com",
+   "outlet": "Roadie Crew",
+   "language": "pt",
+   "sentAt": "2026-12-12T15:07:04Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "saigoneer.com",
+   "outlet": "Saigoneer",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:05Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "serbian-metal.org",
+   "outlet": "Serbian Metal Portal",
+   "language": "sr",
+   "sentAt": "2026-12-12T15:07:05Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "sonicabuse.com",
+   "outlet": "SonicAbuse",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:05Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "sydneyartsguide.com.au",
+   "outlet": "Sydney Arts Guide",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:06Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "theaureview.com",
+   "outlet": "The AU Review",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:06Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thebigidea.co.nz",
+   "outlet": "The Big Idea",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:07Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thenewhueph.com",
+   "outlet": "The New Hue",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:07Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thenote.com.au",
+   "outlet": "The Note",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:08Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thewalleye.ca",
+   "outlet": "The Walleye",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:08Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "blackmetalzine.com",
+   "outlet": "Black Metal Zine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:09Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "tonightistheblast.com",
+   "outlet": "Tonight is the Blast",
+   "language": "es",
+   "sentAt": "2026-12-12T15:07:09Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "hartzine.com",
+   "outlet": "Hartzine",
+   "language": "fr",
+   "sentAt": "2026-12-12T15:07:10Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "other-voices.com",
+   "outlet": "Other Voices",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:10Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "baltimorejazz.com",
+   "outlet": "Baltimore Jazz Alliance",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:11Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "jazzinchicago.org",
+   "outlet": "Jazz Institute of Chicago - JazzGram",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:11Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "sorstu.ca",
+   "outlet": "Sors-tu?",
+   "language": "fr",
+   "sentAt": "2026-12-12T15:07:11Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "polyesterzine.com",
+   "outlet": "Polyester",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:12Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "post-punk.com",
+   "outlet": "Post-Punk.com",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:12Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "10and5.com",
+   "outlet": "10and5",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:13Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "7iber.com",
+   "outlet": "حبر (7iber)",
+   "language": "ar",
+   "sentAt": "2026-12-12T15:07:13Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "addisinsight.net",
+   "outlet": "Addis Insight",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:14Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "afrocritik.com",
+   "outlet": "Afrocritik",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:14Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "alataj.com.br",
+   "outlet": "Alataj",
+   "language": "pt",
+   "sentAt": "2026-12-12T15:07:15Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "amsterdamalternative.nl",
+   "outlet": "Amsterdam Alternative",
+   "language": "nl",
+   "sentAt": "2026-12-12T15:07:15Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "artishockrevista.com",
+   "outlet": "Artishock Revista",
+   "language": "es",
+   "sentAt": "2026-12-12T15:07:16Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "bacanika.com",
+   "outlet": "Bacánika",
+   "language": "es",
+   "sentAt": "2026-12-12T15:07:16Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "bigeye.ug",
+   "outlet": "Bigeye",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:17Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "blesok.mk",
+   "outlet": "Blesok",
+   "language": "mk",
+   "sentAt": "2026-12-12T15:07:17Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "bluesmatters.com",
+   "outlet": "Blues Matters!",
+   "language": "en",
+   "sentAt": "2026-12-12T15:07:18Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "canvasonline.com",
+   "outlet": "Canvas",
+   "language": "en",
+   "sentAt": "2026-12-12T15:08:53Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "chordblossom.com",
+   "outlet": "Chordblossom",
+   "language": "en",
+   "sentAt": "2026-12-12T15:08:54Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "couleursjazz.fr",
+   "outlet": "Couleurs Jazz",
+   "language": "fr",
+   "sentAt": "2026-12-12T15:08:54Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "culturecustodian.com",
+   "outlet": "Culture Custodian",
+   "language": "en",
+   "sentAt": "2026-12-12T15:08:55Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "devolutionmagazine.co.uk",
+   "outlet": "Devolution Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:08:55Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "dublininquirer.com",
+   "outlet": "Dublin Inquirer",
+   "language": "en",
+   "sentAt": "2026-12-12T15:08:56Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "elestimulo.com",
+   "outlet": "El Estímulo",
+   "language": "es",
+   "sentAt": "2026-12-12T15:08:56Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "escotilha.com.br",
+   "outlet": "Escotilha",
+   "language": "pt",
+   "sentAt": "2026-12-12T15:08:57Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "gcn.ie",
+   "outlet": "GCN (Gay Community News)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:08:57Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "gigscorner.com",
+   "outlet": "GIGSCORNER",
+   "language": "id",
+   "sentAt": "2026-12-12T15:08:58Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "hapakenya.com",
+   "outlet": "HapaKenya",
+   "language": "en",
+   "sentAt": "2026-12-12T15:08:58Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "hiphopcanada.com",
+   "outlet": "HipHopCanada",
+   "language": "en",
+   "sentAt": "2026-12-12T15:08:59Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "housemag.com.br",
+   "outlet": "House Mag",
+   "language": "pt",
+   "sentAt": "2026-12-12T15:08:59Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "ilcibicida.com",
+   "outlet": "Il Cibicida",
+   "language": "it",
+   "sentAt": "2026-12-12T15:08:59Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "images.dawn.com",
+   "outlet": "Images (Dawn)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:09:00Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "indigo.com.ge",
+   "outlet": "INDIGO",
+   "language": "ka",
+   "sentAt": "2026-12-12T15:09:00Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kroders.lv",
+   "outlet": "Kroders.lv",
+   "language": "lv",
+   "sentAt": "2026-12-12T15:09:01Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kulturpunkt.hr",
+   "outlet": "Kulturpunkt",
+   "language": "hr",
+   "sentAt": "2026-12-12T15:09:01Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "labarraespaciadora.com",
+   "outlet": "La Barra Espaciadora",
+   "language": "es",
+   "sentAt": "2026-12-12T15:09:02Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "ladobe.com.mx",
+   "outlet": "LADO B",
+   "language": "es",
+   "sentAt": "2026-12-12T15:09:02Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "loud-mag.com",
+   "outlet": "LOUD Magazine",
+   "language": "bg",
+   "sentAt": "2026-12-12T15:09:03Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "ma3azef.com",
+   "outlet": "Ma3azef",
+   "language": "ar",
+   "sentAt": "2026-12-12T15:09:03Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "magicrpm.com",
+   "outlet": "Magic",
+   "language": "fr",
+   "sentAt": "2026-12-12T15:09:04Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "marvin.com.mx",
+   "outlet": "Revista Marvin",
+   "language": "es",
+   "sentAt": "2026-12-12T15:09:04Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "mdaccula.com",
+   "outlet": "MDAccula",
+   "language": "pt",
+   "sentAt": "2026-12-12T15:09:05Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "menufaktura.lt",
+   "outlet": "Menų faktūra",
+   "language": "lt",
+   "sentAt": "2026-12-12T15:09:05Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "mescalina.it",
+   "outlet": "Mescalina.it",
+   "language": "it",
+   "sentAt": "2026-12-12T15:09:06Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "metaloda.com",
+   "outlet": "Metal Oda",
+   "language": "tr",
+   "sentAt": "2026-12-12T15:09:06Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "music-box.hr",
+   "outlet": "Music Box",
+   "language": "hr",
+   "sentAt": "2026-12-12T15:09:07Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "musicserver.cz",
+   "outlet": "musicserver.cz",
+   "language": "cs",
+   "sentAt": "2026-12-12T15:09:07Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "muzic.nz",
+   "outlet": "Muzic.NZ",
+   "language": "en",
+   "sentAt": "2026-12-12T15:09:08Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "neformat.com.ua",
+   "outlet": "Neformat",
+   "language": "uk",
+   "sentAt": "2026-12-12T15:09:08Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "notjustok.com",
+   "outlet": "Notjustok",
+   "language": "en",
+   "sentAt": "2026-12-12T15:09:09Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "nzmusician.co.nz",
+   "outlet": "NZ Musician",
+   "language": "en",
+   "sentAt": "2026-12-12T15:09:09Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "orkesterjournalen.se",
+   "outlet": "OrkesterJournalen",
+   "language": "sv",
+   "sentAt": "2026-12-12T15:09:10Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "ottawalife.com",
+   "outlet": "Ottawa Life Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:09:10Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "papervisualart.com",
+   "outlet": "Paper Visual Art",
+   "language": "en",
+   "sentAt": "2026-12-12T15:09:10Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "phonic.fm",
+   "outlet": "The Old Wave/New Wave Show (Phonic FM)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:09:11Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "powerplaymagazine.co.uk",
+   "outlet": "Powerplay Rock & Metal Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:09:11Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "radiopanik.org",
+   "outlet": "Les Carnets (Radio Panik)",
+   "language": "fr",
+   "sentAt": "2026-12-12T15:09:12Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "revistakuadro.com",
+   "outlet": "Revista Kuadro",
+   "language": "es",
+   "sentAt": "2026-12-12T15:09:12Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "rollingstonephilippines.com",
+   "outlet": "Rolling Stone Philippines",
+   "language": "en",
+   "sentAt": "2026-12-12T15:09:13Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "songlines.co.uk",
+   "outlet": "Songlines",
+   "language": "en",
+   "sentAt": "2026-12-12T15:21:58Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "soulbag.fr",
+   "outlet": "Soul Bag",
+   "language": "fr",
+   "sentAt": "2026-12-12T15:21:59Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "soundofviolence.net",
+   "outlet": "Sound Of Violence",
+   "language": "fr",
+   "sentAt": "2026-12-12T15:21:59Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "spaziorock.it",
+   "outlet": "SpazioRock",
+   "language": "it",
+   "sentAt": "2026-12-12T15:21:59Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "themain.com",
+   "outlet": "The Main",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:00Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "tokyoweekender.com",
+   "outlet": "Tokyo Weekender",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:00Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "totallydublin.ie",
+   "outlet": "Totally Dublin",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:01Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "verse.com.tw",
+   "outlet": "VERSE",
+   "language": "zh",
+   "sentAt": "2026-12-12T15:22:01Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "zeromagazine.nu",
+   "outlet": "Zero Music Magazine",
+   "language": "sv",
+   "sentAt": "2026-12-12T15:22:02Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "ziher.hr",
+   "outlet": "Ziher.hr",
+   "language": "hr",
+   "sentAt": "2026-12-12T15:22:02Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "48hills.org",
+   "outlet": "48 Hills",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:03Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "afropop.org",
+   "outlet": "Afropop Worldwide",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:03Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "anchoragepress.com",
+   "outlet": "Anchorage Press",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:04Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "artsy.net",
+   "outlet": "Artsy",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:04Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "bandwagmag.com",
+   "outlet": "BandWagon Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:05Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "beat.com.au",
+   "outlet": "Beat Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:05Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "beatsperminute.com",
+   "outlet": "Beats Per Minute",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:05Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "bkmagazine.com",
+   "outlet": "BK Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:06Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "capegazette.com",
+   "outlet": "Cape Gazette",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:07Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "cfrc.ca",
+   "outlet": "Dark Side of the Tune (CFRC 101.9)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:07Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "cfru.ca",
+   "outlet": "CFRU 93.3 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:08Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "cism893.ca",
+   "outlet": "CISM 89.3 FM",
+   "language": "fr",
+   "sentAt": "2026-12-12T15:22:08Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "citizenjazz.com",
+   "outlet": "Citizen Jazz",
+   "language": "fr",
+   "sentAt": "2026-12-12T15:22:08Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "cityweekly.net",
+   "outlet": "Salt Lake City Weekly",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:09Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "ciut.fm",
+   "outlet": "CIUT-FM 89.5",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:09Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "cjlo.com",
+   "outlet": "CJLO 1690AM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:10Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "cjsw.com",
+   "outlet": "CJSW 90.9 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:10Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "clashmusic.com",
+   "outlet": "Clash Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:11Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "clevelandmagazine.com",
+   "outlet": "Cleveland Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:11Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "coolcleveland.com",
+   "outlet": "Cool Cleveland",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:12Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "cyclicdefrost.com",
+   "outlet": "Cyclic Defrost",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:12Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "cyprus-mail.com",
+   "outlet": "Cyprus Mail (What's On)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:13Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "dailyillini.com",
+   "outlet": "The Daily Illini",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:13Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "dailyiowan.com",
+   "outlet": "The Daily Iowan",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:14Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "deadrhetoric.com",
+   "outlet": "Dead Rhetoric",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:14Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "districtmagazine.ie",
+   "outlet": "District Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:15Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "echoesanddust.com",
+   "outlet": "Echoes And Dust",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:15Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "elektrospank.com",
+   "outlet": "ElektroSpank",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:16Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "encoremichigan.com",
+   "outlet": "Encore Michigan",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:16Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "entertainmentvoice.com",
+   "outlet": "Entertainment Voice",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:17Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "eriereader.com",
+   "outlet": "Erie Reader",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:17Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "eugeneweekly.com",
+   "outlet": "Eugene Weekly",
+   "language": "en",
+   "sentAt": "2026-12-12T15:22:18Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "evnreport.com",
+   "outlet": "EVN Report",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:37Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "floodmagazine.com",
+   "outlet": "FLOOD Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:38Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "fortheloveofbands.com",
+   "outlet": "For The Love Of Bands",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:38Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "futureradio.co.uk",
+   "outlet": "Future Radio 107.8FM (Drum & Bass Show)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:39Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "gaffa.dk",
+   "outlet": "GAFFA",
+   "language": "da",
+   "sentAt": "2026-12-12T15:24:39Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "gaffa.se",
+   "outlet": "GAFFA Sverige",
+   "language": "sv",
+   "sentAt": "2026-12-12T15:24:40Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "garagetapepacks.co.uk",
+   "outlet": "Garage Tape Packs",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:40Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "gonzocircus.com",
+   "outlet": "Gonzo (circus)",
+   "language": "nl",
+   "sentAt": "2026-12-12T15:24:41Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "growomaha.com",
+   "outlet": "Grow Omaha",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:41Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "hearingthings.co",
+   "outlet": "Hearing Things",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:42Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "homegrown.co.in",
+   "outlet": "Homegrown",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:42Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "hyperallergic.com",
+   "outlet": "Hyperallergic",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:42Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "indigodergisi.com",
+   "outlet": "Indigo Dergisi",
+   "language": "tr",
+   "sentAt": "2026-12-12T15:24:43Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "jankysmooth.com",
+   "outlet": "Jankysmooth",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:43Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "junkpage.fr",
+   "outlet": "Junkpage",
+   "language": "fr",
+   "sentAt": "2026-12-12T15:24:44Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kafmcommunityradio.org",
+   "outlet": "KAFM Community Radio (Grand Junction)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:44Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kalx.berkeley.edu",
+   "outlet": "KALX 90.7 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:44Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kbcs.fm",
+   "outlet": "91.3 KBCS",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:45Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kdvs.org",
+   "outlet": "KDVS 90.3FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:46Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kexp.org",
+   "outlet": "KEXP",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:46Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kkcr.org",
+   "outlet": "KKCR Kaua'i Community Radio",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:47Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kmnr.org",
+   "outlet": "KMNR 89.7FM - Free Format College Radio",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:47Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kpfa.org",
+   "outlet": "KPFA 94.1 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:48Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kptz.org",
+   "outlet": "KPTZ 91.9 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:48Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kuci.org",
+   "outlet": "KUCI 88.9 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:48Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kxrw.fm",
+   "outlet": "KXRW Vancouver 99.9 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:49Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "laganzua.net",
+   "outlet": "La Ganzúa",
+   "language": "es",
+   "sentAt": "2026-12-12T15:24:50Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "lahiphopevents.com",
+   "outlet": "LA Hip Hop Events",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:50Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "lataco.com",
+   "outlet": "L.A. TACO",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:51Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "maconmagazine.com",
+   "outlet": "Macon Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:51Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "marqueemag.com",
+   "outlet": "The Marquee",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:52Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "metalinsider.net",
+   "outlet": "Metal Insider",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:52Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "metalsucks.net",
+   "outlet": "MetalSucks",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:52Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "miaminewtimes.com",
+   "outlet": "Miami New Times",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:53Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "mic.lt",
+   "outlet": "Music Information Centre Lithuania",
+   "language": "lt",
+   "sentAt": "2026-12-12T15:24:53Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "mountaintimes.info",
+   "outlet": "The Mountain Times",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:54Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "mspmag.com",
+   "outlet": "Mpls.St.Paul Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:55Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "musicfeeds.com.au",
+   "outlet": "Music Feeds",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:55Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "musicngear.com",
+   "outlet": "MUSICnGEAR",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:55Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "neighborhood.lv",
+   "outlet": "Neighborhood.lv",
+   "language": "lv",
+   "sentAt": "2026-12-12T15:24:56Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "noisewire.org",
+   "outlet": "Noisewire",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:56Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "okayafrica.com",
+   "outlet": "OkayAfrica",
+   "language": "en",
+   "sentAt": "2026-12-12T15:24:57Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "okayplayer.com",
+   "outlet": "Okayplayer",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:17Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "ondarock.it",
+   "outlet": "OndaRock",
+   "language": "it",
+   "sentAt": "2026-12-12T15:26:17Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "post-gazette.com",
+   "outlet": "Pittsburgh Post-Gazette",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:18Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "psychedelicbabymag.com",
+   "outlet": "It's Psychedelic Baby! Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:18Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "radiophrenia.scot",
+   "outlet": "Radiophrenia",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:19Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "radiovalencia.fm",
+   "outlet": "Radio Valencia",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:19Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "rcreader.com",
+   "outlet": "River Cities' Reader",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:20Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "reformer.com",
+   "outlet": "Brattleboro Reformer",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:20Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "resonancefm.com",
+   "outlet": "Resonance FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:21Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "reviewstl.com",
+   "outlet": "ReviewSTL",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:21Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "rollingstone.com",
+   "outlet": "Rolling Stone",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:22Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "rutlandherald.com",
+   "outlet": "Rutland Herald",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:22Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "sarasotamagazine.com",
+   "outlet": "Sarasota Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:22Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "section-26.fr",
+   "outlet": "Section26",
+   "language": "fr",
+   "sentAt": "2026-12-12T15:26:23Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "sfcv.org",
+   "outlet": "San Francisco Classical Voice",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:23Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "sfreporter.com",
+   "outlet": "Santa Fe Reporter",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:24Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "smilepolitely.com",
+   "outlet": "Smile Politely",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:24Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "spillmagazine.com",
+   "outlet": "The Spill Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:25Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "spinningplatters.com",
+   "outlet": "Spinning Platters",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:25Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "starsend.org",
+   "outlet": "STAR'S END Ambient Radio",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:26Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "straight.com",
+   "outlet": "The Georgia Straight",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:26Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "studlife.com",
+   "outlet": "Student Life (WashU)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:27Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "subjam.co.uk",
+   "outlet": "1047 Subjam",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:27Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "sunderbeats.com",
+   "outlet": "SunderBeats",
+   "language": "es",
+   "sentAt": "2026-12-12T15:26:28Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "tampabaymusicnews.com",
+   "outlet": "Tampa Bay Music News",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:28Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thebeat.asia",
+   "outlet": "The Beat Asia",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:28Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thebluegrasssituation.com",
+   "outlet": "The Bluegrass Situation",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:29Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thedakotascout.com",
+   "outlet": "The Dakota Scout",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:30Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thelineofbestfit.com",
+   "outlet": "The Line of Best Fit",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:30Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "themetallist.com",
+   "outlet": "The MetalList",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:31Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "themusicuniverse.com",
+   "outlet": "The Music Universe",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:31Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thenativemag.com",
+   "outlet": "The NATIVE",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:31Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thepostathens.com",
+   "outlet": "The Post",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:32Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thewildcity.com",
+   "outlet": "Wild City",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:32Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "undertheradar.co.nz",
+   "outlet": "UnderTheRadar",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:33Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wavefarm.org",
+   "outlet": "Wave Farm Radio (WGXC 90.7 FM)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:33Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "welovebudapest.com",
+   "outlet": "We Love Budapest",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:34Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "westword.com",
+   "outlet": "Westword",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:34Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wfhb.org",
+   "outlet": "Metalmorphic (WFHB 91.3 FM)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:35Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wweek.com",
+   "outlet": "Willamette Week",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:35Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wxou.org",
+   "outlet": "WXOU 88.3 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:35Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "yellowscene.com",
+   "outlet": "Yellow Scene Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:26:36Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "zone-magazine.eu",
+   "outlet": "Zone Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:27:57Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "225batonrouge.com",
+   "outlet": "225 Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:27:57Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "alligator.org",
+   "outlet": "The Independent Florida Alligator",
+   "language": "en",
+   "sentAt": "2026-12-12T15:27:58Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "ambientblog.net",
+   "outlet": "Ambientblog",
+   "language": "en",
+   "sentAt": "2026-12-12T15:27:58Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "americansongwriter.com",
+   "outlet": "American Songwriter",
+   "language": "en",
+   "sentAt": "2026-12-12T15:27:59Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "artburstmiami.com",
+   "outlet": "Artburst Miami",
+   "language": "en",
+   "sentAt": "2026-12-12T15:27:59Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "artxfm.com",
+   "outlet": "ARTxFM WXOX 97.1",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:00Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "atlantamagazine.com",
+   "outlet": "Atlanta Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:00Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "attackmagazine.com",
+   "outlet": "Attack Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:00Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "austinchronicle.com",
+   "outlet": "The Austin Chronicle",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:01Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "bhamnow.com",
+   "outlet": "Bham Now",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:02Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "birp.fm",
+   "outlet": "BIRP!",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:02Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "birthplaceofcountrymusic.org",
+   "outlet": "Radio Bristol WBCM 100.1 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:03Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "boropulse.com",
+   "outlet": "Murfreesboro Pulse",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:03Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "boston.com",
+   "outlet": "Boston.com",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:03Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "broadstreetreview.com",
+   "outlet": "Broad Street Review",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:04Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "cabbageshiphop.com",
+   "outlet": "CABBAGES",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:04Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "cincymusic.com",
+   "outlet": "CincyMusic",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:05Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "clichemag.com",
+   "outlet": "Cliché Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:05Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "dailymemphian.com",
+   "outlet": "The Daily Memphian",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:06Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "drumandbass.nl",
+   "outlet": "DrumandBassNL",
+   "language": "nl",
+   "sentAt": "2026-12-12T15:28:06Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "edm.com",
+   "outlet": "EDM.com",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:07Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "edmjoy.com",
+   "outlet": "EDM Joy",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:07Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "electrofans.com",
+   "outlet": "Electrofans",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:07Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "electronicmidwest.com",
+   "outlet": "Electronic Midwest",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:08Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "electronicsound.co.uk",
+   "outlet": "Electronic Sound",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:09Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "everybodysmag.com",
+   "outlet": "Everybody's Caribbean Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:09Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "fayettevilleflyer.com",
+   "outlet": "Fayetteville Flyer",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:09Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "freepressokc.com",
+   "outlet": "Oklahoma City Free Press",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:10Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "gardenandgun.com",
+   "outlet": "Garden & Gun",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:10Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "gpb.org",
+   "outlet": "Peach Jam Podcast (GPB)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:11Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "hiphop-n-more.com",
+   "outlet": "HipHop-N-More",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:11Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "hotnewhiphop.com",
+   "outlet": "HotNewHipHop",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:11Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "hudsonvalleyone.com",
+   "outlet": "Hudson Valley One",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:12Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "icareifyoulisten.com",
+   "outlet": "I CARE IF YOU LISTEN",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:13Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "iheartlocalmusic.com",
+   "outlet": "I Heart Local Music",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:13Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "impact89fm.org",
+   "outlet": "Impact 89FM (WDBM)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:13Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "indievisionmusic.com",
+   "outlet": "Indie Vision Music",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:14Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "isthmus.com",
+   "outlet": "Isthmus",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:14Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "jamaicaobserver.com",
+   "outlet": "Jamaica Observer",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:15Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "jaxtoday.org",
+   "outlet": "Jacksonville Today",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:15Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "jazzandheritage.org",
+   "outlet": "New Orleans Jazz & Heritage Foundation",
+   "language": "en",
+   "sentAt": "2026-12-12T15:28:16Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "jazzhalo.be",
+   "outlet": "Jazz'halo",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:36Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "jazzjournal.co.uk",
+   "outlet": "Jazz Journal",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:37Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "junglistnetwork.com",
+   "outlet": "Junglist Network",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:38Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kansascitymag.com",
+   "outlet": "Kansas City Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:38Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kcou.fm",
+   "outlet": "KCOU 88.1 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:38Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kedm.org",
+   "outlet": "KEDM 90.3 (The Boot)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:39Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kjhk.org",
+   "outlet": "KJHK 90.7 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:39Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "knon.org",
+   "outlet": "KNON 89.3 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:40Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "krui.fm",
+   "outlet": "KRUI 89.7 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:40Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "kvrx.org",
+   "outlet": "KVRX 91.7 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:41Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "lambgoat.com",
+   "outlet": "Lambgoat",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:41Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "lamezcla.com",
+   "outlet": "LaMezcla",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:42Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "loadedradio.com",
+   "outlet": "Loaded Radio",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:42Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "localsoundsmagazine.com",
+   "outlet": "Local Sounds Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:43Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "loudmag.com.au",
+   "outlet": "LOUD Online",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:43Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "marfapublicradio.org",
+   "outlet": "Marfa Public Radio",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:44Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "metaltalk.net",
+   "outlet": "MetalTalk",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:44Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "metrotimes.com",
+   "outlet": "Detroit Metro Times",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:45Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "minnesotabluegrass.org",
+   "outlet": "Minnesota Bluegrass Magazine (MBOTMA)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:45Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "mixmag.asia",
+   "outlet": "Mixmag Asia",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:46Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "mixmag.net.au",
+   "outlet": "Mixmag Australia",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:46Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "musicexistence.com",
+   "outlet": "Music Existence",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:47Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "nashville.com",
+   "outlet": "Nashville.com",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:47Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "nashvillejazz.org",
+   "outlet": "Nashville Jazz Workshop",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:47Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "nashvillescene.com",
+   "outlet": "Nashville Scene",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:48Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "newjerseystage.com",
+   "outlet": "New Jersey Stage",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:48Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "news.wfsu.org",
+   "outlet": "The Warehouse (WFSU)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:49Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "newsamericasnow.com",
+   "outlet": "News Americas Now",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:49Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "nhmagazine.com",
+   "outlet": "New Hampshire Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:50Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "nycjazzrecord.com",
+   "outlet": "The New York City Jazz Record",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:50Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "nysmusic.com",
+   "outlet": "NYS Music",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:50Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "ourculturemag.com",
+   "outlet": "Our Culture",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:51Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "outsmartmagazine.com",
+   "outlet": "OutSmart Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:51Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "oxfordamerican.org",
+   "outlet": "Oxford American",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:52Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "pariahrocks.com",
+   "outlet": "Hard, Heavy & Hair",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:52Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "philadelphiaweekly.com",
+   "outlet": "Philadelphia Weekly",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:53Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "pittsburghmusicmagazine.net",
+   "outlet": "Pittsburgh Music Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:53Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "popcrush.com",
+   "outlet": "PopCrush",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:54Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "popdust.com",
+   "outlet": "Popdust",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:54Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "punktastic.com",
+   "outlet": "Punktastic",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:55Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "punkworldviews.com",
+   "outlet": "PunkWorldViews",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:55Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "racketmn.com",
+   "outlet": "Racket",
+   "language": "en",
+   "sentAt": "2026-12-12T15:29:56Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "radiomilwaukee.org",
+   "outlet": "Radio Milwaukee 88Nine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:16Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "ravensingstheblues.com",
+   "outlet": "Raven Sings the Blues",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:16Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "readdork.com",
+   "outlet": "Dork",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:17Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "rockandrollglobe.com",
+   "outlet": "Rock and Roll Globe",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:17Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "slugmag.com",
+   "outlet": "SLUG Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:18Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "stlpr.org",
+   "outlet": "St. Louis Public Radio - Jazz 90.7 KWMU-2",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:19Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "tabsout.com",
+   "outlet": "Tabs Out Cassette Podcast",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:19Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "technoairlines.com",
+   "outlet": "Techno Airlines",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:19Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "theartisanmagazine.com",
+   "outlet": "The Artisan Magazine",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:20Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thefader.com",
+   "outlet": "The FADER",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:20Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "themetalverse.net",
+   "outlet": "The Metalverse",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:21Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "themusicninja.com",
+   "outlet": "The Music Ninja",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:21Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "thepickup.com",
+   "outlet": "The Pickup",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:22Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thepitchkc.com",
+   "outlet": "The Pitch",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:22Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thepopbreak.com",
+   "outlet": "Pop Break",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:23Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thirdcoastreview.com",
+   "outlet": "Third Coast Review",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:23Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "thisisblackmetal.com",
+   "outlet": "This Is Black Metal",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:23Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "truehousestories.com",
+   "outlet": "True House Stories",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:24Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "undergroundsound.eu",
+   "outlet": "Underground Sound",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:25Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "undergroundtalent.co.uk",
+   "outlet": "Underground Talent",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:25Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "volumeone.org",
+   "outlet": "Volume One",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:25Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wamc.org",
+   "outlet": "WAMC (The Hudson River Sampler)",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:26Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wbez.org",
+   "outlet": "WBEZ Chicago",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:26Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wcuw.org",
+   "outlet": "WCUW 91.3 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:27Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wdcb.org",
+   "outlet": "WDCB 90.9 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:27Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wers.org",
+   "outlet": "WERS 88.9FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:28Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wfyi.org",
+   "outlet": "WFYI - Echoes of Indiana Avenue",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:28Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "whpk.org",
+   "outlet": "WHPK 88.5 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:29Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wiux.org",
+   "outlet": "WIUX 99.1 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:29Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wluw.org",
+   "outlet": "WLUW 88.7 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:30Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wmfo.org",
+   "outlet": "WMFO 91.5 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:30Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wmhw.org",
+   "outlet": "WMHW 101.1 The Beat",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:31Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wrfl.fm",
+   "outlet": "WRFL 88.1 FM Radio Free Lexington",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:31Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wslr.org",
+   "outlet": "WSLR 96.5 Community Radio",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:32Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wuft.org",
+   "outlet": "WUFT Amplified",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:32Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wusf.org",
+   "outlet": "WUSF",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:33Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6",
+   "bounced": "2026-12-12"
+  },
+  {
+   "host": "wvum.org",
+   "outlet": "WVUM 90.5 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:33Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "wxdu.org",
+   "outlet": "WXDU 88.7 FM",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:34Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
+  },
+  {
+   "host": "xxlmag.com",
+   "outlet": "XXL",
+   "language": "en",
+   "sentAt": "2026-12-12T15:31:34Z",
+   "withButtons": true,
+   "wave": 3,
+   "format": "immediate",
+   "title": "v6"
   }
  ],
  "checkedNoAddress": [
   {
    "host": "17caratkpop.substack.com",
    "reason": "no role address"
-  },
-  {
-   "host": "48hills.org",
-   "reason": "address only shown obfuscated"
   },
   {
    "host": "acafe.com",
@@ -3767,10 +7106,6 @@
    "reason": "sells promotion"
   },
   {
-   "host": "americansongwriter.com",
-   "reason": "no role address visible"
-  },
-  {
    "host": "amodelofcontrol.com",
    "reason": "address obfuscated"
   },
@@ -3779,15 +7114,7 @@
    "reason": "form only"
   },
   {
-   "host": "artsy.net",
-   "reason": "addresses obfuscated"
-  },
-  {
    "host": "atmostfear-entertainment.com",
-   "reason": "form only"
-  },
-  {
-   "host": "attackmagazine.com",
    "reason": "form only"
   },
   {
@@ -3807,10 +7134,6 @@
    "reason": "personal only"
   },
   {
-   "host": "baltimorejazz.com",
-   "reason": "only a webmaster address for questions/comments; events by f"
-  },
-  {
    "host": "baltimoremagazine.com",
    "reason": "no editorial address; contact addresses obfuscated"
   },
@@ -3819,24 +7142,12 @@
    "reason": "not found"
   },
   {
-   "host": "beatsperminute.com",
-   "reason": "personal only"
-  },
-  {
    "host": "benzinemag.net",
    "reason": "personal only"
   },
   {
    "host": "bigtakeover.com",
    "reason": "only a personal address"
-  },
-  {
-   "host": "bkmagazine.com",
-   "reason": "no role address"
-  },
-  {
-   "host": "blackmetalzine.com",
-   "reason": "no role address"
   },
   {
    "host": "brainwashed.com",
@@ -3853,22 +7164,6 @@
   {
    "host": "caribbeanlife.com",
    "reason": "no role address"
-  },
-  {
-   "host": "citizenjazz.com",
-   "reason": "no role address"
-  },
-  {
-   "host": "ciut.fm",
-   "reason": "only airplay/music-director submission addresses"
-  },
-  {
-   "host": "cjsw.com",
-   "reason": "addresses obfuscated"
-  },
-  {
-   "host": "clashmusic.com",
-   "reason": "addresses obfuscated, not verbatim"
   },
   {
    "host": "classicpopmag.com",
@@ -3889,10 +7184,6 @@
   {
    "host": "cvltnation.com",
    "reason": "no role address"
-  },
-  {
-   "host": "dailymemphian.com",
-   "reason": "personal only"
   },
   {
    "host": "dancehallflex.com",
@@ -3931,10 +7222,6 @@
    "reason": "press release address is personal and on another domain"
   },
   {
-   "host": "edm.com",
-   "reason": "address obfuscated on page, visible only in meta tags"
-  },
-  {
    "host": "emeraldcityedm.com",
    "reason": "address obfuscated"
   },
@@ -3943,16 +7230,8 @@
    "reason": "personal only"
   },
   {
-   "host": "everybodysmag.com",
-   "reason": "address only in meta tags, obfuscated on page"
-  },
-  {
    "host": "everythingisnoise.net",
    "reason": "personal only"
-  },
-  {
-   "host": "evnreport.com",
-   "reason": "not music/arts"
   },
   {
    "host": "fanzinehemorrhage.com",
@@ -3983,28 +7262,12 @@
    "reason": "all addresses obfuscated"
   },
   {
-   "host": "gaffa.dk",
-   "reason": "all addresses obfuscated"
-  },
-  {
-   "host": "gaffa.se",
-   "reason": "editorial address obfuscated"
-  },
-  {
-   "host": "gardenandgun.com",
-   "reason": "addresses obfuscated, not verbatim"
-  },
-  {
    "host": "ghostcultmag.com",
    "reason": "form only"
   },
   {
    "host": "godisinthetvzine.co.uk",
    "reason": "no visible role address"
-  },
-  {
-   "host": "gonzocircus.com",
-   "reason": "form only"
   },
   {
    "host": "gothicbeauty.com",
@@ -4027,16 +7290,8 @@
    "reason": "form only"
   },
   {
-   "host": "hartzine.com",
-   "reason": "no role address"
-  },
-  {
    "host": "heavymetalcitadel.com",
    "reason": "form only"
-  },
-  {
-   "host": "hiphop-n-more.com",
-   "reason": "address obfuscated, not verbatim"
   },
   {
    "host": "hofstra.edu/wrhu",
@@ -4057,10 +7312,6 @@
   {
    "host": "indienoxzine.com",
    "reason": "form only"
-  },
-  {
-   "host": "indigodergisi.com",
-   "reason": "not music/arts"
   },
   {
    "host": "indyweek.com",
@@ -4091,20 +7342,8 @@
    "reason": "no email; form and phone only"
   },
   {
-   "host": "jamaicaobserver.com",
-   "reason": "form only"
-  },
-  {
    "host": "jazzafterhours.net",
    "reason": "form only"
-  },
-  {
-   "host": "jazzandheritage.org",
-   "reason": "not a news outlet"
-  },
-  {
-   "host": "jazzinchicago.org",
-   "reason": "no role address"
   },
   {
    "host": "jazzizdiscovery.com",
@@ -4123,24 +7362,8 @@
    "reason": "form only"
   },
   {
-   "host": "junglistnetwork.com",
-   "reason": "form only"
-  },
-  {
-   "host": "junkpage.fr",
-   "reason": "no role address"
-  },
-  {
    "host": "kabf.org",
    "reason": "personal only"
-  },
-  {
-   "host": "kbcs.fm",
-   "reason": "only airplay/music-director and office addresses; none for n"
-  },
-  {
-   "host": "kedm.org",
-   "reason": "addresses obfuscated"
   },
   {
    "host": "kfjc.org",
@@ -4149,10 +7372,6 @@
   {
    "host": "kgnu.org",
    "reason": "form only"
-  },
-  {
-   "host": "knon.org",
-   "reason": "no news address; only airplay music submissions and personal"
   },
   {
    "host": "kpopledger.substack.com",
@@ -4169,14 +7388,6 @@
   {
    "host": "kuaf.com",
    "reason": "news contacts are personal addresses; general address not fo"
-  },
-  {
-   "host": "kvrx.org",
-   "reason": "no news/press-release address"
-  },
-  {
-   "host": "laganzua.net",
-   "reason": "no role address"
   },
   {
    "host": "lavendersound.substack.com",
@@ -4215,10 +7426,6 @@
    "reason": "no role address"
   },
   {
-   "host": "mixmag.asia",
-   "reason": "addresses obfuscated, not verbatim"
-  },
-  {
    "host": "mondosonoro.com",
    "reason": "personal only"
   },
@@ -4255,24 +7462,12 @@
    "reason": "form only"
   },
   {
-   "host": "nashvillescene.com",
-   "reason": "no role address"
-  },
-  {
    "host": "neural.it",
    "reason": "form only"
   },
   {
    "host": "news.wttw.com",
    "reason": "form only"
-  },
-  {
-   "host": "newsamericasnow.com",
-   "reason": "paid features"
-  },
-  {
-   "host": "nhmagazine.com",
-   "reason": "only address is for freelance queries/manuscripts"
   },
   {
    "host": "ninecircles.co",
@@ -4291,20 +7486,8 @@
    "reason": "no role address"
   },
   {
-   "host": "nycjazzrecord.com",
-   "reason": "personal only"
-  },
-  {
-   "host": "nysmusic.com",
-   "reason": "only a personal address for contributors and advertising"
-  },
-  {
    "host": "offrecord.blog",
    "reason": "addresses obfuscated, not verbatim; form"
-  },
-  {
-   "host": "okayplayer.com",
-   "reason": "paid platform"
   },
   {
    "host": "onlydeathisreal.rip",
@@ -4371,10 +7554,6 @@
    "reason": "no role address"
   },
   {
-   "host": "readdork.com",
-   "reason": "personal only"
-  },
-  {
    "host": "rebelnoise.com",
    "reason": "form only"
   },
@@ -4391,20 +7570,12 @@
    "reason": "no role address"
   },
   {
-   "host": "reviewstl.com",
-   "reason": "no role address"
-  },
-  {
    "host": "revuewm.com",
    "reason": "address obfuscated, not verbatim"
   },
   {
    "host": "rockambula.com",
    "reason": "form only"
-  },
-  {
-   "host": "rockandrollglobe.com",
-   "reason": "addresses obfuscated on the page"
   },
   {
    "host": "rockdelux.com",
@@ -4447,10 +7618,6 @@
    "reason": "press-release address obfuscated"
   },
   {
-   "host": "section-26.fr",
-   "reason": "no role address"
-  },
-  {
    "host": "sentireascoltare.com",
    "reason": "personal only"
   },
@@ -4487,16 +7654,8 @@
    "reason": "no role address"
   },
   {
-   "host": "subjam.co.uk",
-   "reason": "contact page could not be fetched"
-  },
-  {
    "host": "subjectivisten.nl",
    "reason": "form only"
-  },
-  {
-   "host": "sunderbeats.com",
-   "reason": "no role address"
   },
   {
    "host": "syncopatedtimes.com",
@@ -4513,14 +7672,6 @@
   {
    "host": "thebobcatpress.substack.com",
    "reason": "only a free-mail address for business inquiries"
-  },
-  {
-   "host": "thefader.com",
-   "reason": "only media-relations and advertising addresses; no news/subm"
-  },
-  {
-   "host": "themetallist.com",
-   "reason": "addresses only shown obfuscated"
   },
   {
    "host": "theothersidereviews.com",
@@ -4607,10 +7758,6 @@
    "reason": "no role address"
   },
   {
-   "host": "wfhb.org",
-   "reason": "music address is airplay pitches to the music director"
-  },
-  {
    "host": "wfuv.org",
    "reason": "addresses obfuscated"
   },
@@ -4629,14 +7776,6 @@
   {
    "host": "wkdu.org",
    "reason": "form only"
-  },
-  {
-   "host": "wluw.org",
-   "reason": "no role address for news"
-  },
-  {
-   "host": "wmhw.org",
-   "reason": "only music-director/airplay and personal addresses"
   },
   {
    "host": "wmpg.org",
@@ -4683,10 +7822,6 @@
    "reason": "addresses only shown obfuscated"
   },
   {
-   "host": "yellowscene.com",
-   "reason": "no role address"
-  },
-  {
    "host": "youredm.com",
    "reason": "form only"
   },
@@ -4707,6 +7842,13 @@
    "outlets": 288,
    "format": "immediate",
    "note": "FOR IMMEDIATE RELEASE in the outlet's own language (19 languages). The owner changed the title during the send, so 'title' says which version each outlet got; the daily monitor compares them."
+  },
+  "3": {
+   "sentAt": "2026-12-12",
+   "outlets": 333,
+   "bounced": 13,
+   "format": "immediate",
+   "note": "Release v6 (DanzStak at the top, The Signal at the bottom as the wire), in the outlet's own language. Part 1 (84) went to the queue as found and the brake stopped it at 5 bounces (6%). Owner then: send only to verified contacts. Every remaining address was checked four ways: the mail domain takes mail, the address is still on the outlet's own site today, it is a newsroom or submissions address (not a person, ads, jobs or privacy), and it is not on the suppression list. 249 passed and were sent as part 2 (8 bounces, 3.2%; no complaints). 48 were held (heldWave3). 'bounced' marks an outlet whose address bounced; it gets nothing more until a new address is found and verified."
   }
  },
  "titles": {
@@ -4729,6 +7871,205 @@
   "v5": {
    "headline": "Same as v4",
    "contact": "press@danzstak.com (Reply-To press@ too)"
+  },
+  "v6": {
+   "headline": "DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands",
+   "contact": "Shawn Finkelstein, DanzStak, press@danzstak.com (Reply-To press@ too)",
+   "note": "DanzStak logo at the top, The Signal logo and line after ### as the wire that carried it; nine-part wire check passed in all 21 languages."
   }
- }
+ },
+ "heldWave3": [
+  {
+   "host": "artdosemagazine.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "atlanta.capitalbnews.org",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "boulderweekly.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "breakingandentering.net",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "bridgedetroit.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "cardinalnews.org",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "chicagoreader.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "citybeat.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "ckut.ca",
+   "reason": "may be a person's address"
+  },
+  {
+   "host": "columbiachronicle.com",
+   "reason": "address not found on site today"
+  },
+  {
+   "host": "consafosmag.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "djmag.com",
+   "reason": "may be a person's address"
+  },
+  {
+   "host": "drownedinsound.org",
+   "reason": "may be a person's address"
+  },
+  {
+   "host": "ekm.co",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "haitiantimes.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "indyweek.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "jcitytimes.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "lawrencekstimes.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "magneticmag.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "matternews.org",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "memphisflyer.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "mirrorindy.org",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "musicforthemisfits.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "newleasemusic.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "ourstate.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "pinguinradio.com",
+   "reason": "may be a person's address"
+  },
+  {
+   "host": "portcitydaily.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "portlandmercury.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "qcnerve.com",
+   "reason": "no mail server"
+  },
+  {
+   "host": "relix.com",
+   "reason": "may be a person's address"
+  },
+  {
+   "host": "rhythms.com.au",
+   "reason": "may be a person's address"
+  },
+  {
+   "host": "roughdraftatlanta.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "scalawagmagazine.org",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "secondwavemedia.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "sevendaysvt.com",
+   "reason": "may be a person's address"
+  },
+  {
+   "host": "smokymountainnews.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "soapboxmedia.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "southerncultures.org",
+   "reason": "no mail server"
+  },
+  {
+   "host": "spotlightdelaware.org",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "stlamerican.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "theberkshireedge.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "thecoast.ca",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "thegmanworld.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "tuonelamagazine.com",
+   "reason": "address not found on site today"
+  },
+  {
+   "host": "vnews.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "wgosf.com",
+   "reason": "may be a person's address"
+  },
+  {
+   "host": "wonderboxmetal.com",
+   "reason": "site blocks automated readers"
+  },
+  {
+   "host": "wvuafm.ua.edu",
+   "reason": "may be a person's address"
+  }
+ ]
 }
