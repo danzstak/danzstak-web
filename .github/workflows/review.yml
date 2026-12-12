@@ -239,6 +239,7 @@ jobs:
             '.\browser-checks\epk-stinger.cjs'
             '.\browser-checks\epk-import.cjs'
             '.\browser-checks\friends-everyone-shuffle.cjs'
+            '.\browser-checks\friends-columns.cjs'
             '.\browser-checks\profile-first.cjs'
             '.\browser-checks\help-page.cjs'
             '.\browser-checks\ops-page.cjs'
