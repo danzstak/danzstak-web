@@ -14,7 +14,7 @@ const crypto = require("node:crypto");
   const sends = [
     { userId: S("press-2026-12-24"), tourId: S("albumism.com"), sentAt: S("2026-12-11T23:00:00Z"), language: S("en"), state: S("sent"), messageId: S("0100-secret-id"), withButtons: { BOOL: true } },
     { userId: S("press-2026-12-24"), tourId: S("altamont.pt"), sentAt: S("2026-12-11T23:40:00Z"), language: S("pt"), state: S("sent") },
-    { userId: S("press-2026-12-24"), tourId: S("rumore.it"), sentAt: S("2026-12-12T13:00:00Z"), language: S("it"), state: S("sent"), wave: N(2) },
+    { userId: S("press-2026-12-24"), tourId: S("rumore.it"), sentAt: S("2026-12-12T13:00:00Z"), language: S("it"), state: S("sent"), wave: N(2), format: S("immediate") },
     { userId: S("press-2026-12-24"), tourId: S("gone.example"), sentAt: S("2026-12-12T13:01:00Z"), language: S("en"), state: S("bounced"), wave: N(2) },
     { userId: S("press-2026-12-24"), tourId: S("NOT A HOST"), sentAt: S("2026-12-12T13:01:00Z") }
   ];
@@ -52,6 +52,9 @@ const crypto = require("node:crypto");
   assert.deepEqual([release.sent, release.yes, release.no, release.noAnswer, release.published], [4, 1, 1, 2, 1], "a row whose host isn't a host is left out");
   assert.equal(release.bounced, 1, "the wire's bounce count");
   assert.deepEqual(release.waves.map(wave => [wave.wave, wave.sent]), [[1, 2], [2, 2]], "a row without a wave is wave 1; wave 2 under the same release");
+  // Publication checks (owner 12 Dec: "should check after 3 days then again 7 days"): a held wave counts from the release
+  // date, an immediate one from the day it was sent.
+  assert.deepEqual(release.waves.map(wave => [wave.format, wave.firstCheck, wave.secondCheck]), [["held", "2026-12-27", "2026-12-31"], ["immediate", "2026-12-15", "2026-12-19"]]);
   assert.deepEqual([release.good, release.notGood, release.notYet], [1, 2, 1]);
   assert.equal(release.days.length, 14);
   assert.equal(release.yesSeries.at(-1), 1, "Yes today on the line");
@@ -82,7 +85,7 @@ const crypto = require("node:crypto");
   assert.equal((await call(ops, "POST")).statusCode, 405);
   assert.ok(reads.every(read => read.startsWith("press-") || read.startsWith("outlets:") || read.startsWith("ops#press#")), "only the release's partitions, its outlets and the wire record are read");
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
-  const wiring = index.slice(index.indexOf("pressResults: createPressResults"), index.indexOf("async readWire"));
+  const wiring = index.slice(index.indexOf("const pressResults = createPressResults"), index.indexOf("async readWire"));
   assert.ok(!/ScanCommand|scanAll/.test(wiring), "never a table scan");
   assert.match(wiring, /ProjectionExpression: "venueKey, #n, regions, outletStatus, joinedAt, leftAt, signalGrade, signalGradeWhy"/, "outlets are read without their address or token");
 
@@ -97,6 +100,6 @@ const crypto = require("node:crypto");
   assert.ok(fs.readFileSync("scripts/deploy-smoke.cjs", "utf8").includes('["Press results", "/ops/press"]'));
   // Words in Italian, French and Spanish.
   const page = fs.readFileSync("assets/ops-press.js", "utf8");
-  for (const code of ["it", "fr", "es"]) assert.match(page, new RegExp(`${code}: \\{ "Press releases"`), `${code} words`);
+  for (const code of ["it", "fr", "es"]) assert.match(page, new RegExp(`${code}: \\{[^\\n]*"Press releases"`), `${code} words`);
   console.log("Press results: owner only, one release with both waves, Good / Not good / Not yet from signalGrade, wire numbers, outlets without addresses or tokens, no scan.");
 })().catch(error => { console.error(error); process.exit(1); });

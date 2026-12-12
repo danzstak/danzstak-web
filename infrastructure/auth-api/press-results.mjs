@@ -57,6 +57,7 @@ export function outletRow(host, send, outlet, published) {
     region: regions.slice(0, 120),
     sentAt: s(send, "sentAt"),
     wave: Number.isInteger(wave) && wave > 0 ? wave : 1,
+    format: s(send, "format") === "immediate" ? "immediate" : "held",
     bounced: state === "bounced",
     complaint: state === "complained" || state === "complaint",
     answer,
@@ -82,13 +83,27 @@ export function lastDays(now, count = PRESS_DAYS) {
   return Array.from({ length: count }, (_, index) => new Date(end - (count - 1 - index) * 86400000).toISOString().slice(0, 10));
 }
 
+// When to look for published pieces (owner 2026-12-12: "it wont be published right away", "should check after 3 days then
+// again 7 days"): 3 and 7 days after the day a wave may be published. A wave sent FOR IMMEDIATE RELEASE counts from the
+// day it was sent; a held wave from the release date. Until a check has run, the page shows its date, never a bare 0.
+export const CHECK_DAYS = Object.freeze([3, 7]);
+const plusDays = (day, days) => { const time = Date.parse(`${day}T12:00:00Z`); return Number.isFinite(time) ? new Date(time + days * 86400000).toISOString().slice(0, 10) : ""; };
+export function checksOf(format, firstSentAt, releaseDate) {
+  const base = format === "immediate" ? isoDay(firstSentAt) : releaseDate;
+  return base ? { from: base, firstCheck: plusDays(base, CHECK_DAYS[0]), secondCheck: plusDays(base, CHECK_DAYS[1]) } : { from: "", firstCheck: "", secondCheck: "" };
+}
+
 // Counts for one release from its outlet rows. The monitor's bounce count wins when it has one (it reads SES's tag);
 // otherwise the rows' own state is counted.
 export function summaryOf(release, rows, wire, now) {
   const days = lastDays(now);
   const count = test => rows.filter(test).length;
   const perDay = dates => { const tally = Object.fromEntries(days.map(day => [day, 0])); for (const day of dates) if (day in tally) tally[day] += 1; return days.map(day => tally[day]); };
-  const waves = [...new Set(rows.map(row => row.wave))].sort((a, b) => a - b).map(wave => ({ wave, sent: count(row => row.wave === wave), firstSentAt: rows.filter(row => row.wave === wave).map(row => row.sentAt).filter(Boolean).sort()[0] || "" }));
+  const waves = [...new Set(rows.map(row => row.wave))].sort((a, b) => a - b).map(wave => {
+    const of = rows.filter(row => row.wave === wave), firstSentAt = of.map(row => row.sentAt).filter(Boolean).sort()[0] || "";
+    const format = of.some(row => row.format === "immediate") ? "immediate" : "held";
+    return { wave, sent: of.length, firstSentAt, format, ...checksOf(format, firstSentAt, release.releaseDate) };
+  });
   return {
     ...release,
     sent: rows.length,
