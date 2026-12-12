@@ -223,12 +223,12 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
           };
         });
         assert.equal(assets.first, label("Our assets", "I nostri asset"), "Our assets comes first");
-        assert.deepEqual(assets.tiles.map(tile => tile.label), italian ? ["Club", "Promoter", "Negozi di dischi", "Stazioni radio", "Testate", "Dove dormire"] : ["Clubs", "Promoters", "Record shops", "Radio stations", "News outlets", "Places to sleep"]);
-        assert.deepEqual(assets.tiles.map(tile => tile.value), italian ? ["1102", "80", "40", "--", "--", "12"] : ["1,102", "80", "40", "--", "--", "12"], "totals, and -- for a kind nothing has counted");
+        assert.deepEqual(assets.tiles.map(tile => tile.label), italian ? ["Club", "Promoter", "Negozi di dischi", "Stazioni radio", "Testate"] : ["Clubs", "Promoters", "Record shops", "Radio stations", "News outlets"], "no lodging tile, even when an older server still sends a lodging total (owner 2026-12-12)");
+        assert.deepEqual(assets.tiles.map(tile => tile.value), italian ? ["1102", "80", "40", "--", "--"] : ["1,102", "80", "40", "--", "--"], "totals, and -- for a kind nothing has counted");
         assert.match(assets.tiles[0].moves, italian ? /\+2 oggi.*\+102 questa settimana.*1 tolti/ : /\+2 today.*\+102 this week.*1 removed/);
         assert.match(assets.tiles[0].split, italian ? /Verificati 3.*Con email di booking 200.*Solo sito 700.*Pay-to-play 2/ : /Verified 3.*With a booking email 200.*Website only 700.*Pay-to-play 2/, "clubs split, pay-to-play kept apart");
         assert.ok(assets.tiles[0].spark, "clubs have a 14-day line");
-        assert.deepEqual(assets.tiles.map(tile => tile.flat), [false, true, false, false, false, false], "only the kind that didn't grow in 7 days is amber");
+        assert.deepEqual(assets.tiles.map(tile => tile.flat), [false, true, false, false, false], "only the kind that didn't grow in 7 days is amber");
         assert.equal(assets.tiles[1].flatWords, label("No growth in 7 days", "Nessuna crescita in 7 giorni"));
         assert.equal(assets.tiles[3].moves, "", "an unknown kind shows no week's number");
         assert.ok(assets.tiles.every(tile => tile.button[0] >= tile.button[1] - 2 && tile.button[2] >= 44 && tile.inside), `every directory tile is one 44px+ tap target inside the screen ${JSON.stringify(assets.tiles.map(x => [x.button, x.inside]))}`);

@@ -4795,7 +4795,7 @@ function withClubRecords(venues, records) {
   return sortByClubTier(annotated);
 }
 // Every finder saves everything it finds (owner 2026-12-09: "finders need to save all they find"): clubs and promoters,
-// record shops, radio, places to sleep, each with its kind. A place new to the directory raises its kind's running total
+// record shops, radio, each with its kind (never lodging: owner 2026-12-12). A place new to the directory raises its kind's running total
 // (Admin → Watch, "Our assets"); a second sighting only refreshes it and fills empty fields.
 async function saveFoundPlaces(places, finderKind = "") {
   if (clubWritesBlocked) return;
@@ -5685,7 +5685,7 @@ async function tourCandidates(point, genre = "", excludedVenueKeys = new Set(), 
   const promoters = [...trusted.map(lead => ({ ...lead, club: { venueKey: lead.venueKey, tier: "found", trusted: true, label: "Known to DanzStak" } })), ...withClubRecords(webPromoters, await clubRecords())];
   const rooms = budgetRooms(hotelResults.filter(place => nearby(place, 35))); // hostels, motels and budget inns only, cheapest kind first
   // Every club, record shop and place to sleep found is saved, not only the ones shown (owner 2026-12-01, 2026-12-09).
-  await Promise.all([saveFoundClubs([...venuePool, ...webPromoters]), saveFoundPlaces(recordDiscovery.stores || [], "record_shop"), saveFoundPlaces(rooms, "lodging"), statsRefresh]);
+  await Promise.all([saveFoundClubs([...venuePool, ...webPromoters]), saveFoundPlaces(recordDiscovery.stores || [], "record_shop"), statsRefresh]); // rooms are suggested for the night, kept nowhere (owner 2026-12-12)
   const hotels = rooms.slice(0, 2);
   const vanStops = vanRestResults.filter(place => nearby(place, 25)).sort((left, right) => (left.distanceMiles ?? 999) - (right.distanceMiles ?? 999)).slice(0, 2);
   return { stop: point.label, position: point.position, venues, promoters, hotels, vanStops, recordStores: recordDiscovery.stores || [], researchLeads: osmVenueDiscovery.researchLeads || [], providerStatus: [...(osmVenueDiscovery.providers || []), ...(recordDiscovery.providers || [])] };
