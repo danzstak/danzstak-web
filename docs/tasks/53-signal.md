@@ -249,18 +249,20 @@ Most of the pieces are already in this spec. This part lists every newsroom tool
 | 16 | Editorial calendar | new (point 16) |
 | 17 | Media database (outlets, beats, activity, grades) | DANZSTAK-VenueDirectory outlet rows; PRESS-PICKUP fills the activity (point 17) |
 
-1. **Release writer, standard format.**
-   - **Layout.** Every release keeps the wire layout DanzStak's own launch release used on 12 Dec: FOR IMMEDIATE RELEASE (or FOR RELEASE with a date, point 2), the release date, Media Contact, the headline (at most 100 characters), the subhead, then the dateline "CITY, Mon. D, YYYY /The Signal/ —" and the lead. After the lead come the body, an optional quote (only with the speaker's own approval), "About <publisher>" from the publisher's saved boilerplate, the Media Contact again, and ###.
-   - **Templates by kind:** new release, tour, booked show, signing, festival line-up, award, partnership, company news.
-   - **Format check before Send:**
-     - the headline is within the limit and not all capitals;
-     - the lead says who, what, when and where;
-     - the date and dateline are present;
-     - the boilerplate and the contact are present;
-     - every link works;
-     - every photo has alt text.
+1. **Release writer, standard format (owner 12 Dec 2026: "for a press release to make it past the wire it must have these things", with the wire services' list of mandatory parts).** Every release has these parts, in this order, and Send stays off until all of them are there:
+   1. **Release timing** at the top: FOR IMMEDIATE RELEASE, or FOR RELEASE with an exact date, time and time zone (point 2).
+   2. **Headline:** factual, under 100 characters (about 10 words), an active verb, the company or brand named. No exclamation points, no all capitals, no hype words.
+   3. **Dateline** opening the first paragraph: the city, and the state or country where the news comes from, then the date ("SAN FRANCISCO, Dec. 12, 2026 /The Signal/ —").
+   4. **Lead:** the who, what, when, where and why in the first 50–75 words.
+   5. **Body:** objective copy, facts only.
+   6. **At least one attributed quote** from a named person: an executive, founder or relevant stakeholder. It gives their full name and title, and adds a view rather than repeating facts. The person named approves their quote before Send; the writer ticks "<name> approved this quote".
+   7. **Boilerplate:** "About <company>" at the end of the body, under 100 words, saying what the organisation does and linking to its main website. It is kept once per publisher and inserted by itself.
+   8. **Verified media contact:** a real person's full name, email address and phone number, so wire editors and reporters can check the story. The phone gets a one-time code check and the email a confirm link before the first send. It appears only inside the release, never in the newsroom page's metadata or any feed.
+   9. **End mark:** ### centred at the very bottom.
 
-     The check names what's missing; it never rewrites the words by itself.
+   Also:
+   - **Templates by kind:** new release, tour, booked show, signing, festival line-up, award, partnership, company news.
+   - **Format check before Send.** It checks the nine parts above (headline length and words, lead length and the five Ws, quote with name and title, boilerplate length and link, contact with name, email and phone), plus that every link works and every photo has alt text. It names what is missing and never rewrites the words by itself.
 2. **Embargo.**
    - **The release time.** A release can be "FOR RELEASE Thu, Dec. 24, 2026, 9:00 AM PT" instead of FOR IMMEDIATE RELEASE.
    - **Before that time:**
