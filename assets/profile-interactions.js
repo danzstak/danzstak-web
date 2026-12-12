@@ -233,19 +233,23 @@
 
     const actions = document.createElement("div");
     actions.className = "profile-post-actions";
-    const like = document.createElement("button");
-    like.type = "button";
-    like.className = "profile-post-like";
-    like.textContent = "Like";
-    const comment = document.createElement("button");
-    comment.type = "button";
-    comment.className = "profile-post-comment";
-    comment.textContent = "Comment";
-    const share = document.createElement("button");
-    share.type = "button";
-    share.className = "profile-post-share";
-    share.dataset.iconLayout = "label";
-    share.textContent = "Share";
+    // Owner 12 Dec ("you find a funky button change it"): the kit's drawn icons, as in Mix, not 👍 and 💬 emoji beside a
+    // drawn arrow. The word sits in its own span so Like/Liked can change without losing the icon.
+    const actionButton = (className, icon, word) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = className;
+      button.dataset.iconLayout = "label";
+      const label = document.createElement("span");
+      label.className = "profile-post-action-label";
+      label.textContent = word;
+      if (window.danzstakIcon) button.append(window.danzstakIcon(icon));
+      button.append(label);
+      return button;
+    };
+    const like = actionButton("profile-post-like", "thumbs-up", "Like");
+    const comment = actionButton("profile-post-comment", "message-circle", "Comment");
+    const share = actionButton("profile-post-share", "share", "Share");
     share.hidden = article.dataset.audience !== "public";
     actions.append(like, comment, share);
 
@@ -296,7 +300,9 @@
       article.querySelector(".profile-post-comment-count").textContent = `${count} comment${count === 1 ? "" : "s"}`;
       article.dataset.myReaction = data.myReaction || "";
       const like = article.querySelector(".profile-post-like");
-      like.textContent = data.myReaction === "Like" ? "Liked" : "Like";
+      const liked = data.myReaction === "Like", label = like.querySelector(".profile-post-action-label") || like;
+      label.textContent = liked ? "Liked" : "Like";
+      like.querySelector("svg")?.replaceWith(window.danzstakIcon?.("thumbs-up", { filled: liked }) || "");
       like.classList.toggle("is-active", data.myReaction === "Like");
       const list = article.querySelector(".profile-comment-list");
       list.replaceChildren();

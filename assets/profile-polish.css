@@ -2,13 +2,14 @@
    mobile first and tight. Loaded last on profile.html. */
 .profile-name-edit-hint{display:none!important}
 
-/* Composer shortcuts: three icons in one row. */
-.profile-create-shortcuts{display:flex!important;gap:4px;justify-content:space-around}
-.profile-create-shortcut.ds-icon-button{display:grid!important;place-items:center;min-width:44px;min-height:40px;padding:0 14px!important;border-radius:10px}
-.profile-create-shortcut .ds-action-icon{width:20px;height:20px}
-.profile-create-shortcut:nth-child(1) .ds-action-icon{color:#e5452e}
-.profile-create-shortcut:nth-child(2) .ds-action-icon{color:#16a34a}
-.profile-create-shortcut:nth-child(3) .ds-action-icon{color:#ff5a1f}
+/* Composer shortcuts (owner 12 Dec, "UNISON throughout"): as in Mix's composer, beside the field, a green picture and an
+   orange calendar, each with its word under it, 44px. */
+.profile-page .profile-create-row .profile-create-shortcuts{display:flex!important;flex:none;gap:2px;height:auto;margin:0;border:0}
+.profile-page .profile-create-shortcut{display:grid!important;justify-items:center;align-content:center;gap:2px;min-width:44px;min-height:44px;padding:0 4px!important;border:0;border-radius:10px;background:transparent;color:#3a4250;text-decoration:none}
+.profile-page .profile-create-shortcut .ds-icon{width:22px;height:22px}
+.profile-page .profile-create-shortcut:nth-child(1) .ds-icon{color:#15803d}
+.profile-page .profile-create-shortcut:nth-child(2) .ds-icon{color:#e5541b}
+.profile-page .profile-create-word{font-size:11px;font-weight:800;line-height:1.1;white-space:nowrap}
 
 
 /* Profile wall (owner 2026-11-16): one continuous surface like Mix — no grey gaps between boxed posts;
@@ -21,6 +22,11 @@ body.profile-page{background:#fff!important}
 .profile-page .profile-post-content{margin:0 0 6px!important;line-height:1.4}
 .profile-page .profile-post-media{margin-top:0!important;margin-bottom:0!important}
 .profile-page .profile-post-tools{margin-top:2px!important;padding-top:0!important;border-top:0!important}
+/* Owner 12 Dec ("Match the top of the container to the bottom", "UNISON throughout"): the pencil and bin sit the same
+   12px from the post's bottom line as the avatar from its top. */
+.profile-page .profile-post-tools{padding-bottom:8px}
+/* A post with no pencil and bin (someone else's) ends on its 44px like row, whose icons already leave 12px under them. */
+.profile-page .profile-post-card:not(:has(.profile-post-tools > *)){padding-bottom:0!important}
 .profile-page .card{box-shadow:none!important;border:0!important;border-radius:0!important}
 .profile-page .profile-post-avatar{flex:0 0 36px!important;min-width:36px!important;max-width:36px!important}
 .profile-page .profile-post-media{margin-left:-16px!important;margin-right:-16px!important;width:calc(100% + 32px)!important;max-width:none!important}
@@ -134,3 +140,5 @@ body.profile-page{background:#fff!important}
 
 /* UIKIT 4b: on a phone the pill row runs to both screen edges (it scrolls sideways), its first pill on the content line. */
 @media(max-width:600px){.profile-page .profile-tabs{margin-inline:-16px;padding-inline:16px}}
+/* Owner 12 Dec: "What's on your mind?" keeps one line at 320px (it broke in two beside Photo and Event). */
+.profile-page .profile-create-opener{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

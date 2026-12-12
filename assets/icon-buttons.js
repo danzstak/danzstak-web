@@ -100,6 +100,9 @@
     "volume-2": "volume-2", "volume-x": "volume-x", plus: "plus", "chevron-down": "chevron-down",
     "microphone-off": "mic-off", "video-off": "video-off"
   };
+  // Owner 12 Dec ("you find a funky button change it"): a name drawn only from the kit's file (plus, chevron-down…) was
+  // turned away here, so the button stayed an empty box. Every name either set draws is known (test-icon-names.cjs).
+  const known = name => Boolean(paths[name] || SPRITE[name]);
   const sprite = (() => { try { return new URL("icons.svg", document.currentScript?.src || location.href).pathname; } catch { return "/assets/icons.svg"; } })();
   function svg(name) {
     if (SPRITE[name]) {
@@ -148,7 +151,7 @@
   // data-music-icon="name": icon + short visible label, both kept (label lives in .ds-cue-label).
   function upgradeMusic(control) {
     const requested = control.dataset.musicIcon;
-    if (!requested || !paths[requested]) return;
+    if (!requested || !known(requested)) return;
     if (control.querySelector(":scope > .ds-action-icon")) return;
     const icon = svg(requested); icon.classList.add("ds-music-icon");
     control.classList.add("ds-cue-button");
@@ -163,7 +166,7 @@
     if (control.dataset.iconLayout === "label") return;
     const visible = control.textContent.replace(/\s+/g, " ").trim();
     const requested = control.dataset.icon || labels.get(visible.toLocaleLowerCase("en-US")) || iconFromAccessibleName(control, visible);
-    if (!requested || !paths[requested]) return;
+    if (!requested || !known(requested)) return;
     if (control.matches("[role='menuitem']")) return upgradeMenuRow(control, requested, visible);
     const label = readableLabel(control, visible);
     if (!control.hasAttribute("aria-label")) control.setAttribute("aria-label", label);
@@ -197,7 +200,7 @@
   function upgradeMenuIcon(container) {
     if (!(container instanceof HTMLElement) || !container.matches("[data-menu-icon]")) return;
     const requested = container.dataset.menuIcon;
-    if (!requested || !paths[requested]) return;
+    if (!requested || !known(requested)) return;
     container.replaceChildren(svg(requested));
     container.classList.add("ds-menu-icon");
   }

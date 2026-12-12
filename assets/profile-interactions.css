@@ -52,9 +52,8 @@
 .profile-page .profile-post-actions button:hover{background:#f0f2f5}
 .profile-page .profile-post-actions button:focus-visible{outline:3px solid #ff9b32;outline-offset:-3px}
 .profile-page .profile-post-actions button.is-active{color:#121418}
-.profile-page .profile-post-like::before{content:"👍";margin-right:6px;font-size:15px}
-.profile-page .profile-post-comment::before{content:"💬";margin-right:6px;font-size:15px}
-.profile-page .profile-post-share::before{content:"↗";margin-right:6px;color:#121418;font-size:18px;font-weight:900}
+.profile-page .profile-post-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.profile-page .profile-post-actions .ds-icon{flex:none;width:20px;height:20px}
 .profile-page .profile-comments{padding-top:8px;border-top:1px solid #ced0d4}
 .profile-page .profile-comment-list{display:grid;gap:6px}
 .profile-page .profile-comment{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:start;gap:8px;min-width:0}

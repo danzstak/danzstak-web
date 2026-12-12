@@ -4,6 +4,7 @@
  const t=window.danzstakTranslations||(window.danzstakTranslations={en:{}});
  const add={
 "it": {
+"Event": "Evento",
 "We'll email you DanzStak News every week or two. Untick if you don't want it.": "Ti manderemo le notizie di DanzStak ogni una o due settimane. Togli la spunta se non le vuoi.",
 "You get DanzStak news": "Ricevi le notizie di DanzStak",
 "Every 7-10 days: new on DanzStak, stories from The Signal, shows and finds from the Bazaar. Stop any time: Edit profile → DanzStak news, or the link in every email.": "Ogni 7-10 giorni: novità su DanzStak, storie da The Signal, concerti e scoperte dal Bazaar. Smetti quando vuoi: Modifica profilo → Notizie di DanzStak, o il link in ogni email.",
@@ -676,6 +677,7 @@
 "1 of 3 versions left for now. Each opens again 24 hours after it was used.": "Per ora resta 1 versione su 3. Ognuna torna disponibile 24 ore dopo l'uso.",
 },
 "fr": {
+"Event": "Événement",
 "We'll email you DanzStak News every week or two. Untick if you don't want it.": "On t'enverra les actus de DanzStak toutes les une à deux semaines. Décoche si tu n'en veux pas.",
 "You get DanzStak news": "Tu reçois les actus de DanzStak",
 "Every 7-10 days: new on DanzStak, stories from The Signal, shows and finds from the Bazaar. Stop any time: Edit profile → DanzStak news, or the link in every email.": "Tous les 7 à 10 jours : du nouveau sur DanzStak, des articles de The Signal, des concerts et des trouvailles du Bazaar. Arrête quand tu veux : Modifier le profil → Actus de DanzStak, ou le lien dans chaque e-mail.",
@@ -1348,6 +1350,7 @@
 "1 of 3 versions left for now. Each opens again 24 hours after it was used.": "Il te reste 1 version sur 3 pour l'instant. Chacune revient 24 heures après avoir été utilisée.",
 },
 "es": {
+"Event": "Evento",
 "We'll email you DanzStak News every week or two. Untick if you don't want it.": "Te enviaremos las noticias de DanzStak cada una o dos semanas. Desmarca si no las quieres.",
 "You get DanzStak news": "Recibes las noticias de DanzStak",
 "Every 7-10 days: new on DanzStak, stories from The Signal, shows and finds from the Bazaar. Stop any time: Edit profile → DanzStak news, or the link in every email.": "Cada 7-10 días: novedades de DanzStak, historias de The Signal, conciertos y hallazgos del Bazaar. Déjalo cuando quieras: Editar perfil → Noticias de DanzStak, o el enlace de cada correo.",

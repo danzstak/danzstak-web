@@ -166,7 +166,7 @@ const engagement = {
           createAvatar: createAvatar && [createAvatar.width, createAvatar.height],
           createInput: createInput && [createInput.height, getComputedStyle(document.querySelector(".profile-create-opener")).borderRadius],
           shortcutsHeight: shortcuts?.height,
-          shortcutLabels: [...document.querySelectorAll(".profile-create-shortcut")].map(item => item.textContent.trim() || item.getAttribute("aria-label") || ""),
+          shortcutLabels: [...document.querySelectorAll(".profile-create-shortcut")].map(item => item.getAttribute("aria-label") || ""),
           countersHeight: counters?.height,
           actionsHeight: actions?.height,
           actionTargets: [...document.querySelectorAll(".profile-post-actions button")].map(button => button.getBoundingClientRect().height),
@@ -202,7 +202,7 @@ const engagement = {
       assert.deepEqual(geometry.createAvatar.map(Math.round), [36, 36]);
       assert.equal(Math.round(geometry.createInput[0]), 44, `${width}px composer opener is not the 44px button-system target`); // 16-C (owner 2026-11-17)
       assert.equal(geometry.createInput[1], "20px");
-      assert.equal(Math.round(geometry.shortcutsHeight), 40);
+      assert.equal(Math.round(geometry.shortcutsHeight), 44); // owner 12 Dec: beside the field, icon + word, as in Mix
       assert.deepEqual(geometry.shortcutLabels, ["Add a photo or video", "Add an event"]); // icon buttons (owner 2026-11-16) keep accessible names
       assert.equal(Math.round(geometry.countersHeight), 32);
       assert.equal(Math.round(geometry.actionsHeight), 44);

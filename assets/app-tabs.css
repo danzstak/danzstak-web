@@ -3,6 +3,9 @@
    44px boxes pinned to the left of their columns on every page but Mix: a 9px jump between pages). Phones only. */
 .ds-mobile-nav{display:none}
 @media(max-width:700px){
+  /* Owner 12 Dec ("you find a funky button change it"): something scrolled into view (a field you tap, the album chip in
+     the composer) stops above the tab bar, never under it. */
+  html:has(.ds-mobile-nav){scroll-padding-bottom:calc(62px + env(safe-area-inset-bottom))}
   .ds-mobile-nav{
     position:fixed;z-index:9999;left:0;right:0;bottom:0;display:grid;
     grid-template-columns:repeat(6,minmax(0,1fr));
