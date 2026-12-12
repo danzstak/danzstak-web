@@ -67,4 +67,6 @@ assert.deepEqual(run("https://danzstak.com/product.html"), [["canonical", "https
 assert.deepEqual(run("https://danzstak.com/store.html?member=x", true), [], "never a second tag");
 assert.deepEqual(run("https://danzstak.com/"), [], "only for a named page");
 assert.ok(fs.readFileSync("service-worker.js", "utf8").includes('"/assets/canonical.js"'), "works offline too");
+// index.html also answers short links (/p/<id>, /u/<name>): a relative path would load /p/assets/… and get the page back.
+assert.match(fs.readFileSync("index.html", "utf8"), /<script src="\/assets\/canonical\.js\?v=\d+"><\/script>/, "index.html loads canonical.js from the site root");
 console.log(`Canonical: ${pages.length} pages name one address on https://danzstak.com (4 by their query), a GitHub Pages copy is noindexed and sent to danzstak.com.`);
