@@ -76,6 +76,16 @@ const ASSET_ROWS = [
 const MADE = ["AB12-CD34-EF56-GH78", "JK90-MN12-PQ34-RS56"];
 const BALANCES = { aiEpk: 0, aiProfile: 0, aiShop: 0, bookingEmails: 2, translationMinutes: 10, signalSends: 0 };
 
+// Press release results (OPS-PRESS): one release with two waves, an outlet of each grade group.
+const DAYS14 = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2026, 11, 12) - (13 - i) * 86400000).toISOString().slice(0, 10));
+const PRESS = {
+  releases: [{ id: "2026-12-24", title: "DanzStak launch", distributedBy: "The Signal", distributedOn: "2026-12-11", releaseDate: "2026-12-24", sent: 180, yes: 6, no: 2, noAnswer: 172, published: 3, bounced: 4, complaints: 0, good: 7, notGood: 9, notYet: 164, waves: [{ wave: 1, sent: 108 }, { wave: 2, sent: 72 }], days: DAYS14, yesSeries: [...Array(12).fill(0), 2, 4], publishedSeries: [...Array(12).fill(0), 1, 2], wire: { sent: 180, deliveredPct: 97.8, bounced: 4, yes: 6, published: 3, pickupPct: 1.7, mirror: 1, updatedAt: "2026-12-12T12:00:00Z" } }]
+};
+const PRESS_OUTLETS = [
+  { host: "albumism.com", name: "Albumism", language: "en", region: "New York", sentAt: "2026-12-11T23:00:00Z", wave: 1, answer: "yes", answeredAt: "2026-12-12T08:00:00Z", published: { url: "https://albumism.com/news/danzstak", publishedAt: "2026-12-12T09:00:00Z" }, grade: "publisher", group: "good", gradeWhy: "Ran the story on 12 Dec", bounced: false, complaint: false },
+  { host: "rumore-with-a-very-long-name-for-the-smallest-screens.it", name: "Rumore Magazine With A Very Long Name For The Smallest Screens", language: "it", region: "Italia", sentAt: "2026-12-12T13:00:00Z", wave: 2, answer: "none", answeredAt: "", published: null, grade: "silent", group: "not_yet", gradeWhy: "", bounced: false, complaint: false },
+  { host: "gone.example", name: "Gone Mag", language: "en", region: "", sentAt: "2026-12-12T13:01:00Z", wave: 2, answer: "none", answeredAt: "", published: null, grade: "dead", group: "not_good", gradeWhy: "Address bounced", bounced: true, complaint: false }
+];
 const OUTLETS = [
   { key: "outlet:noisemag.example", host: "noisemag.example", name: "Noise Mag", website: "https://noisemag.example/", kind: "blog", channel: "email", status: "candidate", contactEmail: "music@noisemag.example", submissionUrl: "", genres: ["techno", "punk"], regions: ["bay area"], languages: ["en"], checkedAt: "2026-12-08T10:00:00.000Z", firstSeenAt: "2026-12-08T10:00:00.000Z", recheckDue: false },
   { key: "outlet:radiofuori.example", host: "radiofuori.example", name: "Radio Fuori Onda With A Very Long Name For The Smallest Screens", website: "https://radiofuori.example/", kind: "radio_station", channel: "form_only", status: "joined", contactEmail: "", submissionUrl: "https://radiofuori.example/invia", genres: ["metal"], regions: ["italy"], languages: ["it"], checkedAt: "2026-09-01T10:00:00.000Z", firstSeenAt: "2026-12-01T10:00:00.000Z", recheckDue: true }
@@ -93,7 +103,7 @@ async function centreTap(page, selector) {
 async function open(browser, { width, height, lang, scheme, who, file = "ops.html", touch = width < 900 }) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: lang, colorScheme: scheme, serviceWorkers: "block" });
   await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
-  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [], actions: [], reports: [], waits: [], codes: [] };
+  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [], actions: [], reports: [], waits: [], codes: [], press: [] };
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
@@ -138,6 +148,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         if (body.action === "recheck") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ found: { readable: true }, outlet: OUTLETS[0] }) });
         return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ outlet: { name: body.outlet.name } }) });
       }
+      if (url.pathname === "/ops/press" && who === "owner") { const release = url.searchParams.get("release"); calls.press.push(release || "list"); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(release ? { summary: PRESS.releases[0], outlets: PRESS_OUTLETS } : PRESS) }); }
       if (url.pathname === "/ops/me") return route.fulfill(who ? { status: 200, headers: cors, body: JSON.stringify({ owner: who === "owner" }) } : { status: 401, headers: cors, body: "{}" });
       if (file !== "ops.html") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
       return route.fulfill({ status: 401, headers: cors, body: '{"error":"Authentication required."}' });
@@ -163,7 +174,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.waitForSelector(".ops-health .ops-chip", { timeout: 15000 });
         await page.evaluate(() => document.fonts?.ready);
         assert.equal(await page.locator("#opsTitle").textContent(), italian ? "Amministrazione" : "Admin");
-        assert.equal(await page.locator(".ops-section").count(), 9, "Our assets, Doors, Visitors, Where people come from, People, Content, SYNC, Money, Reports");
+        assert.equal(await page.locator(".ops-section").count(), 10, "Our assets, Press releases, Doors, Visitors, Where people come from, People, Content, SYNC, Money, Reports");
         // GROWTH part 3: sign-ups and waitlist joins by source, most first, 7 and 30 days, inside the screen.
         const sources = await page.evaluate(() => {
           const rows = [...document.querySelectorAll(".ops-sources__table tbody tr")].map(row => [...row.children].map(cell => cell.textContent.trim()));
@@ -263,6 +274,45 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
           assert.equal(calls.counts, 1, "Count again asks the server to count once");
           assert.ok(calls.summary > reloads, "and the page loads the new totals");
           await page.waitForSelector(".ops-asset", { timeout: 5000 });
+        }
+        // Press releases (OPS-PRESS): one card with both waves, the counts and the grade groups; its outlets in a sheet
+        // with the wire numbers and a Good / Not good / Not yet filter. No email address anywhere.
+        await page.waitForSelector(".ops-press__card", { timeout: 5000 });
+        const press = await page.evaluate(() => {
+          const view = document.documentElement.clientWidth, card = document.querySelector(".ops-press__card"), box = card.getBoundingClientRect();
+          return { title: document.querySelector("#ops-press-releases").textContent, waves: card.querySelector(".ops-press__waves").textContent, stats: [...card.querySelectorAll(".ops-press__stat-value")].map(node => node.textContent), inside: box.left >= 0 && box.right <= view + 0.5, wide: card.scrollWidth <= card.clientWidth + 1, text: card.textContent };
+        });
+        assert.equal(press.title, label("Press releases", "Comunicati stampa"));
+        assert.match(press.waves, italian ? /Ondata 1: 108 · Ondata 2: 72/ : /Wave 1: 108 · Wave 2: 72/, "both waves under the one release");
+        assert.deepEqual(press.stats, ["180", "6", "2", "172", "3", "4", "0"]);
+        assert.ok(press.inside && press.wide, "the press card fits the screen");
+        assert.ok(!press.text.includes("@"), "no email address");
+        if (width === 320 || width === 390 || width === 1280) {
+          await centreTap(page, ".ops-press__open");
+          await page.waitForSelector("#opsPress:not([hidden]) .ops-press__row", { timeout: 5000 });
+          assert.equal(calls.press.filter(item => item === "2026-12-24").length >= 1, true, "the release's outlets are asked for");
+          assert.equal(await page.locator(".ops-press__row").count(), 3);
+          assert.match(await page.locator("#opsPressWire").textContent(), italian ? /Consegnati.*97,8%/ : /Delivered.*97\.8%/, "the wire numbers above the list");
+          assert.match(await page.locator(".ops-press__row").first().textContent(), italian ? /Albumism.*Buone · Ha pubblicato.*Ran the story/ : /Albumism.*Good · Publisher.*Ran the story/);
+          assert.equal(await page.locator(".ops-press__piece").first().getAttribute("href"), "https://albumism.com/news/danzstak");
+          await centreTap(page, '.ops-press__filter[data-filter="not_good"]');
+          await page.waitForFunction(() => document.querySelectorAll(".ops-press__row").length === 1);
+          assert.match(await page.locator(".ops-press__row").textContent(), /Gone Mag/);
+          await centreTap(page, '.ops-press__filter[data-filter="good"]');
+          await page.waitForFunction(() => document.querySelectorAll(".ops-press__row").length === 1 && document.querySelector(".ops-press__row").textContent.includes("Albumism"));
+          await centreTap(page, '.ops-press__filter[data-filter="all"]');
+          await page.waitForFunction(() => document.querySelectorAll(".ops-press__row").length === 3);
+          const sheet = await page.evaluate(() => {
+            const view = document.documentElement.clientWidth, box = document.querySelector("#opsPress .ops-give__sheet").getBoundingClientRect();
+            const small = [...document.querySelectorAll("#opsPress button, .ops-press__piece")].filter(node => { const r = node.getBoundingClientRect(); return r.width && (r.height < 44 || r.width < 44); }).map(node => node.className);
+            return { inside: box.left >= 0 && box.right <= view + 0.5, small, text: document.querySelector("#opsPress").textContent };
+          });
+          assert.ok(sheet.inside, "the outlets sheet sits inside the screen");
+          assert.deepEqual(sheet.small, [], "every button in the sheet is 44px or more");
+          assert.ok(!sheet.text.includes("@"), "no email address in the sheet");
+          await page.keyboard.press("Escape");
+          assert.ok(await page.locator("#opsPress").isHidden(), "Esc closes the outlets");
+          await page.evaluate(() => window.scrollTo(0, 0));
         }
         const before = calls.summary;
         await centreTap(page, "#opsRefresh");
