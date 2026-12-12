@@ -68,6 +68,7 @@ import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createAds } from "./ads.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
+import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY } from "./member-dashboard.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -1761,6 +1762,31 @@ const newsletter = createNewsletter({
   log: (message, name) => console.error(message, { errorName: name })
 });
 
+// Your dashboard (spec 60): each member's own counts, one record a day in the tours table, one Query per read.
+const memberDash = createMemberDashboard({
+  async readDays(member, from) {
+    const items = []; let start;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p AND tourId BETWEEN :a AND :b", ExpressionAttributeValues: { ":p": { S: DASH_PARTITION + member }, ":a": { S: from }, ":b": { S: DASH_SINCE_KEY } }, ...(start ? { ExclusiveStartKey: start } : {}) }));
+      items.push(...(page.Items || [])); start = page.LastEvaluatedKey;
+    } while (start);
+    const since = items.find(item => item.tourId.S === DASH_SINCE_KEY)?.since?.S || "";
+    return { since, days: items.filter(item => item.tourId.S !== DASH_SINCE_KEY).map(item => ({ day: item.tourId.S, counts: Object.fromEntries(Object.entries(item).filter(([name, value]) => value.N !== undefined && name !== "expiresAt").map(([name, value]) => [name, Number(value.N)])) })) };
+  },
+  async addToDay(member, day, counts, expiresAt) {
+    const names = Object.keys(counts);
+    await db.send(new UpdateItemCommand({
+      TableName: toursTable, Key: { userId: { S: DASH_PARTITION + member }, tourId: { S: day } },
+      UpdateExpression: `SET expiresAt = if_not_exists(expiresAt, :expires) ADD ${names.map((name, index) => `#f${index} :v${index}`).join(", ")}`,
+      ExpressionAttributeNames: Object.fromEntries(names.map((name, index) => [`#f${index}`, name])),
+      ExpressionAttributeValues: { ":expires": { N: String(expiresAt) }, ...Object.fromEntries(names.map((name, index) => [`:v${index}`, { N: String(counts[name]) }])) }
+    }));
+    await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: DASH_PARTITION + member }, tourId: { S: DASH_SINCE_KEY } }, UpdateExpression: "SET since = if_not_exists(since, :day)", ExpressionAttributeValues: { ":day": { S: day } } }));
+  },
+  followCounts: member => followsService().counts(member),
+  log: (message, name) => console.warn(message, name)
+});
+
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   pressResults: createPressResults({
@@ -3353,6 +3379,7 @@ async function recordPostView(event) {
     if (!duplicate.Item) throw error;
     recorded = false;
   }
+  if (recorded) await memberDash.bump(access.post.userId?.S, { postViews: 1 });
   const found = await db.send(new GetItemCommand({TableName:postsTable,Key:{postId:{S:postId}},ConsistentRead:true}));
   if (!found.Item) return {statusCode:404,headers,body:JSON.stringify({error:"Post not found"})};
   return {statusCode:200,headers,body:JSON.stringify({viewCount:Number(found.Item.viewCount?.N || 0),recorded})};
@@ -3389,7 +3416,8 @@ async function setReaction(event) {
     await db.send(new DeleteItemCommand({ TableName: reactionsTable, Key: key }));
     if (access.post.userEmail?.S) await db.send(new DeleteItemCommand({ TableName: engagementNotificationsTable, Key: { userEmail: { S: access.post.userEmail.S }, eventId: { S: notificationId } } }));
   } else {
-    await db.send(new PutItemCommand({ TableName: reactionsTable, Item: { ...key, reaction: { S: reaction }, userEmail: { S: actorEmail }, createdAt: { S: new Date().toISOString() } } }));
+    const previous = await db.send(new PutItemCommand({ TableName: reactionsTable, Item: { ...key, reaction: { S: reaction }, userEmail: { S: actorEmail }, createdAt: { S: new Date().toISOString() } }, ReturnValues: "ALL_OLD" }));
+    if (!previous.Attributes && access.post.userId?.S !== userId) await memberDash.bump(access.post.userId?.S, { reactions: 1 });
     await notifyPostOwner(access.post, notificationId, "reaction", actorEmail, reaction);
   }
   return { statusCode: 200, headers, body: JSON.stringify({ reaction }) };
@@ -3425,6 +3453,7 @@ async function addComment(event) {
   const commentId = `${String(Date.now()).padStart(13, "0")}#${randomUUID()}`, createdAt = new Date().toISOString();
   await db.send(new PutItemCommand({ TableName: commentsTable, Item: { postId: { S: postId }, commentId: { S: commentId }, userId: { S: userId }, userEmail: { S: userEmail }, content: { S: content }, createdAt: { S: createdAt }, ...(parentComment ? { parentCommentId: { S: parentCommentId }, replyToName: { S: replyToName } } : {}) } }));
   if (!access.post.newsVideo?.BOOL) await notifyPostOwner(access.post, `comment#${commentId}`, "comment", userEmail, content);
+  if (!access.post.newsVideo?.BOOL && access.post.userId?.S !== userId) await memberDash.bump(access.post.userId?.S, { comments: 1 });
   if (!access.post.newsVideo?.BOOL && parentComment?.userEmail?.S && parentComment.userEmail.S !== access.post.userEmail?.S) await notifyPostOwner({ ...access.post, userEmail: parentComment.userEmail }, `reply#${commentId}`, "reply", userEmail, content);
   return { statusCode: 201, headers, body: JSON.stringify({ comment: { commentId, authorMemberId:userId, content, createdAt, authorName: actorProfile.name || "DanzStak member", authorPicture: actorProfile.picture || "", isOwner: true, canEdit: true, canDelete: true, ...(parentComment ? { parentCommentId, replyToName } : {}) } }) };
 }
@@ -3829,6 +3858,7 @@ async function createSecurePost(event) {
   }
 
   if (!facebookImport) await ops.bump({ posts: 1, photos: mediaType === "image" ? 1 + moreMediaKeys.length : 0, videos: mediaType === "video" ? 1 : 0, dailies: daily ? 1 + moreMediaKeys.length : 0, roll: reel ? 1 : 0 });
+  if (!facebookImport) await memberDash.bump(userId, { posts: 1, photos: mediaType === "image" ? 1 + moreMediaKeys.length : 0, videos: mediaType === "video" ? 1 : 0 });
   return {
     statusCode: 201,
     headers,
@@ -6198,7 +6228,8 @@ const followsService = () => followsInstance ||= createFollows({
   blocked: (viewerEmail, memberEmail) => isBlockedPair(viewerEmail, memberEmail),
   profilesFor: emails => loadFeedAuthorProfiles(emails.map(email => ({ userEmail: { S: email } }))),
   corsHeaders,
-  originAllowed: origin => allowedOrigins.has(origin)
+  originAllowed: origin => allowedOrigins.has(origin),
+  onFollowed: memberId => memberDash.bump(memberId, { followers: 1 })
 });
 
 // "live-video": a video file of the act playing (owner 2026-12-03: videos from the Facebook download of a set in the East
@@ -8130,6 +8161,13 @@ async function routeRequest(event) {
     const reviewMatch = path.match(/^\/reviews\/([a-f0-9]{32})$/i);
     if (method === "PATCH" && reviewMatch) return await updateReview(event, reviewMatch[1].toLowerCase());
     if (method === "DELETE" && reviewMatch) return await deleteReview(event, reviewMatch[1].toLowerCase());
+    // Your dashboard (spec 60): only the signed-in member's own numbers.
+    if (path === "/me/dashboard") {
+      const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store, private" };
+      if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers, body: JSON.stringify({ error: "Forbidden origin" }) };
+      const [statusCode, data] = await memberDash.handle({ method, path, member: await getAuthenticatedUser(event), query: event.queryStringParameters || {} });
+      return { statusCode, headers, body: JSON.stringify(data) };
+    }
     if (path === "/follows" || path.startsWith("/follows/")) { const follows = await followsService().handle(event, method, path); if (follows) return follows; }
     if (path === "/albums" || path.startsWith("/albums/")) { const albums = await albumsService().handle(event, method, path); if (albums) return albums; }
     if (method === "GET" && path === "/tours") return await listTourPlans(event);
