@@ -22,7 +22,7 @@ assert.match(fn(server, "reportPost"), /nv-\[A-Za-z0-9_-\]\{11\}\$\/\.test\(post
 assert.match(fn(server, "recordPostView"), /nv-\[A-Za-z0-9_-\]\{11\}\$\/\.test\(postId\)/, "no view count");
 for (const name of ["editComment", "deleteComment"]) assert.match(fn(server, name), name === "editComment" ? /COMMENT_POST\(postId\)/ : /nv-\[A-Za-z0-9_-\]\{11\}/, `${name} takes video ids`);
 const slots = read("assets/mix-slots.js");
-assert.match(slots, /const postId = `nv-\$\{entry\.id\}`/); assert.match(slots, /danzstakMediaActions/); assert.match(slots, /danzstakIcon\?\.\("message-circle"/);
+assert.match(slots, /const postId = `nv-\$\{entry\.id\}`/); assert.match(slots, /danzstakMediaActions/); assert.match(slots, /action\("mix-video__comment", "message-circle"\)/);
 assert.match(slots, /tile\.dataset\.iconLayout = "label"/, "icon-buttons.js leaves the poster alone");
 assert.doesNotMatch(read("assets/mix-slots.css"), /!important/);
 const people = read("assets/i18n-people.js");
