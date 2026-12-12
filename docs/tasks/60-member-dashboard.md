@@ -1,10 +1,19 @@
-# 60. Your dashboard: every member sees their own data and campaign results, and runs their DanzStak presence
+# 60. Your Control Panel (CP): every member sees their own data and campaign results, and runs their DanzStak presence their way
 
 Owner, 12 Dec 2026:
 - "on the users profile there should be a members dashboard so they can see their data as well"
 - "and manage how they use danzstak"
 - "one of the buttons on the profile page should be that users dashboard to admin their danzstak presence"
 - "and see results of their danzstak campaigns"
+- "the dashboard for profiles should be the control panel for the users your CP maybe call it"
+- "and thet cp should have everything in there the control there account"
+- "the stores as well and ticketing or what ever the do on the site"
+- "newsletters and results of the distribution among other things"
+- "how they use the site everyone will be different"
+- "i dont get to decide how they use the site sooner or later the site will become the users site", "and not mine"
+- "it will up to you sooner or later to put gaurdrails on the users"
+
+**Name (part f):** the page is the **Control Panel**, "CP" for short (Pannello di controllo, Panneau de contrôle, Panel de control). The file stays `dashboard.html`. The button on your own profile reads **CP**, named "Control Panel" for screen readers; Menu says "Control Panel". Sections 1-6 below were written as "Dashboard"; read them as the CP.
 
 The owner has Ops (spec 49) for the whole site. Every member gets the same thing for themselves: one page that shows what their presence on DanzStak is doing, what each campaign brought back, and every control over how they use DanzStak. Claude designed it; Code builds it on the UI kit.
 
@@ -125,6 +134,38 @@ The profile's action row (own profile): **[▦ Dashboard] [+ Create] [✎ Edit] 
 - (c) Credits and purchases.
 - (d) Newsletters, invites and shares, shop and tickets.
 - (e) The EPK section, linked to Music HQ.
+
+## 6a. Your CP, your way (part f)
+
+The member owns the layout, not DanzStak:
+
+- **The first order is suggested from the member's own records:** someone with campaigns gets Your campaigns first, then Your presence, then Manage; someone with none gets Your presence and Manage, with Your campaigns waiting under **Add to your CP**.
+- **After that the member's choices win:** Arrange your CP gives each panel Move up, Move down, Pin to the top and Hide (44px each). Hidden panels wait under Add to your CP. **Reset to suggested** at the bottom clears the member's layout.
+- **Saved on the account** (`POST /me/dashboard { layout }`, `{ reset: true }`; one record `medash#<member>` / `~cp` in DANZSTAK-Tours, erased with the account), so it follows every device. Until the server has it (or when a save fails), this phone keeps it and says so.
+- **Once arranged, the CP never rearranges itself.** A panel DanzStak adds later shows only as one line, "New: Ticketing · Add to your CP"; it is never placed for the member.
+- **Nothing is forced or locked**, except **Manage how you use DanzStak**: it can be moved and pinned, never hidden ("Always on your CP").
+- A layout carries panel names only. **No CP control can raise its own limit:** limits change only on the server or through Ops.
+
+Panels still to come, each its own PR: (g) Store and Ticketing (own-only `/me` routes, deep links into My shop and Events, no logic copied), (h) Newsletters with each send's results (the newsletter history route), then Press releases (the newsroom and each release's results), EPK, Tribes, ads, credits and receipts.
+
+## 6b. Guardrails (owner 12 Dec: "it will up to you sooner or later to put gaurdrails on the users")
+
+Every CP control sits behind the server's own rule. The CP only shows and links; it never loosens a limit.
+
+| CP control | Guardrail | Where enforced |
+|---|---|---|
+| Layout (order, pin, hide) | Known panel names only; Manage never hidden; carries no limit | `member-dashboard.mjs` `cleanLayout`, `POST /me/dashboard` (4 KB body cap) |
+| Newsletters | Fans opt in (confirm link signed out) and leave with one click; the brake stops a send at 5% bounces or 1 complaint per 1,000; one a day, 2,000 a day per artist, 5 tests a day; SES suppression | `fan-list.mjs`, `newsletter.mjs`, SES configuration set |
+| The Signal (sends to outlets) | Opt-in outlets only (one invite each, never Germany or Austria by email); verified contacts only; the brake; outlet's own language | `signal-invite.mjs`, `signal-outlets.mjs`, `press-results.mjs` |
+| "Press release" label | Reserved in every language; only an item that passed the press format check goes out as one | **needs a rule**: SIGNAL-NEWSROOM (b), server at send and at publish (409 naming what's missing) |
+| Item type and author | Always shown; byline on every item; press release → format check | **needs a rule**: SIGNAL-NEWSROOM (b) |
+| Store | Stripe only (DanzStak's own account); buyer fee shown before paying; refunds through Stripe; payouts only per PAYOUT | `marketplace.mjs`, `payouts.mjs`, Stripe webhook |
+| Ticketing | Stripe only; named tickets by default; refunds through Stripe; ticket money held until after the event | `ticketing.mjs`, `ticket-orders.mjs` |
+| Messages and calls | Text sends limited, blocking, calls only from SMS-verified devices, code send limits | call-signaling, `personal-phone-service.mjs` |
+| AI products | 3 uses per feature per 24 hours, a failed try gives its use back | `ai-limits.mjs` |
+| Everywhere | Account pause (Ops), reports and take-down, 250-account sign-up cap, per-route rate limits | `account-restriction.mjs`, `ops.mjs`, `signup-cap.mjs` |
+
+Controls marked **needs a rule** go to the managing session before anything that loosens a limit is built.
 
 ## 6. Checks
 

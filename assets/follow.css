@@ -9,3 +9,5 @@
 .profile-follow-row{order:2;display:inline-flex;align-items:center;gap:12px;min-height:44px;margin:0 0 0 4px;background:transparent;color:var(--ds-ink-soft,#3a3b3f);font-size:14px;font-weight:700;text-decoration:none}
 .profile-follow-row:active{opacity:.7}
 .profile-follow-count,.friends-follow-count{display:inline-flex;align-items:center;gap:6px}
+/* Your Control Panel button (owner 2026-12-12: "your CP maybe call it"): the two letters in the round 44px button. */
+.profile-actions .profile-dashboard .profile-cp{font:800 14px/1 var(--ds-font,Archivo,system-ui,sans-serif);letter-spacing:.04em;color:inherit}

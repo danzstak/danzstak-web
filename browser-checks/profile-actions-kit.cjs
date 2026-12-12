@@ -64,9 +64,11 @@ const GO = "rgb(21, 128, 61)", WHITE = "rgb(255, 255, 255)";
         for (const c of row.controls) {
           const tag = `${label} [${c.icon}]`;
           if (!c.kit || c.w !== 44 || c.h !== 44 || c.radius !== "50%") failures.push(`${tag}: not a round 44px kit icon button (${c.w}x${c.h}, ${c.radius})`);
-          if (!c.sprite) failures.push(`${tag}: no kit sprite icon`);
+          // The Control Panel button reads "CP" (owner 2026-12-12: "your CP maybe call it"); every other button is an icon.
+          const cp = c.icon === "activity";
+          if (cp ? c.words !== "CP" : !c.sprite) failures.push(`${tag}: ${cp ? `the Control Panel button reads CP (got "${c.words}")` : "no kit sprite icon"}`);
           if (!c.name) failures.push(`${tag}: no accessible name`);
-          if (c.words) failures.push(`${tag}: words on the button ("${c.words}")`);
+          if (c.words && !cp) failures.push(`${tag}: words on the button ("${c.words}")`);
           if (!c.hit) failures.push(`${tag}: its centre is covered`);
         }
         // Your own row opens with Dashboard (spec 60: "[Dashboard] [+ Create] [Edit] [⋯]", quiet), then the green Edit.

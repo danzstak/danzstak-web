@@ -226,13 +226,16 @@ details.classList.add("ds", "ds--day", "ds-facts");
 const actions = document.createElement("div");
 actions.className = "profile-actions ds ds--day ds-actions";
 const kitButton = (control, icon, label, kind) => window.danzstakIconButton ? window.danzstakIconButton(control, icon, profileTranslate(label), kind) : (control.textContent = profileTranslate(label), control);
-// Your dashboard (spec 60; owner 2026-12-12: "one of the buttons on the profile page should be that users dashboard to
+// Your Control Panel (spec 60; owner 2026-12-12: "one of the buttons on the profile page should be that users dashboard to
 // admin their danzstak presence"): first in your own action row, never on someone else's profile.
 const dashboardLink = document.createElement("a");
 dashboardLink.href = "dashboard.html";
 dashboardLink.dataset.icon = "activity";
 dashboardLink.className = "profile-dashboard";
-kitButton(dashboardLink, "activity", "Dashboard", "quiet");
+// Owner 2026-12-12: "the dashboard for profiles should be the control panel for the users your CP maybe call it". The
+// button reads "CP"; its name says Control Panel in the member's language.
+kitButton(dashboardLink, "activity", "Control Panel", "quiet");
+dashboardLink.replaceChildren(Object.assign(document.createElement("span"), { className: "profile-cp", textContent: "CP" }));
 dashboardLink.hidden = true;
 actions.appendChild(dashboardLink);
 const editButton = document.createElement("button");
