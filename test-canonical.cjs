@@ -16,13 +16,13 @@ for (const file of pages) {
   const html = fs.readFileSync(file, "utf8");
   const head = html.slice(0, html.indexOf("</head>"));
   const tags = [...html.matchAll(/<link\b[^>]*rel="canonical"[^>]*>/g)].map(match => match[0]);
-  const script = /<script src="assets\/canonical\.js\?v=\d+"><\/script>/.test(head);
+  const script = /<script src="\/?assets\/canonical\.js\?v=\d+"><\/script>/.test(head);
+  assert.ok(script, `${file}: loads assets/canonical.js in the head (a copy elsewhere is sent to danzstak.com), not deferred`);
   if (DYNAMIC.has(file)) {
     assert.equal(tags.length, 0, `${file}: no fixed canonical (it would fold every one into one page)`);
     assert.ok(script, `${file}: assets/canonical.js in the head, not deferred`);
     continue;
   }
-  assert.equal(script, false, `${file}: a fixed page has its own tag, not the script`);
   assert.equal(tags.length, 1, `${file}: exactly one canonical tag (${tags.length})`);
   assert.ok(head.includes(tags[0]), `${file}: in the head`);
   const href = tags[0].match(/href="([^"]+)"/)?.[1] || "";
@@ -37,20 +37,34 @@ for (const file of pages) assert.doesNotMatch(fs.readFileSync(file, "utf8"), /gi
 
 // The script, run as a copy served on GitHub Pages and as the real site.
 const source = fs.readFileSync("assets/canonical.js", "utf8");
-function run(href, existing = false) {
+function run(href, existing = false, moves = []) {
   const url = new URL(href), appended = [];
   const document = {
     querySelector: selector => existing && selector === 'link[rel="canonical"]' ? {} : null,
     createElement: () => ({}),
     head: { append: node => appended.push(node) }
   };
-  vm.runInNewContext(source, { location: { pathname: url.pathname, search: url.search }, document, URL, URLSearchParams });
-  return appended.map(node => [node.rel, node.href]);
+  const location = { hostname: url.hostname, pathname: url.pathname, search: url.search, hash: url.hash, replace: to => moves.push(to) };
+  vm.runInNewContext(source, { location, document, URL, URLSearchParams });
+  return appended.map(node => node.rel ? [node.rel, node.href] : [node.name, node.content]);
 }
-assert.deepEqual(run("https://danzstak.github.io/danzstak-web/epk.html?id=eroticon&src=share&utm_source=fb"), [["canonical", "https://danzstak.com/epk.html?id=eroticon"]], "a copy elsewhere names danzstak.com, keeps the id, drops tracking");
+// On GitHub Pages: noindex there, and everyone sent to the same page and query on danzstak.com.
+for (const [from, to] of [
+  ["https://danzstak.github.io/danzstak-web/epk.html?id=eroticon&src=share", "https://danzstak.com/epk.html?id=eroticon&src=share"],
+  ["https://danzstak.github.io/danzstak-web/", "https://danzstak.com/"],
+  ["https://danzstak.github.io/danzstak-web/sync/#chats", "https://danzstak.com/sync/#chats"],
+  ["https://danzstak.github.io/danzstak-web/help-it.html#products", "https://danzstak.com/help-it.html#products"]
+]) {
+  const moves = [];
+  assert.deepEqual(run(from, false, moves), [["robots", "noindex"]], `${from}: noindex on the copy`);
+  assert.deepEqual(moves, [to], `${from}: sent to danzstak.com`);
+}
+{ const moves = []; run("https://danzstak.com/terms.html", true, moves); assert.deepEqual(moves, [], "never moves anyone on danzstak.com"); }
+{ const moves = []; run("https://notgithub.io.example.com/epk.html?id=a", false, moves); assert.deepEqual(moves, [], "only github.io itself"); }
+assert.deepEqual(run("https://danzstak.com/epk.html?id=eroticon&src=share&utm_source=fb"), [["canonical", "https://danzstak.com/epk.html?id=eroticon"]], "keeps the id, drops tracking");
 assert.deepEqual(run("https://danzstak.com/event.html?id=abc123"), [["canonical", "https://danzstak.com/event.html?id=abc123"]]);
 assert.deepEqual(run("https://danzstak.com/product.html"), [["canonical", "https://danzstak.com/product.html"]]);
 assert.deepEqual(run("https://danzstak.com/store.html?member=x", true), [], "never a second tag");
 assert.deepEqual(run("https://danzstak.com/"), [], "only for a named page");
 assert.ok(fs.readFileSync("service-worker.js", "utf8").includes('"/assets/canonical.js"'), "works offline too");
-console.log(`Canonical: ${pages.length} pages name one address on https://danzstak.com (4 by their query), a copy elsewhere points back.`);
+console.log(`Canonical: ${pages.length} pages name one address on https://danzstak.com (4 by their query), a GitHub Pages copy is noindexed and sent to danzstak.com.`);
