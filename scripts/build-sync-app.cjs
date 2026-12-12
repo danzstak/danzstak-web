@@ -31,6 +31,7 @@ function build(messagesHtml) {
   html = replaceOnce(html, '<link rel="manifest" href="manifest.webmanifest">', '<link rel="manifest" href="/sync.webmanifest">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="SYNC">', "manifest link");
   html = replaceOnce(html, '<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3">', '<link rel="apple-touch-icon" href="assets/sync-apple-touch-icon.png?v=1">', "apple-touch-icon");
   html = html.replace(/<title>[^<]*<\/title>/, "<title>SYNC by DanzStak</title>");
+  html = html.replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="https://danzstak.com/sync/">');
   html = html.replace(/href="#/g, 'href="/sync/#');
   return html;
 }

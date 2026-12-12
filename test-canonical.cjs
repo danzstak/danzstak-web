@@ -1,0 +1,56 @@
+"use strict";
+// Google keeps danzstak.com (owner 2026-12-12: "can you get google to stop picking up the github repo in the crawl"). Every
+// page the site serves names exactly one canonical address on https://danzstak.com: a fixed tag in the page, or, for the
+// public pages chosen by their query (EPK, event, product, shop), assets/canonical.js, which writes the tag with that
+// page's own query so each EPK stays its own page. Run against a copy served elsewhere (a GitHub Pages address), the script
+// still names danzstak.com. No address of the copy is ever named in the site.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
+const vm = require("node:vm");
+
+const DYNAMIC = new Set(["epk.html", "event.html", "product.html", "store.html"]);
+const pages = execFileSync("git", ["ls-files", "*.html"], { encoding: "utf8" }).split("\n").filter(file => file && !/^(docs|infrastructure|scripts)\//.test(file));
+assert.ok(pages.length >= 40, `found the site's pages (${pages.length})`);
+for (const file of pages) {
+  const html = fs.readFileSync(file, "utf8");
+  const head = html.slice(0, html.indexOf("</head>"));
+  const tags = [...html.matchAll(/<link\b[^>]*rel="canonical"[^>]*>/g)].map(match => match[0]);
+  const script = /<script src="assets\/canonical\.js\?v=\d+"><\/script>/.test(head);
+  if (DYNAMIC.has(file)) {
+    assert.equal(tags.length, 0, `${file}: no fixed canonical (it would fold every one into one page)`);
+    assert.ok(script, `${file}: assets/canonical.js in the head, not deferred`);
+    continue;
+  }
+  assert.equal(script, false, `${file}: a fixed page has its own tag, not the script`);
+  assert.equal(tags.length, 1, `${file}: exactly one canonical tag (${tags.length})`);
+  assert.ok(head.includes(tags[0]), `${file}: in the head`);
+  const href = tags[0].match(/href="([^"]+)"/)?.[1] || "";
+  assert.match(href, /^https:\/\/danzstak\.com\//, `${file}: canonical on https://danzstak.com (${href})`);
+  const path = new URL(href).pathname;
+  const expected = file === "index.html" ? ["/"] : file === "signal.html" ? ["/signal"] : file === "sync/index.html" ? ["/sync/"] : [`/${file}`];
+  assert.ok(expected.includes(path), `${file}: names itself (${path})`);
+  const ogUrl = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
+  if (ogUrl) assert.equal(new URL(ogUrl).origin + new URL(ogUrl).pathname, new URL(href).origin + new URL(href).pathname, `${file}: og:url and canonical agree`);
+}
+for (const file of pages) assert.doesNotMatch(fs.readFileSync(file, "utf8"), /github\.io/, `${file}: never names a copy's address`);
+
+// The script, run as a copy served on GitHub Pages and as the real site.
+const source = fs.readFileSync("assets/canonical.js", "utf8");
+function run(href, existing = false) {
+  const url = new URL(href), appended = [];
+  const document = {
+    querySelector: selector => existing && selector === 'link[rel="canonical"]' ? {} : null,
+    createElement: () => ({}),
+    head: { append: node => appended.push(node) }
+  };
+  vm.runInNewContext(source, { location: { pathname: url.pathname, search: url.search }, document, URL, URLSearchParams });
+  return appended.map(node => [node.rel, node.href]);
+}
+assert.deepEqual(run("https://danzstak.github.io/danzstak-web/epk.html?id=eroticon&src=share&utm_source=fb"), [["canonical", "https://danzstak.com/epk.html?id=eroticon"]], "a copy elsewhere names danzstak.com, keeps the id, drops tracking");
+assert.deepEqual(run("https://danzstak.com/event.html?id=abc123"), [["canonical", "https://danzstak.com/event.html?id=abc123"]]);
+assert.deepEqual(run("https://danzstak.com/product.html"), [["canonical", "https://danzstak.com/product.html"]]);
+assert.deepEqual(run("https://danzstak.com/store.html?member=x", true), [], "never a second tag");
+assert.deepEqual(run("https://danzstak.com/"), [], "only for a named page");
+assert.ok(fs.readFileSync("service-worker.js", "utf8").includes('"/assets/canonical.js"'), "works offline too");
+console.log(`Canonical: ${pages.length} pages name one address on https://danzstak.com (4 by their query), a copy elsewhere points back.`);
