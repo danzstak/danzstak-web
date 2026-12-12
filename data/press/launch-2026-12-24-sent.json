@@ -1,0 +1,379 @@
+{
+ "release": "DanzStak launch, doors open 24 December 2026 (Christmas Eve)",
+ "wire": "The Signal",
+ "sentBy": "claude-press-2026-12-24",
+ "note": "One email per outlet, to the role address each outlet publishes on its own site for news or submissions. Addresses are never stored here. Every email carried The Signal's Yes / No links (outlet marked invited; Yes = joined).",
+ "outlets": [
+  {
+   "host": "dubstepmag.com",
+   "outlet": "Dubstep Mag",
+   "language": "fr",
+   "sentAt": "2026-12-11T23:35:28Z",
+   "withButtons": true
+  },
+  {
+   "host": "musicrow.com",
+   "outlet": "MusicRow",
+   "language": "en",
+   "sentAt": "2026-12-11T23:35:32Z",
+   "withButtons": true
+  },
+  {
+   "host": "karton-zine.com",
+   "outlet": "Karton Zine",
+   "language": "fr",
+   "sentAt": "2026-12-11T23:35:36Z",
+   "withButtons": true
+  },
+  {
+   "host": "punk4free.org",
+   "outlet": "PuNk4free",
+   "language": "it",
+   "sentAt": "2026-12-11T23:35:41Z",
+   "withButtons": true
+  },
+  {
+   "host": "thesoundcafe.com",
+   "outlet": "The Sound Café",
+   "language": "fr",
+   "sentAt": "2026-12-11T23:35:45Z",
+   "withButtons": true
+  },
+  {
+   "host": "echoes.org",
+   "outlet": "Echoes",
+   "language": "en",
+   "sentAt": "2026-12-11T23:35:50Z",
+   "withButtons": true
+  },
+  {
+   "host": "muzikalia.com",
+   "outlet": "Muzikalia",
+   "language": "es",
+   "sentAt": "2026-12-11T23:35:54Z",
+   "withButtons": true
+  },
+  {
+   "host": "weku.org",
+   "outlet": "WEKU (Red Barn Radio)",
+   "language": "en",
+   "sentAt": "2026-12-11T23:35:59Z",
+   "withButtons": true
+  },
+  {
+   "host": "complex.com",
+   "outlet": "Complex",
+   "language": "en",
+   "sentAt": "2026-12-11T23:36:07Z",
+   "withButtons": true
+  },
+  {
+   "host": "web-blitz.net",
+   "outlet": "BLITZ! Le webzine des musiques alternatives",
+   "language": "fr",
+   "sentAt": "2026-12-11T23:36:16Z",
+   "withButtons": true
+  },
+  {
+   "host": "wololosound.com",
+   "outlet": "Wololo Sound",
+   "language": "es",
+   "sentAt": "2026-12-11T23:36:24Z",
+   "withButtons": true
+  },
+  {
+   "host": "metalhammer.it",
+   "outlet": "Metal Hammer Italia",
+   "language": "it",
+   "sentAt": "2026-12-11T23:36:32Z",
+   "withButtons": true
+  },
+  {
+   "host": "saladdaysmag.com",
+   "outlet": "Salad Days Magazine",
+   "language": "it",
+   "sentAt": "2026-12-11T23:37:29Z",
+   "withButtons": true
+  },
+  {
+   "host": "indierocks.mx",
+   "outlet": "Indie Rocks!",
+   "language": "es",
+   "sentAt": "2026-12-11T23:37:33Z",
+   "withButtons": true
+  },
+  {
+   "host": "binaural.es",
+   "outlet": "Binaural",
+   "language": "es",
+   "sentAt": "2026-12-11T23:37:37Z",
+   "withButtons": true
+  },
+  {
+   "host": "ele-king.net",
+   "outlet": "ele-king",
+   "language": "ja",
+   "sentAt": "2026-12-11T23:37:41Z",
+   "withButtons": true
+  },
+  {
+   "host": "darkentries.be",
+   "outlet": "Dark Entries",
+   "language": "nl",
+   "sentAt": "2026-12-11T23:37:46Z",
+   "withButtons": true
+  },
+  {
+   "host": "mississippifreepress.org",
+   "outlet": "Mississippi Free Press",
+   "language": "en",
+   "sentAt": "2026-12-11T23:37:50Z",
+   "withButtons": true
+  },
+  {
+   "host": "gonzai.com",
+   "outlet": "Gonzaï",
+   "language": "fr",
+   "sentAt": "2026-12-11T23:37:54Z",
+   "withButtons": true
+  },
+  {
+   "host": "caribbeannationalweekly.com",
+   "outlet": "Caribbean National Weekly",
+   "language": "en",
+   "sentAt": "2026-12-11T23:38:00Z",
+   "withButtons": true
+  },
+  {
+   "host": "nine32.nl",
+   "outlet": "NINE:32",
+   "language": "nl",
+   "sentAt": "2026-12-11T23:38:08Z",
+   "withButtons": true
+  },
+  {
+   "host": "ideastream.org",
+   "outlet": "Ideastream Public Media",
+   "language": "en",
+   "sentAt": "2026-12-11T23:38:16Z",
+   "withButtons": true
+  },
+  {
+   "host": "livingblues.com",
+   "outlet": "Living Blues",
+   "language": "en",
+   "sentAt": "2026-12-11T23:38:24Z",
+   "withButtons": true
+  },
+  {
+   "host": "indiehoy.com",
+   "outlet": "Indie Hoy",
+   "language": "es",
+   "sentAt": "2026-12-11T23:38:33Z",
+   "withButtons": true
+  },
+  {
+   "host": "industrialcomplexx.com",
+   "outlet": "Industrial Complexx",
+   "language": "es",
+   "sentAt": "2026-12-11T23:38:41Z",
+   "withButtons": true
+  },
+  {
+   "host": "oor.nl",
+   "outlet": "OOR",
+   "language": "nl",
+   "sentAt": "2026-12-11T23:38:49Z",
+   "withButtons": true
+  },
+  {
+   "host": "altamont.pt",
+   "outlet": "Altamont",
+   "language": "pt",
+   "sentAt": "2026-12-11T23:40:17Z",
+   "withButtons": true
+  },
+  {
+   "host": "pulp.aadl.org",
+   "outlet": "Pulp: Arts Around Ann Arbor",
+   "language": "en",
+   "sentAt": "2026-12-11T23:40:22Z",
+   "withButtons": true
+  },
+  {
+   "host": "qetic.jp",
+   "outlet": "Qetic",
+   "language": "ja",
+   "sentAt": "2026-12-11T23:40:26Z",
+   "withButtons": true
+  },
+  {
+   "host": "tenhomaisdiscosqueamigos.com",
+   "outlet": "Tenho Mais Discos Que Amigos!",
+   "language": "pt",
+   "sentAt": "2026-12-11T23:40:30Z",
+   "withButtons": true
+  },
+  {
+   "host": "apt613.ca",
+   "outlet": "Apartment613",
+   "language": "en",
+   "sentAt": "2026-12-11T23:40:35Z",
+   "withButtons": true
+  },
+  {
+   "host": "reggae.fr",
+   "outlet": "Reggae.fr",
+   "language": "fr",
+   "sentAt": "2026-12-11T23:40:39Z",
+   "withButtons": true
+  },
+  {
+   "host": "femmetal.rocks",
+   "outlet": "FemMetal - Goddesses of Metal",
+   "language": "en",
+   "sentAt": "2026-12-11T23:40:43Z",
+   "withButtons": true
+  },
+  {
+   "host": "lagrosseradio.com",
+   "outlet": "La Grosse Radio",
+   "language": "fr",
+   "sentAt": "2026-12-11T23:40:48Z",
+   "withButtons": true
+  },
+  {
+   "host": "w-fenec.org",
+   "outlet": "W-Fenec",
+   "language": "fr",
+   "sentAt": "2026-12-11T23:40:57Z",
+   "withButtons": true
+  },
+  {
+   "host": "xray.fm",
+   "outlet": "XRAY.FM",
+   "language": "en",
+   "sentAt": "2026-12-11T23:41:05Z",
+   "withButtons": true
+  },
+  {
+   "host": "tercerparlante.com",
+   "outlet": "Tercer Parlante",
+   "language": "es",
+   "sentAt": "2026-12-11T23:41:13Z",
+   "withButtons": true
+  },
+  {
+   "host": "verdammnis.com",
+   "outlet": "VerdamMnis Magazine",
+   "language": "fr",
+   "sentAt": "2026-12-11T23:41:22Z",
+   "withButtons": true
+  },
+  {
+   "host": "blowupmagazine.com",
+   "outlet": "Blow Up",
+   "language": "it",
+   "sentAt": "2026-12-11T23:41:30Z",
+   "withButtons": true
+  },
+  {
+   "host": "marlowfm.co.uk",
+   "outlet": "Marlow FM 97.5",
+   "language": "en",
+   "sentAt": "2026-12-11T23:41:38Z",
+   "withButtons": true
+  },
+  {
+   "host": "kathodik.org",
+   "outlet": "Kathodik WebZine",
+   "language": "it",
+   "sentAt": "2026-12-11T23:43:13Z",
+   "withButtons": true
+  },
+  {
+   "host": "frontview-magazine.be",
+   "outlet": "FrontView Magazine",
+   "language": "nl",
+   "sentAt": "2026-12-11T23:43:17Z",
+   "withButtons": true
+  },
+  {
+   "host": "respectmyregion.com",
+   "outlet": "Respect My Region",
+   "language": "en",
+   "sentAt": "2026-12-11T23:43:22Z",
+   "withButtons": true
+  },
+  {
+   "host": "metalitalia.com",
+   "outlet": "Metalitalia.com",
+   "language": "it",
+   "sentAt": "2026-12-11T23:43:26Z",
+   "withButtons": true
+  },
+  {
+   "host": "lumpenradio.com",
+   "outlet": "Lumpen Radio",
+   "language": "en",
+   "sentAt": "2026-12-11T23:43:30Z",
+   "withButtons": true
+  },
+  {
+   "host": "wscafm.org",
+   "outlet": "WSCA 106.1 FM Portsmouth Community Radio",
+   "language": "en",
+   "sentAt": "2026-12-11T23:43:34Z",
+   "withButtons": true
+  },
+  {
+   "host": "dailycardinal.com",
+   "outlet": "The Daily Cardinal",
+   "language": "en",
+   "sentAt": "2026-12-11T23:43:39Z",
+   "withButtons": true
+  },
+  {
+   "host": "sensimedia.net",
+   "outlet": "Sensimedia Radio",
+   "language": "en",
+   "sentAt": "2026-12-11T23:43:44Z",
+   "withButtons": true
+  },
+  {
+   "host": "deathmetal.org",
+   "outlet": "Death Metal Underground",
+   "language": "en",
+   "sentAt": "2026-12-11T23:43:52Z",
+   "withButtons": true
+  },
+  {
+   "host": "illinoisentertainer.com",
+   "outlet": "Illinois Entertainer",
+   "language": "en",
+   "sentAt": "2026-12-11T23:44:01Z",
+   "withButtons": true
+  },
+  {
+   "host": "ink19.com",
+   "outlet": "Ink 19",
+   "language": "en",
+   "sentAt": "2026-12-11T23:44:09Z",
+   "withButtons": true
+  },
+  {
+   "host": "riddimsworld.com",
+   "outlet": "Riddim World",
+   "language": "en",
+   "sentAt": "2026-12-11T23:44:17Z",
+   "withButtons": true
+  },
+  {
+   "host": "bushwickdaily.com",
+   "outlet": "Bushwick Daily",
+   "language": "en",
+   "sentAt": "2026-12-11T23:44:26Z",
+   "withButtons": true
+  }
+ ]
+}
