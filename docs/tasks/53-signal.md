@@ -249,7 +249,7 @@ Most of the pieces are already in this spec. This part lists every newsroom tool
 | 16 | Editorial calendar | new (point 16) |
 | 17 | Media database (outlets, beats, activity, grades) | DANZSTAK-VenueDirectory outlet rows; PRESS-PICKUP fills the activity (point 17) |
 
-1. **Release writer, standard format (owner 12 Dec 2026: "for a press release to make it past the wire it must have these things", with the wire services' list of mandatory parts).** Every release has these parts, in this order, and Send stays off until all of them are there:
+1. **Release writer, standard format (owner 12 Dec 2026: "for a press release to make it past the wire it must have these things", with the wire services' list of mandatory parts).** Every release has these parts, in this order, and Send stays off until all of them are there. Owner, same day: "just make sure that all press release from the signal follow guidline to cross the wire", "or it doesnt go out". So this covers every release sent through The Signal: members', writers', non-members' and DanzStak's own. The send route checks the nine parts on the server and refuses a release that misses any of them (409, naming the missing parts), whatever the page shows; no admin, owner or script path skips it:
    1. **Release timing** at the top: FOR IMMEDIATE RELEASE, or FOR RELEASE with an exact date, time and time zone (point 2).
    2. **Headline:** factual, under 100 characters (about 10 words), an active verb, the company or brand named. No exclamation points, no all capitals, no hype words.
    3. **Dateline** opening the first paragraph: the city, and the state or country where the news comes from, then the date ("SAN FRANCISCO, Dec. 12, 2026 /The Signal/ —").
