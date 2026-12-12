@@ -167,6 +167,7 @@ export function createOps({
   readWaitlist = async () => [], letIn = async () => { throw new Error("not wired"); }, removeFromWaitlist = async () => { throw new Error("not wired"); },
   makeCodes = async () => { throw new Error("not wired"); }, listCodes = async () => [], cancelCode = async () => { throw new Error("not wired"); },
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
+  pressResults = null,
   readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
   readAssetTotals = async () => null, listAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
   readOutlet = async () => ({ readable: false, reason: "unreachable" }), listOutlets = async () => [], saveOutlet = async () => { throw new Error("not wired"); }, outletUnreadable = async () => {}, searchWeb = null, outletQuota = async () => ({ ok: false }), inviteOutlet = async () => ({ status: 503, error: "Invites aren't switched on." }),
@@ -248,7 +249,7 @@ export function createOps({
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets", "/ops/press"]);
   const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report"]);
   const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
@@ -263,6 +264,17 @@ export function createOps({
     if (path === "/ops/me") return reply(200, { owner });
     if (!owner) return reply(403, { error: "Not found" });
     if (path === "/ops/summary") return reply(200, await summary());
+
+    // Press release results (queue OPS-PRESS): GET lists the releases with their counts; ?release=<id> adds its outlets.
+    if (path === "/ops/press") {
+      if (!pressResults) return reply(503, { error: "Press results aren't switched on." });
+      const id = String(event.queryStringParameters?.release || "");
+      try {
+        if (!id) return reply(200, await pressResults.list());
+        const found = await pressResults.release(id);
+        return found ? reply(200, found) : reply(404, { error: "No such release." });
+      } catch (error) { log("Press results could not be read", error?.name || "Error"); return reply(503, { error: "Couldn't load. Try again." }); }
+    }
 
     // One kind of the directory as a plain list (public business listings only), read when the owner opens a tile.
     if (path === "/ops/assets" && method === "GET") {

@@ -67,6 +67,7 @@ import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createAds } from "./ads.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
+import { createPressResults } from "./press-results.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
 import { createNewsletter, isNewsletterRecord, NEWS_MIX_PARTITION, MIX_DAYS, NEWS_PARTITION, NEWS_GATE, NEWS_WAITING, LEASE_SECONDS, TESTS_PER_DAY, FROM_ADDRESS } from "./newsletter.mjs";
@@ -1762,6 +1763,28 @@ const newsletter = createNewsletter({
 
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  pressResults: createPressResults({
+    // One paged Query per partition, never a scan.
+    async readPartition(partition) {
+      const items = []; let start;
+      do {
+        const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: partition } }, ...(start ? { ExclusiveStartKey: start } : {}) }));
+        items.push(...(page.Items || [])); start = page.LastEvaluatedKey;
+      } while (start && items.length < 5000);
+      return items;
+    },
+    // Only the fields the panel shows: never the outlet's address or its invite token. GetItem, 10 at a time (the
+    // directory role reads one key at a time; no new permission).
+    async readOutlets(hosts) {
+      const found = {};
+      await mapLimit(hosts.slice(0, 5000), 10, async host => {
+        const result = await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: `outlet:${host}` } }, ProjectionExpression: "venueKey, #n, regions, outletStatus, joinedAt, leftAt, signalGrade, signalGradeWhy", ExpressionAttributeNames: { "#n": "name" } }));
+        if (result.Item) found[host] = result.Item;
+      });
+      return found;
+    },
+    async readWire(id) { return (await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: id } } }))).Item || null; }
+  }),
   makeCodes: opsCodes.makeCodes, listCodes: opsCodes.listCodes, cancelCode: opsCodes.cancelCode, readAlarms: opsAlarms,
   readWaitlist: opsWaitlist.readWaitlist, letIn: opsWaitlist.letIn, removeFromWaitlist: opsWaitlist.removeFromWaitlist,
   listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
