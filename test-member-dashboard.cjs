@@ -15,7 +15,7 @@ const fs = require("node:fs");
     async readDays(member, from) { reads.push([member, from]); const days = store.get(member) || new Map(); return { since: since.get(member) || "", days: [...days].filter(([day]) => day >= from).map(([day, counts]) => ({ day, counts })) }; },
     async addToDay(member, day, counts) { const days = store.get(member) || new Map(); const row = days.get(day) || {}; for (const [k, v] of Object.entries(counts)) row[k] = (row[k] || 0) + v; days.set(day, row); store.set(member, days); if (!since.has(member)) since.set(member, day); },
     followCounts: async member => member === ME ? { followers: 12, following: 7 } : null,
-    signalCampaigns: async member => member === ME ? [{ id: "2026-12-24", title: "DanzStak launch", distributedOn: "2026-12-11", releaseDate: "2026-12-24", sent: 396, yes: 4, published: 0, bounced: 2, wire: { sent: 396 }, outletsSecret: "x@y.z", waves: [{ wave: 1, sent: 108, format: "held", firstCheck: "2026-12-27", secondCheck: "2026-12-31", firstSentAt: "2026-12-11T23:00:00Z" }] }] : [],
+    signalCampaigns: async member => member === ME ? [{ id: "2026-12-24", title: "DanzStak launch", distributedOn: "2026-12-11", releaseDate: "2026-12-24", sent: 396, yes: 4, published: 0, bounced: 2, wire: { sent: 396 }, outletsSecret: "x@y.z", waves: [{ wave: 1, sent: 108, format: "held", firstCheck: "2026-12-27", secondCheck: "2026-12-31", firstSentAt: "2026-12-11T23:00:00Z" }], campaigns: [{ kind: "press", title: "Press", sent: 621, yes: 0, published: 0, bounced: 14, firstSentAt: "2026-12-12T15:00:00Z", secret: "x@y.z", waves: [{ wave: 2, sent: 288, format: "immediate", firstCheck: "2026-12-15", secondCheck: "2026-12-19", firstSentAt: "2026-12-12T15:00:00Z" }] }] }] : [],
     clock: () => now
   });
 
@@ -68,7 +68,7 @@ const fs = require("node:fs");
   let campaigns;
   [status, campaigns] = await dash.handle({ method: "GET", path: "/me/campaigns", member: ME, query: {} });
   assert.equal(status, 200);
-  assert.deepEqual(campaigns.signal, [{ id: "2026-12-24", title: "DanzStak launch", distributedOn: "2026-12-11", releaseDate: "2026-12-24", sent: 396, yes: 4, published: 0, bounced: 2, waves: [{ wave: 1, sent: 108, format: "held", firstCheck: "2026-12-27", secondCheck: "2026-12-31" }] }]);
+  assert.deepEqual(campaigns.signal, [{ id: "2026-12-24", title: "DanzStak launch", distributedOn: "2026-12-11", releaseDate: "2026-12-24", sent: 396, yes: 4, published: 0, bounced: 2, waves: [{ wave: 1, sent: 108, format: "held", firstCheck: "2026-12-27", secondCheck: "2026-12-31" }], campaigns: [{ kind: "press", title: "Press", sent: 621, yes: 0, published: 0, bounced: 14, firstSentAt: "2026-12-12T15:00:00Z", waves: [{ wave: 2, sent: 288, format: "immediate", firstCheck: "2026-12-15", secondCheck: "2026-12-19" }] }] }], "the press release campaign comes through with counts and dates only");
   assert.deepEqual((await dash.handle({ method: "GET", path: "/me/campaigns", member: OTHER, query: {} }))[1], { signal: [] }, "someone without sends gets none, never anyone else's");
   assert.equal((await dash.handle({ method: "GET", path: "/me/campaigns", member: "", query: {} }))[0], 401);
   assert.match(fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), /signalCampaigns: async member => \(await ops\.isOwner\(member\)\) \? \(await pressResults\.list\(\)\)\.releases : \[\]/, "DanzStak's own releases belong to the owner group only");
