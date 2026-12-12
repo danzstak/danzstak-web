@@ -1,0 +1,2902 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-12T07:39:08Z",
+ "scope": "Gap cities, 12 Dec. West: Seattle, Los Angeles, Olympia, Eugene, Phoenix, Tucson. Midwest: Minneapolis/St Paul, Milwaukee, Madison, Cincinnati, Grand Rapids, Buffalo. East: Manhattan and Queens, Boston area, Newark, Charlotte. UK and Portugal: Glasgow, Edinburgh, Leeds, Bristol, Lisbon.",
+ "note": "Clubs, promoters, record shops and radio; lodging skipped (owner 12 Dec: \"not so concerned with lodging\", \"we got apps for that\"). Public business info read from each place's own website (or, for a room run by a promoter, the promoter's page that names it), every source page opened 12 Dec. No emails, no phone numbers, no personal names. Checked against the repo files and all 5,691 live rows; 23 already listed were left out. All 154 inserted into DANZSTAK-VenueDirectory (venueKey <kind>:<host>, with the page path or city added where one website serves several venues), status found; Our assets totals raised: club +103, promoter +17, record_shop +26, radio +8.",
+ "items": [
+  {
+   "type": "club",
+   "name": "Neumos",
+   "city": "Seattle, WA",
+   "region": "US-WA",
+   "address": "925 East Pike Street",
+   "genres": [
+    "indie",
+    "rock",
+    "electronic",
+    "books outside acts",
+    "all ages"
+   ],
+   "website": "https://www.neumos.com/",
+   "sources": [
+    "https://www.neumos.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Kremwerk",
+   "city": "Seattle, WA",
+   "region": "US-WA",
+   "genres": [
+    "electronic",
+    "dance",
+    "queer nightlife",
+    "drag"
+   ],
+   "website": "https://www.kremwerk.com/",
+   "sources": [
+    "https://www.kremwerk.com/",
+    "https://www.kremwerk.com/about-us"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Freakout",
+   "city": "Seattle, WA",
+   "region": "US-WA",
+   "genres": [
+    "indie",
+    "psych",
+    "international artists",
+    "nonprofit collective"
+   ],
+   "website": "https://www.freakoutrec.com/",
+   "sources": [
+    "https://www.freakoutrec.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Seattle Area Punk Shows",
+   "city": "Seattle, WA",
+   "region": "US-WA",
+   "genres": [
+    "punk",
+    "hardcore",
+    "diy",
+    "show listings"
+   ],
+   "website": "https://www.seattleareapunkshows.org/",
+   "sources": [
+    "https://www.seattleareapunkshows.org/",
+    "https://www.seattleareapunkshows.org/presales.html"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Jive Time Records",
+   "city": "Seattle, WA",
+   "region": "US-WA",
+   "address": "3506 Fremont Ave. N",
+   "genres": [
+    "used vinyl",
+    "punk",
+    "indie",
+    "electronic"
+   ],
+   "website": "https://jivetimerecords.com/",
+   "sources": [
+    "https://jivetimerecords.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Smell",
+   "city": "Los Angeles, CA",
+   "region": "US-CA",
+   "genres": [
+    "all ages",
+    "diy",
+    "alcohol-free",
+    "punk",
+    "emo",
+    "noise"
+   ],
+   "website": "https://www.thesmell.org/",
+   "sources": [
+    "https://www.thesmell.org/",
+    "https://www.thesmell.org/events"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lodge Room",
+   "city": "Los Angeles, CA",
+   "region": "US-CA",
+   "address": "104 N Ave 56, 2nd floor",
+   "genres": [
+    "indie",
+    "rock",
+    "psych",
+    "books outside acts"
+   ],
+   "website": "https://www.lodgeroomhlp.com/",
+   "sources": [
+    "https://www.lodgeroomhlp.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Teragram Ballroom",
+   "city": "Los Angeles, CA",
+   "region": "US-CA",
+   "address": "1234 W. 7th Street",
+   "genres": [
+    "indie",
+    "rock",
+    "punk",
+    "metal",
+    "books outside acts",
+    "all ages"
+   ],
+   "website": "https://teragramballroom.com/",
+   "sources": [
+    "https://teragramballroom.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Redwood Bar",
+   "city": "Los Angeles, CA",
+   "region": "US-CA",
+   "address": "316 W. 2nd St.",
+   "genres": [
+    "punk",
+    "rock",
+    "garage"
+   ],
+   "website": "https://www.theredwoodbar.com/",
+   "sources": [
+    "https://www.theredwoodbar.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sound Nightclub",
+   "city": "Los Angeles, CA",
+   "region": "US-CA",
+   "address": "1642 N. Las Palmas Ave",
+   "genres": [
+    "electronic",
+    "house",
+    "dj",
+    "books outside acts"
+   ],
+   "website": "https://www.soundnightclub.com/",
+   "sources": [
+    "https://www.soundnightclub.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Mint",
+   "city": "Los Angeles, CA",
+   "region": "US-CA",
+   "address": "6010 West Pico Blvd",
+   "genres": [
+    "rock",
+    "jazz",
+    "jam",
+    "books outside acts"
+   ],
+   "website": "https://themintla.com/",
+   "sources": [
+    "https://themintla.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Incognito",
+   "city": "Los Angeles, CA",
+   "region": "US-CA",
+   "genres": [
+    "techno",
+    "house",
+    "drum and bass",
+    "warehouse parties",
+    "books outside acts"
+   ],
+   "website": "https://iluvincognito.com/",
+   "sources": [
+    "https://iluvincognito.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Gimme Gimme Records",
+   "city": "Los Angeles, CA",
+   "region": "US-CA",
+   "address": "5810 North Figueroa Street",
+   "genres": [
+    "used vinyl",
+    "punk",
+    "metal",
+    "rock"
+   ],
+   "website": "https://www.gimmegimmerecords.com/",
+   "sources": [
+    "https://www.gimmegimmerecords.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Capitol Theater (Olympia Film Society)",
+   "city": "Olympia, WA",
+   "region": "US-WA",
+   "genres": [
+    "live music",
+    "independent film",
+    "community events"
+   ],
+   "website": "https://www.olympiafilmsociety.org/",
+   "sources": [
+    "https://www.olympiafilmsociety.org/",
+    "https://www.olympiafilmsociety.org/calendar/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Le Voyeur",
+   "city": "Olympia, WA",
+   "region": "US-WA",
+   "genres": [
+    "live music",
+    "bar"
+   ],
+   "website": "https://www.levoyeurolympia.com/",
+   "sources": [
+    "https://www.levoyeurolympia.com/",
+    "https://www.levoyeurolympia.com/shows.html"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Rainy Day Records",
+   "city": "Olympia, WA",
+   "region": "US-WA",
+   "address": "301 5th Ave. SE",
+   "genres": [
+    "new and used vinyl",
+    "buy sell trade"
+   ],
+   "website": "https://rainydayolympia.net/",
+   "sources": [
+    "https://rainydayolympia.net/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "WOW Hall",
+   "city": "Eugene, OR",
+   "region": "US-OR",
+   "address": "291 West 8th Avenue",
+   "genres": [
+    "metal",
+    "rock",
+    "nonprofit",
+    "books outside acts",
+    "all ages"
+   ],
+   "website": "https://wowhall.org/",
+   "sources": [
+    "https://wowhall.org/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "McDonald Theatre",
+   "city": "Eugene, OR",
+   "region": "US-OR",
+   "genres": [
+    "rock",
+    "hip hop",
+    "americana",
+    "books outside acts"
+   ],
+   "website": "https://mcdonaldtheatre.com/",
+   "sources": [
+    "https://mcdonaldtheatre.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Eugene Art House",
+   "city": "Eugene, OR",
+   "region": "US-OR",
+   "genres": [
+    "live music",
+    "film"
+   ],
+   "website": "https://www.eugenearthouse.com/",
+   "sources": [
+    "https://www.eugenearthouse.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "House of Records",
+   "city": "Eugene, OR",
+   "region": "US-OR",
+   "address": "258 East 13th Ave",
+   "genres": [
+    "vinyl",
+    "buy sell trade"
+   ],
+   "website": "https://www.houseofrecordseugene.com/",
+   "sources": [
+    "https://www.houseofrecordseugene.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "KWVA 88.1 FM",
+   "city": "Eugene, OR",
+   "region": "US-OR",
+   "genres": [
+    "college radio",
+    "live sessions",
+    "takes submissions"
+   ],
+   "website": "https://kwva.uoregon.edu/",
+   "sources": [
+    "https://kwva.uoregon.edu/",
+    "https://kwva.uoregon.edu/send-us-your-music"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Crescent Ballroom",
+   "city": "Phoenix, AZ",
+   "region": "US-AZ",
+   "address": "308 N 2nd Ave",
+   "genres": [
+    "rock",
+    "indie",
+    "emo",
+    "dance nights",
+    "books outside acts"
+   ],
+   "website": "https://www.crescentphx.com/",
+   "sources": [
+    "https://www.crescentphx.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Valley Bar",
+   "city": "Phoenix, AZ",
+   "region": "US-AZ",
+   "address": "130 N. Central Avenue",
+   "genres": [
+    "indie",
+    "rock",
+    "hip hop",
+    "dj nights",
+    "books outside acts"
+   ],
+   "website": "https://www.valleybarphx.com/",
+   "sources": [
+    "https://www.valleybarphx.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Stinkweeds Records",
+   "city": "Phoenix, AZ",
+   "region": "US-AZ",
+   "address": "12 W Camelback Rd",
+   "genres": [
+    "new and used vinyl",
+    "indie",
+    "in-stores"
+   ],
+   "website": "https://www.stinkweeds.com/",
+   "sources": [
+    "https://www.stinkweeds.com/",
+    "https://www.stinkweeds.com/rsd-black-friday/rsdbf-djs/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Club Congress",
+   "city": "Tucson, AZ",
+   "region": "US-AZ",
+   "address": "311 East Congress St.",
+   "genres": [
+    "rock",
+    "indie",
+    "dance nights",
+    "books outside acts"
+   ],
+   "website": "https://hotelcongress.com/venues/club-congress/",
+   "sources": [
+    "https://hotelcongress.com/venues/club-congress/",
+    "https://hotelcongress.com/calendar/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Groundworks",
+   "city": "Tucson, AZ",
+   "region": "US-AZ",
+   "address": "2919 E Grant Rd.",
+   "genres": [
+    "all ages",
+    "diy",
+    "indie",
+    "noise",
+    "nonprofit",
+    "books outside acts"
+   ],
+   "website": "https://www.groundworkstucson.com/",
+   "sources": [
+    "https://www.groundworkstucson.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "R Bar",
+   "city": "Tucson, AZ",
+   "region": "US-AZ",
+   "address": "350 E. Congress St.",
+   "genres": [
+    "live music",
+    "bar"
+   ],
+   "website": "https://www.rbartucson.com/",
+   "sources": [
+    "https://www.rbartucson.com/",
+    "https://www.rialtotheatre.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Wooden Tooth Records",
+   "city": "Tucson, AZ",
+   "region": "US-AZ",
+   "genres": [
+    "new and used vinyl",
+    "in-store events"
+   ],
+   "website": "https://www.woodentoothrecords.com/",
+   "sources": [
+    "https://www.woodentoothrecords.com/",
+    "https://www.woodentoothrecords.com/events"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "7th St Entry",
+   "city": "Minneapolis, MN",
+   "region": "US-MN",
+   "address": "701 First Avenue North",
+   "genres": [
+    "indie",
+    "pop punk",
+    "hip hop",
+    "local",
+    "books outside acts"
+   ],
+   "website": "https://first-avenue.com/venue/7th-st-entry/",
+   "sources": [
+    "https://first-avenue.com/venue/7th-st-entry/",
+    "https://first-avenue.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Amsterdam Bar & Hall",
+   "city": "St. Paul, MN",
+   "region": "US-MN",
+   "address": "6th & Wabasha",
+   "genres": [
+    "rock",
+    "metal",
+    "brass",
+    "all ages"
+   ],
+   "website": "https://www.amsterdambarandhall.com/",
+   "sources": [
+    "https://www.amsterdambarandhall.com/",
+    "https://events.amsterdambarandhall.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Hook and Ladder Theater",
+   "city": "Minneapolis, MN",
+   "region": "US-MN",
+   "address": "3010 Minnehaha Ave",
+   "genres": [
+    "rock",
+    "jam",
+    "americana",
+    "books outside acts"
+   ],
+   "website": "https://thehookmpls.com/",
+   "sources": [
+    "https://thehookmpls.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Cedar Cultural Center",
+   "city": "Minneapolis, MN",
+   "region": "US-MN",
+   "address": "416 Cedar Avenue South",
+   "genres": [
+    "indie",
+    "folk",
+    "global",
+    "experimental",
+    "books outside acts"
+   ],
+   "website": "https://www.thecedar.org/",
+   "sources": [
+    "https://www.thecedar.org/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Berlin",
+   "city": "Minneapolis, MN",
+   "region": "US-MN",
+   "address": "204 North First Street",
+   "genres": [
+    "jazz",
+    "electronic",
+    "experimental",
+    "dj"
+   ],
+   "website": "https://www.berlinmpls.com/",
+   "sources": [
+    "https://www.berlinmpls.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cloudland Theater",
+   "city": "Minneapolis, MN",
+   "region": "US-MN",
+   "address": "3533 E Lake St",
+   "genres": [
+    "live music"
+   ],
+   "website": "https://www.cloudlandtheater.com/",
+   "sources": [
+    "https://www.cloudlandtheater.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Pilllar Forum",
+   "city": "Minneapolis, MN",
+   "region": "US-MN",
+   "genres": [
+    "indie",
+    "rock",
+    "loud music"
+   ],
+   "website": "https://www.pilllar.com/pages/forum-home",
+   "sources": [
+    "https://www.pilllar.com/pages/forum-home",
+    "https://www.pilllar.com/collections/tickets"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The White Squirrel Bar",
+   "city": "St. Paul, MN",
+   "region": "US-MN",
+   "address": "974 West Seventh Street",
+   "genres": [
+    "rock",
+    "roots",
+    "songwriter"
+   ],
+   "website": "https://whitesquirrelbar.com/",
+   "sources": [
+    "https://whitesquirrelbar.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Electric Fetus",
+   "city": "Minneapolis, MN",
+   "region": "US-MN",
+   "address": "2000 4th Ave S",
+   "genres": [
+    "vinyl",
+    "cds",
+    "independent record store"
+   ],
+   "website": "https://electricfetus.com/",
+   "sources": [
+    "https://electricfetus.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cactus Club",
+   "city": "Milwaukee, WI",
+   "region": "US-WI",
+   "address": "2496 S. Wentworth Avenue",
+   "genres": [
+    "indie",
+    "rock",
+    "drag",
+    "dj",
+    "all ages"
+   ],
+   "website": "https://www.cactusclubmilwaukee.com/",
+   "sources": [
+    "https://www.cactusclubmilwaukee.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Shank Hall",
+   "city": "Milwaukee, WI",
+   "region": "US-WI",
+   "genres": [
+    "rock",
+    "funk",
+    "soul",
+    "tribute",
+    "books outside acts"
+   ],
+   "website": "https://shankhall.com/",
+   "sources": [
+    "https://shankhall.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Linneman's Riverwest Inn",
+   "city": "Milwaukee, WI",
+   "region": "US-WI",
+   "address": "1001 E Locust St",
+   "genres": [
+    "folk",
+    "rock",
+    "americana",
+    "poetry"
+   ],
+   "website": "https://linnemans.com/",
+   "sources": [
+    "https://linnemans.com/events/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "X-Ray Arcade",
+   "city": "Milwaukee, WI",
+   "region": "US-WI",
+   "address": "5036 S Packard Avenue, Cudahy",
+   "genres": [
+    "pop punk",
+    "punk",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://xrayarcade.com/",
+   "sources": [
+    "https://xrayarcade.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Mad Planet",
+   "city": "Milwaukee, WI",
+   "region": "US-WI",
+   "address": "533 E. Center St.",
+   "genres": [
+    "dance club",
+    "dj",
+    "retro"
+   ],
+   "website": "https://www.mad-planet.net/",
+   "sources": [
+    "https://www.mad-planet.net/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Club Garibaldi",
+   "city": "Milwaukee, WI",
+   "region": "US-WI",
+   "address": "2501 S Superior St",
+   "genres": [
+    "live music",
+    "rock"
+   ],
+   "website": "https://www.clubgaribaldi.com/",
+   "sources": [
+    "https://www.clubgaribaldi.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "split/shift",
+   "city": "Milwaukee, WI",
+   "region": "US-WI",
+   "genres": [
+    "house",
+    "techno",
+    "electronic",
+    "open decks"
+   ],
+   "website": "https://splitshift.fm/",
+   "sources": [
+    "https://splitshift.fm/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Lilliput Records",
+   "city": "Milwaukee, WI",
+   "region": "US-WI",
+   "address": "1669 N. Farwell Ave.",
+   "genres": [
+    "vinyl",
+    "metal",
+    "electronic",
+    "in-stores"
+   ],
+   "website": "https://www.lilliputrecords.com/",
+   "sources": [
+    "https://www.lilliputrecords.com/",
+    "https://www.lilliputrecords.com/events-list"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Acme Records",
+   "city": "Milwaukee, WI",
+   "region": "US-WI",
+   "address": "2341 S Kinnickinnic Ave",
+   "genres": [
+    "vinyl",
+    "used records"
+   ],
+   "website": "https://acmerecordsmke.com/",
+   "sources": [
+    "https://acmerecordsmke.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Crystal Corner Bar",
+   "city": "Madison, WI",
+   "region": "US-WI",
+   "address": "1302 Williamson Street",
+   "genres": [
+    "rock",
+    "punk",
+    "indie rock",
+    "post-punk",
+    "books outside acts"
+   ],
+   "website": "https://www.thecrystalcornerbar.com/",
+   "sources": [
+    "https://www.thecrystalcornerbar.com/",
+    "https://www.thecrystalcornerbar.com/Calendar.htm"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Gamma Ray Bar",
+   "city": "Madison, WI",
+   "region": "US-WI",
+   "address": "121 West Main Street",
+   "genres": [
+    "indie",
+    "punk",
+    "dj",
+    "karaoke"
+   ],
+   "website": "https://gammaray.bar/",
+   "sources": [
+    "https://gammaray.bar/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Bur Oak",
+   "city": "Madison, WI",
+   "region": "US-WI",
+   "address": "2262 Winnebago St",
+   "genres": [
+    "jazz",
+    "folk",
+    "funk",
+    "blues",
+    "books outside acts"
+   ],
+   "website": "https://theburoakmadison.com/",
+   "sources": [
+    "https://theburoakmadison.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Atwood Music Hall",
+   "city": "Madison, WI",
+   "region": "US-WI",
+   "address": "1925 Winnebago St",
+   "genres": [
+    "rock",
+    "jazz",
+    "dance parties",
+    "books outside acts"
+   ],
+   "website": "https://www.theatwoodmusichall.com/",
+   "sources": [
+    "https://www.theatwoodmusichall.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Harmony Bar and Grill",
+   "city": "Madison, WI",
+   "region": "US-WI",
+   "address": "2201 Atwood Avenue",
+   "genres": [
+    "funk",
+    "rock",
+    "jam",
+    "blues"
+   ],
+   "website": "https://harmonybarandgrill.com/",
+   "sources": [
+    "https://harmonybarandgrill.com/madison-atwood-the-harmony-bar-and-grill-events"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Strictly Discs",
+   "city": "Madison, WI",
+   "region": "US-WI",
+   "address": "1900 Monroe St.",
+   "genres": [
+    "vinyl",
+    "cds",
+    "listening parties"
+   ],
+   "website": "https://shop.strictlydiscs.com/",
+   "sources": [
+    "https://shop.strictlydiscs.com/",
+    "https://shop.strictlydiscs.com/pages/events"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WSUM 91.7 FM",
+   "city": "Madison, WI",
+   "region": "US-WI",
+   "genres": [
+    "student radio",
+    "college radio"
+   ],
+   "website": "https://wsum.org/",
+   "sources": [
+    "https://wsum.org/",
+    "https://wsum.org/contact/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "MOTR Pub",
+   "city": "Cincinnati, OH",
+   "region": "US-OH",
+   "address": "1345 Main Street",
+   "genres": [
+    "rock",
+    "indie",
+    "dj",
+    "free shows"
+   ],
+   "website": "https://www.motrpub.com/",
+   "sources": [
+    "https://www.motrpub.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Northside Tavern",
+   "city": "Cincinnati, OH",
+   "region": "US-OH",
+   "address": "4163 Hamilton Ave.",
+   "genres": [
+    "rock",
+    "metal",
+    "indie",
+    "free shows"
+   ],
+   "website": "https://www.northsidetav.com/",
+   "sources": [
+    "https://www.northsidetav.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Woodward Theater",
+   "city": "Cincinnati, OH",
+   "region": "US-OH",
+   "address": "1404 Main Street",
+   "genres": [
+    "indie",
+    "rock",
+    "club nights"
+   ],
+   "website": "https://www.woodwardtheater.com/",
+   "sources": [
+    "https://www.woodwardtheater.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Radio Artifact",
+   "city": "Cincinnati, OH",
+   "region": "US-OH",
+   "address": "1660 Blue Rock St.",
+   "genres": [
+    "live music",
+    "streaming radio"
+   ],
+   "website": "https://www.radioartifact.com/",
+   "sources": [
+    "https://www.radioartifact.com/",
+    "https://www.radioartifact.com/calendar"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Shake It Records",
+   "city": "Cincinnati, OH",
+   "region": "US-OH",
+   "address": "4156 Hamilton Ave",
+   "genres": [
+    "vinyl",
+    "indie",
+    "record label"
+   ],
+   "website": "https://www.shakeitrecords.com/",
+   "sources": [
+    "https://www.shakeitrecords.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Everybody's Records",
+   "city": "Cincinnati, OH",
+   "region": "US-OH",
+   "address": "6106 Montgomery Rd",
+   "genres": [
+    "vinyl",
+    "cds"
+   ],
+   "website": "https://everybodysrecords.com/",
+   "sources": [
+    "https://everybodysrecords.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Pyramid Scheme",
+   "city": "Grand Rapids, MI",
+   "region": "US-MI",
+   "address": "68 Commerce Dr SW",
+   "genres": [
+    "rock",
+    "indie",
+    "books outside acts"
+   ],
+   "website": "https://pyramidschemebar.com/",
+   "sources": [
+    "https://pyramidschemebar.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Elevation (The Intersection)",
+   "city": "Grand Rapids, MI",
+   "region": "US-MI",
+   "address": "133 Cesar E. Chavez Ave SW",
+   "genres": [
+    "metalcore",
+    "edm",
+    "country",
+    "dance parties",
+    "books outside acts"
+   ],
+   "website": "https://sectionlive.com/venue/elevation/",
+   "sources": [
+    "https://sectionlive.com/venue/elevation/",
+    "https://sectionlive.com/events/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Stache (The Intersection)",
+   "city": "Grand Rapids, MI",
+   "region": "US-MI",
+   "address": "133 Cesar E. Chavez Ave SW",
+   "genres": [
+    "edm",
+    "bass",
+    "emo night",
+    "books outside acts"
+   ],
+   "website": "https://sectionlive.com/venue/the-stache/",
+   "sources": [
+    "https://sectionlive.com/venue/the-stache/",
+    "https://sectionlive.com/events/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Billy's Lounge",
+   "city": "Grand Rapids, MI",
+   "region": "US-MI",
+   "address": "1437 Wealthy St. SE",
+   "genres": [
+    "blues",
+    "rock"
+   ],
+   "website": "https://billyslounge.com/",
+   "sources": [
+    "https://billyslounge.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Mulligan's Pub",
+   "city": "Grand Rapids, MI",
+   "region": "US-MI",
+   "genres": [
+    "rock",
+    "local and regional acts"
+   ],
+   "website": "https://mulliganspubgr.com/",
+   "sources": [
+    "https://mulliganspubgr.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Vertigo Music",
+   "city": "Grand Rapids, MI",
+   "region": "US-MI",
+   "address": "129 Division Ave S",
+   "genres": [
+    "vinyl",
+    "cds"
+   ],
+   "website": "https://vertigomusiconline.com/",
+   "sources": [
+    "https://vertigomusiconline.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Nietzsche's",
+   "city": "Buffalo, NY",
+   "region": "US-NY",
+   "address": "248 Allen St",
+   "genres": [
+    "rock",
+    "hip hop",
+    "celtic",
+    "live music 7 nights"
+   ],
+   "website": "https://www.nietzschesbuffalo.com/",
+   "sources": [
+    "https://www.nietzschesbuffalo.com/",
+    "https://www.nietzschesbuffalo.com/events-music"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "9th Ward at Babeville",
+   "city": "Buffalo, NY",
+   "region": "US-NY",
+   "address": "341 Delaware Avenue",
+   "genres": [
+    "indie",
+    "folk",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://babevillebuffalo.com/",
+   "sources": [
+    "https://babevillebuffalo.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "After Dark Presents",
+   "city": "Buffalo, NY",
+   "region": "US-NY",
+   "genres": [
+    "rock",
+    "metalcore",
+    "punk",
+    "indie",
+    "dance parties"
+   ],
+   "website": "https://afterdarkpresents.com/",
+   "sources": [
+    "https://afterdarkpresents.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Funtime Presents",
+   "city": "Buffalo, NY",
+   "region": "US-NY",
+   "genres": [
+    "rock",
+    "indie",
+    "concerts"
+   ],
+   "website": "https://townballroom.com/funtime-presents/",
+   "sources": [
+    "https://townballroom.com/funtime-presents/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Photo City Presents",
+   "city": "Buffalo, NY",
+   "region": "US-NY",
+   "genres": [
+    "indie",
+    "emo",
+    "metalcore",
+    "punk",
+    "goth",
+    "edm"
+   ],
+   "website": "https://photocitymusichall.com/",
+   "sources": [
+    "https://photocitymusichall.com/",
+    "https://www.nietzschesbuffalo.com/events-music"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Revolver Records",
+   "city": "Buffalo, NY",
+   "region": "US-NY",
+   "genres": [
+    "vinyl",
+    "new and vintage records"
+   ],
+   "website": "https://www.revolverrecordsbuffalo.com/",
+   "sources": [
+    "https://www.revolverrecordsbuffalo.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "WBNY 91.3 FM",
+   "city": "Buffalo, NY",
+   "region": "US-NY",
+   "genres": [
+    "college radio",
+    "alternative",
+    "local music"
+   ],
+   "website": "https://wbny.buffalostate.edu/",
+   "sources": [
+    "https://wbny.buffalostate.edu/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Mercury Lounge",
+   "city": "New York, NY",
+   "region": "US-NY",
+   "address": "217 East Houston St.",
+   "genres": [
+    "live music",
+    "books outside acts"
+   ],
+   "website": "https://mercuryeastpresents.com/mercurylounge/",
+   "sources": [
+    "https://mercuryeastpresents.com/mercurylounge/",
+    "https://mercuryeastpresents.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bowery Ballroom",
+   "city": "New York, NY",
+   "region": "US-NY",
+   "address": "6 Delancey St.",
+   "genres": [
+    "live music",
+    "books outside acts"
+   ],
+   "website": "https://mercuryeastpresents.com/boweryballroom/",
+   "sources": [
+    "https://mercuryeastpresents.com/boweryballroom/",
+    "https://mercuryeastpresents.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Racket NYC",
+   "city": "New York, NY",
+   "region": "US-NY",
+   "address": "431 West 16th Street",
+   "genres": [
+    "live music",
+    "books outside acts"
+   ],
+   "website": "https://www.racketnyc.com/",
+   "sources": [
+    "https://www.racketnyc.com/calendar",
+    "https://www.racketnyc.com/venue-info/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Pianos",
+   "city": "New York, NY",
+   "region": "US-NY",
+   "address": "158 Ludlow St.",
+   "genres": [
+    "live music",
+    "dj"
+   ],
+   "website": "https://pianosnyc.com/",
+   "sources": [
+    "https://pianosnyc.com/",
+    "https://pianosnyc.com/shows",
+    "https://pianosnyc.com/FAQ"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Trans-Pecos",
+   "city": "Queens, NY",
+   "region": "US-NY",
+   "address": "915 Wyckoff Ave.",
+   "genres": [
+    "all ages",
+    "community venue"
+   ],
+   "website": "https://www.thetranspecos.com/",
+   "sources": [
+    "https://www.thetranspecos.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Basement",
+   "city": "Queens, NY",
+   "region": "US-NY",
+   "address": "52-19 Flushing Ave.",
+   "genres": [
+    "dj",
+    "club"
+   ],
+   "website": "https://basementny.net/",
+   "sources": [
+    "https://basementny.net/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "The Bunker New York",
+   "city": "New York, NY",
+   "region": "US-NY",
+   "genres": [
+    "techno",
+    "electronic"
+   ],
+   "website": "https://thebunkerny.com/",
+   "sources": [
+    "https://thebunkerny.com/",
+    "https://thebunkerny.com/about"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "ABC No Rio (HC/Punk Matinee collective)",
+   "city": "New York, NY",
+   "region": "US-NY",
+   "genres": [
+    "punk",
+    "hardcore",
+    "all ages"
+   ],
+   "website": "https://www.abcnorio.org/",
+   "sources": [
+    "https://www.abcnorio.org/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Fringe Records NYC",
+   "city": "Queens, NY",
+   "region": "US-NY",
+   "address": "656 Woodward Avenue",
+   "genres": [
+    "noise",
+    "industrial",
+    "experimental",
+    "in-stores"
+   ],
+   "website": "https://www.fringerecords.store/",
+   "sources": [
+    "https://www.fringerecords.store/",
+    "https://fringerecords.com/calendar"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Brighton Music Hall",
+   "city": "Boston, MA",
+   "region": "US-MA",
+   "address": "158 Brighton Avenue",
+   "genres": [
+    "live music"
+   ],
+   "website": "https://crossroadspresents.com/pages/brighton-music-hall",
+   "sources": [
+    "https://crossroadspresents.com/pages/brighton-music-hall"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Midway Cafe",
+   "city": "Boston, MA",
+   "region": "US-MA",
+   "address": "3496 Washington Street",
+   "genres": [
+    "punk",
+    "rock",
+    "queeraoke"
+   ],
+   "website": "https://midwaycafe.com/",
+   "sources": [
+    "https://midwaycafe.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Rockwell",
+   "city": "Somerville, MA",
+   "region": "US-MA",
+   "address": "255 Elm Street",
+   "genres": [
+    "rock",
+    "metal",
+    "indie",
+    "pop"
+   ],
+   "website": "https://therockwell.org/",
+   "sources": [
+    "https://therockwell.org/music/",
+    "https://therockwell.org/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Deep Cuts",
+   "city": "Medford, MA",
+   "region": "US-MA",
+   "genres": [
+    "live music"
+   ],
+   "website": "https://www.deepcuts.rocks/",
+   "sources": [
+    "https://www.deepcuts.rocks/",
+    "https://www.deepcuts.rocks/events"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Crystal Ballroom at Somerville Theatre",
+   "city": "Somerville, MA",
+   "region": "US-MA",
+   "address": "55 Davis Square",
+   "genres": [
+    "rock",
+    "pop punk",
+    "all ages"
+   ],
+   "website": "https://www.crystalballroomboston.com/",
+   "sources": [
+    "https://www.crystalballroomboston.com/",
+    "https://www.crystalballroomboston.com/events/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Faces Brewing",
+   "city": "Malden, MA",
+   "region": "US-MA",
+   "address": "50 Pleasant St",
+   "genres": [
+    "all ages"
+   ],
+   "website": "https://www.facesbrewing.com/",
+   "sources": [
+    "https://www.facesbrewing.com/events",
+    "https://www.facesbrewing.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "ONCE Somerville",
+   "city": "Somerville, MA",
+   "region": "US-MA",
+   "genres": [
+    "rock",
+    "metal",
+    "festivals"
+   ],
+   "website": "https://oncesomerville.com/",
+   "sources": [
+    "https://oncesomerville.com/",
+    "https://therockwell.org/music/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Armageddon Shop (Cambridge)",
+   "city": "Cambridge, MA",
+   "region": "US-MA",
+   "address": "12b Eliot St",
+   "genres": [
+    "punk",
+    "metal",
+    "noise",
+    "indie",
+    "goth"
+   ],
+   "website": "https://armageddonshopboston.com/index_boston.php",
+   "sources": [
+    "https://armageddonshopboston.com/index_boston.php",
+    "https://armageddonshopboston.com/about.php",
+    "https://armageddonshopboston.com/contact.php"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "QXT's Nightclub",
+   "city": "Newark, NJ",
+   "region": "US-NJ",
+   "address": "248 Mulberry Street",
+   "genres": [
+    "goth",
+    "industrial",
+    "darkwave",
+    "goth punk",
+    "21+"
+   ],
+   "website": "https://www.qxtsnightclub.com/",
+   "sources": [
+    "https://www.qxtsnightclub.com/",
+    "https://www.qxtsnightclub.com/public",
+    "https://www.qxtsnightclub.com/about"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Milestone Club",
+   "city": "Charlotte, NC",
+   "region": "US-NC",
+   "genres": [
+    "punk",
+    "hardcore",
+    "metal",
+    "indie",
+    "emo",
+    "books outside acts"
+   ],
+   "website": "https://themilestone.club/",
+   "sources": [
+    "https://themilestone.club/",
+    "https://themilestone.club/about"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Snug Harbor",
+   "city": "Charlotte, NC",
+   "region": "US-NC",
+   "genres": [
+    "live music",
+    "18+"
+   ],
+   "website": "https://snugrock.com/",
+   "sources": [
+    "https://snugrock.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Visulite Theatre",
+   "city": "Charlotte, NC",
+   "region": "US-NC",
+   "address": "1615 Elizabeth Ave.",
+   "genres": [
+    "rock",
+    "live music"
+   ],
+   "website": "https://visulite.com/",
+   "sources": [
+    "https://visulite.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Neighborhood Theatre",
+   "city": "Charlotte, NC",
+   "region": "US-NC",
+   "address": "511 E 36th Street",
+   "genres": [
+    "emo",
+    "books outside acts"
+   ],
+   "website": "https://neighborhoodtheatre.com/",
+   "sources": [
+    "https://neighborhoodtheatre.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Evening Muse",
+   "city": "Charlotte, NC",
+   "region": "US-NC",
+   "address": "3227 N. Davidson Street",
+   "genres": [
+    "intimate room",
+    "books outside acts"
+   ],
+   "website": "https://www.eveningmuse.com/",
+   "sources": [
+    "https://www.eveningmuse.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Petra's",
+   "city": "Charlotte, NC",
+   "region": "US-NC",
+   "address": "1919 Commonwealth Ave.",
+   "genres": [
+    "eclectic",
+    "jazz",
+    "takes booking requests"
+   ],
+   "website": "https://petrasbar.com/",
+   "sources": [
+    "https://petrasbar.com/",
+    "https://petrasbar.com/faqs/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Lunchbox Records",
+   "city": "Charlotte, NC",
+   "region": "US-NC",
+   "address": "825 Central Ave",
+   "genres": [
+    "in-stores",
+    "all ages"
+   ],
+   "website": "https://lunchboxrecords.com/",
+   "sources": [
+    "https://lunchboxrecords.com/",
+    "https://lunchboxrecords.com/pages/shows",
+    "https://lunchboxrecords.com/pages/show-faq"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "King Tut's Wah Wah Hut",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "address": "272A St Vincent Street",
+   "genres": [
+    "indie",
+    "rock",
+    "alternative",
+    "books outside acts"
+   ],
+   "website": "https://www.kingtuts.co.uk/",
+   "sources": [
+    "https://www.kingtuts.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Nice N Sleazy",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "address": "421 Sauchiehall St",
+   "genres": [
+    "indie",
+    "punk",
+    "alternative",
+    "club nights"
+   ],
+   "website": "https://www.nicensleazy.com/",
+   "sources": [
+    "https://www.nicensleazy.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Hug and Pint",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "punk",
+    "metal",
+    "alternative",
+    "books outside acts"
+   ],
+   "website": "https://www.thehugandpint.com/",
+   "sources": [
+    "https://www.thehugandpint.com/",
+    "https://www.thehugandpint.com/about-us/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Mono",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "address": "12 Kings Court",
+   "genres": [
+    "indie",
+    "post-punk",
+    "experimental",
+    "books outside acts"
+   ],
+   "website": "https://www.monocafebar.com/",
+   "sources": [
+    "https://www.monocafebar.com/",
+    "https://www.monocafebar.com/events"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Cathouse Rock Club",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "address": "15 Union Street",
+   "genres": [
+    "rock",
+    "metal",
+    "post-hardcore",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://cathouse.co.uk/",
+   "sources": [
+    "https://cathouse.co.uk/",
+    "https://cathouse.co.uk/gigs/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sub Club",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "address": "22 Jamaica Street",
+   "genres": [
+    "house",
+    "techno",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://subclub.co.uk/",
+   "sources": [
+    "https://subclub.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Glad Cafe",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "address": "1006A Pollokshaws Road",
+   "genres": [
+    "indie",
+    "folk",
+    "jazz",
+    "experimental"
+   ],
+   "website": "https://www.thegladcafe.co.uk/",
+   "sources": [
+    "https://www.thegladcafe.co.uk/",
+    "https://www.thegladcafe.co.uk/whats-on/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Garage",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "rock",
+    "alternative",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://garageglasgow.co.uk/",
+   "sources": [
+    "https://garageglasgow.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Stereo",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "address": "22-28 Renfield Lane",
+   "genres": [
+    "indie",
+    "electronic",
+    "club nights"
+   ],
+   "website": "https://www.stereocafebar.com/",
+   "sources": [
+    "https://www.stereocafebar.com/",
+    "https://www.432presents.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "432 Presents",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "rock",
+    "punk",
+    "metal",
+    "alternative"
+   ],
+   "website": "https://www.432presents.com/",
+   "sources": [
+    "https://www.432presents.com/",
+    "https://www.432presents.com/about-432"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Triple G Events",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "genres": [
+    "rock",
+    "metal",
+    "hardcore",
+    "alternative"
+   ],
+   "website": "https://www.triplegevents.com/",
+   "sources": [
+    "https://www.triplegevents.com/",
+    "https://www.triplegevents.com/contact/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Assai Records Glasgow",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "rock",
+    "in-stores"
+   ],
+   "website": "https://assai.co.uk/",
+   "sources": [
+    "https://assai.co.uk/",
+    "https://assai.co.uk/collections/assai-records-forthcoming-events"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Rubadub",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "address": "35 Howard St",
+   "genres": [
+    "electronic",
+    "house",
+    "techno"
+   ],
+   "website": "https://rubadub.co.uk/",
+   "sources": [
+    "https://rubadub.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Subcity Radio",
+   "city": "Glasgow, UK",
+   "region": "GB",
+   "genres": [
+    "freeform",
+    "independent",
+    "electronic",
+    "experimental"
+   ],
+   "website": "https://subcity.org/",
+   "sources": [
+    "https://subcity.org/",
+    "https://subcity.org/about/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Sneaky Pete's",
+   "city": "Edinburgh, UK",
+   "region": "GB",
+   "address": "73 Cowgate",
+   "genres": [
+    "indie",
+    "electronic",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://www.sneakypetes.co.uk/",
+   "sources": [
+    "https://www.sneakypetes.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Mash House",
+   "city": "Edinburgh, UK",
+   "region": "GB",
+   "address": "37 Guthrie Street",
+   "genres": [
+    "rock",
+    "metal",
+    "electronic",
+    "club nights"
+   ],
+   "website": "https://themashhouse.co.uk/",
+   "sources": [
+    "https://themashhouse.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Bannermans",
+   "city": "Edinburgh, UK",
+   "region": "GB",
+   "address": "212 Cowgate",
+   "genres": [
+    "rock",
+    "metal",
+    "punk",
+    "books outside acts"
+   ],
+   "website": "https://www.bannermanslive.co.uk/",
+   "sources": [
+    "https://www.bannermanslive.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Leith Depot",
+   "city": "Edinburgh, UK",
+   "region": "GB",
+   "address": "138-142 Leith Walk",
+   "genres": [
+    "indie",
+    "punk",
+    "folk",
+    "grassroots"
+   ],
+   "website": "https://www.leithdepot.com/",
+   "sources": [
+    "https://www.leithdepot.com/",
+    "https://www.leithdepot.com/events.html"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Liquid Room",
+   "city": "Edinburgh, UK",
+   "region": "GB",
+   "address": "9C Victoria Street",
+   "genres": [
+    "indie",
+    "punk",
+    "electronic",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://www.liquidroom.com/",
+   "sources": [
+    "https://www.liquidroom.com/",
+    "https://www.liquidroom.com/live-events"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Banshee Labyrinth",
+   "city": "Edinburgh, UK",
+   "region": "GB",
+   "address": "29-35 Niddry Street",
+   "genres": [
+    "metal",
+    "punk",
+    "rock",
+    "grunge",
+    "books outside acts"
+   ],
+   "website": "https://www.thebansheelabyrinth.com/",
+   "sources": [
+    "https://www.thebansheelabyrinth.com/",
+    "https://www.thebansheelabyrinth.com/gigs/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Voodoo Rooms",
+   "city": "Edinburgh, UK",
+   "region": "GB",
+   "address": "19a West Register Street",
+   "genres": [
+    "indie",
+    "rock",
+    "grassroots",
+    "books outside acts"
+   ],
+   "website": "https://thevoodoorooms.com/",
+   "sources": [
+    "https://thevoodoorooms.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Cabaret Voltaire",
+   "city": "Edinburgh, UK",
+   "region": "GB",
+   "address": "36-38 Blair St",
+   "genres": [
+    "electronic",
+    "techno",
+    "drum and bass",
+    "house",
+    "books outside acts"
+   ],
+   "website": "https://www.thecabaretvoltaire.com/",
+   "sources": [
+    "https://www.thecabaretvoltaire.com/",
+    "https://www.thecabaretvoltaire.com/whats-on/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Assai Records Edinburgh",
+   "city": "Edinburgh, UK",
+   "region": "GB",
+   "address": "Grindlay St",
+   "genres": [
+    "indie",
+    "rock",
+    "in-stores"
+   ],
+   "website": "https://assai.co.uk/",
+   "sources": [
+    "https://assai.co.uk/",
+    "https://assai.co.uk/collections/assai-records-forthcoming-events"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Avalanche Records",
+   "city": "Edinburgh, UK",
+   "region": "GB",
+   "address": "Unit 21-22 Waverley Market, 3 Waverley Bridge",
+   "genres": [
+    "indie",
+    "scottish indie",
+    "rock"
+   ],
+   "website": "https://avalancherecords.co.uk/",
+   "sources": [
+    "https://avalancherecords.co.uk/",
+    "https://avalancherecords.co.uk/blog/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "EHFM",
+   "city": "Edinburgh, UK",
+   "region": "GB",
+   "genres": [
+    "electronic",
+    "independent",
+    "community"
+   ],
+   "website": "https://www.ehfm.live/",
+   "sources": [
+    "https://www.ehfm.live/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Brudenell Social Club",
+   "city": "Leeds, UK",
+   "region": "GB",
+   "address": "33 Queen's Rd",
+   "genres": [
+    "indie",
+    "punk",
+    "rock",
+    "alternative",
+    "books outside acts"
+   ],
+   "website": "https://www.brudenellsocialclub.co.uk/",
+   "sources": [
+    "https://www.brudenellsocialclub.co.uk/",
+    "https://www.brudenellsocialclub.co.uk/whats-on"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Wharf Chambers",
+   "city": "Leeds, UK",
+   "region": "GB",
+   "address": "23-25 Wharf Street",
+   "genres": [
+    "punk",
+    "diy",
+    "experimental",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://wharfchambers.org/",
+   "sources": [
+    "https://wharfchambers.org/",
+    "https://wharfchambers.org/events/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Hyde Park Book Club",
+   "city": "Leeds, UK",
+   "region": "GB",
+   "address": "27-29 Headingley Lane",
+   "genres": [
+    "indie",
+    "experimental",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://www.hydeparkbookclub.co.uk/",
+   "sources": [
+    "https://www.hydeparkbookclub.co.uk/",
+    "https://www.hydeparkbookclub.co.uk/new-events-3"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Oporto",
+   "city": "Leeds, UK",
+   "region": "GB",
+   "address": "33 Call Lane",
+   "genres": [
+    "indie",
+    "rock",
+    "club nights"
+   ],
+   "website": "https://www.oportobar.co.uk/",
+   "sources": [
+    "https://www.oportobar.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Key Club",
+   "city": "Leeds, UK",
+   "region": "GB",
+   "address": "66 Merrion Street",
+   "genres": [
+    "rock",
+    "metal",
+    "alternative",
+    "club nights"
+   ],
+   "website": "https://www.thekeyclubleeds.com/",
+   "sources": [
+    "https://www.thekeyclubleeds.com/",
+    "https://www.thekeyclubleeds.com/clubnights"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Wardrobe",
+   "city": "Leeds, UK",
+   "region": "GB",
+   "address": "6 St Peter's Square",
+   "genres": [
+    "indie",
+    "soul",
+    "funk",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://www.thewardrobe.co.uk/",
+   "sources": [
+    "https://www.thewardrobe.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The HiFi Club",
+   "city": "Leeds, UK",
+   "region": "GB",
+   "address": "2 Central Road",
+   "genres": [
+    "house",
+    "soul",
+    "jazz",
+    "electronic",
+    "club nights"
+   ],
+   "website": "https://thehificlub.co.uk/",
+   "sources": [
+    "https://thehificlub.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Futuresound Group",
+   "city": "Leeds, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "rock",
+    "alternative",
+    "festivals"
+   ],
+   "website": "https://www.futuresoundgroup.com/",
+   "sources": [
+    "https://www.futuresoundgroup.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Private Regcords",
+   "city": "Leeds, UK",
+   "region": "GB",
+   "genres": [
+    "indie",
+    "diy",
+    "northern soul"
+   ],
+   "website": "https://www.privateregcords.co.uk/",
+   "sources": [
+    "https://www.privateregcords.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Jumbo Records",
+   "city": "Leeds, UK",
+   "region": "GB",
+   "address": "1-3 Merrion Centre",
+   "genres": [
+    "indie",
+    "rock",
+    "in-stores"
+   ],
+   "website": "https://www.jumborecords.co.uk/",
+   "sources": [
+    "https://www.jumborecords.co.uk/events.asp",
+    "https://www.jumborecords.co.uk/contact.asp"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Chapel FM",
+   "city": "Leeds, UK",
+   "region": "GB",
+   "genres": [
+    "community radio",
+    "local music"
+   ],
+   "website": "https://www.chapelfm.co.uk/",
+   "sources": [
+    "https://www.chapelfm.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Thekla",
+   "city": "Bristol, UK",
+   "region": "GB",
+   "address": "The Grove, East Mud Dock",
+   "genres": [
+    "indie",
+    "rock",
+    "electronic",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://www.theklabristol.co.uk/",
+   "sources": [
+    "https://www.theklabristol.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "The Louisiana",
+   "city": "Bristol, UK",
+   "region": "GB",
+   "address": "Wapping Road",
+   "genres": [
+    "indie",
+    "rock",
+    "blues"
+   ],
+   "website": "https://www.thelouisiana.net/",
+   "sources": [
+    "https://www.thelouisiana.net/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Exchange",
+   "city": "Bristol, UK",
+   "region": "GB",
+   "address": "72-73 Old Market",
+   "genres": [
+    "punk",
+    "metal",
+    "indie",
+    "alternative"
+   ],
+   "website": "https://exchangebristol.com/",
+   "sources": [
+    "https://exchangebristol.com/whats-on/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Strange Brew",
+   "city": "Bristol, UK",
+   "region": "GB",
+   "address": "10-12 Fairfax Street",
+   "genres": [
+    "indie",
+    "electronic",
+    "experimental",
+    "books outside acts"
+   ],
+   "website": "https://www.strangebrewbristol.com/",
+   "sources": [
+    "https://www.strangebrewbristol.com/",
+    "https://www.strangebrewbristol.com/whats-on"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Lakota",
+   "city": "Bristol, UK",
+   "region": "GB",
+   "address": "6 Upper York Street, Stokes Croft",
+   "genres": [
+    "electronic",
+    "techno",
+    "drum and bass",
+    "club nights",
+    "books outside acts"
+   ],
+   "website": "https://lakota.co.uk/",
+   "sources": [
+    "https://lakota.co.uk/",
+    "https://lakota.co.uk/getting-here/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Trinity Centre",
+   "city": "Bristol, UK",
+   "region": "GB",
+   "address": "Trinity Road",
+   "genres": [
+    "indie",
+    "punk",
+    "metal",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://www.trinitybristol.org.uk/",
+   "sources": [
+    "https://www.trinitybristol.org.uk/",
+    "https://www.trinitybristol.org.uk/whats-on"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Loco Klub",
+   "city": "Bristol, UK",
+   "region": "GB",
+   "address": "Clock Tower Yard",
+   "genres": [
+    "electronic",
+    "alternative",
+    "club nights"
+   ],
+   "website": "https://www.locoklub.com/",
+   "sources": [
+    "https://www.locoklub.com/",
+    "https://www.locoklub.com/whats-on/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Simple Things",
+   "city": "Bristol, UK",
+   "region": "GB",
+   "genres": [
+    "electronic",
+    "experimental",
+    "indie"
+   ],
+   "website": "https://simplethingsfestival.co.uk/",
+   "sources": [
+    "https://simplethingsfestival.co.uk/",
+    "https://simplethingsfestival.co.uk/venues/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Idle Hands",
+   "city": "Bristol, UK",
+   "region": "GB",
+   "address": "20-21 Lower Park Row",
+   "genres": [
+    "electronic",
+    "techno",
+    "house",
+    "dubstep"
+   ],
+   "website": "https://idlehandsbristol.com/",
+   "sources": [
+    "https://idlehandsbristol.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Friendly Records",
+   "city": "Bristol, UK",
+   "region": "GB",
+   "address": "59 North Street, Bedminster",
+   "genres": [
+    "soul",
+    "jazz",
+    "funk",
+    "rock"
+   ],
+   "website": "https://friendlyrecords.co.uk/",
+   "sources": [
+    "https://friendlyrecords.co.uk/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Noods Radio",
+   "city": "Bristol, UK",
+   "region": "GB",
+   "genres": [
+    "electronic",
+    "eclectic",
+    "independent"
+   ],
+   "website": "https://www.noodsradio.com/",
+   "sources": [
+    "https://www.noodsradio.com/",
+    "https://www.noodsradio.com/info"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Galeria Zé dos Bois (ZDB)",
+   "city": "Lisbon, Portugal",
+   "region": "PT",
+   "address": "Rua da Barroca 59",
+   "genres": [
+    "experimental",
+    "indie",
+    "noise",
+    "electronic",
+    "books outside acts"
+   ],
+   "website": "https://zedosbois.org/",
+   "sources": [
+    "https://zedosbois.org/programa/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "RCA Club",
+   "city": "Lisbon, Portugal",
+   "region": "PT",
+   "address": "Rua João Saraiva 18",
+   "genres": [
+    "metal",
+    "punk",
+    "hardcore",
+    "rock",
+    "books outside acts"
+   ],
+   "website": "https://www.rcaclub.com/",
+   "sources": [
+    "https://www.rcaclub.com/agenda/",
+    "https://www.rcaclub.com/onde-estamos/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Village Underground Lisboa",
+   "city": "Lisbon, Portugal",
+   "region": "PT",
+   "address": "Avenida da Índia 52",
+   "genres": [
+    "electronic",
+    "club nights"
+   ],
+   "website": "https://vulisboa.com/",
+   "sources": [
+    "https://vulisboa.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "Casa Independente",
+   "city": "Lisbon, Portugal",
+   "region": "PT",
+   "genres": [
+    "electronic",
+    "dj sets"
+   ],
+   "website": "https://casaindependente.com/",
+   "sources": [
+    "https://casaindependente.com/agenda/",
+    "https://www.radioquantica.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "club",
+   "name": "República da Música",
+   "city": "Lisbon, Portugal",
+   "region": "PT",
+   "address": "Rua do Centro Cultural 29, Alvalade",
+   "genres": [
+    "metal",
+    "rock",
+    "punk",
+    "psych",
+    "books outside acts"
+   ],
+   "website": "https://republicadamusica.pt/",
+   "sources": [
+    "https://republicadamusica.pt/",
+    "https://republicadamusica.pt/contactos/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Filho Único",
+   "city": "Lisbon, Portugal",
+   "region": "PT",
+   "genres": [
+    "experimental",
+    "indie",
+    "electronic"
+   ],
+   "website": "https://www.filhounico.com/",
+   "sources": [
+    "https://www.filhounico.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "promoter",
+   "name": "Notredame Productions",
+   "city": "Lisbon, Portugal",
+   "region": "PT",
+   "genres": [
+    "metal",
+    "doom",
+    "black metal",
+    "thrash"
+   ],
+   "website": "https://www.notredameproductions.com/",
+   "sources": [
+    "https://www.notredameproductions.com/"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Flur Discos",
+   "city": "Lisbon, Portugal",
+   "region": "PT",
+   "address": "Mercado de Arroios, Loja 28/29, Rua Ângela Pinto",
+   "genres": [
+    "electronic",
+    "experimental",
+    "jazz",
+    "punk"
+   ],
+   "website": "https://www.flur.pt/",
+   "sources": [
+    "https://www.flur.pt/pages/about-us",
+    "https://www.flur.pt/pages/contacts-opening-hours"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "record_shop",
+   "name": "Collect",
+   "city": "Lisbon, Portugal",
+   "region": "PT",
+   "address": "Rua Nova do Carvalho 60, Cais do Sodré",
+   "genres": [
+    "electronic",
+    "house",
+    "techno",
+    "jazz",
+    "in-stores"
+   ],
+   "website": "https://www.collect.pt/",
+   "sources": [
+    "https://www.collect.pt/about",
+    "https://www.collect.pt/record-store"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  },
+  {
+   "type": "radio",
+   "name": "Rádio Quântica",
+   "city": "Lisbon, Portugal",
+   "region": "PT",
+   "genres": [
+    "electronic",
+    "underground",
+    "community"
+   ],
+   "website": "https://www.radioquantica.com/",
+   "sources": [
+    "https://www.radioquantica.com/",
+    "https://www.radioquantica.com/about"
+   ],
+   "checkedAt": "2026-12-12",
+   "status": "found"
+  }
+ ]
+}
