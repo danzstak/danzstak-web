@@ -43,7 +43,7 @@ assert.match(css, /\.reels-rail:not\(\.has-reels\):not\(\.is-adding\)[^{]*\{padd
 assert.match(css, /\.reel-import-form\[hidden\],\.roll-close\[hidden\],\.roll-open\[hidden\]\{display:none!important\}/, "hidden Roll controls must not be revived by shared icon styles");
 assert.match(html, /assets\/feed-enhancements\.css\?v=537/);
 assert.match(html, /assets\/feed-enhancements\.js\?v=614/);
-assert.match(html, /assets\/danzstak-original-feed\.css\?v=38/);
-assert.match(worker, /danzstak-shell-v1323/);
+assert.match(html, /assets\/danzstak-original-feed\.css\?v=39/);
+assert.match(worker, /danzstak-shell-v1324/);
 
 console.log("Feed density checks passed: Dailies-first order, compact recovery, collapsed Roll authoring, and PWA refresh.");
