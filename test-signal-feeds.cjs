@@ -123,7 +123,9 @@ const fs = require("node:fs");
   assert.equal(kept.filter(row => row.language === "it").length, 5, "English rows never push the Italian ones out: 50 kept per language");
   assert.equal(kept.filter(row => row.language === "en").length, 50);
   const list = JSON.parse(fs.readFileSync("data/signal-feeds.json", "utf8")).outlets;
-  for (const code of ["it", "fr", "de", "es", "pt"]) assert.ok(F.feedOutlets({ outlets: list }).filter(entry => entry.language === code).length >= 4, `at least four ${code} outlets with a feed`);
+  // At least two per language (12 Dec: outlets silent on two reads were taken off, leaving Italian and French with two
+  // each that answer; add more as they are found working, never one that hasn't given a headline).
+  for (const code of ["it", "fr", "de", "es", "pt"]) assert.ok(F.feedOutlets({ outlets: list }).filter(entry => entry.language === code).length >= 2, `at least two ${code} outlets with a feed`);
 
   // How many rows an issue carries.
   assert.equal(F.sceneRowCount(0), 8); assert.equal(F.sceneRowCount(9), 8); assert.equal(F.sceneRowCount(10), 4); assert.equal(F.sceneRowCount(29), 4); assert.equal(F.sceneRowCount(30), 0);
