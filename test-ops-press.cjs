@@ -29,7 +29,7 @@ const crypto = require("node:crypto");
   const results = P.createPressResults({
     readPartition: async partition => { reads.push(partition); return partition.endsWith("-published") ? published : partition === "press-2026-12-24" ? sends : []; },
     readOutlets: async hosts => { reads.push(`outlets:${hosts.length}`); return Object.fromEntries(hosts.filter(host => outlets[host]).map(host => [host, outlets[host]])); },
-    readWire: async id => { reads.push(id); return { sessionId: S(id), sent: N(4), deliveredPct: N(75), bounced: N(1), yes: N(1), published: N(1), pickupPct: N(25), mirror: N(0), pickupChecked: N(3), pickupLeft: N(2), pickupRunAt: S("2026-12-12T13:00:00Z"), updatedAt: S("2026-12-12T12:00:00Z"), secretThing: S("x") }; },
+    readWire: async id => { reads.push(id); return { sessionId: S(id), sent: N(4), deliveredPct: N(75), bounced: N(1), yes: N(1), published: N(1), pickupPct: N(25), mirror: N(0), pickupChecked: N(3), pickupLeft: N(2), pickupRunAt: S("2026-12-12T13:00:00Z"), updatedAt: S("2026-12-12T13:30:00Z"), secretThing: S("x") }; },
     clock: () => Date.parse("2026-12-12T14:00:00Z")
   });
 
@@ -59,7 +59,23 @@ const crypto = require("node:crypto");
   assert.equal(release.days.length, 14);
   assert.equal(release.yesSeries.at(-1), 1, "Yes today on the line");
   assert.equal(release.publishedSeries.at(-1), 1, "Published today on the line");
-  assert.deepEqual(release.wire, { sent: 4, deliveredPct: 75, bounced: 1, yes: 1, published: 1, pickupPct: 25, mirror: 0, pickupChecked: 3, pickupLeft: 2, updatedAt: "2026-12-12T12:00:00Z", pickupRunAt: "2026-12-12T13:00:00Z" }, "only the wire fields");
+  assert.deepEqual(release.wire, { sent: 4, deliveredPct: 75, bounced: 1, yes: 1, published: 1, pickupPct: 25, mirror: 0, pickupChecked: 3, pickupLeft: 2, updatedAt: "2026-12-12T13:30:00Z", pickupRunAt: "2026-12-12T13:00:00Z" }, "only the wire fields");
+
+  // Two campaigns from one release (owner 12 Dec: "danzstak did run a press release"): the held wave is the Signal send,
+  // the FOR IMMEDIATE RELEASE wave the press release, each with its own counts and its own wave check dates.
+  assert.deepEqual(release.campaigns.map(c => [c.kind, c.title, c.sent, c.yes, c.published, c.bounced, c.firstSentAt.slice(0, 10), c.waves.map(w => [w.wave, w.firstCheck, w.secondCheck])]), [
+    ["signal", "DanzStak launch", 2, 1, 1, 0, "2026-12-11", [[1, "2026-12-27", "2026-12-31"]]],
+    ["press", "DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands", 2, 0, 0, 1, "2026-12-12", [[2, "2026-12-15", "2026-12-19"]]]
+  ]);
+  assert.ok(!release.wire.stale, "a wire written after the newest send is current");
+  {
+    // A wire written before the newest wave went out is old: the rows count instead (the monitor's 396 vs 729 rows).
+    const stale = P.createPressResults({ readPartition: async partition => partition === "press-2026-12-24" ? sends : [], readOutlets: async () => ({}), readWire: async id => ({ sessionId: S(id), sent: N(2), bounced: N(0), updatedAt: S("2026-12-12T12:00:00Z") }), clock: () => Date.parse("2026-12-12T14:00:00Z") });
+    const [old] = (await stale.list()).releases;
+    assert.equal(old.wire.stale, true);
+    assert.equal(old.wire.sent, 4, "sent counted from the rows");
+    assert.equal(old.bounced, 1, "bounces counted from the rows");
+  }
 
   // One release: its outlets, good first, then not yet, then not good.
   answer = await call(ops, "GET", { release: "2026-12-24" });

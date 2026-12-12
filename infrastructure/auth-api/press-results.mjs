@@ -10,7 +10,9 @@
 // Nothing returned is an email address, a token or a message id: only an outlet's name, its website's host and counts.
 
 export const PRESS_RELEASES = Object.freeze([
-  Object.freeze({ id: "2026-12-24", title: "DanzStak launch", distributedBy: "The Signal", distributedOn: "2026-12-11", releaseDate: "2026-12-24" })
+  Object.freeze({ id: "2026-12-24", title: "DanzStak launch", distributedBy: "The Signal", distributedOn: "2026-12-11", releaseDate: "2026-12-24",
+    // The FOR IMMEDIATE RELEASE waves (12 Dec) went out as a press release under this headline; the held wave is the Signal send.
+    pressTitle: "DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands" })
 ]);
 export const PRESS_DAYS = 14;
 export const GOOD_GRADES = Object.freeze(["publisher", "verified"]);
@@ -104,6 +106,18 @@ export function summaryOf(release, rows, wire, now) {
     const format = of.some(row => row.format === "immediate") ? "immediate" : "held";
     return { wave, sent: of.length, firstSentAt, format, ...checksOf(format, firstSentAt, release.releaseDate) };
   });
+  // One campaign per way it went out (owner 12 Dec: "danzstak did run a press release"): the held wave(s) are the Signal
+  // send, the FOR IMMEDIATE RELEASE wave(s) the press release. Each with its own counts and every wave's check dates.
+  const campaigns = [["signal", "held", release.title], ["press", "immediate", release.pressTitle || release.title]].map(([kind, format, title]) => {
+    const mine = waves.filter(wave => wave.format === format), inWave = new Set(mine.map(wave => wave.wave));
+    const of = rows.filter(row => inWave.has(row.wave));
+    if (!of.length) return null;
+    return { kind, title, sent: of.length, yes: of.filter(row => row.answer === "yes").length, published: of.filter(row => row.published).length, bounced: of.filter(row => row.bounced).length, firstSentAt: mine.map(wave => wave.firstSentAt).filter(Boolean).sort()[0] || "", waves: mine };
+  }).filter(Boolean);
+  // The monitor writes the wire record once a day; a wave sent after it makes its counts old. Then the rows count.
+  const newestSend = rows.map(row => row.sentAt).filter(Boolean).sort().pop() || "";
+  const stale = Boolean(wire && newestSend && (!wire.updatedAt || wire.updatedAt < newestSend));
+  const wireNow = stale ? { ...wire, sent: rows.length, bounced: count(row => row.bounced), stale: true } : wire;
   return {
     ...release,
     sent: rows.length,
@@ -111,16 +125,17 @@ export function summaryOf(release, rows, wire, now) {
     no: count(row => row.answer === "no"),
     noAnswer: count(row => row.answer === "none"),
     published: count(row => row.published),
-    bounced: wire?.bounced ?? count(row => row.bounced),
-    complaints: wire?.complaints ?? count(row => row.complaint),
+    bounced: stale ? count(row => row.bounced) : wire?.bounced ?? count(row => row.bounced),
+    complaints: stale ? count(row => row.complaint) : wire?.complaints ?? count(row => row.complaint),
     good: count(row => row.group === "good"),
     notGood: count(row => row.group === "not_good"),
     notYet: count(row => row.group === "not_yet"),
     waves,
+    campaigns,
     days,
     yesSeries: perDay(rows.filter(row => row.answer === "yes").map(row => isoDay(row.answeredAt))),
     publishedSeries: perDay(rows.filter(row => row.published).map(row => isoDay(row.published.publishedAt))),
-    wire
+    wire: wireNow
   };
 }
 

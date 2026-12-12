@@ -17,10 +17,19 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
 const output = path.resolve("docs/screenshots/dashboard");
 const ME = "11111111-1111-4111-8111-111111111111", OTHER = "22222222-2222-4222-8222-222222222222";
 const LABELS = {
-  en: { title: "Your dashboard", presence: "Your presence", campaigns: "Your campaigns", manage: "Manage how you use DanzStak", notCounted: "Not counted yet", posts: "Posts", days7: "7 days", newsletters: "Newsletters", signal: "Signal send · DanzStak launch", booking: "Booking pitches", bookingLine: "18 clubs pitched · 11 opened · 4 replied · 1 booked", credits: "Booking email credits: 6", check: /^Wave 1: first check Dec 27 · second check Dec 31$/, none: "No campaigns yet. Send your first pitch →" },
-  it: { title: "La tua dashboard", presence: "La tua presenza", campaigns: "Le tue campagne", manage: "Gestisci come usi DanzStak", notCounted: "Non ancora contato", posts: "Post", days7: "7 giorni", newsletters: "Newsletter", signal: "Invio Signal · DanzStak launch", booking: "Proposte di booking", bookingLine: "18 locali contattati · 11 aperte · 4 risposte · 1 date", credits: "Crediti email di booking: 6", check: /^Ondata 1: primo controllo 27 dic · secondo controllo 31 dic$/, none: "Ancora nessuna campagna. Manda la tua prima proposta →" }
+  en: { title: "Your dashboard", presence: "Your presence", campaigns: "Your campaigns", manage: "Manage how you use DanzStak", notCounted: "Not counted yet", posts: "Posts", days7: "7 days", newsletters: "Newsletters", signal: "Signal send · DanzStak launch", booking: "Booking pitches", bookingLine: "18 clubs pitched · 11 opened · 4 replied · 1 booked", credits: "Booking email credits: 6", check: /^Wave 1: first check Dec 27 · second check Dec 31$/, press: `Press release · ${"DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands"}`, pressLine: "Dec 12 · 622 outlets · 0 Yes · 0 published", pressCheck: /^Wave 2, 3: first check Dec 15 · second check Dec 19$/, none: "No campaigns yet. Send your first pitch →" },
+  it: { title: "La tua dashboard", presence: "La tua presenza", campaigns: "Le tue campagne", manage: "Gestisci come usi DanzStak", notCounted: "Non ancora contato", posts: "Post", days7: "7 giorni", newsletters: "Newsletter", signal: "Invio Signal · DanzStak launch", booking: "Proposte di booking", bookingLine: "18 locali contattati · 11 aperte · 4 risposte · 1 date", credits: "Crediti email di booking: 6", check: /^Ondata 1: primo controllo 27 dic · secondo controllo 31 dic$/, press: "Comunicato stampa · DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands", pressLine: "12 dic · 622 testate · 0 sì · 0 pubblicati", pressCheck: /^Ondata 2, 3: primo controllo 15 dic · secondo controllo 19 dic$/, none: "Ancora nessuna campagna. Manda la tua prima proposta →" }
 };
-const CAMPAIGNS = { signal: [{ id: "2026-12-24", title: "DanzStak launch", distributedOn: "2026-12-11", releaseDate: "2026-12-24", sent: 396, yes: 4, published: 0, bounced: 2, waves: [{ wave: 1, sent: 108, format: "held", firstCheck: "2026-12-27", secondCheck: "2026-12-31" }, { wave: 2, sent: 288, format: "immediate", firstCheck: "2026-12-01", secondCheck: "2026-12-05" }] }] };
+// The launch went out two ways (owner 12 Dec: "danzstak did run a press release"): wave 1 held as the Signal send, waves
+// 2-4 FOR IMMEDIATE RELEASE as a press release. Waves checked on the same days share a line; a wave whose checks have
+// passed says nothing more. The page's clock is fixed at 12 Dec so the dates stay "to come".
+const PRESS_TITLE = "DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands";
+const CAMPAIGNS = { signal: [{ id: "2026-12-24", title: "DanzStak launch", distributedOn: "2026-12-11", releaseDate: "2026-12-24", sent: 729, yes: 4, published: 0, bounced: 18,
+  waves: [{ wave: 1, sent: 108, format: "held", firstCheck: "2026-12-27", secondCheck: "2026-12-31" }, { wave: 2, sent: 288, format: "immediate", firstCheck: "2026-12-15", secondCheck: "2026-12-19" }, { wave: 3, sent: 333, format: "immediate", firstCheck: "2026-12-15", secondCheck: "2026-12-19" }, { wave: 4, sent: 1, format: "immediate", firstCheck: "2026-12-01", secondCheck: "2026-12-05" }],
+  campaigns: [
+    { kind: "signal", title: "DanzStak launch", sent: 108, yes: 4, published: 0, bounced: 4, firstSentAt: "2026-12-11T23:00:00Z", waves: [{ wave: 1, sent: 108, format: "held", firstCheck: "2026-12-27", secondCheck: "2026-12-31" }] },
+    { kind: "press", title: PRESS_TITLE, sent: 622, yes: 0, published: 0, bounced: 14, firstSentAt: "2026-12-12T15:00:00Z", waves: [{ wave: 2, sent: 288, format: "immediate", firstCheck: "2026-12-15", secondCheck: "2026-12-19" }, { wave: 3, sent: 333, format: "immediate", firstCheck: "2026-12-15", secondCheck: "2026-12-19" }, { wave: 4, sent: 1, format: "immediate", firstCheck: "2026-12-01", secondCheck: "2026-12-05" }] }
+  ] }] };
 const DASH = days => ({
   days, from: "2026-11-13", to: "2026-12-12", countingSince: "2026-10-01",
   presence: { posts: { value: 12, prev: 10 }, photos: { value: 6, prev: 6 }, videos: { value: 2, prev: null }, reactions: { value: 612, prev: 630 }, comments: { value: 40, prev: 0 }, postViews: { value: 1204, prev: 1000 }, followers: { value: 38, prev: 36 } },
@@ -52,6 +61,7 @@ async function centreTap(page, locator, label, touch) {
       const touch = width < 900, who = `${lang} ${scheme} ${width}px`, L = LABELS[lang];
       const context = await browser.newContext({ viewport: { width, height: 844 }, locale: lang === "it" ? "it-IT" : "en-US", colorScheme: scheme, hasTouch: touch, isMobile: touch, serviceWorkers: "block", reducedMotion: "reduce" });
       const page = await context.newPage(), errors = [], asked = [];
+      await page.clock.setFixedTime(new Date("2026-12-12T20:00:00Z"));
       page.on("pageerror", error => errors.push(error.message));
       await serve(page);
       await page.route("https://api.danzstak.com/**", route => {
@@ -81,11 +91,14 @@ async function centreTap(page, locator, label, touch) {
       // Your campaigns: the Signal send with the checks still to come (a wave whose checks have passed says nothing more),
       // then booking pitches with the credits left.
       const rows = await page.evaluate(() => [...document.querySelectorAll(".dash__campaign")].map(node => [node.dataset.campaign, node.getAttribute("href"), [...node.querySelectorAll(".dash__row-label, .dash__row-sub")].map(line => line.textContent)]));
-      assert.deepEqual(rows.map(row => row[0]), ["signal", "booking"], `${who}: campaign rows`);
+      assert.deepEqual(rows.map(row => row[0]), ["signal", "press", "booking"], `${who}: campaign rows`);
       assert.equal(rows[0][2][0], L.signal);
       assert.equal(rows[0][2].length, 3, `${who}: the Signal row says the release and only the checks still to come (${rows[0][2]})`);
       assert.match(rows[0][2][2], L.check, `${who}: first and second check dates`);
-      assert.deepEqual(rows[1][2], [L.booking, L.bookingLine, L.credits], `${who}: booking pitches`);
+      assert.deepEqual(rows[1][2].slice(0, 2), [L.press, L.pressLine], `${who}: the press release is its own card`);
+      assert.equal(rows[1][2].length, 3, `${who}: waves checked on the same days share one line; a passed wave says nothing (${rows[1][2]})`);
+      assert.match(rows[1][2][2], L.pressCheck, `${who}: press release check dates`);
+      assert.deepEqual(rows[2][2], [L.booking, L.bookingLine, L.credits], `${who}: booking pitches`);
       assert.equal(seen.stats.length, 11, `${who}: 9 counted numbers and 2 not counted`);
       assert.equal(seen.stats[0][0], L.posts);
       assert.equal(seen.stats[0][3], "▲ 20%", `${who}: posts up 20% on the days before`);

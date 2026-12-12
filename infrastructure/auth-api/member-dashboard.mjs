@@ -65,10 +65,11 @@ export function createMemberDashboard({ readDays, addToDay, followCounts = async
   }
   // Your campaigns (part b): Signal sends you made, counts only (never an outlet's address). Booking pitches come from
   // the booking pipeline the page already reads.
+  const waveOf = wave => ({ wave: wave.wave, sent: wave.sent, format: wave.format, firstCheck: wave.firstCheck, secondCheck: wave.secondCheck });
   async function campaigns(member) {
     let signal = [];
     try { signal = (await signalCampaigns(member)) || []; } catch (error) { log("Signal campaigns unavailable", error?.name || "Error"); }
-    return { signal: signal.map(release => ({ id: release.id, title: release.title, distributedOn: release.distributedOn, releaseDate: release.releaseDate, sent: release.sent, yes: release.yes, published: release.published, bounced: release.bounced, waves: (release.waves || []).map(wave => ({ wave: wave.wave, sent: wave.sent, format: wave.format, firstCheck: wave.firstCheck, secondCheck: wave.secondCheck })) })) };
+    return { signal: signal.map(release => ({ id: release.id, title: release.title, distributedOn: release.distributedOn, releaseDate: release.releaseDate, sent: release.sent, yes: release.yes, published: release.published, bounced: release.bounced, waves: (release.waves || []).map(waveOf), ...(Array.isArray(release.campaigns) ? { campaigns: release.campaigns.map(part => ({ kind: part.kind === "press" ? "press" : "signal", title: part.title, sent: part.sent, yes: part.yes, published: part.published, bounced: part.bounced, firstSentAt: part.firstSentAt, waves: (part.waves || []).map(waveOf) })) } : {}) })) };
   }
   // GET /me/dashboard?days=7|30|90 and GET /me/campaigns: the signed-in member's own numbers. Anyone else's never.
   async function handle({ method, path, member, query }) {
