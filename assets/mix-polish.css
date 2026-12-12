@@ -101,6 +101,9 @@ body:has(#feed){background:var(--mix-surface)!important}
    Vertical only: the side padding stays 12px on phones and 14px above 700px (rules above), matching each width's
    --post-inline-padding so photos and videos bleed exactly to the card edge (they stuck out 2px per side above 700px). */
 #feed > .post{padding-top:10px!important;padding-bottom:0!important}
+/* Owner 12 Dec ("UNISON throughout"): on wider screens the card's 1px edge + 12px puts the avatar 13px down, the same as
+   the like row's icons from the bottom edge. */
+@media(min-width:701px){#feed > .post{padding-top:12px!important}}
 #feed > .post .post-content{margin:0 0 6px!important}
 #feed > .post .link-preview-card{margin-top:0!important}
 #feed > .post .post-actions{margin:0!important;padding:0!important}

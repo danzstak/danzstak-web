@@ -54,7 +54,7 @@ for (const [file, expected] of [
   ["messages.html", "assets/soft-ui.css?v=431"],
   ["profile.html", "assets/soft-ui.css?v=431"],
   ["feed.html", "assets/mobile-design-system.css?v=25"],
-  ["feed.html", "assets/danzstak-original-feed.css?v=38"],
+  ["feed.html", "assets/danzstak-original-feed.css?v=39"],
   ["messages.html", "assets/mobile-design-system.css?v=25"],
   ["booking.html", "assets/mobile-design-system.css?v=25"],
   ["epk.html", "assets/mobile-design-system.css?v=25"],
