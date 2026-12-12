@@ -187,7 +187,7 @@ export function createAccountEraser(deps) {
         for (const token of [s(row, "unsubToken"), s(row, "confirmToken")].filter(Boolean)) await store.del(tours, { userId: S("fan-token"), tourId: S(token) });
         await store.del(tours, { userId: row.userId, tourId: row.tourId }); m.count("fanOf");
       }
-      for (const partition of [`epkv#${m.userId}`, `ALBUMS#${m.userId}`, `call-translate#${m.userId}`, `news#${m.userId}`]) if (!(await wipe(partition))) return false;
+      for (const partition of [`epkv#${m.userId}`, `ALBUMS#${m.userId}`, `call-translate#${m.userId}`, `news#${m.userId}`, `medash#${m.userId}`]) if (!(await wipe(partition))) return false;
       for (const partition of ["news-gate", "news-waiting"]) for (const row of await store.query(tours, { pk: ["userId", partition], sk: ["tourId", m.userId] })) { if (!more()) return false; await store.del(tours, { userId: row.userId, tourId: row.tourId }); }
       // Public copies of the member's EPKs and share cards.
       for (const partition of ["epk-public", "epk-private-share", "epk-outreach-share", "epk-share-card", "news-mix", "signal"]) {

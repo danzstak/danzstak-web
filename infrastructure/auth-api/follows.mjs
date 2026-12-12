@@ -14,7 +14,7 @@ export const LIST_LIMIT = 200;
 const FOLLOWING = "FOLLOWING#", FOLLOWERS = "FOLLOWERS#";
 const MEMBER = /^[a-f0-9-]{36}$/;
 
-export function createFollows({ db, commands, tableName, authenticate, accountEmail, blocked, profilesFor, corsHeaders, originAllowed, now = () => new Date().toISOString() }) {
+export function createFollows({ db, commands, tableName, authenticate, accountEmail, blocked, profilesFor, corsHeaders, originAllowed, onFollowed = async () => {}, now = () => new Date().toISOString() }) {
   const { GetItemCommand, QueryCommand, TransactWriteItemsCommand } = commands;
   const key = (partition, sort) => ({ userId: { S: partition }, tourId: { S: sort } });
 
@@ -80,6 +80,7 @@ export function createFollows({ db, commands, tableName, authenticate, accountEm
           { Put: { TableName: tableName, Item: { ...key(FOLLOWING + userId, memberId), memberEmail: { S: memberEmail }, createdAt: { S: createdAt } } } },
           { Put: { TableName: tableName, Item: { ...key(FOLLOWERS + memberId, userId), memberEmail: { S: viewerEmail }, createdAt: { S: createdAt } } } }
         ] }));
+        await onFollowed(memberId).catch(() => {}); // the followed member's dashboard counts a new follower (spec 60)
       }
       return [200, { memberId, isFollowing: true, followers: await count(FOLLOWERS + memberId) }];
     },
@@ -111,5 +112,7 @@ export function createFollows({ db, commands, tableName, authenticate, accountEm
     return reply(statusCode, typeof data === "string" ? { error: data } : data);
   }
 
-  return { handle, routes };
+  // The member's own totals for their dashboard (spec 60).
+  const counts = async memberId => MEMBER.test(String(memberId || "")) ? { followers: await count(FOLLOWERS + memberId), following: await count(FOLLOWING + memberId) } : null;
+  return { handle, routes, counts };
 }
