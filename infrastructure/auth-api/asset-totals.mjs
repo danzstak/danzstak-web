@@ -2,13 +2,13 @@
 // the knowledge of the business", "finders need to save all they find").
 //
 // Every place a finder shows is saved to the venue directory with its kind (clubs, promoters, record shops, radio, news
-// outlets, places to sleep). A running total per kind lives in one record ("ops#assets", sessions table): it goes up by
+// outlets). Lodging is not an asset (owner 2026-12-12: "we got apps for that"). A running total per kind lives in one record ("ops#assets", sessions table): it goes up by
 // one when a finder saves a place it had never seen and down by one when a row is deleted. Each day's record keeps what
 // was added and removed that day plus the total as it stood, so the page draws a 14-day line without reading the
 // directory. Nothing here scans a table on page load: only the owner's "Count again" does (and the one backfill).
 // Counts only: no member's name or private data, and the lists show public business listings only.
 
-export const ASSET_KINDS = Object.freeze(["club", "promoter", "record_shop", "radio", "outlet", "lodging"]);
+export const ASSET_KINDS = Object.freeze(["club", "promoter", "record_shop", "radio", "outlet"]);
 export const ASSETS_ID = "ops#assets";
 export const FLAT_DAYS = 7;
 export const LIST_LIMIT = 2000;
@@ -19,6 +19,7 @@ export const removedField = kind => `del_${kind}`;
 
 // A finder's place becomes a directory kind: promoters and clubs keep their own kind, every other finder names its kind.
 export function kindOfPlace(place, finderKind = "") {
+  if (finderKind === "lodging") return "lodging"; // not an asset: clubFromPlace refuses it, so it is never saved as a club
   const named = assetKind(finderKind);
   if (named && named !== "club") return named;
   return place?.kind === "promoter" ? "promoter" : "club";
@@ -61,6 +62,7 @@ export function countDirectory(items) {
   for (const item of items || []) {
     if (!item?.venueKey?.S || item.venueKey.S.startsWith("meta-")) continue;
     if (item.status?.S === "rejected") continue;
+    if (item.kind?.S === "lodging") continue; // not an asset (owner 2026-12-12)
     const kind = assetKind(item.kind?.S) || "club";
     totals[kind] += 1;
     if (kind !== "club") continue;

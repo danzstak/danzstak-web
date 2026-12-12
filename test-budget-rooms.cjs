@@ -21,7 +21,9 @@ const browser = require("./assets/budget-rooms.js");
   assert.deepEqual(server.budgetRooms(places), picked);
   // Wired in: the server keeps only budget rooms; the plan's sleep column and the room cards use them with a price.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), agent = fs.readFileSync("assets/booking-agent.js", "utf8"), page = fs.readFileSync("booking.html", "utf8");
-  assert.match(index, /const rooms = budgetRooms\(hotelResults\.filter/); // every one is saved as a place to sleep, the first two shown
+  assert.match(index, /const rooms = budgetRooms\(hotelResults\.filter/); // suggested for the night, the first two shown
+  assert.ok(!/saveFoundPlaces\(rooms/.test(index), "the finder saves no room (owner 2026-12-12: lodging is not an asset)");
+  assert.ok(!/assetChange\("lodging"/.test(index), "no lodging total is raised");
   assert.match(index, /const hotels = budgetRooms\(deduplicateVenues\(/);
   assert.match(agent, /danzstakBudgetRooms\?\.budgetRooms\(market\?\.hotels/, "saved plans are filtered too");
   assert.match(agent, /about \$\{money\.format\(room\.nightly\)\}\/night/);

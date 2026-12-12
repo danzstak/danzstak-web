@@ -28,14 +28,16 @@ export const validClubKey = value => typeof value === "string" && value.length >
 // Only public business places from a public source become database entries.
 export function clubFromPlace(place) {
   if (!place || !validClubKey(place.venueKey)) return null;
+  // Lodging is not kept (owner 2026-12-12: "not so concerned with lodging", "we got apps for that").
+  if (place.kind === "lodging" || place.kind === "room") return null;
   const position = Array.isArray(place.position) ? place.position.map(Number) : [];
   if (position.length !== 2 || !position.every(Number.isFinite)) return null;
   const name = text(place.name, 160);
   if (!name) return null;
   return {
     venueKey: place.venueKey,
-    // Clubs and promoters, and what the other finders save: record shops, radio, news outlets, places to sleep.
-    kind: ["promoter", "record_shop", "radio", "outlet", "lodging"].includes(place.kind) ? place.kind : "club",
+    // Clubs and promoters, and what the other finders save: record shops, radio, news outlets.
+    kind: ["promoter", "record_shop", "radio", "outlet"].includes(place.kind) ? place.kind : "club",
     name,
     address: text(place.address, 300),
     locality: text(place.locality || place.city, 120),
