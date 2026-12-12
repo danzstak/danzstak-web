@@ -1,4 +1,4 @@
-// Your dashboard (dashboard.html; spec 60, MEMBER-DASH part a; owner 2026-12-12: "on the users profile there should be
+// Your Control Panel, "CP" (dashboard.html; spec 60, MEMBER-DASH parts a, b, f; owner 2026-12-12: "on the users profile there should be
 // a members dashboard so they can see their data as well", "manage how they use danzstak"). One call, GET /me/dashboard,
 // answered only with the signed-in member's own counts. A count DanzStak doesn't keep yet shows "--" and says why.
 // Manage links into the screens that already hold each setting, so each setting lives in one place.
@@ -7,9 +7,9 @@
   const API = "https://api.danzstak.com";
   const byId = id => document.getElementById(id);
   const WORDS = {
-    it: { "Press release · {title}": "Comunicato stampa · {title}", "Your campaigns": "Le tue campagne", "Booking pitches": "Proposte di booking", "{sent} clubs pitched · {opened} opened · {replied} replied · {booked} booked": "{sent} locali contattati · {opened} aperte · {replied} risposte · {booked} date", "Booking email credits: {n}": "Crediti email di booking: {n}", "Signal send · {title}": "Invio Signal · {title}", "{date} · {sent} outlets · {yes} Yes · {published} published": "{date} · {sent} testate · {yes} sì · {published} pubblicati", "Wave {n}: first check {first} · second check {second}": "Ondata {n}: primo controllo {first} · secondo controllo {second}", "No campaigns yet. Send your first pitch →": "Ancora nessuna campagna. Manda la tua prima proposta →", "Your dashboard": "La tua dashboard", "Back to your profile": "Torna al tuo profilo", "Sign in to see your dashboard.": "Accedi per vedere la tua dashboard.", "Log In": "Accedi", "Loading…": "Carico…", "Couldn't load. Try again.": "Caricamento non riuscito. Riprova.", "Try again": "Riprova", "{n} days": "{n} giorni", "Your presence": "La tua presenza", "Posts": "Post", "Photos": "Foto", "Videos": "Video", "Reactions received": "Reazioni ricevute", "Comments received": "Commenti ricevuti", "Post views": "Visualizzazioni dei post", "New followers": "Nuovi follower", "Followers": "Follower", "Following": "Segui", "Profile views": "Visite al profilo", "Link taps from outside": "Tocchi sui link da fuori", "Not counted yet": "Non ancora contato", "Counting since {date}.": "Conteggio dal {date}.", "Counting starts with your next post, reaction or follower.": "Il conteggio parte dal tuo prossimo post, reazione o follower.", "Counts only. Never who.": "Solo numeri. Mai chi.", "up {n}% on the {d} days before": "su del {n}% rispetto ai {d} giorni prima", "down {n}% on the {d} days before": "giù del {n}% rispetto ai {d} giorni prima", "same as the {d} days before": "uguale ai {d} giorni prima", "Nothing yet in these days. Post a photo or video →": "Ancora niente in questi giorni. Pubblica una foto o un video →", "Manage how you use DanzStak": "Gestisci come usi DanzStak", "Profile and visibility": "Profilo e visibilità", "Messages and calls": "Messaggi e chiamate", "Notifications, Mix and language": "Notifiche, Mix e lingua", "Newsletters": "Newsletter", "Your data": "I tuoi dati", "Sign-in and security": "Accesso e sicurezza", "Who sees your profile, posts and friends": "Chi vede profilo, post e amici", "SYNC devices, call alerts, translation": "Dispositivi SYNC, avvisi di chiamata, traduzione", "What you hear about, autoplay, Day or Night": "Cosa ti viene notificato, riproduzione automatica, giorno o notte", "Your fan list and who sends for you": "La tua lista fan e chi invia per te", "Download everything, delete my account": "Scarica tutto, elimina il mio account", "Devices signed in": "Dispositivi connessi" },
-    fr: { "Press release · {title}": "Communiqué de presse · {title}", "Your campaigns": "Tes campagnes", "Booking pitches": "Démarchages de booking", "{sent} clubs pitched · {opened} opened · {replied} replied · {booked} booked": "{sent} salles démarchées · {opened} ouvertes · {replied} réponses · {booked} dates", "Booking email credits: {n}": "Crédits e-mail de booking : {n}", "Signal send · {title}": "Envoi Signal · {title}", "{date} · {sent} outlets · {yes} Yes · {published} published": "{date} · {sent} médias · {yes} oui · {published} publiés", "Wave {n}: first check {first} · second check {second}": "Vague {n} : premier contrôle {first} · second contrôle {second}", "No campaigns yet. Send your first pitch →": "Pas encore de campagne. Envoie ton premier démarchage →", "Your dashboard": "Ton tableau de bord", "Back to your profile": "Retour à ton profil", "Sign in to see your dashboard.": "Connecte-toi pour voir ton tableau de bord.", "Log In": "Se connecter", "Loading…": "Chargement…", "Couldn't load. Try again.": "Échec du chargement. Réessaie.", "Try again": "Réessayer", "{n} days": "{n} jours", "Your presence": "Ta présence", "Posts": "Publications", "Photos": "Photos", "Videos": "Vidéos", "Reactions received": "Réactions reçues", "Comments received": "Commentaires reçus", "Post views": "Vues des publications", "New followers": "Nouveaux abonnés", "Followers": "Abonnés", "Following": "Abonnements", "Profile views": "Vues du profil", "Link taps from outside": "Clics sur tes liens depuis l'extérieur", "Not counted yet": "Pas encore compté", "Counting since {date}.": "Comptage depuis le {date}.", "Counting starts with your next post, reaction or follower.": "Le comptage commence avec ta prochaine publication, réaction ou abonné.", "Counts only. Never who.": "Des chiffres seulement. Jamais qui.", "up {n}% on the {d} days before": "en hausse de {n} % sur les {d} jours d'avant", "down {n}% on the {d} days before": "en baisse de {n} % sur les {d} jours d'avant", "same as the {d} days before": "comme les {d} jours d'avant", "Nothing yet in these days. Post a photo or video →": "Rien encore ces jours-ci. Publie une photo ou une vidéo →", "Manage how you use DanzStak": "Gère ta façon d'utiliser DanzStak", "Profile and visibility": "Profil et visibilité", "Messages and calls": "Messages et appels", "Notifications, Mix and language": "Notifications, Mix et langue", "Newsletters": "Newsletters", "Your data": "Tes données", "Sign-in and security": "Connexion et sécurité", "Who sees your profile, posts and friends": "Qui voit ton profil, tes publications et tes amis", "SYNC devices, call alerts, translation": "Appareils SYNC, alertes d'appel, traduction", "What you hear about, autoplay, Day or Night": "Ce qu'on te signale, lecture auto, jour ou nuit", "Your fan list and who sends for you": "Ta liste de fans et qui envoie pour toi", "Download everything, delete my account": "Tout télécharger, supprimer mon compte", "Devices signed in": "Appareils connectés" },
-    es: { "Press release · {title}": "Nota de prensa · {title}", "Your campaigns": "Tus campañas", "Booking pitches": "Propuestas de contratación", "{sent} clubs pitched · {opened} opened · {replied} replied · {booked} booked": "{sent} salas contactadas · {opened} abiertas · {replied} respuestas · {booked} fechas", "Booking email credits: {n}": "Créditos de correo de contratación: {n}", "Signal send · {title}": "Envío Signal · {title}", "{date} · {sent} outlets · {yes} Yes · {published} published": "{date} · {sent} medios · {yes} sí · {published} publicados", "Wave {n}: first check {first} · second check {second}": "Oleada {n}: primera revisión {first} · segunda revisión {second}", "No campaigns yet. Send your first pitch →": "Aún no hay campañas. Envía tu primera propuesta →", "Your dashboard": "Tu panel", "Back to your profile": "Volver a tu perfil", "Sign in to see your dashboard.": "Inicia sesión para ver tu panel.", "Log In": "Iniciar sesión", "Loading…": "Cargando…", "Couldn't load. Try again.": "No se pudo cargar. Inténtalo de nuevo.", "Try again": "Reintentar", "{n} days": "{n} días", "Your presence": "Tu presencia", "Posts": "Publicaciones", "Photos": "Fotos", "Videos": "Vídeos", "Reactions received": "Reacciones recibidas", "Comments received": "Comentarios recibidos", "Post views": "Vistas de publicaciones", "New followers": "Nuevos seguidores", "Followers": "Seguidores", "Following": "Siguiendo", "Profile views": "Visitas al perfil", "Link taps from outside": "Toques en tus enlaces desde fuera", "Not counted yet": "Aún no se cuenta", "Counting since {date}.": "Contando desde el {date}.", "Counting starts with your next post, reaction or follower.": "El conteo empieza con tu próxima publicación, reacción o seguidor.", "Counts only. Never who.": "Solo números. Nunca quién.", "up {n}% on the {d} days before": "sube un {n} % frente a los {d} días anteriores", "down {n}% on the {d} days before": "baja un {n} % frente a los {d} días anteriores", "same as the {d} days before": "igual que los {d} días anteriores", "Nothing yet in these days. Post a photo or video →": "Nada aún en estos días. Publica una foto o un vídeo →", "Manage how you use DanzStak": "Gestiona cómo usas DanzStak", "Profile and visibility": "Perfil y visibilidad", "Messages and calls": "Mensajes y llamadas", "Notifications, Mix and language": "Notificaciones, Mix e idioma", "Newsletters": "Newsletters", "Your data": "Tus datos", "Sign-in and security": "Acceso y seguridad", "Who sees your profile, posts and friends": "Quién ve tu perfil, publicaciones y amigos", "SYNC devices, call alerts, translation": "Dispositivos SYNC, avisos de llamada, traducción", "What you hear about, autoplay, Day or Night": "Qué te avisamos, reproducción automática, día o noche", "Your fan list and who sends for you": "Tu lista de fans y quién envía por ti", "Download everything, delete my account": "Descargar todo, eliminar mi cuenta", "Devices signed in": "Dispositivos conectados" }
+    it: { "Control Panel": "Pannello di controllo", "Sign in to see your Control Panel.": "Accedi per vedere il tuo Pannello di controllo.", "Arrange your CP": "Sistema il tuo CP", "Done": "Fatto", "Move up": "Sposta su", "Move down": "Sposta giù", "Pin to the top": "Fissa in alto", "Unpin": "Togli dall'alto", "Hide": "Nascondi", "Always on your CP": "Sempre nel tuo CP", "Pinned": "Fissato", "Add to your CP": "Aggiungi al tuo CP", "Add {name}": "Aggiungi {name}", "New: {name} · Add to your CP": "Nuovo: {name} · Aggiungi al tuo CP", "Reset to suggested": "Torna all'ordine suggerito", "Saved to your account.": "Salvato nel tuo account.", "Saved on this phone. Your other devices get it after DanzStak's next update.": "Salvato su questo telefono. Gli altri dispositivi lo avranno dopo il prossimo aggiornamento di DanzStak.", "Your CP, your way. The order is yours; it never rearranges itself.": "Il tuo CP, a modo tuo. L'ordine è tuo e non cambia da solo.", "Press release · {title}": "Comunicato stampa · {title}", "Your campaigns": "Le tue campagne", "Booking pitches": "Proposte di booking", "{sent} clubs pitched · {opened} opened · {replied} replied · {booked} booked": "{sent} locali contattati · {opened} aperte · {replied} risposte · {booked} date", "Booking email credits: {n}": "Crediti email di booking: {n}", "Signal send · {title}": "Invio Signal · {title}", "{date} · {sent} outlets · {yes} Yes · {published} published": "{date} · {sent} testate · {yes} sì · {published} pubblicati", "Wave {n}: first check {first} · second check {second}": "Ondata {n}: primo controllo {first} · secondo controllo {second}", "No campaigns yet. Send your first pitch →": "Ancora nessuna campagna. Manda la tua prima proposta →", "Back to your profile": "Torna al tuo profilo", "Log In": "Accedi", "Loading…": "Carico…", "Couldn't load. Try again.": "Caricamento non riuscito. Riprova.", "Try again": "Riprova", "{n} days": "{n} giorni", "Your presence": "La tua presenza", "Posts": "Post", "Photos": "Foto", "Videos": "Video", "Reactions received": "Reazioni ricevute", "Comments received": "Commenti ricevuti", "Post views": "Visualizzazioni dei post", "New followers": "Nuovi follower", "Followers": "Follower", "Following": "Segui", "Profile views": "Visite al profilo", "Link taps from outside": "Tocchi sui link da fuori", "Not counted yet": "Non ancora contato", "Counting since {date}.": "Conteggio dal {date}.", "Counting starts with your next post, reaction or follower.": "Il conteggio parte dal tuo prossimo post, reazione o follower.", "Counts only. Never who.": "Solo numeri. Mai chi.", "up {n}% on the {d} days before": "su del {n}% rispetto ai {d} giorni prima", "down {n}% on the {d} days before": "giù del {n}% rispetto ai {d} giorni prima", "same as the {d} days before": "uguale ai {d} giorni prima", "Nothing yet in these days. Post a photo or video →": "Ancora niente in questi giorni. Pubblica una foto o un video →", "Manage how you use DanzStak": "Gestisci come usi DanzStak", "Profile and visibility": "Profilo e visibilità", "Messages and calls": "Messaggi e chiamate", "Notifications, Mix and language": "Notifiche, Mix e lingua", "Newsletters": "Newsletter", "Your data": "I tuoi dati", "Sign-in and security": "Accesso e sicurezza", "Who sees your profile, posts and friends": "Chi vede profilo, post e amici", "SYNC devices, call alerts, translation": "Dispositivi SYNC, avvisi di chiamata, traduzione", "What you hear about, autoplay, Day or Night": "Cosa ti viene notificato, riproduzione automatica, giorno o notte", "Your fan list and who sends for you": "La tua lista fan e chi invia per te", "Download everything, delete my account": "Scarica tutto, elimina il mio account", "Devices signed in": "Dispositivi connessi" },
+    fr: { "Control Panel": "Panneau de contrôle", "Sign in to see your Control Panel.": "Connecte-toi pour voir ton Panneau de contrôle.", "Arrange your CP": "Organiser ton CP", "Done": "Terminé", "Move up": "Monter", "Move down": "Descendre", "Pin to the top": "Épingler en haut", "Unpin": "Désépingler", "Hide": "Masquer", "Always on your CP": "Toujours dans ton CP", "Pinned": "Épinglé", "Add to your CP": "Ajouter à ton CP", "Add {name}": "Ajouter {name}", "New: {name} · Add to your CP": "Nouveau : {name} · Ajouter à ton CP", "Reset to suggested": "Revenir à l'ordre suggéré", "Saved to your account.": "Enregistré sur ton compte.", "Saved on this phone. Your other devices get it after DanzStak's next update.": "Enregistré sur ce téléphone. Tes autres appareils l'auront après la prochaine mise à jour de DanzStak.", "Your CP, your way. The order is yours; it never rearranges itself.": "Ton CP, à ta façon. L'ordre est le tien ; il ne change jamais tout seul.", "Press release · {title}": "Communiqué de presse · {title}", "Your campaigns": "Tes campagnes", "Booking pitches": "Démarchages de booking", "{sent} clubs pitched · {opened} opened · {replied} replied · {booked} booked": "{sent} salles démarchées · {opened} ouvertes · {replied} réponses · {booked} dates", "Booking email credits: {n}": "Crédits e-mail de booking : {n}", "Signal send · {title}": "Envoi Signal · {title}", "{date} · {sent} outlets · {yes} Yes · {published} published": "{date} · {sent} médias · {yes} oui · {published} publiés", "Wave {n}: first check {first} · second check {second}": "Vague {n} : premier contrôle {first} · second contrôle {second}", "No campaigns yet. Send your first pitch →": "Pas encore de campagne. Envoie ton premier démarchage →", "Back to your profile": "Retour à ton profil", "Log In": "Se connecter", "Loading…": "Chargement…", "Couldn't load. Try again.": "Échec du chargement. Réessaie.", "Try again": "Réessayer", "{n} days": "{n} jours", "Your presence": "Ta présence", "Posts": "Publications", "Photos": "Photos", "Videos": "Vidéos", "Reactions received": "Réactions reçues", "Comments received": "Commentaires reçus", "Post views": "Vues des publications", "New followers": "Nouveaux abonnés", "Followers": "Abonnés", "Following": "Abonnements", "Profile views": "Vues du profil", "Link taps from outside": "Clics sur tes liens depuis l'extérieur", "Not counted yet": "Pas encore compté", "Counting since {date}.": "Comptage depuis le {date}.", "Counting starts with your next post, reaction or follower.": "Le comptage commence avec ta prochaine publication, réaction ou abonné.", "Counts only. Never who.": "Des chiffres seulement. Jamais qui.", "up {n}% on the {d} days before": "en hausse de {n} % sur les {d} jours d'avant", "down {n}% on the {d} days before": "en baisse de {n} % sur les {d} jours d'avant", "same as the {d} days before": "comme les {d} jours d'avant", "Nothing yet in these days. Post a photo or video →": "Rien encore ces jours-ci. Publie une photo ou une vidéo →", "Manage how you use DanzStak": "Gère ta façon d'utiliser DanzStak", "Profile and visibility": "Profil et visibilité", "Messages and calls": "Messages et appels", "Notifications, Mix and language": "Notifications, Mix et langue", "Newsletters": "Newsletters", "Your data": "Tes données", "Sign-in and security": "Connexion et sécurité", "Who sees your profile, posts and friends": "Qui voit ton profil, tes publications et tes amis", "SYNC devices, call alerts, translation": "Appareils SYNC, alertes d'appel, traduction", "What you hear about, autoplay, Day or Night": "Ce qu'on te signale, lecture auto, jour ou nuit", "Your fan list and who sends for you": "Ta liste de fans et qui envoie pour toi", "Download everything, delete my account": "Tout télécharger, supprimer mon compte", "Devices signed in": "Appareils connectés" },
+    es: { "Control Panel": "Panel de control", "Sign in to see your Control Panel.": "Inicia sesión para ver tu Panel de control.", "Arrange your CP": "Ordenar tu CP", "Done": "Listo", "Move up": "Subir", "Move down": "Bajar", "Pin to the top": "Fijar arriba", "Unpin": "Dejar de fijar", "Hide": "Ocultar", "Always on your CP": "Siempre en tu CP", "Pinned": "Fijado", "Add to your CP": "Añadir a tu CP", "Add {name}": "Añadir {name}", "New: {name} · Add to your CP": "Nuevo: {name} · Añadir a tu CP", "Reset to suggested": "Volver al orden sugerido", "Saved to your account.": "Guardado en tu cuenta.", "Saved on this phone. Your other devices get it after DanzStak's next update.": "Guardado en este teléfono. Tus otros dispositivos lo tendrán tras la próxima actualización de DanzStak.", "Your CP, your way. The order is yours; it never rearranges itself.": "Tu CP, a tu manera. El orden es tuyo y nunca cambia solo.", "Press release · {title}": "Nota de prensa · {title}", "Your campaigns": "Tus campañas", "Booking pitches": "Propuestas de contratación", "{sent} clubs pitched · {opened} opened · {replied} replied · {booked} booked": "{sent} salas contactadas · {opened} abiertas · {replied} respuestas · {booked} fechas", "Booking email credits: {n}": "Créditos de correo de contratación: {n}", "Signal send · {title}": "Envío Signal · {title}", "{date} · {sent} outlets · {yes} Yes · {published} published": "{date} · {sent} medios · {yes} sí · {published} publicados", "Wave {n}: first check {first} · second check {second}": "Oleada {n}: primera revisión {first} · segunda revisión {second}", "No campaigns yet. Send your first pitch →": "Aún no hay campañas. Envía tu primera propuesta →", "Back to your profile": "Volver a tu perfil", "Log In": "Iniciar sesión", "Loading…": "Cargando…", "Couldn't load. Try again.": "No se pudo cargar. Inténtalo de nuevo.", "Try again": "Reintentar", "{n} days": "{n} días", "Your presence": "Tu presencia", "Posts": "Publicaciones", "Photos": "Fotos", "Videos": "Vídeos", "Reactions received": "Reacciones recibidas", "Comments received": "Comentarios recibidos", "Post views": "Vistas de publicaciones", "New followers": "Nuevos seguidores", "Followers": "Seguidores", "Following": "Siguiendo", "Profile views": "Visitas al perfil", "Link taps from outside": "Toques en tus enlaces desde fuera", "Not counted yet": "Aún no se cuenta", "Counting since {date}.": "Contando desde el {date}.", "Counting starts with your next post, reaction or follower.": "El conteo empieza con tu próxima publicación, reacción o seguidor.", "Counts only. Never who.": "Solo números. Nunca quién.", "up {n}% on the {d} days before": "sube un {n} % frente a los {d} días anteriores", "down {n}% on the {d} days before": "baja un {n} % frente a los {d} días anteriores", "same as the {d} days before": "igual que los {d} días anteriores", "Nothing yet in these days. Post a photo or video →": "Nada aún en estos días. Publica una foto o un vídeo →", "Manage how you use DanzStak": "Gestiona cómo usas DanzStak", "Profile and visibility": "Perfil y visibilidad", "Messages and calls": "Mensajes y llamadas", "Notifications, Mix and language": "Notificaciones, Mix e idioma", "Newsletters": "Newsletters", "Your data": "Tus datos", "Sign-in and security": "Acceso y seguridad", "Who sees your profile, posts and friends": "Quién ve tu perfil, publicaciones y amigos", "SYNC devices, call alerts, translation": "Dispositivos SYNC, avisos de llamada, traducción", "What you hear about, autoplay, Day or Night": "Qué te avisamos, reproducción automática, día o noche", "Your fan list and who sends for you": "Tu lista de fans y quién envía por ti", "Download everything, delete my account": "Descargar todo, eliminar mi cuenta", "Devices signed in": "Dispositivos conectados" }
   };
   function language() {
     let saved = "";
@@ -29,10 +29,10 @@
 
   function translateFrame() {
     document.documentElement.lang = lang;
-    byId("dashTitle").textContent = t("Your dashboard");
-    document.title = `${t("Your dashboard")} | DanzStak`;
+    byId("dashTitle").textContent = t("Control Panel");
+    document.title = `${t("Control Panel")} | DanzStak`;
     byId("dashBack").setAttribute("aria-label", t("Back to your profile"));
-    byId("dashSignInText").textContent = t("Sign in to see your dashboard.");
+    byId("dashSignInText").textContent = t("Sign in to see your Control Panel.");
     byId("dashSignIn").textContent = t("Log In");
   }
 
@@ -64,7 +64,7 @@
     if (profile?.picture && /^https:\/\//.test(profile.picture)) { const img = el("img"); img.src = profile.picture; img.alt = ""; avatar.append(img); }
     else avatar.textContent = String(profile?.name || "D").trim().charAt(0).toUpperCase() || "D";
     const names = el("div", "dash__names");
-    names.append(el("strong", "dash__name", profile?.name || ""), el("span", "dash__sub", t("Your dashboard")));
+    names.append(el("strong", "dash__name", profile?.name || ""), el("span", "dash__sub", t("Control Panel")));
     who.append(avatar, names);
     const pills = el("div", "dash__periods");
     pills.setAttribute("role", "group");
@@ -166,7 +166,135 @@
     return wrap;
   }
 
-  let profile = null, loading = false;
+  // Your CP, your way (CP part f; owner 2026-12-12: "how they use the site everyone will be different", "i dont get to
+  // decide how they use the site sooner or later the site will become the users site"). The first order is suggested from
+  // the member's own records; once they arrange it, their order is kept on the account and never rearranges itself. A
+  // panel added later shows as one "New: … · Add to your CP" line. Every panel can be hidden except Manage.
+  const PANELS = ["presence", "campaigns", "manage"];
+  const LOCKED = ["manage"];
+  const PANEL_TITLE = { presence: "Your presence", campaigns: "Your campaigns", manage: "Manage how you use DanzStak" };
+  const LOCAL = "danzstak_cp_layout";
+  function suggested(found) {
+    const used = (found.signal || []).length > 0 || Number(found.booking?.sent) > 0;
+    return { order: used ? ["campaigns", "presence", "manage"] : ["presence", "manage"], hidden: used ? [] : ["campaigns"], pinned: [], seen: [...PANELS] };
+  }
+  function clean(input) {
+    const pick = list => [...new Set((Array.isArray(list) ? list : []).filter(name => PANELS.includes(name)))];
+    const hidden = pick(input?.hidden).filter(name => !LOCKED.includes(name));
+    const order = pick(input?.order).filter(name => !hidden.includes(name));
+    for (const name of LOCKED) if (!order.includes(name)) order.push(name);
+    return { order, hidden, pinned: pick(input?.pinned).filter(name => order.includes(name)), seen: [...new Set([...pick(input?.seen), ...order, ...hidden])] };
+  }
+  // Pinned panels first (in the member's order), then the rest.
+  const shown = layout => [...layout.order.filter(name => layout.pinned.includes(name)), ...layout.order.filter(name => !layout.pinned.includes(name))];
+
+  let profile = null, loading = false, last = null, saved = null, arranging = false;
+  const current = () => saved || suggested(last.found);
+
+  async function keep(layout) {
+    const status = byId("dashStatus");
+    const mine = saved = layout ? clean(layout) : null;
+    // This phone holds the newest layout until the account has it, so a quick second change never loses the first.
+    try { mine ? localStorage.setItem(LOCAL, JSON.stringify(mine)) : localStorage.removeItem(LOCAL); } catch {}
+    render();
+    try {
+      const reply = await fetch(`${API}/me/dashboard`, { method: "POST", credentials: "include", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(mine ? { layout: mine } : { reset: true }) });
+      if (!reply.ok) throw new Error("layout");
+      if (saved === mine) { try { localStorage.removeItem(LOCAL); } catch {} }
+      status.textContent = t("Saved to your account.");
+    } catch {
+      status.textContent = t("Saved on this phone. Your other devices get it after DanzStak's next update.");
+    }
+  }
+  function arrangeControls(name, layout) {
+    const tools = el("div", "dash__tools");
+    tools.setAttribute("role", "group");
+    tools.setAttribute("aria-label", t(PANEL_TITLE[name]));
+    const order = shown(layout), at = order.indexOf(name), pinned = layout.pinned.includes(name);
+    const sameGroup = other => other !== undefined && layout.pinned.includes(other) === pinned;
+    const tool = (iconName, label, action, enabled = true, pressed) => {
+      const button = el("button", "dash__tool");
+      button.type = "button"; button.dataset.tool = action;
+      button.setAttribute("aria-label", label); button.title = label;
+      if (pressed !== undefined) button.setAttribute("aria-pressed", String(pressed));
+      button.disabled = !enabled;
+      button.append(icon(iconName));
+      button.addEventListener("click", () => {
+        const next = clean(current());
+        const list = shown(next);
+        if (action === "up" || action === "down") {
+          const to = at + (action === "up" ? -1 : 1);
+          [list[at], list[to]] = [list[to], list[at]];
+          next.order = list;
+        } else if (action === "pin") next.pinned = pinned ? next.pinned.filter(item => item !== name) : [...next.pinned, name];
+        else if (action === "hide") { next.order = next.order.filter(item => item !== name); next.hidden = [...next.hidden, name]; next.pinned = next.pinned.filter(item => item !== name); }
+        keep(next).then(() => document.querySelector(`[data-panel="${name}"] [data-tool="${action}"]:not(:disabled)`)?.focus());
+      });
+      return button;
+    };
+    tools.append(
+      tool("chevron-up", t("Move up"), "up", sameGroup(order[at - 1])),
+      tool("chevron-down", t("Move down"), "down", sameGroup(order[at + 1])),
+      tool(pinned ? "bookmark-fill" : "bookmark", pinned ? t("Unpin") : t("Pin to the top"), "pin", true, pinned)
+    );
+    if (LOCKED.includes(name)) tools.append(el("span", "dash__always", t("Always on your CP")));
+    else tools.append(tool("eye", t("Hide"), "hide"));
+    return tools;
+  }
+  function framed(name, section, layout) {
+    section.dataset.panel = name;
+    const title = section.querySelector(".dash__title");
+    if (layout.pinned.includes(name)) title.append(el("span", "dash__pin", ` · ${t("Pinned")}`));
+    if (arranging) { const bar = el("div", "dash__panel-head"); title.replaceWith(bar); bar.append(title, arrangeControls(name, layout)); }
+    return section;
+  }
+  function addList(layout) {
+    const wrap = el("section", "dash__section dash__add");
+    wrap.setAttribute("aria-labelledby", "dashAdd");
+    const title = el("h2", "dash__title", t("Add to your CP")); title.id = "dashAdd";
+    const list = el("ul", "dash__rows");
+    for (const name of layout.hidden) {
+      const item = el("li");
+      const button = el("button", "dash__row dash__add-row"); button.type = "button"; button.dataset.add = name;
+      const text = el("span", "dash__row-text"); text.append(el("strong", "dash__row-label", t(PANEL_TITLE[name])));
+      button.append(icon("plus"), text);
+      button.setAttribute("aria-label", t("Add {name}", { name: t(PANEL_TITLE[name]) }));
+      button.addEventListener("click", () => { const next = clean(current()); next.hidden = next.hidden.filter(item => item !== name); next.order = [...next.order.filter(item => !LOCKED.includes(item)), name, ...next.order.filter(item => LOCKED.includes(item))]; keep(next); });
+      item.append(button); list.append(item);
+    }
+    wrap.append(title, list);
+    return wrap;
+  }
+  function render() {
+    if (!last) return;
+    const layout = current();
+    const build = { presence: () => presence(last.data), campaigns: () => campaigns(last.found), manage };
+    const parts = [header(profile)];
+    // A panel DanzStak adds later: one line, never placed for the member.
+    if (saved) for (const name of PANELS.filter(item => !layout.seen.includes(item))) {
+      const line = el("button", "dash__next dash__new", t("New: {name} · Add to your CP", { name: t(PANEL_TITLE[name]) }));
+      line.type = "button"; line.dataset.add = name;
+      line.addEventListener("click", () => { const next = clean(current()); next.order = [...next.order.filter(item => !LOCKED.includes(item)), name, ...next.order.filter(item => LOCKED.includes(item))]; next.seen = [...next.seen, name]; keep(next); });
+      parts.push(line);
+    }
+    for (const name of shown(layout)) parts.push(framed(name, build[name](), layout));
+    if (layout.hidden.length) parts.push(addList(layout));
+    const foot = el("div", "dash__foot");
+    const arrange = el("button", "ds-btn dash__arrange", arranging ? t("Done") : t("Arrange your CP"));
+    arrange.type = "button"; arrange.setAttribute("aria-pressed", String(arranging));
+    arrange.addEventListener("click", () => { arranging = !arranging; render(); byId("dashBody").querySelector(".dash__arrange")?.focus(); });
+    foot.append(arrange);
+    if (saved) {
+      const reset = el("button", "dash__reset", t("Reset to suggested"));
+      reset.type = "button";
+      reset.addEventListener("click", () => keep(null));
+      foot.append(reset);
+    }
+    foot.append(el("p", "dash__note", t("Your CP, your way. The order is yours; it never rearranges itself.")));
+    parts.push(foot);
+    byId("dashBody").replaceChildren(...parts);
+  }
+
   async function load() {
     if (loading) return;
     loading = true;
@@ -188,7 +316,13 @@
       const data = await reply.json();
       if (me) profile = me.profile || me;
       const creditCount = Number(credits?.bookingEmailCredits ?? credits?.balance);
-      body.replaceChildren(header(profile), presence(data), campaigns({ signal: signal?.signal || [], booking: pipeline?.stats || null, credits: Number.isFinite(creditCount) ? Math.max(0, creditCount) : null }), manage());
+      const found = { signal: signal?.signal || [], booking: pipeline?.stats || null, credits: Number.isFinite(creditCount) ? Math.max(0, creditCount) : null };
+      // The account's layout; before the server keeps layouts, one kept on this phone.
+      let local = null;
+      try { local = JSON.parse(localStorage.getItem(LOCAL) || "null"); } catch {}
+      saved = data.layout ? clean(data.layout) : (data.layout === undefined && local ? clean(local) : null);
+      last = { data, found };
+      render();
       status.textContent = "";
     } catch {
       const again = el("button", "ds-btn ds-btn--go dash__go", t("Try again"));

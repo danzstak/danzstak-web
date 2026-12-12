@@ -10,8 +10,11 @@ const fs = require("node:fs");
   const ME = "11111111-2222-3333-4444-555555555555", OTHER = "99999999-2222-3333-4444-555555555555";
   const now = Date.parse("2026-12-12T15:00:00Z");
   const store = new Map(), since = new Map();
-  const reads = [];
+  const reads = [], layouts = new Map();
   const dash = D.createMemberDashboard({
+    readLayout: async member => layouts.get(member) || null,
+    writeLayout: async (member, layout) => { layouts.set(member, layout); },
+    deleteLayout: async member => { layouts.delete(member); },
     async readDays(member, from) { reads.push([member, from]); const days = store.get(member) || new Map(); return { since: since.get(member) || "", days: [...days].filter(([day]) => day >= from).map(([day, counts]) => ({ day, counts })) }; },
     async addToDay(member, day, counts) { const days = store.get(member) || new Map(); const row = days.get(day) || {}; for (const [k, v] of Object.entries(counts)) row[k] = (row[k] || 0) + v; days.set(day, row); store.set(member, days); if (!since.has(member)) since.set(member, day); },
     followCounts: async member => member === ME ? { followers: 12, following: 7 } : null,
@@ -55,7 +58,29 @@ const fs = require("node:fs");
 
   // Only your own: signed out 401, only GET; the member is always the signed-in one (no ?member).
   assert.equal((await dash.handle({ method: "GET", path: "/me/dashboard", member: "", query: {} }))[0], 401);
-  assert.equal((await dash.handle({ method: "POST", path: "/me/dashboard", member: ME, query: {} }))[0], 405);
+  assert.equal((await dash.handle({ method: "DELETE", path: "/me/dashboard", member: ME, query: {} }))[0], 405);
+  assert.equal((await dash.handle({ method: "POST", path: "/me/campaigns", member: ME, query: {} }))[0], 405);
+
+  // Your Control Panel layout (CP part f): the member's own, saved on the account. Unknown names are dropped, "manage"
+  // can move but never be hidden, a pinned panel must be shown, reset goes back to the suggested order.
+  assert.equal((await dash.handle({ method: "GET", path: "/me/dashboard", member: ME, query: {} }))[1].layout, null, "no layout until the member arranges one");
+  assert.equal((await dash.handle({ method: "POST", path: "/me/dashboard", member: "", query: {}, body: { layout: {} } }))[0], 401);
+  assert.equal((await dash.handle({ method: "POST", path: "/me/dashboard", member: ME, query: {}, body: {} }))[0], 400);
+  assert.equal((await dash.handle({ method: "POST", path: "/me/dashboard", member: ME, query: {}, body: { layout: [] } }))[0], 400);
+  let saved;
+  [status, saved] = await dash.handle({ method: "POST", path: "/me/dashboard", member: ME, query: {}, body: { layout: { order: ["campaigns", "bogus", "campaigns", "presence"], hidden: ["manage", "presence", "limits"], pinned: ["campaigns", "presence", "x"], seen: ["presence", "evil"] } } });
+  assert.equal(status, 200);
+  assert.deepEqual(saved.layout, { order: ["campaigns", "manage"], hidden: ["presence"], pinned: ["campaigns"], seen: ["presence", "campaigns", "manage"] });
+  assert.deepEqual(D.cleanLayout(layouts.get(ME)), saved.layout, "kept as cleaned");
+  assert.ok(layouts.get(ME).updatedAt, "dated");
+  assert.deepEqual((await dash.handle({ method: "GET", path: "/me/dashboard", member: ME, query: {} }))[1].layout, saved.layout, "comes back with the numbers, on every device");
+  assert.equal((await dash.handle({ method: "GET", path: "/me/dashboard", member: OTHER, query: {} }))[1].layout, null, "never anyone else's");
+  [, saved] = await dash.handle({ method: "POST", path: "/me/dashboard", member: ME, query: {}, body: { reset: true } });
+  assert.equal(saved.layout, null);
+  assert.equal(layouts.has(ME), false, "reset clears the saved layout");
+  assert.ok(!Object.keys(D.cleanLayout({ order: ["presence"], limit: 9999, dailyCap: 5 })).some(key => /limit|cap/i.test(key)), "a layout carries no limit");
+  // The layout record sorts after "since", so the days Query (BETWEEN a day AND "since") never reads it.
+  assert.ok(D.CP_KEY > D.SINCE_KEY);
   reads.length = 0;
   [, data] = await dash.handle({ method: "GET", path: "/me/dashboard", member: ME, query: { member: OTHER } });
   assert.deepEqual(reads.map(read => read[0]), [ME], "a ?member asks for nothing but your own");
@@ -93,12 +118,14 @@ const fs = require("node:fs");
   const follows = fs.readFileSync("infrastructure/auth-api/follows.mjs", "utf8");
   assert.match(follows, /await onFollowed\(memberId\)\.catch/, "only a new follow counts (inside the not-yet-following branch)");
   assert.ok(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8").includes('"GET /me/dashboard"'));
+  assert.ok(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8").includes('"POST /me/dashboard"'), "saving the layout is a route");
+  assert.match(wiring, /tourId: \{ S: CP_KEY \}/, "layout in the member's own partition");
   assert.ok(fs.readFileSync("scripts/deploy-smoke.cjs", "utf8").includes('["Your dashboard", "/me/dashboard"]'));
   assert.ok(fs.readFileSync("infrastructure/auth-api/account-eraser.mjs", "utf8").includes("`medash#${m.userId}`"), "Delete my account erases the counts");
   // The page and its words.
   const page = fs.readFileSync("assets/dashboard.js", "utf8");
-  for (const code of ["it", "fr", "es"]) assert.match(page, new RegExp(`${code}: \\{[^\\n]*"Your dashboard"`), `${code} words`);
+  for (const code of ["it", "fr", "es"]) assert.match(page, new RegExp(`${code}: \\{[^\\n]*"Control Panel"`), `${code} words`);
   assert.ok(fs.readFileSync("service-worker.js", "utf8").includes('"/dashboard.html"'));
-  assert.ok(fs.readFileSync("feed.html", "utf8").includes('href="dashboard.html" id="menuDashboardLink"'), "Menu → Your dashboard");
+  assert.ok(fs.readFileSync("feed.html", "utf8").includes('href="dashboard.html" id="menuDashboardLink"'), "Menu → Control Panel");
   console.log("Your dashboard: own counts only, one read, previous days compared only when counted, counted where things happen, never a scan, never who.");
 })().catch(error => { console.error(error); process.exit(1); });
