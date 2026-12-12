@@ -226,6 +226,15 @@ details.classList.add("ds", "ds--day", "ds-facts");
 const actions = document.createElement("div");
 actions.className = "profile-actions ds ds--day ds-actions";
 const kitButton = (control, icon, label, kind) => window.danzstakIconButton ? window.danzstakIconButton(control, icon, profileTranslate(label), kind) : (control.textContent = profileTranslate(label), control);
+// Your dashboard (spec 60; owner 2026-12-12: "one of the buttons on the profile page should be that users dashboard to
+// admin their danzstak presence"): first in your own action row, never on someone else's profile.
+const dashboardLink = document.createElement("a");
+dashboardLink.href = "dashboard.html";
+dashboardLink.dataset.icon = "activity";
+dashboardLink.className = "profile-dashboard";
+kitButton(dashboardLink, "activity", "Dashboard", "quiet");
+dashboardLink.hidden = true;
+actions.appendChild(dashboardLink);
 const editButton = document.createElement("button");
 editButton.type = "button";
 editButton.dataset.icon = "edit";
@@ -702,6 +711,7 @@ if (viewingOtherProfile) {
   editButton.hidden = true;
   mediaTools.hidden = true;
 }
+dashboardLink.hidden = viewingOtherProfile;
 
 // UIKIT 4b (F9): the tabs are the kit's pill row. A kit block on a page that hasn't moved stays Day (.ds--day) until
 // the whole profile moves, so it never turns dark on a light page.
@@ -1915,9 +1925,11 @@ if (!viewingOtherProfile) {
 }
 function applyLoadedProfile(profile = {}) {
   markAvatarEditable(profile.isOwner === true, profile); // owner 2026-11-19: only your own picture is tappable to change
+  if (profile.isOwner !== true && profile.cloudProfile) dashboardLink.hidden = true; // someone else's profile: never their dashboard
   if (profile.isOwner === true) {
     viewingOtherProfile = false;
     editButton.hidden = false;
+    dashboardLink.hidden = false;
     mediaTools.hidden = false;
     const requestedEdit = new URLSearchParams(location.search).get("edit");
     if (["identity", "privacy"].includes(requestedEdit) && panel.dataset.routeOpened !== "true") {
