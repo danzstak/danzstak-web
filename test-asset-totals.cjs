@@ -17,7 +17,11 @@ const crypto = require("node:crypto");
   assert.equal(A.kindOfPlace({ kind: "promoter" }, "lodging"), "lodging");
   assert.equal(A.kindOfPlace({ kind: "venue" }, "bogus"), "club");
   const place = { venueKey: "osm-node-1", name: "Amoeba Music", position: [-122.45, 37.77], locality: "San Francisco", address: "1855 Haight St", website: "https://www.amoeba.com" };
-  for (const kind of ["record_shop", "radio", "outlet", "lodging", "promoter"]) assert.equal(C.clubFromPlace({ ...place, kind }).kind, kind, `the directory keeps ${kind}`);
+  for (const kind of ["record_shop", "radio", "outlet", "promoter"]) assert.equal(C.clubFromPlace({ ...place, kind }).kind, kind, `the directory keeps ${kind}`);
+  // Lodging is not an asset (owner 2026-12-12: "we got apps for that"): no kind, never saved, never counted.
+  assert.ok(!A.ASSET_KINDS.includes("lodging"), "no lodging kind");
+  for (const kind of ["lodging", "room"]) assert.equal(C.clubFromPlace({ ...place, kind }), null, `the directory never keeps ${kind}`);
+  assert.equal(A.assetKind("lodging"), "", "lodging is not a listable kind");
   assert.equal(C.clubFromPlace({ ...place, kind: "anything" }).kind, "club");
   const upsert = C.clubUpsert("T", C.clubFromPlace({ ...place, kind: "record_shop" }), "2026-12-09T20:00:00.000Z");
   assert.equal(upsert.ReturnValues, "UPDATED_OLD", "the save says whether the place was new (then its total goes up)");
@@ -31,7 +35,7 @@ const crypto = require("node:crypto");
     row("d", { kind: "club", payToPlayFee: 1, email: "x@d.test" }), row("e", { kind: "promoter" }), row("f", { kind: "record_shop" }),
     row("g", { kind: "lodging" }), row("h", { kind: "club", status: "rejected" }), row("meta-club-stats", {}), row("i", { kind: "club", status: "approved" })
   ]);
-  assert.deepEqual(counted.totals, { club: 5, promoter: 1, record_shop: 1, radio: 0, outlet: 0, lodging: 1 });
+  assert.deepEqual(counted.totals, { club: 5, promoter: 1, record_shop: 1, radio: 0, outlet: 0 }, "an old lodging row is not counted, not even as a club");
   assert.deepEqual(counted.clubs, { verified: 2, withEmail: 1, websiteOnly: 1, payToPlay: 1 });
 
   // The 14-day line: carried over days without a change, unknown before the first total, amber after 7 flat days.
@@ -84,7 +88,7 @@ const crypto = require("node:crypto");
   const record = source.slice(source.indexOf("async function searchRecordStores"), source.indexOf("const recordStoreWorkspaceId"));
   assert.match(record, /saveFoundPlaces\(discovery\.stores, "record_shop"\)/, "the record shop finder saves every shop it found, not only the page shown");
   assert.match(source, /saveFoundPlaces\(recordDiscovery\.stores \|\| \[\], "record_shop"\)/, "the tour plan saves its record shops");
-  assert.match(source, /saveFoundPlaces\(rooms, "lodging"\)/, "the tour plan saves its places to sleep");
+  assert.ok(!/saveFoundPlaces\(rooms|"lodging"\)/.test(source.replace(/\/\/.*$/gm, "")), "the tour plan saves no places to sleep");
   assert.match(source, /saveFoundClubs\(\[\.\.\.venuePool, \.\.\.webPromoters\]\)/, "clubs and promoters are still saved");
   assert.match(source, /if \(!saved\.Attributes\?\.firstSeenAt\) await assetChange\(club\.kind, 1\)/, "a place new to the directory raises its total");
   const save = source.slice(source.indexOf("async function saveFoundPlaces"), source.indexOf("const saveFoundClubs"));
@@ -96,5 +100,5 @@ const crypto = require("node:crypto");
   const ranked = S.rankClubs([{ kind: "record_shop", name: "Amoeba Music", locality: "San Francisco", tier: "found" }, { kind: "club", name: "The Independent", locality: "San Francisco", tier: "found" }], { kind: "clubs", query: "", place: "San Francisco" });
   assert.deepEqual(ranked.map(r => r.name), ["The Independent"], "a record shop is never offered as a club");
 
-  console.log("Our assets: totals per kind with a 14-day line and amber after 7 flat days, club splits from one count, owner-only lists and Count again, and every finder (clubs, promoters, record shops, places to sleep) saves what it shows with its kind; no scan on load.");
+  console.log("Our assets: totals per kind with a 14-day line and amber after 7 flat days, club splits from one count, owner-only lists and Count again, and every finder (clubs, promoters, record shops) saves what it shows with its kind; lodging is never kept or counted; no scan on load.");
 })().catch(error => { console.error(error); process.exit(1); });
