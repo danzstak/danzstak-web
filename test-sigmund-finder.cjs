@@ -176,11 +176,6 @@ const fs = require("node:fs");
   const deps = store => ({
     search: { search: async query => { searched.push(query); return (/club/.test(query) && /Berlin/.test(query) ? results.club : /magazine/.test(query) && /Berlin/.test(query) ? results.outlet : []).map(url => ({ url })); } },
     fetchPage: async url => { fetched.push(url); const page = pages[url]; return page ? { ok: true, url: page.url || url, body: page.body } : null; },
-    readContacts: (html, base) => {
-      const emails = [...new Set([...html.matchAll(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi)].map(match => match[0].toLowerCase()))];
-      const link = html.match(/href="(https:\/\/[^"]+\/contact)"/);
-      return { emails, contactPage: link ? link[1] : "" };
-    },
     judge: async ({ model, host, kind }) => {
       judged.push([model, host]);
       if (host === "person.example") return { code: "PERSON", sure: true };
@@ -517,6 +512,140 @@ const fs = require("node:fs");
   const lateLinkOut = await S.createSigmundFinder({ ...lateLinkDeps, dryRun: false }).run();
   assert.equal(lateLinkOut.stopped, "TIME");
   assert.equal(lateLinkOut.links.read, 0);
+
+  // Reading addresses the way the hand-run finder does: every form on the page, script code left out.
+  const cf = (email, key = 0x5a) => key.toString(16).padStart(2, "0") + [...email].map(ch => (ch.charCodeAt(0) ^ key).toString(16).padStart(2, "0")).join("");
+  assert.equal(S.cfDecode(cf("desk@zine.example")), "desk@zine.example");
+  assert.equal(S.cfDecode("zz12"), "", "not hex: nothing");
+  assert.equal(S.cfDecode("5a1"), "", "odd length: nothing");
+  const forms = `
+    <a href="mailto:Booking%40club.example?subject=hi">Mail us</a>
+    <p>news&#64;zine.example</p>
+    <a class="__cf_email__" data-cfemail="${cf("tips@zine.example")}">[email&#160;protected]</a>
+    <a href="/cdn-cgi/l/email-protection#${cf("music@radio.example", 0x31)}">write</a>
+    <p>editor [at] mag [dot] example</p><p>shop at records dot example</p>
+    <script>var x = "tracker@ads.example";</script>
+    <script type="application/ld+json">{"email":"office@club.example"}</script>
+    <style>.a{background:url(logo@2x.png)}</style>
+    <img src="hero@2x.jpg"><p>someone@example.com</p>`;
+  const got = S.readAddresses(forms).sort();
+  assert.deepEqual(got, ["booking@club.example", "editor@mag.example", "music@radio.example", "news@zine.example", "office@club.example", "shop@records.example", "tips@zine.example"], "mailto, entities, Cloudflare (both forms), spelled-out forms and JSON-LD; script code, images and placeholder domains left out");
+  const scripted = `<script>window.shop={"email":"shop@records.example","theme":"help@themes.example","enc":"desk%40records.example"}</script>
+    <div data-email="events@records.example"></div><!-- <p>old@records.example</p> -->
+    <a href="https://records.example/form?to=hello%40records.example">Write</a>`;
+  assert.deepEqual(S.readAddresses(scripted, "records.example").sort(), ["desk@records.example", "events@records.example", "hello@records.example", "shop@records.example"], "script data on the own domain, attributes and a link's own address count; a theme's address and a commented-out one do not");
+  assert.deepEqual(S.readAddresses(scripted).sort(), ["events@records.example", "hello@records.example"], "without the site's name, script code is not read");
+  const crowded = Array.from({ length: 6 }, (_, i) => `<p>person${i}@shop.example</p>`).join("") + "<p>orders@shop.example</p>";
+  assert.ok(S.readAddresses(crowded).includes("orders@shop.example"), "an address listed after others is still read (no cap of 3)");
+  assert.equal(S.readAddresses(Array.from({ length: 80 }, (_, i) => `<p>a${i}@shop.example</p>`).join("")).length, S.MAX_ADDRESSES);
+  assert.deepEqual(S.readAddresses(""), []);
+
+  // The pages read after the home page: same site, the kind's own words first, at most CONTACT_PAGES.
+  assert.equal(S.CONTACT_PAGES, 3);
+  const nav = `<a href="/about">About</a><a href="http://www.zine.example/submissions#form">Submit</a><a href="https://other.example/contact">Partner</a>
+    <a href="/shop">Shop</a><a href="/press-kit.pdf">Press</a><a href="/team">Team</a><a href="/contact">Contact</a>`;
+  assert.deepEqual(S.contactPages(nav, "https://zine.example/", "zine.example", "outlet"), ["https://www.zine.example/submissions", "https://zine.example/contact", "https://zine.example/about"], "submissions and contact first for an outlet; another site, a PDF and the shop never");
+  assert.deepEqual(S.contactPages(nav, "https://zine.example/", "zine.example", "club"), ["https://zine.example/contact", "https://zine.example/about", "https://www.zine.example/submissions"], "contact first for a club");
+  assert.deepEqual(S.contactPages(`<a href="/%7B%7Bbookingurl%7D%7D">Booking</a><a href="/{{contact}}">Contact</a><a href="/about">About</a>`, "https://club.example/", "club.example", "club"), ["https://club.example/about"], "a link the site's template never filled in is not read");
+  assert.deepEqual(S.contactPages("<p>no links</p>", "https://shop.example/", "shop.example", "record_shop"), ["https://shop.example/contact", "https://shop.example/about"], "a page that links nothing: /contact and /about");
+  assert.deepEqual(S.contactPages("<p>no links</p>", "https://shop.example/", "shop.example", "record_shop", "https://elsewhere.example/contact"), ["https://shop.example/contact", "https://shop.example/about"], "the judge's page on another site is not read");
+  assert.deepEqual(S.contactPages(`<a href="/about">About</a>`, "https://shop.example/", "shop.example", "record_shop", "https://shop.example/impressum"), ["https://shop.example/about", "https://shop.example/impressum"], "the judge's page on the same site is read");
+
+  // The desk reader: stops at the first desk, a refusal stops the walk, the address keeps the page it was read on.
+  const deskPages = {
+    "https://mag.example/contact": { ok: true, url: "https://mag.example/contact", body: "<p>info@mag.example</p>" },
+    "https://mag.example/submissions": { ok: true, url: "https://mag.example/submissions", body: "<p>Pitches: editor@mag.example</p>" },
+    "https://mag.example/about": { ok: true, url: "https://mag.example/about", body: "<p>office@mag.example</p>" },
+    "https://wall.example/contact": { ok: false, reason: "refused" },
+    "https://away.example/contact": { ok: true, url: "https://elsewhere.example/contact", body: "<p>editor@elsewhere.example</p>" }
+  };
+  const deskFetched = [];
+  const deskFetch = async url => { deskFetched.push(url); return deskPages[url] || { ok: false, reason: "unreachable" }; };
+  const okMx = async () => "ok";
+  const magHome = { ok: true, url: "https://mag.example/", body: `<a href="/contact">Contact</a><a href="/submissions">Submissions</a><a href="/about">About</a>` };
+  let deskTaken = 0;
+  const reader = S.deskContactReader({ fetchPage: deskFetch, mx: okMx, take: () => { deskTaken += 1; return true; } });
+  const magOut = await reader({ page: magHome, host: "mag.example", kind: "outlet" });
+  assert.deepEqual(magOut, { verdict: "verified", to: "editor@mag.example", foundOn: "https://mag.example/submissions" }, "the editor's desk, with the page it was read on");
+  assert.deepEqual(deskFetched, ["https://mag.example/contact", "https://mag.example/submissions"], "a desk found: the about page is not read");
+  assert.equal(deskTaken, 2, "each page read takes one fetch from the budget");
+  deskFetched.length = 0;
+  const infoOut = await reader({ page: { ...magHome, body: `<a href="/contact">Contact</a><a href="/about">About</a>` }, host: "mag.example", kind: "outlet" });
+  assert.equal(infoOut.to, "info@mag.example", "no editor's desk: the general address");
+  assert.equal(infoOut.foundOn, "https://mag.example/contact");
+  assert.deepEqual(deskFetched, ["https://mag.example/contact", "https://mag.example/about"], "every contact page read when no desk turns up");
+  deskFetched.length = 0;
+  const wall = await reader({ page: { ok: true, url: "https://wall.example/", body: `<a href="/contact">Contact</a><a href="/about">About</a>` }, host: "wall.example", kind: "club" });
+  assert.equal(wall.verdict, "none-on-site");
+  assert.deepEqual(deskFetched, ["https://wall.example/contact"], "a site that refuses us is left alone after the first refusal");
+  const away = await reader({ page: { ok: true, url: "https://away.example/", body: `<a href="/contact">Contact</a>` }, host: "away.example", kind: "outlet" });
+  assert.equal(away.verdict, "none-on-site", "a page that moved to another site is not read");
+  const noBudget = S.deskContactReader({ fetchPage: deskFetch, mx: okMx, take: () => false });
+  deskFetched.length = 0;
+  assert.equal((await noBudget({ page: magHome, host: "mag.example", kind: "outlet" })).verdict, "none-on-site");
+  assert.deepEqual(deskFetched, [], "no fetches left: only the page already read");
+  const suppressedReader = S.deskContactReader({ fetchPage: deskFetch, mx: okMx, suppressed: new Set(["editor@mag.example"]) });
+  const supOut = await suppressedReader({ page: magHome, host: "mag.example", kind: "outlet" });
+  assert.equal(supOut.to, "info@mag.example", "a suppressed desk is passed over, and the walk goes on to the next role address");
+  const noMx = S.deskContactReader({ fetchPage: deskFetch, mx: async () => "none" });
+  assert.equal((await noMx({ page: magHome, host: "mag.example", kind: "outlet" })).verdict, "no-mx");
+  assert.equal(S.deskRank("booking@club.example", "club"), 0);
+  assert.equal(S.deskRank("info@club.example", "club"), 1);
+
+  // The www name, tried once when the bare name can't be read; never after a refusal.
+  const wwwPages = {
+    "https://bare-shop.example/": null,
+    "https://www.bare-shop.example/": { ok: true, url: "https://www.bare-shop.example/", body: "<p>Records. shop@bare-shop.example</p>" },
+    "https://shut-shop.example/": { ok: false, reason: "refused" },
+    "https://www.shut-shop.example/": { ok: true, url: "https://www.shut-shop.example/", body: "<p>info@shut-shop.example</p>" }
+  };
+  const wwwFetched = [];
+  const wwwStore = verifyStore([
+    { venueKey: "record_shop:bare-shop.example", kind: "record_shop", website: "https://bare-shop.example/" },
+    { venueKey: "record_shop:shut-shop.example", kind: "record_shop", website: "https://shut-shop.example/" }
+  ], "");
+  const wwwDeps = { ...deps(wwwStore), fetchPage: async url => { wwwFetched.push(url); return wwwPages[url] ?? { ok: false, reason: "unreachable" }; } };
+  const wwwOut = await S.createSigmundFinder({ ...wwwDeps, dryRun: false }).run();
+  assert.deepEqual(wwwOut.verify.verdicts, { verified: 1 }, "the shop read on its www name");
+  assert.equal(wwwStore.verdicts.find(item => item.key === "record_shop:bare-shop.example").contactFoundOn, "https://www.bare-shop.example/");
+  assert.ok(!wwwFetched.includes("https://www.shut-shop.example/"), "a site that refused us is not tried again on its www name");
+  assert.equal(wwwOut.verify.skipped.unread, 1);
+
+  // The same place under another website: the directory already has this kind of place with this name in this town,
+  // or this run judged one OK. It is marked DUPLICATE in the ledger and not saved; a short name or no town proves nothing.
+  const K = await import("./infrastructure/auth-api/place-key.mjs");
+  assert.equal(K.samePlaceKey("club", "The Sucre (Lyon) - Club", "Lyon, France"), "club sucre lyon");
+  assert.equal(K.samePlaceKey("club", "Le Sucre", "Lyon"), "club le sucre lyon", "only an English \"the\" is dropped");
+  assert.equal(K.samePlaceKey("club", "Bar", "Lyon"), "", "a name of fewer than 4 letters or digits proves nothing");
+  assert.equal(K.samePlaceKey("club", "Le Sucre", ""), "", "no town proves nothing");
+  assert.equal(K.samePlaceKey("", "Le Sucre", "Lyon"), "");
+  const lyonBrain = { cities: [{ name: "Lyon", country: "France" }], lanes: { club: { queries: ["techno club {city}"] } } };
+  const twinNames = { "sucre-old.example": "Sucre", "salon-a.example": "Petit Salon", "salon-b.example": "Petit Salon!", "bar-a.example": "Bar", "bar-b.example": "Bar", "nowhere.example": "Nowhere Club" };
+  const twinPages = Object.fromEntries(Object.keys(twinNames).map(host => [`https://${host}/`, { ok: true, url: `https://${host}/`, body: "<p>2026-12-10 booking@" + host + "</p>" }]));
+  const askedKeys = [];
+  const twinStore = makeStore({ brainValue: lyonBrain });
+  twinStore.knownPlace = async key => { askedKeys.push(key); return key === "club sucre lyon"; };
+  const twinDeps = {
+    ...deps(twinStore),
+    search: { search: async () => Object.keys(twinNames).map(host => ({ url: `https://${host}/` })) },
+    fetchPage: async url => twinPages[url] || null,
+    judge: async ({ host }) => ({ code: "OK", sure: true, name: twinNames[host], city: host === "nowhere.example" ? "" : "Lyon", country: "France" })
+  };
+  const twinOut = await S.createSigmundFinder({ ...twinDeps, dryRun: false }).run();
+  const twinKeys = twinStore.rows.map(row => row.venueKey).sort();
+  assert.ok(!twinKeys.includes("club:sucre-old.example"), "a place the directory already has by name and town is not added again");
+  assert.ok(twinKeys.includes("club:salon-a.example") && !twinKeys.includes("club:salon-b.example"), "the second site of a place found this run is not added");
+  assert.ok(twinKeys.includes("club:bar-a.example") && twinKeys.includes("club:bar-b.example"), "two places with a short name are both kept");
+  assert.equal(twinOut.skipped.sameName, 2);
+  assert.equal(twinOut.codes.DUPLICATE, 2);
+  assert.ok(twinStore.writes.some(([what, host, code]) => what === "seen" && host === "sucre-old.example" && code === "DUPLICATE"), "the ledger remembers it, so it is not read again for a year");
+  assert.ok(twinStore.writes.some(([what, host, code]) => what === "seen" && host === "salon-b.example" && code === "DUPLICATE"));
+  assert.ok(!askedKeys.includes("") && askedKeys.includes("club sucre lyon"), "the store is asked only with a key that proves something");
+  assert.ok(!twinStore.writes.some(([what, key]) => what === "row" && /sucre-old|salon-b/.test(key)));
+  const plainStore = makeStore({ brainValue: lyonBrain });
+  const plainOut = await S.createSigmundFinder({ ...deps(plainStore), search: twinDeps.search, fetchPage: twinDeps.fetchPage, judge: twinDeps.judge, dryRun: false }).run();
+  assert.equal(plainOut.skipped.sameName, 1, "a store without the directory check still skips a second site found in the same run");
+  assert.ok(plainStore.rows.some(row => row.venueKey === "club:sucre-old.example"));
 
   // The module never sends: no SES, no SMTP, no mail client.
   const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder.mjs", "utf8");
