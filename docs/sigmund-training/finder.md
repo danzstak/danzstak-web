@@ -158,9 +158,17 @@ One PR at a time on `claude/sigmund-*` branches. **Never merged without the owne
 - New directory rows are written with "only if new", so an existing row is never overwritten.
 - Counters are written the way the Auth API writes them (`ops#assets`, then today's `ops#day#` record).
 - Verified contacts go to the finder's own file, `contacts/sigmund-found.json`. The managing session checks that file and merges it into its stores, so there is only ever one writer per file.
+  - The merge script lives in the private bucket, not in this repo, at `tools/assets/aws_merge_sigmund.py`. Before it merges an entry, it checks each one again:
+    - the row says verified and was checked by Sigmund;
+    - the address is a desk on the place's own domain, never a person or free-mail;
+    - it is not suppressed;
+    - the place is not in Germany, Austria, Switzerland or Liechtenstein;
+    - the store has no verified entry for it yet.
+  - A refused entry stays in the finder's file with its reason and without the address. A merged one leaves the file. It runs dry first.
 - Before each run the managing session keeps two private snapshots current:
   - `contacts/suppressed.json`: the SES suppression list. Older than 2 days, the run stops.
   - `contacts/known-hosts.json`: hosts already in the directory under old keys.
+  - Both are written by `tools/assets/aws_sigmund_inputs.py` (private bucket), which runs dry first. While the finder is on, it runs at least once a day.
 - The template creates the role (no SES, only its own records in the sessions table), the function (900 s, one at a time, `DRY_RUN=1`) and the schedule, **DISABLED**.
 
 ## Switching it on (owner only, when he says go)
