@@ -11,6 +11,7 @@
 import { OUTLET_KINDS, OUTLET_CHANNELS, OUTLET_STATUSES, OUTLET_LIST_LIMIT, RECHECK_DAYS, PASTE_KINDS, PASTE_MAX_NAMES, PASTES_PER_DAY, NAMES_PER_DAY, NAMES_PER_CALL, outletHost, cleanOutlet, checkOutletName } from "./signal-outlets.mjs";
 import { GIFT_KINDS, MAX_BATCH, DEFAULT_DAYS, MAX_DAYS } from "./gift-codes.mjs";
 import { LIST_LIMIT, assetKind, assetsOf, assetMatches } from "./asset-totals.mjs";
+import { tightOf } from "./directory-health.mjs";
 export const OPS_GROUP = "danzstak-owner";
 export const OPS_DAYS = 14;
 export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports", "visitsLanding", "visitsUk", "visitsEu"]);
@@ -170,6 +171,7 @@ export function createOps({
   pressResults = null,
   readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
   readAssetTotals = async () => null, listAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
+  readTight = async () => null, recountTight = async () => null, fillCountries = async () => { throw new Error("not wired"); }, markDoubles = async () => { throw new Error("not wired"); }, moveOutAddresses = async () => { throw new Error("not wired"); },
   readOutlet = async () => ({ readable: false, reason: "unreachable" }), listOutlets = async () => [], saveOutlet = async () => { throw new Error("not wired"); }, outletUnreadable = async () => {}, searchWeb = null, outletQuota = async () => ({ ok: false }), inviteOutlet = async () => ({ status: 503, error: "Invites aren't switched on." }),
   sha256, clock = Date.now, log = () => {}, print = line => console.log(line)
 }) {
@@ -228,7 +230,7 @@ export function createOps({
       health = { lambda, mail: email, alarms: alarmsOf(alarms) }; healthAt = clock();
     }
     if (!github || clock() - githubAt > GITHUB_CACHE_MS) { github = await settle(githubRuns); githubAt = clock(); }
-    const [seats, waiting, epks, assetTotals, more] = await Promise.all([settle(places), settle(waitlist), settle(epksPublished), settle(readAssetTotals), settle(business)]);
+    const [seats, waiting, epks, assetTotals, more, tightSaved] = await Promise.all([settle(places), settle(waitlist), settle(epksPublished), settle(readAssetTotals), settle(business), settle(readTight)]);
     return {
       generatedAt: new Date(clock()).toISOString(),
       days,
@@ -244,13 +246,15 @@ export function createOps({
         clubs: assetTotals?.clubs ?? null, countedAt: String(assetTotals?.countedAt || ""),
         business: { members: seats?.taken ?? null, waitlist: waiting ?? null, epksPublished: epks ?? null, epksVerified: more?.epksVerified ?? null, shopItems: more?.shopItems ?? null, shops: assetTotals?.business?.shops ?? null, fans: assetTotals?.business?.fans ?? null, tribes: assetTotals?.business?.tribes ?? null }
       },
+      // A tight database (owner 2026-12-13: "make a tight dbase"): the last daily count, counts only, and its 14-day lines.
+      tight: tightOf(days, records, tightSaved),
       money: null,
       health: { ...health, deploy: github?.deploy ?? null, liveCheck: github?.liveCheck ?? null }
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets", "/ops/press"]);
-  const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets", "/ops/press", "/ops/tight"]);
+  const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report", "/ops/tight"]);
   const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
     if (!ROUTES.has(path)) return null;
@@ -284,10 +288,45 @@ export function createOps({
       const rows = (await listAssets(kind)).filter(row => assetMatches(row, query)).sort((a, b) => String(b.firstSeenAt).localeCompare(String(a.firstSeenAt)));
       return reply(200, { kind, total: rows.length, rows: rows.slice(0, LIST_LIMIT), more: rows.length > LIST_LIMIT });
     }
-    // Count again: read the directory once and set every running total (the one backfill, and later a check).
+    // Count again: read the directory once and set every running total (the one backfill, and later a check), and count
+    // the tight database afresh. A tight count that fails leaves the last one and never fails the totals.
     if (path === "/ops/assets" && method === "POST") {
-      try { return reply(200, { counted: await recountAssets() }); }
+      try {
+        const [counted, tight] = await Promise.all([recountAssets(), recountTight().catch(error => { log("Tight database could not be counted", error?.name || "Error"); return null; })]);
+        return reply(200, { counted, tight: tight ? { rows: tight.rows ?? null, countedAt: String(tight.countedAt || "") } : null });
+      }
       catch (error) { log("Assets could not be counted", error?.name || "Error"); return reply(503, { error: "That didn't count. Try again." }); }
+    }
+
+    // A tight database, the owner's fixes (spec 49 Parts 6b, 6c and 6d). Fill countries: the country read from each row's
+    // own address, only where it says so plainly, only on rows with no country or regions. Mark doubles: each extra row of
+    // a place listed twice, only in groups nothing contradicts, gets the key of the row that stays; nothing is merged or
+    // deleted. Move out addresses: an address the owner's rule already settles (free mail, maybe-person, not on the
+    // place's own site, the place gone) is removed, only while the row still holds it unverified. Counts come back;
+    // never a row or an address.
+    if (path === "/ops/tight") {
+      let input = {};
+      try { input = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return reply(400, { error: "Send JSON." }); }
+      if (input?.action === "mark-doubles") {
+        try {
+          const done = await markDoubles();
+          print(JSON.stringify({ ops: "mark-doubles", done: done.done, changed: done.changed, failed: done.failed, left: done.left }));
+          return reply(200, { done: done.done, changed: done.changed, failed: done.failed, left: done.left, sure: done.sure, look: done.look });
+        } catch (error) { log("Doubles could not be marked", error?.name || "Error"); return reply(503, { error: "That didn't mark. Try again." }); }
+      }
+      if (input?.action === "move-out-addresses") {
+        try {
+          const done = await moveOutAddresses();
+          print(JSON.stringify({ ops: "move-out-addresses", done: done.done, changed: done.changed, failed: done.failed, left: done.left }));
+          return reply(200, { done: done.done, changed: done.changed, failed: done.failed, left: done.left, moveOut: done.moveOut, recheck: done.recheck, blocked: done.blocked });
+        } catch (error) { log("Addresses could not be moved out", error?.name || "Error"); return reply(503, { error: "That didn't move out. Try again." }); }
+      }
+      if (input?.action !== "fill-countries") return reply(400, { error: "Choose an action." });
+      try {
+        const done = await fillCountries();
+        print(JSON.stringify({ ops: "fill-countries", filled: done.filled, changed: done.changed, failed: done.failed, left: done.left }));
+        return reply(200, { filled: done.filled, changed: done.changed, failed: done.failed, left: done.left, fillable: done.fillable, byCountry: done.byCountry });
+      } catch (error) { log("Countries could not be filled", error?.name || "Error"); return reply(503, { error: "That didn't fill. Try again." }); }
     }
 
     // The Signal's outlets (spec 53 part 1): the owner's desk, never shown to members. GET lists them; POST reads a site
