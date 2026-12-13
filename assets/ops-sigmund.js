@@ -1,7 +1,9 @@
 // Admin → Sigmund (owner 13 Dec 2026: "i will need a place to prompt sigmund", "that should be in the admin ops"). The
 // owner tells Sigmund, DanzStak's finder, what to do in plain words. The server reads the words into a task card (job,
 // kinds of place, cities or countries, genres, how many) with what it will cost; the owner can change any of it, and
-// nothing runs before Start. Above it: the finder's on/off switch (a second tap confirms), his last run and today's
+// nothing runs before Start. The one exception is the short go (owner 13 Dec 2026, "all 3", yes to "go gather assets"
+// starting with no card): when the server says the words were only that, the page starts the default task at once,
+// with the same fresh sign-in and request id as Start, and it shows in the list with its cost. Above it: the finder's on/off switch (a second tap confirms), his last run and today's
 // spend against his day caps. Below it: the tasks, each with Pause, Resume and Cancel. Every change asks the server,
 // which checks the owner group and a fresh sign-in and writes an admin-log line with it.
 (() => {
@@ -11,7 +13,7 @@
   const WORDS = {
     it: { "Sigmund, the finder": "Sigmund, il cercatore", "Switched on.": "Acceso.", "Switched off. He doesn't run.": "Spento. Non lavora.", "Switch on": "Accendi", "Switch off": "Spegni", "Tap again to switch on": "Tocca di nuovo per accendere", "Tap again to switch off": "Tocca di nuovo per spegnere", "No run yet.": "Ancora nessun giro.",
       "Last run {when}: {searches} searches, {saved} saved, {verified} checked, US${usd}.": "Ultimo giro {when}: {searches} ricerche, {saved} salvati, {verified} verificati, US${usd}.", "Last practice run {when}: {searches} searches, {saved} found, {verified} checked, US${usd}.": "Ultimo giro di prova {when}: {searches} ricerche, {saved} trovati, {verified} verificati, US${usd}.", "Today: {searches} of {cap} searches, US${usd} of US${capUsd}.": "Oggi: {searches} di {cap} ricerche, US${usd} di US${capUsd}.",
-      "Ask Sigmund": "Chiedi a Sigmund", "What should Sigmund do?": "Cosa deve fare Sigmund?", "Find 50 techno clubs in Lisbon and Porto": "Trova 50 club techno a Lisbona e Porto", "He finds places on their own websites and checks them. He never sends anything. Short is fine: “go gather assets” covers every kind in Our assets, everywhere.": "Trova i posti sui loro siti e li verifica. Non invia mai niente. Basta poco: “go gather assets” copre ogni tipo di I nostri asset, ovunque.", "Make the task": "Prepara il compito", "Reading…": "Leggo…", "Type what Sigmund should do.": "Scrivi cosa deve fare Sigmund.",
+      "Ask Sigmund": "Chiedi a Sigmund", "What should Sigmund do?": "Cosa deve fare Sigmund?", "Find 50 techno clubs in Lisbon and Porto": "Trova 50 club techno a Lisbona e Porto", "He finds places on their own websites and checks them. He never sends anything. Short is fine: “go gather assets” covers every kind in Our assets, everywhere, and starts straight away.": "Trova i posti sui loro siti e li verifica. Non invia mai niente. Basta poco: “go gather assets” copre ogni tipo di I nostri asset, ovunque, e parte subito.", "Make the task": "Prepara il compito", "Reading…": "Leggo…", "Type what Sigmund should do.": "Scrivi cosa deve fare Sigmund.",
       "The task": "Il compito", "Job": "Lavoro", "Find new places": "Trova posti nuovi", "Check places already saved": "Verifica i posti già salvati", "Follow links from places he found": "Segui i link dei posti che ha trovato", "Kinds of place": "Tipi di posto", "Clubs": "Club", "Promoters": "Promoter", "Record shops": "Negozi di dischi", "Radio": "Radio", "Outlets (magazines, blogs, zines)": "Testate (riviste, blog, fanzine)",
       "Cities or countries (one a line; none: everywhere)": "Città o paesi (uno per riga; nessuno: ovunque)", "Genres (one a line, or none)": "Generi (uno per riga, o nessuno)", "How many places (1 to 500)": "Quanti posti (da 1 a 500)",
       "About {searches} searches and {calls} model reads, about US${usd}.": "Circa {searches} ricerche e {calls} letture del modello, circa US${usd}.", "Checks {pages} saved places again. No searches, no cost.": "Riverifica {pages} posti salvati. Nessuna ricerca, nessun costo.", "Follows links from {pages} places, about US${usd}.": "Segue i link di {pages} posti, circa US${usd}.",
@@ -23,7 +25,7 @@
       "Gave Sigmund a task": "Ha dato un compito a Sigmund", "Paused a Sigmund task": "Ha messo in pausa un compito di Sigmund", "Resumed a Sigmund task": "Ha ripreso un compito di Sigmund", "Cancelled a Sigmund task": "Ha annullato un compito di Sigmund", "Switched Sigmund on": "Ha acceso Sigmund", "Switched Sigmund off": "Ha spento Sigmund" },
     fr: { "Sigmund, the finder": "Sigmund, le chercheur", "Switched on.": "Activé.", "Switched off. He doesn't run.": "Désactivé. Il ne tourne pas.", "Switch on": "Activer", "Switch off": "Désactiver", "Tap again to switch on": "Touche encore pour activer", "Tap again to switch off": "Touche encore pour désactiver", "No run yet.": "Pas encore de passage.",
       "Last run {when}: {searches} searches, {saved} saved, {verified} checked, US${usd}.": "Dernier passage {when} : {searches} recherches, {saved} enregistrés, {verified} vérifiés, US${usd}.", "Last practice run {when}: {searches} searches, {saved} found, {verified} checked, US${usd}.": "Dernier passage d'essai {when} : {searches} recherches, {saved} trouvés, {verified} vérifiés, US${usd}.", "Today: {searches} of {cap} searches, US${usd} of US${capUsd}.": "Aujourd'hui : {searches} sur {cap} recherches, US${usd} sur US${capUsd}.",
-      "Ask Sigmund": "Demander à Sigmund", "What should Sigmund do?": "Que doit faire Sigmund ?", "Find 50 techno clubs in Lisbon and Porto": "Trouve 50 clubs techno à Lisbonne et Porto", "He finds places on their own websites and checks them. He never sends anything. Short is fine: “go gather assets” covers every kind in Our assets, everywhere.": "Il trouve les lieux sur leurs propres sites et les vérifie. Il n'envoie jamais rien. Court suffit : « go gather assets » couvre chaque type de Nos actifs, partout.", "Make the task": "Préparer la tâche", "Reading…": "Lecture…", "Type what Sigmund should do.": "Écris ce que Sigmund doit faire.",
+      "Ask Sigmund": "Demander à Sigmund", "What should Sigmund do?": "Que doit faire Sigmund ?", "Find 50 techno clubs in Lisbon and Porto": "Trouve 50 clubs techno à Lisbonne et Porto", "He finds places on their own websites and checks them. He never sends anything. Short is fine: “go gather assets” covers every kind in Our assets, everywhere, and starts straight away.": "Il trouve les lieux sur leurs propres sites et les vérifie. Il n'envoie jamais rien. Court suffit : « go gather assets » couvre chaque type de Nos actifs, partout, et part tout de suite.", "Make the task": "Préparer la tâche", "Reading…": "Lecture…", "Type what Sigmund should do.": "Écris ce que Sigmund doit faire.",
       "The task": "La tâche", "Job": "Travail", "Find new places": "Trouver de nouveaux lieux", "Check places already saved": "Vérifier les lieux déjà enregistrés", "Follow links from places he found": "Suivre les liens des lieux trouvés", "Kinds of place": "Types de lieu", "Clubs": "Clubs", "Promoters": "Promoteurs", "Record shops": "Disquaires", "Radio": "Radio", "Outlets (magazines, blogs, zines)": "Médias (magazines, blogs, zines)",
       "Cities or countries (one a line; none: everywhere)": "Villes ou pays (un par ligne ; aucun : partout)", "Genres (one a line, or none)": "Genres (un par ligne, ou aucun)", "How many places (1 to 500)": "Combien de lieux (1 à 500)",
       "About {searches} searches and {calls} model reads, about US${usd}.": "Environ {searches} recherches et {calls} lectures du modèle, environ US${usd}.", "Checks {pages} saved places again. No searches, no cost.": "Revérifie {pages} lieux enregistrés. Aucune recherche, aucun coût.", "Follows links from {pages} places, about US${usd}.": "Suit les liens de {pages} lieux, environ US${usd}.",
@@ -35,7 +37,7 @@
       "Gave Sigmund a task": "A donné une tâche à Sigmund", "Paused a Sigmund task": "A mis en pause une tâche de Sigmund", "Resumed a Sigmund task": "A repris une tâche de Sigmund", "Cancelled a Sigmund task": "A annulé une tâche de Sigmund", "Switched Sigmund on": "A activé Sigmund", "Switched Sigmund off": "A désactivé Sigmund" },
     es: { "Sigmund, the finder": "Sigmund, el buscador", "Switched on.": "Encendido.", "Switched off. He doesn't run.": "Apagado. No trabaja.", "Switch on": "Encender", "Switch off": "Apagar", "Tap again to switch on": "Toca otra vez para encender", "Tap again to switch off": "Toca otra vez para apagar", "No run yet.": "Aún no hay pasadas.",
       "Last run {when}: {searches} searches, {saved} saved, {verified} checked, US${usd}.": "Última pasada {when}: {searches} búsquedas, {saved} guardados, {verified} verificados, US${usd}.", "Last practice run {when}: {searches} searches, {saved} found, {verified} checked, US${usd}.": "Última pasada de prueba {when}: {searches} búsquedas, {saved} encontrados, {verified} verificados, US${usd}.", "Today: {searches} of {cap} searches, US${usd} of US${capUsd}.": "Hoy: {searches} de {cap} búsquedas, US${usd} de US${capUsd}.",
-      "Ask Sigmund": "Pedir a Sigmund", "What should Sigmund do?": "¿Qué debe hacer Sigmund?", "Find 50 techno clubs in Lisbon and Porto": "Encuentra 50 clubs de techno en Lisboa y Oporto", "He finds places on their own websites and checks them. He never sends anything. Short is fine: “go gather assets” covers every kind in Our assets, everywhere.": "Encuentra los sitios en sus propias webs y los verifica. Nunca envía nada. Basta con poco: «go gather assets» cubre cada tipo de Nuestros activos, en todas partes.", "Make the task": "Preparar la tarea", "Reading…": "Leyendo…", "Type what Sigmund should do.": "Escribe qué debe hacer Sigmund.",
+      "Ask Sigmund": "Pedir a Sigmund", "What should Sigmund do?": "¿Qué debe hacer Sigmund?", "Find 50 techno clubs in Lisbon and Porto": "Encuentra 50 clubs de techno en Lisboa y Oporto", "He finds places on their own websites and checks them. He never sends anything. Short is fine: “go gather assets” covers every kind in Our assets, everywhere, and starts straight away.": "Encuentra los sitios en sus propias webs y los verifica. Nunca envía nada. Basta con poco: «go gather assets» cubre cada tipo de Nuestros activos, en todas partes, y empieza enseguida.", "Make the task": "Preparar la tarea", "Reading…": "Leyendo…", "Type what Sigmund should do.": "Escribe qué debe hacer Sigmund.",
       "The task": "La tarea", "Job": "Trabajo", "Find new places": "Encontrar sitios nuevos", "Check places already saved": "Verificar sitios ya guardados", "Follow links from places he found": "Seguir enlaces de los sitios que encontró", "Kinds of place": "Tipos de sitio", "Clubs": "Clubs", "Promoters": "Promotores", "Record shops": "Tiendas de discos", "Radio": "Radio", "Outlets (magazines, blogs, zines)": "Medios (revistas, blogs, fanzines)",
       "Cities or countries (one a line; none: everywhere)": "Ciudades o países (uno por línea; ninguno: en todas partes)", "Genres (one a line, or none)": "Géneros (uno por línea, o ninguno)", "How many places (1 to 500)": "Cuántos sitios (de 1 a 500)",
       "About {searches} searches and {calls} model reads, about US${usd}.": "Unas {searches} búsquedas y {calls} lecturas del modelo, unos US${usd}.", "Checks {pages} saved places again. No searches, no cost.": "Vuelve a verificar {pages} sitios guardados. Sin búsquedas, sin coste.", "Follows links from {pages} places, about US${usd}.": "Sigue los enlaces de {pages} sitios, unos US${usd}.",
@@ -69,7 +71,7 @@
 
   function build() {
     if (built) return; built = true;
-    const words = { opsSigTitle: "Sigmund, the finder", opsSigAskTitle: "Ask Sigmund", opsSigAskLabel: "What should Sigmund do?", opsSigAskNote: "He finds places on their own websites and checks them. He never sends anything. Short is fine: “go gather assets” covers every kind in Our assets, everywhere.", opsSigAskGo: "Make the task", opsSigCardTitle: "The task", opsSigJobLegend: "Job", opsSigKindLegend: "Kinds of place", opsSigPlacesLabel: "Cities or countries (one a line; none: everywhere)", opsSigGenresLabel: "Genres (one a line, or none)", opsSigCountLabel: "How many places (1 to 500)", opsSigStart: "Start", opsSigCardCancel: "Cancel" };
+    const words = { opsSigTitle: "Sigmund, the finder", opsSigAskTitle: "Ask Sigmund", opsSigAskLabel: "What should Sigmund do?", opsSigAskNote: "He finds places on their own websites and checks them. He never sends anything. Short is fine: “go gather assets” covers every kind in Our assets, everywhere, and starts straight away.", opsSigAskGo: "Make the task", opsSigCardTitle: "The task", opsSigJobLegend: "Job", opsSigKindLegend: "Kinds of place", opsSigPlacesLabel: "Cities or countries (one a line; none: everywhere)", opsSigGenresLabel: "Genres (one a line, or none)", opsSigCountLabel: "How many places (1 to 500)", opsSigStart: "Start", opsSigCardCancel: "Cancel" };
     for (const [id, text] of Object.entries(words)) byId(id).textContent = t(text);
     byId("opsSigAsk").placeholder = t("Find 50 techno clubs in Lisbon and Porto");
     const choice = (type, name, value, label) => {
@@ -114,12 +116,13 @@
     byId("opsSigGenres").value = card.genres.join("\n");
     byId("opsSigCount").value = String(card.count);
   }
-  function showCost(card, cost) {
+  function costText(card, cost) {
     const what = card.job === "check" ? t("Checks {pages} saved places again. No searches, no cost.", { pages: number(cost.pages) })
       : card.job === "links" ? t("Follows links from {pages} places, about US${usd}.", { pages: number(cost.pages), usd: money(cost.usd) })
       : t("About {searches} searches and {calls} model reads, about US${usd}.", { searches: number(cost.searches), calls: number(cost.calls), usd: money(cost.usd) });
-    byId("opsSigCost").textContent = `${what} ${Number(cost.runs) > 1 ? t("Takes about {runs} finder runs.", { runs: number(cost.runs) }) : t("Done in one finder run.")}`;
+    return `${what} ${Number(cost.runs) > 1 ? t("Takes about {runs} finder runs.", { runs: number(cost.runs) }) : t("Done in one finder run.")}`;
   }
+  function showCost(card, cost) { byId("opsSigCost").textContent = costText(card, cost); }
 
   async function ask(event) {
     event.preventDefault();
@@ -130,6 +133,17 @@
     try {
       const data = await post({ action: "ask", text }, status);
       if (!data?.card) return;
+      // The short go: no card, the task starts now.
+      if (data.go) {
+        byId("opsSigCard").hidden = true;
+        status.textContent = t("Starting…");
+        const started = await post({ action: "start", card: data.card, text, requestId: requestId() }, status);
+        if (!started?.task) return;
+        byId("opsSigAsk").value = ""; asked = "";
+        status.textContent = t("Started. Sigmund takes it on his next run.");
+        await load();
+        return;
+      }
       asked = text; status.textContent = "";
       fillCard(data.card); showCost(data.card, data.cost);
       byId("opsSigCardStatus").textContent = "";
@@ -211,6 +225,7 @@
     const what = [t(job[2]), kinds.join(", "), (card.places || []).join(", ") || t("Everywhere"), (card.genres || []).join(", "), t("Up to {n}", { n: number(card.count) })].filter(Boolean).join(" · ");
     const counts = task.counts || {};
     item.append(head, el("span", "ops-sig__line", what), el("span", "ops-sig__line", [t("Started {when}", { when: when(task.at) }), t("{searched} searched · {kept} kept · {verified} checked", { searched: number(counts.searched), kept: number(counts.kept), verified: number(counts.verified) })].join(" · ")));
+    if (task.cost) item.append(el("span", "ops-sig__line", costText(card, task.cost)));
     const status = el("p", "ops-give__status");
     status.setAttribute("aria-live", "polite");
     const buttons = el("div", "ops-sig__buttons");

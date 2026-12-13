@@ -4,6 +4,9 @@
 //   rule away: an ask to send, to keep a person's details, to use a listing site or paid list, to collect email
 //   addresses in Germany, Austria, Switzerland or Liechtenstein, or to find places to stay gets the rule and no card;
 // - the cost line follows the finder's own prices and caps;
+// - the short go (owner 13 Dec 2026, "all 3", yes to "go gather assets" starting with no card): words that say no more
+//   than "go gather assets" come back marked go, without the model, and anything more gets the card; "verify all"
+//   means 500 (owner 13 Dec 2026: "need to verify all assets");
 // - /ops/sigmund: signed out 401, another site's page or a non-owner 403, a stale sign-in must sign in again before
 //   Start, Pause, Resume, Cancel or the switch (reading words and pricing a card change nothing);
 // - Start, Pause, Resume, Cancel and the switch each write an admin-log line in the same transaction; a repeat of the
@@ -32,7 +35,7 @@ const fs = require("node:fs");
   // --- The plain reader: the spec's examples.
   assert.deepEqual(S.readAsk("techno clubs in Lisbon"), { job: "find", kinds: ["club"], places: ["Lisbon"], genres: ["techno"], count: 50 });
   assert.deepEqual(S.readAsk("50 record shops in Osaka"), { job: "find", kinds: ["record_shop"], places: ["Osaka"], genres: [], count: 50 });
-  assert.deepEqual(S.readAsk("check every radio row in Ireland again"), { job: "check", kinds: ["radio"], places: ["Ireland"], genres: [], count: 100 });
+  assert.deepEqual(S.readAsk("check every radio row in Ireland again"), { job: "check", kinds: ["radio"], places: ["Ireland"], genres: [], count: 500 }, "every: the most a check takes");
   assert.deepEqual(S.readAsk("follow links from the clubs you found in Mexico City"), { job: "links", kinds: ["club"], places: ["Mexico City"], genres: [], count: 30 });
   assert.deepEqual(S.readAsk("Find 120 house and disco promoters and clubs in Lisbon, Porto and Madrid"), { job: "find", kinds: ["promoter", "club"].sort((a, b) => S.TASK_KINDS.indexOf(a) - S.TASK_KINDS.indexOf(b)), places: ["Lisbon", "Porto", "Madrid"], genres: ["house", "disco"], count: 120 });
   assert.deepEqual(S.readAsk("zines and blogs in Glasgow that cover drum and bass").genres, ["drum and bass"]);
@@ -41,7 +44,7 @@ const fs = require("node:fs");
   assert.equal(S.readAsk("find 9999 clubs in Oslo").count, 500, "a count over 500 is cut to 500");
 
   // Short asks (owner 13 Dec 2026: "go gather assets" gets what's in the asset row in Admin): every kind on the Our
-  // assets row, everywhere, the default count: a finished card.
+  // assets row, everywhere, the default count. Words that say no more than that are the short go: no card, it starts.
   const totals = await import("./infrastructure/auth-api/asset-totals.mjs");
   assert.deepEqual([...S.TASK_KINDS], [...totals.ASSET_KINDS], "the task kinds are the Our assets row");
   const gather = { job: "find", kinds: [...S.TASK_KINDS], places: [], genres: [], count: 50 };
@@ -49,6 +52,14 @@ const fs = require("node:fs");
   assert.equal(S.askRule("go gather assets"), "", "a short ask breaks no rule");
   assert.deepEqual(S.readAsk("gather 200 assets in Spain and Portugal"), { ...gather, places: ["Spain", "Portugal"], count: 200 });
   assert.deepEqual(S.readAsk("go gather record shop assets").kinds, ["record_shop"], "a kind named narrows it");
+  for (const ask of ["go gather assets", "Go gather assets.", "gather assets", "go get assets", "collect assets", "hunt for assets", "go gather assets again", "gather assets around the world", "gather assets everywhere", "Sigmund, go gather assets!", "ok go gather all the assets now"]) assert.equal(S.isGoAsk(ask), true, `"${ask}" starts at once`);
+  for (const ask of ["go gather assets in Lisbon", "go gather record shop assets", "go gather 20 assets", "go gather techno assets", "go gather assets but skip the UK", "go gather assets and send them", "go gather assets and keep the bookers' emails", "check assets", "follow links from assets", "", "assets"]) assert.equal(S.isGoAsk(ask), false, `"${ask}" gets the card`);
+  // "Verify all" (owner 13 Dec 2026: "need to verify all assets"): a check of the most a task takes; a number still wins.
+  assert.deepEqual(S.readAsk("verify all assets"), { job: "check", kinds: [...S.TASK_KINDS], places: [], genres: [], count: S.TASK_LIMITS.countMax });
+  assert.equal(S.readAsk("check every promoter in Ireland").count, S.TASK_LIMITS.countMax);
+  assert.equal(S.readAsk("verify all 30 radio rows").count, 30, "a number named wins over all");
+  assert.equal(S.readAsk("check the clubs").count, S.DEFAULT_COUNT.check, "no all: the default check");
+  assert.equal(S.readAsk("find all clubs in Oslo").count, S.DEFAULT_COUNT.find, "all only widens a check, never a search");
 
   // --- Cards: anything odd is cleaned; a place can't carry an address or a link.
   const card = S.normalizeCard({ job: "send", kinds: ["club", "hotel", "club"], places: ["Lisbon", "bookings@club.example", "https://club.example", " Porto ", "Lisbon"], genres: ["Techno", "<b>x</b>"], count: -4 });
@@ -146,6 +157,17 @@ const fs = require("node:fs");
   answer = await call("POST", { body: { action: "ask", text: "Send the release to clubs in Lisbon" } });
   assert.equal(answer.statusCode, 200); assert.equal(json(answer).rule, "send"); assert.equal(json(answer).card, undefined, "a broken rule gets no card");
   assert.equal((await call("POST", { body: { action: "ask", text: "   " } })).statusCode, 400, "an empty ask");
+  // The short go: marked go, priced, and no model read even when one is there.
+  model = { async complete() { modelCalls += 1; return { json: { job: "find", kinds: ["club"], places: ["Oslo"], genres: [], count: 3, rule: "none" } }; } };
+  const callsBefore = modelCalls;
+  data = json(await call("POST", { body: { action: "ask", text: "go gather assets" } }));
+  assert.equal(data.go, true, "the short go is marked go");
+  assert.deepEqual(data.card, { job: "find", kinds: [...S.TASK_KINDS], places: [], genres: [], count: 50 });
+  assert.deepEqual(data.cost, S.taskCost(data.card));
+  assert.equal(modelCalls, callsBefore, "the short go needs no model");
+  data = json(await call("POST", { body: { action: "ask", text: "go gather assets in Oslo" } }));
+  assert.equal(data.go, undefined, "anything more gets the card"); assert.equal(modelCalls, callsBefore + 1);
+  model = null; modelCalls = 0;
 
   // The model reads when it can, but its card is cleaned and it can only add a rule.
   model = { async complete(request) { modelCalls += 1; assert.match(request.user, /<ask>/); assert.equal(request.purpose, "extract"); return { json: { job: "find", kinds: ["club", "promoter"], places: ["Lisbon", "x@y.example"], genres: [], count: 0, rule: "none" } }; } };

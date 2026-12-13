@@ -1,14 +1,19 @@
 // Admin → Sigmund (owner 13 Dec 2026: "how would i prompt sigmund to do tasks", "that should be in the admin ops",
 // "i will need a place to prompt sigmund"). The owner's place to give Sigmund, DanzStak's finder, a job in plain
 // words. The words become a task card, a form he can change, with what it will cost. Nothing runs before he taps
-// Start. The finder (its own Lambda, docs/sigmund-training/finder.md Part 4) takes waiting tasks on its runs; until it
+// Start, except the short go below. The finder (its own Lambda, docs/sigmund-training/finder.md Part 4) takes waiting tasks on its runs; until it
 // does, a task waits. One record holds the tasks (sigmund#tasks in the sessions table). The switch is the finder's own
 // kill switch (ops#sigmund finderEnabled). Every change writes an admin-log line in the same transaction.
 //
 // Short asks work (owner 13 Dec 2026: "i should be able top prompt sigmund "go gather assets" and it goes and get whats
 // in the asset row in the admin ops"): no kind named means every kind on Admin → Watch → Our assets (TASK_KINDS is that
 // row, asset-totals.mjs ASSET_KINDS); no place named means everywhere, by the finder's own lanes and order; no number
-// means DEFAULT_COUNT. "go gather assets" is a finished card: Start is the only tap left.
+// means DEFAULT_COUNT. "go gather assets" and words that say no more than that start straight away, with no card to
+// tap (owner 13 Dec 2026, "all 3", yes to "go gather assets" starting with no card): every kind, everywhere,
+// DEFAULT_COUNT.find places, inside the finder's day caps, and the task shows in the list with its cost, Pause and
+// Cancel like any other. Any place, kind, genre or number named, or any other words, still gets the card.
+// "Check all" (or "verify all") with no number means TASK_LIMITS.countMax (owner 13 Dec 2026: "need to verify all
+// assets").
 //
 // What Sigmund never does, whatever the words say: send anything, keep a person's name, address or phone, use a
 // listing site or a paid list, collect email addresses in Germany, Austria, Switzerland or Liechtenstein (places there
@@ -86,7 +91,18 @@ export function readAsk(text) {
   const where = words.match(/\b(?:in|around|near|across|throughout)\s+(.+)$/i);
   const places = where ? where[1].split(/\b(?:that|which|with|who|where|for|playing|play|again|please|now|today)\b/i)[0]
     .replace(/[.!?]+\s*$/, "").split(/\s*(?:,|;|\/|&|\+|\band\b|\bor\b)\s*/i).map(place => place.trim()).filter(place => place && !EVERYWHERE.test(place)) : [];
-  return normalizeCard({ job, kinds, places, genres, count: number ? Number(number[1]) : DEFAULT_COUNT[job] });
+  const all = job === "check" && /\b(?:all|every|everything)\b/i.test(words);
+  return normalizeCard({ job, kinds, places, genres, count: number ? Number(number[1]) : all ? TASK_LIMITS.countMax : DEFAULT_COUNT[job] });
+}
+
+// The short go: the whole ask is "go gather assets" or close to it, and the reader finds nothing in it but the default
+// find. Such an ask starts at once; anything more gets the card.
+const GO_ASK = /^\s*(?:(?:hey|ok|okay)\s+)?(?:sigmund\s*[,:!-]?\s*)?(?:please\s+)?(?:go\s+(?:and\s+)?)?(?:gather|get|find|collect|fetch|grab|hunt(?:\s+for)?)\s+(?:all\s+(?:the\s+)?|the\s+|more\s+|some\s+|new\s+)?assets?(?:\s+(?:again|now|please|today|everywhere|worldwide|around\s+the\s+world|all\s+over(?:\s+the\s+world)?))*\s*[.!]*\s*$/i;
+export function isGoAsk(text) {
+  const words = String(text || "").slice(0, TASK_LIMITS.text);
+  if (!GO_ASK.test(words) || askRule(words)) return false;
+  const card = readAsk(words);
+  return card.job === "find" && card.kinds.length === TASK_KINDS.length && !card.places.length && !card.genres.length && card.count === DEFAULT_COUNT.find;
 }
 
 const clean = (value, max) => String(value ?? "").replace(/[\u0000-\u001f<>"`]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -186,6 +202,8 @@ export function createSigmundTasks({ db, commands, tableName, logTable, authenti
     const rule = askRule(words);
     if (rule) return { rule, words: RULES[rule] };
     const plain = readAsk(words);
+    // The short go needs no model and no card: the page starts it at once (start keeps its fresh sign-in and request id).
+    if (isGoAsk(words)) return { card: plain, cost: taskCost(plain), by: "reader", go: true };
     let card = plain, by = "reader";
     try {
       const model = await llm();

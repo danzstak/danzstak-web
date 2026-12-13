@@ -6,6 +6,8 @@
 // - words typed in the box come back as a task card the owner can change (job, kinds, places, genres, how many) with
 //   its cost; changing the card prices it again; Start sends the card, the words and a request id;
 // - an ask that breaks a rule shows the rule and no card;
+// - the short go (owner 13 Dec 2026, "all 3", yes to "go gather assets" starting with no card): no card, the page sends
+//   Start at once with the default card, the words and a request id, and the task shows in the list with its cost;
 // - a task's Pause is one tap, its Cancel two;
 // - every control is 44px and its centre reaches it, nothing overflows sideways, no page errors, no email address.
 const fs = require("node:fs");
@@ -34,7 +36,7 @@ async function open(browser, { width, lang, scheme }) {
   const context = await browser.newContext({ viewport: { width, height: touch ? 780 : 900 }, locale: lang === "it" ? "it-IT" : "en-US", colorScheme: scheme, hasTouch: touch, isMobile: touch, serviceWorkers: "block" });
   await context.addInitScript(code => { try { localStorage.setItem("danzstak_language", code); } catch {} }, lang);
   const page = await context.newPage(), errors = [], posts = [];
-  let enabled = false, tasks = TASKS.map(task => ({ ...task }));
+  let enabled = false, tasks = TASKS.map(task => ({ ...task })), made = 7;
   page.on("pageerror", error => errors.push(error.message));
   await context.route("**/*", async route => {
     const request = route.request(), address = new URL(request.url());
@@ -45,9 +47,9 @@ async function open(browser, { width, lang, scheme }) {
         if (request.method() === "GET") return reply({ enabled, switchedAt: "", lastRun: { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "" }, today: { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } }, tasks });
         const body = JSON.parse(request.postData() || "{}");
         posts.push(body);
-        if (body.action === "ask") return /\bsend\b/i.test(body.text) ? reply({ rule: "send", words: "Sigmund never sends anything. He finds places and checks them; sending waits for your yes." }) : /gather assets/i.test(body.text) ? reply({ card: GATHER, cost: cost(GATHER), by: "reader" }) : reply({ card: CARD, cost: cost(CARD), by: "reader" });
+        if (body.action === "ask") return /\bsend\b/i.test(body.text) ? reply({ rule: "send", words: "Sigmund never sends anything. He finds places and checks them; sending waits for your yes." }) : /gather assets/i.test(body.text) ? reply({ card: GATHER, cost: cost(GATHER), by: "reader", go: true }) : reply({ card: CARD, cost: cost(CARD), by: "reader" });
         if (body.action === "price") return reply({ card: body.card, cost: cost(body.card) });
-        if (body.action === "start") { const task = { id: "aaaaaaaaaaa9", at: "2026-12-13T12:00:00Z", updatedAt: "2026-12-13T12:00:00Z", text: body.text, card: body.card, cost: cost(body.card), status: "waiting", counts: {} }; tasks = [task, ...tasks]; return reply({ task }); }
+        if (body.action === "start") { const task = { id: `aaaaaaaaaaa${made += 1}`, at: "2026-12-13T12:00:00Z", updatedAt: "2026-12-13T12:00:00Z", text: body.text, card: body.card, cost: cost(body.card), status: "waiting", counts: {} }; tasks = [task, ...tasks]; return reply({ task }); }
         if (body.action === "switch") { enabled = body.on; return reply({ enabled, switchedAt: "2026-12-13T12:00:00Z" }); }
         const task = tasks.find(item => item.id === body.id);
         task.status = { pause: "paused", resume: "waiting", cancel: "cancelled" }[body.action];
@@ -107,16 +109,20 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       assert.match(await page.$eval("#opsSigAskStatus", line => line.textContent), it ? /non invia mai niente/ : /never sends anything/);
       assert.equal(await page.$eval("#opsSigCard", form => form.hidden), true, `${label}: a broken rule shows no card`);
 
-      // A short ask (owner: "go gather assets"): every kind on the Our assets row, everywhere, ready to Start.
+      // The short go (owner: "go gather assets", then "all 3"): no card, Start goes at once with every kind, everywhere.
       await page.fill("#opsSigAsk", "go gather assets");
       await centreTap(page, "#opsSigAskGo", touch);
-      await page.waitForSelector("#opsSigCard:not([hidden])");
-      assert.deepEqual(await page.$$eval('input[name="opsSigKind"]:checked', boxes => boxes.map(box => box.value)), GATHER.kinds, `${label}: "go gather assets" ticks every kind`);
-      assert.equal(await page.inputValue("#opsSigPlaces"), "", `${label}: and no place (everywhere)`);
-      assert.match(await page.$eval("#opsSigCost", line => line.textContent), it ? /^Circa 50 ricerche e 250 letture del modello, circa US\$0,75\. Servono circa 2 giri del cercatore\.$/ : /^About 50 searches and 250 model reads, about US\$0\.75\. Takes about 2 finder runs\.$/);
-      assert.match(await page.$eval("#opsSigAskNote", line => line.textContent), /go gather assets/);
-      await centreTap(page, "#opsSigCardCancel", touch);
-      assert.equal(await page.$eval("#opsSigCard", form => form.hidden), true);
+      const go = await settle(page, posts, body => body.action === "start");
+      assert.ok(go, `${label}: "go gather assets" starts with no tap on Start`);
+      assert.deepEqual([go.card, go.text, /^[A-Za-z0-9_-]{8,64}$/.test(go.requestId)], [GATHER, "go gather assets", true], `${label}: the default card, the words and a request id`);
+      await page.waitForFunction(() => document.querySelectorAll("#opsSigList .ops-sig__task").length === 4);
+      assert.equal(await page.$eval("#opsSigCard", form => form.hidden), true, `${label}: no card`);
+      assert.match(await page.$eval("#opsSigAskStatus", line => line.textContent), it ? /Avviato/ : /Started/);
+      assert.equal(await page.inputValue("#opsSigAsk"), "", `${label}: the box is cleared`);
+      const goRow = await page.$eval("#opsSigList .ops-sig__task:nth-child(1)", row => row.textContent);
+      assert.match(goRow, it ? /In attesa[\s\S]*Circa 50 ricerche e 250 letture del modello, circa US\$0,75\. Servono circa 2 giri del cercatore\./ : /Waiting[\s\S]*About 50 searches and 250 model reads, about US\$0\.75\. Takes about 2 finder runs\./, `${label}: the new task shows with its cost`);
+      assert.ok(await page.$("#opsSigList .ops-sig__task:nth-child(1) .ops-sig__buttons button:nth-child(2)"), `${label}: with Pause and Cancel`);
+      assert.match(await page.$eval("#opsSigAskNote", line => line.textContent), it ? /go gather assets.*parte subito/ : /go gather assets.*starts straight away/);
 
       // Words to a card, a change prices it again, Start sends it.
       await page.fill("#opsSigAsk", "Find 50 techno clubs in Lisbon and Porto");
@@ -133,16 +139,16 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await page.fill("#opsSigCount", "80");
       if ((width === 390 || width === 1280) && scheme === "light") await page.screenshot({ path: path.join(output, `card-${width}-${lang}.png`), fullPage: true });
       await centreTap(page, "#opsSigStart", touch);
-      const start = await settle(page, posts, body => body.action === "start");
+      const start = await settle(page, posts, body => body.action === "start" && body.text !== "go gather assets");
       assert.deepEqual([start.card.job, start.card.kinds, start.card.places, start.card.genres, start.card.count, start.text], ["find", ["club", "promoter"], ["Lisbon", "Porto"], ["techno"], 80, "Find 50 techno clubs in Lisbon and Porto"], `${label}: Start sends the card as changed`);
-      await page.waitForFunction(() => document.querySelectorAll("#opsSigList .ops-sig__task").length === 4);
+      await page.waitForFunction(() => document.querySelectorAll("#opsSigList .ops-sig__task").length === 5);
       assert.equal(await page.$eval("#opsSigCard", form => form.hidden), true);
       assert.match(await page.$eval("#opsSigAskStatus", line => line.textContent), it ? /Avviato/ : /Started/);
 
       // Pause is one tap; Cancel is two.
-      await centreTap(page, "#opsSigList .ops-sig__task:nth-child(2) .ops-sig__buttons button:nth-child(1)", touch);
+      await centreTap(page, "#opsSigList .ops-sig__task:nth-child(3) .ops-sig__buttons button:nth-child(1)", touch);
       assert.ok(await settle(page, posts, body => body.action === "pause" && body.id === "aaaaaaaaaaa1"), `${label}: Pause sends pause`);
-      await page.waitForFunction(() => /In pausa|Paused/.test(document.querySelector("#opsSigList .ops-sig__task:nth-child(2) .ops-sig__chip")?.textContent || ""));
+      await page.waitForFunction(() => /In pausa|Paused/.test(document.querySelector("#opsSigList .ops-sig__task:nth-child(3) .ops-sig__chip")?.textContent || ""));
       const cancel = "#opsSigList .ops-sig__task:nth-child(1) .ops-sig__buttons button:nth-child(2)";
       await centreTap(page, cancel, touch);
       await page.waitForTimeout(150);
@@ -162,5 +168,5 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       console.log(`ok ${label}`);
     }
   } finally { await browser.close(); }
-  console.log("Admin → Sigmund: words to a card, the cost follows, Start, a two-tap switch and Cancel, 44px controls.");
+  console.log("Admin → Sigmund: words to a card, the cost follows, Start, the short go with no card, a two-tap switch and Cancel, 44px controls.");
 })().catch(error => { console.error(error); process.exit(1); });
