@@ -7,10 +7,13 @@
 // It is kept on one record ("ops#dbhealth", sessions table), and each day's record keeps the headline counts so the
 // page draws a 14-day line without reading the directory.
 
+import { countryFromAddress } from "./country-fill.mjs";
+
 export const HEALTH_ID = "ops#dbhealth";
 export const STALE_DAYS = 90;
 // What the count reads of each row (the email only to count shared and free-mail addresses; it never leaves the count).
-export const HEALTH_FIELDS = Object.freeze(["venueKey", "kind", "name", "locality", "address", "country", "regions", "website", "email", "status", "outletStatus", "contactVerdict", "contactCheckedAt", "signalGrade", "checkVerdict", "siteResult", "pressBounced"]);
+// The mark, first-seen date and invite date only to pick which of a double stays (planDuplicates).
+export const HEALTH_FIELDS = Object.freeze(["venueKey", "kind", "name", "locality", "address", "country", "regions", "website", "email", "status", "outletStatus", "contactVerdict", "contactCheckedAt", "signalGrade", "checkVerdict", "siteResult", "pressBounced", "duplicateOf", "firstSeenAt", "invitedAt"]);
 // The headline counts, in the order the page shows them, and the job that cleans each one.
 export const TIGHT_LINES = Object.freeze([
   { id: "duplicates", job: "merge" },
@@ -74,6 +77,105 @@ export function heldPlace(row) {
   return ["de", "at", "ch", "li"].includes(hostOf(text(row, "website")).split(".").pop());
 }
 
+// Rows listed twice (spec 49 Part 6c). Two rows are one place when they are the same kind and have the same name in the
+// same town, or the same name and the same own site with no other town. A town is the part before its first comma
+// ("Iowa City, IA" is Iowa City). Only a group that nothing in it contradicts is sure enough to mark:
+//   - two own sites ("holocene.org" and a ticket reseller's page): for the owner to look at;
+//   - two different verified addresses: for the owner to look at;
+//   - two street numbers that share nothing ("123 Main St" and "45 Main St"): for the owner to look at.
+// The same site and name in two towns is a chain or a move ("Keys on Main" in Tacoma and Seattle): never joined. A station
+// listed as both an outlet and a radio station is two roles, not a double: never joined.
+// In a sure group the row that stays is, in order: the one the group's marks already point to, a verified contact, one
+// sent the release, an own site, any verdict, a street address, a Google place, the first seen, then by key. Every other
+// row not yet marked gets a mark pointing to it. Nothing is merged or deleted: the merge is the owner's.
+export const townKey = locality => String(locality || "").split(",")[0].normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
+const streetNumbers = address => new Set(String(address || "").split(",")[0].match(/\d+/g) || []);
+export function planDuplicates(items) {
+  const rows = (items || []).filter(item => {
+    const key = text(item, "venueKey");
+    return key && !key.startsWith("meta-") && text(item, "status") !== "rejected" && text(item, "outletStatus") !== "rejected";
+  });
+  const own = row => { const host = hostOf(text(row, "website")); return host && !isListing(host) ? host : ""; };
+  const parent = rows.map((_, index) => index);
+  const find = index => { while (parent[index] !== index) { parent[index] = parent[parent[index]]; index = parent[index]; } return index; };
+  const join = (a, b) => { parent[find(a)] = find(b); };
+  const byTown = new Map(), bySite = new Map();
+  rows.forEach((row, index) => {
+    const kind = text(row, "kind") || "none", name = nameKey(text(row, "name")), town = townKey(text(row, "locality")), host = own(row);
+    if (name.replace(/\s/g, "").length >= 4 && town) { const key = `${kind} ${name} ${town}`; if (byTown.has(key)) join(index, byTown.get(key)); else byTown.set(key, index); }
+    if (name && host) { const key = `${kind} ${host} ${name}`; bySite.set(key, [...(bySite.get(key) || []), index]); }
+  });
+  let otherTowns = 0;
+  for (const members of bySite.values()) {
+    if (members.length < 2) continue;
+    if (new Set(members.map(index => townKey(text(rows[index], "locality"))).filter(Boolean)).size > 1) { otherTowns += 1; continue; }
+    for (const index of members.slice(1)) join(index, members[0]);
+  }
+  const groups = new Map();
+  rows.forEach((_, index) => { const root = find(index); groups.set(root, [...(groups.get(root) || []), index]); });
+  const pointedTo = new Map();
+  for (const row of rows) { const to = text(row, "duplicateOf"); if (to) pointedTo.set(to, (pointedTo.get(to) || 0) + 1); }
+  const rank = row => [pointedTo.get(text(row, "venueKey")) || 0, text(row, "contactVerdict") === "verified", !!text(row, "invitedAt"), !!own(row), !!text(row, "contactVerdict"),
+    !!text(row, "address").trim(), text(row, "venueKey").startsWith("google-")].map(Number);
+  const before = (a, b) => {
+    const ra = rank(a), rb = rank(b);
+    for (let index = 0; index < ra.length; index += 1) if (ra[index] !== rb[index]) return rb[index] - ra[index];
+    const seen = (text(a, "firstSeenAt") || "~").localeCompare(text(b, "firstSeenAt") || "~");
+    return seen || text(a, "venueKey").localeCompare(text(b, "venueKey"));
+  };
+  const sure = { groups: 0, extra: 0 }, look = { groups: 0, extra: 0, twoOwnSites: 0, twoVerified: 0, twoStreets: 0 }, marks = [];
+  let marked = 0;
+  for (const indexes of groups.values()) {
+    if (indexes.length < 2) continue;
+    const members = indexes.map(index => rows[index]);
+    const open = members.filter(row => !text(row, "duplicateOf"));
+    marked += members.length - open.length;
+    if (open.length < 2) continue;
+    const sites = new Set(members.map(own).filter(Boolean));
+    const addresses = new Set(members.filter(row => text(row, "contactVerdict") === "verified").map(row => text(row, "email").trim().toLowerCase()).filter(Boolean));
+    const numbers = members.map(row => streetNumbers(text(row, "address"))).filter(set => set.size);
+    const streetsDiffer = numbers.some((a, i) => numbers.slice(i + 1).some(b => ![...a].some(number => b.has(number))));
+    const why = sites.size > 1 ? "twoOwnSites" : addresses.size > 1 ? "twoVerified" : streetsDiffer ? "twoStreets" : "";
+    if (why) { look.groups += 1; look.extra += open.length - 1; look[why] += 1; continue; }
+    const [keeper, ...rest] = open.sort(before);
+    const sameTown = !!townKey(text(keeper, "locality")) && new Set(members.map(row => `${nameKey(text(row, "name"))} ${townKey(text(row, "locality"))}`)).size === 1;
+    sure.groups += 1; sure.extra += rest.length;
+    for (const row of rest) marks.push({ key: text(row, "venueKey"), keeper: text(keeper, "venueKey"), why: sameTown ? "name-town" : "site-name" });
+  }
+  return { sure, look, otherTowns, marked, marks };
+}
+
+// Addresses on rows that aren't verified (spec 49 Part 6d). The owner's rule: an address is kept only when it is verified
+// on the place's own site, and never a free-mail or maybe-person address. Each such address goes into one bucket:
+//   - move out, on the owner's tap: a free-mail address (or the check said free mail), a maybe-person address, or a
+//     check that read the site and didn't find it ("not-on-site", "none-on-site") or found the place gone ("site-down",
+//     "no-mx", "bounced");
+//   - re-check: never checked. Sigmund's verify pass checks it (with a website), or his site pass first (without one);
+//   - blocked: the site refused the check, and a refusal is never got past, so it is the owner's call.
+// Never touched here: a place held for the lawyer (that move is the owner's own call) and a row sent the release.
+// Another verdict (a wrong kind of place) is counted apart. The addresses themselves stay in the server.
+const MOVE_OUT = Object.freeze(["free-mail", "maybe-person", "not-on-site", "none-on-site", "site-down", "no-mx", "bounced"]);
+export function planAddresses(items) {
+  const rows = (items || []).filter(item => {
+    const key = text(item, "venueKey");
+    return key && !key.startsWith("meta-") && text(item, "status") !== "rejected" && text(item, "outletStatus") !== "rejected";
+  });
+  const moveOut = Object.fromEntries([["total", 0], ...MOVE_OUT.map(why => [why, 0])]), recheck = { withSite: 0, noSite: 0 }, other = {}, moves = [];
+  let blocked = 0, held = 0, sent = 0;
+  for (const row of rows) {
+    const email = text(row, "email"), verdict = text(row, "contactVerdict");
+    if (!email.trim() || verdict === "verified") continue;
+    if (heldPlace(row)) { held += 1; continue; }
+    if (text(row, "invitedAt")) { sent += 1; continue; }
+    const why = FREE_MAIL.has(email.trim().toLowerCase().split("@").pop()) ? "free-mail" : MOVE_OUT.includes(verdict) ? verdict : "";
+    if (why) { moveOut[why] += 1; moveOut.total += 1; moves.push({ key: text(row, "venueKey"), was: email, why }); }
+    else if (verdict === "blocked") blocked += 1;
+    else if (!verdict) recheck[text(row, "website").trim() ? "withSite" : "noSite"] += 1;
+    else other[verdict] = (other[verdict] || 0) + 1;
+  }
+  return { moveOut, recheck, blocked, held, sent, other, moves };
+}
+
 // One read of the directory, counted. Rows that are not assets (meta rows, rejected rows) are left out; old lodging rows
 // are counted apart, as rows to remove.
 export function directoryHealth(items, { now = Date.now() } = {}) {
@@ -84,14 +186,9 @@ export function directoryHealth(items, { now = Date.now() } = {}) {
   const byKind = {}, noContact = {}, unverifiedBy = {};
   const closed = { siteDown: 0, noMx: 0, bounced: 0, pressBounced: 0, gradedDead: 0, checkedClosed: 0, maybeClosed: 0, googleClosed: 0 };
   const lines = Object.fromEntries(TIGHT_LINES.map(line => [line.id, 0]));
-  const unchecked = { noWebsite: 0, withWebsite: 0 }, held = { rows: 0, withEmail: 0 };
+  const unchecked = { noWebsite: 0, withWebsite: 0 }, held = { rows: 0, withEmail: 0 }, noCountry = { fillable: 0, byCountry: {} };
   let verified = 0, lodging = 0, notHttps = 0, subpage = 0;
   const staleBefore = now - STALE_DAYS * 86400000;
-  // Rows listed twice: the same own site and name, or the same name in the same town (one group, however linked).
-  const parent = rows.map((_, index) => index);
-  const find = index => { while (parent[index] !== index) { parent[index] = parent[parent[index]]; index = parent[index]; } return index; };
-  const firstAt = new Map();
-  const link = (key, index) => { if (!firstAt.has(key)) firstAt.set(key, index); else parent[find(index)] = find(firstAt.get(key)); };
   const hostNames = new Map(), hostKinds = new Map(), emails = new Map();
   rows.forEach((row, index) => {
     const kind = text(row, "kind"), verdict = text(row, "contactVerdict"), website = text(row, "website").trim(), host = hostOf(website), email = text(row, "email").trim().toLowerCase();
@@ -113,7 +210,12 @@ export function directoryHealth(items, { now = Date.now() } = {}) {
       emails.set(email, (emails.get(email) || 0) + 1);
     }
     if (heldPlace(row)) { held.rows += 1; if (email) { held.withEmail += 1; lines.held += 1; } }
-    if (!text(row, "country").trim() && !text(row, "regions").trim()) lines.noCountry += 1;
+    if (!text(row, "country").trim() && !text(row, "regions").trim()) {
+      lines.noCountry += 1;
+      // What the country fill could set from the row's own address (country-fill.mjs).
+      const found = countryFromAddress(text(row, "address"));
+      if (found) { noCountry.fillable += 1; noCountry.byCountry[found.country] = (noCountry.byCountry[found.country] || 0) + 1; }
+    }
     if (host && isListing(host)) lines.listing += 1;
     else if (host) {
       if (!/^https:\/\//i.test(website)) notHttps += 1;
@@ -121,20 +223,18 @@ export function directoryHealth(items, { now = Date.now() } = {}) {
       const names = hostNames.get(host) || new Set(); names.add(nameKey(text(row, "name"))); hostNames.set(host, names);
       const kinds = hostKinds.get(host) || new Set(); kinds.add(kind); hostKinds.set(host, kinds);
     }
-    const name = nameKey(text(row, "name")), town = text(row, "locality").trim().toLowerCase();
-    if (name && host && !isListing(host)) link(`site ${host} ${name}`, index);
-    if (name.replace(/\s/g, "").length >= 4 && town) link(`town ${name} ${town}`, index);
   });
-  const groups = new Map();
-  rows.forEach((_, index) => { const root = find(index); groups.set(root, (groups.get(root) || 0) + 1); });
-  const doubled = [...groups.values()].filter(size => size > 1);
-  lines.duplicates = doubled.reduce((sum, size) => sum + size - 1, 0);
+  // Listed twice: the rows still to mark in sure groups, and the ones for the owner to look at. Marked rows wait on the
+  // owner's merge and are counted apart.
+  const { marks, ...doubles } = planDuplicates(rows);
+  const { moves, ...addresses } = planAddresses(rows);
+  lines.duplicates = doubles.sure.extra + doubles.look.extra;
   const shared = [...emails.values()].filter(count => count > 1);
   return {
     rows: rows.length, byKind, verified, lines,
     detail: {
-      duplicates: { groups: doubled.length, extra: lines.duplicates, sameSiteOtherNames: [...hostNames.values()].filter(names => names.size > 1).length, outletAndRadio: [...hostKinds.values()].filter(kinds => kinds.has("outlet") && kinds.has("radio")).length, sharedEmails: { addresses: shared.length, rows: shared.reduce((sum, count) => sum + count, 0) } },
-      unchecked, noContact, closed, unverified: unverifiedBy, held,
+      duplicates: { groups: doubles.sure.groups + doubles.look.groups, extra: lines.duplicates, ...doubles, sameSiteOtherNames: [...hostNames.values()].filter(names => names.size > 1).length, outletAndRadio: [...hostKinds.values()].filter(kinds => kinds.has("outlet") && kinds.has("radio")).length, sharedEmails: { addresses: shared.length, rows: shared.reduce((sum, count) => sum + count, 0) } },
+      unchecked, noContact, closed, unverified: unverifiedBy, addresses, held, noCountry,
       other: { noKind: byKind.none || 0, lodging, notHttps, subpage }
     }
   };

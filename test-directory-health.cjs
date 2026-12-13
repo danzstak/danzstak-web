@@ -24,7 +24,8 @@ const crypto = require("node:crypto");
   const items = [
     row("meta-club-stats", {}),
     row("gone0000000000000001", { kind: "club", name: "Turned Away", status: "rejected" }),
-    // Listed twice: the same site and name, and the same name in the same town (one group of three).
+    // Listed twice: the same site and name, same kind (one double; spec 49 Part 6c). The promoter of the same name is a
+    // second role, not a double.
     row("club:lanternhall.example", { kind: "club", name: "Lantern Hall", locality: "Springfield", website: "https://lanternhall.example/", contactVerdict: "verified", contactCheckedAt: fresh, email: "booking@lanternhall.example", country: "US" }),
     row("google-ChIJlantern00000000000001", { kind: "club", name: "The Lantern Hall", locality: "Springfield", website: "https://www.lanternhall.example", contactVerdict: "verified", contactCheckedAt: fresh, regions: "US" }),
     row("78c49a9e02df3a5c0c7c", { kind: "promoter", name: "Lantern Hall", locality: "springfield", country: "US" }),
@@ -51,26 +52,30 @@ const crypto = require("node:crypto");
   assert.equal(report.rows, 17, "meta and rejected rows are not assets");
   assert.deepEqual(report.byKind, { club: 10, promoter: 2, outlet: 1, radio: 1, record_shop: 1, none: 1, lodging: 1 });
   assert.equal(report.verified, 4);
-  assert.deepEqual(report.lines, { duplicates: 2, unchecked: 7, closed: 3, unverified: 2, freeMail: 2, held: 1, noCountry: 3, listing: 2, stale: 1 });
-  assert.deepEqual(report.detail.duplicates, { groups: 1, extra: 2, sameSiteOtherNames: 1, outletAndRadio: 1, sharedEmails: { addresses: 1, rows: 2 } });
+  assert.deepEqual(report.lines, { duplicates: 1, unchecked: 7, closed: 3, unverified: 2, freeMail: 2, held: 1, noCountry: 3, listing: 2, stale: 1 });
+  assert.deepEqual(report.detail.duplicates, { groups: 1, extra: 1, sure: { groups: 1, extra: 1 }, look: { groups: 0, extra: 0, twoOwnSites: 0, twoVerified: 0, twoStreets: 0 }, otherTowns: 0, marked: 0,
+    sameSiteOtherNames: 1, outletAndRadio: 1, sharedEmails: { addresses: 1, rows: 2 } });
+  assert.ok(!("marks" in report.detail.duplicates), "the keys to mark never leave the server");
   assert.deepEqual(report.detail.unchecked, { noWebsite: 3, withWebsite: 4 });
   assert.deepEqual(report.detail.noContact, { "none-on-site": 3, "site-down": 1, "free-mail": 1, "wrong-type": 1 });
   assert.deepEqual(report.detail.closed, { siteDown: 1, noMx: 0, bounced: 0, pressBounced: 1, gradedDead: 0, checkedClosed: 0, maybeClosed: 1, googleClosed: 1 }, "Dark Door has two signs and counts once");
   assert.deepEqual(report.detail.unverified, { unchecked: 1, "free-mail": 1 });
   assert.deepEqual(report.detail.held, { rows: 2, withEmail: 1 }, "Leipzig with an address, and a .de site with none");
   assert.deepEqual(report.detail.other, { noKind: 1, lodging: 1, notHttps: 1, subpage: 1 });
+  assert.deepEqual(report.detail.noCountry, { fillable: 0, byCountry: {} }, "none of the three without a country has an address that names one");
+  assert.deepEqual(H.directoryHealth([row("gggg0000000000000001", { kind: "club", name: "Lantern", address: "1 Main St, Springfield, IL 62701" }), row("gggg0000000000000002", { kind: "club", name: "Spot", address: "1 Main St" })], { now: NOW }).detail.noCountry, { fillable: 1, byCountry: { US: 1 } }, "what the country fill could set");
   const words = JSON.stringify(report);
   for (const item of items) for (const value of Object.values(item)) if (String(value.S).length > 3 && !/^\d{4}-|^(club|promoter|outlet|radio|record_shop|lodging|verified|none-on-site|site-down|free-mail|wrong-type|closed|maybe closed|rejected|US|BR)$/.test(value.S)) assert.ok(!words.includes(value.S), `the report holds no ${value.S}`);
   assert.ok(!words.includes("@"), "no address");
 
   // The page: each count now, its 14-day line from the day records, and amber when it grew in 7 days.
   const days = O.lastDays(NOW);
-  let tight = H.tightOf(days, { [days[2]]: { tight_duplicates: 5, tight_unchecked: 20 }, [days[6]]: { tight_duplicates: 1 } }, { report, countedAt: "2026-12-13T11:02:00.000Z" });
+  let tight = H.tightOf(days, { [days[2]]: { tight_duplicates: 5, tight_unchecked: 20 }, [days[6]]: { tight_duplicates: 0 } }, { report, countedAt: "2026-12-13T11:02:00.000Z" });
   const line = id => tight.lines.find(entry => entry.id === id);
   assert.deepEqual(tight.lines.map(entry => entry.id), H.TIGHT_LINES.map(entry => entry.id));
-  assert.equal(line("duplicates").count, 2);
-  assert.deepEqual(line("duplicates").series.slice(0, 7), [null, null, 5, 5, 5, 5, 1], "unknown before the first count, never 0");
-  assert.equal(line("duplicates").grew, true, "1 a week ago, 2 now");
+  assert.equal(line("duplicates").count, 1);
+  assert.deepEqual(line("duplicates").series.slice(0, 7), [null, null, 5, 5, 5, 5, 0], "unknown before the first count");
+  assert.equal(line("duplicates").grew, true, "0 a week ago, 1 now");
   assert.equal(line("unchecked").grew, false, "20 a week ago, 7 now");
   assert.equal(line("held").grew, false, "no count a week ago: not amber");
   assert.equal(line("duplicates").job, "merge");
@@ -111,7 +116,7 @@ const crypto = require("node:crypto");
   assert.equal(writes[0].input.ExpressionAttributeValues[":day"].S, "2026-12-13");
   assert.deepEqual(writes[1].input.Key, { sessionId: { S: "ops#day#2026-12-13" } });
   assert.deepEqual(Object.values(writes[1].input.ExpressionAttributeNames).filter(name => name !== "type"), H.TIGHT_LINES.map(entry => H.tightField(entry.id)));
-  assert.equal(writes[1].input.ExpressionAttributeValues[":t0"].N, "2", "the day's count of rows listed twice");
+  assert.equal(writes[1].input.ExpressionAttributeValues[":t0"].N, "1", "the day's count of rows listed twice");
   assert.deepEqual(await store(db).read(), { report, countedAt: "2026-12-13T11:02:00.000Z" });
   // Out of time: nothing kept, tried again next hour.
   db = makeDb({ slow: () => { clockNow += 6000; } });
@@ -145,7 +150,7 @@ const crypto = require("node:crypto");
   });
   const call = async (ops, method, path) => ops.handle({ headers: { origin: "https://danzstak.com" } }, method, path);
   const summary = JSON.parse((await call(make(), "GET", "/ops/summary")).body);
-  assert.equal(summary.tight.lines.find(entry => entry.id === "duplicates").count, 2);
+  assert.equal(summary.tight.lines.find(entry => entry.id === "duplicates").count, 1);
   assert.equal(summary.tight.rows, 17);
   assert.equal(recounts.length, 0, "the summary counts nothing");
   let answer = await call(make(), "POST", "/ops/assets");
@@ -174,7 +179,7 @@ const crypto = require("node:crypto");
   const labels = Function(`return ${page.match(/const TIGHT_LABELS = (\{.*?\});/)[1]}`)(), jobs = Function(`return ${page.match(/const TIGHT_JOBS = (\{.*?\});/)[1]}`)();
   assert.deepEqual(Object.keys(labels), H.TIGHT_LINES.map(entry => entry.id), "a label for every count");
   for (const entry of H.TIGHT_LINES) assert.ok(jobs[entry.job], `a job for ${entry.id}`);
-  const needed = [...Object.values(labels), ...Object.values(jobs), "Tight database", "{n} groups", "No website {n}", "With a website {n}", "Up in 7 days", "{v} of {n} rows have a verified contact", "Counts only. Nothing is changed."];
+  const needed = [...Object.values(labels), ...Object.values(jobs), "Tight database", "To mark {n}", "For a look {n}", "Marked {n}", "No website {n}", "With a website {n}", "Up in 7 days", "{v} of {n} rows have a verified contact", "Counts only. Nothing changes until you tap a fix."];
   for (const language of ["it", "fr", "es"]) for (const words of needed) assert.ok(tightWords[language][words], `${language}: ${words}`);
 
   console.log("Tight database: one read-only count a day (and on Count again) of rows listed twice, never checked, closed signs, unverified and free-mail addresses, held places, no country, social pages as websites and stale checks, each with the job that cleans it; counts only; nothing in the directory changes.");
