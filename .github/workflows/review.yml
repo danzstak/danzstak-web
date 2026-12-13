@@ -261,6 +261,7 @@ jobs:
             '.\browser-checks\newsletters-page.cjs'
             '.\browser-checks\member-dashboard.cjs'
             '.\browser-checks\bug-report.cjs'
+            '.\browser-checks\shop-checkout.cjs'
             '.\browser-checks\news-ai.cjs'
             '.\browser-checks\profile-qr.cjs'
             '.\browser-checks\photo-frame.cjs'

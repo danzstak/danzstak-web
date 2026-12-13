@@ -77,7 +77,7 @@ async function inspect(page, width, label) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
   try {
     if (captureDir) fs.mkdirSync(captureDir, { recursive: true });
     for (const width of widths) {
@@ -85,7 +85,7 @@ async function inspect(page, width, label) {
         { label: "member-shop", url: "store.html?member=11111111-1111-4111-8111-111111111111", ready: "Signal tour shirt" },
         { label: "shop-manager", url: "store.html?manage=1", ready: "Signal tour shirt" },
         { label: "bazaar", url: "bazaar.html", ready: "Signal tour shirt" },
-        { label: "bazaar-product", url: `product.html?id=${productId}`, ready: "Secure checkout is being tested" },
+        { label: "bazaar-product", url: `product.html?id=${productId}`, ready: "Test mode: no real money is taken yet. Pay with card 4242 4242 4242 4242, any future date and any CVC." },
         { label: "published-event", url: `event.html?id=${eventId}`, ready: "General admission" }
       ]) {
         const context = await browser.newContext({ viewport: { width, height: width === 1366 ? 900 : 844 }, serviceWorkers: "block" });
