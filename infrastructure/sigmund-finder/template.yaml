@@ -39,7 +39,8 @@ Resources:
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
-              # Only its own records in the sessions table: the switch, ledger, day spend, run log, and the asset counters.
+              # Only its own records in the sessions table: the switch and the last run (ops#sigmund), the ledger, day
+              # spend, run log and the owner's tasks (sigmund#*), and the asset counters.
               - Sid: OwnOpsRecords
                 Effect: Allow
                 Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem']

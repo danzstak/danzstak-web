@@ -234,7 +234,7 @@ const fs = require("node:fs");
   const endAws = makeAws({ items: { "ops#sigmund": {} }, scanPages: [{ after: "", items: [row1("z")] }] });
   endAws.db.send = (send => async command => { if (command.name === "ScanCommand" && !command.input.ExclusiveStartKey) return { Items: [row1("z")] }; return send(command); })(endAws.db.send);
   const ended = await L.createFinderStore({ db: endAws.db, s3: endAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW }).unchecked(40);
-  assert.deepEqual(ended, { rows: [{ venueKey: "club:z.example", kind: "club", website: "https://z.example/", country: "", regions: [] }], next: "" }, "the end of the table starts the next pass from the top");
+  assert.deepEqual(ended, { rows: [{ venueKey: "club:z.example", kind: "club", website: "https://z.example/", locality: "", country: "", regions: [] }], next: "" }, "the end of the table starts the next pass from the top");
   assert.equal(await vStore.saveVerdict("club:a.example", { contactVerdict: "verified", contactCheckedAt: "2026-12-13T03:00:00.000Z", contactCheckedBy: "sigmund-verifier", contactFoundOn: "https://a.example/contact" }), true);
   const verdictWrite = vAws.sent.filter(command => command.name === "UpdateItemCommand").at(-1);
   assert.equal(verdictWrite.input.TableName, "DIR");

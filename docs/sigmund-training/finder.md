@@ -302,6 +302,24 @@ A **Sigmund** tab on the Admin page (`ops.html`), beside Outlets. Owner only: Co
    - **Run now** starts one run at once (the manual event), with the same run and day caps.
    - A task's searches are the brain's templates for its kinds, with its places and genres. A check task uses the verify pass on rows that match its kinds and places. A links task follows links from the places it names.
    - Done when it has kept the number asked, or "used up" when its searches found nothing new in 3 runs in a row.
+   - **Built (Part 4b, `sigmund-finder.mjs`, `test-sigmund-task-run.cjs`).** The run reads the tasks record (`sigmund#tasks`, the one the Admin box writes) and goes through it in this order:
+     1. **Find tasks.** Up to 30 searches, oldest task first. A task's searches are 3 per place and kind, round by round, so a task stopped early has touched every place and kind once. With genres, the brain's `{genre}` templates come first, then plain genre words. "Everywhere" means the brain's towns in order, Berlin and Paris first.
+     2. **Check tasks.** Up to 20 rows of the verify cap, only rows with no verdict yet that match the task's kinds and places. A verdict is never written over another one, so "check … again" waits for the 30-day recheck (Part 3).
+     3. **Links tasks.** The home pages of up to 15 of the task's places. The places they link to are read first among the run's link pointers.
+     4. **The regular lanes** take the searches that are left, and the regular verify pass takes what is left of its cap. A row a task already checked is passed over.
+   - **What a task finds goes through the same steps as the lanes:**
+     - judged on its own site (own site, a dated post within 183 days, the right kind of place in the scene, a way in, a reason code on a miss);
+     - the desk checked with the four-part test;
+     - saved only when new (dedupe by host);
+     - counted in Our assets.
+   - **The row says** `addedBy: "sigmund"` and `foundForTask: <task id>`. An outlet also starts with `outletStatus: "candidate"`, the shape The Signal's outlet rows use. It never holds an address or a person's name.
+   - **Held places.** A place named in Germany, Austria, Switzerland or Liechtenstein (a country or a large town) is saved with its address held. The words of a task are a hint for the judge, never saved as a town.
+   - **At the end of a live run,** each task gets the run's counts (searched, read, kept, verified, held, skipped) and the place it goes on from. Then it is marked running, done, used up, or stopped (a card that now breaks a rule).
+     - If the owner paused or cancelled it during the run, his status stays.
+     - The record is written with a version check, and read again if it changed.
+   - **A dry run** changes no task.
+   - **Every run except a switched-off one** writes `lastRun` on `ops#sigmund`, counts only: at, dry run, searches, saved, verified, US$, why it stopped, tasks.
+   - **Not built yet:** Run now (an Auth API route that starts the manual event), and "See what he found" (Our assets filtered by `foundForTask`).
 5. **Memory:** search a host and see what he knows: when he looked, what he decided and why, the contact verdict and the page it was read on (never the address). Correction buttons: Closed, Not a club (pick the right kind), Wrong city (type it), Never look again. A correction also fixes the directory row through the same owner route the asset lists use (one row at a time, never a bulk write), and he remembers it.
 6. **Brain:** the city order (drag), each lane's share, and the search words per kind. Each change is saved with who and when, with Undo to the last version. "Berlin and Paris first, never an Italian city first" is checked on save.
 

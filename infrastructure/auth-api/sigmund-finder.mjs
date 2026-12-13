@@ -16,6 +16,13 @@
 //
 // Everything outside (search, page fetch, AI judge, MX lookup, suppression list, storage, clock) is passed in, so the
 // whole run is testable offline (test-sigmund-finder.cjs).
+//
+// The owner's tasks (Admin → Sigmund, sigmund-tasks.mjs; owner 13 Dec: "i should be able top prompt sigmund "go gather
+// assets" and it goes and get whats in the asset row in the admin ops", "and sigmund should know how to verify the asset
+// and how to insert the asset ointo the dbase"): each run spends up to half its searches on them, oldest first, then the
+// regular lanes. A task's places are judged, checked and saved exactly like the lanes' (the rules above hold).
+
+import { OPEN_STATUSES, SEARCHES_PER_PLACE, TASK_LIMITS, TASK_RUN, askRule, normalizeCard, taskCost } from "./sigmund-tasks.mjs";
 
 export const JUDGE_CODES = Object.freeze(["OK", "PLATFORM", "STALE", "NO_DATE", "PARKED", "HIJACKED", "OFF_TOPIC", "MAINSTREAM", "NO_INTAKE", "REFUSES", "DUPLICATE", "BAD_NAME", "PERSON", "NOT_CREW"]);
 export const STALE_DAYS = 183;
@@ -52,6 +59,10 @@ export const RUN_PREFIX = "sigmund#run#";
 export const RUN_MARGIN_MS = 60 * 1000;
 export const ledgerKey = host => `seen:${host}`;
 const DAY_MS = 86400000;
+// A task that kept nothing new in this many runs in a row is used up (spec Part 4).
+export const EMPTY_RUNS_LIMIT = 3;
+// Every row the finder adds says who added it (the shape the Signal's outlet rows use: addedBy, outletStatus).
+export const ADDED_BY = "sigmund";
 
 // Sites that are never a place's or an outlet's own: social, stores, streaming, listings, encyclopaedias, paid platforms.
 const PLATFORM_HOSTS = ["facebook.com", "instagram.com", "x.com", "twitter.com", "tiktok.com", "youtube.com", "youtu.be", "linktr.ee", "soundcloud.com", "bandcamp.com", "spotify.com", "mixcloud.com", "discord.com", "discord.gg", "eventbrite.com", "ra.co", "residentadvisor.net", "songkick.com", "bandsintown.com", "dice.fm", "yelp.com", "tripadvisor.com", "google.com", "goo.gl", "wikipedia.org", "etsy.com", "discogs.com", "submithub.com", "groover.co", "musosoup.com", "thevinylmap.com", "recordstores.love", "globalmedialist.com", "radio-browser.info", "tunein.com", "iheart.com", "radio.garden", "duotrope.com", "indiebible.com"];
@@ -330,7 +341,8 @@ export function cityOrder(brain) {
 }
 // The searches for one lane: each city in order, each of the brain's query templates for that lane.
 export function laneQueries(brain, lane, count) {
-  const templates = Array.isArray(brain?.lanes?.[lane]?.queries) ? brain.lanes[lane].queries.filter(t => typeof t === "string" && t.includes("{city}")) : [];
+  // A template with {genre} is only for a task that names genres (taskQueries).
+  const templates = Array.isArray(brain?.lanes?.[lane]?.queries) ? brain.lanes[lane].queries.filter(t => typeof t === "string" && t.includes("{city}") && !t.includes("{genre}")) : [];
   const start = Math.max(0, Number(brain?.lanes?.[lane]?.cursor || 0));
   const all = [];
   for (const city of cityOrder(brain)) for (const template of templates) all.push({ lane, query: template.replaceAll("{city}", city.name).replaceAll("{country}", city.country || "").replace(/\s+/g, " ").trim(), city: city.name, country: city.country || "" });
@@ -380,6 +392,99 @@ export function runPlan(brain, { braveTotal = RUN_CAPS.brave, stationTotal = RUN
   return [...out, ...lookups];
 }
 
+// The owner's tasks (Admin → Sigmund). The store keeps them in one record, oldest first; only the open ones run.
+// A kind on the Admin card → its lane (crews are saved as promoters, so "promoter" searches the crew lane).
+export const KIND_LANE = Object.freeze(Object.fromEntries(LANES.map(lane => [lane.kind, lane.lane])));
+// A task with genres: the brain's {genre} templates for a lane, then these words (the genre first), 3 a place in all.
+export const GENRE_TEMPLATES = Object.freeze({
+  club: ["{genre} club {city}", "{genre} club night {city}", "{genre} party {city}"],
+  outlet: ["{genre} music magazine {city}", "{genre} music blog {city}", "{genre} zine {city}"],
+  radio: ["{genre} radio {city}", "{genre} radio show {city}", "community radio {genre} {city}"],
+  record_shop: ["{genre} record shop {city}", "{genre} vinyl store {city}", "{genre} records {city}"],
+  crew: ["{genre} collective {city}", "{genre} promoter {city}", "{genre} party crew {city}"]
+});
+// A place a task names in Germany, Austria, Switzerland or Liechtenstein (a country or a large town): what is found
+// for it is saved with its address held, as a lane search for Berlin is.
+const DACH_PLACE = new RegExp(`(?:^|[^\\p{L}])(?:germany|deutschland|austria|österreich|oesterreich|switzerland|schweiz|suisse|svizzera|liechtenstein|berlin|hamburg|munich|münchen|muenchen|cologne|köln|koeln|frankfurt|leipzig|dresden|stuttgart|düsseldorf|duesseldorf|hanover|hannover|bremen|nuremberg|nürnberg|vienna|wien|graz|linz|salzburg|innsbruck|zurich|zürich|zuerich|geneva|genève|geneve|basel|bern|lausanne|lucerne|luzern|vaduz)(?![\\p{L}])`, "iu");
+export const placeKey = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+// A directory row is in a task's places when its town, its country or one of its regions is one of them.
+export function matchesPlace(row, places) {
+  const wanted = new Set((places || []).map(placeKey).filter(Boolean));
+  if (!wanted.size) return true;
+  return [row?.locality, row?.country, ...[].concat(row?.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/))].some(value => wanted.has(placeKey(value)));
+}
+// A find task's searches, in a fixed order the task's progress counts through: each template round, each place, each
+// lane, each genre, so a task stopped early has touched every place and kind once. A place the brain knows takes its
+// country; a task with no places goes everywhere, in the brain's city order. At most the searches its cost was
+// priced at (taskCost), never more than TASK_LIMITS.searches.
+export function taskQueries(brain, card) {
+  const cities = cityOrder(brain);
+  const lanes = LANES.filter(lane => card.kinds.includes(lane.kind)).map(lane => lane.lane); // the lanes' own order
+  const genres = card.genres.length ? card.genres : [""];
+  const places = (card.places.length ? card.places : cities.map(city => city.name)).map(place => {
+    const known = cities.find(city => placeKey(city.name) === placeKey(place));
+    const where = known ? known.name : place, country = known ? String(known.country || "") : "";
+    return { where, city: known ? known.name : "", country, held: DACH_PLACE.test(where) || coldEmailBlocked("", country) };
+  });
+  const templates = (lane, genre) => {
+    const own = (Array.isArray(brain?.lanes?.[lane]?.queries) ? brain.lanes[lane].queries : []).filter(t => typeof t === "string" && t.includes("{city}"));
+    // With a genre: the brain's {genre} templates first, then the genre words, up to SEARCHES_PER_PLACE.
+    const withGenre = own.filter(t => t.includes("{genre}"));
+    const list = genre ? [...withGenre, ...(GENRE_TEMPLATES[lane] || []).filter(t => !withGenre.includes(t))] : own.filter(t => !t.includes("{genre}"));
+    return list.slice(0, SEARCHES_PER_PLACE);
+  };
+  const cap = Math.min(TASK_LIMITS.searches, taskCost(card).searches), out = [];
+  for (let round = 0; round < SEARCHES_PER_PLACE && out.length < cap; round += 1) {
+    for (const place of places) for (const lane of lanes) for (const genre of genres) {
+      const template = templates(lane, genre)[round];
+      if (!template || out.length >= cap) continue;
+      const query = template.replaceAll("{city}", place.where).replaceAll("{country}", place.country).replaceAll("{genre}", genre).replace(/\s+/g, " ").trim();
+      out.push({ lane, query, city: place.city, country: place.country, where: place.where, held: place.held });
+    }
+  }
+  return out;
+}
+// The open tasks a run takes, oldest first, each with a card the finder can run. A task whose card now breaks one of
+// the rules (sigmund-tasks.mjs askRule) is stopped, not run.
+export function openTasks(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter(task => task && /^[a-f0-9]{12}$/.test(String(task.id || "")) && OPEN_STATUSES.includes(task.status) && task.status !== "paused")
+    .map((task, index) => ({ task, index }))
+    .sort((a, b) => String(a.task.at || "").localeCompare(String(b.task.at || "")) || a.index - b.index)
+    .map(({ task }) => {
+      const card = normalizeCard(task.card || {});
+      return { id: task.id, card, base: countsOf(task.counts), progress: { query: Math.max(0, Math.floor(Number(task.progress?.query) || 0)), from: String(task.progress?.from || "") }, emptyRuns: Math.max(0, Number(task.emptyRuns) || 0), rule: askRule([...card.places, ...card.genres].join(" ")) };
+    });
+}
+export const TASK_COUNTS = Object.freeze(["searched", "read", "kept", "verified", "held", "skipped"]);
+const countsOf = counts => Object.fromEntries(TASK_COUNTS.map(name => [name, Math.max(0, Math.floor(Number(counts?.[name]) || 0))]));
+// One task after a run: its counts, where it goes on from, and its status. Done when it has kept the number asked;
+// used up when there is nothing left to search or check, or when it kept nothing new in EMPTY_RUNS_LIMIT runs in a row.
+// A task the run never reached stays as it was.
+export function taskAfterRun(task, run) {
+  const counts = countsOf(task.counts), tally = countsOf(run.tally);
+  for (const name of TASK_COUNTS) counts[name] += tally[name];
+  const card = normalizeCard(task.card || {});
+  let emptyRuns = Math.max(0, Number(task.emptyRuns) || 0), status = task.status;
+  if (run.rule) status = "stopped";
+  else if (run.turn) {
+    emptyRuns = tally.kept > 0 ? 0 : emptyRuns + 1;
+    status = counts.kept >= card.count ? "done" : run.exhausted || emptyRuns >= EMPTY_RUNS_LIMIT ? "used_up" : "running";
+  }
+  return { ...task, counts, progress: { query: run.progress.query, from: run.progress.from }, emptyRuns, status };
+}
+// The run's results laid over the tasks as they are now (the owner may have paused or cancelled one meanwhile: his
+// status stays, the counts and the place to go on from are still kept). Nothing else in the record changes.
+export function mergeTaskUpdates(tasks, updates, at) {
+  return (Array.isArray(tasks) ? tasks : []).map(task => {
+    const run = (updates || []).find(update => update.id === task?.id);
+    if (!run || (!run.turn && !run.rule)) return task;
+    const after = taskAfterRun(task, run);
+    if (!OPEN_STATUSES.includes(task.status) || task.status === "paused") after.status = task.status;
+    return { ...after, updatedAt: at };
+  });
+}
+
 // One run of the finder. Everything it touches is passed in:
 //   search.search(query, count) → [{ url, title, snippet }]     fetchPage(url) → { ok, url, body } (robots.txt and SSRF guard inside)
 //   judge({ model, lane, kind, host, city, country, text }) → { code, sure, kind, name, city, country, genres, contactUrl }
@@ -388,17 +493,26 @@ export function runPlan(brain, { braveTotal = RUN_CAPS.brave, stationTotal = RUN
 //   stations (optional): search({ tag, countrycode, limit }) → [{ url }], station homepages from a public station directory
 //   store: enabled(), brain(), dayUsage(), addDayUsage(), seen(host), markSeen(host, code, recheckAfter), exists(host),
 //          saveRow(row) → true when new, bump(kind, verified), saveContact(key, contact), saveCursor(lane, n), writeRun(id, report)
+//          and, for the owner's tasks (optional): tasks() → { version, tasks }, taskRows(limit, { from, kinds, places, unchecked })
+//          → { rows, next }, saveTasks(apply) → true when kept, saveLastRun(summary)
 // Returns the run log: counts only, never an address or page text.
 export function createSigmundFinder({ search, stations = null, fetchPage, judge, mx, suppressed, store, clock = Date.now, dryRun = true, log = () => {} }) {
   async function run({ stopByMs } = {}) {
     const startMs = clock(), at = new Date(startMs).toISOString();
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
     const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0 },
-      verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } } };
+      verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } }, tasks: [] };
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
+    const total = group => Object.values(group || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
     const finish = async stopped => {
       report.stopped = stopped;
       await store.writeRun(`${RUN_PREFIX}${at}`, report).catch(error => log("Run log not kept", error?.name || "Error"));
+      // The last run, in counts, for Admin → Sigmund (sigmund-tasks.mjs reads it). A switched-off finder leaves the last
+      // real run on show.
+      if (stopped !== "OFF" && typeof store.saveLastRun === "function") {
+        await store.saveLastRun({ at, dryRun: report.dryRun, searches: report.searches, saved: total(report.saved), verified: total(report.verified) + total(report.verify.verified), usd: report.usd, stopped, tasks: report.tasks.length })
+          .catch(error => log("Last run not kept", error?.name || "Error"));
+      }
       return report;
     };
     if (!(await store.enabled().catch(() => false))) return finish("OFF");
@@ -409,9 +523,14 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
     const budget = createBudget({ dayUsed, endMs, clock });
     const supp = suppressed ? await suppressed().catch(() => null) : new Set();
     if (!supp) return finish("NO_SUPPRESSION_LIST");
-    const visited = new Set(), lanesDone = {};
+    const visited = new Set(), lanesDone = {}, checkedKeys = new Set();
     let stationsDone = 0;
     const recheck = code => new Date(clock() + (RECHECK_DAYS[code] || 30) * DAY_MS).toISOString();
+    // The owner's open tasks, oldest first. Each keeps its own tally for this run; the store adds it to the task at the end.
+    const listedTasks = typeof store.tasks === "function" ? await store.tasks().catch(() => null) : null;
+    const tasks = openTasks(listedTasks?.tasks).map(task => ({ ...task, tally: Object.fromEntries(TASK_COUNTS.map(name => [name, 0])), turn: false, exhausted: false }));
+    const full = task => task.base.kept + task.tally.kept >= task.card.count;
+    const tally = (task, name, n = 1) => { if (task) task.tally[name] += n; };
     // The desk contact: the same reader for a new place and for a row already in the directory (see deskContactReader).
     const deskContact = deskContactReader({ fetchPage, mx, suppressed: supp, take: () => budget.take("fetches") });
     // A place's home page. When the bare name can't be reached (no address, down), its www name is tried once; a site
@@ -429,26 +548,29 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
     // One pointer (a search result, a station homepage, or a link from a place judged OK): skip what is a platform,
     // already known or seen lately; read the place's own home page; judge it; check its desk; save it. A link (`from`)
     // names no lane, so the judge says which kind of place it is. Returns "" to go on, "LINKS" when the links cap is
-    // used up, or why the run stops ("CAP" or "TIME").
+    // used up, or why the run stops ("CAP" or "TIME"). For a task's search, `where` is the place it names (a hint for
+    // the judge, never saved as a town), `held` holds the address when that place is in Germany, Austria, Switzerland or
+    // Liechtenstein, and `task` is the task whose counts it adds to.
     const pointers = [];
-    const consider = async ({ host, lane, city = "", country = "", from = "" }) => {
+    const consider = async ({ host, lane, city = "", country = "", from = "", where = "", held = false, task = null }) => {
       if (!host || visited.has(host)) return "";
       visited.add(host);
-      if (isPlatform(host) || (from && isLinkSkip(host))) { report.skipped.platform += 1; return ""; }
+      if (isPlatform(host) || (from && isLinkSkip(host))) { report.skipped.platform += 1; tally(task, "skipped"); return ""; }
       const seen = await store.seen(host);
-      if (seen && Date.parse(seen.recheckAfter || "") > clock()) { report.skipped.seen += 1; return ""; }
-      if (await store.exists(host)) { report.skipped.exists += 1; if (!dryRun) await store.markSeen(host, "DUPLICATE", recheck("DUPLICATE")); return ""; }
+      if (seen && Date.parse(seen.recheckAfter || "") > clock()) { report.skipped.seen += 1; tally(task, "skipped"); return ""; }
+      if (await store.exists(host)) { report.skipped.exists += 1; tally(task, "skipped"); if (!dryRun) await store.markSeen(host, "DUPLICATE", recheck("DUPLICATE")); return ""; }
       if (from && !budget.take("links")) return budget.timeUp() ? "TIME" : "LINKS";
       if (!budget.take("fetches")) return budget.timeUp() ? "TIME" : "CAP";
       report.fetches += 1;
+      tally(task, "read");
       if (from) report.links.read += 1;
       const page = await readHome(host, () => { report.fetches += 1; });
-      if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { report.skipped.unread += 1; return ""; }
+      if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { report.skipped.unread += 1; tally(task, "skipped"); return ""; }
       let code = preJudge({ host, html: page.body, nowMs: clock() }), facts = null;
       if (!code) {
         if (!budget.take("haiku")) return budget.timeUp() ? "TIME" : "CAP";
         report.haiku += 1;
-        const ask = model => judge({ model, lane: lane ? lane.lane : LINK_LANE, kind: lane ? lane.kind : "", host, city, country, text: plainText(page.body).slice(0, 12000) });
+        const ask = model => judge({ model, lane: lane ? lane.lane : LINK_LANE, kind: lane ? lane.kind : "", host, city: city || where, country, text: plainText(page.body).slice(0, 12000) });
         facts = await ask("haiku").catch(() => null);
         if (facts && facts.sure === false && budget.take("sonnet")) { report.sonnet += 1; facts = await ask("sonnet").catch(() => facts); }
         code = JUDGE_CODES.includes(facts?.code) ? facts.code : "OFF_TOPIC";
@@ -458,45 +580,168 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
       }
       bump("codes", code);
       if (!dryRun) await store.markSeen(host, code, recheck(code));
-      if (code === "PERSON") report.flagged += 1;
-      if (code !== "OK") return "";
+      if (code === "PERSON") { report.flagged += 1; tally(task, "held"); }
+      if (code !== "OK") { if (code !== "PERSON") tally(task, "skipped"); return ""; }
       // A place judged OK points to its scene; its links are read after the searches. One hop only: a place found
       // through a link adds no links of its own. The linking page's town is a hint for the judge and for the
-      // Germany/Austria hold, never a fact saved on the linked place.
+      // Germany/Austria hold, never a fact saved on the linked place. A link found for a task counts for that task.
       if (!from) {
         for (const linked of outboundLinks(page.body, page.url || `https://${host}/`, host)) {
-          if (!visited.has(linked) && !pointers.some(pointer => pointer.host === linked)) pointers.push({ host: linked, from: host, city: cleanText(facts?.city || city, 80), country: cleanText(facts?.country || country, 60) });
+          if (!visited.has(linked) && !pointers.some(pointer => pointer.host === linked)) pointers.push({ host: linked, from: host, city: cleanText(facts?.city || city, 80), country: cleanText(facts?.country || country, 60), held, task });
         }
       }
-      const blocked = coldEmailBlocked(host, country, facts?.country);
+      const blocked = held || coldEmailBlocked(host, country, facts?.country);
       let contact = { verdict: "dach-held" };
-      if (!blocked) contact = await deskContact({ page, host, kind: lane.kind, extraUrl: facts?.contactUrl, onFetch: () => { report.fetches += 1; } });
+      if (!blocked) contact = await deskContact({ page, host, kind: lane.kind, extraUrl: facts?.contactUrl, onFetch: () => { report.fetches += 1; tally(task, "read"); } });
       bump("contacts", contact.verdict);
       if (contact.verdict === "maybe-person") report.flagged += 1;
       const checkedAt = new Date(clock()).toISOString();
+      // The row: the place's own facts, its source page and the contact verdict. Never an address or a person's name.
+      // Every row says who added it; an outlet starts as a candidate for The Signal's invitation (signal-outlets.mjs).
       const row = {
         venueKey: `${lane.kind}:${host}`, kind: lane.kind, name: cleanName(facts.name), website: `https://${host}/`, sourceUrl: page.url || `https://${host}/`,
         sourceName: "Sigmund, from the place's own website", locality: cleanText(facts.city || (from ? "" : city), 80), country: cleanText(facts.country || (from ? "" : country), 60),
         categories: Array.isArray(facts.genres) ? facts.genres.map(genre => cleanText(genre, 30)).filter(Boolean).slice(0, 8).join(" · ") : "",
-        contactVerdict: contact.verdict, contactCheckedAt: checkedAt, contactCheckedBy: "sigmund-finder", firstFoundBy: "sigmund-finder", firstFoundAt: checkedAt,
+        contactVerdict: contact.verdict, contactCheckedAt: checkedAt, contactCheckedBy: "sigmund-finder", firstFoundBy: "sigmund-finder", firstFoundAt: checkedAt, addedBy: ADDED_BY,
+        ...(lane.kind === "outlet" ? { outletStatus: "candidate" } : {}),
         ...(from ? { firstFoundVia: `link:${from}` } : {}),
+        ...(task ? { foundForTask: task.id } : {}),
         ...(contact.verdict === "verified" ? { contactFoundOn: contact.foundOn } : {}),
         ...(blocked ? { coldEmailBlocked: true } : {})
       };
       if (!dryRun) {
         const isNew = await store.saveRow(row);
-        if (!isNew) return "";
+        if (!isNew) { tally(task, "skipped"); return ""; }
         if (contact.verdict === "verified") await store.saveContact(row.venueKey, { kind: lane.kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
         await store.bump(lane.kind, contact.verdict === "verified");
       }
       bump("saved", lane.kind);
       if (from) report.links.saved += 1;
       if (contact.verdict === "verified") bump("verified", lane.kind);
+      tally(task, "kept");
+      if (contact.verdict === "verified") tally(task, "verified");
+      if (contact.verdict === "dach-held" || contact.verdict === "maybe-person") tally(task, "held");
       return "";
     };
+    // One directory row for the verify pass (a check task's or the regular one): read on its own site with the same
+    // four-part test, a verdict written only where there is none. Returns "stop" when a cap or the time is used up
+    // (`stopped` says which), else "" once the row is handled.
     let stopped = "DONE";
+    const verifyRow = async (entry, task = null) => {
+      const kind = VERIFY_KINDS.includes(entry?.kind) ? entry.kind : "";
+      const key = String(entry?.venueKey || "");
+      const host = hostOf(entry?.website);
+      if (!budget.take("verify")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
+      checkedKeys.add(key);
+      if (!kind || !/^[a-z_]+:\S{3,240}$/.test(key) || !host || isPlatform(host)) { report.verify.skipped.platform += 1; tally(task, "skipped"); return ""; }
+      // Germany, Austria, Switzerland and Liechtenstein: nothing is read until the lawyer says yes; the row stays unchecked.
+      if (coldEmailBlocked(host, entry.country, ...[].concat(entry.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/)))) { report.verify.skipped.dach += 1; tally(task, "held"); return ""; }
+      if (!budget.take("fetches")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
+      report.verify.fetches += 1;
+      tally(task, "read");
+      const page = await readHome(host, () => { report.verify.fetches += 1; tally(task, "read"); });
+      // An unreadable site (down, 403/429, a redirect to another site) gets no verdict; a later pass reads it again.
+      if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { report.verify.skipped.unread += 1; tally(task, "skipped"); return ""; }
+      const contact = await deskContact({ page, host, kind, onFetch: () => { report.verify.fetches += 1; tally(task, "read"); } });
+      // The MX lookup failed (not "no MX"): that says nothing about the place, so no verdict; a later pass asks again.
+      if (contact.verdict === "held") { report.verify.skipped.mxError += 1; tally(task, "skipped"); return ""; }
+      const checkedAt = new Date(clock()).toISOString();
+      const verified = contact.verdict === "verified";
+      report.verify.rows += 1;
+      if (!dryRun) {
+        const fields = { contactVerdict: contact.verdict, contactCheckedAt: checkedAt, contactCheckedBy: VERIFIER_BY, ...(verified ? { contactFoundOn: contact.foundOn } : {}) };
+        if (!(await store.saveVerdict(key, fields))) { report.verify.skipped.taken += 1; tally(task, "skipped"); return ""; }
+        if (verified) {
+          await store.saveContact(key, { kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
+          await store.bumpVerified(kind);
+        }
+      }
+      report.verify.verdicts[contact.verdict] = (report.verify.verdicts[contact.verdict] || 0) + 1;
+      if (verified) report.verify.verified[kind] = (report.verify.verified[kind] || 0) + 1;
+      if (contact.verdict === "maybe-person") { report.flagged += 1; report.verify.flagged += 1; tally(task, "held"); }
+      tally(task, "kept");
+      if (verified) tally(task, "verified");
+      return "";
+    };
+    // The rows a check or links task reads this run, from where it stopped last time. Each row handled moves its place
+    // on; a task whose rows run out before it is full is used up.
+    const taskRowsFor = async (task, limit, unchecked, each) => {
+      if (typeof store.taskRows !== "function" || limit <= 0) return;
+      const listed = await store.taskRows(limit, { from: task.progress.from, kinds: task.card.kinds, places: task.card.places, unchecked }).catch(() => null);
+      if (!listed) return;
+      task.turn = true;
+      const rows = Array.isArray(listed.rows) ? listed.rows.slice(0, limit) : [];
+      let lastKey = "", early = Array.isArray(listed.rows) && listed.rows.length > rows.length;
+      for (const entry of rows) {
+        if ((await each(entry)) === "stop") { early = true; break; }
+        lastKey = String(entry?.venueKey || "");
+        if (full(task)) { early = true; break; }
+      }
+      if (early) { if (lastKey) task.progress.from = lastKey; }
+      else { task.progress.from = String(listed.next || ""); task.exhausted = !listed.next; }
+    };
     try {
-      const plan = runPlan(brain, { braveTotal: RUN_CAPS.brave, stationTotal: stations?.search ? RUN_CAPS.stations : 0 });
+      // 1. The owner's find tasks: up to TASK_RUN.searches of the run's searches, oldest task first, each from where it
+      //    stopped last time. A task stops taking searches once it has kept the number asked.
+      let taskSearches = TASK_RUN.searches;
+      for (const task of tasks) {
+        if (task.rule || task.card.job !== "find" || taskSearches <= 0 || stopped !== "DONE") continue;
+        const list = taskQueries(brain, task.card);
+        let next = Math.min(task.progress.query, list.length);
+        // Nothing (left) to search for this card: the task is used up.
+        if (next >= list.length) { task.turn = true; task.exhausted = true; continue; }
+        while (taskSearches > 0 && next < list.length && !full(task)) {
+          if (!budget.take("brave")) { stopped = budget.timeUp() ? "TIME" : "CAP"; break; }
+          const item = list[next];
+          next += 1; taskSearches -= 1; report.searches += 1; task.turn = true; tally(task, "searched");
+          const lane = LANES.find(entry => entry.lane === item.lane);
+          const results = await search.search(item.query, 10).catch(() => []);
+          for (const result of (Array.isArray(results) ? results : []).slice(0, 10)) {
+            const stop = await consider({ host: hostOf(result?.url), lane, city: item.city, country: item.country, where: item.where, held: item.held, task });
+            if (stop) { stopped = stop; break; }
+            if (full(task)) break;
+          }
+          if (stopped !== "DONE") break;
+        }
+        task.progress.query = next;
+        task.exhausted = next >= list.length;
+      }
+      // 2. The owner's check tasks: the verify pass on rows that match the task's kinds and places, up to TASK_RUN.verify
+      //    rows of the run's verify cap.
+      let taskChecks = TASK_RUN.verify;
+      for (const task of tasks) {
+        if (task.rule || task.card.job !== "check" || taskChecks <= 0 || stopped === "TIME") continue;
+        await taskRowsFor(task, Math.min(taskChecks, task.card.count - task.base.kept - task.tally.kept), true, async entry => {
+          if (taskChecks <= 0) return "stop";
+          taskChecks -= 1;
+          return verifyRow(entry, task);
+        });
+      }
+      // 3. The owner's links tasks: the home pages of up to TASK_RUN.links places already in the directory that match
+      //    the task's kinds and places; the places they link to are read first among the run's link pointers.
+      let taskLinks = TASK_RUN.links;
+      const taskPointers = [];
+      for (const task of tasks) {
+        if (task.rule || task.card.job !== "links" || taskLinks <= 0 || stopped === "TIME") continue;
+        await taskRowsFor(task, taskLinks, false, async entry => {
+          const host = hostOf(entry?.website);
+          if (!host || isPlatform(host)) { tally(task, "skipped"); return ""; }
+          if (taskLinks <= 0) return "stop";
+          if (!budget.take("fetches")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
+          taskLinks -= 1; report.fetches += 1; tally(task, "read");
+          visited.add(host);
+          const page = await readHome(host, () => { report.fetches += 1; tally(task, "read"); });
+          if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { tally(task, "skipped"); return ""; }
+          const held = coldEmailBlocked(host, entry.country, ...[].concat(entry.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/)));
+          for (const linked of outboundLinks(page.body, page.url || `https://${host}/`, host)) {
+            if (!visited.has(linked) && !taskPointers.some(pointer => pointer.host === linked)) taskPointers.push({ host: linked, from: host, city: cleanText(entry.locality, 80), country: cleanText(entry.country, 60), held, task });
+          }
+          return "";
+        });
+      }
+      pointers.unshift(...taskPointers);
+      // 4. The regular lanes, with the searches the tasks left.
+      const plan = stopped === "DONE" ? runPlan(brain, { braveTotal: Math.max(0, RUN_CAPS.brave - budget.used.brave), stationTotal: stations?.search ? RUN_CAPS.stations : 0 }) : [];
       outer: for (const item of plan) {
         const lane = LANES.find(entry => entry.lane === item.lane);
         let results;
@@ -517,55 +762,33 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
           if (stop) { stopped = stop; break outer; }
         }
       }
-      // Link pointers: the places that the places judged OK link to, one hop only. Each is read and judged on its own
-      // site like a search result; a pointer already known, seen or a platform costs nothing from the links cap.
+      // 5. Link pointers: the places that the places judged OK link to, one hop only (a links task's first). Each is read
+      //    and judged on its own site like a search result; a pointer already known, seen or a platform costs nothing
+      //    from the links cap.
       report.links.found = pointers.length;
       if (stopped !== "TIME") {
         for (const pointer of pointers) {
-          const stop = await consider({ ...pointer, lane: null });
+          // A link from a task's place counts for the task until it is full; after that it is an ordinary pointer.
+          const stop = await consider({ ...pointer, task: pointer.task && !full(pointer.task) ? pointer.task : null, lane: null });
           if (stop === "LINKS") break;
           if (stop) { stopped = stop; break; }
         }
       }
-      // The verify pass: rows already in the directory that nobody has checked (no contactVerdict), oldest scan
-      // position first. Each is read on its own site with the same four-part test. A verdict is written only where
-      // there is none (the store's write is conditional), so a verdict is never written over another one.
+      // 6. The verify pass: rows already in the directory that nobody has checked (no contactVerdict), oldest scan
+      //    position first, with what is left of the verify cap. Each is read on its own site with the same four-part
+      //    test. A verdict is written only where there is none (the store's write is conditional), so a verdict is never
+      //    written over another one. A row a check task already took this run is passed over.
       if (stopped !== "TIME" && typeof store.unchecked === "function") {
-        const listed = await store.unchecked(RUN_CAPS.verify).catch(() => null);
-        const rows = Array.isArray(listed?.rows) ? listed.rows.slice(0, RUN_CAPS.verify) : [];
+        const room = Math.max(0, RUN_CAPS.verify - budget.used.verify);
+        const listed = room ? await store.unchecked(room).catch(() => null) : null;
+        const rows = Array.isArray(listed?.rows) ? listed.rows.slice(0, room) : [];
         // More rows than the cap (a store that ignored the limit) means the run stops early, after the last one handled.
         let lastKey = "", early = Array.isArray(listed?.rows) && listed.rows.length > rows.length;
         for (const entry of rows) {
-          const kind = VERIFY_KINDS.includes(entry?.kind) ? entry.kind : "";
           const key = String(entry?.venueKey || "");
-          const host = hostOf(entry?.website);
-          if (!budget.take("verify")) { early = true; if (budget.timeUp()) stopped = "TIME"; break; }
-          if (!kind || !/^[a-z_]+:\S{3,240}$/.test(key) || !host || isPlatform(host)) { report.verify.skipped.platform += 1; lastKey = key; continue; }
-          // Germany, Austria, Switzerland and Liechtenstein: nothing is read until the lawyer says yes; the row stays unchecked.
-          if (coldEmailBlocked(host, entry.country, ...[].concat(entry.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/)))) { report.verify.skipped.dach += 1; lastKey = key; continue; }
-          if (!budget.take("fetches")) { early = true; if (budget.timeUp()) stopped = "TIME"; break; }
-          report.verify.fetches += 1;
-          const page = await readHome(host, () => { report.verify.fetches += 1; });
-          // An unreadable site (down, 403/429, a redirect to another site) gets no verdict; a later pass reads it again.
-          if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { report.verify.skipped.unread += 1; lastKey = key; continue; }
-          const contact = await deskContact({ page, host, kind, onFetch: () => { report.verify.fetches += 1; } });
-          // The MX lookup failed (not "no MX"): that says nothing about the place, so no verdict; a later pass asks again.
-          if (contact.verdict === "held") { report.verify.skipped.mxError += 1; lastKey = key; continue; }
-          const checkedAt = new Date(clock()).toISOString();
-          const verified = contact.verdict === "verified";
-          report.verify.rows += 1;
+          if (checkedKeys.has(key)) { lastKey = key; continue; }
+          if ((await verifyRow(entry)) === "stop") { early = true; break; }
           lastKey = key;
-          if (!dryRun) {
-            const fields = { contactVerdict: contact.verdict, contactCheckedAt: checkedAt, contactCheckedBy: VERIFIER_BY, ...(verified ? { contactFoundOn: contact.foundOn } : {}) };
-            if (!(await store.saveVerdict(key, fields))) { report.verify.skipped.taken += 1; continue; }
-            if (verified) {
-              await store.saveContact(key, { kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
-              await store.bumpVerified(kind);
-            }
-          }
-          report.verify.verdicts[contact.verdict] = (report.verify.verdicts[contact.verdict] || 0) + 1;
-          if (verified) report.verify.verified[kind] = (report.verify.verified[kind] || 0) + 1;
-          if (contact.verdict === "maybe-person") { report.flagged += 1; report.verify.flagged += 1; }
         }
         // Where the next pass starts: after the last row handled, or the scan's own next position when all were handled.
         // A run stopped before its first row keeps the old position.
@@ -580,6 +803,17 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
     if (stationsDone && !dryRun) await store.saveCursor(STATION_CURSOR, Number(brain.lanes?.radio?.stationCursor || 0) + stationsDone).catch(() => {});
     // Real calls were made even in a dry run, so the day's spend is always kept.
     await store.addDayUsage({ brave: budget.used.brave, usd: budget.runUsd() }).catch(error => log("Day usage not kept", error?.name || "Error"));
+    // The tasks: what each did this run (counts only) goes in the run log; a live run adds it to the task, and moves it on
+    // to done, used up or stopped. A dry run leaves the tasks as they were.
+    const updates = tasks.filter(task => task.turn || task.rule).map(task => ({ id: task.id, turn: task.turn, rule: task.rule, exhausted: task.exhausted, progress: task.progress, tally: task.tally }));
+    for (const update of updates) {
+      const before = listedTasks.tasks.find(task => task?.id === update.id);
+      report.tasks.push({ id: update.id, job: normalizeCard(before?.card || {}).job, status: taskAfterRun(before, update).status, ...update.tally });
+    }
+    if (updates.length && !dryRun && typeof store.saveTasks === "function") {
+      const kept = await store.saveTasks(list => mergeTaskUpdates(list, updates, new Date(clock()).toISOString())).catch(error => { log("Tasks not kept", error?.name || "Error"); return false; });
+      if (!kept) log("Tasks not kept", "VersionClash");
+    }
     return finish(stopped);
   }
   return { run };

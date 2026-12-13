@@ -6,7 +6,8 @@
 // dry run (DRY_RUN unset or "1"); only DRY_RUN=0, set by the owner, lets it write. The kill switch (ops#sigmund,
 // finderEnabled) is off until he turns it on, and the schedule is created DISABLED.
 import { lookup, resolveMx } from "node:dns/promises";
-import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, STATION_CURSOR, hostOf, plainText } from "./sigmund-finder.mjs";
+import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, STATION_CURSOR, hostOf, matchesPlace, plainText } from "./sigmund-finder.mjs";
+import { TASKS_ID } from "./sigmund-tasks.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
 
@@ -173,6 +174,46 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
   let settings = null, knownHosts = null, found = null, brainCache = null;
   const getSettings = async () => settings ||= (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) } }))).Item || {};
   const today = () => new Date(clock()).toISOString().slice(0, 10);
+  const readTasks = async () => {
+    const item = (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(TASKS_ID) }, ConsistentRead: true }))).Item;
+    let tasks = [];
+    try { tasks = JSON.parse(item?.tasks?.S || "[]"); } catch { tasks = []; }
+    return { version: Number(item?.version?.N || 0), tasks: Array.isArray(tasks) ? tasks : [] };
+  };
+  // Directory rows with a website, not rejected, not lodging, not a meta-* record, in small pages from a position:
+  // only unchecked ones (no contactVerdict) when asked, only the kinds and places asked. The next position is after the
+  // last row returned, or the scan's own, or "" at the end.
+  const scanRows = async (limit, { from = "", kinds = [], places = [], unchecked = true } = {}) => {
+    const wanted = KINDS.filter(kind => (kinds || []).includes(kind));
+    const names = { "#w": "website", "#s": "status", "#k": "kind", "#vk": "venueKey", "#c": "country", "#r": "regions", "#l": "locality", ...(unchecked ? { "#cv": "contactVerdict" } : {}) };
+    const values = { ":rejected": S("rejected"), ":lodging": S("lodging") };
+    wanted.forEach((kind, index) => { values[`:k${index}`] = S(kind); });
+    const filter = [unchecked ? "attribute_not_exists(#cv)" : "", "attribute_exists(#w)", "(attribute_not_exists(#s) OR #s <> :rejected)", "(attribute_not_exists(#k) OR #k <> :lodging)", wanted.length ? `#k IN (${wanted.map((_, index) => `:k${index}`).join(", ")})` : ""].filter(Boolean).join(" AND ");
+    const rows = [];
+    let start = from ? { venueKey: S(from) } : undefined, next = "", pages = 0;
+    while (rows.length < limit && pages < VERIFY_SCAN_PAGES) {
+      pages += 1;
+      const page = await db.send(new ScanCommand({
+        TableName: tables.directory, Limit: VERIFY_SCAN_PAGE, ...(start ? { ExclusiveStartKey: start } : {}),
+        FilterExpression: filter, ProjectionExpression: "#vk, #k, #w, #c, #r, #l", ExpressionAttributeNames: names, ExpressionAttributeValues: values
+      }));
+      let full = false;
+      for (const item of page.Items || []) {
+        const venueKey = item.venueKey?.S || "";
+        if (!venueKey || venueKey.startsWith("meta-")) continue;
+        const regions = item.regions?.S ? [item.regions.S] : (item.regions?.L || []).map(value => value.S || "").filter(Boolean);
+        const row = { venueKey, kind: item.kind?.S || "", website: item.website?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions };
+        if (!matchesPlace(row, places)) continue;
+        rows.push(row);
+        if (rows.length >= limit) { full = true; next = venueKey; break; }
+      }
+      if (full) break;
+      next = page.LastEvaluatedKey?.venueKey?.S || "";
+      if (!next) break;
+      start = page.LastEvaluatedKey;
+    }
+    return { rows, next };
+  };
   return {
     async enabled() { return (await getSettings()).finderEnabled?.BOOL === true; },
     async brain() {
@@ -239,32 +280,33 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     // Rows nobody has checked: no contactVerdict, a website, not rejected, not lodging, not a meta-* record. Read from
     // the saved position; the next position is after the last row returned, or the scan's own, or "" at the end.
     async unchecked(limit) {
-      const from = (await getSettings()).verifyFrom?.S || "";
-      const rows = [];
-      let start = from ? { venueKey: S(from) } : undefined, next = "", pages = 0;
-      while (rows.length < limit && pages < VERIFY_SCAN_PAGES) {
-        pages += 1;
-        const page = await db.send(new ScanCommand({
-          TableName: tables.directory, Limit: VERIFY_SCAN_PAGE, ...(start ? { ExclusiveStartKey: start } : {}),
-          FilterExpression: "attribute_not_exists(#cv) AND attribute_exists(#w) AND (attribute_not_exists(#s) OR #s <> :rejected) AND (attribute_not_exists(#k) OR #k <> :lodging)",
-          ProjectionExpression: "#vk, #k, #w, #c, #r",
-          ExpressionAttributeNames: { "#cv": "contactVerdict", "#w": "website", "#s": "status", "#k": "kind", "#vk": "venueKey", "#c": "country", "#r": "regions" },
-          ExpressionAttributeValues: { ":rejected": S("rejected"), ":lodging": S("lodging") }
-        }));
-        let full = false;
-        for (const item of page.Items || []) {
-          const venueKey = item.venueKey?.S || "";
-          if (!venueKey || venueKey.startsWith("meta-")) continue;
-          const regions = item.regions?.S ? [item.regions.S] : (item.regions?.L || []).map(value => value.S || "").filter(Boolean);
-          rows.push({ venueKey, kind: item.kind?.S || "", website: item.website?.S || "", country: item.country?.S || "", regions });
-          if (rows.length >= limit) { full = true; next = venueKey; break; }
+      return scanRows(limit, { from: (await getSettings()).verifyFrom?.S || "", unchecked: true });
+    },
+    // The rows a check or links task reads (Admin → Sigmund): its kinds and places, from the task's own position. A
+    // check task takes only rows nobody has checked; a links task any row with a website. Never an address: the scan
+    // reads the key, kind, website, town, country and regions only.
+    async taskRows(limit, { from = "", kinds = [], places = [], unchecked = true } = {}) {
+      return scanRows(limit, { from, kinds, places, unchecked });
+    },
+    // The owner's tasks: one record, written by the Auth API (sigmund-tasks.mjs) and by the finder at the end of a run.
+    async tasks() { return readTasks(); },
+    // Lay the run's results over the tasks as they are now; a clash with an owner's change is read again and retried.
+    async saveTasks(apply) {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const { version, tasks } = await readTasks();
+        if (!version) return false;
+        try {
+          await db.send(new PutItemCommand({ TableName: tables.ops, Item: { sessionId: S(TASKS_ID), type: S("sigmund_tasks"), tasks: S(JSON.stringify(apply(tasks))), version: N(version + 1), updatedAt: S(new Date(clock()).toISOString()) }, ConditionExpression: "version = :v", ExpressionAttributeValues: { ":v": N(version) } }));
+          return true;
+        } catch (error) {
+          if (error?.name !== "ConditionalCheckFailedException") throw error;
         }
-        if (full) break;
-        next = page.LastEvaluatedKey?.venueKey?.S || "";
-        if (!next) break;
-        start = page.LastEvaluatedKey;
       }
-      return { rows, next };
+      return false;
+    },
+    // The last run, in counts only, where Admin → Sigmund reads it.
+    async saveLastRun(summary) {
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET lastRun = :r", ExpressionAttributeValues: { ":r": S(JSON.stringify(summary)) } }));
     },
     // A verdict on an existing row, only where there is none: the write is refused if another check got there first.
     async saveVerdict(key, fields) {
@@ -317,7 +359,7 @@ export function createFinderHandler(deps) {
     const left = typeof context.getRemainingTimeInMillis === "function" ? context.getRemainingTimeInMillis() : 900000;
     const report = await finder.run({ stopByMs: (deps.clock || Date.now)() + left - 30000 });
     // Counts only: never an address, a page or a key.
-    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, usd: report.usd });
+    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, tasks: report.tasks.length, usd: report.usd });
     return { ok: true, stopped: report.stopped, dryRun: report.dryRun };
   };
 }
