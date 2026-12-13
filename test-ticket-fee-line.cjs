@@ -38,6 +38,7 @@ const crypto = require("node:crypto");
   assert.equal(form.get("line_items[1][price_data][product_data][name]"), "DanzStak fee", "the fee is its own receipt line");
   assert.equal(form.get("line_items[1][price_data][unit_amount]"), "250");
   assert.equal(form.get("line_items[1][quantity]"), "1");
+  assert.equal(form.get("managed_payments[enabled]"), "false", "Stripe's Managed Payments refuses transfer_group, so it is off for ticket checkout");
   const order = items.get(`ORDER#${out.orderId}|META`);
   assert.deepEqual([order.subtotalCents.N, order.feeCents.N, order.totalCents.N, order.payoutCents.N], ["2500", "250", "2750", "2500"], "promoter payout is the full ticket price");
 

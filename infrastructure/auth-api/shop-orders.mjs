@@ -79,7 +79,11 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
   async function stripe(method, path, data, idempotencyKey) {
     const response = await fetchImpl("https://api.stripe.com" + path, { method, headers: { Authorization: "Bearer " + await stripeKey(), "Content-Type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) }, body: data ? form(data).toString() : undefined });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error("Stripe request failed."), { status: 502 });
+    if (!response.ok) {
+      // Stripe's code and parameter name only: never the message, which can carry customer details.
+      console.error("Stripe request failed", { path, code: result?.error?.code || "", param: result?.error?.param || "" });
+      throw Object.assign(new Error("Stripe request failed."), { status: 502 });
+    }
     return result;
   }
   async function signedIn(event, mutation = false) {
@@ -126,6 +130,8 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     try {
       const session = await stripe("POST", "/v1/checkout/sessions", {
         mode: "payment", client_reference_id: orderId, customer_email: email, expires_at: Math.floor(clock() / 1000) + CHECKOUT_MINUTES * 60,
+        // Stripe turns Managed Payments on by default, and it refuses transfer_group: DanzStak pays the seller later itself.
+        managed_payments: { enabled: false },
         line_items: {
           0: { quantity, price_data: { currency: "usd", unit_amount: price, product_data: { name: title, tax_code: "txcd_99999999" } } },
           ...(totals.feeCents ? { 1: { quantity: 1, price_data: { currency: "usd", unit_amount: totals.feeCents, product_data: { name: FEE_LINE_NAME, tax_code: "txcd_10000000" } } } } : {})
