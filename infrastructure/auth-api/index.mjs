@@ -117,6 +117,7 @@ import { createSignalInvite, INVITE_FROM, INVITE_FROM_NAME, INVITE_REPLY_TO } fr
 import { createOutletReader, outletUpsert, outletUnreadable as outletUnreadableUpdate, outletView } from "./signal-outlets.mjs";
 import { ASSETS_ID, ASSET_KINDS, assetKind, totalField, addedField, removedField, kindOfPlace, countDirectory, assetRow } from "./asset-totals.mjs";
 import { createTightStore } from "./directory-health.mjs";
+import { createCountryFill } from "./country-fill.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -1959,6 +1960,8 @@ const ops = createOps({
   // A tight database (owner 2026-12-13: "make a tight dbase"): the last count, and Count again counts it afresh.
   readTight: () => tightStore().read(),
   recountTight: () => tightStore().count({ deadline: Date.now() + 20000 }),
+  // The owner's Fill countries: the country from each row's own address, guarded, until done or 22 s (run again to go on).
+  fillCountries: () => countryFill().fill({ deadline: Date.now() + 22000 }),
   ...outletOps(),
   log: (message, detail) => console.error(message, { errorName: detail })
 });
@@ -5058,6 +5061,10 @@ function signalInviteService() {
 function tightStore() {
   return createTightStore({ db, commands: { GetItemCommand, UpdateItemCommand, ScanCommand }, tables: { ops: tableName, directory: venueDirectoryTable },
     dayRecord: ms => { const day = opsDay(ms); return { id: opsDayId(day), expires: Math.floor(Date.parse(day) / 1000) + 120 * 86400 }; } });
+}
+// The country fill (spec 49 Part 6b): only on the owner's second tap on Admin, never from the schedule.
+function countryFill() {
+  return createCountryFill({ db, commands: { ScanCommand, UpdateItemCommand }, tables: { directory: venueDirectoryTable } });
 }
 // A function (hoisted), because createOps is wired near the top of the file.
 function assetOps() { return {

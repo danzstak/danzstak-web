@@ -59,6 +59,8 @@ const crypto = require("node:crypto");
   assert.deepEqual(report.detail.unverified, { unchecked: 1, "free-mail": 1 });
   assert.deepEqual(report.detail.held, { rows: 2, withEmail: 1 }, "Leipzig with an address, and a .de site with none");
   assert.deepEqual(report.detail.other, { noKind: 1, lodging: 1, notHttps: 1, subpage: 1 });
+  assert.deepEqual(report.detail.noCountry, { fillable: 0, byCountry: {} }, "none of the three without a country has an address that names one");
+  assert.deepEqual(H.directoryHealth([row("gggg0000000000000001", { kind: "club", name: "Lantern", address: "1 Main St, Springfield, IL 62701" }), row("gggg0000000000000002", { kind: "club", name: "Spot", address: "1 Main St" })], { now: NOW }).detail.noCountry, { fillable: 1, byCountry: { US: 1 } }, "what the country fill could set");
   const words = JSON.stringify(report);
   for (const item of items) for (const value of Object.values(item)) if (String(value.S).length > 3 && !/^\d{4}-|^(club|promoter|outlet|radio|record_shop|lodging|verified|none-on-site|site-down|free-mail|wrong-type|closed|maybe closed|rejected|US|BR)$/.test(value.S)) assert.ok(!words.includes(value.S), `the report holds no ${value.S}`);
   assert.ok(!words.includes("@"), "no address");
@@ -174,7 +176,7 @@ const crypto = require("node:crypto");
   const labels = Function(`return ${page.match(/const TIGHT_LABELS = (\{.*?\});/)[1]}`)(), jobs = Function(`return ${page.match(/const TIGHT_JOBS = (\{.*?\});/)[1]}`)();
   assert.deepEqual(Object.keys(labels), H.TIGHT_LINES.map(entry => entry.id), "a label for every count");
   for (const entry of H.TIGHT_LINES) assert.ok(jobs[entry.job], `a job for ${entry.id}`);
-  const needed = [...Object.values(labels), ...Object.values(jobs), "Tight database", "{n} groups", "No website {n}", "With a website {n}", "Up in 7 days", "{v} of {n} rows have a verified contact", "Counts only. Nothing is changed."];
+  const needed = [...Object.values(labels), ...Object.values(jobs), "Tight database", "{n} groups", "No website {n}", "With a website {n}", "Up in 7 days", "{v} of {n} rows have a verified contact", "Counts only. Nothing changes until you tap a fix."];
   for (const language of ["it", "fr", "es"]) for (const words of needed) assert.ok(tightWords[language][words], `${language}: ${words}`);
 
   console.log("Tight database: one read-only count a day (and on Count again) of rows listed twice, never checked, closed signs, unverified and free-mail addresses, held places, no country, social pages as websites and stale checks, each with the job that cleans it; counts only; nothing in the directory changes.");

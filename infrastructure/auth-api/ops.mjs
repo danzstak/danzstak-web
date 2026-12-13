@@ -171,7 +171,7 @@ export function createOps({
   pressResults = null,
   readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
   readAssetTotals = async () => null, listAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
-  readTight = async () => null, recountTight = async () => null,
+  readTight = async () => null, recountTight = async () => null, fillCountries = async () => { throw new Error("not wired"); },
   readOutlet = async () => ({ readable: false, reason: "unreachable" }), listOutlets = async () => [], saveOutlet = async () => { throw new Error("not wired"); }, outletUnreadable = async () => {}, searchWeb = null, outletQuota = async () => ({ ok: false }), inviteOutlet = async () => ({ status: 503, error: "Invites aren't switched on." }),
   sha256, clock = Date.now, log = () => {}, print = line => console.log(line)
 }) {
@@ -253,8 +253,8 @@ export function createOps({
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets", "/ops/press"]);
-  const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets", "/ops/press", "/ops/tight"]);
+  const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report", "/ops/tight"]);
   const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
     if (!ROUTES.has(path)) return null;
@@ -296,6 +296,19 @@ export function createOps({
         return reply(200, { counted, tight: tight ? { rows: tight.rows ?? null, countedAt: String(tight.countedAt || "") } : null });
       }
       catch (error) { log("Assets could not be counted", error?.name || "Error"); return reply(503, { error: "That didn't count. Try again." }); }
+    }
+
+    // A tight database, the owner's fixes (spec 49 Part 6b). Fill countries: the country read from each row's own address,
+    // only where it says so plainly, only on rows with no country or regions. Counts come back; never a row.
+    if (path === "/ops/tight") {
+      let input = {};
+      try { input = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return reply(400, { error: "Send JSON." }); }
+      if (input?.action !== "fill-countries") return reply(400, { error: "Choose an action." });
+      try {
+        const done = await fillCountries();
+        print(JSON.stringify({ ops: "fill-countries", filled: done.filled, changed: done.changed, failed: done.failed, left: done.left }));
+        return reply(200, { filled: done.filled, changed: done.changed, failed: done.failed, left: done.left, fillable: done.fillable, byCountry: done.byCountry });
+      } catch (error) { log("Countries could not be filled", error?.name || "Error"); return reply(503, { error: "That didn't fill. Try again." }); }
     }
 
     // The Signal's outlets (spec 53 part 1): the owner's desk, never shown to members. GET lists them; POST reads a site

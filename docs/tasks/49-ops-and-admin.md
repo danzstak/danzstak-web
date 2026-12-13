@@ -111,7 +111,7 @@ Under **Our assets**, a **Tight database** section counts what makes the directo
 | Addresses not verified | an address on a row whose contact isn't verified | re-check or move out (to come) |
 | Free-mail addresses | an address at a free-mail or internet-provider domain | re-check or move out (to come) |
 | Held: DE, AT, CH, LI | a place in Germany, Austria, Switzerland or Liechtenstein (country, regions code, town or address, or domain ending) that holds an address | held until the lawyer says yes |
-| No country | neither `country` nor `regions` | country fill (to come) |
+| No country | neither `country` nor `regions`; the tile also shows how many the rows' own addresses can fill | the country fill (below), on the owner's tap |
 | Social page as website | the "website" is a social, link-page, listing or ticket site | Sigmund finds the own site |
 | Checked over 90 days ago | a contact verdict older than 90 days | Sigmund's checks |
 
@@ -121,6 +121,22 @@ Under **Our assets**, a **Tight database** section counts what makes the directo
 - **Also kept, not shown as tiles:** duplicate groups, hosts shared by differently named rows, hosts listed as both outlet and radio, shared addresses, verdicts with no usable contact, old lodging rows, rows with no kind, non-https and sub-page websites.
 - **First count (13 Dec, same rules, read only):** 15,386 rows, 5,414 with a verified contact; listed twice 225 (210 groups); never checked 1,262 (1,033 with no website); closed or dead signs 106; addresses not verified 380; free mail 132; held 137 (301 DACH rows in all); no country 5,523; social page as website 167; checked over 90 days ago 0.
 - Checks: `test-directory-health.cjs`.
+
+**The country fill (the first fix).** A row with no country and no regions gets the country its own address names plainly, and nothing else:
+
+1. the address ends with a country's name ("…, USA", "…, Italia"; never Georgia or Jersey, which are also places elsewhere);
+2. a US state and a ZIP that belongs to it ("IL 62701", "Oklahoma 74119"; "DE 10115" is a Berlin postcode, not Delaware), a Canadian province and its postal code, an Australian state and its postcode, a full UK postcode, an Irish Eircode or Dublin district, a Brazilian CEP;
+3. a postcode and a known city in that country's own postcode format ("75011 Paris", "40121 Bologna BO", "1012 AB Amsterdam", "00-950 Warszawa");
+4. an address written in Korean or Japanese script, or starting with a Japanese or Taiwanese city.
+
+Never from a town alone (Paris, Texas), a website's ending, a map position or a guess.
+
+- **The tile:** No country shows "From addresses {n}" and a **Fill {n} countries** button (44px). The first tap only asks ("Tap again to fill {n} countries"); the second sends `POST /ops/tight {"action":"fill-countries"}` (owner only, Admin's own origin).
+- **What it writes:** on each such row, only `country`, `countrySource: "address"` and `countryCheckedAt`, guarded so a row that gained a country or regions meanwhile is left as it is. Sixteen writes at a time, within 22 seconds; what is left is filled by the next tap. Nothing is removed or overwritten.
+- **What comes back:** counts only (filled, changed meanwhile, failed, left, by country), and one counts-only log line. Never a row, a key or an address.
+- **Why it matters:** the hold on Germany, Austria, Switzerland and Liechtenstein reads `country` first, so a row the fill marks DE or CH is held by its country, not only by its town's name.
+- **Bench (13 Dec, read only, the same rules on the live directory):** of 5,523 rows with no country, 3,631 have an address. The fill can set 2,847 of them: US 2,331, IT 100, GB 92, DE 83, FR 66, NL 32, CA 24, ES 22, BE 21, IE 16, JP 11, CH 10, MX 9, PL 8, NO 5, FI 4, and 13 more across eight countries. By rule: country name 2,278, postcode and city 293, state and ZIP 142, UK postcode 92, Irish postcode 16, local script 15, province 8, Brazilian CEP 2, Australian state 1. The other 784 give only a street, a bare city or a bare state, and are left.
+- Checks: `test-country-fill.cjs`, `test-directory-health.cjs`, `browser-checks/ops-page.cjs`.
 
 ## Part 7: Inbox (owner 12 Dec 2026: "in the ops there should be a way to view the emails from press and support", "i should not have to drop out of the dashboard to see danzstak emails")
 

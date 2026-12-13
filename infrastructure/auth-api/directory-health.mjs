@@ -7,6 +7,8 @@
 // It is kept on one record ("ops#dbhealth", sessions table), and each day's record keeps the headline counts so the
 // page draws a 14-day line without reading the directory.
 
+import { countryFromAddress } from "./country-fill.mjs";
+
 export const HEALTH_ID = "ops#dbhealth";
 export const STALE_DAYS = 90;
 // What the count reads of each row (the email only to count shared and free-mail addresses; it never leaves the count).
@@ -84,7 +86,7 @@ export function directoryHealth(items, { now = Date.now() } = {}) {
   const byKind = {}, noContact = {}, unverifiedBy = {};
   const closed = { siteDown: 0, noMx: 0, bounced: 0, pressBounced: 0, gradedDead: 0, checkedClosed: 0, maybeClosed: 0, googleClosed: 0 };
   const lines = Object.fromEntries(TIGHT_LINES.map(line => [line.id, 0]));
-  const unchecked = { noWebsite: 0, withWebsite: 0 }, held = { rows: 0, withEmail: 0 };
+  const unchecked = { noWebsite: 0, withWebsite: 0 }, held = { rows: 0, withEmail: 0 }, noCountry = { fillable: 0, byCountry: {} };
   let verified = 0, lodging = 0, notHttps = 0, subpage = 0;
   const staleBefore = now - STALE_DAYS * 86400000;
   // Rows listed twice: the same own site and name, or the same name in the same town (one group, however linked).
@@ -113,7 +115,12 @@ export function directoryHealth(items, { now = Date.now() } = {}) {
       emails.set(email, (emails.get(email) || 0) + 1);
     }
     if (heldPlace(row)) { held.rows += 1; if (email) { held.withEmail += 1; lines.held += 1; } }
-    if (!text(row, "country").trim() && !text(row, "regions").trim()) lines.noCountry += 1;
+    if (!text(row, "country").trim() && !text(row, "regions").trim()) {
+      lines.noCountry += 1;
+      // What the country fill could set from the row's own address (country-fill.mjs).
+      const found = countryFromAddress(text(row, "address"));
+      if (found) { noCountry.fillable += 1; noCountry.byCountry[found.country] = (noCountry.byCountry[found.country] || 0) + 1; }
+    }
     if (host && isListing(host)) lines.listing += 1;
     else if (host) {
       if (!/^https:\/\//i.test(website)) notHttps += 1;
@@ -134,7 +141,7 @@ export function directoryHealth(items, { now = Date.now() } = {}) {
     rows: rows.length, byKind, verified, lines,
     detail: {
       duplicates: { groups: doubled.length, extra: lines.duplicates, sameSiteOtherNames: [...hostNames.values()].filter(names => names.size > 1).length, outletAndRadio: [...hostKinds.values()].filter(kinds => kinds.has("outlet") && kinds.has("radio")).length, sharedEmails: { addresses: shared.length, rows: shared.reduce((sum, count) => sum + count, 0) } },
-      unchecked, noContact, closed, unverified: unverifiedBy, held,
+      unchecked, noContact, closed, unverified: unverifiedBy, held, noCountry,
       other: { noKind: byKind.none || 0, lodging, notHttps, subpage }
     }
   };
