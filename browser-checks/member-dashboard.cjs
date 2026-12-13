@@ -20,8 +20,8 @@ const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "b
 const output = path.resolve("docs/screenshots/dashboard");
 const ME = "11111111-1111-4111-8111-111111111111", OTHER = "22222222-2222-4222-8222-222222222222";
 const LABELS = {
-  en: { title: "Control Panel", presence: "Your presence", campaigns: "Your campaigns", manage: "Manage how you use DanzStak", notCounted: "Not counted yet", posts: "Posts", days7: "7 days", newsletters: "Newsletters", signal: "Signal send · DanzStak launch", booking: "Booking pitches", bookingLine: "18 clubs pitched · 11 opened · 4 replied · 1 booked", credits: "Booking email credits: 6", check: /^Wave 1: first check Dec 27 · second check Dec 31$/, press: `Press release · ${"DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands"}`, pressLine: "Dec 12 · 622 outlets · 0 Yes · 0 published", pressCheck: /^Wave 2, 3: first check Dec 15 · second check Dec 19$/, none: "No campaigns yet. Send your first pitch →" },
-  it: { title: "Pannello di controllo", presence: "La tua presenza", campaigns: "Le tue campagne", manage: "Gestisci come usi DanzStak", notCounted: "Non ancora contato", posts: "Post", days7: "7 giorni", newsletters: "Newsletter", signal: "Invio Signal · DanzStak launch", booking: "Proposte di booking", bookingLine: "18 locali contattati · 11 aperte · 4 risposte · 1 date", credits: "Crediti email di booking: 6", check: /^Ondata 1: primo controllo 27 dic · secondo controllo 31 dic$/, press: "Comunicato stampa · DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands", pressLine: "12 dic · 622 testate · 0 sì · 0 pubblicati", pressCheck: /^Ondata 2, 3: primo controllo 15 dic · secondo controllo 19 dic$/, none: "Ancora nessuna campagna. Manda la tua prima proposta →" }
+  en: { title: "Control Panel", presence: "Your presence", campaigns: "Your campaigns", manage: "Manage how you use DanzStak", notCounted: "Not counted yet", posts: "Posts", days7: "7 days", newsletters: "Newsletters", signal: "Signal send · DanzStak launch", booking: "Booking pitches", bookingLine: "18 clubs pitched · 11 opened · 4 replied · 1 booked", credits: "Booking email credits: 6", check: /^Wave 1: first check Dec 27 · second check Dec 31$/, press: `Press release · ${"DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands"}`, pressLine: "Dec 12 · 622 outlets · 0 Yes · 0 published", pressCheck: /^Wave 2, 3: first check Dec 15 · second check Dec 19$/, none: "No campaigns yet. Send your first pitch →", add: "Add to your CP" },
+  it: { title: "Pannello di controllo", presence: "La tua presenza", campaigns: "Le tue campagne", manage: "Gestisci come usi DanzStak", notCounted: "Non ancora contato", posts: "Post", days7: "7 giorni", newsletters: "Newsletter", signal: "Invio Signal · DanzStak launch", booking: "Proposte di booking", bookingLine: "18 locali contattati · 11 aperte · 4 risposte · 1 date", credits: "Crediti email di booking: 6", check: /^Ondata 1: primo controllo 27 dic · secondo controllo 31 dic$/, press: "Comunicato stampa · DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands", pressLine: "12 dic · 622 testate · 0 sì · 0 pubblicati", pressCheck: /^Ondata 2, 3: primo controllo 15 dic · secondo controllo 19 dic$/, none: "Ancora nessuna campagna. Manda la tua prima proposta →", add: "Aggiungi al tuo CP" }
 };
 // The launch went out two ways (owner 12 Dec: "danzstak did run a press release"): wave 1 held as the Signal send, waves
 // 2-4 FOR IMMEDIATE RELEASE as a press release. Waves checked on the same days share a line; a wave whose checks have
@@ -84,13 +84,13 @@ async function centreTap(page, locator, label, touch) {
         name: document.querySelector(".dash__name")?.textContent,
         sections: [...document.querySelectorAll(".dash__title")].map(node => node.textContent),
         stats: [...document.querySelectorAll(".dash__stat")].map(node => [node.querySelector(".dash__stat-label").textContent, node.querySelector(".dash__stat-value").textContent, node.querySelector(".dash__stat-note")?.textContent || "", node.querySelector(".dash__change")?.textContent || ""]),
-        rows: [...document.querySelectorAll(".dash__row:not(.dash__campaign)")].map(node => [node.getAttribute("href"), Math.round(node.getBoundingClientRect().height)]),
+        rows: [...document.querySelectorAll('[data-panel="manage"] .dash__row')].map(node => [node.getAttribute("href"), Math.round(node.getBoundingClientRect().height)]),
         overflow: document.documentElement.scrollWidth - innerWidth,
         email: /@/.test(document.body.textContent)
       }));
       assert.equal(seen.title, L.title, `${who}: title`);
       assert.equal(seen.name, "Ana Rossi", `${who}: your name`);
-      assert.deepEqual(seen.sections, [L.campaigns, L.presence, L.manage], `${who}: campaigns first for someone who has them`);
+      assert.deepEqual(seen.sections, [L.campaigns, L.presence, L.manage, L.add], `${who}: campaigns first for someone who has them; stories, EPKs and newsletters wait under Add to your CP when there are none`);
       // Your campaigns: the Signal send with the checks still to come (a wave whose checks have passed says nothing more),
       // then booking pitches with the credits left.
       const rows = await page.evaluate(() => [...document.querySelectorAll(".dash__campaign")].map(node => [node.dataset.campaign, node.getAttribute("href"), [...node.querySelectorAll(".dash__row-label, .dash__row-sub")].map(line => line.textContent)]));
@@ -155,11 +155,81 @@ async function centreTap(page, locator, label, touch) {
       await centreTap(page, page.locator('.dash__add-row[data-add="campaigns"]'), `${who} Add Your campaigns`, true);
       await page.locator('[data-panel="campaigns"]').waitFor();
       assert.deepEqual(await titles(), [LABELS.en.presence, LABELS.en.campaigns, LABELS.en.manage], `${who}: added before Manage`);
-      assert.deepEqual(posted.at(-1), { layout: { order: ["presence", "campaigns", "manage"], hidden: [], pinned: [], seen: ["presence", "campaigns", "manage"] } }, `${who}: saved on the account`);
+      assert.deepEqual(posted.at(-1), { layout: { order: ["presence", "campaigns", "manage"], hidden: ["epks", "stories", "news"], pinned: [], seen: ["presence", "campaigns", "stories", "epks", "news", "manage"] } }, `${who}: saved on the account`);
       const next = page.locator('#dashCampaigns ~ .dash__next');
       assert.equal(await next.textContent(), LABELS.en.none);
       assert.equal(await next.getAttribute("href"), "booking.html");
       assert.equal(await page.locator("#dashStatus").textContent(), "Saved to your account.");
+      await context.close();
+    }
+
+    // Your Signal stories, EPKs and newsletters (owner 12 Dec: "there should be 1 published news letter in the control
+    // panel", "should have th published epk as well"): each from its own route, used panels first, counts in the title;
+    // a member story is labelled by its type, never "Press release"; with no newsletters, a line to write the first.
+    for (const lang of ["en", "it"]) for (const width of [320, 390, 1280]) {
+      const touch = width < 900, who = `stories/EPKs ${lang} ${width}px`;
+      const context = await browser.newContext({ viewport: { width, height: 844 }, locale: lang === "it" ? "it-IT" : "en-US", hasTouch: touch, isMobile: touch, serviceWorkers: "block", reducedMotion: "reduce" });
+      const page = await context.newPage(), errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await serve(page);
+      const STORY = { id: "s1", url: "https://danzstak.com/signal/s1", headline: "Eroticon announces Seven Judges, out in February", kind: "release", createdAt: "2026-12-09T18:00:00Z" };
+      const EPKS = [{ epkId: "eroticon-tekno", label: "Tekno", artistName: "Eroticon", published: true, publishedAt: "2026-12-05T10:00:00Z", updatedAt: "2026-12-05T10:00:00Z", shareUrl: "https://danzstak.com/e/eroticon-tekno" }, { epkId: "eroticon-epk2", label: "", artistName: "Eroticon", published: false, updatedAt: "2026-12-08T10:00:00Z", shareUrl: "" }];
+      await page.route("https://api.danzstak.com/**", route => {
+        const url = new URL(route.request().url()), headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true" };
+        const body = url.pathname === "/me/dashboard" ? { ...DASH(30), layout: null } : url.pathname === "/signal/mine" ? { stories: [STORY] } : url.pathname === "/epk" ? { epks: EPKS } : url.pathname === "/fans/newsletter/history" ? { newsletters: [] } : url.pathname === "/me/campaigns" ? { signal: [] } : {};
+        return route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(body) });
+      });
+      await page.goto(`${base}/dashboard.html`, { waitUntil: "domcontentloaded" });
+      await page.locator('[data-panel="epks"]').waitFor({ timeout: 15000 });
+      const got = await page.evaluate(() => ({
+        order: [...document.querySelectorAll("[data-panel]")].map(node => node.dataset.panel),
+        stories: document.querySelector("#dashStories").textContent,
+        epks: document.querySelector("#dashEpks").textContent,
+        story: [...document.querySelectorAll('[data-item="story"]')].map(node => [node.getAttribute("href"), node.textContent]),
+        epkRows: [...document.querySelectorAll('[data-item="epk"]')].map(node => [node.dataset.published, [...node.querySelectorAll("a")].map(link => [link.dataset.action, link.getAttribute("href"), Math.round(link.getBoundingClientRect().height)])]),
+        adds: [...document.querySelectorAll(".dash__add-row")].map(node => node.dataset.add),
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        press: /press release|comunicato stampa/i.test(document.body.textContent)
+      }));
+      assert.deepEqual(got.order, ["epks", "stories", "presence", "manage"], `${who}: used panels first`);
+      assert.deepEqual(got.adds.sort(), ["campaigns", "news"], `${who}: unused panels wait under Add to your CP`);
+      assert.equal(got.stories, lang === "it" ? "Le tue storie su The Signal (1)" : "Your Signal stories (1)");
+      assert.equal(got.epks, lang === "it" ? "I tuoi EPK (2)" : "Your EPKs (2)");
+      assert.equal(got.story[0][0], "https://danzstak.com/signal/s1", `${who}: the story opens on The Signal`);
+      assert.match(got.story[0][1], lang === "it" ? /Uscita · / : /Release · /, `${who}: labelled by its type`);
+      assert.equal(got.press, false, `${who}: never "Press release" on a member story`);
+      assert.deepEqual(got.epkRows.map(row => row[0]), ["true", "false"]);
+      assert.deepEqual(got.epkRows[0][1].map(link => link.slice(0, 2)), [["open", "https://danzstak.com/e/eroticon-tekno"], ["edit", "epk.html?epk=eroticon-tekno"]], `${who}: published EPK opens and edits`);
+      assert.deepEqual(got.epkRows[1][1].map(link => link.slice(0, 2)), [["edit", "epk.html?epk=eroticon-epk2"]], `${who}: a draft has Edit only`);
+      for (const row of got.epkRows) for (const link of row[1]) assert.ok(link[2] >= 44, `${who}: ${link[0]} is 44px (${link[2]})`);
+      assert.ok(got.overflow <= 0, `${who}: no sideways scroll (${got.overflow}px)`);
+      // Newsletters with none sent: added, it says how to write the first.
+      await centreTap(page, page.locator('.dash__add-row[data-add="news"]'), `${who} Add newsletters`, touch);
+      const next = page.locator("#dashNews ~ .dash__next");
+      await next.waitFor();
+      assert.equal(await next.textContent(), lang === "it" ? "Ancora nessuna newsletter inviata. Scrivi la prima →" : "No newsletters sent yet. Write your first →");
+      assert.equal(await next.getAttribute("href"), "newsletters.html");
+      await centreTap(page, page.locator('[data-item="epk"] [data-action="edit"]').first(), `${who} Edit EPK`, touch);
+      await page.waitForURL(/epk\.html\?epk=eroticon-tekno$/, { timeout: 10000 });
+      if (width === 390) await page.goBack();
+      assert.deepEqual(errors, [], `${who}: no page errors`);
+      await context.close();
+    }
+    // A sent newsletter: its counts and whether it is in Mix.
+    {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" });
+      const page = await context.newPage();
+      await serve(page);
+      await page.route("https://api.danzstak.com/**", route => {
+        const url = new URL(route.request().url()), headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true" };
+        const body = url.pathname === "/me/dashboard" ? { ...DASH(30), layout: null } : url.pathname === "/fans/newsletter/history" ? { newsletters: [{ id: "n1", subject: "Seven Judges", sent: 40, opens: 22, tapped: 9, unsubs: 1, mix: true, createdAt: "2026-12-10T10:00:00Z", finishedAt: "2026-12-10T10:05:00Z" }] } : {};
+        return route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(body) });
+      });
+      await page.goto(`${base}/dashboard.html`, { waitUntil: "domcontentloaded" });
+      await page.locator('[data-item="news"]').waitFor({ timeout: 15000 });
+      assert.equal(await page.locator("#dashNews").textContent(), "Your newsletters (1)");
+      assert.match(await page.locator('[data-item="news"]').textContent(), /Seven Judges.*40 sent · 22 opened · 9 taps · 1 unsubscribed · In Mix/);
+      assert.equal(await page.locator('[data-item="news"]').getAttribute("href"), "newsletters.html");
       await context.close();
     }
 
@@ -212,7 +282,7 @@ async function centreTap(page, locator, label, touch) {
       await centreTap(page, page.locator('[data-panel="presence"] [data-tool="hide"]'), `${who} Hide presence`, touch);
       await page.locator('.dash__add-row[data-add="presence"]').waitFor();
       assert.deepEqual(await order(), ["campaigns", "manage"], `${who}: hidden`);
-      assert.deepEqual(posted.at(-1).layout.hidden, ["presence"]);
+      assert.deepEqual(posted.at(-1).layout.hidden.filter(name => ["presence", "campaigns", "manage"].includes(name)), ["presence"], `${who}: presence is saved as hidden`);
       assert.equal(await page.locator('#dashStatus').textContent(), serverSaves ? (lang === "it" ? "Salvato nel tuo account." : "Saved to your account.") : (lang === "it" ? "Salvato su questo telefono. Gli altri dispositivi lo avranno dopo il prossimo aggiornamento di DanzStak." : "Saved on this phone. Your other devices get it after DanzStak's next update."), `${who}: says where it was saved`);
       if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `cp-arrange-${lang}-${width}.png`), fullPage: true });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

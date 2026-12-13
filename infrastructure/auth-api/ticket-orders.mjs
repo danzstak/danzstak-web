@@ -43,7 +43,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, renderQr, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, renderQr, otherStripeEvents = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
@@ -160,7 +160,8 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     if (!verifyStripeSignature(raw, signature, await getWebhookSecret(), Math.floor(clock() / 1000))) return json(400, { error: "Invalid signature" });
     let payload; try { payload = JSON.parse(raw); } catch { return json(400, { error: "Invalid payload" }); }
     const object = payload?.data?.object || {};
-    if (object?.metadata?.danzstak_kind !== "event_tickets") return json(200, { received: true, ignored: true });
+    // Bazaar orders (shop-orders.mjs) arrive on the same signed endpoint; the signature was checked above.
+    if (object?.metadata?.danzstak_kind !== "event_tickets") return json(200, (await otherStripeEvents(payload)) ? { received: true } : { received: true, ignored: true });
     if (payload.type === "checkout.session.completed" || payload.type === "checkout.session.async_payment_succeeded") await fulfil(object);
     if (payload.type === "checkout.session.expired" || payload.type === "checkout.session.async_payment_failed") await releaseReservation(object?.metadata?.danzstak_order, "expired");
     return json(200, { received: true });

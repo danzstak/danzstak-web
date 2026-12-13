@@ -322,6 +322,7 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
 <link rel="stylesheet" href="assets/soft-ui.css?v=431">
 <link rel="stylesheet" href="assets/feed-enhancements.css?v=537">
 <link rel="stylesheet" href="assets/account-delete.css?v=1">
+<link rel="stylesheet" href="assets/bug-report.css?v=1">
 <link rel="stylesheet" href="assets/events-page.css?v=3">
 <link rel="stylesheet" href="assets/image-position.css?v=1">
 <link rel="stylesheet" href="assets/facebook-import.css?v=343">
@@ -345,7 +346,7 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
 <script src="assets/i18n-people.js?v=66" defer></script>
 <script src="assets/time-label.js?v=1"></script>
 <script src="assets/i18n-music.js?v=94" defer></script>
-<script src="assets/i18n.js?v=448" defer></script>
+<script src="assets/i18n.js?v=450" defer></script>
 <script src="assets/mobile-keyboard.js?v=232" defer></script>
 <script src="assets/identity-media.js?v=2"></script>
 <script src="assets/user-content-links.js?v=1" defer></script>
@@ -456,9 +457,12 @@ a.composer-avatar { text-decoration: none; } /* audit A9: the composer photo ope
       <a href="ops.html" id="menuAdminLink" hidden><span class="menu-icon" data-menu-icon="activity" aria-hidden="true"></span><span class="menu-label">Admin</span></a>
       <!-- $5 of DanzStak credit from a card (owner 2026-12-10): shown only while some is left (credit-menu.js). -->
       <a href="claim.html" id="menuCreditLink" hidden><span class="menu-icon" data-menu-icon="tag" aria-hidden="true"></span><span class="menu-label">DanzStak credit <span class="menu-credit-amount"></span></span></a>
+      <a href="orders.html" id="menuOrdersLink"><span class="menu-icon" data-menu-icon="store" aria-hidden="true"></span><span class="menu-label">Your orders</span></a>
       <a href="redeem.html" id="menuRedeemLink"><span class="menu-icon" data-menu-icon="tag" aria-hidden="true"></span><span class="menu-label">Redeem a code</span></a>
       <a href="profile.html?saved=1#videos"><span class="menu-icon" data-menu-icon="bookmark" aria-hidden="true"></span><span class="menu-label">Saved</span></a>
       <a href="#settings" data-feature="Settings"><span class="menu-icon" data-menu-icon="settings" aria-hidden="true"></span><span class="menu-label">Settings</span></a>
+      <!-- Tell us what's broken (G7): opens a kit sheet; the report goes through the support ticket route. -->
+      <button type="button" class="menu-action" id="menuBugReport" data-bug-report><span class="menu-icon" data-menu-icon="help" aria-hidden="true"></span><span class="menu-label">Tell us what's broken</span></button>
       <a href="support.html"><span class="menu-icon" data-menu-icon="chat" aria-hidden="true"></span><span class="menu-label">Support</span></a>
       <a href="privacy.html"><span class="menu-icon" data-menu-icon="lock" aria-hidden="true"></span><span class="menu-label">Privacy Policy</span></a>
       <a href="terms.html"><span class="menu-icon" data-menu-icon="file" aria-hidden="true"></span><span class="menu-label">Terms of Service</span></a>
@@ -2036,11 +2040,12 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 <script src="assets/ds-icon.js?v=3" defer></script>
 <script src="assets/ds-sheet.js?v=2" defer></script>
 <script src="assets/account-delete.js?v=1" defer></script>
-<script src="assets/notifications.js?v=1" defer></script>
+<script src="assets/bug-report.js?v=1" defer></script>
+<script src="assets/notifications.js?v=2" defer></script>
 <script src="assets/device-reminder.js?v=4" defer></script>
 <script src="assets/image-position.js?v=1" defer></script>
 <script src="assets/comment-edit.js?v=2" defer></script>
-<script src="assets/feed-enhancements.js?v=614" defer></script>
+<script src="assets/feed-enhancements.js?v=615" defer></script>
 <script src="assets/ops-menu.js?v=1" defer></script>
 <script src="assets/credit-menu.js?v=1" defer></script>
 <script src="assets/ds-emoji.js?v=1" defer></script>

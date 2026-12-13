@@ -253,3 +253,21 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-press__why{font-size:13px;line-height:18px;overflow-wrap:anywhere}
 .ds .ops-press__piece{display:inline-flex;align-items:center;min-height:44px;color:var(--ds-link,var(--ds-ink));font-weight:700;text-decoration:underline}
 @media (prefers-color-scheme:dark){.ds .ops-press__grade--good{background:#14532d;color:#dcfce7}.ds .ops-press__grade--not_good{background:#7f1d1d;color:#fee2e2}}
+/* Admin → Sigmund: the finder's switch, the ask box, the task card and the tasks. */
+.ds .ops-sig__line{margin:4px 0 0;font-size:14px;color:var(--ds-muted);overflow-wrap:anywhere}
+.ds .ops-sig__state{font-weight:600;color:var(--ds-ink)}
+.ds .ops-sig__state.is-off{color:var(--ds-muted)}
+.ds .ops-sig__switch,.ds .ops-sig__buttons .ds-btn,.ds .ops-sig__ask .ds-btn,.ds .ops-sig__card .ds-btn{min-height:44px}
+.ds .ops-sig__switch{margin-top:var(--ds-space-12);width:100%}
+.ds .ops-sig__ask textarea,.ds .ops-sig__card textarea,.ds .ops-sig__card input[type=number]{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid var(--ds-hairline);border-radius:12px;background:var(--ds-surface);color:var(--ds-ink);font:inherit;resize:vertical}
+.ds .ops-sig__note{margin:6px 0 0;font-size:13px;color:var(--ds-muted)}
+.ds .ops-sig__cost{margin:var(--ds-space-12) 0 0;font-weight:600;overflow-wrap:anywhere}
+.ds .ops-sig__task{flex-wrap:wrap;align-items:flex-start;gap:0;padding:var(--ds-space-12) var(--ds-space-16)}
+.ds .ops-sig__head{display:flex;flex:1 0 100%;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.ds .ops-sig__head .ops-member__name{min-width:0;white-space:normal;overflow-wrap:anywhere;font-weight:600}
+.ds .ops-sig__task > .ops-sig__line{flex:1 0 100%}
+.ds .ops-sig__chip{flex:none;padding:2px 10px;border-radius:999px;border:1px solid var(--ds-hairline);font-size:12px;white-space:nowrap}
+.ds .ops-sig__chip--running,.ds .ops-sig__chip--waiting{border-color:var(--ds-accent);background:var(--ds-accent-soft);color:var(--ds-ink)}
+.ds .ops-sig__buttons{display:flex;flex:1 0 100%;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ds .ops-sig__task .ops-give__status{flex:1 0 100%;margin:4px 0 0}
+.ds .ops-sig__status .ops-give__status:empty,.ds .ops-sig__task .ops-give__status:empty{min-height:0;margin:0}

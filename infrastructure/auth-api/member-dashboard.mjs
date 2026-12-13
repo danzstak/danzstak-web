@@ -20,7 +20,9 @@ const MEMBER = /^[a-f0-9-]{36}$/;
 // pinned, which are hidden. It is saved on the account (all devices) as one record in the same partition, keyed "~cp",
 // which sorts after "since", so the days Query never reads it. Only known panel names are kept; "manage" (how you use
 // DanzStak) can be moved but never hidden. Nothing here changes a limit: a layout is only an order of panels.
-export const CP_PANELS = Object.freeze(["presence", "campaigns", "manage"]);
+// stories, epks and news (owner 12 Dec: "there should be 1 published news letter in the control panel", "should have
+// th published epk as well") each read a route that already answers with the member's own items only.
+export const CP_PANELS = Object.freeze(["presence", "campaigns", "stories", "epks", "news", "manage"]);
 export const CP_LOCKED = Object.freeze(["manage"]);
 export const CP_KEY = "~cp";
 export function cleanLayout(input) {

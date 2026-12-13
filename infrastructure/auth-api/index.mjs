@@ -65,7 +65,10 @@ import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
+import { createShopOrders, saleNotice, saleNoticeFields } from "./shop-orders.mjs";
+import { createShopRelease } from "./shop-release.mjs";
 import { createAds } from "./ads.mjs";
+import { createSigmundTasks } from "./sigmund-tasks.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
 import { createPressPickup, pickupPartition, BOT_AGENT } from "./press-pickup.mjs";
@@ -631,7 +634,25 @@ const ticketOrders = createTicketOrders({
   getWebhookSecret: marketplaceWebhookSecret,
   emailForUser: userId => accountForSub(userId),
   sendTicketEmail,
-  renderQr: value => QRCode.toBuffer(value, { type: "png", width: 400, margin: 2, errorCorrectionLevel: "M" })
+  renderQr: value => QRCode.toBuffer(value, { type: "png", width: 400, margin: 2, errorCorrectionLevel: "M" }),
+  otherStripeEvents: payload => shopOrders.stripeEvent(payload)
+});
+// Bazaar payouts (PAYOUT part 2a): run by the hourly schedule, never by a web request.
+const shopRelease = createShopRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey });
+// Bazaar checkout (PAYOUT part 1): its Stripe events arrive on the ticket webhook, which checks the signature first.
+const shopOrders = createShopOrders({
+  db,
+  commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
+  authenticate: getAuthenticatedUser,
+  corsHeaders,
+  tableName: marketplaceTable,
+  getStripeKey: payoutStripeKey,
+  emailForUser: userId => accountForSub(userId),
+  signMedia: key => signedMediaUrl(key, 3600),
+  notifySeller: async ({ sellerId, orderId, title, quantity, at }) => {
+    const notice = saleNotice({ tableName: engagementNotificationsTable, email: await accountForSub(sellerId), orderId, title, quantity, at });
+    if (notice) await db.send(new PutItemCommand(notice)).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; });
+  }
 });
 const payouts = createPayouts({
   db,
@@ -1944,6 +1965,14 @@ const ads = createAds({
   db, commands: { QueryCommand, UpdateItemCommand, TransactWriteItemsCommand }, tableName: toursTable,
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
   corsHeaders, allowedOrigins, mediaPrefix: userId => mediaOwnerPrefixForUser(userId), signedUrl: key => signedMediaUrl(key, 3600),
+  randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
+});
+
+// Admin → Sigmund (owner 13 Dec 2026): the owner gives the finder a job in plain words; the finder runs it.
+const sigmundTasks = createSigmundTasks({
+  db, commands: { GetItemCommand, TransactWriteItemsCommand }, tableName, logTable: toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
+  corsHeaders, allowedOrigins, llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
 });
 
@@ -3655,7 +3684,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -7961,15 +7990,18 @@ async function removePersonalPhone(event) {
 // The hourly schedule (EventBridge rule DANZSTAK-Account-Eraser, set up once in CloudShell) erases the accounts whose
 // seven days are over. It reaches the function directly, never through the HTTP API, so no web request can start it.
 const isEraserSchedule = event => event?.source === "aws.events" && event?.["detail-type"] === "Scheduled Event" && !event?.requestContext;
-// The hourly schedule: the account eraser first (it carries on next hour), then press pickup in the time left. The
+// The hourly schedule: the account eraser first (it carries on next hour), then Bazaar payouts, then press pickup in the time left. The
 // function's 30 s timeout leaves a margin.
 async function hourly() {
   const start = Date.now();
   const erase = await accountEraser.eraseDue({ deadline: start + 12000 });
+  let payouts = null;
+  try { payouts = await shopRelease.releaseDue({ deadline: start + 18000 }); }
+  catch (error) { console.error("Shop payouts failed", { errorName: error?.name || "Error" }); }
   let pickup = null;
   try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  return { erase, pickup };
+  return { erase, payouts, pickup };
 }
 export const handler = async event => isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
@@ -8016,6 +8048,8 @@ async function routeRequest(event) {
       if (aiEpkResponse) return aiEpkResponse;
     }
     if (path?.startsWith("/marketplace/")) {
+      const shopOrderResponse = await shopOrders(event);
+      if (shopOrderResponse) return shopOrderResponse;
       const ticketOrderResponse = await ticketOrders(event);
       if (ticketOrderResponse) return ticketOrderResponse;
       const payoutResponse = await payouts(event);
@@ -8048,6 +8082,7 @@ async function routeRequest(event) {
 
     if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
+    if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path === "/card-credit" || path === "/card-credit/claim") return await cardCreditRoute(event, method, path);
