@@ -50,9 +50,9 @@ const SUMMARY = {
   // A tight database (owner 13 Dec: "make a tight dbase"): the last count, its lines, one that grew this week.
   tight: {
     countedAt: "2026-12-06T11:02:00.000Z", rows: 15386, verified: 5414,
-    lines: [["duplicates", "merge", 225, true], ["unchecked", "verify", 1262, false], ["closed", "closed", 106, false], ["unverified", "recheck", 380, false], ["freeMail", "recheck", 132, false], ["held", "lawyer", 137, false], ["noCountry", "country", 5523, false], ["listing", "ownSite", 167, false], ["stale", "verify", 0, false]]
+    lines: [["duplicates", "merge", 141, true], ["unchecked", "verify", 1262, false], ["closed", "closed", 106, false], ["unverified", "recheck", 380, false], ["freeMail", "recheck", 132, false], ["held", "lawyer", 137, false], ["noCountry", "country", 5523, false], ["listing", "ownSite", 167, false], ["stale", "verify", 0, false]]
       .map(([id, job, count, grew]) => ({ id, job, count, grew, series: [...Array(12).fill(null), grew ? count - 9 : count, count] })),
-    detail: { duplicates: { groups: 210 }, unchecked: { noWebsite: 1033, withWebsite: 229 }, noCountry: { fillable: 2847, byCountry: { US: 2331, IT: 100 } } }
+    detail: { duplicates: { groups: 128, extra: 141, sure: { groups: 112, extra: 119 }, look: { groups: 16, extra: 22, twoOwnSites: 12, twoVerified: 1, twoStreets: 3 }, otherTowns: 10, marked: 0 }, unchecked: { noWebsite: 1033, withWebsite: 229 }, noCountry: { fillable: 2847, byCountry: { US: 2331, IT: 100 } } }
   },
   money: null,
   health: { lambda: { authApi: { errors: 2, invocations: 1800, throttles: 0, p95Ms: 420 }, callSignaling: { errors: 0, invocations: 600, throttles: 0, p95Ms: 120 } }, mail: { sent24h: 612, bounceRate: 0.002, complaintRate: 0 }, deploy: { number: 64, status: "completed", conclusion: "success", at: "2026-12-06T10:00:00Z", url: "https://github.com/danzstak/danzstak-web/actions/runs/1" }, liveCheck: null, alarms: { total: 9, firing: ["DanzStak-Api-5xx-Rate", "DanzStak-Sms-Failures"] } }
@@ -140,7 +140,11 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         const body = JSON.parse(route.request().postData() || "{}"); calls.codes.push(body);
         return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(body.action === "make" ? { made: MADE.length, kind: body.kind, expiresAt: "2027-02-04T10:00:00.000Z", codes: MADE.map((code, index) => ({ id: String(index).repeat(64), code, link: `https://danzstak.com/?gift=${code}` })) } : { done: "cancel" }) });
       }
-      if (url.pathname === "/ops/tight" && who === "owner") { calls.fills.push(JSON.parse(route.request().postData() || "{}")); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ filled: 2000, changed: 0, failed: 0, left: 847, fillable: 2847, byCountry: { US: 2000 } }) }); }
+      if (url.pathname === "/ops/tight" && who === "owner") {
+        const body = JSON.parse(route.request().postData() || "{}");
+        calls.fills.push(body);
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(body.action === "mark-doubles" ? { done: 100, changed: 0, failed: 0, left: 19, sure: 119, look: 22 } : { filled: 2000, changed: 0, failed: 0, left: 847, fillable: 2847, byCountry: { US: 2000 } }) });
+      }
       if (url.pathname === "/ops/assets" && who === "owner") {
         if (route.request().method() === "POST") { calls.counts = (calls.counts || 0) + 1; return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ counted: { totals: {} } }) }); }
         calls.lists = [...(calls.lists || []), url.searchParams.get("kind")];
@@ -260,15 +264,20 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
             title: section.querySelector(".ops-section__title").textContent,
             tiles: [...section.querySelectorAll(".ops-tile")].map(node => ({ label: node.querySelector(".ops-tile__label").textContent, value: node.querySelector(".ops-tile__value").textContent, job: node.querySelector(".ops-tight__job")?.textContent || "", sub: node.querySelector(".ops-asset__split")?.textContent || "", grew: node.classList.contains("ops-tight--grew"), inside: node.getBoundingClientRect().right <= view + 0.5 })),
             note: section.querySelector(".ops-tight__note").textContent,
-            fill: [...section.querySelectorAll(".ops-tight__fill")].map(node => { const box = node.getBoundingClientRect(); return { text: node.textContent, height: box.height, inside: box.left >= 0 && box.right <= view + 0.5 }; })
+            fill: [...section.querySelectorAll(".ops-tight__fill")].map(node => { const box = node.getBoundingClientRect(); return { text: node.textContent, height: box.height, inside: box.left >= 0 && box.right <= view + 0.5 }; }),
+            mark: [...section.querySelectorAll(".ops-tight__mark")].map(node => { const box = node.getBoundingClientRect(); return { text: node.textContent, height: box.height, inside: box.left >= 0 && box.right <= view + 0.5, tile: node.closest(".ops-tile") === section.querySelectorAll(".ops-tile")[0] }; })
           };
         });
         assert.equal(tight.title, label("Tight database", "Database in ordine"));
         assert.equal(tight.tiles.length, 9);
-        assert.deepEqual(tight.tiles.map(tile => tile.value), italian ? ["225", "1262", "106", "380", "132", "137", "5523", "167", "0"] : ["225", "1,262", "106", "380", "132", "137", "5,523", "167", "0"]);
+        assert.deepEqual(tight.tiles.map(tile => tile.value), italian ? ["141", "1262", "106", "380", "132", "137", "5523", "167", "0"] : ["141", "1,262", "106", "380", "132", "137", "5,523", "167", "0"]);
         assert.ok(tight.tiles.every(tile => tile.job.startsWith(italian ? "Lavoro: " : "Job: ") && tile.inside), "every count names its job, inside the screen");
         assert.deepEqual(tight.tiles.map(tile => tile.grew), [true, false, false, false, false, false, false, false, false], "amber only where it grew this week");
-        assert.match(tight.tiles[0].sub, italian ? /210 gruppi/ : /210 groups/);
+        // Listed twice: what is left to mark, what needs a look, what is marked, and one Mark button on that tile only.
+        assert.match(tight.tiles[0].sub, italian ? /Da segnare 119.*Da guardare 22.*Segnati 0/ : /To mark 119.*For a look 22.*Marked 0/);
+        assert.equal(tight.mark.length, 1, "one Mark button, on Listed twice");
+        assert.equal(tight.mark[0].text, label("Mark 119 doubles", "Segna 119 doppi"));
+        assert.ok(tight.mark[0].tile && tight.mark[0].height >= 44 && tight.mark[0].inside, `the Mark button is 44px+ inside the screen ${JSON.stringify(tight.mark[0])}`);
         assert.match(tight.tiles[1].sub, italian ? /Senza sito 1033.*Con sito 229/ : /No website 1,033.*With a website 229/);
         assert.match(tight.note, italian ? /^Contati il .*5414 righe su 15\.386 hanno un contatto verificato.*Solo conteggi\. Non cambia nulla finché non tocchi una correzione\./ : /^Counted .*5,414 of 15,386 rows have a verified contact.*Counts only\. Nothing changes until you tap a fix\./);
         // No country: how many the rows' own addresses can fill, and one Fill button on that tile only.
@@ -358,10 +367,19 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
           assert.equal(await page.locator(".ops-tight__fill").textContent(), label("Tap again to fill 2,847 countries", "Tocca di nuovo per completare 2847 paesi"));
           assert.deepEqual(calls.fills, [], "nothing sent on the first tap");
           await centreTap(page, ".ops-tight__fill");
-          await page.waitForFunction(() => /\d/.test(document.querySelector(".ops-tight__status")?.textContent || ""));
+          await page.waitForFunction(() => /\d/.test(document.querySelector(".ops-tight__fill ~ .ops-tight__status")?.textContent || ""));
           assert.deepEqual(calls.fills, [{ action: "fill-countries" }]);
-          assert.equal(await page.locator(".ops-tight__status").textContent(), label("Filled 2,000. 847 to go: tap Fill again.", "Completati 2000. Ne restano 847: tocca di nuovo Completa."));
+          assert.equal(await page.locator(".ops-tight__fill ~ .ops-tight__status").textContent(), label("Filled 2,000. 847 to go: tap Fill again.", "Completati 2000. Ne restano 847: tocca di nuovo Completa."));
           assert.equal(await page.locator(".ops-tight__fill").textContent(), label("Fill 847 countries", "Completa 847 paesi"));
+          // Mark doubles: the same two taps; the second sends the one action and says what is left.
+          await centreTap(page, ".ops-tight__mark");
+          assert.equal(await page.locator(".ops-tight__mark").textContent(), label("Tap again to mark 119 doubles", "Tocca di nuovo per segnare 119 doppi"));
+          assert.equal(calls.fills.length, 1, "nothing sent on the first tap");
+          await centreTap(page, ".ops-tight__mark");
+          await page.waitForFunction(() => /\d/.test(document.querySelector(".ops-tight__mark ~ .ops-tight__status")?.textContent || ""));
+          assert.deepEqual(calls.fills, [{ action: "fill-countries" }, { action: "mark-doubles" }]);
+          assert.equal(await page.locator(".ops-tight__mark ~ .ops-tight__status").textContent(), label("Marked 100. 19 to go: tap Mark again.", "Segnati 100. Ne restano 19: tocca di nuovo Segna."));
+          assert.equal(await page.locator(".ops-tight__mark").textContent(), label("Mark 19 doubles", "Segna 19 doppi"));
           await page.evaluate(() => window.scrollTo(0, 0));
         }
 
