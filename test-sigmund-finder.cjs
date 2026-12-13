@@ -71,6 +71,11 @@ const fs = require("node:fs");
   assert.equal(cls("brooklynvegan@brooklynvegan.com", "brooklynvegan.com", "outlet"), "role", "the outlet's own name is a desk");
   assert.equal(cls("shop@vinyl.example", "vinyl.example", "record_shop"), "role");
   assert.equal(cls("not an email"), "invalid");
+  // Words the managing session found stored as desks on 13 Dec: desks in other languages count, subscriptions and
+  // prayer lines never do.
+  for (const local of ["prensa", "presse", "editorinchief", "tipsa", "production", "programdirector", "contactus", "eventos"]) assert.equal(cls(`${local}@mag.example`, "mag.example", "outlet"), "role", local);
+  for (const local of ["prenumeration", "newsletter", "prayer", "mailorder", "abonnement"]) assert.equal(cls(`${local}@mag.example`, "mag.example", "outlet"), "not-desk", local);
+  assert.equal(cls("priya@mag.example", "mag.example", "outlet"), "maybe-person", "pr@ is a desk, priya@ is a person");
 
   // The four-part test.
   const verdict = (emails, extra = {}) => S.contactVerdict({ emails, siteHost: "club.example", kind: "club", foundOn: "https://club.example/contact", ...extra });

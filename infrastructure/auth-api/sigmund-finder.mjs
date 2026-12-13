@@ -48,15 +48,15 @@ export const FREE_MAIL = Object.freeze(["gmail.com", "googlemail.com", "yahoo.co
 const SUFFIX = "(?:[._+-][a-z0-9]+|\\d+)?$";
 const words = list => new RegExp(`^(?:${list})${SUFFIX}`, "i");
 const DESK = {
-  outlet: words("news|newsroom|newsdesk|editor|editors|editorial|edit|redac\\w*|redak\\w*|redaz\\w*|submissions?|submit|pitch(?:es)?|tips?|stories|press|pr|reviews?|music|musicdirector|md|promos?|promotions?|features|listings|arts|culture|letters|calendar|events?|desk|playlists?|demos?|programming|pd"),
-  club: words("booking|bookings|book|promos?|promotions?|events?|eventi|concerti|concerts?|live|gigs?|programming|programmazione|programmation|programacion|talent|music|musica|musique|artists?"),
-  record_shop: words("events?|instore|in-?stores?|info|hello|contact|shop|store|records|mail|music")
+  outlet: words("news|newsroom|newsdesk|editor|editors|editorial|edit|redac\\w*|redak\\w*|redaz\\w*|submissions?|submit|pitch(?:es)?|tips?|stories|press|pr|reviews?|music|musicdirector|md|promos?|promotions?|features|listings|arts|culture|letters|calendar|events?|desk|playlists?|demos?|programming|pd|productions?|program\\w*|prog|eventos|contactus|contactos|prensa|presse|stampa|imprensa|pressoffice|editorinchief|tipsa|local|localnews|president|infos|books"),
+  club: words("booking|bookings|book|promos?|promotions?|events?|eventi|eventos|productions?|program\\w*|concerti|concerts?|live|gigs?|programming|programmazione|programmation|programacion|talent|music|musica|musique|artists?"),
+  record_shop: words("events?|eventos|instore|in-?stores?|info|infos|hello|contact|contactus|shop|store|records|mail|music")
 };
 DESK.radio = DESK.outlet;
 DESK.promoter = DESK.club;
-const GENERAL = words("info|information|contact|contacts|hello|hi|hey|office|team|mail|general|enquir\\w*|inquir\\w*|kontakt|contatti|contacto|contato|bureau|studio|station|radio|magazine|mag|zine|blog|staff|feedback|write|writers?|onair|requests?|interviews?|scene|live|gigs|shows?|crew|collective");
+const GENERAL = words("info|information|infos|contact|contacts|contactus|hello|hi|hey|office|team|mail|general|enquir\\w*|inquir\\w*|kontakt|contatti|contacto|contato|bureau|studio|station|radio|magazine|mag|zine|blog|staff|feedback|write|writers?|onair|requests?|interviews?|scene|live|gigs|shows?|crew|collective");
 const SECTION = words("(?:jazz|metal|punk|rock|indie|hiphop|hip-hop|rap|techno|house|electronic|edm|dnb|folk|blues|reggae|dub|soul|funk|country|classical|nightlife|club|dj|mix|mixes|sounds?|beats|vinyl|albums?|newmusic|localmusic|concerts?|gigs?|podcast|show|review|interview|feature|musique|musica|musik|muziek|redaccion|redazione|redactie|redaktion)s?");
-const NEVER = "privacy|gdpr|dpo|legal|ads?|advert\\w*|sales|marketing|jobs?|careers?|hr|recruit\\w*|billing|accounts?|invoices?|subscri\\w*|circulation|noreply|no-reply|donotreply|do-not-reply|bounces?|unsubscribe|abuse|postmaster|hostmaster|support|help|orders?|tickets?|ticketing|boxoffice|membership|donat\\w*|underwriting|sponsor\\w*|webmaster|admin|wordpress|security|user|username|name|email|example|your\\w*";
+const NEVER = "privacy|gdpr|dpo|legal|ads?|advert\\w*|sales|marketing|jobs?|careers?|hr|recruit\\w*|billing|accounts?|invoices?|subscri\\w*|prenumeration|abonnement|abo|newsletters?|mailorder|prayers?|circulation|noreply|no-reply|donotreply|do-not-reply|bounces?|unsubscribe|abuse|postmaster|hostmaster|support|help|orders?|tickets?|ticketing|boxoffice|membership|donat\\w*|underwriting|sponsor\\w*|webmaster|admin|wordpress|security|user|username|name|email|example|your\\w*";
 const NOT_DESK = {
   outlet: words(`${NEVER}|shop|store`), radio: words(`${NEVER}|shop|store`),
   club: words(`${NEVER}|press|reservations?|shop|store`), promoter: words(`${NEVER}|press|reservations?|shop|store`),
