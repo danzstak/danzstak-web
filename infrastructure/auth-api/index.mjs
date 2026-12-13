@@ -119,6 +119,7 @@ import { ASSETS_ID, ASSET_KINDS, assetKind, totalField, addedField, removedField
 import { createTightStore } from "./directory-health.mjs";
 import { createCountryFill } from "./country-fill.mjs";
 import { createDuplicateMarks } from "./duplicate-marks.mjs";
+import { createAddressMoveOut } from "./address-moveout.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -1964,6 +1965,7 @@ const ops = createOps({
   // The owner's Fill countries: the country from each row's own address, guarded, until done or 22 s (run again to go on).
   fillCountries: () => countryFill().fill({ deadline: Date.now() + 22000 }),
   markDoubles: () => duplicateMarks().mark({ deadline: Date.now() + 22000 }),
+  moveOutAddresses: () => addressMoveOut().moveOut({ deadline: Date.now() + 22000 }),
   ...outletOps(),
   log: (message, detail) => console.error(message, { errorName: detail })
 });
@@ -5071,6 +5073,10 @@ function countryFill() {
 // The doubles' marks (spec 49 Part 6c): only on the owner's second tap on Admin, never from the schedule.
 function duplicateMarks() {
   return createDuplicateMarks({ db, commands: { ScanCommand, UpdateItemCommand }, tables: { directory: venueDirectoryTable } });
+}
+// The address move-out (spec 49 Part 6d): only on the owner's second tap on Admin, never from the schedule.
+function addressMoveOut() {
+  return createAddressMoveOut({ db, commands: { ScanCommand, UpdateItemCommand }, tables: { directory: venueDirectoryTable } });
 }
 // A function (hoisted), because createOps is wired near the top of the file.
 function assetOps() { return {

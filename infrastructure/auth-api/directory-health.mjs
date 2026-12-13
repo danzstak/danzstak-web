@@ -145,6 +145,37 @@ export function planDuplicates(items) {
   return { sure, look, otherTowns, marked, marks };
 }
 
+// Addresses on rows that aren't verified (spec 49 Part 6d). The owner's rule: an address is kept only when it is verified
+// on the place's own site, and never a free-mail or maybe-person address. Each such address goes into one bucket:
+//   - move out, on the owner's tap: a free-mail address (or the check said free mail), a maybe-person address, or a
+//     check that read the site and didn't find it ("not-on-site", "none-on-site") or found the place gone ("site-down",
+//     "no-mx", "bounced");
+//   - re-check: never checked. Sigmund's verify pass checks it (with a website), or his site pass first (without one);
+//   - blocked: the site refused the check, and a refusal is never got past, so it is the owner's call.
+// Never touched here: a place held for the lawyer (that move is the owner's own call) and a row sent the release.
+// Another verdict (a wrong kind of place) is counted apart. The addresses themselves stay in the server.
+const MOVE_OUT = Object.freeze(["free-mail", "maybe-person", "not-on-site", "none-on-site", "site-down", "no-mx", "bounced"]);
+export function planAddresses(items) {
+  const rows = (items || []).filter(item => {
+    const key = text(item, "venueKey");
+    return key && !key.startsWith("meta-") && text(item, "status") !== "rejected" && text(item, "outletStatus") !== "rejected";
+  });
+  const moveOut = Object.fromEntries([["total", 0], ...MOVE_OUT.map(why => [why, 0])]), recheck = { withSite: 0, noSite: 0 }, other = {}, moves = [];
+  let blocked = 0, held = 0, sent = 0;
+  for (const row of rows) {
+    const email = text(row, "email"), verdict = text(row, "contactVerdict");
+    if (!email.trim() || verdict === "verified") continue;
+    if (heldPlace(row)) { held += 1; continue; }
+    if (text(row, "invitedAt")) { sent += 1; continue; }
+    const why = FREE_MAIL.has(email.trim().toLowerCase().split("@").pop()) ? "free-mail" : MOVE_OUT.includes(verdict) ? verdict : "";
+    if (why) { moveOut[why] += 1; moveOut.total += 1; moves.push({ key: text(row, "venueKey"), was: email, why }); }
+    else if (verdict === "blocked") blocked += 1;
+    else if (!verdict) recheck[text(row, "website").trim() ? "withSite" : "noSite"] += 1;
+    else other[verdict] = (other[verdict] || 0) + 1;
+  }
+  return { moveOut, recheck, blocked, held, sent, other, moves };
+}
+
 // One read of the directory, counted. Rows that are not assets (meta rows, rejected rows) are left out; old lodging rows
 // are counted apart, as rows to remove.
 export function directoryHealth(items, { now = Date.now() } = {}) {
@@ -196,13 +227,14 @@ export function directoryHealth(items, { now = Date.now() } = {}) {
   // Listed twice: the rows still to mark in sure groups, and the ones for the owner to look at. Marked rows wait on the
   // owner's merge and are counted apart.
   const { marks, ...doubles } = planDuplicates(rows);
+  const { moves, ...addresses } = planAddresses(rows);
   lines.duplicates = doubles.sure.extra + doubles.look.extra;
   const shared = [...emails.values()].filter(count => count > 1);
   return {
     rows: rows.length, byKind, verified, lines,
     detail: {
       duplicates: { groups: doubles.sure.groups + doubles.look.groups, extra: lines.duplicates, ...doubles, sameSiteOtherNames: [...hostNames.values()].filter(names => names.size > 1).length, outletAndRadio: [...hostKinds.values()].filter(kinds => kinds.has("outlet") && kinds.has("radio")).length, sharedEmails: { addresses: shared.length, rows: shared.reduce((sum, count) => sum + count, 0) } },
-      unchecked, noContact, closed, unverified: unverifiedBy, held, noCountry,
+      unchecked, noContact, closed, unverified: unverifiedBy, addresses, held, noCountry,
       other: { noKind: byKind.none || 0, lodging, notHttps, subpage }
     }
   };
