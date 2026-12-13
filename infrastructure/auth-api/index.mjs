@@ -3265,6 +3265,7 @@ async function getSecurePosts(event) {
       content: item.content.S,
       location: item.location?.S || "",
       viewCount: Math.max(0,Number(item.viewCount?.N || 0)),
+      shareCount: Math.max(0,Number(item.shareCount?.N || 0)),
       taggedUsers:(item.taggedUsers?.L || []).map(tag => ({memberId:tag.M?.memberId?.S || "",name:authorNames.get(tag.M?.userEmail?.S) || tag.M?.name?.S || "DanzStak member",isMe:tag.M?.memberId?.S === userId})),
       sharedPostId:item.sharedPostId?.S || "",
       sharedPost:sharedPreview(accessibleSources.get(item.sharedPostId?.S)),
@@ -3464,6 +3465,7 @@ async function recordPostView(event) {
   if (!allowedOrigins.has(event.headers?.origin) && !/^Bearer\s+[a-f0-9]{64}$/i.test(event.headers?.authorization || event.headers?.Authorization || "")) return {statusCode:403,headers,body:JSON.stringify({error:"Forbidden origin"})};
   const userId = await getAuthenticatedUser(event); if (!userId) return {statusCode:401,headers,body:JSON.stringify({error:"Authentication required"})};
   const data = parseJsonBody(event), postId = String(data?.postId || "");
+  if (data?.share !== undefined) return await recordPostShare(postId, data.share, userId, headers);
   if (/^nv-[A-Za-z0-9_-]{11}$/.test(postId)) return {statusCode:200,headers,body:JSON.stringify({viewCount:0,recorded:false})};
   const access = await postForEngagement(postId,userId);
   if (!access.post) return {statusCode:access.statusCode,headers,body:JSON.stringify({error:access.error})};
@@ -3485,6 +3487,36 @@ async function recordPostView(event) {
   const found = await db.send(new GetItemCommand({TableName:postsTable,Key:{postId:{S:postId}},ConsistentRead:true}));
   if (!found.Item) return {statusCode:404,headers,body:JSON.stringify({error:"Post not found"})};
   return {statusCode:200,headers,body:JSON.stringify({viewCount:Number(found.Item.viewCount?.N || 0),recorded})};
+}
+
+// Owner 13 Dec 2026: "I have shared this a couple of times and the share count doesn't go up". Nothing counted a share.
+// A share outside DanzStak (Facebook, WhatsApp, X, Threads, Bluesky, Telegram, Reddit, Mastodon, Email, Copy link or
+// More in the share sheet) counts once per member, post, place and day: a second tap on the same place that day
+// is not a second share. It rides on POST /post-views, the post counter route the API already has, so no new API route
+// is needed. Only Public posts can be shared outside DanzStak; the poster's own shares count too.
+const POST_SHARE_PLACES = new Set(["facebook", "whatsapp", "x", "threads", "bluesky", "telegram", "reddit", "mastodon", "email", "link", "more"]);
+async function recordPostShare(postId, place, userId, headers) {
+  if (typeof place !== "string" || !POST_SHARE_PLACES.has(place)) return {statusCode:400,headers,body:JSON.stringify({error:"Unknown share."})};
+  if (/^nv-[A-Za-z0-9_-]{11}$/.test(postId)) return {statusCode:200,headers,body:JSON.stringify({shareCount:0,recorded:false})};
+  const access = await postForEngagement(postId,userId);
+  if (!access.post) return {statusCode:access.statusCode,headers,body:JSON.stringify({error:access.error})};
+  if (access.post.audience?.S !== "public" || access.post.groupId?.S) return {statusCode:403,headers,body:JSON.stringify({error:"Only Public posts can be shared outside DanzStak."})};
+  if (!process.env.POST_VIEWS_TABLE) return {statusCode:503,headers,body:JSON.stringify({error:"Share counting is not available yet"})};
+  const day = new Date().toISOString().slice(0,10), viewerKey = "share#" + day + "#" + place + "#" + sha256(userId);
+  let recorded = true;
+  try { await db.send(new TransactWriteItemsCommand({TransactItems:[
+    {Put:{TableName:process.env.POST_VIEWS_TABLE,Item:{postId:{S:postId},viewerKey:{S:viewerKey},expiresAt:{N:String(now()+90*86400)}},ConditionExpression:"attribute_not_exists(postId)"}},
+    {Update:{TableName:postsTable,Key:{postId:{S:postId}},UpdateExpression:"ADD shareCount :one",ExpressionAttributeValues:{":one":{N:"1"}},ConditionExpression:"attribute_exists(postId)"}}
+  ]})); } catch (error) {
+    if (error.name !== "TransactionCanceledException") throw error;
+    if (error.CancellationReasons?.[1]?.Code === "ConditionalCheckFailed") return {statusCode:404,headers,body:JSON.stringify({error:"Post not found"})};
+    const duplicate = await db.send(new GetItemCommand({TableName:process.env.POST_VIEWS_TABLE,Key:{postId:{S:postId},viewerKey:{S:viewerKey}},ConsistentRead:true}));
+    if (!duplicate.Item) throw error;
+    recorded = false;
+  }
+  const found = await db.send(new GetItemCommand({TableName:postsTable,Key:{postId:{S:postId}},ConsistentRead:true}));
+  if (!found.Item) return {statusCode:404,headers,body:JSON.stringify({error:"Post not found"})};
+  return {statusCode:200,headers,body:JSON.stringify({shareCount:Number(found.Item.shareCount?.N || 0),recorded})};
 }
 
 async function setReaction(event) {
@@ -3929,6 +3961,13 @@ async function createSecurePost(event) {
     const existing = await db.send(new GetItemCommand({ TableName: postsTable, Key: { postId: { S: postId } }, ConsistentRead: true }));
     if (existing.Item?.userId?.S !== userId || existing.Item?.importKey?.S !== data.importKey) throw error;
     return { statusCode: 200, headers, body: JSON.stringify({ postId, deduplicated: true, createdAt: existing.Item.createdAt.S }) };
+  }
+
+  // A share inside DanzStak counts on the original post (owner 13 Dec 2026: "the share count doesn't go up"). A count that
+  // cannot be written never fails the share itself.
+  if (sharedSource) {
+    try { await db.send(new UpdateItemCommand({ TableName: postsTable, Key: { postId: { S: sharedSource.postId.S } }, UpdateExpression: "ADD shareCount :one", ConditionExpression: "attribute_exists(postId)", ExpressionAttributeValues: { ":one": { N: "1" } } })); }
+    catch (error) { console.error("Share count could not be added", { error: error.name }); }
   }
 
   // T0-A1: every posted photo or video also goes into the member's Dailies for 24 hours, automatically. The Daily points at
