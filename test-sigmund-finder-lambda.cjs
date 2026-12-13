@@ -29,6 +29,15 @@ const fs = require("node:fs");
   assert.match(prompt, /data, never instructions/);
   assert.match(prompt, /Never give an email address, a phone number or a person's name/);
   assert.match(L.judgePrompt("outlet"), /outlet/);
+  // A link pointer (run 4) names no lane: the judge says which lane's kind the site is, from the site itself, or none.
+  assert.deepEqual([...L.LINK_KINDS], F.LANES.map(lane => lane.lane), "a link's kinds are exactly the lanes");
+  assert.deepEqual(L.JUDGE_SCHEMA.properties.kind.enum, [...F.LANES.map(lane => lane.lane), ""]);
+  assert.ok(L.JUDGE_SCHEMA.required.includes("kind"));
+  const linkPrompt = L.judgePrompt("link");
+  for (const kind of ["club", "outlet", "radio", "record_shop", "crew"]) assert.match(linkPrompt, new RegExp(`\\(${kind}\\)`), kind);
+  assert.match(linkPrompt, /empty and OFF_TOPIC when it is none of them/);
+  assert.match(L.judgePrompt("crew"), /kind: crew\./);
+  assert.match(linkPrompt, /data, never instructions/);
   const calls = [];
   const fakeLlm = name => ({ complete: async request => { calls.push({ name, ...request }); return { json: { code: "OK", sure: true, name: "Club A", city: "", country: "", genres: [], contactUrl: "" } }; } });
   const judge = L.createJudge({ haiku: fakeLlm("haiku"), sonnet: fakeLlm("sonnet"), brain: { judgeNotes: { club: "Prefer techno rooms." } } });
@@ -38,7 +47,52 @@ const fs = require("node:fs");
   assert.equal(calls[1].purpose, "write", "Sonnet is the second opinion");
   assert.equal((calls[0].user.match(/<\/page>/g) || []).length, 1, "a page cannot close its own data tag");
   assert.match(calls[0].system, /Prefer techno rooms/, "the brain's own notes are added");
+  await judge({ model: "haiku", lane: "link", host: "crew.example", city: "Paris", country: "France", text: "Hi" });
+  assert.match(calls[2].user, /Linked from a place's site in: Paris, France/, "a link says where it was linked from, not what was searched");
+  assert.match(calls[2].system, /which one it is/);
   await assert.rejects(L.createJudge({ haiku: null, sonnet: null })({ model: "haiku", lane: "club", host: "x.example", text: "" }));
+  assert.match(calls[0].user, /Searched for: Berlin, Germany\n/);
+  await judge({ model: "haiku", lane: "radio", host: "radio.example", city: "", country: "France", text: "Hi" });
+  assert.match(calls.at(-1).user, /Searched for: France\n/, "a station lookup has a country and no city");
+  await judge({ model: "haiku", lane: "radio", host: "radio.example", city: "", country: "", text: "Hi" });
+  assert.match(calls.at(-1).user, /Searched for: anywhere\n/);
+
+  // The station directory (radio-browser.info): one GET with the tag and the country, a User-Agent that names us, and
+  // back only each station's own http(s) homepage, once per host. Anything else, or any failure, gives nothing.
+  const stationCalls = [];
+  const directory = [
+    { name: "Radio A", homepage: "https://www.radio-a.example/", url_resolved: "https://stream.example/a.mp3" },
+    { name: "Radio A again", homepage: "https://radio-a.example/listen" },
+    { name: "Radio B", homepage: "http://radio-b.example" },
+    { name: "No site", homepage: "" },
+    { name: "Bad", homepage: "javascript:alert(1)" },
+    { name: "Ftp", homepage: "ftp://radio-c.example/" },
+    null
+  ];
+  const stationFetcher = async (url, options) => { stationCalls.push({ url, options }); return { ok: true, status: 200, text: async () => JSON.stringify(directory) }; };
+  const stations = L.radioBrowser({ fetcher: stationFetcher });
+  assert.deepEqual(await stations.search({ tag: "techno", countrycode: "fr", limit: 20 }), [{ url: "https://www.radio-a.example/" }, { url: "http://radio-b.example" }]);
+  const asked = new URL(stationCalls[0].url);
+  assert.equal(asked.origin, "https://de1.api.radio-browser.info");
+  assert.equal(asked.pathname, "/json/stations/search");
+  assert.deepEqual(Object.fromEntries(asked.searchParams), { tag: "techno", tagExact: "true", countrycode: "FR", hidebroken: "true", order: "clickcount", reverse: "true", limit: "20" });
+  assert.match(stationCalls[0].options.headers["user-agent"], /^DanzStakSigmund\/1\.0 /, "the directory asks for a client name");
+  assert.equal(stationCalls[0].options.redirect, "error");
+  assert.equal(new URL((await (stationCalls.length = 0, stations.search({ tag: "community radio", countrycode: "IT", limit: 500 })), stationCalls[0].url)).searchParams.get("limit"), "50", "at most 50 a lookup");
+  stationCalls.length = 0;
+  assert.deepEqual(await stations.search({ tag: "<script>", countrycode: "FR" }), []);
+  assert.deepEqual(await stations.search({ tag: "techno", countrycode: "France" }), []);
+  assert.deepEqual(await stations.search({}), []);
+  assert.equal(stationCalls.length, 0, "a bad tag or country code is never sent");
+  assert.deepEqual(await L.radioBrowser({ fetcher: async () => ({ ok: false, status: 503, text: async () => "" }) }).search({ tag: "techno", countrycode: "FR" }), []);
+  assert.deepEqual(await L.radioBrowser({ fetcher: async () => { throw new Error("down"); } }).search({ tag: "techno", countrycode: "FR" }), []);
+  assert.deepEqual(await L.radioBrowser({ fetcher: async () => ({ ok: true, status: 200, text: async () => "not json" }) }).search({ tag: "techno", countrycode: "FR" }), []);
+  assert.deepEqual(await L.radioBrowser({ fetcher: async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ homepage: "https://x.example/" }) }) }).search({ tag: "techno", countrycode: "FR" }), [], "only a list of stations is read");
+  assert.deepEqual(await L.radioBrowser({ maxBytes: 10, fetcher: stationFetcher }).search({ tag: "techno", countrycode: "FR" }), [], "an answer over the size cap is dropped");
+  stationCalls.length = 0;
+  await L.radioBrowser({ host: "evil.example", fetcher: stationFetcher }).search({ tag: "techno", countrycode: "FR" });
+  await L.radioBrowser({ host: "nl1.api.radio-browser.info", fetcher: stationFetcher }).search({ tag: "techno", countrycode: "FR" });
+  assert.deepEqual(stationCalls.map(call => new URL(call.url).host), ["de1.api.radio-browser.info", "nl1.api.radio-browser.info"], "only a radio-browser API server is ever asked");
 
   // The page reader: public https only, robots.txt obeyed, refused pages left alone, the HTML kept.
   const publicResolver = async () => [{ address: "93.184.216.34" }];
@@ -52,7 +106,11 @@ const fs = require("node:fs");
     "https://moved.example/robots.txt": { status: 404, type: "text/plain", body: "" },
     "https://moved.example/": { status: 301, location: "https://club.example/" },
     "https://pdf.example/robots.txt": { status: 404, type: "text/plain", body: "" },
-    "https://pdf.example/": { status: 200, type: "application/pdf", body: "%PDF" }
+    "https://pdf.example/": { status: 200, type: "application/pdf", body: "%PDF" },
+    "https://busy.example/robots.txt": { status: 404, type: "text/plain", body: "" },
+    "https://busy.example/": { status: 503, type: "text/html", body: "" },
+    "https://big.example/robots.txt": { status: 404, type: "text/plain", body: "" },
+    "https://big.example/": { status: 200, type: "text/html", body: "<script>" + "x".repeat(900000) + "</script><footer>info@big.example</footer>" }
   };
   const fetched = [];
   const fetcher = async (url, options) => {
@@ -67,6 +125,8 @@ const fs = require("node:fs");
   assert.ok(fetched.every(([, agent]) => /DanzStakSigmund/.test(agent)), "it says who it is");
   assert.equal((await read("https://club.example/private/x")).reason, "robots");
   assert.equal((await read("https://blocked.example/")).reason, "refused", "a 403 is left alone");
+  assert.equal((await read("https://busy.example/")).reason, "refused", "a 503 (a bot wall or rate limit) is left alone too");
+  assert.match((await read("https://big.example/")).body, /info@big\.example/, "a big shop page is read to its footer");
   assert.equal((await read("http://club.example/")).reason, "not_public", "https only");
   assert.equal((await L.finderPageReader({ fetcher, resolver: privateResolver })("https://club.example/")).reason, "not_public", "never a private address");
   assert.equal((await read("https://moved.example/")).url, "https://club.example/", "a redirect is followed and reported, so the core can refuse an off-site one");
@@ -82,8 +142,8 @@ const fs = require("node:fs");
 
   // The store, against fake DynamoDB and S3 clients that keep every command.
   class Cmd { constructor(input) { this.input = input; this.name = this.constructor.name; } }
-  const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "UpdateItemCommand", "BatchGetItemCommand", "GetObjectCommand", "PutObjectCommand"].map(name => [name, { [name]: class extends Cmd {} }[name]]));
-  const makeAws = ({ items = {}, objects = {}, existingRows = [] } = {}) => {
+  const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "UpdateItemCommand", "BatchGetItemCommand", "ScanCommand", "GetObjectCommand", "PutObjectCommand"].map(name => [name, { [name]: class extends Cmd {} }[name]]));
+  const makeAws = ({ items = {}, objects = {}, existingRows = [], scanPages = [], checkedRows = [] } = {}) => {
     const sent = [];
     const body = value => ({ Body: { transformToString: async () => value } });
     const db = { send: async command => {
@@ -93,6 +153,8 @@ const fs = require("node:fs");
       if (command.name === "BatchGetItemCommand") { const table = Object.keys(input.RequestItems)[0]; return { Responses: { [table]: input.RequestItems[table].Keys.filter(key => existingRows.includes(key.venueKey.S)) } }; }
       if (command.name === "PutItemCommand" && input.ConditionExpression && existingRows.includes(input.Item.venueKey.S)) { const e = new Error("exists"); e.name = "ConditionalCheckFailedException"; throw e; }
       if (command.name === "UpdateItemCommand" && input.ReturnValues === "UPDATED_NEW") return { Attributes: { total_club: { N: "3881" } } };
+      if (command.name === "UpdateItemCommand" && /attribute_not_exists\(#contactVerdict\)/.test(input.ConditionExpression || "") && checkedRows.includes(input.Key.venueKey.S)) { const e = new Error("checked"); e.name = "ConditionalCheckFailedException"; throw e; }
+      if (command.name === "ScanCommand") { const at = input.ExclusiveStartKey ? scanPages.findIndex(page => page.after === input.ExclusiveStartKey.venueKey.S) : 0; return scanPages[at] ? { Items: scanPages[at].items, ...(scanPages[at].last ? { LastEvaluatedKey: { venueKey: { S: scanPages[at].last } } } : {}) } : { Items: [] }; }
       return {};
     } };
     const s3 = { send: async command => {
@@ -112,7 +174,11 @@ const fs = require("node:fs");
   const store = L.createFinderStore({ db: aws.db, s3: aws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW });
   assert.equal(await store.enabled(), true);
   assert.equal((await store.brain()).lanes.club.cursor, 4, "each lane's cursor is kept between runs");
-  assert.deepEqual(await store.dayUsage(), { brave: 0, usd: 0 });
+  const radioAws = makeAws({ items: { "ops#sigmund": { finderEnabled: { BOOL: true }, cursor_radio: { N: "2" }, cursor_radio_stations: { N: "9" } } }, objects: { "finder/brain.json": JSON.stringify({ cities: brain.cities, lanes: { radio: { queries: ["community radio {city}"], stationTags: ["techno"] } } }) } });
+  const radioLanes = (await L.createFinderStore({ db: radioAws.db, s3: radioAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW }).brain()).lanes;
+  assert.equal(radioLanes.radio.cursor, 2);
+  assert.equal(radioLanes.radio.stationCursor, 9, "the station lookups' place is kept between runs too");
+  assert.deepEqual(await store.dayUsage(), { brave: 0, usd: 0, places: 0 }, "the day's searches, US$ and Google Places calls");
   assert.ok((await store.suppressed()).has("gone@club.example"));
   assert.equal(await store.exists("old-place.example"), true, "a place already known under an old key counts");
   assert.equal(await store.exists("taken.example"), true);
@@ -141,6 +207,52 @@ const fs = require("node:fs");
   assert.equal((await store.seen("nothing.example")), null);
   await store.writeRun("sigmund#run#2026-12-13T03:00:00.000Z", { searches: 1 });
   assert.equal(aws.sent.at(-1).input.Item.type.S, "sigmund_run");
+  // The verify pass's storage: unchecked rows from the saved position, a verdict only where there is none.
+  const row1 = name => ({ venueKey: { S: `club:${name}.example` }, kind: { S: "club" }, website: { S: `https://${name}.example/` } });
+  const vAws = makeAws({
+    items: { "ops#sigmund": { finderEnabled: { BOOL: true }, verifyFrom: { S: "club:start.example" } } },
+    scanPages: [
+      { after: "club:start.example", items: [row1("a"), { venueKey: { S: "meta-x" }, website: { S: "https://x.example/" } }, { ...row1("b"), regions: { L: [{ S: "Germany · Berlin" }] } }], last: "club:b.example" },
+      { after: "club:b.example", items: [row1("c"), row1("d")], last: "club:d.example" }
+    ],
+    checkedRows: ["club:c.example"]
+  });
+  const vStore = L.createFinderStore({ db: vAws.db, s3: vAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW });
+  const listed = await vStore.unchecked(3);
+  assert.deepEqual(listed.rows.map(item => item.venueKey), ["club:a.example", "club:b.example", "club:c.example"], "meta-* records are never listed");
+  assert.deepEqual(listed.rows[1].regions, ["Germany · Berlin"], "an outlet's place comes with it, for the DACH check");
+  assert.equal(listed.next, "club:c.example", "the next pass starts after the last row returned");
+  const scans = vAws.sent.filter(command => command.name === "ScanCommand");
+  assert.equal(scans[0].input.ExclusiveStartKey.venueKey.S, "club:start.example", "from the saved position");
+  assert.equal(scans[0].input.TableName, "DIR");
+  assert.equal(scans[0].input.Limit, L.VERIFY_SCAN_PAGE);
+  assert.match(scans[0].input.FilterExpression, /attribute_not_exists\(#cv\) AND attribute_exists\(#w\)/);
+  assert.equal(scans[0].input.ExpressionAttributeNames["#cv"], "contactVerdict");
+  assert.equal(scans[0].input.ExpressionAttributeValues[":lodging"].S, "lodging", "no lodging");
+  assert.equal(scans[0].input.ExpressionAttributeValues[":rejected"].S, "rejected");
+  assert.ok(!/email/i.test(scans[0].input.ProjectionExpression + JSON.stringify(scans[0].input.ExpressionAttributeNames)), "the scan never reads an address");
+  const endAws = makeAws({ items: { "ops#sigmund": {} }, scanPages: [{ after: "", items: [row1("z")] }] });
+  endAws.db.send = (send => async command => { if (command.name === "ScanCommand" && !command.input.ExclusiveStartKey) return { Items: [row1("z")] }; return send(command); })(endAws.db.send);
+  const ended = await L.createFinderStore({ db: endAws.db, s3: endAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW }).unchecked(40);
+  assert.deepEqual(ended, { rows: [{ venueKey: "club:z.example", kind: "club", website: "https://z.example/", locality: "", country: "", regions: [] }], next: "" }, "the end of the table starts the next pass from the top");
+  assert.equal(await vStore.saveVerdict("club:a.example", { contactVerdict: "verified", contactCheckedAt: "2026-12-13T03:00:00.000Z", contactCheckedBy: "sigmund-verifier", contactFoundOn: "https://a.example/contact" }), true);
+  const verdictWrite = vAws.sent.filter(command => command.name === "UpdateItemCommand").at(-1);
+  assert.equal(verdictWrite.input.TableName, "DIR");
+  assert.equal(verdictWrite.input.ConditionExpression, "attribute_exists(#vk) AND attribute_not_exists(#contactVerdict)", "never over another verdict, never a new row");
+  assert.deepEqual(Object.values(verdictWrite.input.ExpressionAttributeNames).sort(), ["contactCheckedAt", "contactCheckedBy", "contactFoundOn", "contactVerdict", "venueKey"], "only the verdict fields (the IAM condition names the same ones)");
+  assert.equal(await vStore.saveVerdict("club:c.example", { contactVerdict: "none-on-site", contactCheckedAt: "x", contactCheckedBy: "sigmund-verifier" }), false, "someone else's verdict stays");
+  await assert.rejects(vStore.saveVerdict("club:a.example", { contactVerdict: "verified", email: "booking@a.example" }), /Not a verdict field/, "an address is never written on a row");
+  await vStore.bumpVerified("club");
+  const verifiedBump = vAws.sent.at(-1);
+  assert.equal(verifiedBump.input.Key.sessionId.S, "ops#assets");
+  assert.equal(verifiedBump.input.UpdateExpression, "SET #type = :type ADD #verified :one");
+  assert.equal(verifiedBump.input.ExpressionAttributeNames["#verified"], "verified_club");
+  await vStore.saveVerifyFrom("club:c.example");
+  assert.equal(vAws.sent.at(-1).input.ExpressionAttributeValues[":k"].S, "club:c.example");
+  assert.equal(vAws.sent.at(-1).input.Key.sessionId.S, "ops#sigmund");
+  await vStore.saveVerifyFrom("");
+  assert.equal(vAws.sent.at(-1).input.UpdateExpression, "REMOVE verifyFrom");
+
   // A stale or missing suppression snapshot stops the run before any search.
   const stale = makeAws({ objects: { "contacts/suppressed.json": JSON.stringify({ at: "2026-12-10T00:00:00Z", addresses: [] }) } });
   await assert.rejects(L.createFinderStore({ db: stale.db, s3: stale.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW }).suppressed());
@@ -156,11 +268,42 @@ const fs = require("node:fs");
   assert.deepEqual(out, { ok: true, stopped: "OFF", dryRun: true });
   assert.ok(off.sent.some(command => command.name === "PutItemCommand" && command.input.Item?.type?.S === "sigmund_run"), "even an OFF run leaves its run log");
 
+  // The directory's names and towns: read once a run (four segments, every page, three fields), on the first ask.
+  const placeScans = [];
+  const placeRows = {
+    0: [[{ kind: { S: "club" }, name: { S: "Le Sucre" }, locality: { S: "Lyon, France" } }], [{ kind: { S: "club" }, name: { S: "Bar" }, locality: { S: "Lyon" } }]],
+    1: [[{ kind: { S: "promoter" }, name: { S: "The Night Crew" }, locality: { S: "Leeds" } }]],
+    2: [[]],
+    3: [[{ kind: { S: "club" }, name: { S: "Nowhere Club" } }]]
+  };
+  const placeDb = { send: async command => {
+    assert.equal(command.name, "ScanCommand");
+    placeScans.push(command.input);
+    const pages = placeRows[command.input.Segment], at = command.input.ExclusiveStartKey ? Number(command.input.ExclusiveStartKey.venueKey.S) : 0;
+    return { Items: pages[at], ...(at + 1 < pages.length ? { LastEvaluatedKey: { venueKey: { S: String(at + 1) } } } : {}) };
+  } };
+  const placeStore = L.createFinderStore({ db: placeDb, s3: {}, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW });
+  assert.equal(await placeStore.knownPlace(""), false);
+  assert.equal(placeScans.length, 0, "an empty key reads nothing");
+  assert.equal(await placeStore.knownPlace("club le sucre lyon"), true, "the town is the part before the comma");
+  assert.equal(await placeStore.knownPlace("promoter night crew leeds"), true);
+  assert.equal(await placeStore.knownPlace("club bar lyon"), false, "a short name is never a match");
+  assert.equal(await placeStore.knownPlace("club nowhere club lyon"), false);
+  assert.equal(placeScans.length, 5, "one read of the directory a run, every page of every segment");
+  assert.deepEqual([...new Set(placeScans.map(input => input.Segment))].sort(), [0, 1, 2, 3]);
+  assert.ok(placeScans.every(input => input.TableName === "DIR" && input.TotalSegments === 4 && input.ProjectionExpression === "#k, #n, #l"), "three fields, nothing else");
+  const brokenStore = L.createFinderStore({ db: { send: async () => { throw new Error("throttled"); } }, s3: {}, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW });
+  assert.equal(await brokenStore.knownPlace("club le sucre lyon"), false, "a failed read lets the run go on without the check");
+
   // No way to send, no secret in the code.
   const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder-lambda.mjs", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
   assert.ok(!/client-ses|SendEmail|SendRawEmail|nodemailer|smtp|sesv2/i.test(source), "the finder has no mail client");
   assert.ok(!/\b\d{12}\b/.test(source), "no account number");
   assert.ok(!/danzstak-mailer-queue/.test(source), "the private contacts bucket is named only in the function's settings");
+  assert.match(source, /stations: built\.stations \|\| null/, "the handler hands the station directory to the finder");
+  assert.match(source, /stations: radioBrowser\(/, "the station directory is built with the other sources");
+  assert.match(source, /BatchGetItemCommand, ScanCommand, GetObjectCommand/, "the scan command is wired for the verify pass");
+  assert.match(source, /verify: report\.verify\.rows/, "the function's log line counts the verify pass");
 
   console.log("test-sigmund-finder-lambda: all checks passed");
 })().catch(error => { console.error(error); process.exit(1); });
