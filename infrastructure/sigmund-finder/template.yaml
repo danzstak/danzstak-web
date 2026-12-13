@@ -3,6 +3,7 @@ Description: >-
   DANZSTAK-Sigmund-Finder (docs/sigmund-training/finder.md). Sigmund finds clubs, outlets, radio, record shops and crews
   on their own websites every 3 hours. Created switched off: the schedule is DISABLED, the function starts in a dry run,
   and the ops kill switch (ops#sigmund finderEnabled) is off until the owner turns it on. The role has no SES permission.
+  Also Sigmund's own memory table, DANZSTAK-Sigmund (Part 3), kept if the stack is ever deleted or replaced.
 
 Parameters:
   CodeBucket:
@@ -22,6 +23,33 @@ Parameters:
     Description: '1 = dry run (writes only the run log and the day''s spend). Only the owner sets 0.'
 
 Resources:
+  # Sigmund's own memory (finder.md Part 3): what he saw, decided and was told, the ties between places, his lessons,
+  # the brain, tasks, day usage, run logs and the switch. Never an address, a phone number, a name or page text
+  # (sigmund-memory-table.mjs refuses those). On demand, recoverable to any second of the last 35 days, logs and run logs
+  # expire on expiresAt. Retained: deleting or replacing the stack never deletes his memory.
+  SigmundTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: DANZSTAK-Sigmund
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
   FinderRole:
     Type: AWS::IAM::Role
     Properties:
@@ -48,6 +76,12 @@ Resources:
                 Condition:
                   ForAllValues:StringLike:
                     dynamodb:LeadingKeys: ['ops#sigmund', 'sigmund#*', 'ops#assets', 'ops#day#*']
+              # His own memory table, and only its items: never a scan, a delete or the table itself. (3b moves the
+              # ledger, run log and switch here; until then the grants on the sessions table above stay as they are.)
+              - Sid: OwnMemoryTable
+                Effect: Allow
+                Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:Query', 'dynamodb:BatchGetItem']
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-Sigmund'
               # The directory: look a host up, add a new candidate row (the code never overwrites one), and read the
               # rows nobody has checked yet in small pages (the verify pass and the site pass).
               - Sid: DirectoryCandidates
