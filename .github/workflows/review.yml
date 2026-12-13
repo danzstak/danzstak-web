@@ -77,7 +77,7 @@ jobs:
 
   browser-call-media:
     runs-on: windows-latest
-    timeout-minutes: 30 # the first half, about 15 minutes; one job of 70 checks hit 30 minutes and was cancelled on 3 Dec (#921)
+    timeout-minutes: 30 # the first half, about 22 minutes; one job of 70 checks hit 30 minutes and was cancelled on 3 Dec (#921). Each half stays under 25 minutes by scripts/browser-check-seconds.json (test-review-workflow.cjs)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -123,6 +123,8 @@ jobs:
             '.\browser-checks\call-note.cjs'
             '.\browser-checks\call-translate.cjs'
             '.\browser-checks\sync-call-screen-ui.cjs'
+            '.\browser-checks\epk-photo-fit.cjs'
+            '.\browser-checks\danzstak-news.cjs'
             '.\browser-checks\call-audio-output.cjs'
             '.\browser-checks\foreground-call-ringtone.cjs'
             '.\browser-checks\ringer-loudness.cjs'
@@ -174,7 +176,7 @@ jobs:
 
   browser-call-media-2:
     runs-on: windows-latest
-    timeout-minutes: 30 # the second half, about 15 minutes, on its own runner
+    timeout-minutes: 30 # the second half, about 22 minutes, on its own runner (it reached 28-30 minutes and timed out on 13 Dec)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -228,7 +230,6 @@ jobs:
             '.\browser-checks\epk-sent-clean.cjs'
             '.\browser-checks\epk-covers.cjs'
             '.\browser-checks\epk-mixes.cjs'
-            '.\browser-checks\epk-photo-fit.cjs'
             '.\browser-checks\epk-ai-pictures.cjs'
             '.\browser-checks\epk-ai-refill.cjs'
             '.\browser-checks\epk-top-actions.cjs'
@@ -250,7 +251,6 @@ jobs:
             '.\browser-checks\uk-page.cjs'
             '.\browser-checks\signal-magazine.cjs'
             '.\browser-checks\signal-advent.cjs'
-            '.\browser-checks\danzstak-news.cjs'
             '.\browser-checks\eu-page.cjs'
             '.\browser-checks\ad-places.cjs'
             '.\browser-checks\ops-sigmund.cjs'
