@@ -177,6 +177,7 @@ One PR at a time on `claude/sigmund-*` branches. **Never merged without the owne
 5. Part 4: Admin → Sigmund, tasks in plain words, his memory and his brain on the ops page.
 6. Part 5: the learners (where to search, what a page is, where the desk is), trained each week on his memory.
 7. Part 6: predictions from past behaviour (which desk goes bad next, where places are left, who answers, how the totals grow), static and dynamic data in one model.
+8. Part 7: new libraries and models. Models he trains load themselves after passing their gate; new code libraries and model kinds are proposed by him and come in through a reviewed PR, never installed at run time.
 
 ### Notes for part 2 (found while building part 1)
 
@@ -348,6 +349,44 @@ Rules:
 - **Members' content never trains anything**, as Part 5.
 
 **Checks:** `test-sigmund-predict.cjs` (a fixture where record shops on one platform keep their address longer and outlets with a submissions page answer more: the models find both; no factor holds an address, a name or a phone number; a prediction below 300 outcomes says not enough history; a model that loses to its baseline is not used; a score changes only the order, never who is in the list). **Needs Part 3** (the history) and the send results (bounces, opens, replies, Yes or No) copied into Sigmund's memory as counts per place.
+
+## Part 7: New libraries and models (owner 13 Dec: "sigmund will need to learn to install libraries and learning models")
+
+Sigmund gets new tools in two ways, depending on whether the new thing is data or code.
+
+**Models he trains himself: installed automatically.** A trained model is a data file (its numbers, its stage, its scores on the held-out month), not code:
+- Each week's models are saved as versioned files in the private bucket (`finder/models/<model>/<date>.json`), next to their score cards.
+- At the start of a run, the finder loads the newest version of each model that passed its gate (Parts 5 and 6). It falls back to the one before, or to the fixed plan, when a file is missing or fails its check (its size, its fields, the hash written next to it).
+- Swapping a model needs no code change and no deploy. Admin → Sigmund shows which version is in use and has Undo.
+
+**New code libraries and new kinds of model: proposed by him, installed through a reviewed PR.** When a stage stops improving (for example, a held-out month where the logistic regression no longer beats its baseline), Sigmund writes a proposal on Admin → Sigmund. It says:
+- what he needs: a gradient-boosting or neural-network library, a runtime for a trained network, or a Bedrock embedding model;
+- what it should improve, and by how much on the bench;
+- the size, the licence and the monthly cost.
+
+Then it is built like every other change:
+- **The PR:** the managing session or Code builds it on a `claude/sigmund-*` branch.
+- **The package:**
+  - a pinned version in the lockfile;
+  - an open-source licence (MIT, Apache 2.0 or BSD);
+  - a known, maintained package with no install scripts;
+  - small enough for the Lambda.
+- **Proof:** tests, and the bench showing it beats the stage it replaces.
+- **Your say:** you merge it. A deploy, or a new Bedrock model's access, waits for you.
+
+**Never at run time:**
+- The finder never downloads or installs code while it runs: no `npm install`, no fetched script, no model file from outside DanzStak's own bucket.
+- Its role can't change its own function's code or settings.
+
+This is the main guard against a poisoned package or file. That code would run next to the private contact store. CLAUDE.md names a data breach as the main risk.
+
+**Checks:** `test-sigmund-models.cjs`:
+- the newest passing model is loaded;
+- a file with a wrong hash, missing fields or an unknown stage is refused, and the one before is used;
+- with no model, the fixed plan runs;
+- the finder's code has no `child_process`, no `npm`, and no `import()` of a URL or of a path outside its own folder.
+
+The template test checks that the finder's role has no `lambda:Update*` permission and reads models only from its own prefix.
 
 ## Switching it on (owner only, when he says go)
 
