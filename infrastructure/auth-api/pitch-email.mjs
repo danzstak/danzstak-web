@@ -8,13 +8,22 @@
 //   links, any other address as a short link that shows where it goes (never a token);
 // - DanzStak's lines (who sent it, the venue, the postal address, the opt-out) in a quieter footer under a rule.
 // Mail clients take only inline styles reliably, so everything is inline; the <style> block only adds dark mode and the
-// narrow-phone layout where a client honours it. No images, no tracking pixel, no script.
+// narrow-phone layout where a client honours it. No tracking pixel, no script.
+//
+// The EPK preview (owner 13 Dec 2026, a screenshot of the pitch: "Should have a preview to the EPK"): the EPK line is a
+// card, the way the EPK's link shows in WhatsApp or Messages: the EPK's own link-preview picture (the laminate card the
+// artist's browser drew, danzstak.com/e/<id>/card.jpg) when the artist has "Show my EPK card in link previews" on, then
+// the act's name, "genre · home town" and the View the EPK button. With the card off it is the same card without the
+// picture. The picture's address is the EPK's, the same for every club the artist pitches (no outreach id, no token), so
+// fetching it can't tell DanzStak which club opened the email: Help says DanzStak doesn't track email opens.
+import { epkPreviewLine, epkShareLink, validEpkId } from "./epk-share-preview.mjs";
 
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
 const EPK_LINK = /^https:\/\/danzstak\.com\/epk\.html\?/;
 const REPLY_LINK = /^https:\/\/danzstak\.com\/booking-reply\.html#token=/;
 const OPT_OUT_LINK = /^https:\/\/danzstak\.com\/booking-opt-out\.html#token=/;
 const MADE_WITH_LINK = /^https:\/\/danzstak\.com\/\?src=/;
+const CARD_PICTURE = /^https:\/\/danzstak\.com\/e\/[a-z0-9-]{3,64}\/card\.jpg\?v=[a-f0-9]{1,16}$/;
 export const EPK_BUTTON = "View the EPK";
 
 const INK = "#121418", MUTED = "#5f5a53", RULE = "#e7e1d8", PAGE = "#f4f1ec", ACCENT = "#c2410c";
@@ -41,6 +50,31 @@ const button = (label, url, background) => {
   `<a class="ds-btn${ink}" href="${href(url)}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:${background};color:#ffffff;font-family:${FONT};font-size:15px;font-weight:600;line-height:1.2;text-decoration:none;">${escapeHtml(label)}</a>` +
   `</td></tr></table>`;
 };
+// The EPK preview for a pitch: epkItem is the EPK the pitch carries (its record), card its link-preview record
+// (EPK_CARD_PARTITION). The picture only when that card is on, belongs to the same account and the EPK is published
+// (the card's address answers only then); otherwise the name and line alone. null without an EPK.
+export function bookingEpkPreview({ epkItem = null, card = null, userId = "", artistName = "" } = {}) {
+  if (!epkItem?.plan?.S) return null;
+  let kit = {};
+  try { kit = JSON.parse(epkItem.plan.S) || {}; } catch { kit = {}; }
+  const name = String(artistName || kit.artistName || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!name) return null;
+  const publicId = epkItem.publicId?.S || "", version = String(card?.sig?.S || "").replace(/[^a-f0-9]/g, "").slice(0, 16);
+  const on = epkItem.published?.BOOL === true && validEpkId(publicId) && Boolean(userId) && card?.ownerId?.S === userId && Boolean(card?.cardKey?.S) && card?.off?.BOOL !== true && Boolean(version);
+  return { name, line: epkPreviewLine(kit), image: on ? `${epkShareLink(publicId)}/card.jpg?v=${version}` : "" };
+}
+// The card: picture (when there is one), "Electronic press kit", the name, the line, the button. Every part links to the
+// EPK the pitch carries. Only a danzstak.com/e/<id>/card.jpg address is ever drawn as a picture.
+function epkCard(epk, url) {
+  const picture = CARD_PICTURE.test(epk.image || "")
+    ? `<tr><td style="padding:0;line-height:0;"><a href="${href(url)}" style="display:block;text-decoration:none;"><img src="${escapeHtml(epk.image)}" width="480" height="252" alt="${escapeHtml(`${epk.name} EPK`)}" style="display:block;width:100%;max-width:480px;height:auto;border:0;border-radius:12px 12px 0 0;"></a></td></tr>`
+    : "";
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ds-epk" style="max-width:480px;margin:4px 0 18px;border:1px solid ${RULE};border-radius:12px;border-collapse:separate;">${picture}` +
+    `<tr><td style="padding:14px 16px 0;"><p class="ds-muted" style="margin:0 0 2px;font-size:11px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:${MUTED};">Electronic press kit</p>` +
+    `<p style="margin:0;font-size:18px;font-weight:700;line-height:1.3;color:${INK};">${escapeHtml(epk.name)}</p>` +
+    (epk.line ? `<p class="ds-muted" style="margin:2px 0 0;font-size:14px;line-height:1.4;color:${MUTED};">${escapeHtml(epk.line)}</p>` : "") +
+    `</td></tr><tr><td style="padding:12px 16px 0;">${button(EPK_BUTTON, url, INK)}</td></tr></table>`;
+}
 const link = (label, url, color = ACCENT) => `<a class="ds-link" href="${href(url)}" style="color:${color};text-decoration:underline;">${escapeHtml(label)}</a>`;
 
 // One line of the artist's words: text escaped, every address a short link (the EPK link reads "View the EPK").
@@ -80,8 +114,9 @@ const paragraphsOf = lines => {
 };
 
 // The booking email's HTML, from its text: `body` is the artist's words (with DanzStak's postal and opt-out lines after
-// a line of "---", as the pitch has them), `footer` is DanzStak's own lines (pitchFooter, or a reply's footer).
-export function bookingEmailHtml({ body = "", footer = "", title = "" } = {}) {
+// a line of "---", as the pitch has them), `footer` is DanzStak's own lines (pitchFooter, or a reply's footer), `epk` the
+// EPK preview (bookingEpkPreview) that turns the EPK line into a card.
+export function bookingEmailHtml({ body = "", footer = "", title = "", epk = null } = {}) {
   const lines = String(body).replace(/\r\n?/g, "\n").split("\n");
   const rule = lines.map(line => line.trim()).lastIndexOf("---");
   const words = rule >= 0 ? lines.slice(0, rule) : lines;
@@ -92,7 +127,7 @@ export function bookingEmailHtml({ body = "", footer = "", title = "" } = {}) {
     const only = paragraph.length === 1 ? labelled(paragraph[0]) : null;
     if (only && EPK_LINK.test(only.url) && (!only.words || only.words.length <= 40)) {
       const lead = only.words && !/^epk$/i.test(only.words) ? `<p style="margin:0 0 6px;">${escapeHtml(only.words)}</p>` : "";
-      return lead + button(EPK_BUTTON, only.url, INK);
+      return lead + (epk?.name ? epkCard(epk, only.url) : button(EPK_BUTTON, only.url, INK));
     }
     return `<p style="margin:0 0 16px;">${paragraph.map(inline).join("<br>")}</p>`;
   }).join("");
@@ -133,6 +168,8 @@ export function bookingEmailHtml({ body = "", footer = "", title = "" } = {}) {
   .ds-link { color:#ff9a6b !important; }
   .ds-badge { color:#ecebe8 !important; border-color:#3a3b40 !important; }
   .ds-ink { background:#ecebe8 !important; color:#121418 !important; }
+  .ds-epk { border-color:#2c2d31 !important; }
+  .ds-text p.ds-muted { color:#a6a29b !important; }
 }
 @media (max-width: 480px) {
   .ds-pad { padding-left:20px !important; padding-right:20px !important; }
