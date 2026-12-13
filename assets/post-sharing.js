@@ -76,6 +76,17 @@
   // the post's link and opens SFScoop, where the member pastes it. A plain outbound link: no SFScoop login, API or token
   // is used (DanzStak stays independent of SFScoop).
   const SFSCOOP_URL = 'https://app.sfscoop.com/';
+  // Owner 13 Dec 2026: "I have shared this a couple of times and the share count doesn't go up". Each share outside
+  // DanzStak is counted on the server (once per member, post, place and day) and the post's number shows the new count.
+  // The network's page opens in a new tab, so this page stays open while the count is sent (no keepalive: a cross-site
+  // JSON request with keepalive needs a preflight that not every browser allows).
+  function recordShare(postId, place) {
+    if (!postId) return;
+    shareFetch('/post-views', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ postId, share: place }) })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => { const count = Number(data?.shareCount); if (!Number.isFinite(count)) return; for (const node of document.querySelectorAll('.post[data-post-id],.profile-post-card[data-post-id]')) if (node.dataset.postId === postId) node.dataset.shareCount = String(Math.max(0, count)); })
+      .catch(() => {});
+  }
   async function openShareDialog(post) {
     if (post.dataset.audience !== 'public') return;
     const opener = post.querySelector('.shareBtn,.profile-post-share');
@@ -94,6 +105,7 @@
       badge.append(logo);
       const sfs = tile('a', 'SFScoop', badge); sfs.classList.add('post-share-social', 'post-share__app--sfs'); sfs.href = SFSCOOP_URL; sfs.target = '_blank'; sfs.rel = 'noopener noreferrer';
       sfs.addEventListener('click', () => {
+        recordShare(post.dataset.postId, 'link'); // the button copies the post's link before it opens the other app
         // The link is on the clipboard before SFScoop opens; the tab opens either way.
         navigator.clipboard?.writeText(url.href).then(() => window.danzstakShowFeedback?.(t('Link copied. Paste it on SFScoop.'))).catch(() => {});
       });
@@ -102,15 +114,17 @@
     for (const [name, letter, colour, link] of NETWORKS) {
       const badge = el('span', 'post-share__badge', letter); badge.style.background = colour; badge.setAttribute('aria-hidden', 'true');
       const a = tile('a', name, badge); a.classList.add('post-share-social'); a.href = link(u, tx, ut); a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.addEventListener('click', () => recordShare(post.dataset.postId, name.toLowerCase()));
       outside.append(a);
     }
     const mailBadge = el('span', 'post-share__badge post-share__badge--plain'); mailBadge.append(icon('mail')); mailBadge.setAttribute('aria-hidden', 'true');
     const mail = tile('a', t('Email'), mailBadge); mail.classList.add('post-share-social'); mail.href = 'mailto:?subject=' + encodeURIComponent('On DanzStak') + '&body=' + ut;
+    mail.addEventListener('click', () => recordShare(post.dataset.postId, 'email'));
     outside.append(mail);
     if (navigator.share) {
       const moreBadge = el('span', 'post-share__badge post-share__badge--plain'); moreBadge.append(icon('ellipsis')); moreBadge.setAttribute('aria-hidden', 'true');
       const more = tile('button', t('More'), moreBadge); more.type = 'button'; more.setAttribute('aria-label', t('More apps'));
-      more.addEventListener('click', () => { navigator.share({ title: 'DanzStak', text, url: url.href }).catch(() => {}); });
+      more.addEventListener('click', () => { navigator.share({ title: 'DanzStak', text, url: url.href }).then(() => recordShare(post.dataset.postId, 'more')).catch(() => {}); });
       outside.append(more);
     }
 
@@ -123,6 +137,7 @@
       try {
         await Promise.race([navigator.clipboard.writeText(url.href), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Clipboard unavailable')), 3000); })]);
         copy.replaceChildren(icon('check')); copy.classList.add('is-done'); copy.setAttribute('aria-label', t('Link copied'));
+        recordShare(post.dataset.postId, 'link');
         setTimeout(() => { if (copy.isConnected) { copy.replaceChildren(icon('link')); copy.classList.remove('is-done'); copy.setAttribute('aria-label', t('Copy link')); } }, 2500);
       } catch { link.focus(); link.select(); }
       finally { clearTimeout(timer); copy.disabled = false; }
@@ -158,6 +173,7 @@
         const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || 'The post could not be shared.');
         feedback.textContent = destinationId ? t('Shared to {name}.', { name: destinationName }) : t('Shared to Your Mix.');
         publish.replaceChildren(icon('check', 'sm'), document.createTextNode(t('Shared')));
+        post.dataset.shareCount = String(Math.max(0, Number(post.dataset.shareCount) || 0) + 1); // the server added one to the original
         if (typeof window.loadPosts === 'function') await window.loadPosts();
       } catch (error) { feedback.textContent = window.danzstakFriendlyError?.(error, t('That didn\'t go through. Try again in a moment.')) || t(error.message); publish.disabled = false; comment.disabled = false; }
     });
@@ -174,6 +190,7 @@
     try { for (const tribe of await joinedTribes()) destination.add({ value: tribe.id, text: tribe.name, iconName: 'users' }); } catch { /* Your Mix is enough */ }
   }
   window.danzstakSharePost = post => { void openShareDialog(post); };
+  window.danzstakRecordShare = recordShare; // the full-screen rail's own share (media-actions.js) counts too
   window.danzstakRenderSharedPost = (article, post) => {
     if (!post.sharedPostId || article.querySelector(".shared-post-card")) return;
     article.dataset.sharedPostId = post.sharedPostId;
