@@ -26,6 +26,10 @@ const num = (item, name) => { const value = Number(item?.[name]?.N); return Numb
 const text = (item, name) => item?.[name]?.S || "";
 
 export function orderKey(orderId) { return { pk: S(`ORDER#${orderId}`), sk: S("META") }; }
+// One row per order waiting to be paid out, sorted by when it may be (shop-release.mjs reads the ones that are due).
+export function releaseKey(releaseAfter, orderId) { return { pk: S("SHOP_RELEASE"), sk: S(`${releaseAfter}#${orderId}`) }; }
+// Stripe's dispute events name the payment, not the order: this row leads back to it.
+export function paymentKey(paymentIntent) { return { pk: S(`PI#${paymentIntent}`), sk: S("SHOP_ORDER") }; }
 export function shopOrderTotals({ priceCents, quantity, shippingCents }) { return orderTotals({ subtotalCents: priceCents * quantity, shippingCents }); }
 export function trackingRequired(order) { return num(order, "subtotalCents") + num(order, "shippingCents") > TRACKING_REQUIRED_OVER_CENTS; }
 
@@ -169,15 +173,58 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     }
     const address = shippingAddress(session);
     const at = nowIso();
+    const paymentIntent = /^pi_[A-Za-z0-9]{8,64}$/.test(String(session.payment_intent || "")) ? session.payment_intent : "";
     try {
-      await db.send(new UpdateItemCommand({ TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :paid, paymentIntent = :pi, amountTotal = :amt, paidAt = :at, updatedAt = :at" + (address ? ", shipTo = :to" : ""), ConditionExpression: "#s = :pending", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":paid": S("paid"), ":pending": S("pending"), ":pi": S(session.payment_intent || ""), ":amt": N(session.amount_total), ":at": S(at), ...(address ? { ":to": { M: Object.fromEntries(Object.entries(address).map(([k, v]) => [k, S(v)])) } } : {}) } }));
+      await db.send(new TransactWriteItemsCommand({ TransactItems: [
+        { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :paid, paymentIntent = :pi, amountTotal = :amt, paidAt = :at, updatedAt = :at" + (address ? ", shipTo = :to" : ""), ConditionExpression: "#s = :pending", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":paid": S("paid"), ":pending": S("pending"), ":pi": S(paymentIntent), ":amt": N(session.amount_total), ":at": S(at), ...(address ? { ":to": { M: Object.fromEntries(Object.entries(address).map(([k, v]) => [k, S(v)])) } } : {}) } } },
+        ...(paymentIntent ? [{ Put: { TableName: tableName, Item: { ...paymentKey(paymentIntent), orderId: S(orderId) } } }] : [])
+      ] }));
     } catch { return; }
     try { await notifySeller({ sellerId: text(order, "sellerId"), orderId, title: text(order, "title"), quantity: num(order, "quantity"), at }); }
     catch (failure) { console.error("Sale notice failed", orderId, failure?.name || "error"); }
   }
 
+  // A card dispute freezes the order: it is never paid out while one is open. A won dispute puts it back where it was;
+  // a lost one keeps it closed (the bank took the money back). Stripe names the payment, so the PI row finds the order.
+  async function dispute(payload) {
+    const object = payload?.data?.object || {};
+    const paymentIntent = String(object.payment_intent || "");
+    if (!/^pi_[A-Za-z0-9]{8,64}$/.test(paymentIntent)) return false;
+    const link = await get(paymentKey(paymentIntent));
+    const orderId = text(link, "orderId");
+    if (!ID.test(orderId)) return false;
+    const order = await get(orderKey(orderId));
+    if (!order || text(order, "entityType") !== "shop_order") return false;
+    const status = text(order, "status"), at = nowIso(), disputeId = String(object.id || "").slice(0, 80);
+    if (payload.type === "charge.dispute.created") {
+      if (!["paid", "shipped", "received", "released"].includes(status)) return true;
+      try {
+        await db.send(new TransactWriteItemsCommand({ TransactItems: [
+          { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :disputed, statusBeforeDispute = :was, disputeId = :d, disputedAt = :at, updatedAt = :at", ConditionExpression: "#s = :was", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":disputed": S("disputed"), ":was": S(status), ":d": S(disputeId), ":at": S(at) } } },
+          ...(text(order, "releaseAfter") && status !== "released" ? [{ Delete: { TableName: tableName, Key: releaseKey(text(order, "releaseAfter"), orderId) } }] : [])
+        ] }));
+      } catch {}
+      return true;
+    }
+    if (payload.type === "charge.dispute.closed" && status === "disputed") {
+      const won = object.status === "won", was = text(order, "statusBeforeDispute");
+      const back = won && ["paid", "shipped", "received", "released"].includes(was) ? was : "dispute_lost";
+      // Back to waiting: due again from now if it had arrived, else on its old date (never earlier than now).
+      const due = back === "received" ? at : back === "shipped" ? (text(order, "releaseAfter") > at ? text(order, "releaseAfter") : at) : "";
+      try {
+        await db.send(new TransactWriteItemsCommand({ TransactItems: [
+          { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :back, disputeClosedAt = :at, updatedAt = :at" + (due ? ", releaseAfter = :due" : ""), ConditionExpression: "#s = :disputed", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":back": S(back), ":disputed": S("disputed"), ":at": S(at), ...(due ? { ":due": S(due) } : {}) } } },
+          ...(due ? [{ Put: { TableName: tableName, Item: { ...releaseKey(due, orderId), orderId: S(orderId) } } }] : [])
+        ] }));
+      } catch {}
+      return true;
+    }
+    return true;
+  }
+
   // Called by the marketplace webhook after it checked Stripe's signature.
   async function stripeEvent(payload) {
+    if (/^charge\.dispute\./.test(String(payload?.type || ""))) return dispute(payload);
     const object = payload?.data?.object || {};
     if (object?.metadata?.danzstak_kind !== "shop_order") return false;
     if (payload.type === "checkout.session.completed" || payload.type === "checkout.session.async_payment_succeeded") await paid(object);
@@ -191,7 +238,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
       id: text(order, "orderId"), status, productId: text(order, "productId"), title: text(order, "title"), shopName: text(order, "shopName"),
       imageUrl: text(order, "imageKey") ? signMedia(text(order, "imageKey")) || "" : "",
       quantity: num(order, "quantity"), subtotalCents: num(order, "subtotalCents"), shippingCents: num(order, "shippingCents"),
-      carrier: text(order, "carrier"), tracking: text(order, "tracking"), createdAt: text(order, "createdAt"), paidAt: text(order, "paidAt"), shippedAt: text(order, "shippedAt"), receivedAt: text(order, "receivedAt"), releaseAfter: text(order, "releaseAfter"),
+      carrier: text(order, "carrier"), tracking: text(order, "tracking"), createdAt: text(order, "createdAt"), paidAt: text(order, "paidAt"), shippedAt: text(order, "shippedAt"), receivedAt: text(order, "receivedAt"), releaseAfter: text(order, "releaseAfter"), releasedAt: text(order, "releasedAt"),
       trackingRequired: trackingRequired(order)
     };
     if (role === "buyer") Object.assign(result, { sellerId: text(order, "sellerId"), feeCents: num(order, "feeCents"), totalCents: num(order, "totalCents") });
@@ -233,7 +280,10 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     if (!shipment) return json(400, { error: needTracking ? "Orders over $19 need the carrier and a tracking number." : "Check the carrier and tracking number." }, headers);
     const at = nowIso(), releaseAfter = new Date(clock() + UNCONFIRMED_RELEASE_DAYS * DAY).toISOString();
     try {
-      await db.send(new UpdateItemCommand({ TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :shipped, carrier = :c, tracking = :t, shippedAt = :at, releaseAfter = :r, updatedAt = :at", ConditionExpression: "#s = :paid AND sellerId = :me", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":shipped": S("shipped"), ":paid": S("paid"), ":me": S(userId), ":c": S(shipment.carrier), ":t": S(shipment.tracking), ":at": S(at), ":r": S(releaseAfter) } }));
+      await db.send(new TransactWriteItemsCommand({ TransactItems: [
+        { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :shipped, carrier = :c, tracking = :t, shippedAt = :at, releaseAfter = :r, updatedAt = :at", ConditionExpression: "#s = :paid AND sellerId = :me", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":shipped": S("shipped"), ":paid": S("paid"), ":me": S(userId), ":c": S(shipment.carrier), ":t": S(shipment.tracking), ":at": S(at), ":r": S(releaseAfter) } } },
+        { Put: { TableName: tableName, Item: { ...releaseKey(releaseAfter, orderId), orderId: S(orderId) } } }
+      ] }));
     } catch { return json(409, { error: "This order is already marked shipped." }, headers); }
     return json(200, { order: view({ ...order, status: S("shipped"), carrier: S(shipment.carrier), tracking: S(shipment.tracking), shippedAt: S(at), releaseAfter: S(releaseAfter) }, "seller") }, headers);
   }
@@ -246,7 +296,12 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     if (text(order, "status") !== "shipped") return json(409, { error: text(order, "status") === "received" ? "You already said it arrived." : "The seller hasn't shipped this yet." }, headers);
     const at = nowIso();
     try {
-      await db.send(new UpdateItemCommand({ TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :received, receivedAt = :at, releaseAfter = :at, updatedAt = :at", ConditionExpression: "#s = :shipped AND buyerId = :me", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":received": S("received"), ":shipped": S("shipped"), ":me": S(userId), ":at": S(at) } }));
+      // The release moves from 21 days after shipping to now: the old row goes, a new one is due at once.
+      await db.send(new TransactWriteItemsCommand({ TransactItems: [
+        { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :received, receivedAt = :at, releaseAfter = :at, updatedAt = :at", ConditionExpression: "#s = :shipped AND buyerId = :me", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":received": S("received"), ":shipped": S("shipped"), ":me": S(userId), ":at": S(at) } } },
+        ...(text(order, "releaseAfter") ? [{ Delete: { TableName: tableName, Key: releaseKey(text(order, "releaseAfter"), orderId) } }] : []),
+        { Put: { TableName: tableName, Item: { ...releaseKey(at, orderId), orderId: S(orderId) } } }
+      ] }));
     } catch { return json(409, { error: "You already said it arrived." }, headers); }
     return json(200, { order: view({ ...order, status: S("received"), receivedAt: S(at), releaseAfter: S(at) }, "buyer") }, headers);
   }
