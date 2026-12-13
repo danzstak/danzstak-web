@@ -11,6 +11,7 @@ import { TASKS_ID } from "./sigmund-tasks.mjs";
 import { OVERPASS_HOST, googlePlaces, openStreetMap } from "./sigmund-maps.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
+import { samePlaceKey } from "./place-key.mjs";
 
 export const SETTINGS_ID = "ops#sigmund";
 export const SEEN_PREFIX = "sigmund#seen:";
@@ -176,7 +177,7 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     const object = await s3.send(new GetObjectCommand({ Bucket, Key }));
     return JSON.parse(await object.Body.transformToString());
   };
-  let settings = null, knownHosts = null, found = null, brainCache = null;
+  let settings = null, knownHosts = null, knownPlaces = null, found = null, brainCache = null;
   const getSettings = async () => settings ||= (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) } }))).Item || {};
   const today = () => new Date(clock()).toISOString().slice(0, 10);
   const readTasks = async () => {
@@ -284,6 +285,25 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       const directory = tables.directory;
       const result = await db.send(new BatchGetItemCommand({ RequestItems: { [directory]: { Keys: KINDS.map(kind => ({ venueKey: S(`${kind}:${host}`) })), ProjectionExpression: "venueKey" } } }));
       return (result.Responses?.[directory] || []).length > 0;
+    },
+    // A place of this kind with this name in this town (place-key.mjs) is already in the directory, under any
+    // website or none. The directory's names and towns are read once a run, the first time a new place is judged OK:
+    // four scan segments, three fields, nothing else kept. If the read fails, the run goes on without this check
+    // (as with the known-hosts snapshot); the tight database's count of places listed twice still catches a double.
+    async knownPlace(key) {
+      if (!key) return false;
+      if (!knownPlaces) {
+        const places = new Set();
+        knownPlaces = await Promise.all([0, 1, 2, 3].map(async Segment => {
+          let ExclusiveStartKey;
+          do {
+            const page = await db.send(new ScanCommand({ TableName: tables.directory, Segment, TotalSegments: 4, ProjectionExpression: "#k, #n, #l", ExpressionAttributeNames: { "#k": "kind", "#n": "name", "#l": "locality" }, ...(ExclusiveStartKey ? { ExclusiveStartKey } : {}) }));
+            for (const item of page.Items || []) { const placeAt = samePlaceKey(item.kind?.S || "", item.name?.S || "", item.locality?.S || ""); if (placeAt) places.add(placeAt); }
+            ExclusiveStartKey = page.LastEvaluatedKey;
+          } while (ExclusiveStartKey);
+        })).then(() => places, () => new Set());
+      }
+      return knownPlaces.has(key);
     },
     async saveRow(row) {
       const at = row.firstFoundAt, item = { status: S("found"), tier: S("found"), firstSeenAt: S(at), lastSeenAt: S(at) };

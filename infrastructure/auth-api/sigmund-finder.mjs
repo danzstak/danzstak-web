@@ -30,6 +30,7 @@
 // pass at once. The regular site pass takes SITE_RUN searches a run; a site task shares the owner's searches.
 
 import { OPEN_STATUSES, SEARCHES_PER_PLACE, SITE_SEARCHES, TASK_LIMITS, TASK_RUN, askRule, normalizeCard, taskCost } from "./sigmund-tasks.mjs";
+import { samePlaceKey } from "./place-key.mjs";
 
 export const JUDGE_CODES = Object.freeze(["OK", "PLATFORM", "STALE", "NO_DATE", "PARKED", "HIJACKED", "OFF_TOPIC", "MAINSTREAM", "NO_INTAKE", "REFUSES", "DUPLICATE", "BAD_NAME", "PERSON", "NOT_CREW"]);
 export const STALE_DAYS = 183;
@@ -640,7 +641,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
   async function run({ stopByMs } = {}) {
     const startMs = clock(), at = new Date(startMs).toISOString();
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
-    const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0 },
+    const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0 },
       verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } },
       site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } }, tasks: [] }; // site.rows: places handled
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
@@ -693,6 +694,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     // the judge, never saved as a town), `held` holds the address when that place is in Germany, Austria, Switzerland or
     // Liechtenstein, and `task` is the task whose counts it adds to.
     const pointers = [];
+    const namedThisRun = new Set(); // the places judged OK this run, by name and town (place-key.mjs)
     const consider = async ({ host, lane, city = "", country = "", from = "", where = "", held = false, task = null }) => {
       if (!host || visited.has(host)) return "";
       visited.add(host);
@@ -718,6 +720,14 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         if (!lane && code === "OK") { lane = LANES.find(entry => entry.lane === facts?.kind) || null; if (!lane) code = "OFF_TOPIC"; }
         if (code === "OK" && facts?.sure === false) code = "NO_INTAKE";
         if (code === "OK" && !cleanName(facts?.name)) code = "BAD_NAME";
+      }
+      // The same place under another website (an old domain, a social page, a second site): the directory already
+      // has a place of this kind with this name in this town, or this run judged one OK. It is not added again; the
+      // tight database would only count it as listed twice. A short name or no town proves nothing (place-key.mjs).
+      if (code === "OK") {
+        const key = samePlaceKey(lane.kind, cleanName(facts.name), cleanText(facts.city || (from ? "" : city), 80));
+        if (key && (namedThisRun.has(key) || await store.knownPlace?.(key))) { code = "DUPLICATE"; report.skipped.sameName += 1; }
+        else if (key) namedThisRun.add(key);
       }
       bump("codes", code);
       if (!dryRun) await store.markSeen(host, code, recheck(code));
