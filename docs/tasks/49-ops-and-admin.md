@@ -105,11 +105,11 @@ Under **Our assets**, a **Tight database** section counts what makes the directo
 
 | Count | What it counts | Job that cleans it |
 |---|---|---|
-| Listed twice | extra rows: the same own site and name, or the same name in the same town (one group however linked) | marks for the owner to merge (to come) |
+| Listed twice | extra rows of one place listed twice, still to mark or for the owner to look at (the doubles' marks, below) | marks for the owner to merge, on the owner's tap |
 | Never checked | no contact verdict, split: no website · with a website | Sigmund's find-site and verify passes |
 | Closed or dead signs | site down, no mail server, bounced, press bounce, graded dead, checked closed, "maybe closed", Google "closed" (one count a row) | the map check marks closed; the owner decides |
-| Addresses not verified | an address on a row whose contact isn't verified | re-check or move out (to come) |
-| Free-mail addresses | an address at a free-mail or internet-provider domain | re-check or move out (to come) |
+| Addresses not verified | an address on a row whose contact isn't verified, split: to move out · to re-check · blocked (the move-out, below) | move out on the owner's tap; Sigmund re-checks the rest |
+| Free-mail addresses | an address at a free-mail or internet-provider domain | moved out with the addresses not verified, on the owner's tap |
 | Held: DE, AT, CH, LI | a place in Germany, Austria, Switzerland or Liechtenstein (country, regions code, town or address, or domain ending) that holds an address | held until the lawyer says yes |
 | No country | neither `country` nor `regions`; the tile also shows how many the rows' own addresses can fill | the country fill (below), on the owner's tap |
 | Social page as website | the "website" is a social, link-page, listing or ticket site | Sigmund finds the own site |
@@ -118,7 +118,7 @@ Under **Our assets**, a **Tight database** section counts what makes the directo
 - **When:** once a day from the hourly schedule (from 11:00 UTC, between Bazaar payouts and press pickup, at most one try an hour until done; a count that runs out of time keeps nothing), and whenever the owner taps **Count again**. The summary never counts.
 - **What it reads:** one parallel read of the directory (four parts), only the fields it counts. Addresses are read only to count free-mail and shared addresses; they never leave the count.
 - **What it writes:** the report on `ops#dbhealth` (sessions table) and the nine counts on the day's record (`tight_*`, kept 120 days). Nothing in the directory.
-- **Also kept, not shown as tiles:** duplicate groups, hosts shared by differently named rows, hosts listed as both outlet and radio, shared addresses, verdicts with no usable contact, old lodging rows, rows with no kind, non-https and sub-page websites.
+- **Also kept, not shown as tiles:** duplicate groups (to mark, for a look and why, chains in two towns, marked), hosts shared by differently named rows, hosts listed as both outlet and radio, shared addresses, verdicts with no usable contact, old lodging rows, rows with no kind, non-https and sub-page websites.
 - **First count (13 Dec, same rules, read only):** 15,386 rows, 5,414 with a verified contact; listed twice 225 (210 groups); never checked 1,262 (1,033 with no website); closed or dead signs 106; addresses not verified 380; free mail 132; held 137 (301 DACH rows in all); no country 5,523; social page as website 167; checked over 90 days ago 0.
 - Checks: `test-directory-health.cjs`.
 
@@ -137,6 +137,89 @@ Never from a town alone (Paris, Texas), a website's ending, a map position or a 
 - **Why it matters:** the hold on Germany, Austria, Switzerland and Liechtenstein reads `country` first, so a row the fill marks DE or CH is held by its country, not only by its town's name.
 - **Bench (13 Dec, read only, the same rules on the live directory):** of 5,523 rows with no country, 3,631 have an address. The fill can set 2,847 of them: US 2,331, IT 100, GB 92, DE 83, FR 66, NL 32, CA 24, ES 22, BE 21, IE 16, JP 11, CH 10, MX 9, PL 8, NO 5, FI 4, and 13 more across eight countries. By rule: country name 2,278, postcode and city 293, state and ZIP 142, UK postcode 92, Irish postcode 16, local script 15, province 8, Brazilian CEP 2, Australian state 1. The other 784 give only a street, a bare city or a bare state, and are left.
 - Checks: `test-country-fill.cjs`, `test-directory-health.cjs`, `browser-checks/ops-page.cjs`.
+
+**The doubles' marks (Part 6c, the second fix).** One place listed twice gets one row that stays; every other row of it is marked with that row's key, for the owner to merge. Nothing is merged, moved or deleted.
+
+Two rows are one place when they are the **same kind** and have:
+
+1. the same name in the same town (a name of at least 4 letters; the town is the part before its first comma, so "Iowa City, IA" is Iowa City); or
+2. the same name and the same own site, with no second town among them.
+
+The name is compared without a part in brackets, a part after " - " and a leading "the". A listing or social page is never an own site.
+
+Never joined:
+
+- **A chain or a move:** the same own site and name in two towns ("Keys on Main" in Tacoma and Seattle).
+- **Two roles:** a station listed as an outlet and as radio, or a club and a promoter of one name. These are counted apart, as before.
+
+Only a group that nothing contradicts is marked. These are counted **for a look** instead:
+
+- two own sites (`holocene.org` and a ticket reseller's page);
+- two different verified addresses;
+- two street numbers that share nothing.
+
+**Which row stays,** in this order:
+
+1. the row the group's marks already point to;
+2. a verified contact;
+3. a row sent the release;
+4. an own site;
+5. any verdict;
+6. a street address;
+7. a Google place;
+8. the first seen;
+9. then by key.
+
+- **The tile:** Listed twice counts what is left to mark plus what needs a look. Its line shows "To mark {n} · For a look {n} · Marked {n}" and a **Mark {n} doubles** button (44px).
+  - The first tap only asks ("Tap again to mark {n} doubles").
+  - The second sends `POST /ops/tight {"action":"mark-doubles"}` (owner only, Admin's own origin).
+- **What it writes:** on each extra row, only `duplicateOf` (the key of the row that stays), `duplicateWhy` (`name-town` or `site-name`) and `duplicateMarkedAt`.
+  - Each write is guarded by `attribute_not_exists(duplicateOf)`. The row that stays is never written.
+  - Sixteen writes at a time, within 22 seconds. Whatever is left is marked by the next tap.
+- **What comes back:** counts only (marked, changed meanwhile, failed, left, to mark, for a look), and one counts-only log line.
+- **What reads the mark:** today the daily count, which counts marked rows apart.
+  - The owner's merge is a later step.
+  - So are Sigmund's passes and the sends skipping marked rows. They need this merged first, so they are not built here.
+- **Bench (13 Dec, read only, the same rules on the live directory):** 112 groups to mark (119 rows: 110 clubs, 5 record shops, 3 promoters, 1 outlet).
+  - Of the 119 marks, 113 are by name and town and 6 by site and name.
+  - The row that stays is verified in 34 groups, has an own site in 62, and is another row in 16.
+  - 16 groups (22 rows) are for a look: 12 with two own sites, 1 with two verified addresses, 3 with two street numbers.
+  - 10 chains in two towns are never joined.
+  - All 112 groups were read by hand; none joins two different places.
+- Checks: `test-duplicate-marks.cjs`, `test-directory-health.cjs`, `browser-checks/ops-page.cjs`.
+
+**The address move-out (Part 6d, the third fix).** The owner's rule: an address is kept only when it is verified on the place's own site, and never a free-mail or maybe-person address. An address on a row that isn't verified goes into one of four groups.
+
+1. **Moved out, on the owner's tap.** The rule already settles these:
+   - a free-mail address, or one the check called free mail;
+   - a maybe-person address;
+   - an address a check looked for on the place's own site and didn't find (`not-on-site`, `none-on-site`);
+   - an address whose place is gone (`site-down`, `no-mx`, `bounced`).
+2. **Re-check:** never checked. Sigmund checks it: with his verify pass if the row has a website, or his site pass first if it has none.
+3. **Blocked:** the site refused the check. A refusal is never got past, so this is the owner's call.
+4. **Never touched:**
+   - a place held for the lawyer (that move is the owner's own call);
+   - a row sent the release;
+   - any other verdict, such as a wrong kind of place. These are counted apart.
+
+The tile and the write:
+
+- **The tile:** Addresses not verified shows "Move out {n} · Re-check {n} · Blocked {n}" and a **Move out {n} addresses** button (44px).
+  - The first tap only asks ("Tap again to move out {n} addresses").
+  - The second sends `POST /ops/tight {"action":"move-out-addresses"}` (owner only, Admin's own origin).
+- **What it writes:** on each such row it removes `email` and writes `emailMovedOut` (why) and `emailMovedOutAt`.
+  - It is guarded: the row must still hold the same address and still not be verified (`#e = :was AND (attribute_not_exists(#v) OR #v <> :verified)`). Otherwise the row is left as it is.
+  - Nothing else on the row changes, and no row is deleted.
+  - Sixteen writes at a time, within 22 seconds. Whatever is left is moved by the next tap.
+- **What comes back:** counts only (moved, changed meanwhile, failed, left, to move, to re-check, blocked), and one counts-only log line. No address leaves the server.
+- **Undo:** the directory keeps 35 days of point-in-time recovery (on since 8 Nov), so a moved address can be read back from a backup.
+- **Bench (13 Dec, read only, the same rules on the live directory):** of 380 addresses on rows that aren't verified:
+  - **To move out: 279.** 144 not on the place's own site, 132 free mail, 3 with no address on the site. By kind: 249 clubs, 19 promoters, 10 record shops, 1 radio.
+  - **To re-check: 69.** 13 with a website, 56 without.
+  - **Blocked: 24.**
+  - **Held for the lawyer: 8.**
+  - Sent the release: none.
+- Checks: `test-address-moveout.cjs`, `test-directory-health.cjs`, `browser-checks/ops-page.cjs`.
 
 ## Part 7: Inbox (owner 12 Dec 2026: "in the ops there should be a way to view the emails from press and support", "i should not have to drop out of the dashboard to see danzstak emails")
 
