@@ -74,6 +74,11 @@ class QueryCommand extends Command {}
   for (const field of ["email", "emails", "to", "phone", "contactName", "contactEmail", "person", "firstName", "text", "html", "body", "snippet"]) {
     refused(() => M.guardItem(run({ [field]: "" })), "a contact, person or page field");
   }
+  // A run's report counts the judge's codes, PERSON among them: a code names a count, never a contact field (the run
+  // log holds every code; the guard refused PERSON until the 3b check below found it). Only the exact code passes.
+  assert.doesNotThrow(() => M.guardItem(run({ codes: { OK: 2, PERSON: 1, NO_INTAKE: 3 } })));
+  refused(() => M.guardItem(run({ codes: { Person: 1 } })), "a contact, person or page field");
+  refused(() => M.guardItem(run({ codes: { PERSON: "write to booking@club.example" } })), "an email address");
   // Not phone numbers: times, dates, task ids in a key, page addresses, counts.
   assert.ok(M.guardItem(M.placeLogItem({ host: "club.example", at: NOW, code: "OK", verdict: "verified" })));
   assert.ok(M.guardItem(M.taskProgressItem("123456789012", { searched: 1234567, id: "123456789012" }, NOW)), "a task id is not a phone");

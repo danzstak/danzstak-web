@@ -31,10 +31,10 @@ Nothing the finder does sends anything to anyone.
 | Template | `infrastructure/sigmund-finder/template.yaml`, tested by `test-sigmund-finder-template.cjs` | part 2 |
 | Lambda | `DANZSTAK-Sigmund-Finder`: Node 22, 900 s, reserved concurrency 1 | part 2 |
 | Schedule | EventBridge rule, `rate(3 hours)`, **created DISABLED** | part 2 |
-| Kill switch | `finderEnabled` on the `ops#sigmund` record in DANZSTAK-Sessions (missing = off) | part 2 |
+| Kill switch | `finderEnabled` on `settings` / `switch` in his own table DANZSTAK-Sigmund (missing = off). Until part 3b it was on the `ops#sigmund` record in DANZSTAK-Sessions, which turns nothing on any more. | parts 2, 3b |
 | Brain | private bucket `danzstak-sigmund-private`, prefix `finder/` (cities, lanes, search templates, each lane's cursor). Never in this repo. Without it, the run stops with `NO_BRAIN`. | part 3 |
-| Ledger | one item per host, `sigmund#seen:<host>` in DANZSTAK-Sessions, with the judge's code and `recheckAfter`. Kept apart from the directory table, so directory scans and totals never see it. | part 2 |
-| Run log | `sigmund#run#<ISO time>`: counts only, never an address or page text | part 2 |
+| Ledger | one item per host, `place#<host>` / `now` in DANZSTAK-Sigmund, with the judge's code, `recheckAfter`, the lane's kind and how he found it, and a `log#<time>` line for each look (kept 2 years). Until part 3b it was `sigmund#seen:<host>` in DANZSTAK-Sessions. Kept apart from the directory table, so directory scans and totals never see it. | parts 2, 3b |
+| Run log | `run#<date>` / `<ISO time>` in DANZSTAK-Sigmund, kept 180 days: counts only, never an address or page text (his memory's guard refuses anything else). Until part 3b it was `sigmund#run#<ISO time>` in DANZSTAK-Sessions. | parts 2, 3b |
 | Dry run | `DRY_RUN=1` until the owner says otherwise | part 2 |
 | Memory | his own table `DANZSTAK-Sigmund`, made by the same stack; keys, rules and the write guard in `infrastructure/auth-api/sigmund-memory-table.mjs`, tested by `test-sigmund-memory-table.cjs` | part 3a; the finder moves onto it in 3b |
 
@@ -275,7 +275,16 @@ The rules don't learn: the four-part test, Germany and Austria held, no person's
 - The guard refuses (throws on) any item holding an email address, a phone number or a string over 500 characters, anywhere in it, nested values and field names included, and any field made for a contact, a person or a page. The refusal never repeats the value. A tie is host to host; a tie to a person, a social profile or a listing site is refused.
 - `test-sigmund-memory-table.cjs`, and the template test for the table and the role.
 
-Nothing reads or writes the table yet. **3b** (the next PR): the finder's ledger (`sigmund#seen:<host>`), run log and kill switch move from DANZSTAK-Sessions onto it, and the role loses those rights on DANZSTAK-Sessions; then the managing session's one-time copy fills it from the directory's verdicts, the `sigmund#seen:` and `sigmund#run#` items and the brain files, dry run first.
+**3b built** (`claude/sigmund-memory-move`, stacked on 3a). The finder keeps its ledger, run log and kill switch in this table:
+
+- **The switch** is `settings` / `switch`. Admin → Sigmund writes it whole (`by: owner`; the account stays in the admin-log line written in the same transaction) and reads it for the status. The old `finderEnabled` on `ops#sigmund` turns nothing on.
+- **The ledger:** each look is `place#<host>` / `now` and a `log#<time>` line (kept 2 years), with the judge's code, the recheck date, the lane's kind and how he found it (`search`, `station`, `link:<host>`, `task:<id>`), all through the guard. A look the guard refuses is not kept and the run goes on. `sigmund#seen:<host>` is no longer read or written.
+- **The run log** is `run#<date>` / `<time>`: the whole report, counts only, kept 180 days (it was 90).
+- **Who can reach what:** on DANZSTAK-Sessions the finder's role keeps only `ops#sigmund` (the lanes' cursors, the verify and site passes' positions, the last run for Admin), `sigmund#tasks`, `sigmund#day#*` and the asset counters; `sigmund#seen:*` and `sigmund#run#*` are out of its reach. The Auth API may read and write the one `settings` item in this table (`SigmundSwitch` in `aws-deploy-auth-api.ps1`: GetItem, PutItem, TransactWriteItems), nothing else there yet.
+- **A bug the new check found:** a whole run's report must pass the guard (`test-sigmund-finder.cjs`), and it didn't: the count of the judge's `PERSON` code has a field named like a person. A judge code now names a count; what it holds is still checked (`test-sigmund-memory-table.cjs`).
+- **Order for the owner:** the Sigmund stack (it creates the table and narrows the role), then Deploy → auth-api (the switch on Admin), then the finder's code. After that the finder is off until he taps the switch on Admin → Sigmund. Before he taps it, the managing session's one-time copy (next) fills `place#<host>` from the `sigmund#seen:` items, so the places looked at lately are not read again.
+
+**Next:** the managing session's one-time copy fills the table from the directory's verdicts, the `sigmund#seen:` and `sigmund#run#` items and the brain files, dry run first. Then the hand-run work (the hunts, the Day Verifier, the Night Stalker) writes `place#<host>` / `now` too.
 
 Today Sigmund's memory is scattered: the hosts he has seen and the day's spend are items in the shared DANZSTAK-Sessions table, the brain is files in a bucket, and everything else is forgotten after each run. He gets **his own table**, `DANZSTAK-Sigmund` (us-west-1, on demand, point-in-time recovery, TTL on `expiresAt`), created by the Sigmund stack. Key: `pk` + `sk`.
 
@@ -513,9 +522,9 @@ The GitHub deploy role can't create this function (see the notes above), so it i
    CONTACTS=$(aws s3api list-buckets --query "Buckets[?starts_with(Name,'danzstak-mailer-queue')].Name" --output text)
    aws cloudformation deploy --region us-west-1 --stack-name DANZSTAK-Sigmund-Finder --template-file infrastructure/sigmund-finder/template.yaml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides CodeKey=$KEY ContactsBucket=$CONTACTS
    ```
-3. **CloudShell**, turn the kill switch on:
+3. **Turn the kill switch on:** Admin → Sigmund → the switch. Or in **CloudShell** (his own table since part 3b):
    ```bash
-   aws dynamodb update-item --region us-west-1 --table-name DANZSTAK-Sessions --key '{"sessionId":{"S":"ops#sigmund"}}' --update-expression "SET finderEnabled = :on" --expression-attribute-values '{":on":{"BOOL":true}}'
+   aws dynamodb put-item --region us-west-1 --table-name DANZSTAK-Sigmund --item "{\"pk\":{\"S\":\"settings\"},\"sk\":{\"S\":\"switch\"},\"finderEnabled\":{\"BOOL\":true},\"at\":{\"S\":\"$(date -u +%Y-%m-%dT%H:%M:%S.000Z)\"},\"by\":{\"S\":\"owner\"}}"
    ```
 4. **CloudShell**, one dry run by hand. The managing session reads its run log before anything else:
    ```bash
@@ -529,4 +538,4 @@ The GitHub deploy role can't create this function (see the notes above), so it i
 
 **To stop it at any time**, either command works:
 - `aws events disable-rule --region us-west-1 --name DANZSTAK-Sigmund-Finder`
-- set `finderEnabled` to false: step 3 with `{"BOOL":false}`.
+- the switch off on Admin → Sigmund, or step 3 with `{\"BOOL\":false}`.

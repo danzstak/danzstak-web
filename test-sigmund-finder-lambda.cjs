@@ -142,14 +142,16 @@ const fs = require("node:fs");
 
   // The store, against fake DynamoDB and S3 clients that keep every command.
   class Cmd { constructor(input) { this.input = input; this.name = this.constructor.name; } }
-  const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "UpdateItemCommand", "BatchGetItemCommand", "ScanCommand", "GetObjectCommand", "PutObjectCommand"].map(name => [name, { [name]: class extends Cmd {} }[name]]));
-  const makeAws = ({ items = {}, objects = {}, existingRows = [], scanPages = [], checkedRows = [] } = {}) => {
+  const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "UpdateItemCommand", "BatchGetItemCommand", "ScanCommand", "QueryCommand", "GetObjectCommand", "PutObjectCommand"].map(name => [name, { [name]: class extends Cmd {} }[name]]));
+  // `memory` is his own table (DANZSTAK-Sigmund), keyed "pk|sk"; `items` the sessions table, keyed by sessionId.
+  const makeAws = ({ items = {}, memory = {}, objects = {}, existingRows = [], scanPages = [], checkedRows = [] } = {}) => {
     const sent = [];
     const body = value => ({ Body: { transformToString: async () => value } });
     const db = { send: async command => {
       sent.push(command);
       const input = command.input;
-      if (command.name === "GetItemCommand") return { Item: items[input.Key.sessionId.S] };
+      if (command.name === "GetItemCommand") return { Item: input.Key.pk ? memory[`${input.Key.pk.S}|${input.Key.sk.S}`] : items[input.Key.sessionId.S] };
+      if (command.name === "PutItemCommand" && input.Item.pk) { memory[`${input.Item.pk.S}|${input.Item.sk.S}`] = input.Item; return {}; }
       if (command.name === "BatchGetItemCommand") { const table = Object.keys(input.RequestItems)[0]; return { Responses: { [table]: input.RequestItems[table].Keys.filter(key => existingRows.includes(key.venueKey.S)) } }; }
       if (command.name === "PutItemCommand" && input.ConditionExpression && existingRows.includes(input.Item.venueKey.S)) { const e = new Error("exists"); e.name = "ConditionalCheckFailedException"; throw e; }
       if (command.name === "UpdateItemCommand" && input.ReturnValues === "UPDATED_NEW") return { Attributes: { total_club: { N: "3881" } } };
@@ -163,16 +165,24 @@ const fs = require("node:fs");
       if (command.name === "PutObjectCommand") objects[command.input.Key] = command.input.Body;
       return {};
     } };
-    return { db, s3, sent, objects };
+    return { db, s3, sent, objects, memory };
   };
+  const SWITCH_ON = { "settings|switch": { pk: { S: "settings" }, sk: { S: "switch" }, finderEnabled: { BOOL: true }, at: { S: "2026-12-13T02:00:00.000Z" }, by: { S: "owner" } } };
   const brain = { cities: [{ name: "Paris", country: "France" }], lanes: { club: { queries: ["techno club {city}"] } } };
   const aws = makeAws({
-    items: { "ops#sigmund": { finderEnabled: { BOOL: true }, cursor_club: { N: "4" } } },
+    items: { "ops#sigmund": { cursor_club: { N: "4" } } },
+    memory: { ...SWITCH_ON },
     objects: { "finder/brain.json": JSON.stringify(brain), "contacts/suppressed.json": JSON.stringify({ at: "2026-12-12T12:00:00Z", addresses: ["Gone@Club.example"] }), "contacts/known-hosts.json": JSON.stringify(["old-place.example"]) },
     existingRows: ["club:taken.example"]
   });
   const store = L.createFinderStore({ db: aws.db, s3: aws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW });
-  assert.equal(await store.enabled(), true);
+  assert.equal(await store.enabled(), true, "the switch is read from his own table (Part 3b)");
+  const switchRead = aws.sent.find(command => command.name === "GetItemCommand" && command.input.Key.pk);
+  assert.equal(switchRead.input.TableName, "DANZSTAK-Sigmund");
+  assert.deepEqual(switchRead.input.Key, { pk: { S: "settings" }, sk: { S: "switch" } });
+  const oldSwitch = makeAws({ items: { "ops#sigmund": { finderEnabled: { BOOL: true } } } });
+  assert.equal(await L.createFinderStore({ db: oldSwitch.db, s3: oldSwitch.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW }).enabled(), false,
+    "the old switch on ops#sigmund no longer turns him on: after 3b he waits for the owner's tap (and the one-time copy)");
   assert.equal((await store.brain()).lanes.club.cursor, 4, "each lane's cursor is kept between runs");
   const radioAws = makeAws({ items: { "ops#sigmund": { finderEnabled: { BOOL: true }, cursor_radio: { N: "2" }, cursor_radio_stations: { N: "9" } } }, objects: { "finder/brain.json": JSON.stringify({ cities: brain.cities, lanes: { radio: { queries: ["community radio {city}"], stationTags: ["techno"] } } }) } });
   const radioLanes = (await L.createFinderStore({ db: radioAws.db, s3: radioAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW }).brain()).lanes;
@@ -202,11 +212,37 @@ const fs = require("node:fs");
   await store.saveContact("club:new.example", { kind: "club", to: "booking@new.example", foundOn: "https://new.example/contact", checkedAt: "2026-12-13T03:00:00.000Z" });
   assert.equal(JSON.parse(aws.objects[L.FOUND_CONTACTS_KEY])["club:new.example"].to, "booking@new.example", "the finder writes its own contacts file, never the managing session's store");
   assert.ok(!aws.sent.some(command => command.name === "PutObjectCommand" && /contacts\/(outlets|assets)\.json$/.test(command.input.Key)));
-  await store.markSeen("new.example", "OK", "2027-01-12T03:00:00.000Z");
-  assert.equal(aws.sent.at(-1).input.Item.sessionId.S, "sigmund#seen:new.example");
-  assert.equal((await store.seen("nothing.example")), null);
-  await store.writeRun("sigmund#run#2026-12-13T03:00:00.000Z", { searches: 1 });
-  assert.equal(aws.sent.at(-1).input.Item.type.S, "sigmund_run");
+  // The ledger (Part 3b): each look is place#<host> / now in his own table, with a log# line kept 2 years, through the
+  // memory's guard. The old sigmund#seen: items in the sessions table are never read or written again.
+  assert.equal(await store.markSeen("new.example", "OK", "2027-01-12T03:00:00.000Z", { kind: "club", via: "link:old-place.example" }), true);
+  const looks = aws.sent.filter(command => command.name === "PutItemCommand" && command.input.TableName === "DANZSTAK-Sigmund").slice(-2);
+  assert.deepEqual(looks.map(command => `${command.input.Item.pk.S} ${command.input.Item.sk.S}`), ["place#new.example now", "place#new.example log#2026-12-13T03:00:00.000Z"]);
+  assert.equal(looks[0].input.Item.code.S, "OK");
+  assert.equal(looks[0].input.Item.recheckAfter.S, "2027-01-12T03:00:00.000Z", "the core's recheck date, as before");
+  assert.equal(looks[0].input.Item.kind.S, "club");
+  assert.equal(looks[0].input.Item.foundBy.S, "sigmund");
+  assert.equal(looks[0].input.Item.foundVia.S, "link:old-place.example", "how he found it: a link from another place's site");
+  assert.equal(Number(looks[1].input.Item.expiresAt.N), Math.floor(NOW / 1000) + 730 * 86400, "each look's log line is kept 2 years");
+  assert.deepEqual(await store.seen("new.example"), { code: "OK", recheckAfter: "2027-01-12T03:00:00.000Z" }, "read back from his own table");
+  assert.equal(await store.seen("nothing.example"), null);
+  assert.equal(await store.seen("not a host"), null, "a host the table can't key is simply not seen");
+  const before = aws.sent.length;
+  assert.equal(await store.markSeen("odd.example", "OK", "2027-01-12T03:00:00.000Z", { kind: "lodging", via: "a listing site" }), false, "the guard refuses an unknown way of finding a place; the run goes on");
+  assert.equal(aws.sent.filter(command => command.name === "PutItemCommand").length, aws.sent.slice(0, before).filter(command => command.name === "PutItemCommand").length, "and nothing is kept");
+  await store.markSeen("station.example", "NO_INTAKE", "2027-02-11T03:00:00.000Z", { kind: "radio", via: "station" });
+  assert.equal(aws.memory["place#station.example|now"].foundVia.S, "station");
+  await store.markSeen("task.example", "OK", "2027-01-12T03:00:00.000Z", { kind: "outlet", via: "task:0123456789ab" });
+  assert.equal(aws.memory["place#task.example|now"].foundVia.S, "task:0123456789ab");
+  assert.ok(!aws.sent.some(command => /^sigmund#(seen|run)/.test(command.input?.Item?.sessionId?.S || command.input?.Key?.sessionId?.S || "")), "the old ledger and run log are never touched");
+  // The run log (Part 3b): run#<date> / <time> in his own table, counts only, kept 180 days.
+  await store.writeRun("sigmund#run#2026-12-13T03:00:00.000Z", { at: "2026-12-13T03:00:00.000Z", searches: 1, codes: { OK: 1 }, tasks: [{ id: "0123456789ab", job: "find", status: "running", kept: 1 }] });
+  const runPut = aws.sent.at(-1).input;
+  assert.equal(runPut.TableName, "DANZSTAK-Sigmund");
+  assert.deepEqual([runPut.Item.pk.S, runPut.Item.sk.S], ["run#2026-12-13", "2026-12-13T03:00:00.000Z"]);
+  assert.equal(runPut.Item.report.M.searches.N, "1");
+  assert.equal(runPut.Item.report.M.tasks.L[0].M.id.S, "0123456789ab", "a task's id is no phone number");
+  assert.equal(Number(runPut.Item.expiresAt.N), Math.floor(NOW / 1000) + 180 * 86400, "kept 180 days");
+  await assert.rejects(store.writeRun("sigmund#run#2026-12-13T03:00:00.000Z", { at: "2026-12-13T03:00:00.000Z", note: "write to booking@club.example" }), /refused/, "never an address in the run log");
   // The verify pass's storage: unchecked rows from the saved position, a verdict only where there is none.
   const row1 = name => ({ venueKey: { S: `club:${name}.example` }, kind: { S: "club" }, website: { S: `https://${name}.example/` } });
   const vAws = makeAws({
@@ -266,7 +302,8 @@ const fs = require("node:fs");
   assert.equal(built, 0, "a web request builds nothing");
   const out = await handler({ source: "aws.events", "detail-type": "Scheduled Event" }, { getRemainingTimeInMillis: () => 899000 });
   assert.deepEqual(out, { ok: true, stopped: "OFF", dryRun: true });
-  assert.ok(off.sent.some(command => command.name === "PutItemCommand" && command.input.Item?.type?.S === "sigmund_run"), "even an OFF run leaves its run log");
+  assert.ok(off.memory["run#2026-12-13|2026-12-13T03:00:00.000Z"], "even an OFF run leaves its run log, in his own table: the core's whole report passes the memory's guard");
+  assert.equal(off.memory["run#2026-12-13|2026-12-13T03:00:00.000Z"].report.M.stopped.S, "OFF");
 
   // The directory's names and towns: read once a run (four segments, every page, three fields), on the first ask.
   const placeScans = [];

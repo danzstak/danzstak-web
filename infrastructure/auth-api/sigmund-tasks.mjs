@@ -3,7 +3,8 @@
 // words. The words become a task card, a form he can change, with what it will cost. Nothing runs before he taps
 // Start, except the short go below. The finder (its own Lambda, docs/sigmund-training/finder.md Part 4) takes waiting tasks on its runs; until it
 // does, a task waits. One record holds the tasks (sigmund#tasks in the sessions table). The switch is the finder's own
-// kill switch (ops#sigmund finderEnabled). Every change writes an admin-log line in the same transaction.
+// kill switch (settings / switch, finderEnabled, in his own table DANZSTAK-Sigmund since Part 3b). Every change writes
+// an admin-log line in the same transaction.
 //
 // Short asks work (owner 13 Dec 2026: "i should be able top prompt sigmund "go gather assets" and it goes and get whats
 // in the asset row in the admin ops"): no kind named means every kind on Admin → Watch → Our assets (TASK_KINDS is that
@@ -25,9 +26,13 @@
 // are saved with the address held), or look for places to stay. Such an ask gets the rule and no card. The model can
 // add a rule, never take one away.
 
-export const SETTINGS_ID = "ops#sigmund"; // the finder's switch and cursors (sigmund-finder-lambda.mjs SETTINGS_ID)
+export const SETTINGS_ID = "ops#sigmund"; // the finder's cursors and last run (sigmund-finder-lambda.mjs SETTINGS_ID)
 export const DAY_PREFIX = "sigmund#day#"; // the finder's spend for a day (sigmund-finder-lambda.mjs DAY_PREFIX)
 export const TASKS_ID = "sigmund#tasks";
+// The switch in his own table (sigmund-memory-table.mjs MEMORY_TABLE and keys.settingsSwitch(); not imported, since that
+// module reads the finder's, which reads this one; test-sigmund-tasks.cjs keeps them the same).
+export const MEMORY_TABLE = "DANZSTAK-Sigmund";
+export const SWITCH_KEY = Object.freeze({ pk: "settings", sk: "switch" });
 export const TASK_JOBS = Object.freeze(["find", "check", "links", "site"]);
 export const TASK_KINDS = Object.freeze(["club", "promoter", "record_shop", "radio", "outlet"]); // the Our assets row; crews count as promoters
 export const OPEN_STATUSES = Object.freeze(["waiting", "running", "paused"]);
@@ -173,7 +178,7 @@ const ASK_SCHEMA = {
 };
 const fence = text => String(text).replace(/<\/?ask>/gi, " ");
 
-export function createSigmundTasks({ db, commands, tableName, logTable, authenticate, isOwner, corsHeaders, allowedOrigins, llm = async () => null, randomId, clock = Date.now, log = () => {} }) {
+export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMORY_TABLE, logTable, authenticate, isOwner, corsHeaders, allowedOrigins, llm = async () => null, randomId, clock = Date.now, log = () => {} }) {
   const { GetItemCommand, TransactWriteItemsCommand } = commands;
   const S = value => ({ S: String(value) });
   const N = value => ({ N: String(value) });
@@ -181,6 +186,10 @@ export function createSigmundTasks({ db, commands, tableName, logTable, authenti
 
   async function readItem(id) {
     return (await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: S(id) }, ConsistentRead: true }))).Item || null;
+  }
+  // The kill switch, in his own table: who turned it on or off is a role ("owner"); the admin log keeps the account.
+  async function readSwitch() {
+    return (await db.send(new GetItemCommand({ TableName: memoryTable, Key: { pk: S(SWITCH_KEY.pk), sk: S(SWITCH_KEY.sk) }, ConsistentRead: true }))).Item || null;
   }
   async function readTasks() {
     const item = await readItem(TASKS_ID);
@@ -204,12 +213,12 @@ export function createSigmundTasks({ db, commands, tableName, logTable, authenti
   } });
 
   async function status() {
-    const [settings, day, { tasks }] = await Promise.all([readItem(SETTINGS_ID), readItem(DAY_PREFIX + iso().slice(0, 10)), readTasks()]);
+    const [settings, day, { tasks }, finderSwitch] = await Promise.all([readItem(SETTINGS_ID), readItem(DAY_PREFIX + iso().slice(0, 10)), readTasks(), readSwitch()]);
     let lastRun = null;
     try { lastRun = settings?.lastRun?.S ? JSON.parse(settings.lastRun.S) : null; } catch { lastRun = null; }
     return {
-      enabled: settings?.finderEnabled?.BOOL === true,
-      switchedAt: settings?.switchedAt?.S || "",
+      enabled: finderSwitch?.finderEnabled?.BOOL === true,
+      switchedAt: finderSwitch?.at?.S || "",
       lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || "") },
       today: { searches: Number(day?.brave?.N || 0), usd: Number(day?.usd?.N || 0), caps: DAY_CAPS },
       tasks: [...tasks].reverse().sort((a, b) => String(b.at).localeCompare(String(a.at))), // newest first
@@ -318,7 +327,7 @@ export function createSigmundTasks({ db, commands, tableName, logTable, authenti
         const at = iso();
         try {
           await db.send(new TransactWriteItemsCommand({ TransactItems: [
-            { Update: { TableName: tableName, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET finderEnabled = :on, switchedAt = :at, switchedBy = :by", ExpressionAttributeValues: { ":on": { BOOL: body.on }, ":at": S(at), ":by": S(session.userId) } } },
+            { Put: { TableName: memoryTable, Item: { pk: S(SWITCH_KEY.pk), sk: S(SWITCH_KEY.sk), finderEnabled: { BOOL: body.on }, at: S(at), by: S("owner") } } },
             logLine({ requestId, action: body.on ? "sigmund_on" : "sigmund_off", note: "", product: "", by: session.userId, at })
           ] }));
         } catch (error) {

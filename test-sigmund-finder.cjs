@@ -158,10 +158,10 @@ const fs = require("node:fs");
   };
   const makeStore = ({ enabled = true, brainValue = brain, dayUsed = { brave: 0, usd: 0 } } = {}) => {
     const store = {
-      writes: [], rows: [], contacts: [], seen: new Map([["seen.example", { recheckAfter: "2027-01-01T00:00:00Z" }]]), bumps: [], runs: [], cursors: {}, day: [],
+      writes: [], looks: [], rows: [], contacts: [], seen: new Map([["seen.example", { recheckAfter: "2027-01-01T00:00:00Z" }]]), bumps: [], runs: [], cursors: {}, day: [],
       enabled: async () => enabled, brain: async () => brainValue, dayUsage: async () => dayUsed,
       addDayUsage: async usage => { store.day.push(usage); },
-      seen: async host => store.seenMap.get(host) || null, markSeen: async (host, code, recheckAfter) => { store.writes.push(["seen", host, code]); store.seenMap.set(host, { code, recheckAfter }); },
+      seen: async host => store.seenMap.get(host) || null, markSeen: async (host, code, recheckAfter, look = {}) => { store.writes.push(["seen", host, code]); store.looks.push({ host, ...look }); store.seenMap.set(host, { code, recheckAfter }); },
       exists: async host => host === "known.example",
       saveRow: async row => { store.writes.push(["row", row.venueKey]); store.rows.push(row); return true; },
       saveContact: async (key, contact) => { store.writes.push(["contact", key]); store.contacts.push({ key, ...contact }); },
@@ -222,6 +222,13 @@ const fs = require("node:fs");
   assert.equal(store.runs.length, 1);
   assert.match(store.runs[0].id, /^sigmund#run#2026-12-13T03:00:00\.000Z$/);
   assert.ok(!/@/.test(JSON.stringify(store.runs[0].report)), "the run log never holds an address");
+  // Part 3b: the run log is kept in his own table, through its guard: a full run's report (every count filled in) passes.
+  const memoryTable = await import("./infrastructure/auth-api/sigmund-memory-table.mjs");
+  assert.doesNotThrow(() => memoryTable.guardItem(memoryTable.runLogItem(store.runs[0].report.at, store.runs[0].report)), "a whole run's report is counts only, as his memory requires");
+  // Each look tells his ledger how the place was found and what kind the lane looked for (place#<host> / now).
+  assert.ok(store.looks.length > 0 && store.looks.every(look => /^(?:search|station|link:[a-z0-9.-]+|task:[a-f0-9]{12})$/.test(look.via)), "every look says how the place was found");
+  assert.ok(store.looks.some(look => look.via === "search" && look.kind), "a search result carries its lane's kind");
+  assert.ok(store.looks.every(look => !look.via.startsWith("link:") || store.looks.some(other => other.host === look.via.slice(5))), "a link names the place it was read on, which was looked at first");
   assert.equal(store.day.length, 1);
   assert.equal(store.day[0].brave, report.searches);
   assert.ok(store.cursors.club >= 1, "each lane's place in the city list moves on");

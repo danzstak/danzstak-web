@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   DANZSTAK-Sigmund-Finder (docs/sigmund-training/finder.md). Sigmund finds clubs, outlets, radio, record shops and crews
   on their own websites every 3 hours. Created switched off: the schedule is DISABLED, the function starts in a dry run,
-  and the ops kill switch (ops#sigmund finderEnabled) is off until the owner turns it on. The role has no SES permission.
+  and the kill switch (finderEnabled, in DANZSTAK-Sigmund) is off until the owner turns it on. The role has no SES permission.
   Also Sigmund's own memory table, DANZSTAK-Sigmund (Part 3), kept if the stack is ever deleted or replaced.
 
 Parameters:
@@ -67,17 +67,19 @@ Resources:
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
-              # Only its own records in the sessions table: the switch and the last run (ops#sigmund), the ledger, day
-              # spend, run log and the owner's tasks (sigmund#*), and the asset counters.
+              # Only its own records in the sessions table: the cursors and the last run (ops#sigmund), the owner's
+              # tasks (sigmund#tasks), the day's spend (sigmund#day#<date>) and the asset counters. Since Part 3b the
+              # ledger (sigmund#seen:<host>), the run log (sigmund#run#<time>) and the switch are in his own table below,
+              # and this role can no longer reach the old ones.
               - Sid: OwnOpsRecords
                 Effect: Allow
                 Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem']
                 Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-Sessions'
                 Condition:
                   ForAllValues:StringLike:
-                    dynamodb:LeadingKeys: ['ops#sigmund', 'sigmund#*', 'ops#assets', 'ops#day#*']
-              # His own memory table, and only its items: never a scan, a delete or the table itself. (3b moves the
-              # ledger, run log and switch here; until then the grants on the sessions table above stay as they are.)
+                    dynamodb:LeadingKeys: ['ops#sigmund', 'sigmund#tasks', 'sigmund#day#*', 'ops#assets', 'ops#day#*']
+              # His own memory table, and only its items: never a scan, a delete or the table itself. The switch
+              # (settings / switch), the ledger (place#<host>) and the run log (run#<date>) are here since Part 3b.
               - Sid: OwnMemoryTable
                 Effect: Allow
                 Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:Query', 'dynamodb:BatchGetItem']
@@ -171,6 +173,7 @@ Resources:
           BRAIN_BUCKET: !Ref CodeBucket
           OPS_TABLE: DANZSTAK-Sessions
           DIRECTORY_TABLE: DANZSTAK-VenueDirectory
+          MEMORY_TABLE: !Ref SigmundTable
 
   FinderSchedule:
     Type: AWS::Events::Rule
