@@ -289,7 +289,7 @@ A **Sigmund** tab on the Admin page (`ops.html`), beside Outlets. Owner only: Co
 1. **Status:** the on/off switch (with a confirm sheet), dry run or live (shown only: the owner changes that in CloudShell), the last run's time and counts, and today's searches and US$ against the caps.
 2. **Ask Sigmund:** a box for plain words, up to 500 characters. For example "techno clubs in Lisbon", "50 record shops in Osaka", "check every radio row in Ireland again", "follow links from the clubs you found in Mexico City".
    - Sigmund (Haiku, with a fixed answer schema like the judge's) turns the words into a **task card**. Nothing runs yet. The card is a form the owner can change:
-     - the job: find new places, check rows already in the directory, or follow links from places he found;
+     - the job: find new places, check rows already in the directory, follow links from places he found, or find the websites of places saved without one (Part 4c);
      - kinds (club, promoter, record shop, radio, outlet);
      - places (cities or countries, one per line) and genres (optional);
      - how many places to keep (1 to 500);
@@ -324,6 +324,46 @@ A **Sigmund** tab on the Admin page (`ops.html`), beside Outlets. Owner only: Co
 6. **Brain:** the city order (drag), each lane's share, and the search words per kind. Each change is saved with who and when, with Undo to the last version. "Berlin and Paris first, never an Italian city first" is checked on save.
 
 **Checks:** `test-sigmund-tasks.cjs` (a non-owner gets 403; words become a card; a card never runs before Start; a forbidden ask gets the rule and no card; a task takes at most 30 searches a run; the day caps hold; a task ends when it has kept enough or is used up); `browser-checks/ops-sigmund.cjs` (320 to 1280 px, en and it, centre taps, the card's form, the switch's confirm sheet). New routes go in the deploy route list and the smoke check. **Needs the Auth API deploy** (the routes) and Part 3's table.
+
+### Part 4c: places saved with no website (owner 13 Dec: "sigmund needs to be really good at collecting assets and verifying the asset")
+
+On 13 Dec, 1,034 rows had no website and no verdict: 943 clubs, 61 promoters, 28 record shops, and 2 with no kind. Most came from members' map searches, with a name, a town and a street address. A row with no website can't be checked, so these places never become verified assets. On 12 Dec the managing session tried domain names built from each name by hand, and kept 302 sites out of 1,488. Sigmund now searches for the rest.
+
+- **What he looks for** (owner 13 Dec: "do deep searches", "atleast 5 of the,", "dig deep"): five Brave searches a place, all five every time, each a different query:
+  1. the name in quotes and the town, with "records" or "radio" for those kinds;
+  2. the name and its street in quotes (no street: the name, the town and the country);
+  3. the name, the town and "official website";
+  4. the name, the town and words for its kind ("club bar live music", "events parties", "record shop vinyl", "radio station", "music magazine");
+  5. the name and the town without quotes, and "contact".
+  - Up to 8 results are read, taken from the five searches in turn: each one's first result, then each one's second, so a site only a later search turns up is still read.
+  - Platforms, listing and review sites (Yelp, Tripadvisor, Foursquare, Time Out, yellow pages and the like), ticket sellers and site builders are never read.
+  - Each result's **home page** is read, never the page the search pointed to. No model call.
+- **When a site is kept** (`confirmSite`), all three must hold on that home page:
+  1. **The name:** the place's name as a whole phrase, without a part in brackets or after " - ", and without a leading "the". Or its distinctive words (without bar, club, live, records…) beside its street or postcode. A name under 4 letters is too common to match.
+  2. **Where it is:** its street ("123 main" from "123 Main St"; "pujades 12" from "Carrer de Pujades 12"), or its postcode (5 digits, a UK or Canadian code; 4 digits only beside the town). The town alone is enough only when the domain carries the name.
+  3. **That it is the place's own site:** the domain starts or ends with the name, or the page's title or site name carries it.
+  - A parked or hijacked page is never kept. Neither is a home page that moved to another site.
+- **What is written:**
+  - **Exactly one site matched, not already another row's:** `website`, `websiteFoundOn`, `websiteFoundAt`, `websiteFoundBy: "sigmund-site-finder"`, `siteCheckedAt` and `siteResult: "found"`, and only while the row still has no website. Then the row goes through the verify pass at once, with the four-part test.
+  - **Two sites matched** (`ambiguous`), **another row's site** (`duplicate`, a likely double row for the owner to merge), or **none** (`none`): only `siteCheckedAt` and `siteResult`. The place is searched again after 90 days.
+  - **A failed search (even one of the five) with nothing found, or pages that couldn't be read:** nothing, so a later pass tries again.
+- **Held:** places in Germany, Austria, Switzerland or Liechtenstein are not searched until the lawyer says yes. Places with no town are not searched either.
+- **How much:**
+  - A place costs 5 searches, about US$0.025. It starts only when all five fit in what is left of its share, the run and the day; otherwise it waits for the next run.
+  - The regular site pass takes 10 of a run's 60 searches (two places), after the owner's tasks and before the lanes, from where the last pass stopped (`siteFrom` on `ops#sigmund`).
+  - A site task ("find the websites of the clubs in Oslo", "find sites for all places without one") shares the owner's 30 searches with find tasks, oldest first: up to six places a run. Its number is how many places to search for, so its cost is known before Start: 100 places, 500 searches, about US$2.50. One task takes at most 120 places (600 searches, about US$3, the most any task may search); "all" or "every" means 120.
+  - Its counts: searched (places looked up, not searches), read (pages), kept (sites found), verified, held, skipped.
+  - All 1,034 would take 5,170 searches, about US$25.85.
+  - The day caps are unchanged: 400 searches and US$3 a day, shared with the lanes.
+    - With a site task running, a run makes 40 site searches (eight places). The search cap leaves room for about seven runs' worth a day, and the lanes' model reads also count against the US$3.
+    - So about 40 to 55 places a day: three to four weeks for all 1,034.
+    - A faster pace needs a higher day cap, which is the owner's call.
+- **What the role may do:** one new statement, `SiteOnRowsWithoutOne`. It allows `UpdateItem` on the directory for `venueKey`, the four website fields, `siteCheckedAt` and `siteResult` only, with no return values. The code also refuses any other field, a verdict, a name, an address or a status.
+- **Bench (13 Dec):** the matcher was run on the 302 sites confirmed by hand on 12 Dec, from their live home pages; 282 could be read.
+  - It kept 263 of them, 93% (misses: 8 not own, 5 no name, 4 hijacked words, 2 no place).
+  - It matched none of 282 pages against a place in another town, and none of 249 against a different place in the same town.
+- **Checks:** `test-sigmund-find-site.cjs`.
+- **Not built yet:** rows whose "website" is a social or platform page (they need the same search, with the platform page as a hint), and the owner's merge of `duplicate` rows.
 
 ## Part 5: Sigmund learns (owner 13 Dec: "sigmund should have it own machine learning")
 

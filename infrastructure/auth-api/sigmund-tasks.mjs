@@ -14,6 +14,11 @@
 // Cancel like any other. Any place, kind, genre or number named, or any other words, still gets the card.
 // "Check all" (or "verify all") with no number means TASK_LIMITS.countMax (owner 13 Dec 2026: "need to verify all
 // assets").
+// "Find the websites of the clubs in Oslo" or "find sites for places without one" is a site task: places already saved
+// with no website, SITE_SEARCHES deep searches each for the place's own site (owner 13 Dec 2026: "do deep searches",
+// "atleast 5 of the,", "dig deep"), confirmed on that site before it is kept, then checked (docs/sigmund-training/
+// finder.md Part 4c). "All" or "every" with no number means the most a site task takes, SITE_COUNT_MAX places, so that
+// one task never costs more than TASK_LIMITS.searches searches.
 //
 // What Sigmund never does, whatever the words say: send anything, keep a person's name, address or phone, use a
 // listing site or a paid list, collect email addresses in Germany, Austria, Switzerland or Liechtenstein (places there
@@ -23,13 +28,18 @@
 export const SETTINGS_ID = "ops#sigmund"; // the finder's switch and cursors (sigmund-finder-lambda.mjs SETTINGS_ID)
 export const DAY_PREFIX = "sigmund#day#"; // the finder's spend for a day (sigmund-finder-lambda.mjs DAY_PREFIX)
 export const TASKS_ID = "sigmund#tasks";
-export const TASK_JOBS = Object.freeze(["find", "check", "links"]);
+export const TASK_JOBS = Object.freeze(["find", "check", "links", "site"]);
 export const TASK_KINDS = Object.freeze(["club", "promoter", "record_shop", "radio", "outlet"]); // the Our assets row; crews count as promoters
 export const OPEN_STATUSES = Object.freeze(["waiting", "running", "paused"]);
 export const TASK_STATUSES = Object.freeze([...OPEN_STATUSES, "done", "used_up", "stopped", "cancelled"]);
 export const TASK_LIMITS = Object.freeze({ text: 500, places: 20, place: 80, genres: 10, genre: 40, countMin: 1, countMax: 500, open: 20, kept: 60, searches: 600 });
-export const DEFAULT_COUNT = Object.freeze({ find: 50, check: 100, links: 30 });
+export const DEFAULT_COUNT = Object.freeze({ find: 50, check: 100, links: 30, site: 100 });
+// A site task: searches for one place, each a different query, all of them every time; and the most places one task
+// takes (120: 600 searches, about US$3).
+export const SITE_SEARCHES = 5;
+export const SITE_COUNT_MAX = Math.floor(TASK_LIMITS.searches / SITE_SEARCHES);
 // A task's share of one finder run: half its searches, verify checks and links (sigmund-finder.mjs RUN_CAPS 60, 40, 30).
+// Find and site tasks share the searches, oldest task first.
 export const TASK_RUN = Object.freeze({ searches: 30, verify: 20, links: 15 });
 // The finder's day caps and prices (sigmund-finder.mjs DAY_CAPS and COST).
 export const DAY_CAPS = Object.freeze({ brave: 400, usd: 3 });
@@ -78,20 +88,26 @@ const KIND_WORDS = [
 const GENRES = ["techno", "house", "deep house", "tech house", "minimal", "electro", "electronic", "edm", "trance", "drum and bass", "dnb", "jungle", "dubstep", "garage", "grime", "dub", "reggae", "dancehall", "hip-hop", "hip hop", "rap", "r&b", "soul", "funk", "disco", "jazz", "blues", "rock", "indie", "punk", "hardcore", "metal", "goth", "industrial", "ebm", "darkwave", "synthwave", "ambient", "experimental", "noise", "folk", "country", "latin", "salsa", "cumbia", "reggaeton", "afrobeat", "afrobeats", "amapiano", "classical", "psytrance", "breakbeat", "italo"];
 const GENRE_TEST = new RegExp(`(?:^|[^a-z])(${GENRES.map(g => g.replace(/[&]/g, "\\&").replace(/\s+/g, "\\s+")).sort((a, b) => b.length - a.length).join("|")})(?![a-z])`, "gi");
 
+// A site task: the places named have no website yet ("without a website", "missing sites"), or the ask is for the
+// websites of places ("the websites of", "websites for", "their own sites"). "Clubs with websites" is a find.
+const NO_SITE = /\b(?:without|no|missing|lacking)\s+(?:an?\s+|their\s+|its\s+|own\s+)*(?:web\s*sites?|home\s*pages?|sites?)\b|\b(?:web\s*sites?|home\s*pages?|sites?)\b.*\b(?:without|lacking|missing)\s+(?:one|any|them)\b/i;
+const SITE_WORDS = /\b(?:web\s*sites?|home\s*pages?|sites?)\s+(?:of|for)\b|\b(?:their|its|own)\s+(?:web\s*sites?|home\s*pages?|sites?)\b/i;
 const EVERYWHERE = /^(?:the\s+)?(?:world|globe|planet|everywhere|anywhere|worldwide|all\s+over(?:\s+the\s+world)?|all\s+countries|every\s*where)$/i;
 
 // Plain words → a card without the model: the job, the kinds, the places after "in", the genres and the number.
 export function readAsk(text) {
   const words = String(text || "").slice(0, TASK_LIMITS.text);
   const job = /\bfollow\b[^.]*\blinks?\b|\blinks?\s+(?:from|on)\b/i.test(words) ? "links"
-    : /\b(?:check|re-?check|verify|re-?verify|look\s+again)\b/i.test(words) ? "check" : "find";
+    : NO_SITE.test(words) ? "site"
+    : /\b(?:check|re-?check|verify|re-?verify|look\s+again)\b/i.test(words) ? "check"
+    : SITE_WORDS.test(words) ? "site" : "find";
   const kinds = KIND_WORDS.filter(([, test]) => test.test(words)).map(([kind]) => kind);
   const genres = [...new Set([...words.matchAll(GENRE_TEST)].map(match => match[1].toLowerCase().replace(/\s+/g, " ").replace("hip hop", "hip-hop")))];
   const number = words.match(/(?:^|\s)(\d{1,4})(?=\s|$)/);
   const where = words.match(/\b(?:in|around|near|across|throughout)\s+(.+)$/i);
-  const places = where ? where[1].split(/\b(?:that|which|with|who|where|for|playing|play|again|please|now|today)\b/i)[0]
+  const places = where ? where[1].split(/\b(?:that|which|with|without|missing|lacking|who|where|for|playing|play|again|please|now|today)\b/i)[0]
     .replace(/[.!?]+\s*$/, "").split(/\s*(?:,|;|\/|&|\+|\band\b|\bor\b)\s*/i).map(place => place.trim()).filter(place => place && !EVERYWHERE.test(place)) : [];
-  const all = job === "check" && /\b(?:all|every|everything)\b/i.test(words);
+  const all = (job === "check" || job === "site") && /\b(?:all|every|everything)\b/i.test(words);
   return normalizeCard({ job, kinds, places, genres, count: number ? Number(number[1]) : all ? TASK_LIMITS.countMax : DEFAULT_COUNT[job] });
 }
 
@@ -116,7 +132,8 @@ export function normalizeCard(raw = {}) {
   const places = list(raw?.places, TASK_LIMITS.places, TASK_LIMITS.place).filter(place => !/@|https?:|www\./i.test(place));
   const genres = list(raw?.genres, TASK_LIMITS.genres, TASK_LIMITS.genre).map(genre => genre.toLowerCase()).filter(genre => !/@|https?:|www\./i.test(genre));
   const asked = Math.round(Number(raw?.count));
-  const count = Number.isFinite(asked) && asked > 0 ? Math.min(TASK_LIMITS.countMax, Math.max(TASK_LIMITS.countMin, asked)) : DEFAULT_COUNT[job];
+  const most = job === "site" ? SITE_COUNT_MAX : TASK_LIMITS.countMax;
+  const count = Number.isFinite(asked) && asked > 0 ? Math.min(most, Math.max(TASK_LIMITS.countMin, asked)) : DEFAULT_COUNT[job];
   return { job, kinds: picked.length ? TASK_KINDS.filter(kind => picked.includes(kind)) : [...TASK_KINDS], places, genres, count };
 }
 
@@ -125,6 +142,11 @@ const cents = value => Math.round(value * 100) / 100;
 export function taskCost(card) {
   if (card.job === "check") return { searches: 0, calls: 0, pages: card.count, usd: 0, runs: Math.ceil(card.count / TASK_RUN.verify) };
   if (card.job === "links") return { searches: 0, calls: card.count, pages: card.count, usd: cents(card.count * PRICE.call), runs: Math.ceil(card.count / TASK_RUN.links) };
+  // SITE_SEARCHES searches a place for its own site; the candidates' home pages are read and matched without a model call.
+  if (card.job === "site") {
+    const searches = card.count * SITE_SEARCHES;
+    return { searches, calls: 0, pages: card.count, usd: cents(searches * PRICE.search), runs: Math.ceil(searches / TASK_RUN.searches) };
+  }
   const searches = Math.min(TASK_LIMITS.searches, card.places.length
     ? card.kinds.length * card.places.length * Math.max(1, card.genres.length) * SEARCHES_PER_PLACE
     : Math.max(card.kinds.length * SEARCHES_PER_PLACE, card.count));
@@ -133,7 +155,7 @@ export function taskCost(card) {
 }
 
 const ASK_SYSTEM = `You turn the owner's plain words into a task card for Sigmund, DanzStak's finder of music places on their own websites.
-Jobs: "find" new places, "check" places already saved, or follow "links" from places he found.
+Jobs: "find" new places, "check" places already saved, follow "links" from places he found, or "site": find the own websites of places already saved without one.
 Kinds: club, promoter, record_shop, radio, outlet (magazines, blogs, zines, papers, podcasts).
 "Assets" means every kind; give kinds only when he names some. Places are cities or countries exactly as the owner wrote them; none when he names none (that means everywhere). Genres only when the owner names them. count is how many places (1 to 500); 0 when he gives no number. A short ask such as "go gather assets" is a find with every kind and no places.
 rule: "send" if he asks Sigmund to send, email, pitch or invite anyone; "person" for a person's name, phone or private address; "list" for a listing site, a paid or members-only list or a mailing list; "dach" for email addresses in Germany, Austria, Switzerland or Liechtenstein; "lodging" for places to stay; otherwise "none".

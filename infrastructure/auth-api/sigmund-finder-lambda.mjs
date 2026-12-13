@@ -6,7 +6,7 @@
 // dry run (DRY_RUN unset or "1"); only DRY_RUN=0, set by the owner, lets it write. The kill switch (ops#sigmund,
 // finderEnabled) is off until he turns it on, and the schedule is created DISABLED.
 import { lookup, resolveMx } from "node:dns/promises";
-import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, STATION_CURSOR, hostOf, matchesPlace, plainText } from "./sigmund-finder.mjs";
+import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, SITE_RESULTS, SITE_RETRY_DAYS, STATION_CURSOR, hostOf, matchesPlace, plainText } from "./sigmund-finder.mjs";
 import { TASKS_ID } from "./sigmund-tasks.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
@@ -21,6 +21,10 @@ export const VERIFY_SCAN_PAGE = 500;
 export const VERIFY_SCAN_PAGES = 8;
 // The only fields the verify pass may write on an existing row (the template's IAM condition names the same ones).
 export const VERDICT_FIELDS = Object.freeze(["contactVerdict", "contactCheckedAt", "contactCheckedBy", "contactFoundOn"]);
+// The only fields the site pass may write on an existing row (Part 4c; the template's IAM condition names the same
+// ones): the website it found, where and when, and when it last looked and what it decided. Never a name, an address
+// or a status.
+export const SITE_FIELDS = Object.freeze(["website", "websiteFoundOn", "websiteFoundAt", "websiteFoundBy", "siteCheckedAt", "siteResult"]);
 const DAY_MS = 86400000;
 const KINDS = ["club", "promoter", "record_shop", "radio", "outlet"];
 const S = value => ({ S: String(value) });
@@ -183,26 +187,31 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
   // Directory rows with a website, not rejected, not lodging, not a meta-* record, in small pages from a position:
   // only unchecked ones (no contactVerdict) when asked, only the kinds and places asked. The next position is after the
   // last row returned, or the scan's own, or "" at the end.
-  const scanRows = async (limit, { from = "", kinds = [], places = [], unchecked = true } = {}) => {
+  // With `site` (Part 4c): instead, rows with a name and NO website, nobody has checked, and not looked up for a site
+  // in the last SITE_RETRY_DAYS; they come with their name and their public street address, never a contact.
+  const scanRows = async (limit, { from = "", kinds = [], places = [], unchecked = true, site = false } = {}) => {
     const wanted = KINDS.filter(kind => (kinds || []).includes(kind));
-    const names = { "#w": "website", "#s": "status", "#k": "kind", "#vk": "venueKey", "#c": "country", "#r": "regions", "#l": "locality", ...(unchecked ? { "#cv": "contactVerdict" } : {}) };
-    const values = { ":rejected": S("rejected"), ":lodging": S("lodging") };
+    const names = { "#w": "website", "#s": "status", "#k": "kind", "#vk": "venueKey", "#c": "country", "#r": "regions", "#l": "locality", ...(unchecked || site ? { "#cv": "contactVerdict" } : {}), ...(site ? { "#n": "name", "#a": "address", "#sc": "siteCheckedAt" } : {}) };
+    const values = { ":rejected": S("rejected"), ":lodging": S("lodging"), ...(site ? { ":empty": S(""), ":retry": S(new Date(clock() - SITE_RETRY_DAYS * DAY_MS).toISOString()) } : {}) };
     wanted.forEach((kind, index) => { values[`:k${index}`] = S(kind); });
-    const filter = [unchecked ? "attribute_not_exists(#cv)" : "", "attribute_exists(#w)", "(attribute_not_exists(#s) OR #s <> :rejected)", "(attribute_not_exists(#k) OR #k <> :lodging)", wanted.length ? `#k IN (${wanted.map((_, index) => `:k${index}`).join(", ")})` : ""].filter(Boolean).join(" AND ");
+    const which = site ? ["(attribute_not_exists(#w) OR #w = :empty)", "attribute_not_exists(#cv)", "(attribute_not_exists(#sc) OR #sc < :retry)", "attribute_exists(#n)"] : [unchecked ? "attribute_not_exists(#cv)" : "", "attribute_exists(#w)"];
+    const filter = [...which, "(attribute_not_exists(#s) OR #s <> :rejected)", "(attribute_not_exists(#k) OR #k <> :lodging)", wanted.length ? `#k IN (${wanted.map((_, index) => `:k${index}`).join(", ")})` : ""].filter(Boolean).join(" AND ");
     const rows = [];
     let start = from ? { venueKey: S(from) } : undefined, next = "", pages = 0;
     while (rows.length < limit && pages < VERIFY_SCAN_PAGES) {
       pages += 1;
       const page = await db.send(new ScanCommand({
         TableName: tables.directory, Limit: VERIFY_SCAN_PAGE, ...(start ? { ExclusiveStartKey: start } : {}),
-        FilterExpression: filter, ProjectionExpression: "#vk, #k, #w, #c, #r, #l", ExpressionAttributeNames: names, ExpressionAttributeValues: values
+        FilterExpression: filter, ProjectionExpression: site ? "#vk, #k, #n, #a, #c, #r, #l" : "#vk, #k, #w, #c, #r, #l", ExpressionAttributeNames: names, ExpressionAttributeValues: values
       }));
       let full = false;
       for (const item of page.Items || []) {
         const venueKey = item.venueKey?.S || "";
         if (!venueKey || venueKey.startsWith("meta-")) continue;
         const regions = item.regions?.S ? [item.regions.S] : (item.regions?.L || []).map(value => value.S || "").filter(Boolean);
-        const row = { venueKey, kind: item.kind?.S || "", website: item.website?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions };
+        const row = site
+          ? { venueKey, kind: item.kind?.S || "", name: item.name?.S || "", address: item.address?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions }
+          : { venueKey, kind: item.kind?.S || "", website: item.website?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions };
         if (!matchesPlace(row, places)) continue;
         rows.push(row);
         if (rows.length >= limit) { full = true; next = venueKey; break; }
@@ -213,6 +222,25 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       start = page.LastEvaluatedKey;
     }
     return { rows, next };
+  };
+  // The site pass's one write on an existing row: only SITE_FIELDS, and only while the row still has no website, so a
+  // website is never written over another one. False when the row has one by now (or is gone).
+  const siteWrite = async (key, fields) => {
+    const names = { "#vk": "venueKey", "#website": "website" }, values = { ":empty": S("") }, sets = [];
+    for (const [field, value] of Object.entries(fields)) {
+      if (!SITE_FIELDS.includes(field)) throw new Error(`Not a site field: ${field}`);
+      if (field !== "website") names[`#${field}`] = field;
+      values[`:${field}`] = S(value); sets.push(`${field === "website" ? "#website" : `#${field}`} = :${field}`);
+    }
+    if (!SITE_RESULTS.includes(fields.siteResult) || !fields.siteCheckedAt) throw new Error("No site result");
+    if ((fields.siteResult === "found") !== /^https:\/\/[^/\s]+\/$/.test(String(fields.website || ""))) throw new Error("A found site, and only a found site, has a website");
+    try {
+      await db.send(new UpdateItemCommand({ TableName: tables.directory, Key: { venueKey: S(key) }, UpdateExpression: `SET ${sets.join(", ")}`, ConditionExpression: "attribute_exists(#vk) AND (attribute_not_exists(#website) OR #website = :empty)", ExpressionAttributeNames: names, ExpressionAttributeValues: values }));
+      return true;
+    } catch (error) {
+      if (error?.name === "ConditionalCheckFailedException") return false;
+      throw error;
+    }
   };
   return {
     async enabled() { return (await getSettings()).finderEnabled?.BOOL === true; },
@@ -288,6 +316,21 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     async taskRows(limit, { from = "", kinds = [], places = [], unchecked = true } = {}) {
       return scanRows(limit, { from, kinds, places, unchecked });
     },
+    // Places saved with no website (Part 4c): the regular site pass reads from its saved position (settings `siteFrom`);
+    // a site task from its own, with its kinds and places.
+    async siteRows(limit) {
+      return scanRows(limit, { from: (await getSettings()).siteFrom?.S || "", kinds: KINDS, site: true });
+    },
+    async taskSiteRows(limit, { from = "", kinds = [], places = [] } = {}) {
+      return scanRows(limit, { from, kinds, places, site: true });
+    },
+    async saveSite(key, fields) { return siteWrite(key, fields); },
+    async markSiteTried(key, { siteCheckedAt, siteResult }) { return siteWrite(key, { siteCheckedAt, siteResult }); },
+    async saveSiteFrom(key) {
+      await db.send(new UpdateItemCommand(key
+        ? { TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET siteFrom = :k", ExpressionAttributeValues: { ":k": S(key) } }
+        : { TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "REMOVE siteFrom" }));
+    },
     // The owner's tasks: one record, written by the Auth API (sigmund-tasks.mjs) and by the finder at the end of a run.
     async tasks() { return readTasks(); },
     // Lay the run's results over the tasks as they are now; a clash with an owner's change is read again and retried.
@@ -359,7 +402,7 @@ export function createFinderHandler(deps) {
     const left = typeof context.getRemainingTimeInMillis === "function" ? context.getRemainingTimeInMillis() : 900000;
     const report = await finder.run({ stopByMs: (deps.clock || Date.now)() + left - 30000 });
     // Counts only: never an address, a page or a key.
-    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, tasks: report.tasks.length, usd: report.usd });
+    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd });
     return { ok: true, stopped: report.stopped, dryRun: report.dryRun };
   };
 }

@@ -49,7 +49,7 @@ Resources:
                   ForAllValues:StringLike:
                     dynamodb:LeadingKeys: ['ops#sigmund', 'sigmund#*', 'ops#assets', 'ops#day#*']
               # The directory: look a host up, add a new candidate row (the code never overwrites one), and read the
-              # rows nobody has checked yet in small pages (the verify pass).
+              # rows nobody has checked yet in small pages (the verify pass and the site pass).
               - Sid: DirectoryCandidates
                 Effect: Allow
                 Action: ['dynamodb:BatchGetItem', 'dynamodb:PutItem', 'dynamodb:Scan']
@@ -63,6 +63,18 @@ Resources:
                 Condition:
                   ForAllValues:StringEquals:
                     dynamodb:Attributes: ['venueKey', 'contactVerdict', 'contactCheckedAt', 'contactCheckedBy', 'contactFoundOn']
+                  StringEqualsIfExists:
+                    dynamodb:ReturnValues: ['NONE']
+              # The site pass (Part 4c) adds a website to a row that has none, and marks when it looked: only these
+              # fields, never a name, an address, a status or a verdict. The code also refuses the write when the row
+              # already has a website.
+              - Sid: SiteOnRowsWithoutOne
+                Effect: Allow
+                Action: ['dynamodb:UpdateItem']
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-VenueDirectory'
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:Attributes: ['venueKey', 'website', 'websiteFoundOn', 'websiteFoundAt', 'websiteFoundBy', 'siteCheckedAt', 'siteResult']
                   StringEqualsIfExists:
                     dynamodb:ReturnValues: ['NONE']
               - Sid: Brain
