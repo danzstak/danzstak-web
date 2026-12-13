@@ -40,6 +40,7 @@ import { createAccountEraser, dynamoStore, eraseMediaPrefixes } from "./account-
 import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage } from "./signup-cap.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { pitchFooter } from "./made-with.mjs";
+import { bookingEmailHtml } from "./pitch-email.mjs";
 import { PinpointSMSVoiceV2Client, SendNotifyTextMessageCommand } from "@aws-sdk/client-pinpoint-sms-voice-v2";
 import { SecretsManagerClient, GetSecretValueCommand } from "@aws-sdk/client-secrets-manager";
 import { createMediaCdn, createMediaInvalidator } from "./media-cdn.mjs";
@@ -547,7 +548,11 @@ const tourManagerBilling = createTourManagerBilling({
       ReplyToAddresses: [replyTo],
       Content: { Simple: {
         Subject: { Data: subject, Charset: "UTF-8" },
-        Body: { Text: { Data: `${message}\n\n${pitchFooter({ artistName, venueName, verified })}`, Charset: "UTF-8" } }
+        // The text is the exact email the artist previewed; the HTML is that same text laid out (owner 13 Dec 2026).
+        Body: {
+          Text: { Data: `${message}\n\n${pitchFooter({ artistName, venueName, verified })}`, Charset: "UTF-8" },
+          Html: { Data: bookingEmailHtml({ body: message, footer: pitchFooter({ artistName, venueName, verified }), title: subject }), Charset: "UTF-8" }
+        }
       } }
     }));
     return { messageId: result.MessageId || "" };
@@ -556,6 +561,7 @@ const tourManagerBilling = createTourManagerBilling({
     if (!/^[a-f0-9]{64}$/.test(replyToken || "")) throw new Error("Booking reply route is invalid");
     const safeArtistName = String(artistName || "Artist").replace(/[\r\n"<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Artist";
     const replyTo = `${replyToken}@reply.danzstak.com`;
+    const replyFooter = `Reply from ${safeArtistName} through DanzStak.\nVenue: ${venueName}\nReply to this email to continue securely in the artist's DanzStak SYNC booking thread.`;
     const result = await ses.send(new SendEmailCommand({
       FromEmailAddress: `"${safeArtistName} via DanzStak" <booking@danzstak.com>`,
       ConfigurationSetName: "DanzStakTourManager",
@@ -563,7 +569,10 @@ const tourManagerBilling = createTourManagerBilling({
       ReplyToAddresses: [replyTo],
       Content: { Simple: {
         Subject: { Data: `Re: ${String(subject || "Booking pitch").replace(/^Re:\s*/i, "")}`.slice(0, 200), Charset: "UTF-8" },
-        Body: { Text: { Data: `${message}\n\nReply from ${safeArtistName} through DanzStak.\nVenue: ${venueName}\nReply to this email to continue securely in the artist's DanzStak SYNC booking thread.`, Charset: "UTF-8" } }
+        Body: {
+          Text: { Data: `${message}\n\n${replyFooter}`, Charset: "UTF-8" },
+          Html: { Data: bookingEmailHtml({ body: message, footer: replyFooter, title: subject }), Charset: "UTF-8" }
+        }
       } }
     }));
     return { messageId: result.MessageId || "" };
