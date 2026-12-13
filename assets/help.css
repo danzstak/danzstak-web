@@ -1,7 +1,8 @@
 /* Help page (help.html). Kit tokens only; the topic rows, bar and search are the kit's own pieces. */
 .help-page{margin:0;background:var(--ds-canvas)}
-.ds .help-topic{text-decoration:none;color:inherit}
-.ds .help-topic .ds-row__sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds .help-topic,.ds .help-guide{text-decoration:none;color:inherit}
+.ds .help-topic .ds-row__sub,.ds .help-guide .ds-row__sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds .ds-search[hidden]{display:none}
 .ds .help-q{border-top:1px solid var(--ds-hairline)}
 .ds .help-q:first-child{border-top:0}
 .ds .help-q__title{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;column-gap:var(--ds-space-12);min-height:56px;padding:var(--ds-space-8) var(--ds-space-16);font-weight:700;line-height:22px;cursor:pointer;list-style:none}
