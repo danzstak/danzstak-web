@@ -14,7 +14,9 @@ const fs = require("node:fs");
   assert.deepEqual(S.lanePlan(60), { club: 21, outlet: 21, radio: 12, record_shop: 3, crew: 3 });
   for (const total of [1, 7, 10, 33, 60]) assert.equal(Object.values(S.lanePlan(total)).reduce((a, b) => a + b, 0), total);
   assert.equal(S.LANES.find(lane => lane.lane === "crew").kind, "promoter", "crews are saved as promoters");
-  assert.deepEqual(S.RUN_CAPS, { brave: 60, fetches: 400, haiku: 300, sonnet: 20, ms: 900000 });
+  assert.deepEqual(S.RUN_CAPS, { brave: 60, fetches: 400, haiku: 300, sonnet: 20, stations: 6, ms: 900000 });
+  assert.equal(S.STATION_RESULTS, 20);
+  assert.equal(S.COST.stations, 0, "a station-directory lookup costs nothing");
   assert.deepEqual(S.DAY_CAPS, { brave: 400, usd: 3 });
   assert.equal(S.STALE_DAYS, 183);
   for (const code of ["OK", "PLATFORM", "STALE", "NO_DATE", "PARKED", "HIJACKED", "OFF_TOPIC", "MAINSTREAM", "NO_INTAKE", "REFUSES", "DUPLICATE", "BAD_NAME", "PERSON", "NOT_CREW"]) {
@@ -35,6 +37,27 @@ const fs = require("node:fs");
   assert.deepEqual(S.laneQueries({ ...brain, lanes: { club: { queries: ["techno club {city}"], cursor: 2 } } }, "club", 2).map(item => item.city), ["Milan", "Lyon"], "the next run starts where the last one stopped");
   const order = S.runQueries(brain, 60).map(item => item.lane);
   assert.deepEqual(order.slice(0, 5), ["club", "outlet", "radio", "record_shop", "crew"], "lanes are taken in turn, so an early stop still touches every lane");
+
+  // The radio lane's station-directory lookups: each country of the cities, in city order, each station tag. Germany,
+  // Austria, Switzerland and Liechtenstein are never looked up; a lookup carries no city, so the town comes from the site.
+  const radioBrain = {
+    cities: [{ name: "Milan", country: "Italy", cc: "it" }, { name: "Lyon", country: "France", cc: "FR" }, { name: "Paris", country: "France", cc: "FR" }, { name: "Berlin", country: "Germany", cc: "DE" }, { name: "Vienna", country: "Austria", cc: "AT" }, { name: "Nowhere", country: "Nowhere" }],
+    lanes: { ...brain.lanes, radio: { queries: ["community radio {city}"], stationTags: ["techno", "community radio", "<script>", ""] } }
+  };
+  const lookups = S.stationQueries(radioBrain, 10);
+  assert.deepEqual(lookups.map(item => `${item.countrycode} ${item.tag}`), ["FR techno", "FR community radio", "IT techno", "IT community radio"], "Paris first, each country once, no DACH, bad tags dropped");
+  assert.ok(lookups.every(item => item.lane === "radio" && item.source === "stations" && item.city === ""));
+  assert.equal(lookups[0].country, "France");
+  assert.deepEqual(S.stationQueries({ ...radioBrain, lanes: { ...radioBrain.lanes, radio: { ...radioBrain.lanes.radio, stationCursor: 3 } } }, 2).map(item => `${item.countrycode} ${item.tag}`), ["IT community radio", "FR techno"], "the next run starts where the last one stopped, and wraps");
+  assert.deepEqual(S.stationQueries(brain, 6), [], "no tags or no country codes: no lookups");
+  assert.equal(S.stationQueries(radioBrain, 0).length, 0);
+  const plan = S.runPlan(radioBrain, { braveTotal: 60, stationTotal: 3 });
+  assert.equal(plan.filter(item => item.source !== "stations").length, S.runQueries(radioBrain, 60).length, "the lookups never take a Brave search's place");
+  assert.equal(plan.filter(item => item.source === "stations").length, 3);
+  const firstLookup = plan.findIndex(item => item.source === "stations");
+  assert.equal(plan[firstLookup - 1].lane, "radio", "a lookup follows a radio search");
+  assert.deepEqual(S.runPlan(radioBrain, { braveTotal: 60, stationTotal: 0 }).map(item => item.query), S.runQueries(radioBrain, 60).map(item => item.query), "without lookups the plan is the searches alone");
+  assert.equal(S.runPlan(radioBrain, { braveTotal: 1, stationTotal: 2 }).filter(item => item.source === "stations").length, 2, "lookups left over go at the end");
 
   // Hosts and platforms: a search result is only a pointer; platforms, listings and paid lists are never a place's own site.
   assert.equal(S.hostOf("https://www.Club.example/path?x=1"), "club.example");
@@ -222,6 +245,48 @@ const fs = require("node:fs");
   assert.deepEqual(mxAsked, ["club-a.example"]);
   assert.deepEqual(paris.verified, { club: 1 });
   assert.ok(!/@/.test(JSON.stringify(paris)));
+
+  // Station lookups: the directory only points to a homepage. The station is read and judged on its own site like any
+  // search result, saved as radio, and the lookups spend their own cap, never Brave's.
+  const stationBrain = { cities: [{ name: "Paris", country: "France", cc: "FR" }], lanes: { radio: { queries: ["community radio {city}"], stationTags: ["techno", "house"], stationCursor: 5 } } };
+  pages["https://radio-a.example/"] = { body: `<h1>Radio A</h1><p>2026-12-10</p><p>Studio: studio@radio-a.example</p>` };
+  pages["https://radio-b.example/"] = { body: `<h1>Radio B</h1><p>2026-12-10</p><p>Write to radiob@gmail.com</p>` };
+  const asked = [];
+  const stationStore = makeStore({ brainValue: stationBrain });
+  const stationDeps = deps(stationStore);
+  stationDeps.search = { search: async query => { searched.push(query); return []; } };
+  stationDeps.stations = { search: async query => { asked.push(query); return [{ url: "https://radio-a.example/listen" }, { url: "https://radio-browser.info/station/1" }, { url: "https://radio-a.example/again" }, { url: "https://radio-b.example" }, "not a result", null]; } };
+  stationDeps.judge = async ({ host, city, lane, kind }) => { judged.push(["station", host, city, lane, kind]); return { code: "OK", sure: true, name: host === "radio-a.example" ? "Radio A" : "Radio B", city: "Paris", country: "France", genres: ["techno"] }; };
+  searched.length = 0;
+  const stationOut = await S.createSigmundFinder({ ...stationDeps, dryRun: false }).run();
+  assert.equal(stationOut.stopped, "DONE");
+  assert.equal(stationOut.stations, 2, "both of the brain's lookups ran (one country, two tags)");
+  assert.deepEqual(asked, [{ tag: "house", countrycode: "FR", limit: S.STATION_RESULTS }, { tag: "techno", countrycode: "FR", limit: S.STATION_RESULTS }], "cursor 5 of 2 lookups starts at the second");
+  assert.equal(stationOut.searches, searched.length, "a lookup is never counted as a Brave search");
+  assert.equal(stationStore.day[0].brave, searched.length, "the day's Brave spend holds the searches only");
+  assert.deepEqual(stationStore.rows.map(row => row.venueKey).sort(), ["radio:radio-a.example", "radio:radio-b.example"]);
+  const radioA = stationStore.rows.find(row => row.venueKey === "radio:radio-a.example");
+  assert.equal(radioA.kind, "radio");
+  assert.equal(radioA.locality, "Paris", "the town comes from the station's own site");
+  assert.equal(radioA.contactVerdict, "verified");
+  assert.equal(stationStore.rows.find(row => row.venueKey === "radio:radio-b.example").contactVerdict, "free-mail");
+  assert.deepEqual(stationStore.contacts.map(contact => contact.key), ["radio:radio-a.example"]);
+  assert.ok(judged.some(([tag, host, city, lane, kind]) => tag === "station" && host === "radio-a.example" && city === "" && lane === "radio" && kind === "radio"), "the judge is told no city for a lookup");
+  assert.ok(stationOut.skipped.platform >= 1, "the directory's own pages are never a station's site");
+  assert.equal(stationStore.cursors.radio_stations, 7, "the lookups' place moves on by the lookups made");
+  assert.equal(S.STATION_CURSOR, "radio_stations");
+  assert.ok(!/@/.test(JSON.stringify(stationOut)));
+  // Without the directory, or with its cap spent, no lookup is made and the searches run as before.
+  const noStations = makeStore({ brainValue: stationBrain });
+  asked.length = 0;
+  const noStationsOut = await S.createSigmundFinder({ ...deps(noStations), dryRun: false }).run();
+  assert.equal(noStationsOut.stations, 0);
+  assert.ok(!("radio_stations" in noStations.cursors));
+  const lookupBudget = S.createBudget({ dayUsed: {}, endMs: NOW + 1000, clock: () => NOW });
+  for (let i = 0; i < S.RUN_CAPS.stations; i += 1) assert.ok(lookupBudget.take("stations"));
+  assert.ok(!lookupBudget.take("stations"), "six lookups a run");
+  assert.equal(lookupBudget.runUsd(), 0);
+  assert.ok(!S.createBudget({ runCaps: { brave: 1 }, dayUsed: {}, endMs: NOW + 1000, clock: () => NOW }).take("stations"), "a cap that names no lookups allows none");
 
   // A dry run writes nothing but the run log and the day's spend.
   const dry = makeStore();

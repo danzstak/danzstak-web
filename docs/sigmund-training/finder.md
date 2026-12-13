@@ -12,7 +12,7 @@ This file is the finder's spec. It continues spec 53 Part 1b ("Sigmund finds the
 
 Every 3 hours, one run:
 1. It reads the kill switch, the brain, the day's spend and the suppression list. If any one is missing, it stops before any search and writes why in the run log.
-2. It makes up to 60 web searches, split by lane, from the brain's search templates and city list.
+2. It makes up to 60 web searches, split by lane, from the brain's search templates and city list. The radio lane also makes up to 6 station-directory lookups (see Sources).
 3. For each result, it opens the place's **own** site, never a listing, a social profile or a paid list.
 4. It judges the site: first by rules (parked, hijacked, no date, stale), then with Haiku, and with Sonnet only when Haiku is unsure.
 5. For a site judged OK, it checks the desk contact with the four-part test.
@@ -54,6 +54,7 @@ The Lambda's role gets **no SES permission**. It can read the brain prefix, read
 | Cap | Per run | Per day |
 |---|---|---|
 | Brave searches | 60 | 400 |
+| Station-directory lookups (radio lane) | 6, up to 20 stations each | |
 | Page fetches | 400 | |
 | Haiku calls | 300 | |
 | Sonnet calls | 20 | |
@@ -65,7 +66,12 @@ A refused cap ends the run cleanly, with `CAP` or `TIME` in the run log. Real ca
 ## Sources
 
 - **Brave web search** (`braveSearch` in `ai-epk.mjs`): pointers only.
-- **radio-browser.info**: pointers to stations; each station is checked on its own site.
+- **radio-browser.info** (`radioBrowser` in `sigmund-finder-lambda.mjs`), a public community directory of stations: pointers only, for the radio lane.
+  - One lookup follows each radio search, at most 6 a run, from its own cap (never a Brave search). Each lookup is one country and one tag: the brain's `lanes.radio.stationTags` and each city's two-letter `cc`, in city order (Paris first). Up to 20 stations, most played first, broken ones left out.
+  - Germany, Austria, Switzerland and Liechtenstein are not looked up: nothing there can be written to before the lawyer's OK. The Brave searches still cover those cities.
+  - Only each station's homepage is used. The station is then read and judged on its own site like any search result. A lookup has no city, so the town comes from the station's own site.
+  - The lookups keep their place as `cursor_radio_stations` in the settings, read back as `lanes.radio.stationCursor`.
+  - It sends the User-Agent `DanzStakSigmund/1.0 (+https://danzstak.com)`, as the directory asks. `RADIO_BROWSER_HOST` may name another of its API servers (`*.api.radio-browser.info` only).
 - **Directories as pointers only.** A directory can name a place; everything saved comes from the place's own site.
   - thevinylmap: at most 3 city pages a run.
   - recordstores.love: not read; don't use it.
@@ -157,6 +163,7 @@ One PR at a time on `claude/sigmund-*` branches. **Never merged without the owne
 - It runs only on a schedule, or on the owner's own test event `{"source":"danzstak.manual"}`. A web request starts nothing.
 - New directory rows are written with "only if new", so an existing row is never overwritten.
 - Counters are written the way the Auth API writes them (`ops#assets`, then today's `ops#day#` record).
+- Station lookups for the radio lane (run 2): `radioBrowser`, with its own cap of 6 a run. See Sources.
 - Verified contacts go to the finder's own file, `contacts/sigmund-found.json`. The managing session checks that file and merges it into its stores, so there is only ever one writer per file.
   - The merge script lives in the private bucket, not in this repo, at `tools/assets/aws_merge_sigmund.py`. Before it merges an entry, it checks each one again:
     - the row says verified and was checked by Sigmund;

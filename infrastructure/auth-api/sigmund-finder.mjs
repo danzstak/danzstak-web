@@ -28,10 +28,14 @@ export const LANES = Object.freeze([
   { lane: "crew", kind: "promoter", share: 0.05 }
 ]);
 export const FIRST_CITIES = Object.freeze(["Berlin", "Paris"]);
-export const RUN_CAPS = Object.freeze({ brave: 60, fetches: 400, haiku: 300, sonnet: 20, ms: 15 * 60 * 1000 });
+export const RUN_CAPS = Object.freeze({ brave: 60, fetches: 400, haiku: 300, sonnet: 20, stations: 6, ms: 15 * 60 * 1000 });
+// Station-directory lookups (radio-browser.info) for the radio lane: at most this many homepages per lookup.
+export const STATION_RESULTS = 20;
+// The settings name the station lookups' place is kept under (cursor_radio_stations), read back into lanes.radio.stationCursor.
+export const STATION_CURSOR = "radio_stations";
 export const DAY_CAPS = Object.freeze({ brave: 400, usd: 3 });
 // Cost estimates per call, in US dollars, for the day cap (Brave: $5 per 1,000 searches; the model calls are short).
-export const COST = Object.freeze({ brave: 0.005, haiku: 0.002, sonnet: 0.02, fetches: 0 });
+export const COST = Object.freeze({ brave: 0.005, haiku: 0.002, sonnet: 0.02, fetches: 0, stations: 0 });
 // How long before a host is looked at again, by the judge's code.
 export const RECHECK_DAYS = Object.freeze({ OK: 30, STALE: 60, NO_DATE: 30, PARKED: 90, HIJACKED: 180, PLATFORM: 365, OFF_TOPIC: 180, MAINSTREAM: 180, NO_INTAKE: 60, REFUSES: 180, DUPLICATE: 365, BAD_NAME: 60, PERSON: 90, NOT_CREW: 180 });
 export const RUN_PREFIX = "sigmund#run#";
@@ -145,14 +149,14 @@ export function preJudge({ host, html, nowMs }) {
 // The run's budget: per-run caps, the day's caps (shared across runs) and the spend estimate. Every call takes from it
 // first; a refused take ends the run cleanly.
 export function createBudget({ runCaps = RUN_CAPS, dayCaps = DAY_CAPS, dayUsed = {}, endMs, clock = Date.now } = {}) {
-  const used = { brave: 0, fetches: 0, haiku: 0, sonnet: 0 };
+  const used = { brave: 0, fetches: 0, haiku: 0, sonnet: 0, stations: 0 };
   const runUsd = () => Object.entries(used).reduce((sum, [kind, n]) => sum + (COST[kind] || 0) * n, 0);
   return {
     used, runUsd,
     timeUp: () => clock() >= endMs,
     take(kind) {
       if (clock() >= endMs) return false;
-      if (used[kind] + 1 > runCaps[kind]) return false;
+      if (used[kind] + 1 > Number(runCaps[kind] ?? 0)) return false;
       if (kind === "brave" && Number(dayUsed.brave || 0) + used.brave + 1 > dayCaps.brave) return false;
       if (Number(dayUsed.usd || 0) + runUsd() + (COST[kind] || 0) > dayCaps.usd) return false;
       used[kind] += 1;
@@ -199,19 +203,52 @@ export function runQueries(brain, total = RUN_CAPS.brave) {
   for (let round = 0; out.length < total && lists.some(list => list.length > round); round += 1) for (const list of lists) if (list[round]) out.push(list[round]);
   return out.slice(0, total);
 }
+// The radio lane's station-directory lookups: each country of the brain's cities, in city order (Berlin and Paris
+// first), each of the lane's station tags. A lookup is by country, never by city, so it carries no city: the town is
+// whatever the station's own site says. The directory only points to a homepage; everything saved comes from that site.
+// Germany, Austria, Switzerland and Liechtenstein are left out of the lookups: nothing found there could be written to
+// before the lawyer's OK, and the Brave searches still cover those cities.
+const STATION_TAG = /^[a-z0-9][a-z0-9 &'-]{1,39}$/i;
+export function stationQueries(brain, count = RUN_CAPS.stations) {
+  const radio = brain?.lanes?.radio || {};
+  const tags = (Array.isArray(radio.stationTags) ? radio.stationTags : []).map(tag => String(tag || "").trim()).filter(tag => STATION_TAG.test(tag));
+  const countries = [];
+  for (const city of cityOrder(brain)) {
+    const code = String(city.cc || "").trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code) || DACH_COUNTRY.test(code) || countries.some(item => item.code === code)) continue;
+    countries.push({ code, country: String(city.country || "").trim() });
+  }
+  const all = [];
+  for (const { code, country } of countries) for (const tag of tags) all.push({ lane: "radio", source: "stations", tag, countrycode: code, city: "", country });
+  if (!all.length) return [];
+  const start = Math.max(0, Number(radio.stationCursor || 0)), out = [];
+  for (let i = 0; i < Math.min(count, all.length); i += 1) out.push(all[(start + i) % all.length]);
+  return out;
+}
+// The whole run's plan: the searches in lane turns, with one station lookup after each radio search (any left over
+// go at the end), so the lookups never crowd out the other lanes.
+export function runPlan(brain, { braveTotal = RUN_CAPS.brave, stationTotal = RUN_CAPS.stations } = {}) {
+  const lookups = stationQueries(brain, stationTotal), out = [];
+  for (const item of runQueries(brain, braveTotal)) {
+    out.push(item);
+    if (item.lane === "radio" && lookups.length) out.push(lookups.shift());
+  }
+  return [...out, ...lookups];
+}
 
 // One run of the finder. Everything it touches is passed in:
 //   search.search(query, count) → [{ url, title, snippet }]     fetchPage(url) → { ok, url, body } (robots.txt and SSRF guard inside)
 //   readContacts(html, base) → { emails, contactPage }           judge({ model, lane, kind, host, city, country, text }) → { code, sure, name, city, country, genres, contactUrl }
 //   mx(domain) → "ok" | "none" | "err"                            suppressed() → Set of suppressed addresses
+//   stations (optional): search({ tag, countrycode, limit }) → [{ url }], station homepages from a public station directory
 //   store: enabled(), brain(), dayUsage(), addDayUsage(), seen(host), markSeen(host, code, recheckAfter), exists(host),
 //          saveRow(row) → true when new, bump(kind, verified), saveContact(key, contact), saveCursor(lane, n), writeRun(id, report)
 // Returns the run log: counts only, never an address or page text.
-export function createSigmundFinder({ search, fetchPage, readContacts, judge, mx, suppressed, store, clock = Date.now, dryRun = true, log = () => {} }) {
+export function createSigmundFinder({ search, stations = null, fetchPage, readContacts, judge, mx, suppressed, store, clock = Date.now, dryRun = true, log = () => {} }) {
   async function run({ stopByMs } = {}) {
     const startMs = clock(), at = new Date(startMs).toISOString();
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
-    const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, unread: 0 } };
+    const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, unread: 0 } };
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
     const finish = async stopped => {
       report.stopped = stopped;
@@ -227,16 +264,27 @@ export function createSigmundFinder({ search, fetchPage, readContacts, judge, mx
     const supp = suppressed ? await suppressed().catch(() => null) : new Set();
     if (!supp) return finish("NO_SUPPRESSION_LIST");
     const visited = new Set(), lanesDone = {};
+    let stationsDone = 0;
     const recheck = code => new Date(clock() + (RECHECK_DAYS[code] || 30) * DAY_MS).toISOString();
     let stopped = "DONE";
     try {
-      outer: for (const item of runQueries(brain, RUN_CAPS.brave)) {
+      const plan = runPlan(brain, { braveTotal: RUN_CAPS.brave, stationTotal: stations?.search ? RUN_CAPS.stations : 0 });
+      outer: for (const item of plan) {
         const lane = LANES.find(entry => entry.lane === item.lane);
-        if (!budget.take("brave")) { stopped = budget.timeUp() ? "TIME" : "CAP"; break; }
-        report.searches += 1;
-        lanesDone[lane.lane] = (lanesDone[lane.lane] || 0) + 1;
-        const results = await search.search(item.query, 10).catch(() => []);
-        for (const result of results) {
+        let results;
+        if (item.source === "stations") {
+          // A directory lookup spends its own small cap, never a Brave search.
+          if (!budget.take("stations")) { if (budget.timeUp()) { stopped = "TIME"; break; } continue; }
+          report.stations += 1;
+          stationsDone += 1;
+          results = await stations.search({ tag: item.tag, countrycode: item.countrycode, limit: STATION_RESULTS }).catch(() => []);
+        } else {
+          if (!budget.take("brave")) { stopped = budget.timeUp() ? "TIME" : "CAP"; break; }
+          report.searches += 1;
+          lanesDone[lane.lane] = (lanesDone[lane.lane] || 0) + 1;
+          results = await search.search(item.query, 10).catch(() => []);
+        }
+        for (const result of (Array.isArray(results) ? results : []).slice(0, item.source === "stations" ? STATION_RESULTS : 10)) {
           const host = hostOf(result?.url);
           if (!host || visited.has(host)) continue;
           visited.add(host);
@@ -306,6 +354,7 @@ export function createSigmundFinder({ search, fetchPage, readContacts, judge, mx
     }
     report.usd = Math.round(budget.runUsd() * 1000) / 1000;
     for (const [lane, n] of Object.entries(lanesDone)) if (!dryRun) await store.saveCursor(lane, Number(brain.lanes?.[lane]?.cursor || 0) + n).catch(() => {});
+    if (stationsDone && !dryRun) await store.saveCursor(STATION_CURSOR, Number(brain.lanes?.radio?.stationCursor || 0) + stationsDone).catch(() => {});
     // Real calls were made even in a dry run, so the day's spend is always kept.
     await store.addDayUsage({ brave: budget.used.brave, usd: budget.runUsd() }).catch(error => log("Day usage not kept", error?.name || "Error"));
     return finish(stopped);

@@ -6,7 +6,7 @@
 // dry run (DRY_RUN unset or "1"); only DRY_RUN=0, set by the owner, lets it write. The kill switch (ops#sigmund,
 // finderEnabled) is off until he turns it on, and the schedule is created DISABLED.
 import { lookup, resolveMx } from "node:dns/promises";
-import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, hostOf, plainText } from "./sigmund-finder.mjs";
+import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, STATION_CURSOR, hostOf, plainText } from "./sigmund-finder.mjs";
 import { extractContacts } from "./promoter-contact.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
@@ -69,6 +69,40 @@ export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs
   };
 }
 
+// Station homepages from radio-browser.info, a public community directory of radio stations (its data is public
+// domain). It is only a pointer: each homepage is then read on the station's own site like any search result, and
+// nothing from the directory itself is saved. The directory asks for a User-Agent that names the client.
+export const STATION_SERVER = "de1.api.radio-browser.info";
+const STATION_SERVER_NAME = /^[a-z0-9-]+\.api\.radio-browser\.info$/;
+const STATION_TAG = /^[a-z0-9][a-z0-9 &'-]{1,39}$/i;
+export function radioBrowser({ fetcher = fetch, host = STATION_SERVER, timeoutMs = 6000, maxBytes = 500000, userAgent = "DanzStakSigmund/1.0 (+https://danzstak.com)" } = {}) {
+  const server = STATION_SERVER_NAME.test(String(host || "")) ? host : STATION_SERVER;
+  return {
+    async search({ tag, countrycode, limit = 20 } = {}) {
+      const name = String(tag || "").trim(), code = String(countrycode || "").trim().toUpperCase();
+      if (!STATION_TAG.test(name) || !/^[A-Z]{2}$/.test(code)) return [];
+      const url = new URL(`https://${server}/json/stations/search`);
+      const query = { tag: name, tagExact: "true", countrycode: code, hidebroken: "true", order: "clickcount", reverse: "true", limit: String(Math.max(1, Math.min(50, Math.floor(Number(limit) || 20)))) };
+      for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetcher(url.href, { redirect: "error", signal: controller.signal, headers: { accept: "application/json", "user-agent": userAgent } });
+        if (!response.ok) return [];
+        const text = await response.text();
+        if (text.length > maxBytes) return [];
+        const list = JSON.parse(text), out = [], hosts = new Set();
+        for (const station of Array.isArray(list) ? list : []) {
+          const homepage = String(station?.homepage || "").trim(), stationHost = hostOf(homepage);
+          if (!/^https?:\/\//i.test(homepage) || !stationHost || hosts.has(stationHost)) continue;
+          hosts.add(stationHost);
+          out.push({ url: homepage });
+        }
+        return out;
+      } catch { return []; } finally { clearTimeout(timer); }
+    }
+  };
+}
+
 export function mxCheck(resolver = resolveMx) {
   const cache = new Map();
   return async domain => {
@@ -112,7 +146,7 @@ export function createJudge({ haiku, sonnet, brain }) {
   return async ({ model, lane, host, city, country, text }) => {
     const llm = model === "sonnet" ? sonnet : haiku;
     if (!llm) throw new Error("No judge model");
-    const user = `Lane: ${lane}\nSearched for: ${city}${country ? `, ${country}` : ""}\nSite: ${host}\n<page>\n${String(text || "").replace(/<\/?page>/gi, " ").slice(0, 12000)}\n</page>`;
+    const user = `Lane: ${lane}\nSearched for: ${[city, country].filter(Boolean).join(", ") || "anywhere"}\nSite: ${host}\n<page>\n${String(text || "").replace(/<\/?page>/gi, " ").slice(0, 12000)}\n</page>`;
     const { json } = await llm.complete({ purpose: model === "sonnet" ? "write" : "extract", system: judgePrompt(lane, brain?.judgeNotes?.[lane]), user, schema: JUDGE_SCHEMA, maxTokens: 600 });
     return json;
   };
@@ -136,6 +170,7 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       const brain = await readJson(buckets.brain, "finder/brain.json");
       const saved = await getSettings();
       for (const [lane, value] of Object.entries(brain.lanes || {})) if (saved[`cursor_${lane}`]?.N) value.cursor = Number(saved[`cursor_${lane}`].N);
+      if (brain.lanes?.radio && saved[`cursor_${STATION_CURSOR}`]?.N) brain.lanes.radio.stationCursor = Number(saved[`cursor_${STATION_CURSOR}`].N);
       return brainCache = brain;
     },
     async dayUsage() {
@@ -209,7 +244,7 @@ export function createFinderHandler(deps) {
     const env = deps.env || process.env;
     const built = await deps.build(env);
     const finder = createSigmundFinder({
-      search: built.search, fetchPage: built.fetchPage, readContacts: (html, base) => extractContacts(html, base),
+      search: built.search, stations: built.stations || null, fetchPage: built.fetchPage, readContacts: (html, base) => extractContacts(html, base),
       judge: createJudge({ haiku: built.haiku, sonnet: built.sonnet, brain: await built.store.brain().catch(() => null) }),
       mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock: deps.clock || Date.now,
       dryRun: dryRunFrom(env.DRY_RUN), log: (message, name) => console.warn(message, { errorName: name })
@@ -217,7 +252,7 @@ export function createFinderHandler(deps) {
     const left = typeof context.getRemainingTimeInMillis === "function" ? context.getRemainingTimeInMillis() : 900000;
     const report = await finder.run({ stopByMs: (deps.clock || Date.now)() + left - 30000 });
     // Counts only: never an address, a page or a key.
-    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, fetches: report.fetches, saved: report.saved, verified: report.verified, usd: report.usd });
+    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, usd: report.usd });
     return { ok: true, stopped: report.stopped, dryRun: report.dryRun };
   };
 }
@@ -244,6 +279,7 @@ async function buildFromAws(env) {
   return {
     store,
     search: ai.braveSearch({ apiKey: braveKey }) || { search: async () => [] },
+    stations: radioBrowser({ host: env.RADIO_BROWSER_HOST || STATION_SERVER }),
     fetchPage: finderPageReader(),
     haiku: ai.bedrockLlm({ client: new BedrockRuntimeClient({ region: env.AI_BEDROCK_REGION || region, maxAttempts: 1 }), Command: ConverseCommand, extractModel: ai.BEDROCK_MODELS.haiku }),
     sonnet: ai.anthropicLlm({ apiKey: anthropicKey, writeModel: env.JUDGE_SONNET_MODEL || "claude-sonnet-5-5" }),

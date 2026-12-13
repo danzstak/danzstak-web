@@ -39,6 +39,48 @@ const fs = require("node:fs");
   assert.equal((calls[0].user.match(/<\/page>/g) || []).length, 1, "a page cannot close its own data tag");
   assert.match(calls[0].system, /Prefer techno rooms/, "the brain's own notes are added");
   await assert.rejects(L.createJudge({ haiku: null, sonnet: null })({ model: "haiku", lane: "club", host: "x.example", text: "" }));
+  assert.match(calls[0].user, /Searched for: Berlin, Germany\n/);
+  await judge({ model: "haiku", lane: "radio", host: "radio.example", city: "", country: "France", text: "Hi" });
+  assert.match(calls.at(-1).user, /Searched for: France\n/, "a station lookup has a country and no city");
+  await judge({ model: "haiku", lane: "radio", host: "radio.example", city: "", country: "", text: "Hi" });
+  assert.match(calls.at(-1).user, /Searched for: anywhere\n/);
+
+  // The station directory (radio-browser.info): one GET with the tag and the country, a User-Agent that names us, and
+  // back only each station's own http(s) homepage, once per host. Anything else, or any failure, gives nothing.
+  const stationCalls = [];
+  const directory = [
+    { name: "Radio A", homepage: "https://www.radio-a.example/", url_resolved: "https://stream.example/a.mp3" },
+    { name: "Radio A again", homepage: "https://radio-a.example/listen" },
+    { name: "Radio B", homepage: "http://radio-b.example" },
+    { name: "No site", homepage: "" },
+    { name: "Bad", homepage: "javascript:alert(1)" },
+    { name: "Ftp", homepage: "ftp://radio-c.example/" },
+    null
+  ];
+  const stationFetcher = async (url, options) => { stationCalls.push({ url, options }); return { ok: true, status: 200, text: async () => JSON.stringify(directory) }; };
+  const stations = L.radioBrowser({ fetcher: stationFetcher });
+  assert.deepEqual(await stations.search({ tag: "techno", countrycode: "fr", limit: 20 }), [{ url: "https://www.radio-a.example/" }, { url: "http://radio-b.example" }]);
+  const asked = new URL(stationCalls[0].url);
+  assert.equal(asked.origin, "https://de1.api.radio-browser.info");
+  assert.equal(asked.pathname, "/json/stations/search");
+  assert.deepEqual(Object.fromEntries(asked.searchParams), { tag: "techno", tagExact: "true", countrycode: "FR", hidebroken: "true", order: "clickcount", reverse: "true", limit: "20" });
+  assert.match(stationCalls[0].options.headers["user-agent"], /^DanzStakSigmund\/1\.0 /, "the directory asks for a client name");
+  assert.equal(stationCalls[0].options.redirect, "error");
+  assert.equal(new URL((await (stationCalls.length = 0, stations.search({ tag: "community radio", countrycode: "IT", limit: 500 })), stationCalls[0].url)).searchParams.get("limit"), "50", "at most 50 a lookup");
+  stationCalls.length = 0;
+  assert.deepEqual(await stations.search({ tag: "<script>", countrycode: "FR" }), []);
+  assert.deepEqual(await stations.search({ tag: "techno", countrycode: "France" }), []);
+  assert.deepEqual(await stations.search({}), []);
+  assert.equal(stationCalls.length, 0, "a bad tag or country code is never sent");
+  assert.deepEqual(await L.radioBrowser({ fetcher: async () => ({ ok: false, status: 503, text: async () => "" }) }).search({ tag: "techno", countrycode: "FR" }), []);
+  assert.deepEqual(await L.radioBrowser({ fetcher: async () => { throw new Error("down"); } }).search({ tag: "techno", countrycode: "FR" }), []);
+  assert.deepEqual(await L.radioBrowser({ fetcher: async () => ({ ok: true, status: 200, text: async () => "not json" }) }).search({ tag: "techno", countrycode: "FR" }), []);
+  assert.deepEqual(await L.radioBrowser({ fetcher: async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ homepage: "https://x.example/" }) }) }).search({ tag: "techno", countrycode: "FR" }), [], "only a list of stations is read");
+  assert.deepEqual(await L.radioBrowser({ maxBytes: 10, fetcher: stationFetcher }).search({ tag: "techno", countrycode: "FR" }), [], "an answer over the size cap is dropped");
+  stationCalls.length = 0;
+  await L.radioBrowser({ host: "evil.example", fetcher: stationFetcher }).search({ tag: "techno", countrycode: "FR" });
+  await L.radioBrowser({ host: "nl1.api.radio-browser.info", fetcher: stationFetcher }).search({ tag: "techno", countrycode: "FR" });
+  assert.deepEqual(stationCalls.map(call => new URL(call.url).host), ["de1.api.radio-browser.info", "nl1.api.radio-browser.info"], "only a radio-browser API server is ever asked");
 
   // The page reader: public https only, robots.txt obeyed, refused pages left alone, the HTML kept.
   const publicResolver = async () => [{ address: "93.184.216.34" }];
@@ -112,6 +154,10 @@ const fs = require("node:fs");
   const store = L.createFinderStore({ db: aws.db, s3: aws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW });
   assert.equal(await store.enabled(), true);
   assert.equal((await store.brain()).lanes.club.cursor, 4, "each lane's cursor is kept between runs");
+  const radioAws = makeAws({ items: { "ops#sigmund": { finderEnabled: { BOOL: true }, cursor_radio: { N: "2" }, cursor_radio_stations: { N: "9" } } }, objects: { "finder/brain.json": JSON.stringify({ cities: brain.cities, lanes: { radio: { queries: ["community radio {city}"], stationTags: ["techno"] } } }) } });
+  const radioLanes = (await L.createFinderStore({ db: radioAws.db, s3: radioAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW }).brain()).lanes;
+  assert.equal(radioLanes.radio.cursor, 2);
+  assert.equal(radioLanes.radio.stationCursor, 9, "the station lookups' place is kept between runs too");
   assert.deepEqual(await store.dayUsage(), { brave: 0, usd: 0 });
   assert.ok((await store.suppressed()).has("gone@club.example"));
   assert.equal(await store.exists("old-place.example"), true, "a place already known under an old key counts");
@@ -161,6 +207,8 @@ const fs = require("node:fs");
   assert.ok(!/client-ses|SendEmail|SendRawEmail|nodemailer|smtp|sesv2/i.test(source), "the finder has no mail client");
   assert.ok(!/\b\d{12}\b/.test(source), "no account number");
   assert.ok(!/danzstak-mailer-queue/.test(source), "the private contacts bucket is named only in the function's settings");
+  assert.match(source, /stations: built\.stations \|\| null/, "the handler hands the station directory to the finder");
+  assert.match(source, /stations: radioBrowser\(/, "the station directory is built with the other sources");
 
   console.log("test-sigmund-finder-lambda: all checks passed");
 })().catch(error => { console.error(error); process.exit(1); });
