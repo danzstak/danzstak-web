@@ -14,7 +14,7 @@ const worker = read("service-worker.js");
 assert.match(feed, /href="#hq" data-feature="HQ"/);
 assert.match(feed, /Music HQ/);
 assert.match(feed, /booking-selections\.html#tourManagerTitle/);
-assert.match(feed, /assets\/artist-hq\.css\?v=6/);
+assert.match(feed, /assets\/artist-hq\.css\?v=7/);
 assert.match(feed, /assets\/artist-hq\.js\?v=7/);
 assert.match(enhancements, /\["HQ", "Friends"/);
 assert.match(enhancements, /danzstakArtistHq\?\.render/);
@@ -31,6 +31,9 @@ assert.doesNotMatch(hq, /pivotCard|data-pivot-trigger/, "owner 2026-11-18: no Pi
 assert.match(hq, /\["Record shops", "record-stores\.html"\]/, "Record shops are part of Music HQ");
 assert.match(css, /\.artist-hq-tiles\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, "2-column tiles on phones");
 assert.match(css, /\.artist-hq-label\{[^}]*white-space:nowrap/, "tile labels stay on one line");
+// Owner 13 Dec 2026: "There is all that space no need to hide a button off to the right", "Make it 2x2".
+assert.match(css, /\.artist-hq-tools\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, "Music HQ shortcuts sit 2 by 2 on a phone");
+assert.doesNotMatch(css, /\.artist-hq-tools\{[^}]*overflow-x/, "Music HQ shortcuts never scroll sideways out of view");
 assert.match(hq, /messages\.html\?section=bookings&outreach=/, "one waiting venue must open its exact private SYNC thread");
 assert.match(hq, /messages\.html\?section=bookings/, "the HQ fallback must open the SYNC Bookings inbox");
 assert.match(hq, /booking-selections\.html\?focusVenue=/, "one due reminder must open its exact saved venue");
@@ -41,7 +44,7 @@ assert.match(css, /@media\(max-width:760px\)/);
 assert.match(booking, /assets\/booking-selections\.js\?v=46/);
 assert.match(bookingJs, /searchParams\.get\("focusVenue"\)/);
 assert.match(bookingJs, /focusFollowUpVenue\(followUpFocusVenue\)/);
-assert.match(worker, /danzstak-shell-v1340/);
+assert.match(worker, /danzstak-shell-v1341/);
 assert.match(worker, /\/assets\/artist-hq\.js/);
 assert.match(worker, /\/assets\/artist-hq\.css/);
 
