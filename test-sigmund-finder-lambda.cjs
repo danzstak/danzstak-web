@@ -106,7 +106,11 @@ const fs = require("node:fs");
     "https://moved.example/robots.txt": { status: 404, type: "text/plain", body: "" },
     "https://moved.example/": { status: 301, location: "https://club.example/" },
     "https://pdf.example/robots.txt": { status: 404, type: "text/plain", body: "" },
-    "https://pdf.example/": { status: 200, type: "application/pdf", body: "%PDF" }
+    "https://pdf.example/": { status: 200, type: "application/pdf", body: "%PDF" },
+    "https://busy.example/robots.txt": { status: 404, type: "text/plain", body: "" },
+    "https://busy.example/": { status: 503, type: "text/html", body: "" },
+    "https://big.example/robots.txt": { status: 404, type: "text/plain", body: "" },
+    "https://big.example/": { status: 200, type: "text/html", body: "<script>" + "x".repeat(900000) + "</script><footer>info@big.example</footer>" }
   };
   const fetched = [];
   const fetcher = async (url, options) => {
@@ -121,6 +125,8 @@ const fs = require("node:fs");
   assert.ok(fetched.every(([, agent]) => /DanzStakSigmund/.test(agent)), "it says who it is");
   assert.equal((await read("https://club.example/private/x")).reason, "robots");
   assert.equal((await read("https://blocked.example/")).reason, "refused", "a 403 is left alone");
+  assert.equal((await read("https://busy.example/")).reason, "refused", "a 503 (a bot wall or rate limit) is left alone too");
+  assert.match((await read("https://big.example/")).body, /info@big\.example/, "a big shop page is read to its footer");
   assert.equal((await read("http://club.example/")).reason, "not_public", "https only");
   assert.equal((await L.finderPageReader({ fetcher, resolver: privateResolver })("https://club.example/")).reason, "not_public", "never a private address");
   assert.equal((await read("https://moved.example/")).url, "https://club.example/", "a redirect is followed and reported, so the core can refuse an off-site one");

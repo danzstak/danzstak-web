@@ -15,7 +15,7 @@ Every 3 hours, one run:
 2. It makes up to 60 web searches, split by lane, from the brain's search templates and city list. The radio lane also makes up to 6 station-directory lookups (see Sources).
 3. For each result, it opens the place's **own** site, never a listing, a social profile or a paid list.
 4. It judges the site: first by rules (parked, hijacked, no date, stale), then with Haiku, and with Sonnet only when Haiku is unsure.
-5. For a site judged OK, it checks the desk contact with the four-part test.
+5. For a site judged OK, it checks the desk contact with the four-part test, reading the site the way the managing session's finder does (see "Reading the desk" below).
 6. It saves the place as a candidate row with its source page and the date. A verified desk address goes only to the private contact store.
 7. A place judged OK points to its scene: the promoters on its calendar, the shop that sells its tickets, the station that plays its DJs. With the time left, it reads up to 30 of those **links** a run, each on its own site and judged like a search result (see Sources). This is the link crawl the managing session runs by hand.
 8. With the time left, it checks up to 40 rows already in the directory that nobody has checked yet: the **verify pass**, the same work the managing session's Day Verifier does by hand (see below).
@@ -135,6 +135,28 @@ Verdicts: `verified`, `maybe-person`, `free-mail`, `no-mx`, `held` (the MX check
 - A **person's** address and a **free-mail** address are never kept; `maybe-person` is counted as flagged for the lawyer's review.
 - **Germany and Austria** (and Switzerland, as the sends do in practice): the row may be saved with `coldEmailBlocked`, but no address is read or kept until the lawyer says yes (`dach-held`). The country comes from the city searched, the judge or the site's domain.
 
+### Reading the desk (run 5, owner 13 Dec: "sigmund needs to be really good at collecting assets and verifying the asset")
+
+Sigmund reads a site the way the managing session's finder does by hand (`tools/assets/find_contacts.py`, private bucket), with his own reader (`readAddresses`, `contactPages`, `deskContactReader`). The Auth API's `extractContacts` stays as it is for the club search.
+- **The whole page**, up to 3 MB. The old cap was 600 KB, and on big shop and station sites (Shopify, Wix, WordPress) the footer with the address comes after that.
+- **Every address on the page** (up to 50), from `mailto:` links, the text and the page's attributes (`data-email`, `content`): HTML entities (`&#64;`), URL-encoded ones (`%40`), Cloudflare's email protection (`data-cfemail` and `/cdn-cgi/l/email-protection#`), and the spelled-out forms (`name [at] site [dot] com`, `name at site dot com`). Comments are left out. Script code is read only for the page's own structured data (JSON-LD) and for addresses on the place's own domain (many shops draw their footer from script data), so a theme's or a widget's address never counts. Image names and placeholder domains are never addresses. The old reader kept only the first 3 addresses, ranked for promoters, so a magazine's editor listed fifth was never seen.
+- **Up to 3 more pages on the same site** after the home page: the links whose address or words name a contact, booking, submissions, about, press, staff or masthead page, those that fit the kind first (submissions and the newsroom for an outlet, booking for a club or promoter, contact for a shop or station), then the page the judge named. `www.` and the bare name count as the same site. A link the site's template never filled in (`{{bookingUrl}}`) is skipped. A page that links none of them: `/contact` and `/about`.
+- **It stops at the first desk** that fits the kind (editor@ for an outlet, booking@ for a club). A general address (info@) is kept as the answer only when no desk turns up.
+- **A site that refuses us** (401, 403, 429 or 503) is left alone: the walk stops at the first refusal, and its `www` name is not tried.
+- **The `www` name**, tried once when the bare name can't be reached (no address, down). Many small sites answer only there.
+- `contactFoundOn` is the page the address was actually read on, not the home page.
+- Each extra page takes one fetch from the run's 400.
+
+**Measured on 400 places the managing session had already checked by hand** (80 of each kind, checked since 5 Dec, no Germany or Austria, the real page reader, MX taken as "ok" because MX lookups don't resolve in the cloud session; counts only):
+
+| | Old reader (#1196) | New reader |
+|---|---:|---:|
+| Hand-verified desks found (of 159) | 79 (50%) | 142 (89%) |
+| Verified where the hand check found none | 9 | 12 |
+| Pages read per place | 1.55 | 2.80 |
+
+By kind, the new reader finds clubs 28 of 32, outlets 25 of 34, promoters 31 of 33, radio 26 of 27, record shops 32 of 33. Of the 17 it still misses, 7 sites refused us or were down that day, and one club now sends its visitors to a ticket site (so it is rightly not verified). The 12 it verifies where the hand check did not are desks on the place's own domain read on pages the hand pass never opened ("om-oss", "contatti", a legal-notice page, a `www` name). Outlets are the weakest kind and the next thing to improve.
+
 ## What a saved row holds
 
 `venueKey` (`<kind>:<host>`), kind, name, website, the own page it came from, city, country, genres, `contactVerdict`, `contactCheckedAt`, `contactCheckedBy: sigmund-finder`, `contactFoundOn` (when verified), `coldEmailBlocked` (when held), when it was first found, and `firstFoundVia: link:<host>` when a link from another place's site led to it. A new row raises that kind's total (`ops#assets`), and a verified one raises its verified count.
@@ -150,7 +172,11 @@ The 1,521 figure was an older, looser count. The real figures are the private co
 One PR at a time on `claude/sigmund-*` branches. **Never merged without the owner's go-ahead**, and the deploy that switches the finder on waits for him too.
 1. **This PR:** the spec, the core with injected adapters, offline tests, the queue row.
 2. The Lambda and its adapters: Brave, `safeFetchPage`, the Bedrock judge, MX lookup, the SES suppression-list read, DynamoDB and S3. Also the EventBridge rule (DISABLED), the kill switch, the IAM role without SES, and the deploy script. First runs use `DRY_RUN=1`.
-3. The brain files (cities, lanes, templates) in the private bucket.
+3. The brain files (cities, lanes, templates) in the private bucket. With Part 3 they move into Sigmund's own table.
+4. Part 3: Sigmund's own memory table (`DANZSTAK-Sigmund`).
+5. Part 4: Admin → Sigmund, tasks in plain words, his memory and his brain on the ops page.
+6. Part 5: the learners (where to search, what a page is, where the desk is), trained each week on his memory.
+7. Part 6: predictions from past behaviour (which desk goes bad next, where places are left, who answers, how the totals grow), static and dynamic data in one model.
 
 ### Notes for part 2 (found while building part 1)
 
@@ -178,7 +204,7 @@ One PR at a time on `claude/sigmund-*` branches. **Never merged without the owne
   - It lists directory rows with **no `contactVerdict`** and a website, never `meta-*`, rejected or lodging rows: up to 40 a run, read in pages of 500 (at most 8 pages) from where the last pass stopped (`verifyFrom` on `ops#sigmund`). At the end of the table it starts again from the top.
   - Rows these come from: places the Auth API's club search and the owner's admin tools add without a check, and anything the managing session inserts unchecked.
   - A social or listing website, a kind it doesn't check (lodging), and Germany, Austria, Switzerland or Liechtenstein (by the site's domain, the row's country or its `regions`) are skipped and stay unchecked. Nothing is read there.
-  - Each row is read on its own site (`https://<host>/`, then the one contact page it links to) with the same four-part test. No search and no model call.
+  - Each row is read on its own site (`https://<host>/`, then up to 3 contact pages on the same site, see "Reading the desk") with the same four-part test. No search and no model call.
   - A site that can't be read (down, 403/429, a redirect to another site), or a desk whose MX lookup failed (not "no MX"), gets **no verdict**, so a later pass reads it again.
   - The verdict is written only where there is none: the write is conditional, and the function's IAM lets it update only `contactVerdict`, `contactCheckedAt`, `contactCheckedBy` (`sigmund-verifier`) and `contactFoundOn`. Another check that got there first keeps its verdict.
   - A verified desk goes to the finder's own contacts file, as for a new place, and only the kind's verified count moves (the row was already in the total).
@@ -201,6 +227,127 @@ One PR at a time on `claude/sigmund-*` branches. **Never merged without the owne
   - `contacts/known-hosts.json`: hosts already in the directory under old keys.
   - Both are written by `tools/assets/aws_sigmund_inputs.py` (private bucket), which runs dry first. While the finder is on, it runs at least once a day.
 - The template creates the role (no SES, only its own records in the sessions table), the function (900 s, one at a time, `DRY_RUN=1`) and the schedule, **DISABLED**.
+
+## The goal: a cognitive database (owner 13 Dec: "to achieve a cognitive dbase with predictive behavoirs")
+
+Parts 3 to 6 make Sigmund's database think: it remembers what happened, learns from it, predicts what comes next, and acts on the prediction. One loop, every run:
+1. **Read:** he reads places on their own sites (Part 1 and the desk reader).
+2. **Remember:** everything he saw, decided and was told goes into his own table (Part 3), with the hand-run work and the owner's corrections.
+3. **Learn:** each week the learners are trained on that memory (Part 5): where to search, what a page is, where the desk is.
+4. **Predict:** the models join static and dynamic data to say which desk goes bad next, where places are left, who answers, and how the totals grow (Part 6).
+5. **Act:** the run is planned from the predictions and the owner's tasks (Part 4): which searches, which rechecks first, which pages first.
+6. **See what happened:** verdicts, bounces, opens, replies, Yes or No, and the owner's corrections go back into memory (step 2), and the next week's models are checked against them.
+
+**Stages** (owner 13 Dec: "a baby learns to crawl before it can wobbly walk"). Each stage starts only when the one before it works, and its numbers prove it on Admin:
+1. **Crawl: remember and count.** The memory table (Part 3) and plain counts: new places a search per city and kind, verified desks per kind, how long addresses last, bounce and answer rates. Admin shows them. No model yet; the fixed plan still runs.
+2. **Wobble: simple learners.** The search chooser (Part 5, 1) and the desk-page counts (Part 5, 3), each beside the fixed plan it replaces. Used only while it beats that plan on the same weeks.
+3. **Walk: one model per question.** The page classifier (Part 5, 2) and the predictions (Part 6) as plain logistic regressions on static and dynamic data, once each has enough outcomes (300 for its kind). Each must beat its baseline on a held-out month.
+4. **Run: the multivariate models.** Pairs of factors and gradient-boosted trees, only when they beat stage 3's models on the same held-out month.
+
+5. **Deep learning: the goal** (owner 13 Dec: "the goal is to achieve deep learning", "currently at machine learning"). Stages 2 to 4 are the machine learning Sigmund is building now. Deep learning comes after them, when his memory is big enough to feed it (about 50,000 places with outcomes) and stage 4 has stopped getting better:
+   - **Page vectors:** each page he reads is turned into an embedding (a list of numbers that places pages with similar meaning near each other), by an embedding model on Bedrock. A new page is then judged by the known places nearest to it, in any language, and "more places like this one" becomes a search of its own.
+   - **A neural network** over the page vectors and the static and dynamic data for the Part 6 predictions, and a sequence model over each place's history (its checks, changes, bounces and answers in order) for "which desk goes bad next".
+   - **Trained weekly** away from the finder's Lambda, on the export (Part 3), in a training job whose monthly cost the owner sees and approves before it is switched on. The finder only runs the trained model.
+   - Same gates as every stage: it must beat stage 4 on a held-out month, it switches back by itself if it stops beating it, organisations only, never an address or a name as a feature, never members' content.
+   - Checked 13 Dec 2026 (read-only, models listed, account access not tested): in us-west-1 Bedrock lists only Cohere Embed v4 for embeddings; us-east-1 and us-west-2 also list Amazon Titan Text Embeddings V2 and Cohere's multilingual embeddings. This account has an agreement only for Haiku 4.5 (CLAUDE.md, D0-4), so an embedding model needs its access turned on by the owner first.
+
+A stage that stops beating the one before it is switched back by itself, and Admin says so.
+
+The rules don't learn: the four-part test, Germany and Austria held, no person's address, no listing sites, nothing sent by Sigmund. The loop chooses what to do first, never what is allowed. Admin → Sigmund shows each step's numbers, so the owner can see it getting better (or not) week by week.
+
+## Part 3: Sigmund's own memory (owner 13 Dec: "sigmund may need its own dbase to remember shit")
+
+Today Sigmund's memory is scattered: the hosts he has seen and the day's spend are items in the shared DANZSTAK-Sessions table, the brain is files in a bucket, and everything else is forgotten after each run. He gets **his own table**, `DANZSTAK-Sigmund` (us-west-1, on demand, point-in-time recovery, TTL on `expiresAt`), created by the Sigmund stack. Key: `pk` + `sk`.
+
+| pk | sk | What he remembers |
+|---|---|---|
+| `place#<host>` | `now` | The latest look: kind, judge's code and its short reason, when, how he found it (search, station, link from `<host>`, task `<id>`, by hand), the contact verdict, `contactCheckedAt`, the page it was read on, `recheckAfter`. Replaces `sigmund#seen:<host>`. |
+| `place#<host>` | `log#<ISO time>` | Each look: code and verdict only. Kept 2 years. |
+| `place#<host>` | `owner` | The owner's correction: closed, not this kind (and the right one), wrong city (and the right one), never look again. Read before the judge, and it wins over the judge. |
+| `task#<id>` | `card`, `progress` | A task from Admin → Sigmund (Part 4): its words, its card, its status and counts. |
+| `lesson#search` | `<lane>#<city>#<template>` | How often a search was used, how many new places it found and kept, when last used. A search that finds nothing new 3 times rests 60 days. |
+| `lesson#city` | `<lane>#<city>` | New places per search; `restUntil` once a city is used up for a kind. |
+| `lesson#site` | `<host>` | Refused, robots or down, how often; a site that refuses us rests 90 days. |
+| `brain` | `cities`, `lanes`, `templates`, `cursor#<lane>` | The brain, moved from the bucket so the owner can edit it on Admin. Each edit kept as `brain#history` with who and when. |
+| `day#<date>` | `usage` | Searches, model calls and US$ that day. |
+| `run#<date>` | `<ISO time>` | The run log, counts only. Kept 180 days. |
+| `settings` | `switch` | The kill switch (`finderEnabled`), moved from `ops#sigmund`. |
+
+- **Knowledge between places** (owner 13 Dec: "the dbase will scale with knowledge"). Besides each place, he keeps what ties places together, as he reads it on their own sites: `place#<host>` / `tie#<other host>` with the tie (books at, sells tickets for, plays, presents, writes about, same owner), where he read it and when. Every place he reads adds ties, so the scene grows as a network: a new club's promoters, the shops that sell its tickets and the stations that play its DJs are known before anyone searches for them. Ties feed the link pointers (Part 1), the learners (Part 5) and the predictions (Part 6: a place tied to places that answer tends to answer). Organisations only: a tie to a person is never kept.
+- **Growing with what he knows.** Admin → Sigmund shows his knowledge as it grows: places known, ties, outcomes, corrections, and how right his predictions were each month, so the owner can see that more knowledge makes him better. The table scales on demand with no fixed size; keys are spread by host, so no single key gets hot. Once it passes about 200,000 items, the weekly training reads a DynamoDB export to the private bucket instead of reading the table.
+- **Never in it:** an email address, a phone number, a person's name, page text, the owner's pasted outlet names (Part 1c of spec 53), anything from a listing site or a paid list. Verified addresses stay in the private contact store, as now. A test scans every write and fails on an address or a phone number.
+- **The hand-run work feeds it.** When the managing session checks places by hand (the hunts, the Day Verifier, the Night Stalker), it writes `place#<host>` / `now` too (`foundBy: claude-*`), so Sigmund never reads again what was just checked and the 15,000+ places already looked at are known from day one. A one-time copy fills it from the directory's verdict fields, the `sigmund#seen:` and `sigmund#run#` items and the brain files (dry run first, by the managing session).
+- **Who can reach it:** the finder's role gets this table only, in place of its rights on DANZSTAK-Sessions. The Auth API's owner-only Sigmund routes (Part 4) can write `settings`, `brain`, `task#*` and `place#*` / `owner`, and read the rest. No other role.
+- **Checks:** `test-sigmund-memory.cjs` (no item ever holds an address, phone or page text; TTL set on logs and runs; a search rests after 3 empty uses; a refusing site rests 90 days; an owner's correction is read before the judge and wins; a place checked by hand is not read again before its recheck date); the template test (the table, PITR, TTL; the finder's role reaches only this table, the directory's allowed fields and its buckets; still no SES).
+- **Owner:** the table is created by the Sigmund stack, so it comes with the CloudShell run that switches Sigmund on (or that run again, if he is already on).
+
+## Part 4: Admin → Sigmund (owner 13 Dec: "how would i prompt sigmund to do tasks", "that should be in the admin ops")
+
+A **Sigmund** tab on the Admin page (`ops.html`), beside Outlets. Owner only: Cognito group `danzstak-owner`, checked on the server, 403 for everyone else. Phone first, on the UI kit, en/it/fr/es.
+
+1. **Status:** the on/off switch (with a confirm sheet), dry run or live (shown only: the owner changes that in CloudShell), the last run's time and counts, and today's searches and US$ against the caps.
+2. **Ask Sigmund:** a box for plain words, up to 500 characters. For example "techno clubs in Lisbon", "50 record shops in Osaka", "check every radio row in Ireland again", "follow links from the clubs you found in Mexico City".
+   - Sigmund (Haiku, with a fixed answer schema like the judge's) turns the words into a **task card**. Nothing runs yet. The card is a form the owner can change:
+     - the job: find new places, check rows already in the directory, or follow links from places he found;
+     - kinds (club, promoter, record shop, radio, outlet);
+     - places (cities or countries, one per line) and genres (optional);
+     - how many places to keep (1 to 500);
+     - the cost before Start: searches, model calls, about how many US$, and how many runs it takes at the caps.
+   - **Start** or **Cancel**.
+   - An ask for what he never does gets the rule, and no card: sending anything, a person's address or name, a listing site or a paid list, an email address in Germany, Austria, Switzerland or Liechtenstein (places there are saved with the address held, as now), lodging.
+3. **Tasks:** each with its card, status (waiting, running, paused, done, used up, stopped by a rule), counts (searched, read, kept, verified, held, skipped), Pause, Resume, Cancel, and "See what he found", which opens Our assets filtered to that task.
+4. **How a task runs:**
+   - Each scheduled run spends up to half its searches (30 of 60) on the owner's tasks, oldest first, then the regular lanes.
+   - **Run now** starts one run at once (the manual event), with the same run and day caps.
+   - A task's searches are the brain's templates for its kinds, with its places and genres. A check task uses the verify pass on rows that match its kinds and places. A links task follows links from the places it names.
+   - Done when it has kept the number asked, or "used up" when its searches found nothing new in 3 runs in a row.
+5. **Memory:** search a host and see what he knows: when he looked, what he decided and why, the contact verdict and the page it was read on (never the address). Correction buttons: Closed, Not a club (pick the right kind), Wrong city (type it), Never look again. A correction also fixes the directory row through the same owner route the asset lists use (one row at a time, never a bulk write), and he remembers it.
+6. **Brain:** the city order (drag), each lane's share, and the search words per kind. Each change is saved with who and when, with Undo to the last version. "Berlin and Paris first, never an Italian city first" is checked on save.
+
+**Checks:** `test-sigmund-tasks.cjs` (a non-owner gets 403; words become a card; a card never runs before Start; a forbidden ask gets the rule and no card; a task takes at most 30 searches a run; the day caps hold; a task ends when it has kept enough or is used up); `browser-checks/ops-sigmund.cjs` (320 to 1280 px, en and it, centre taps, the card's form, the switch's confirm sheet). New routes go in the deploy route list and the smoke check. **Needs the Auth API deploy** (the routes) and Part 3's table.
+
+## Part 5: Sigmund learns (owner 13 Dec: "sigmund should have it own machine learning")
+
+Sigmund learns from what happened to what he found. His teachers are the labels in his memory (Part 3): about 15,000 places already checked by hand or by him, each with its kind, the judge's code and the contact verdict; every correction the owner makes on Admin; and later what happened when an address was used (a bounce, a reply, a Yes or No to the Signal's invitation). Three small learners, each trained on his own table, each running inside the finder's Lambda (plain JavaScript, a model of a few kilobytes, no extra service, no GPU):
+
+1. **Where to search** (a multi-armed bandit, Thompson sampling, over lane × city × search template). Each search's reward is the new places it found that passed the judge, and more for a verified desk. Searches and cities that pay off get more of the run's 60 searches; the rest still get a few, so a new city or template is always tried. This replaces the fixed shares and the plain "rest after 3 empty uses" rule of Part 3 once it has 2 weeks of runs.
+2. **What a page is** (a text classifier, naive Bayes or logistic regression on the page's words, its links and the site's domain). It answers the judge's question first: which kind, OK or off-topic. When it is at least 95% sure, Haiku is not asked; otherwise Haiku and Sonnet judge as now. It is retrained each week and is used only while it agrees with the hand-checked verdicts on a held-out set at least as often as Haiku does (the score goes in the run log). This makes runs cheaper and faster, so more places fit in a run.
+3. **Where the desk is** (counts per kind and country of which pages and which address words held a verified desk). The reader opens the page most likely to hold it first, and an address shape that has bounced or been corrected counts for less.
+
+Rules for the learners:
+- **What they learn from:** public pages of organisations (clubs, shops, stations, outlets, promoters) and DanzStak's own verdicts. Never members' content (the AI products never train on it), never an address itself (only its shape: a desk word, a general word, a person's name or not), never a listing site or a paid list.
+- **They never decide alone what the rules decide:** the four-part test, Germany and Austria held, no person's address, no sending. A learner can only choose what to read first and whether Haiku needs asking.
+- **Measured every week** against the hand-checked verdicts: new places a search, verified desks found, judge agreement, US$ a kept place. The numbers are on Admin → Sigmund, next to last week's.
+- **Undo:** each week's model is kept beside the last one; the owner's switch on Admin turns the learners off, and Sigmund goes back to the fixed plan.
+
+**Checks:** `test-sigmund-learn.cjs` (the bandit moves searches to a template that pays and still tries the others; the classifier is not used when it scores below Haiku on the held-out set; no feature holds an address or a person's name; a correction changes the next week's model; learners off gives the fixed plan). **Needs Part 3** (the labels live there).
+
+## Part 6: Predictions (owner 13 Dec: "need to biuld into it prdictive analsys", "the best prediction of future behavior is past behavior", "taking static data with multicarient corelations with dynamic data")
+
+Sigmund predicts from **past behaviour**: what each place, city and kind did before is what he expects next. Each prediction joins two kinds of data in one multivariate model, so the factors are weighed together and not one rule at a time:
+- **Static data** (rarely changes): kind, country, city and its size, genres, language, the site's platform (Shopify, Wix, WordPress, own build), which desk word its address has (booking, editor, info), how it was found (search, station, link, by hand, a task), its size (pages, links).
+- **Dynamic data** (changes run to run): the site's newest date and whether its pages changed since the last read, days since the address was checked, address changes in its history, opens, replies, bounces, Yes or No to the Signal's invitation, pickups of a release, the season (festival season, holidays), and the run's search yields over the last weeks.
+
+The models are logistic regressions with the most useful pairs of factors (for example "Shopify × record shop × UK"), and gradient-boosted trees once there is enough history. They are trained each week on Sigmund's memory (Part 3), checked on a held-out month, and run inside the finder's Lambda.
+
+What he predicts, and what changes because of it:
+
+| Prediction | Learned from | What it changes |
+|---|---|---|
+| **Which verified desk goes bad next** | each place's own history of address changes and bounces, its site's activity, then its kind, country and platform | The 30-day recheck reads the likeliest first, so a bad address is found before a send bounces. |
+| **Where new places are left** | past searches' yields per city × kind × search, the city's size, the places already found | Admin shows, per city and kind, about how many are left to find or "used up", and the date each total should reach its target (5,000 checked outlets). The search chooser (Part 5) spends where the most are left. |
+| **Who answers** | past sends: opens, replies, Yes or No, pickups, by kind, country, genre, desk word, how fresh the check was, and the place's own past answers | The order of the Signal's invitation queue and of the rechecks. Later, if the owner says so, the Booking Agent's club order and the Signal's expected-reach line. |
+| **How the totals grow** | each kind's daily totals and verified counts | Each tile on Admin → Watch "Our assets" shows the next 30 days, and an alert when a kind is forecast to stop growing (owner 9 Dec: "that number should always be growing"). |
+| **What drives the outcomes** | the same models | Admin → Sigmund lists the factors that weigh most in each prediction ("record shops on Shopify keep their address longer", "outlets with a submissions page say Yes more") with how strong each is. |
+
+Rules:
+- **Organisations only.** No prediction is ever made about a person, and no person's data is a factor.
+- **A prediction orders work; it never removes anyone and never sends.** Nobody is dropped from an invitation or a recheck because of a score, the opt-in and the brake stay as they are, and the four-part test still decides what is verified.
+- **Enough history first.** A prediction is shown only when it rests on enough outcomes (at least 300 for its kind); until then the card says "Not enough history yet".
+- **Checked against what happened.** Each prediction shows how right it was last month (for example "of the 100 desks predicted to go bad, 41 had"), beside a plain baseline (the 30-day order, last month's growth). A model that does no better than its baseline is not used.
+- **Members' content never trains anything**, as Part 5.
+
+**Checks:** `test-sigmund-predict.cjs` (a fixture where record shops on one platform keep their address longer and outlets with a submissions page answer more: the models find both; no factor holds an address, a name or a phone number; a prediction below 300 outcomes says not enough history; a model that loses to its baseline is not used; a score changes only the order, never who is in the list). **Needs Part 3** (the history) and the send results (bounces, opens, replies, Yes or No) copied into Sigmund's memory as counts per place.
 
 ## Switching it on (owner only, when he says go)
 

@@ -7,7 +7,6 @@
 // finderEnabled) is off until he turns it on, and the schedule is created DISABLED.
 import { lookup, resolveMx } from "node:dns/promises";
 import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, STATION_CURSOR, hostOf, plainText } from "./sigmund-finder.mjs";
-import { extractContacts } from "./promoter-contact.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
 
@@ -33,7 +32,7 @@ export const dryRunFrom = value => String(value ?? "1").trim() !== "0";
 // A raw page reader for the finder: https and public addresses only (the same SSRF guard as the AI EPK), robots.txt
 // obeyed for DanzStakSigmund and *, at most 3 redirects, a size cap and a timeout. It keeps the HTML, because the
 // contact reader needs mailto: links and the contact page's link.
-export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs = 8000, maxBytes = 600000, userAgent = "DanzStakSigmund/1.0 (+https://danzstak.com)" } = {}) {
+export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs = 8000, maxBytes = 3000000, userAgent = "DanzStakSigmund/1.0 (+https://danzstak.com)" } = {}) {
   const robots = new Map();
   async function get(url, accept) {
     let current = await safePublicUrl(url, resolver);
@@ -69,7 +68,7 @@ export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs
     if (!robots.has(safe.origin)) { const page = await get(`${safe.origin}/robots.txt`, "text/plain"); robots.set(safe.origin, page?.body || ""); }
     if (!allowed(robots.get(safe.origin), safe.pathname)) return { ok: false, reason: "robots" };
     const page = await get(safe.href, "text/html,text/plain");
-    if (!page || !page.body) return { ok: false, reason: page?.status === 403 || page?.status === 429 ? "refused" : "unreachable" };
+    if (!page || !page.body) return { ok: false, reason: [401, 403, 429, 503].includes(page?.status) ? "refused" : "unreachable" };
     return { ok: true, url: page.url, body: page.body };
   };
 }
@@ -310,7 +309,7 @@ export function createFinderHandler(deps) {
     const env = deps.env || process.env;
     const built = await deps.build(env);
     const finder = createSigmundFinder({
-      search: built.search, stations: built.stations || null, fetchPage: built.fetchPage, readContacts: (html, base) => extractContacts(html, base),
+      search: built.search, stations: built.stations || null, fetchPage: built.fetchPage,
       judge: createJudge({ haiku: built.haiku, sonnet: built.sonnet, brain: await built.store.brain().catch(() => null) }),
       mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock: deps.clock || Date.now,
       dryRun: dryRunFrom(env.DRY_RUN), log: (message, name) => console.warn(message, { errorName: name })

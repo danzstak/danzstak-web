@@ -131,17 +131,130 @@ export function classifyAddress(email, siteHost, kind = "outlet") {
   const isBrand = brand.length >= 3 && (plain === brand || plain === brand.replace(/^the/, "") || (brand.length >= 5 && plain.includes(brand)));
   return (DESK[kind] || DESK.outlet).test(local) || GENERAL.test(local) || SECTION.test(local) || isBrand ? "role" : "maybe-person";
 }
-const deskRank = (email, kind) => (DESK[kind] || DESK.outlet).test(email.split("@")[0]) ? 0 : 1;
+export const deskRank = (email, kind) => (DESK[kind] || DESK.outlet).test(String(email).split("@")[0]) ? 0 : 1;
+
+// Reading addresses as the managing session's finder does (tools/assets/find_contacts.py, private bucket): mailto links
+// and plain text, HTML entities, Cloudflare's email protection, and the spelled-out forms ("name [at] site [dot] com",
+// "name at site dot com"), and addresses in the page's attributes. Comments are left out, and so is script code,
+// except a page's own structured data (JSON-LD) and, when the site is named, script data on its own domain. Every address on
+// the page comes back (up to MAX_ADDRESSES), so a desk is never crowded out by others listed before it.
+export const MAX_ADDRESSES = 50;
+const NAMED_ENTITY = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", commat: "@", period: ".", lowbar: "_", hyphen: "-", dash: "-", plus: "+" };
+const decodeEntities = text => String(text || "").replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,8});/gi, (all, code) => {
+  if (code[0] !== "#") return NAMED_ENTITY[code.toLowerCase()] ?? all;
+  const n = code[1] === "x" || code[1] === "X" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+  return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : all;
+});
+// Cloudflare's email protection: the first byte is the key, each following byte XOR the key is one character.
+export function cfDecode(hex) {
+  const value = String(hex || "");
+  if (!/^[0-9a-f]{4,}$/i.test(value) || value.length % 2) return "";
+  const key = parseInt(value.slice(0, 2), 16);
+  let out = "";
+  for (let i = 2; i < value.length; i += 2) out += String.fromCharCode(parseInt(value.slice(i, i + 2), 16) ^ key);
+  return out;
+}
+const ADDRESS = /[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9][a-z0-9.-]{0,253}\.[a-z]{2,24}/gi;
+const SPELLED = /([a-z0-9][a-z0-9._%+-]{0,63})\s*(?:\[at\]|\(at\)|\{at\}|\[@\]|\(@\))\s*([a-z0-9][a-z0-9-]{0,63}(?:\s*(?:\.|\[dot\]|\(dot\)|\{dot\})\s*[a-z0-9-]{1,63})+)/gi;
+const SPELLED_WORDS = /\b([a-z0-9][a-z0-9._%+-]{0,63})\s+at\s+([a-z0-9][a-z0-9-]{0,63}(?:\s+dot\s+[a-z0-9-]{1,63})+)\b/gi;
+const JUNK_ADDRESS = /\.(?:png|jpe?g|gif|webp|svg|css|js)$|@(?:[a-z0-9-]+\.)*(?:sentry\.io|sentry-next\.wixpress\.com|wixpress\.com|example\.(?:com|org|net)|domain\.com|email\.com|yourdomain\.[a-z]+|godaddy\.com|schema\.org)$/i;
+export function readAddresses(html, host = "") {
+  const raw = String(html || "");
+  const found = new Set();
+  const add = value => {
+    const email = String(value || "").trim().toLowerCase().replace(/^mailto:/, "").replace(/[.,;:]+$/, "");
+    if (found.size < MAX_ADDRESSES && /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,24}$/.test(email) && !JUNK_ADDRESS.test(email)) found.add(email);
+  };
+  for (const match of raw.matchAll(/data-cfemail=["']([0-9a-f]+)["']/gi)) add(cfDecode(match[1]));
+  for (const match of raw.matchAll(/\/cdn-cgi\/l\/email-protection#([0-9a-f]+)/gi)) add(cfDecode(match[1]));
+  const page = decodeEntities(raw.replace(/<script\b(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, " "));
+  for (const match of page.matchAll(/mailto:([^"'?\s>]+)/gi)) { try { add(decodeURIComponent(match[1])); } catch { add(match[1]); } }
+  // An address written into a link's own address ("...?to=info%40club.com").
+  for (const match of page.matchAll(/href\s*=\s*["']([^"']*%40[^"']*)["']/gi)) { let value = match[1]; try { value = decodeURIComponent(value); } catch {} for (const found of value.matchAll(ADDRESS)) add(found[0]); }
+  const text = page.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  for (const match of text.matchAll(ADDRESS)) add(match[0]);
+  // Addresses in the page's own attributes (data-email, content, value, title).
+  for (const match of page.matchAll(/\s[a-z-]{1,30}\s*=\s*["']([^"']{3,300})["']/gi)) for (const found of match[1].matchAll(ADDRESS)) add(found[0]);
+  for (const match of text.matchAll(SPELLED)) add(`${match[1]}@${match[2].replace(/\s*(?:\[dot\]|\(dot\)|\{dot\})\s*/gi, ".").replace(/\s+/g, "")}`);
+  for (const match of text.matchAll(SPELLED_WORDS)) add(`${match[1]}@${match[2].replace(/\s+dot\s+/gi, ".")}`);
+  // Many shop and station sites draw their footer from script data. From script code, only an address on the place's
+  // own domain counts, so a theme's or a widget's address never turns into a verdict.
+  if (host) {
+    for (const block of raw.matchAll(/<script\b(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/gi)) {
+      let code = decodeEntities(block[1]).replace(/\\u0040/gi, "@").replace(/\\\//g, "/");
+      if (/%40/i.test(code)) code = code.replace(/%40/gi, "@");
+      for (const match of code.matchAll(ADDRESS)) if (sameSite(match[0].split("@")[1].toLowerCase(), host)) add(match[0]);
+    }
+  }
+  return [...found];
+}
+
+// The pages that most likely list the desk, on the same site: links whose address or words name a contact, booking,
+// submissions or about page (those that fit the kind first), then the page the judge named, then /contact and
+// /about when the page links none. At most CONTACT_PAGES are read after the home page.
+export const CONTACT_PAGES = 3;
+const LINK_WORDS = /contact|kontakt|contatt|contacto|contato|impressum|about|who-?we|chi-?siamo|qui-?sommes|quienes|nosotros|over-?ons|om-?oss|booking|submi|pitch|press|staff|team|masthead|editorial|redac|redak|redaz|newsroom|write|contribut|info/i;
+const PREFERRED_WORDS = {
+  outlet: /submi|pitch|tips|editorial|redac|redak|redaz|newsroom|masthead|staff|contact|kontakt|contatt|contacto|contato/i,
+  radio: /contact|kontakt|contatt|contacto|contato|studio|submi|music/i,
+  record_shop: /contact|kontakt|contatt|contacto|contato|about|events/i,
+  club: /booking|book|contact|kontakt|contatt|contacto|contato/i,
+  promoter: /booking|book|contact|kontakt|contatt|contacto|contato/i
+};
+export function contactPages(html, pageUrl, host, kind = "outlet", extra = "") {
+  const base = pageUrl || `https://${host}/`, preferred = PREFERRED_WORDS[kind] || PREFERRED_WORDS.outlet;
+  const ranked = [];
+  for (const match of String(html || "").matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)) {
+    let url;
+    try { url = new URL(decodeEntities(match[1]).trim(), base); } catch { continue; }
+    if (!/^https?:$/.test(url.protocol) || !sameSite(url.hostname, host)) continue;
+    url.protocol = "https:"; url.hash = "";
+    const words = `${url.pathname} ${decodeEntities(match[2]).replace(/<[^>]+>/g, " ")}`.slice(0, 160);
+    if (!LINK_WORDS.test(words) || url.href === base || /\.(?:pdf|jpe?g|png|gif|zip|mp3|mp4)$/i.test(url.pathname) || /\{\{|%7b%7b/i.test(match[1])) continue;
+    ranked.push({ href: url.href, rank: preferred.test(words) ? 0 : 1 });
+  }
+  const out = [];
+  const push = href => { if (href && !out.includes(href) && href !== base && out.length < CONTACT_PAGES) out.push(href); };
+  for (const item of ranked.filter(entry => entry.rank === 0)) push(item.href);
+  for (const item of ranked.filter(entry => entry.rank === 1)) push(item.href);
+  try { const url = new URL(extra); if (url.protocol === "https:" && sameSite(url.hostname, host)) push(url.href); } catch {}
+  if (!ranked.length) { const origin = new URL(base).origin; push(`${origin}/contact`); push(`${origin}/about`); }
+  return out;
+}
+
+// The desk contact, read the same way for a new place and for a row already in the directory: the page already read,
+// then up to CONTACT_PAGES pages of the same site, stopping at the first desk that fits the kind. A site that refuses
+// us stops the walk. Each extra page takes a fetch from the run's budget. The four-part test decides; only a
+// verified address comes back (as `to`), with the page it was read on.
+export function deskContactReader({ fetchPage, mx, suppressed = new Set(), take = () => true }) {
+  return async ({ page, host, kind, extraUrl = "", onFetch = () => {} }) => {
+    const home = page.url || `https://${host}/`, found = new Map();
+    const add = (html, url) => { for (const email of readAddresses(html, host)) if (!found.has(email)) found.set(email, url); };
+    const hasDesk = () => [...found.keys()].some(email => !suppressed.has(email) && classifyAddress(email, host, kind) === "role" && deskRank(email, kind) === 0);
+    add(page.body, home);
+    for (const url of contactPages(page.body, home, host, kind, extraUrl)) {
+      if (hasDesk() || !take()) break;
+      onFetch();
+      const more = await fetchPage(url).catch(() => null);
+      if (more?.reason === "refused") break;
+      if (more && more.ok !== false && more.body && sameSite(hostOf(more.url) || host, host)) add(more.body, more.url || url);
+    }
+    const emails = [...found.keys()];
+    const own = emails.filter(email => !suppressed.has(email) && classifyAddress(email, host, kind) === "role").sort((a, b) => deskRank(a, kind) - deskRank(b, kind))[0];
+    const domainMx = own ? await mx(own.split("@")[1]).catch(() => "err") : "ok";
+    return contactVerdict({ emails, siteHost: host, kind, mx: domainMx, suppressed, foundOn: home, foundOnFor: email => found.get(email) });
+  };
+}
 
 // The four-part test: a role address read on the place's own site today, its domain takes mail, not on the suppression
 // list, and not a person's or a free-mail address. Returns the verdict and, only when verified, the address to store.
-export function contactVerdict({ emails = [], siteHost, kind = "outlet", mx = "ok", suppressed = new Set(), foundOn = "" }) {
+export function contactVerdict({ emails = [], siteHost, kind = "outlet", mx = "ok", suppressed = new Set(), foundOn = "", foundOnFor = () => "" }) {
   const classed = [...new Set(emails.map(email => String(email).trim().toLowerCase()))].map(email => ({ email, cls: classifyAddress(email, siteHost, kind) }));
   const roles = classed.filter(item => item.cls === "role" && !suppressed.has(item.email)).sort((a, b) => deskRank(a.email, kind) - deskRank(b.email, kind));
   if (roles.length) {
     if (mx === "none") return { verdict: "no-mx" };
     if (mx !== "ok") return { verdict: "held" };
-    return { verdict: "verified", to: roles[0].email, foundOn };
+    return { verdict: "verified", to: roles[0].email, foundOn: foundOnFor(roles[0].email) || foundOn };
   }
   if (classed.some(item => item.cls === "role")) return { verdict: "suppressed" };
   if (classed.some(item => item.cls === "maybe-person")) return { verdict: "maybe-person" };
@@ -269,13 +382,14 @@ export function runPlan(brain, { braveTotal = RUN_CAPS.brave, stationTotal = RUN
 
 // One run of the finder. Everything it touches is passed in:
 //   search.search(query, count) → [{ url, title, snippet }]     fetchPage(url) → { ok, url, body } (robots.txt and SSRF guard inside)
-//   readContacts(html, base) → { emails, contactPage }           judge({ model, lane, kind, host, city, country, text }) → { code, sure, name, city, country, genres, contactUrl }
+//   judge({ model, lane, kind, host, city, country, text }) → { code, sure, kind, name, city, country, genres, contactUrl }
+//   (addresses are read by the core itself: readAddresses, contactPages, deskContactReader)
 //   mx(domain) → "ok" | "none" | "err"                            suppressed() → Set of suppressed addresses
 //   stations (optional): search({ tag, countrycode, limit }) → [{ url }], station homepages from a public station directory
 //   store: enabled(), brain(), dayUsage(), addDayUsage(), seen(host), markSeen(host, code, recheckAfter), exists(host),
 //          saveRow(row) → true when new, bump(kind, verified), saveContact(key, contact), saveCursor(lane, n), writeRun(id, report)
 // Returns the run log: counts only, never an address or page text.
-export function createSigmundFinder({ search, stations = null, fetchPage, readContacts, judge, mx, suppressed, store, clock = Date.now, dryRun = true, log = () => {} }) {
+export function createSigmundFinder({ search, stations = null, fetchPage, judge, mx, suppressed, store, clock = Date.now, dryRun = true, log = () => {} }) {
   async function run({ stopByMs } = {}) {
     const startMs = clock(), at = new Date(startMs).toISOString();
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
@@ -298,20 +412,19 @@ export function createSigmundFinder({ search, stations = null, fetchPage, readCo
     const visited = new Set(), lanesDone = {};
     let stationsDone = 0;
     const recheck = code => new Date(clock() + (RECHECK_DAYS[code] || 30) * DAY_MS).toISOString();
-    // The desk contact: the page already read, then the one contact page it links to on the same site. The four-part
-    // test decides; only a verified address comes back (as `to`), and only to be stored in the private contact store.
-    const deskContact = async ({ page, host, kind, extraUrl = "", onFetch = () => {} }) => {
-      const home = readContacts(page.body, page.url || `https://${host}/`);
-      let emails = home.emails || [], foundOn = page.url || `https://${host}/`;
-      const next = [home.contactPage, extraUrl].find(url => url && sameSite(hostOf(url), host) && /^https:\/\//i.test(url));
-      if (!emails.some(email => classifyAddress(email, host, kind) === "role") && next && budget.take("fetches")) {
+    // The desk contact: the same reader for a new place and for a row already in the directory (see deskContactReader).
+    const deskContact = deskContactReader({ fetchPage, mx, suppressed: supp, take: () => budget.take("fetches") });
+    // A place's home page. When the bare name can't be reached (no address, down), its www name is tried once; a site
+    // that refuses us (401, 403, 429, 503) or whose robots.txt says no is left alone.
+    const readHome = async (host, onFetch) => {
+      let page = await fetchPage(`https://${host}/`).catch(() => null);
+      const unread = !page || page.ok === false || !page.body;
+      if (unread && page?.reason !== "refused" && page?.reason !== "robots" && !host.startsWith("www.") && host === baseDomain(host) && budget.take("fetches")) {
         onFetch();
-        const more = await fetchPage(next).catch(() => null);
-        if (more?.body && sameSite(hostOf(more.url) || host, host)) { const found = readContacts(more.body, more.url || next).emails || []; if (found.length) { emails = found; foundOn = more.url || next; } }
+        const www = await fetchPage(`https://www.${host}/`).catch(() => null);
+        if (www && www.ok !== false && www.body) page = www;
       }
-      const own = emails.map(email => String(email).toLowerCase()).find(email => classifyAddress(email, host, kind) === "role");
-      const domainMx = own ? await mx(own.split("@")[1]).catch(() => "err") : "ok";
-      return contactVerdict({ emails, siteHost: host, kind, mx: domainMx, suppressed: supp, foundOn });
+      return page;
     };
     // One pointer (a search result, a station homepage, or a link from a place judged OK): skip what is a platform,
     // already known or seen lately; read the place's own home page; judge it; check its desk; save it. A link (`from`)
@@ -329,7 +442,7 @@ export function createSigmundFinder({ search, stations = null, fetchPage, readCo
       if (!budget.take("fetches")) return budget.timeUp() ? "TIME" : "CAP";
       report.fetches += 1;
       if (from) report.links.read += 1;
-      const page = await fetchPage(`https://${host}/`).catch(() => null);
+      const page = await readHome(host, () => { report.fetches += 1; });
       if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { report.skipped.unread += 1; return ""; }
       let code = preJudge({ host, html: page.body, nowMs: clock() }), facts = null;
       if (!code) {
@@ -432,7 +545,7 @@ export function createSigmundFinder({ search, stations = null, fetchPage, readCo
           if (coldEmailBlocked(host, entry.country, ...[].concat(entry.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/)))) { report.verify.skipped.dach += 1; lastKey = key; continue; }
           if (!budget.take("fetches")) { early = true; if (budget.timeUp()) stopped = "TIME"; break; }
           report.verify.fetches += 1;
-          const page = await fetchPage(`https://${host}/`).catch(() => null);
+          const page = await readHome(host, () => { report.verify.fetches += 1; });
           // An unreadable site (down, 403/429, a redirect to another site) gets no verdict; a later pass reads it again.
           if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { report.verify.skipped.unread += 1; lastKey = key; continue; }
           const contact = await deskContact({ page, host, kind, onFetch: () => { report.verify.fetches += 1; } });
