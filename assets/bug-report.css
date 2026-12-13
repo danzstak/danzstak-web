@@ -1,0 +1,15 @@
+/* Tell us what's broken: the kit sheet's content (bug-report.js). */
+.bug-report{display:grid;gap:12px}
+.bug-report__lead{margin:0}
+.bug-report__label{margin:4px 0 0;font-weight:700;font-size:var(--ds-text-13,13px)}
+.bug-report__parts{display:flex;flex-wrap:wrap;gap:8px}
+.ds .bug-report__part{cursor:pointer}
+.ds .bug-report__part[aria-checked="true"]{border-color:var(--ds-accent,#ff5a1f);background:var(--ds-accent,#ff5a1f);color:#0b0b0c}
+.ds .bug-report__part:focus-visible{outline:2px solid var(--ds-accent,#ff5a1f);outline-offset:2px}
+.bug-report__field{display:grid;gap:6px}
+.bug-report__text{box-sizing:border-box;width:100%;min-height:120px;resize:vertical;padding:12px;border:1px solid var(--ds-hairline,#c9ccd1);border-radius:12px;background:var(--ds-surface,#fff);color:var(--ds-ink,#0b0b0c);font:inherit;font-size:16px;line-height:1.4}
+.bug-report__text:focus-visible{outline:2px solid var(--ds-accent,#ff5a1f);outline-offset:1px;border-color:transparent}
+.bug-report__count{margin:-6px 0 0;text-align:right;font:12px/1.2 var(--ds-font-mono,monospace);color:var(--ds-ink-soft)}
+.bug-report__private,.bug-report__status{margin:0}
+.bug-report__status:empty{display:none}
+.bug-report__done{margin:4px 0 0;font-weight:800;font-size:var(--ds-text-18,18px)}
