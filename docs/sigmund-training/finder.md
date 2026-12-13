@@ -24,12 +24,14 @@ Nothing the finder does sends anything to anyone.
 
 | Piece | Where | State |
 |---|---|---|
-| Core (this PR) | `infrastructure/auth-api/sigmund-finder.mjs`, tested by `test-sigmund-finder.cjs` | written, offline only |
+| Core | `infrastructure/auth-api/sigmund-finder.mjs`, tested by `test-sigmund-finder.cjs` | part 1 |
+| Lambda and adapters | `infrastructure/auth-api/sigmund-finder-lambda.mjs`, tested by `test-sigmund-finder-lambda.cjs` | part 2 |
+| Template | `infrastructure/sigmund-finder/template.yaml`, tested by `test-sigmund-finder-template.cjs` | part 2 |
 | Lambda | `DANZSTAK-Sigmund-Finder`: Node 22, 900 s, reserved concurrency 1 | part 2 |
 | Schedule | EventBridge rule, `rate(3 hours)`, **created DISABLED** | part 2 |
-| Kill switch | ops setting `sigmund.finder.enabled` (off by default) | part 2 |
+| Kill switch | `finderEnabled` on the `ops#sigmund` record in DANZSTAK-Sessions (missing = off) | part 2 |
 | Brain | private bucket `danzstak-sigmund-private`, prefix `finder/` (cities, lanes, search templates, each lane's cursor). Never in this repo. Without it, the run stops with `NO_BRAIN`. | part 3 |
-| Ledger | one item per host, `seen:<host>`, with the judge's code and `recheckAfter`. Kept apart from the directory table, so directory scans and totals never see it. | part 2 |
+| Ledger | one item per host, `sigmund#seen:<host>` in DANZSTAK-Sessions, with the judge's code and `recheckAfter`. Kept apart from the directory table, so directory scans and totals never see it. | part 2 |
 | Run log | `sigmund#run#<ISO time>`: counts only, never an address or page text | part 2 |
 | Dry run | `DRY_RUN=1` until the owner says otherwise | part 2 |
 
@@ -143,3 +145,52 @@ One PR at a time on `claude/sigmund-*` branches. **Never merged without the owne
 - **No SES permission, so no SES call.** The suppression list is read from a private snapshot (`contacts/suppressed.json` in the mailer bucket), written by whoever sends. If the snapshot is missing or older than 2 days, the run stops with `NO_SUPPRESSION_LIST`.
 - **One writer at a time.** The private contact store is also written by the managing session's scripts. The finder writes its contacts to its own file (`contacts/sigmund-found.json`), and the managing session merges that file after checking it, so two writers never overwrite each other.
  Then the owner switches it on, and the managing session reads the first run logs before turning dry run off.
+
+## Part 2: what it adds
+
+- `sigmund-finder-lambda.mjs` builds the real adapters:
+  - Brave search.
+  - A raw page reader: the AI EPK's SSRF guard, https only, robots.txt for `DanzStakSigmund` and `*`, 403/429 left alone, and the HTML kept so `mailto:` links can be read.
+  - The judge: Haiku on Bedrock, Sonnet through the Anthropic API.
+  - MX lookups.
+  - Storage, in DynamoDB and S3.
+- It runs only on a schedule, or on the owner's own test event `{"source":"danzstak.manual"}`. A web request starts nothing.
+- New directory rows are written with "only if new", so an existing row is never overwritten.
+- Counters are written the way the Auth API writes them (`ops#assets`, then today's `ops#day#` record).
+- Verified contacts go to the finder's own file, `contacts/sigmund-found.json`. The managing session checks that file and merges it into its stores, so there is only ever one writer per file.
+- Before each run the managing session keeps two private snapshots current:
+  - `contacts/suppressed.json`: the SES suppression list. Older than 2 days, the run stops.
+  - `contacts/known-hosts.json`: hosts already in the directory under old keys.
+- The template creates the role (no SES, only its own records in the sessions table), the function (900 s, one at a time, `DRY_RUN=1`) and the schedule, **DISABLED**.
+
+## Switching it on (owner only, when he says go)
+
+The GitHub deploy role can't create this function (see the notes above), so it is one CloudShell run. Each step waits for the one before it.
+
+1. **CloudShell**, put the code where the template reads it:
+   ```bash
+   cd ~/danzstak-web && git pull -q && (cd infrastructure/auth-api && zip -qr /tmp/sigmund-finder.zip *.mjs)
+   KEY=deploy/sigmund-finder-$(git rev-parse --short HEAD).zip && aws s3 cp /tmp/sigmund-finder.zip s3://danzstak-sigmund-private/$KEY
+   ```
+2. **CloudShell**, create the stack (switched off, dry run):
+   ```bash
+   CONTACTS=$(aws s3api list-buckets --query "Buckets[?starts_with(Name,'danzstak-mailer-queue')].Name" --output text)
+   aws cloudformation deploy --region us-west-1 --stack-name DANZSTAK-Sigmund-Finder --template-file infrastructure/sigmund-finder/template.yaml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides CodeKey=$KEY ContactsBucket=$CONTACTS
+   ```
+3. **CloudShell**, turn the kill switch on:
+   ```bash
+   aws dynamodb update-item --region us-west-1 --table-name DANZSTAK-Sessions --key '{"sessionId":{"S":"ops#sigmund"}}' --update-expression "SET finderEnabled = :on" --expression-attribute-values '{":on":{"BOOL":true}}'
+   ```
+4. **CloudShell**, one dry run by hand. The managing session reads its run log before anything else:
+   ```bash
+   aws lambda invoke --region us-west-1 --function-name DANZSTAK-Sigmund-Finder --cli-binary-format raw-in-base64-out --payload '{"source":"danzstak.manual"}' /tmp/finder-out.json && cat /tmp/finder-out.json
+   ```
+5. **CloudShell**, every 3 hours from then on, still in a dry run:
+   ```bash
+   aws events enable-rule --region us-west-1 --name DANZSTAK-Sigmund-Finder
+   ```
+6. Only after the managing session has read the dry-run logs and says they are clean, the owner runs step 2 again with `DryRun=0` added to `--parameter-overrides`.
+
+**To stop it at any time**, either command works:
+- `aws events disable-rule --region us-west-1 --name DANZSTAK-Sigmund-Finder`
+- set `finderEnabled` to false: step 3 with `{"BOOL":false}`.

@@ -1,0 +1,131 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  DANZSTAK-Sigmund-Finder (docs/sigmund-training/finder.md). Sigmund finds clubs, outlets, radio, record shops and crews
+  on their own websites every 3 hours. Created switched off: the schedule is DISABLED, the function starts in a dry run,
+  and the ops kill switch (ops#sigmund finderEnabled) is off until the owner turns it on. The role has no SES permission.
+
+Parameters:
+  CodeBucket:
+    Type: String
+    Default: danzstak-sigmund-private
+    Description: Private bucket that holds the function's zip (under deploy/).
+  CodeKey:
+    Type: String
+    Description: The zip of infrastructure/auth-api (*.mjs), e.g. deploy/sigmund-finder-<commit>.zip
+  ContactsBucket:
+    Type: String
+    Description: The private mailer bucket that holds contacts/ (never written in this repository).
+  DryRun:
+    Type: String
+    Default: '1'
+    AllowedValues: ['1', '0']
+    Description: '1 = dry run (writes only the run log and the day''s spend). Only the owner sets 0.'
+
+Resources:
+  FinderRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: DANZSTAK-Sigmund-Finder-Role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: DanzStakSigmundFinder
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Only its own records in the sessions table: the switch, ledger, day spend, run log, and the asset counters.
+              - Sid: OwnOpsRecords
+                Effect: Allow
+                Action: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem']
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-Sessions'
+                Condition:
+                  ForAllValues:StringLike:
+                    dynamodb:LeadingKeys: ['ops#sigmund', 'sigmund#*', 'ops#assets', 'ops#day#*']
+              # The directory: look a host up, add a new candidate row (the code never overwrites one).
+              - Sid: DirectoryCandidates
+                Effect: Allow
+                Action: ['dynamodb:BatchGetItem', 'dynamodb:PutItem']
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-VenueDirectory'
+              - Sid: Brain
+                Effect: Allow
+                Action: ['s3:GetObject']
+                Resource: !Sub 'arn:aws:s3:::${CodeBucket}/finder/*'
+              # Reads the suppression and known-hosts snapshots; writes only its own contacts file, which the managing
+              # session checks and merges. Never the managing session's stores.
+              - Sid: ContactSnapshots
+                Effect: Allow
+                Action: ['s3:GetObject']
+                Resource:
+                  - !Sub 'arn:aws:s3:::${ContactsBucket}/contacts/suppressed.json'
+                  - !Sub 'arn:aws:s3:::${ContactsBucket}/contacts/known-hosts.json'
+                  - !Sub 'arn:aws:s3:::${ContactsBucket}/contacts/sigmund-found.json'
+              - Sid: OwnContactsFile
+                Effect: Allow
+                Action: ['s3:PutObject']
+                Resource: !Sub 'arn:aws:s3:::${ContactsBucket}/contacts/sigmund-found.json'
+              - Sid: OwnContactsFileMissingAnswer
+                Effect: Allow
+                Action: ['s3:ListBucket']
+                Resource: !Sub 'arn:aws:s3:::${ContactsBucket}'
+                Condition:
+                  StringEquals:
+                    s3:prefix: ['contacts/sigmund-found.json']
+              - Sid: SearchAndJudgeKeys
+                Effect: Allow
+                Action: ['secretsmanager:GetSecretValue']
+                Resource:
+                  - !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:danzstak/ai/brave-search-key-*'
+                  - !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:danzstak/ai/anthropic-key-*'
+              - Sid: HaikuJudge
+                Effect: Allow
+                Action: ['bedrock:InvokeModel']
+                Resource:
+                  - !Sub 'arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0'
+                  - 'arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0'
+
+  FinderFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: DANZSTAK-Sigmund-Finder
+      Description: Sigmund finds assets on their own websites (candidates only; never sends).
+      Runtime: nodejs22.x
+      Handler: sigmund-finder-lambda.handler
+      Role: !GetAtt FinderRole.Arn
+      Timeout: 900
+      MemorySize: 512
+      ReservedConcurrentExecutions: 1
+      Code:
+        S3Bucket: !Ref CodeBucket
+        S3Key: !Ref CodeKey
+      Environment:
+        Variables:
+          DRY_RUN: !Ref DryRun
+          CONTACTS_BUCKET: !Ref ContactsBucket
+          BRAIN_BUCKET: !Ref CodeBucket
+          OPS_TABLE: DANZSTAK-Sessions
+          DIRECTORY_TABLE: DANZSTAK-VenueDirectory
+
+  FinderSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: DANZSTAK-Sigmund-Finder
+      Description: Every 3 hours. Created DISABLED; the owner enables it.
+      ScheduleExpression: rate(3 hours)
+      State: DISABLED
+      Targets:
+        - Arn: !GetAtt FinderFunction.Arn
+          Id: DanzStakSigmundFinder
+
+  FinderSchedulePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref FinderFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt FinderSchedule.Arn

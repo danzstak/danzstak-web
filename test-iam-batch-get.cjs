@@ -16,9 +16,22 @@ const index = read(path.join(apiDir, "index.mjs"));
 const constants = new Map();
 for (const [, name, value] of index.matchAll(/^const (\w+) = (?:process\.env\.\w+ \|\| )?"([\w.-]+)";/gm)) constants.set(name, value);
 
+// Files in this folder that run as their own function, under their own role, and the template that grants it. Their
+// batch reads are checked against that template instead of the Auth API's deploy script.
+const OWN_ROLE = new Map([["sigmund-finder-lambda.mjs", { template: "infrastructure/sigmund-finder/template.yaml", tables: { directory: "DANZSTAK-VenueDirectory" } }]]);
+for (const [file, own] of OWN_ROLE) {
+  const source = read(path.join(apiDir, file)), template = read(path.join(root, own.template));
+  for (const match of source.matchAll(/new BatchGetItemCommand\(/g)) {
+    const table = source.slice(match.index, match.index + 400).match(/RequestItems\s*:\s*\{\s*\[(\w+)\]/);
+    assert.ok(table && own.tables[table[1]], `${file}: a BatchGetItemCommand whose table this test can't read.`);
+    const statement = template.split(/\n\s+- Sid: /).find(block => /'dynamodb:BatchGetItem'/.test(block) && block.includes(`table/${own.tables[table[1]]}'`));
+    assert.ok(statement, `${own.template} must grant dynamodb:BatchGetItem on ${own.tables[table[1]]} (${file})`);
+  }
+}
+
 const needed = new Map();
 let commands = 0;
-for (const file of fs.readdirSync(apiDir).filter(name => name.endsWith(".mjs"))) {
+for (const file of fs.readdirSync(apiDir).filter(name => name.endsWith(".mjs") && !OWN_ROLE.has(name))) {
   const source = read(path.join(apiDir, file));
   for (const match of source.matchAll(/new BatchGetItemCommand\(/g)) {
     commands += 1;
