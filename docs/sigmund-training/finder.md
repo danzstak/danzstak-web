@@ -112,12 +112,21 @@ Then Haiku answers with one code and the facts it read (name, city, country, gen
 | `MAINSTREAM` | a major outlet or chain outside the scene |
 | `NO_INTAKE` | doesn't take pitches or bookings (or nobody could tell) |
 | `REFUSES` | says it takes no unsolicited mail |
-| `DUPLICATE` | already in the directory under any kind |
+| `DUPLICATE` | already in the directory under any kind, or the same place under another website (see "The same place" below) |
 | `BAD_NAME` | no usable name on the site |
 | `PERSON` | a person's own site, not an organisation: flagged, never saved |
 | `NOT_CREW` | the crews lane found something that isn't a crew |
 
 Each code sets when the host is looked at again (`RECHECK_DAYS` in the module): 30 days for `OK`, up to a year for `PLATFORM` and `DUPLICATE`.
+
+### The same place
+
+A place can have more than one website: an old domain, a second site, a page on a booking platform. Before a place judged `OK` is saved, the finder asks whether it is already there under another website:
+- The key is its kind, its name and its town (`place-key.mjs`): the name without any part in brackets or after " - ", without a leading "the", letters and digits only; the town is the part before the first comma.
+- It is the same rule as the tight database's count of places listed twice (Admin → Tight database), so the finder adds no double that the count would flag.
+- When the directory has a place of the same kind with that key, or this run already judged one `OK`, the place is marked `DUPLICATE` in the ledger and not saved. The run log counts it as `skipped.sameName`.
+- A name of fewer than 4 letters or digits, or no town, proves nothing: the place is saved as before.
+- The function reads the directory's kinds, names and towns once a run, the first time it needs them (four scan segments, three fields). If that read fails, the run goes on without the check, and the tight database's count still catches a double.
 
 ## The four-part contact test
 
@@ -289,7 +298,7 @@ A **Sigmund** tab on the Admin page (`ops.html`), beside Outlets. Owner only: Co
 1. **Status:** the on/off switch (with a confirm sheet), dry run or live (shown only: the owner changes that in CloudShell), the last run's time and counts, and today's searches and US$ against the caps.
 2. **Ask Sigmund:** a box for plain words, up to 500 characters. For example "techno clubs in Lisbon", "50 record shops in Osaka", "check every radio row in Ireland again", "follow links from the clubs you found in Mexico City".
    - Sigmund (Haiku, with a fixed answer schema like the judge's) turns the words into a **task card**. Nothing runs yet. The card is a form the owner can change:
-     - the job: find new places, check rows already in the directory, or follow links from places he found;
+     - the job: find new places, check rows already in the directory, follow links from places he found, or find the websites of places saved without one (Part 4c);
      - kinds (club, promoter, record shop, radio, outlet);
      - places (cities or countries, one per line) and genres (optional);
      - how many places to keep (1 to 500);
@@ -324,6 +333,78 @@ A **Sigmund** tab on the Admin page (`ops.html`), beside Outlets. Owner only: Co
 6. **Brain:** the city order (drag), each lane's share, and the search words per kind. Each change is saved with who and when, with Undo to the last version. "Berlin and Paris first, never an Italian city first" is checked on save.
 
 **Checks:** `test-sigmund-tasks.cjs` (a non-owner gets 403; words become a card; a card never runs before Start; a forbidden ask gets the rule and no card; a task takes at most 30 searches a run; the day caps hold; a task ends when it has kept enough or is used up); `browser-checks/ops-sigmund.cjs` (320 to 1280 px, en and it, centre taps, the card's form, the switch's confirm sheet). New routes go in the deploy route list and the smoke check. **Needs the Auth API deploy** (the routes) and Part 3's table.
+
+### Part 4c: places saved with no website (owner 13 Dec: "sigmund needs to be really good at collecting assets and verifying the asset")
+
+On 13 Dec, 1,034 rows had no website and no verdict: 943 clubs, 61 promoters, 28 record shops, and 2 with no kind. Most came from members' map searches, with a name, a town and a street address. A row with no website can't be checked, so these places never become verified assets. On 12 Dec the managing session tried domain names built from each name by hand, and kept 302 sites out of 1,488. Sigmund now searches for the rest.
+
+- **What he looks for** (owner 13 Dec: "do deep searches", "atleast 5 of the,", "dig deep"): five Brave searches a place, all five every time, each a different query:
+  1. the name in quotes and the town, with "records" or "radio" for those kinds;
+  2. the name and its street in quotes (no street: the name, the town and the country);
+  3. the name, the town and "official website";
+  4. the name, the town and words for its kind ("club bar live music", "events parties", "record shop vinyl", "radio station", "music magazine");
+  5. the name and the town without quotes, and "contact".
+  - Up to 8 results are read, taken from the five searches in turn: each one's first result, then each one's second, so a site only a later search turns up is still read.
+  - Platforms, listing and review sites (Yelp, Tripadvisor, Foursquare, Time Out, yellow pages and the like), ticket sellers and site builders are never read.
+  - Each result's **home page** is read, never the page the search pointed to. No model call.
+- **When a site is kept** (`confirmSite`), all three must hold on that home page:
+  1. **The name:** the place's name as a whole phrase, without a part in brackets or after " - ", and without a leading "the". Or its distinctive words (without bar, club, live, records…) beside its street or postcode. A name under 4 letters is too common to match.
+  2. **Where it is:** its street ("123 main" from "123 Main St"; "pujades 12" from "Carrer de Pujades 12"), or its postcode (5 digits, a UK or Canadian code; 4 digits only beside the town). The town alone is enough only when the domain carries the name.
+  3. **That it is the place's own site:** the domain starts or ends with the name, or the page's title or site name carries it.
+  - A parked or hijacked page is never kept. Neither is a home page that moved to another site.
+- **Map leads** (owner 13 Dec: "hyou also have access to googleopen maps"; `sigmund-maps.mjs`). Before its five searches, a place is looked up on two maps. What a map says is only a lead: a site it names is read and kept only if its own home page passes the same three tests. Nothing a map says (name, address, phone, status, country, position) is written to the row.
+  - **Google Places**, once a place, with DanzStak's own Places key (Secrets Manager `danzstak/places/google-key`, never a plain setting).
+    - A row keyed `google-<place id>` (1,032 rows from members' map searches) is one Place Details call.
+    - Any other row is first an ids-only Text Search on its name and address, then Place Details for the first place. That place counts only if it has the row's name and the row's street, postcode or town (`mapMatches`); otherwise it is a mismatch and gives no lead.
+    - Fields asked for: id, name, address, address parts, business status and website. Never phone numbers, reviews, photos or opening hours.
+    - **Closed for good** (Google's `CLOSED_PERMANENTLY`): the place is not searched. Only `siteCheckedAt` and `siteResult: "closed"` are written, for the owner to look at; nothing is deleted.
+    - **In Germany, Austria, Switzerland or Liechtenstein** by Google's country: held, as above, and not searched.
+  - **OpenStreetMap** (Overpass), once a place, only for a row with its own position: named places with a website tag (`website`, `contact:website` or `url`) within 250 m. A place there with the same name gives a lead.
+  - The leads are read first, then the search results in turn, up to the same 8 sites. A place with leads still gets all five searches, so a second matching site still means nothing is kept (`ambiguous`).
+  - Each kept site records where it was first offered: `websiteFoundVia` is `google-places`, `openstreetmap` or `web-search`.
+  - Both maps are called with the honest User-Agent `DanzStakSigmund/1.0`. An error answer, a refusal or a timeout (7 seconds) gives no lead and is not retried in the run.
+  - **Not used:** OpenStreetMap's public Nominatim search. Its policy counts an app's regular lookups as bulk use.
+- **What is written:**
+  - **Exactly one site matched, not already another row's:** `website`, `websiteFoundOn`, `websiteFoundAt`, `websiteFoundBy: "sigmund-site-finder"`, `websiteFoundVia`, `siteCheckedAt` and `siteResult: "found"`, and only while the row still has no website. Then the row goes through the verify pass at once, with the four-part test.
+  - **Two sites matched** (`ambiguous`), **another row's site** (`duplicate`, a likely double row for the owner to merge), **closed for good on Google** (`closed`), or **none** (`none`): only `siteCheckedAt` and `siteResult`. The place is searched again after 90 days.
+  - **A failed search (even one of the five) with nothing found, or pages that couldn't be read:** nothing, so a later pass tries again.
+- **Held:** places in Germany, Austria, Switzerland or Liechtenstein are not searched until the lawyer says yes. Places with no town are not searched either.
+- **How much:**
+  - A place costs 5 searches, about US$0.025. It starts only when all five fit in what is left of its share, the run and the day; otherwise it waits for the next run.
+  - The regular site pass takes 10 of a run's 60 searches (two places), after the owner's tasks and before the lanes, from where the last pass stopped (`siteFrom` on `ops#sigmund`).
+  - A site task ("find the websites of the clubs in Oslo", "find sites for all places without one") shares the owner's 30 searches with find tasks, oldest first: up to six places a run. Its number is how many places to search for, so its cost is known before Start: 100 places, 500 searches, about US$2.50. One task takes at most 120 places (600 searches, about US$3, the most any task may search); "all" or "every" means 120.
+  - Its counts: searched (places looked up, not searches), read (pages), kept (sites found), verified, held, skipped.
+  - All 1,034 would take 5,170 searches, about US$25.85.
+  - **The maps, per run:**
+    - Google: at most 10 Place Details calls a run and 30 a day (`MAP_CAPS`; the day's count is kept as `places` on the day record).
+      - Google bills a call at its dearest field. The website field makes each one Place Details Enterprise: 1,000 free a month, then US$20 per 1,000. 30 a day is at most 930 a month, inside the free calls, so **US$0 a run**.
+      - The ids-only Text Search for rows not keyed by Google is free and unlimited.
+      - The app's own map search for members uses Text Search Enterprise, which has its own 1,000 free calls; it does not share these.
+      - Without the 30-a-day cap, a run's 10 calls would cost at most US$0.20.
+      - When the day's 30 are used, the place is still searched; only the Google lead is skipped.
+    - OpenStreetMap: at most 10 Overpass queries a run, **free**. The public server asks for under 10,000 a day; the finder makes at most a few hundred.
+    - The searches are unchanged: 5 a place, about US$0.025.
+  - The day caps are unchanged: 400 searches and US$3 a day, shared with the lanes.
+    - With a site task running, a run makes 40 site searches (eight places). The search cap leaves room for about seven runs' worth a day, and the lanes' model reads also count against the US$3.
+    - So about 40 to 55 places a day: three to four weeks for all 1,034.
+    - A faster pace needs a higher day cap, which is the owner's call.
+- **What the role may do:** one new statement, `SiteOnRowsWithoutOne`. It allows `UpdateItem` on the directory for `venueKey`, the five website fields, `siteCheckedAt`, `siteResult` and `websiteListing` only, with no return values. The role may also read the one secret `danzstak/places/google-key`. The code also refuses any other field, a verdict, a name, an address or a status.
+- **Bench (13 Dec):** the matcher was run on the 302 sites confirmed by hand on 12 Dec, from their live home pages; 282 could be read.
+  - It kept 263 of them, 93% (misses: 8 not own, 5 no name, 4 hijacked words, 2 no place).
+  - It matched none of 282 pages against a place in another town, and none of 249 against a different place in the same town.
+- **A social or listing page as the only website** (the tight database report's "social page as website"): on 13 Dec, 167 rows had a Facebook, Eventbrite, Instagram, Resident Advisor, Linktree, Yelp or similar page as their website. 143 of them have no verdict, so the site pass reaches them; the other 24 already have one and are left alone.
+  - The pass treats such a row like a row with no website: the same map leads, the same five searches and the same three tests. A row with its own site (any host that is not a platform, listing, ticket or link-page site, `notOwnSite`) is never this pass's.
+  - The social page itself is never read, and it never counts as the place's own site.
+  - **Found:** the own site is written over the page, and the page is kept as `websiteListing`. The write goes through only while the row still shows that same page (`#website = :was`), so a site a person or another pass put there first is never written over.
+  - **Not found:** only `siteCheckedAt` and `siteResult`, on the same condition. The page stays the row's website.
+  - Its count: `listing`, beside `rows`, in the run's site counts.
+  - All 143 would take 715 searches, about US$3.58, at the same pace as the rest of the pass.
+- **Checks:** `test-sigmund-find-site.cjs`; the map leads in `test-sigmund-site-maps.cjs`.
+- **Not built yet:** the owner's merge of `duplicate` rows.
+- **For the owner to decide (Google's terms):** Google's terms allow keeping place ids, and otherwise limit keeping what Google returns.
+  - A kept website is the address of a home page Sigmund read and confirmed himself, as with a search result.
+  - `closed` is Sigmund's own mark that he skipped a place.
+  - If the owner reads the terms as covering either, `websiteFoundVia: "google-places"` and `siteResult: "closed"` find those rows, and with no Places key (the secret unreadable) the finder makes no Google call at all.
 
 ## Part 5: Sigmund learns (owner 13 Dec: "sigmund should have it own machine learning")
 

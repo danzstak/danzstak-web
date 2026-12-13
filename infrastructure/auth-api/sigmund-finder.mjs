@@ -21,8 +21,16 @@
 // assets" and it goes and get whats in the asset row in the admin ops", "and sigmund should know how to verify the asset
 // and how to insert the asset ointo the dbase"): each run spends up to half its searches on them, oldest first, then the
 // regular lanes. A task's places are judged, checked and saved exactly like the lanes' (the rules above hold).
+//
+// Places saved with no website (Part 4c): SITE_SEARCHES deep searches each for the place's own site, every one of them
+// every time (owner 13 Dec: "do deep searches", "atleast 5 of the,", "dig deep"). A site is kept only when its own
+// home page shows the place's name and its street, postcode or town, and says it is that place's site (the domain or
+// the page's title carries the name); listing sites, platforms and a second matching site mean nothing is kept. The
+// write adds the website fields only, and only where the row still has none; the row is then checked by the verify
+// pass at once. The regular site pass takes SITE_RUN searches a run; a site task shares the owner's searches.
 
-import { OPEN_STATUSES, SEARCHES_PER_PLACE, TASK_LIMITS, TASK_RUN, askRule, normalizeCard, taskCost } from "./sigmund-tasks.mjs";
+import { OPEN_STATUSES, SEARCHES_PER_PLACE, SITE_SEARCHES, TASK_LIMITS, TASK_RUN, askRule, normalizeCard, taskCost } from "./sigmund-tasks.mjs";
+import { samePlaceKey } from "./place-key.mjs";
 
 export const JUDGE_CODES = Object.freeze(["OK", "PLATFORM", "STALE", "NO_DATE", "PARKED", "HIJACKED", "OFF_TOPIC", "MAINSTREAM", "NO_INTAKE", "REFUSES", "DUPLICATE", "BAD_NAME", "PERSON", "NOT_CREW"]);
 export const STALE_DAYS = 183;
@@ -63,6 +71,26 @@ const DAY_MS = 86400000;
 export const EMPTY_RUNS_LIMIT = 3;
 // Every row the finder adds says who added it (the shape the Signal's outlet rows use: addedBy, outletStatus).
 export const ADDED_BY = "sigmund";
+// The site pass (Part 4c). A place takes SITE_SEARCHES searches (sigmund-tasks.mjs), each a different query.
+export { SITE_SEARCHES };
+export const SITE_RUN = 10; // regular site searches a run, after the owner's tasks: two places
+export const SITE_CANDIDATES = 8; // home pages read for one place, at most, taken from the searches in turn
+export const SITE_RETRY_DAYS = 90; // a place where no site was kept is searched again after this
+export const SITE_BY = "sigmund-site-finder";
+export const SITE_RESULTS = Object.freeze(["found", "none", "ambiguous", "duplicate", "closed"]);
+// Map leads (owner 13 Dec: "hyou also have access to googleopen maps"). Before its searches a place is looked up once
+// on Google Places and, when the row has a position, once on OpenStreetMap (sigmund-maps.mjs). What a map gives is a
+// lead, never a fact for the row: a website it names is read and must pass confirmSite on its own home page like any
+// search result. Google's "permanently closed" means the place is not searched and is marked "closed" for the owner
+// to look at; a Google country of DE/AT/CH/LI holds it. Google's website field is billed as Place Details Enterprise
+// (1,000 calls a month free, then US$20 per 1,000): 30 a day keeps the finder inside the free calls (31 x 30 = 930).
+// OpenStreetMap (Overpass) is free; its usage policy asks for under 10,000 queries a day.
+export const MAP_CAPS = Object.freeze({ places: 10, osm: 10, placesDay: 30 });
+// Where a kept site was first offered: websiteFoundVia on the row.
+export const MAP_VIA = Object.freeze({ google: "google-places", osm: "openstreetmap", search: "web-search" });
+// A directory row's key: the finder's own "<kind>:<host>", or the plain ids rows from members' map searches and
+// imports carry. Never a meta-* record.
+const ROW_KEY = /^(?!meta-)(?:[a-z_]+:\S{3,240}|[A-Za-z0-9][A-Za-z0-9_-]{5,120})$/;
 
 // Sites that are never a place's or an outlet's own: social, stores, streaming, listings, encyclopaedias, paid platforms.
 const PLATFORM_HOSTS = ["facebook.com", "instagram.com", "x.com", "twitter.com", "tiktok.com", "youtube.com", "youtu.be", "linktr.ee", "soundcloud.com", "bandcamp.com", "spotify.com", "mixcloud.com", "discord.com", "discord.gg", "eventbrite.com", "ra.co", "residentadvisor.net", "songkick.com", "bandsintown.com", "dice.fm", "yelp.com", "tripadvisor.com", "google.com", "goo.gl", "wikipedia.org", "etsy.com", "discogs.com", "submithub.com", "groover.co", "musosoup.com", "thevinylmap.com", "recordstores.love", "globalmedialist.com", "radio-browser.info", "tunein.com", "iheart.com", "radio.garden", "duotrope.com", "indiebible.com"];
@@ -108,6 +136,12 @@ export const isPlatform = host => PLATFORM_HOSTS.some(platform => bare(host) ===
 const LINK_SKIP = ["wordpress.org", "w3.org", "apple.com", "apple.co", "microsoft.com", "adobe.com", "shopify.com", "squarespace.com", "wix.com", "weebly.com", "godaddy.com", "cloudflare.com", "gravatar.com", "paypal.com", "paypal.me", "stripe.com", "mailchimp.com", "list-manage.com", "eepurl.com", "typeform.com", "jquery.com", "bit.ly", "t.co", "tinyurl.com", "amazon.com", "amzn.to", "ebay.com", "vimeo.com", "flickr.com", "pinterest.com", "linkedin.com", "snapchat.com", "whatsapp.com", "wa.me", "telegram.org", "t.me", "threads.net", "bsky.app", "patreon.com", "kickstarter.com", "gofundme.com", "ticketmaster.com", "livenation.com", "seetickets.com", "skiddle.com", "fever.com", "feverup.com", "shotgun.live", "xceed.me", "eventim.com", "axs.com", "tixr.com", "universe.com", "ticketweb.com", "etix.com", "ticketsource.co.uk", "billetto.com", "weezevent.com", "openstreetmap.org", "mapbox.com", "creativecommons.org", "gnu.org", "github.com", "medium.com", "substack.com", "deezer.com", "tidal.com", "beatport.com", "traxsource.com", "juno.co.uk", "napster.com", "shazam.com", "music.apple.com"];
 const isLinkSkip = host => LINK_SKIP.some(skip => bare(host) === skip || bare(host).endsWith(`.${skip}`));
 const siteName = host => baseDomain(host).split(".")[0];
+// Sites that list or review places, or map them: a place is never given one of these as its own website.
+const LISTING_HOSTS = ["foursquare.com", "timeout.com", "allevents.in", "setlist.fm", "yellowpages.com", "yell.com", "mapquest.com", "waze.com", "restaurantguru.com", "untappd.com", "opentable.com", "zomato.com", "thefork.com", "partyflock.nl", "clubbable.com", "jambase.com", "concertarchives.org", "last.fm", "musicbrainz.org", "wikidata.org", "nextdoor.com", "groupon.com", "bing.com", "yahoo.com", "duckduckgo.com", "wanderlog.com", "tripadvisor.co.uk", "tripadvisor.it", "tripadvisor.fr", "tripadvisor.es", "yelp.co.uk", "yelp.ca", "pagesjaunes.fr", "paginegialle.it", "paginasamarillas.es", "gelbeseiten.de", "goldenpages.ie", "hotfrog.com", "cylex.com", "infobel.com", "europages.com", "chamberofcommerce.com", "manta.com", "bbb.org", "visitlondon.com", "visitberlin.de", "nycgo.com", "songkick.com", "residentadvisor.net", "headfirstbristol.co.uk", "gigantic.com", "wegottickets.com", "eventbrite.co.uk", "meetup.com", "nightout.com", "clubzone.com", "discotech.me", "clubtickets.com", "theculturetrip.com", "lonelyplanet.com", "fodors.com", "frommers.com", "atlasobscura.com", "reddit.com", "quora.com"];
+const isListing = host => LISTING_HOSTS.some(listing => bare(host) === listing || bare(host).endsWith(`.${listing}`));
+// A "website" that is not the place's own: a social, link-page or ticket platform, or a listing or guide site. The site
+// pass looks for the own site of a place whose only website is one of these (spec Part 4c, "social page as website").
+export const notOwnSite = host => !!host && (isPlatform(host) || isListing(host));
 // The other places a page links to: absolute or relative links to another site (never the same site), never a
 // platform or a service, one per site, at most `limit`. Only hosts come back; the page that linked them is never a source.
 export function outboundLinks(html, pageUrl, host, limit = LINKS_PER_PAGE) {
@@ -300,6 +334,96 @@ export function preJudge({ host, html, nowMs }) {
   return "";
 }
 
+// The site pass (Part 4c). The searches: the place's name in quotes with its town, its street, and words that pull up its
+// own site, SITE_SEARCHES different queries in all.
+const SITE_WORD = { record_shop: "records", radio: "radio" };
+const SITE_HINT = { club: "club bar live music", promoter: "events parties", record_shop: "record shop vinyl", radio: "radio station", outlet: "music magazine" };
+const GENERIC = new Set("a an and of the bar pub club lounge tavern saloon venue live music hall theater theatre brewing brewery company co inc llc ltd records record shop store cafe restaurant grill kitchen taproom room rooms house nightclub night social radio fm".split(" "));
+// The place's name as it is matched: no part in brackets, nothing after " - " or " | ", no leading "the".
+export function siteNameKey(name) {
+  const first = String(name || "").replace(/\([^)]*\)/g, " ").split(/\s[-|·–—]\s|\s@\s/)[0];
+  return placeKey(first).replace(/^the /, "");
+}
+export function siteQueries(row) {
+  const name = cleanText(String(row?.name || "").replace(/["“”]/g, " "), 100), town = cleanText(row?.locality, 60);
+  if (siteNameKey(name).replace(/ /g, "").length < 4 || !town) return [];
+  const quoted = `"${name}"`, country = cleanText(row?.country, 60);
+  const street = streetOf(row?.address) ? cleanText(String(row?.address || "").split(",")[0].replace(/["“”]/g, " "), 80) : "";
+  const list = [
+    [quoted, town, SITE_WORD[row?.kind]],
+    street ? [quoted, `"${street}"`] : [quoted, town, country],
+    [quoted, town, "official website"],
+    [quoted, town, SITE_HINT[row?.kind]],
+    [name, town, "contact"],
+    [name, town],
+    [quoted, country],
+    [quoted, town, "home page"]
+  ].map(parts => parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim());
+  return [...new Set(list)].slice(0, SITE_SEARCHES);
+}
+// The street on a saved address, as a page would write it: "123 main" from "123 Main St, …", "pujades 12" from
+// "Carrer de Pujades 12, …". "" when there is none.
+export function streetOf(address) {
+  const first = placeKey(String(address || "").split(",")[0]);
+  const lead = first.match(/^(\d{1,5}[a-z]?) ([a-z]{3,})/);
+  if (lead) return `${lead[1]} ${lead[2]}`;
+  const tail = first.match(/([a-z]{3,}) (\d{1,5}[a-z]?)$/);
+  return tail ? `${tail[1]} ${tail[2]}` : "";
+}
+// The postcode on a saved address, as a phrase a page would carry: five digits, a UK or Canadian code, a Japanese
+// "123 4567"; a four-digit code only with the town beside it (four digits alone could be a year). "" when there is none.
+export function postcodeOf(address, town = "") {
+  const parts = String(address || "").split(",").slice(1).map(placeKey).join(" ");
+  const uk = parts.match(/\b([a-z]{1,2}\d[a-z\d]? \d[a-z]{2})\b/), ca = parts.match(/\b([a-z]\d[a-z] \d[a-z]\d)\b/), jp = parts.match(/\b(\d{3} \d{4})\b/);
+  const five = [...parts.matchAll(/\b(\d{5})\b/g)].at(-1);
+  if (uk) return uk[1];
+  if (ca) return ca[1];
+  if (jp) return jp[1];
+  if (five) return five[1];
+  const four = parts.match(/\b(\d{4})\b/), place = placeKey(town);
+  return four && place ? `${four[1]} ${place}` : "";
+}
+// Is a place a map found by name (not by the row's own place id) the row's place? The same name, as siteNameKey reads
+// it (or one name holding the other, when it is at least 6 letters), and the map's address carries the row's street,
+// postcode or town.
+export function mapMatches(row, place) {
+  const a = siteNameKey(row?.name), b = siteNameKey(place?.name);
+  if (a.replace(/ /g, "").length < 4 || !b) return false;
+  const same = a === b || (a.length >= 6 && ` ${b} `.includes(` ${a} `)) || (b.length >= 6 && ` ${a} `.includes(` ${b} `));
+  if (!same) return false;
+  const address = ` ${placeKey(place?.address)} `, has = phrase => Boolean(phrase) && address.includes(` ${phrase} `);
+  return has(streetOf(row?.address)) || has(postcodeOf(row?.address, row?.locality)) || has(placeKey(row?.locality));
+}
+const metaContent = (html, pattern) => (String(html || "").match(pattern) || [])[1] || "";
+// Is this home page the place's own site? All three must hold: the page shows the place's name (the whole name, or
+// its distinctive words with the street or postcode beside them); it shows where the place is (its street or
+// postcode, or its town when the domain carries the name); and it says it is the place's own site (the domain, or
+// the page's title or site name, carries the name). A parked or hijacked page never is.
+export function confirmSite({ row, host, html }) {
+  const raw = decodeEntities(plainText(html));
+  if (PARKED.test(raw) && raw.length < 6000) return { ok: false, why: "parked" };
+  if ((raw.match(HIJACKED) || []).length >= 3) return { ok: false, why: "hijacked" };
+  const name = siteNameKey(row?.name), compact = name.replace(/ /g, "");
+  if (compact.length < 4) return { ok: false, why: "short-name" };
+  const text = ` ${placeKey(raw)} `, has = phrase => Boolean(phrase) && text.includes(` ${phrase} `);
+  const street = has(streetOf(row?.address)), postcode = has(postcodeOf(row?.address, row?.locality)), town = has(placeKey(row?.locality));
+  // The name's distinctive words (no bar, club, live…); none when they are only the town's name.
+  const townLabel = placeKey(row?.locality).replace(/ /g, "");
+  let core = name.split(" ").filter(word => !GENERIC.has(word)).join(" ");
+  if (core.replace(/ /g, "") === townLabel) core = "";
+  const coreCompact = core.replace(/ /g, "");
+  // The domain carries the name when it starts or ends with it, or is the name's own beginning (never just the town's).
+  const label = siteName(host).replace(/-/g, "");
+  const domainNamed = (label.startsWith(compact) || label.endsWith(compact)) || (coreCompact.length >= 5 && (label.startsWith(coreCompact) || label.endsWith(coreCompact))) || (label.length >= 5 && label !== townLabel && compact.startsWith(label));
+  const titles = [metaContent(html, /<title[^>]*>([\s\S]{0,300}?)<\/title>/i), metaContent(html, /<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']{1,200})/i), metaContent(html, /<meta[^>]+content=["']([^"']{1,200})["'][^>]+property=["']og:site_name["']/i)];
+  const titled = titles.some(value => ` ${placeKey(decodeEntities(value))} `.includes(` ${name} `));
+  const named = has(name) || (coreCompact.length >= 5 && has(core) && (street || postcode));
+  const placed = street || postcode || (town && domainNamed);
+  const own = domainNamed || titled;
+  const why = !named ? "no-name" : !placed ? "no-place" : !own ? "not-own" : "";
+  return { ok: !why, why, signals: { name: has(name) ? "full" : named ? "core" : "", street, postcode, town, domainNamed, titled } };
+}
+
 // The run's budget: per-run caps, the day's caps (shared across runs) and the spend estimate. Every call takes from it
 // first; a refused take ends the run cleanly.
 export function createBudget({ runCaps = RUN_CAPS, dayCaps = DAY_CAPS, dayUsed = {}, endMs, clock = Date.now } = {}) {
@@ -309,10 +433,18 @@ export function createBudget({ runCaps = RUN_CAPS, dayCaps = DAY_CAPS, dayUsed =
   return {
     used, runUsd,
     timeUp: () => clock() >= endMs,
+    // How many more of a kind the run may take now: its run cap, the day's searches and the day's US$.
+    room(kind) {
+      if (clock() >= endMs) return 0;
+      let left = Number(runCaps[kind] ?? 0) - (used[kind] || 0);
+      if (kind === "brave" || kind === "places") left = Math.min(left, Number(dayCaps[kind] ?? Infinity) - Number(dayUsed[kind] || 0) - (used[kind] || 0));
+      if (COST[kind]) left = Math.min(left, Math.floor((dayCaps.usd - Number(dayUsed.usd || 0) - runUsd()) / COST[kind] + 1e-9));
+      return Math.max(0, left);
+    },
     take(kind) {
       if (clock() >= endMs) return false;
       if ((used[kind] || 0) + 1 > Number(runCaps[kind] ?? 0)) return false;
-      if (kind === "brave" && Number(dayUsed.brave || 0) + used.brave + 1 > dayCaps.brave) return false;
+      if ((kind === "brave" || kind === "places") && Number(dayUsed[kind] || 0) + (used[kind] || 0) + 1 > Number(dayCaps[kind] ?? Infinity)) return false;
       if (Number(dayUsed.usd || 0) + runUsd() + (COST[kind] || 0) > dayCaps.usd) return false;
       used[kind] = (used[kind] || 0) + 1;
       return true;
@@ -457,9 +589,13 @@ export function openTasks(list) {
     });
 }
 export const TASK_COUNTS = Object.freeze(["searched", "read", "kept", "verified", "held", "skipped"]);
+// What a task's number counts: places kept, rows checked, or, for a site task, places searched for (each costs
+// SITE_SEARCHES searches, whether a site turns up or not; a site task's "searched" count is places, not searches).
+export const taskProgress = (card, counts) => (card?.job === "site" ? Number(counts?.searched) : Number(counts?.kept)) || 0;
 const countsOf = counts => Object.fromEntries(TASK_COUNTS.map(name => [name, Math.max(0, Math.floor(Number(counts?.[name]) || 0))]));
-// One task after a run: its counts, where it goes on from, and its status. Done when it has kept the number asked;
-// used up when there is nothing left to search or check, or when it kept nothing new in EMPTY_RUNS_LIMIT runs in a row.
+// One task after a run: its counts, where it goes on from, and its status. Done when it has kept the number asked (a
+// site task: searched for that many places); used up when there is nothing left to search or check, or when it made
+// no progress in EMPTY_RUNS_LIMIT runs in a row.
 // A task the run never reached stays as it was.
 export function taskAfterRun(task, run) {
   const counts = countsOf(task.counts), tally = countsOf(run.tally);
@@ -468,8 +604,8 @@ export function taskAfterRun(task, run) {
   let emptyRuns = Math.max(0, Number(task.emptyRuns) || 0), status = task.status;
   if (run.rule) status = "stopped";
   else if (run.turn) {
-    emptyRuns = tally.kept > 0 ? 0 : emptyRuns + 1;
-    status = counts.kept >= card.count ? "done" : run.exhausted || emptyRuns >= EMPTY_RUNS_LIMIT ? "used_up" : "running";
+    emptyRuns = taskProgress(card, tally) > 0 ? 0 : emptyRuns + 1;
+    status = taskProgress(card, counts) >= card.count ? "done" : run.exhausted || emptyRuns >= EMPTY_RUNS_LIMIT ? "used_up" : "running";
   }
   return { ...task, counts, progress: { query: run.progress.query, from: run.progress.from }, emptyRuns, status };
 }
@@ -491,17 +627,23 @@ export function mergeTaskUpdates(tasks, updates, at) {
 //   (addresses are read by the core itself: readAddresses, contactPages, deskContactReader)
 //   mx(domain) → "ok" | "none" | "err"                            suppressed() → Set of suppressed addresses
 //   stations (optional): search({ tag, countrycode, limit }) → [{ url }], station homepages from a public station directory
+//   maps (optional): google.lookup(row) → { name, address, website, status, country, byId } | null, and
+//     osm.lookup(row) → { places: [{ name, website }] } | null: the site pass's map leads (sigmund-maps.mjs)
 //   store: enabled(), brain(), dayUsage(), addDayUsage(), seen(host), markSeen(host, code, recheckAfter), exists(host),
 //          saveRow(row) → true when new, bump(kind, verified), saveContact(key, contact), saveCursor(lane, n), writeRun(id, report)
 //          and, for the owner's tasks (optional): tasks() → { version, tasks }, taskRows(limit, { from, kinds, places, unchecked })
 //          → { rows, next }, saveTasks(apply) → true when kept, saveLastRun(summary)
+//          and, for places saved with no website (optional): siteRows(limit) → { rows, next }, taskSiteRows(limit, { from,
+//          kinds, places }) → { rows, next }, saveSite(key, fields, was) → true when written, markSiteTried(key, fields, was),
+//          saveSiteFrom(key)
 // Returns the run log: counts only, never an address or page text.
-export function createSigmundFinder({ search, stations = null, fetchPage, judge, mx, suppressed, store, clock = Date.now, dryRun = true, log = () => {} }) {
+export function createSigmundFinder({ search, stations = null, maps = null, fetchPage, judge, mx, suppressed, store, clock = Date.now, dryRun = true, log = () => {} }) {
   async function run({ stopByMs } = {}) {
     const startMs = clock(), at = new Date(startMs).toISOString();
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
-    const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0 },
-      verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } }, tasks: [] };
+    const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0 },
+      verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } },
+      site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } }, tasks: [] }; // site.rows: places handled
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
     const total = group => Object.values(group || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
     const finish = async stopped => {
@@ -520,7 +662,7 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
     if (!brain || !brain.lanes || !Array.isArray(brain.cities) || !brain.cities.length) return finish("NO_BRAIN");
     const dayUsed = await store.dayUsage().catch(() => null);
     if (!dayUsed) return finish("NO_LEDGER");
-    const budget = createBudget({ dayUsed, endMs, clock });
+    const budget = createBudget({ dayUsed, endMs, clock, runCaps: { ...RUN_CAPS, places: MAP_CAPS.places, osm: MAP_CAPS.osm }, dayCaps: { ...DAY_CAPS, places: MAP_CAPS.placesDay } });
     const supp = suppressed ? await suppressed().catch(() => null) : new Set();
     if (!supp) return finish("NO_SUPPRESSION_LIST");
     const visited = new Set(), lanesDone = {}, checkedKeys = new Set();
@@ -529,7 +671,7 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
     // The owner's open tasks, oldest first. Each keeps its own tally for this run; the store adds it to the task at the end.
     const listedTasks = typeof store.tasks === "function" ? await store.tasks().catch(() => null) : null;
     const tasks = openTasks(listedTasks?.tasks).map(task => ({ ...task, tally: Object.fromEntries(TASK_COUNTS.map(name => [name, 0])), turn: false, exhausted: false }));
-    const full = task => task.base.kept + task.tally.kept >= task.card.count;
+    const full = task => taskProgress(task.card, task.base) + taskProgress(task.card, task.tally) >= task.card.count;
     const tally = (task, name, n = 1) => { if (task) task.tally[name] += n; };
     // The desk contact: the same reader for a new place and for a row already in the directory (see deskContactReader).
     const deskContact = deskContactReader({ fetchPage, mx, suppressed: supp, take: () => budget.take("fetches") });
@@ -552,6 +694,7 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
     // the judge, never saved as a town), `held` holds the address when that place is in Germany, Austria, Switzerland or
     // Liechtenstein, and `task` is the task whose counts it adds to.
     const pointers = [];
+    const namedThisRun = new Set(); // the places judged OK this run, by name and town (place-key.mjs)
     const consider = async ({ host, lane, city = "", country = "", from = "", where = "", held = false, task = null }) => {
       if (!host || visited.has(host)) return "";
       visited.add(host);
@@ -577,6 +720,14 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
         if (!lane && code === "OK") { lane = LANES.find(entry => entry.lane === facts?.kind) || null; if (!lane) code = "OFF_TOPIC"; }
         if (code === "OK" && facts?.sure === false) code = "NO_INTAKE";
         if (code === "OK" && !cleanName(facts?.name)) code = "BAD_NAME";
+      }
+      // The same place under another website (an old domain, a social page, a second site): the directory already
+      // has a place of this kind with this name in this town, or this run judged one OK. It is not added again; the
+      // tight database would only count it as listed twice. A short name or no town proves nothing (place-key.mjs).
+      if (code === "OK") {
+        const key = samePlaceKey(lane.kind, cleanName(facts.name), cleanText(facts.city || (from ? "" : city), 80));
+        if (key && (namedThisRun.has(key) || await store.knownPlace?.(key))) { code = "DUPLICATE"; report.skipped.sameName += 1; }
+        else if (key) namedThisRun.add(key);
       }
       bump("codes", code);
       if (!dryRun) await store.markSeen(host, code, recheck(code));
@@ -633,7 +784,7 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
       const host = hostOf(entry?.website);
       if (!budget.take("verify")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
       checkedKeys.add(key);
-      if (!kind || !/^[a-z_]+:\S{3,240}$/.test(key) || !host || isPlatform(host)) { report.verify.skipped.platform += 1; tally(task, "skipped"); return ""; }
+      if (!kind || !ROW_KEY.test(key) || !host || isPlatform(host)) { report.verify.skipped.platform += 1; tally(task, "skipped"); return ""; }
       // Germany, Austria, Switzerland and Liechtenstein: nothing is read until the lawyer says yes; the row stays unchecked.
       if (coldEmailBlocked(host, entry.country, ...[].concat(entry.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/)))) { report.verify.skipped.dach += 1; tally(task, "held"); return ""; }
       if (!budget.take("fetches")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
@@ -663,11 +814,13 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
       if (verified) tally(task, "verified");
       return "";
     };
-    // The rows a check or links task reads this run, from where it stopped last time. Each row handled moves its place
-    // on; a task whose rows run out before it is full is used up.
-    const taskRowsFor = async (task, limit, unchecked, each) => {
-      if (typeof store.taskRows !== "function" || limit <= 0) return;
-      const listed = await store.taskRows(limit, { from: task.progress.from, kinds: task.card.kinds, places: task.card.places, unchecked }).catch(() => null);
+    // The rows a check, links or site task reads this run, from where it stopped last time. Each row handled moves its
+    // place on; a task whose rows run out before it is full is used up.
+    const taskRowsFor = async (task, limit, mode, each) => {
+      const lister = mode === "site" ? store.taskSiteRows : store.taskRows;
+      if (typeof lister !== "function" || limit <= 0) return;
+      const where = { from: task.progress.from, kinds: task.card.kinds, places: task.card.places };
+      const listed = await (mode === "site" ? store.taskSiteRows(limit, where) : store.taskRows(limit, { ...where, unchecked: mode === "check" })).catch(() => null);
       if (!listed) return;
       task.turn = true;
       const rows = Array.isArray(listed.rows) ? listed.rows.slice(0, limit) : [];
@@ -680,12 +833,125 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
       if (early) { if (lastKey) task.progress.from = lastKey; }
       else { task.progress.from = String(listed.next || ""); task.exhausted = !listed.next; }
     };
+    // Part 4c: one place saved with no website. SITE_SEARCHES searches for its own site, all of them (it starts only
+    // when there is room for all), then up to SITE_CANDIDATES home pages, taken from the searches in turn, read and
+    // matched (confirmSite), no model call. Exactly one matching site, not already another row's, is written (website
+    // fields only, only where the row still has none) and the row is checked at once by the verify pass. No site, two
+    // sites, or another row's site: the row is marked as tried and searched again after SITE_RETRY_DAYS. A search that
+    // failed or pages that couldn't be read leave the row as it was. Germany, Austria, Switzerland and Liechtenstein:
+    // not searched until the lawyer says yes. `room` is the searches left in the share this place comes from. Returns
+    // "stop" when there is no room for a whole place, or a cap or the time is used up.
+    const siteKeys = new Set();
+    const siteRow = async (entry, task = null, onSearch = () => {}, room = Infinity) => {
+      const key = String(entry?.venueKey || "");
+      // A row whose only "website" is a social or listing page: that page is kept as websiteListing when its own site is
+      // found, and the write takes place only while the row still shows that same page. A row with an own site is not
+      // this pass's.
+      const was = String(entry?.website || "").trim();
+      if (!ROW_KEY.test(key) || siteKeys.has(key) || !VERIFY_KINDS.includes(entry?.kind) || (was && !notOwnSite(hostOf(was)))) { tally(task, "skipped"); return ""; }
+      const regions = [].concat(entry.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/));
+      const held = coldEmailBlocked("", entry.country, ...regions) || DACH_PLACE.test(String(entry.locality || ""));
+      const queries = held ? [] : siteQueries(entry);
+      if (!held && queries.length && Math.min(room, budget.room("brave")) < queries.length) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
+      siteKeys.add(key);
+      report.site.rows += 1;
+      if (was) report.site.listing += 1;
+      if (held) { report.site.held += 1; tally(task, "held"); return ""; }
+      if (!queries.length) { report.site.noTown += 1; tally(task, "skipped"); return ""; }
+      // The map leads first: one Google call and one OpenStreetMap call, each while its caps allow.
+      const leads = [];
+      if (maps?.google && budget.take("places")) {
+        report.site.maps.google += 1;
+        const place = await maps.google.lookup(entry).catch(() => null);
+        if (place && (place.byId || mapMatches(entry, place))) {
+          if (coldEmailBlocked("", place.country)) { report.site.held += 1; tally(task, "held"); return ""; }
+          if (place.status === "CLOSED_PERMANENTLY") {
+            report.site.closed += 1;
+            if (!dryRun) await store.markSiteTried(key, { siteCheckedAt: new Date(clock()).toISOString(), siteResult: "closed" }, was);
+            tally(task, "skipped");
+            return "";
+          }
+          if (hostOf(place.website)) leads.push({ host: hostOf(place.website), via: MAP_VIA.google });
+        } else if (place) report.site.maps.mismatch += 1;
+      }
+      if (maps?.osm && Number.isFinite(Number(entry.lat)) && Number.isFinite(Number(entry.lon)) && entry.lat !== "" && budget.take("osm")) {
+        report.site.maps.osm += 1;
+        const found = await maps.osm.lookup(entry).catch(() => null);
+        // Within its few hundred metres, the same name is the place.
+        for (const place of found?.places || []) if (siteNameKey(place?.name) === siteNameKey(entry.name) && hostOf(place?.website)) leads.push({ host: hostOf(place.website), via: MAP_VIA.osm });
+      }
+      report.site.maps.leads += leads.length;
+      tally(task, "searched");
+      const lists = [];
+      let failed = 0;
+      for (const query of queries) {
+        if (!budget.take("brave")) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
+        onSearch();
+        report.searches += 1; report.site.searches += 1;
+        const results = await search.search(query, 10).catch(() => null);
+        if (Array.isArray(results)) lists.push(results.slice(0, 10)); else failed += 1;
+      }
+      if (!lists.length && !leads.length) { report.site.unread += 1; tally(task, "skipped"); return ""; }
+      // The candidates: the map leads, then each search's first result, then each one's second, and so on, so a site
+      // only a later query turns up is still read.
+      const candidates = [];
+      const offer = (host, via) => {
+        if (!host || candidates.length >= SITE_CANDIDATES || isPlatform(host) || isLinkSkip(host) || isListing(host) || candidates.some(seen => sameSite(seen.host, host) || siteName(seen.host) === siteName(host))) return;
+        candidates.push({ host, via });
+      };
+      for (const lead of leads) offer(lead.host, lead.via);
+      for (let rank = 0; rank < 10 && candidates.length < SITE_CANDIDATES; rank += 1) for (const list of lists) offer(hostOf(list[rank]?.url), MAP_VIA.search);
+      const confirmed = [];
+      let readable = 0;
+      for (const { host, via } of candidates) {
+        if (!budget.take("fetches")) { if (budget.timeUp()) { stopped = "TIME"; return "stop"; } break; }
+        report.fetches += 1; report.site.read += 1; tally(task, "read");
+        const page = await readHome(host, () => { report.fetches += 1; report.site.read += 1; tally(task, "read"); });
+        if (!page || page.ok === false || !page.body) continue;
+        const landed = hostOf(page.url) || host;
+        // A home page that moved to another site (not the same name under another ending) is that other site's.
+        if ((!sameSite(landed, host) && siteName(landed) !== siteName(host)) || isPlatform(landed) || isListing(landed)) continue;
+        readable += 1;
+        if (!confirmSite({ row: entry, host: landed, html: page.body }).ok) continue;
+        if (!confirmed.some(item => sameSite(item.host, landed))) confirmed.push({ host: landed, url: page.url || `https://${landed}/`, via, known: (await store.exists(landed)) || (landed !== host && (await store.exists(host))) });
+      }
+      // Nothing found while a search failed or no page could be read: not "none", the place is tried again later.
+      const result = confirmed.length > 1 ? "ambiguous" : confirmed.length ? (confirmed[0].known ? "duplicate" : "found") : failed || (candidates.length && !readable) ? "" : "none";
+      if (!result) { report.site.unread += 1; tally(task, "skipped"); return ""; }
+      report.site[result] += 1;
+      const at = new Date(clock()).toISOString();
+      if (result !== "found") {
+        if (!dryRun) await store.markSiteTried(key, { siteCheckedAt: at, siteResult: result }, was);
+        tally(task, "skipped");
+        return "";
+      }
+      const website = `https://${confirmed[0].host}/`;
+      if (!dryRun && !(await store.saveSite(key, { website, websiteFoundOn: confirmed[0].url, websiteFoundAt: at, websiteFoundBy: SITE_BY, websiteFoundVia: confirmed[0].via, siteCheckedAt: at, siteResult: "found", ...(was ? { websiteListing: was } : {}) }, was))) {
+        report.site.found -= 1; report.site.taken += 1; tally(task, "skipped");
+        return "";
+      }
+      if (confirmed[0].via !== MAP_VIA.search) report.site.maps.confirmed += 1;
+      tally(task, "kept");
+      // Checked at once, with the same four-part test as any row. For a site task its reads, verified and held count;
+      // its kept count is the sites found. A used-up verify cap leaves the row for a later pass, and the search goes on.
+      const sub = task ? { tally: Object.fromEntries(TASK_COUNTS.map(name => [name, 0])) } : null;
+      await verifyRow({ ...entry, website }, sub);
+      if (task) for (const name of ["read", "verified", "held"]) task.tally[name] += sub.tally[name];
+      return stopped === "TIME" ? "stop" : "";
+    };
     try {
-      // 1. The owner's find tasks: up to TASK_RUN.searches of the run's searches, oldest task first, each from where it
-      //    stopped last time. A task stops taking searches once it has kept the number asked.
+      // 1. The owner's find and site tasks: up to TASK_RUN.searches of the run's searches, oldest task first, each from
+      //    where it stopped last time. A task stops taking searches once it has kept the number asked (a site task: once
+      //    it has searched for that many places).
       let taskSearches = TASK_RUN.searches;
       for (const task of tasks) {
-        if (task.rule || task.card.job !== "find" || taskSearches <= 0 || stopped !== "DONE") continue;
+        if (task.rule || !["find", "site"].includes(task.card.job) || taskSearches <= 0 || stopped !== "DONE") continue;
+        if (task.card.job === "site") {
+          // Rows for twice the places the searches left can take, since a held place or one with no town takes none.
+          const places = Math.min(task.card.count - taskProgress(task.card, task.base) - taskProgress(task.card, task.tally), Math.floor(taskSearches / SITE_SEARCHES));
+          await taskRowsFor(task, places * 2, "site", entry => siteRow(entry, task, () => { taskSearches -= 1; }, taskSearches));
+          continue;
+        }
         const list = taskQueries(brain, task.card);
         let next = Math.min(task.progress.query, list.length);
         // Nothing (left) to search for this card: the task is used up.
@@ -711,7 +977,7 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
       let taskChecks = TASK_RUN.verify;
       for (const task of tasks) {
         if (task.rule || task.card.job !== "check" || taskChecks <= 0 || stopped === "TIME") continue;
-        await taskRowsFor(task, Math.min(taskChecks, task.card.count - task.base.kept - task.tally.kept), true, async entry => {
+        await taskRowsFor(task, Math.min(taskChecks, task.card.count - task.base.kept - task.tally.kept), "check", async entry => {
           if (taskChecks <= 0) return "stop";
           taskChecks -= 1;
           return verifyRow(entry, task);
@@ -723,7 +989,7 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
       const taskPointers = [];
       for (const task of tasks) {
         if (task.rule || task.card.job !== "links" || taskLinks <= 0 || stopped === "TIME") continue;
-        await taskRowsFor(task, taskLinks, false, async entry => {
+        await taskRowsFor(task, taskLinks, "links", async entry => {
           const host = hostOf(entry?.website);
           if (!host || isPlatform(host)) { tally(task, "skipped"); return ""; }
           if (taskLinks <= 0) return "stop";
@@ -740,6 +1006,20 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
         });
       }
       pointers.unshift(...taskPointers);
+      // 3b. The regular site pass (Part 4c): up to SITE_RUN searches for the own sites of places saved with none, from
+      //     where the last pass stopped. A place a site task took this run is passed over.
+      if (stopped === "DONE" && typeof store.siteRows === "function") {
+        let siteSearches = SITE_RUN;
+        const listed = await store.siteRows(SITE_RUN * 2).catch(() => null);
+        const rows = Array.isArray(listed?.rows) ? listed.rows.slice(0, SITE_RUN * 2) : [];
+        let lastKey = "", early = Array.isArray(listed?.rows) && listed.rows.length > rows.length;
+        for (const entry of rows) {
+          const key = String(entry?.venueKey || "");
+          if (!siteKeys.has(key) && (await siteRow(entry, null, () => { siteSearches -= 1; }, siteSearches)) === "stop") { early = true; break; }
+          lastKey = key;
+        }
+        if (listed && !dryRun && (!early || lastKey)) await store.saveSiteFrom(early ? lastKey : String(listed.next || "")).catch(() => {});
+      }
       // 4. The regular lanes, with the searches the tasks left.
       const plan = stopped === "DONE" ? runPlan(brain, { braveTotal: Math.max(0, RUN_CAPS.brave - budget.used.brave), stationTotal: stations?.search ? RUN_CAPS.stations : 0 }) : [];
       outer: for (const item of plan) {
@@ -802,7 +1082,7 @@ export function createSigmundFinder({ search, stations = null, fetchPage, judge,
     for (const [lane, n] of Object.entries(lanesDone)) if (!dryRun) await store.saveCursor(lane, Number(brain.lanes?.[lane]?.cursor || 0) + n).catch(() => {});
     if (stationsDone && !dryRun) await store.saveCursor(STATION_CURSOR, Number(brain.lanes?.radio?.stationCursor || 0) + stationsDone).catch(() => {});
     // Real calls were made even in a dry run, so the day's spend is always kept.
-    await store.addDayUsage({ brave: budget.used.brave, usd: budget.runUsd() }).catch(error => log("Day usage not kept", error?.name || "Error"));
+    await store.addDayUsage({ brave: budget.used.brave, usd: budget.runUsd(), places: budget.used.places || 0 }).catch(error => log("Day usage not kept", error?.name || "Error"));
     // The tasks: what each did this run (counts only) goes in the run log; a live run adds it to the task, and moves it on
     // to done, used up or stopped. A dry run leaves the tasks as they were.
     const updates = tasks.filter(task => task.turn || task.rule).map(task => ({ id: task.id, turn: task.turn, rule: task.rule, exhausted: task.exhausted, progress: task.progress, tally: task.tally }));
