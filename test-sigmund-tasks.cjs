@@ -1,0 +1,330 @@
+"use strict";
+// Admin → Sigmund (owner 13 Dec 2026: "i will need a place to prompt sigmund", "that should be in the admin ops"):
+// - plain words become a task card (job, kinds, places, genres, count) without the model, and the model can't take a
+//   rule away: an ask to send, to keep a person's details, to use a listing site or paid list, to collect email
+//   addresses in Germany, Austria, Switzerland or Liechtenstein, or to find places to stay gets the rule and no card;
+// - the cost line follows the finder's own prices and caps;
+// - the short go (owner 13 Dec 2026, "all 3", yes to "go gather assets" starting with no card): words that say no more
+//   than "go gather assets" come back marked go, without the model, and anything more gets the card; "verify all"
+//   means 500 (owner 13 Dec 2026: "need to verify all assets");
+// - /ops/sigmund: signed out 401, another site's page or a non-owner 403, a stale sign-in must sign in again before
+//   Start, Pause, Resume, Cancel or the switch (reading words and pricing a card change nothing);
+// - Start, Pause, Resume, Cancel and the switch each write an admin-log line in the same transaction; a repeat of the
+//   same request is "Already done."; no more than 20 open tasks;
+// - no answer carries an email address; the page, the router, the deploy and the smoke check are wired.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+(async () => {
+  const S = await import("./infrastructure/auth-api/sigmund-tasks.mjs");
+  const ORIGIN = "https://danzstak.com", OWNER = "11111111-1111-4111-8111-111111111111", MEMBER = "22222222-2222-4222-8222-222222222222";
+  const NOW = Date.parse("2026-12-13T12:00:00Z");
+
+  // --- The rules come first, whatever else the words say.
+  const rules = {
+    send: ["Send the release to 50 techno clubs in Lisbon", "email them all", "pitch every radio station in Ireland", "invite the promoters in Leeds"],
+    person: ["find the bookers' names at clubs in Paris", "get the personal emails of editors in Rome", "who runs the record shops in Osaka"],
+    list: ["copy the Indie Bible radio list", "use Duotrope for magazines", "buy a list of clubs in Spain", "scrape the Submission Grinder", "members-only list of outlets"],
+    dach: ["find email addresses for clubs in Berlin", "collect contacts for radio in Austria", "get emails of record shops in Zürich"],
+    lodging: ["find hotels near clubs in Madrid", "hostels in Lisbon", "places to stay in Porto"]
+  };
+  for (const [rule, asks] of Object.entries(rules)) for (const ask of asks) assert.equal(S.askRule(ask), rule, `"${ask}" breaks the ${rule} rule`);
+  for (const ask of ["techno clubs in Lisbon", "50 record shops in Osaka", "check every radio row in Ireland again", "follow links from the clubs you found in Mexico City", "find clubs in Berlin", "promoters who invite guest DJs in Leeds", "pitch-black techno clubs in Turin", "Blast Radio and other stations in Cork"]) assert.equal(S.askRule(ask), "", `"${ask}" breaks no rule`);
+  for (const rule of Object.keys(rules)) assert.match(S.RULES[rule], /\w/, `the ${rule} rule has words`);
+
+  // --- The plain reader: the spec's examples.
+  assert.deepEqual(S.readAsk("techno clubs in Lisbon"), { job: "find", kinds: ["club"], places: ["Lisbon"], genres: ["techno"], count: 50 });
+  assert.deepEqual(S.readAsk("50 record shops in Osaka"), { job: "find", kinds: ["record_shop"], places: ["Osaka"], genres: [], count: 50 });
+  assert.deepEqual(S.readAsk("check every radio row in Ireland again"), { job: "check", kinds: ["radio"], places: ["Ireland"], genres: [], count: 500 }, "every: the most a check takes");
+  assert.deepEqual(S.readAsk("follow links from the clubs you found in Mexico City"), { job: "links", kinds: ["club"], places: ["Mexico City"], genres: [], count: 30 });
+  assert.deepEqual(S.readAsk("Find 120 house and disco promoters and clubs in Lisbon, Porto and Madrid"), { job: "find", kinds: ["promoter", "club"].sort((a, b) => S.TASK_KINDS.indexOf(a) - S.TASK_KINDS.indexOf(b)), places: ["Lisbon", "Porto", "Madrid"], genres: ["house", "disco"], count: 120 });
+  assert.deepEqual(S.readAsk("zines and blogs in Glasgow that cover drum and bass").genres, ["drum and bass"]);
+  assert.deepEqual(S.readAsk("radio stations in Leeds").kinds, ["radio"]);
+  assert.deepEqual(S.readAsk("find places").kinds, S.TASK_KINDS, "no kind named: every kind");
+  assert.equal(S.readAsk("find 9999 clubs in Oslo").count, 500, "a count over 500 is cut to 500");
+
+  // Short asks (owner 13 Dec 2026: "go gather assets" gets what's in the asset row in Admin): every kind on the Our
+  // assets row, everywhere, the default count. Words that say no more than that are the short go: no card, it starts.
+  const totals = await import("./infrastructure/auth-api/asset-totals.mjs");
+  assert.deepEqual([...S.TASK_KINDS], [...totals.ASSET_KINDS], "the task kinds are the Our assets row");
+  const gather = { job: "find", kinds: [...S.TASK_KINDS], places: [], genres: [], count: 50 };
+  for (const ask of ["go gather assets", "Go gather assets.", "gather assets", "go get assets", "collect assets", "hunt for assets", "go gather assets again", "gather assets around the world", "gather assets everywhere"]) assert.deepEqual(S.readAsk(ask), gather, `"${ask}" is every kind, everywhere`);
+  assert.equal(S.askRule("go gather assets"), "", "a short ask breaks no rule");
+  assert.deepEqual(S.readAsk("gather 200 assets in Spain and Portugal"), { ...gather, places: ["Spain", "Portugal"], count: 200 });
+  assert.deepEqual(S.readAsk("go gather record shop assets").kinds, ["record_shop"], "a kind named narrows it");
+  for (const ask of ["go gather assets", "Go gather assets.", "gather assets", "go get assets", "collect assets", "hunt for assets", "go gather assets again", "gather assets around the world", "gather assets everywhere", "Sigmund, go gather assets!", "ok go gather all the assets now"]) assert.equal(S.isGoAsk(ask), true, `"${ask}" starts at once`);
+  for (const ask of ["go gather assets in Lisbon", "go gather record shop assets", "go gather 20 assets", "go gather techno assets", "go gather assets but skip the UK", "go gather assets and send them", "go gather assets and keep the bookers' emails", "check assets", "follow links from assets", "", "assets"]) assert.equal(S.isGoAsk(ask), false, `"${ask}" gets the card`);
+  // "Verify all" (owner 13 Dec 2026: "need to verify all assets"): a check of the most a task takes; a number still wins.
+  assert.deepEqual(S.readAsk("verify all assets"), { job: "check", kinds: [...S.TASK_KINDS], places: [], genres: [], count: S.TASK_LIMITS.countMax });
+  assert.equal(S.readAsk("check every promoter in Ireland").count, S.TASK_LIMITS.countMax);
+  assert.equal(S.readAsk("verify all 30 radio rows").count, 30, "a number named wins over all");
+  assert.equal(S.readAsk("check the clubs").count, S.DEFAULT_COUNT.check, "no all: the default check");
+  assert.equal(S.readAsk("find all clubs in Oslo").count, S.DEFAULT_COUNT.find, "all only widens a check, never a search");
+  // Places saved with no website (docs/sigmund-training/finder.md Part 4c): a site task, 5 deep searches a place (owner
+  // 13 Dec 2026: "do deep searches", "atleast 5 of the,", "dig deep").
+  assert.deepEqual(S.readAsk("find the websites of the clubs in Oslo"), { job: "site", kinds: ["club"], places: ["Oslo"], genres: [], count: S.DEFAULT_COUNT.site });
+  assert.deepEqual(S.readAsk("find websites for all places without one"), { job: "site", kinds: [...S.TASK_KINDS], places: [], genres: [], count: S.SITE_COUNT_MAX }, "all: 120 places, 600 searches");
+  assert.deepEqual(S.readAsk("clubs in Lisbon with no website").places, ["Lisbon"], "the words after the town are not a place");
+  assert.equal(S.readAsk("check clubs in Oslo without a website").job, "site", "a row with no website is given one first");
+  assert.equal(S.readAsk("find clubs with websites in Oslo").job, "find", "places that have websites: a find");
+  assert.equal(S.isGoAsk("go find the websites"), false, "a site task always gets the card");
+
+  // --- Cards: anything odd is cleaned; a place can't carry an address or a link.
+  const card = S.normalizeCard({ job: "send", kinds: ["club", "hotel", "club"], places: ["Lisbon", "bookings@club.example", "https://club.example", " Porto ", "Lisbon"], genres: ["Techno", "<b>x</b>"], count: -4 });
+  assert.equal(card.job, "find"); assert.deepEqual(card.kinds, ["club"]); assert.deepEqual(card.places, ["Lisbon", "Porto"]); assert.equal(card.count, 50);
+  assert.ok(card.genres.every(genre => !/[<>]/.test(genre)), "no markup in a genre");
+  assert.equal(S.normalizeCard({ places: Array.from({ length: 40 }, (_, i) => `City ${i}`) }).places.length, S.TASK_LIMITS.places);
+  assert.equal(S.normalizeCard({ places: ["x".repeat(200)] }).places[0].length, S.TASK_LIMITS.place);
+
+  // --- Cost: the finder's own prices; a check costs nothing but runs.
+  assert.deepEqual(S.taskCost({ job: "find", kinds: ["club"], places: ["Lisbon"], genres: ["techno"], count: 50 }), { searches: 3, calls: 15, pages: 0, usd: 0.05, runs: 1 });
+  assert.deepEqual(S.taskCost({ job: "find", kinds: ["club", "promoter"], places: ["Lisbon", "Porto", "Madrid"], genres: [], count: 50 }), { searches: 18, calls: 90, pages: 0, usd: 0.27, runs: 1 });
+  assert.deepEqual(S.taskCost({ job: "check", kinds: ["radio"], places: ["Ireland"], genres: [], count: 100 }), { searches: 0, calls: 0, pages: 100, usd: 0, runs: 5 });
+  assert.deepEqual(S.taskCost({ job: "links", kinds: ["club"], places: [], genres: [], count: 30 }), { searches: 0, calls: 30, pages: 30, usd: 0.06, runs: 2 });
+  assert.deepEqual(S.taskCost({ job: "site", kinds: ["club"], places: ["Oslo"], genres: [], count: 100 }), { searches: 500, calls: 0, pages: 100, usd: 2.5, runs: 17 }, "a site task: 5 searches a place, no model call");
+  assert.equal(S.normalizeCard({ job: "site", count: 500 }).count, S.SITE_COUNT_MAX, "one site task never searches more than 600 times");
+  assert.deepEqual(S.taskCost(gather), { searches: 50, calls: 250, pages: 0, usd: 0.75, runs: 2 }, "everywhere: one search for each place asked for");
+  assert.deepEqual(S.taskCost({ ...gather, count: 5 }).searches, 15, "at least three searches a kind");
+  assert.equal(S.taskCost({ job: "find", kinds: [...S.TASK_KINDS], places: Array.from({ length: 20 }, (_, i) => `c${i}`), genres: Array.from({ length: 10 }, (_, i) => `g${i}`), count: 500 }).searches, S.TASK_LIMITS.searches, "a huge card is capped");
+  assert.ok(S.TASK_RUN.searches * 2 <= 60 && S.TASK_RUN.verify * 2 <= 40 && S.TASK_RUN.links * 2 <= 30, "a task takes at most half a finder run");
+  assert.deepEqual(S.DAY_CAPS, { brave: 400, usd: 3 }, "the finder's day caps");
+
+  // --- An in-memory sessions table (sessionId) and Tours table (userId, tourId), enough for Get and TransactWrite.
+  const sessions = new Map(), tours = new Map(), sent = [];
+  class GetItemCommand { constructor(input) { this.input = input; this.kind = "get"; } }
+  class TransactWriteItemsCommand { constructor(input) { this.input = input; this.kind = "transact"; } }
+  const keyOf = (table, item) => table === "DANZSTAK-Sessions" ? item.sessionId.S : `${item.userId.S}|${item.tourId.S}`;
+  const store = table => table === "DANZSTAK-Sessions" ? sessions : tours;
+  let failNext = null;
+  const db = {
+    async send(command) {
+      sent.push(command);
+      if (failNext && (!failNext.on || failNext.on === command.kind)) { const error = failNext; failNext = null; throw error; }
+      if (command.kind === "get") return { Item: store(command.input.TableName).get(keyOf(command.input.TableName, command.input.Key)) };
+      const reasons = command.input.TransactItems.map(entry => {
+        if (entry.Put) {
+          const { TableName, Item, ConditionExpression } = entry.Put, found = store(TableName).get(keyOf(TableName, Item));
+          if (ConditionExpression === "attribute_not_exists(tourId)" || ConditionExpression === "attribute_not_exists(sessionId)") return found ? "ConditionalCheckFailed" : "None";
+          if (ConditionExpression === "version = :v") return found?.version?.N === entry.Put.ExpressionAttributeValues[":v"].N ? "None" : "ConditionalCheckFailed";
+        }
+        return "None";
+      });
+      if (reasons.some(reason => reason !== "None")) { const error = new Error("cancelled"); error.name = "TransactionCanceledException"; error.CancellationReasons = reasons.map(Code => ({ Code })); throw error; }
+      for (const entry of command.input.TransactItems) {
+        if (entry.Put) store(entry.Put.TableName).set(keyOf(entry.Put.TableName, entry.Put.Item), entry.Put.Item);
+        if (entry.Update) {
+          const id = keyOf(entry.Update.TableName, entry.Update.Key), item = { ...(store(entry.Update.TableName).get(id) || entry.Update.Key) }, values = entry.Update.ExpressionAttributeValues;
+          item.finderEnabled = values[":on"]; item.switchedAt = values[":at"]; item.switchedBy = values[":by"];
+          store(entry.Update.TableName).set(id, item);
+        }
+      }
+      return {};
+    }
+  };
+  let session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 }, clock = NOW, n = 0, model = null, modelCalls = 0;
+  const tasks = S.createSigmundTasks({
+    db, commands: { GetItemCommand, TransactWriteItemsCommand }, tableName: "DANZSTAK-Sessions", logTable: "DANZSTAK-Tours",
+    authenticate: async () => session, isOwner: async userId => userId === OWNER,
+    corsHeaders: origin => ({ "content-type": "application/json", ...(origin === ORIGIN ? { "access-control-allow-origin": origin } : {}) }),
+    allowedOrigins: new Set([ORIGIN]), llm: async () => model, randomId: () => (++n).toString(16).padStart(12, "a"), clock: () => clock
+  });
+  const event = (method, { body, origin = ORIGIN } = {}) => ({ requestContext: { http: { method } }, rawPath: "/ops/sigmund", headers: { origin }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const call = (method, options) => tasks.handle(event(method, options), method, "/ops/sigmund");
+  const json = response => JSON.parse(response.body || "{}");
+  const noAddress = response => assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(response.body || ""), "no answer carries an email address");
+  let req = 0;
+  const rid = () => `req-${String(++req).padStart(8, "0")}`;
+
+  assert.equal(await tasks.handle(event("GET"), "GET", "/ops/ads"), null, "other paths are not this module's");
+
+  // --- Who may use it.
+  session = null;
+  assert.equal((await call("GET")).statusCode, 401, "signed out: 401");
+  session = { userId: MEMBER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
+  assert.equal((await call("GET")).statusCode, 403, "a member: 403");
+  assert.equal((await call("POST", { body: { action: "ask", text: "clubs in Lisbon" } })).statusCode, 403, "a member can't ask");
+  session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
+  assert.equal((await call("GET", { origin: "https://evil.example" })).statusCode, 403, "another site's page: 403");
+  assert.equal((await call("DELETE")).statusCode, 405);
+
+  // --- Empty state.
+  let status = await call("GET");
+  assert.equal(status.statusCode, 200);
+  assert.equal(status.headers["cache-control"], "no-store");
+  let data = json(status);
+  assert.equal(data.enabled, false, "the finder starts switched off");
+  assert.equal(data.lastRun, null);
+  assert.deepEqual(data.today, { searches: 0, usd: 0, caps: { brave: 400, usd: 3 } });
+  assert.deepEqual(data.tasks, []);
+
+  // --- Ask: the plain reader without a model; the rules without a card.
+  let answer = await call("POST", { body: { action: "ask", text: "Find 50 techno clubs in Lisbon and Porto" } });
+  assert.equal(answer.statusCode, 200);
+  data = json(answer);
+  assert.deepEqual(data.card, { job: "find", kinds: ["club"], places: ["Lisbon", "Porto"], genres: ["techno"], count: 50 });
+  assert.equal(data.by, "reader");
+  assert.deepEqual(data.cost, S.taskCost(data.card));
+  answer = await call("POST", { body: { action: "ask", text: "Send the release to clubs in Lisbon" } });
+  assert.equal(answer.statusCode, 200); assert.equal(json(answer).rule, "send"); assert.equal(json(answer).card, undefined, "a broken rule gets no card");
+  assert.equal((await call("POST", { body: { action: "ask", text: "   " } })).statusCode, 400, "an empty ask");
+  // The short go: marked go, priced, and no model read even when one is there.
+  model = { async complete() { modelCalls += 1; return { json: { job: "find", kinds: ["club"], places: ["Oslo"], genres: [], count: 3, rule: "none" } }; } };
+  const callsBefore = modelCalls;
+  data = json(await call("POST", { body: { action: "ask", text: "go gather assets" } }));
+  assert.equal(data.go, true, "the short go is marked go");
+  assert.deepEqual(data.card, { job: "find", kinds: [...S.TASK_KINDS], places: [], genres: [], count: 50 });
+  assert.deepEqual(data.cost, S.taskCost(data.card));
+  assert.equal(modelCalls, callsBefore, "the short go needs no model");
+  data = json(await call("POST", { body: { action: "ask", text: "go gather assets in Oslo" } }));
+  assert.equal(data.go, undefined, "anything more gets the card"); assert.equal(modelCalls, callsBefore + 1);
+  model = null; modelCalls = 0;
+
+  // The model reads when it can, but its card is cleaned and it can only add a rule.
+  model = { async complete(request) { modelCalls += 1; assert.match(request.user, /<ask>/); assert.equal(request.purpose, "extract"); return { json: { job: "find", kinds: ["club", "promoter"], places: ["Lisbon", "x@y.example"], genres: [], count: 0, rule: "none" } }; } };
+  data = json(await call("POST", { body: { action: "ask", text: "techno clubs and crews in Lisbon" } }));
+  assert.equal(modelCalls, 1); assert.equal(data.by, "model");
+  assert.deepEqual(data.card.places, ["Lisbon"], "an address the model left in a place is dropped");
+  assert.deepEqual(data.card.genres, ["techno"], "the reader fills what the model left empty");
+  assert.equal(data.card.count, 50);
+  model = { async complete() { return { json: { job: "find", kinds: ["club"], places: ["Lisbon"], genres: [], count: 10, rule: "send" } }; } };
+  data = json(await call("POST", { body: { action: "ask", text: "clubs in Lisbon, write to each" } }));
+  assert.equal(data.rule, "send", "the model can add a rule");
+  model = { async complete() { throw new Error("down"); } };
+  data = json(await call("POST", { body: { action: "ask", text: "50 record shops in Osaka" } }));
+  assert.equal(data.by, "reader", "the reader stands in when the model fails");
+  model = { async complete() { modelCalls += 1; return { json: { job: "find", kinds: ["club"], places: ["Berlin"], genres: [], count: 5, rule: "none" } }; } };
+  const before = modelCalls;
+  data = json(await call("POST", { body: { action: "ask", text: "email addresses for clubs in Berlin" } }));
+  assert.equal(data.rule, "dach"); assert.equal(modelCalls, before, "a rule found in the words never reaches the model");
+  model = null;
+
+  // Price changes nothing and needs no fresh sign-in.
+  session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 3600 };
+  data = json(await call("POST", { body: { action: "price", card: { job: "check", kinds: ["radio"], places: ["Ireland"], count: 100 } } }));
+  assert.deepEqual(data.cost, { searches: 0, calls: 0, pages: 100, usd: 0, runs: 5 });
+  const writes = sent.filter(command => command.kind === "transact").length;
+  assert.equal(writes, 0, "asking and pricing write nothing");
+
+  // --- A stale sign-in can't start, pause, resume, cancel or switch.
+  const good = { job: "find", kinds: ["club"], places: ["Lisbon"], genres: ["techno"], count: 50 };
+  for (const body of [{ action: "start", card: good }, { action: "pause", id: "aaaaaaaaaaa1" }, { action: "switch", on: true }]) {
+    const refused = await call("POST", { body: { ...body, requestId: rid() } });
+    assert.equal(refused.statusCode, 403); assert.equal(json(refused).reauthenticationRequired, true);
+  }
+  session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
+  assert.equal((await call("POST", { body: { action: "start", card: good, requestId: "bad id" } })).statusCode, 400, "a request id is required");
+  let refused = await call("POST", { body: { action: "start", card: { ...good, places: ["Lisbon hotels"] }, requestId: rid() } });
+  assert.equal(refused.statusCode, 422, "a rule in the card's own places is refused at Start"); assert.equal(json(refused).rule, "lodging");
+
+  // --- Start: the task and its log line in one transaction.
+  const startId = rid();
+  let started = await call("POST", { body: { action: "start", card: good, text: "Find 50 techno clubs in Lisbon", requestId: startId } });
+  assert.equal(started.statusCode, 200, started.body);
+  const task = json(started).task;
+  assert.match(task.id, /^[a-f0-9]{12}$/); assert.equal(task.status, "waiting"); assert.deepEqual(task.card, good); assert.deepEqual(task.cost, S.taskCost(good));
+  let last = sent[sent.length - 1];
+  assert.equal(last.kind, "transact"); assert.equal(last.input.TransactItems.length, 2, "task and log line together");
+  const line = tours.get(`ops-log|sigmund#${startId}`);
+  assert.equal(line.action.S, "sigmund_task_start"); assert.equal(line.product.S, task.id); assert.equal(line.by.S, OWNER); assert.equal(line.note.S, "Find 50 techno clubs in Lisbon");
+  assert.equal(json(await call("POST", { body: { action: "start", card: good, requestId: startId } })).error, "Already done.", "the same request twice: one task");
+  data = json(await call("GET"));
+  assert.equal(data.tasks.length, 1); assert.equal(data.tasks[0].id, task.id);
+
+  // --- Pause, Resume, Cancel; a finished task can't change.
+  const act = async (action, id = task.id) => call("POST", { body: { action, id, requestId: rid() } });
+  assert.equal(json(await act("pause")).task.status, "paused");
+  assert.equal((await act("pause")).statusCode, 409, "a paused task can't pause");
+  assert.equal(json(await act("resume")).task.status, "waiting");
+  assert.equal((await act("resume", "bbbbbbbbbbbb")).statusCode, 404);
+  assert.equal((await act("resume", "../../x")).statusCode, 400);
+  assert.equal(json(await act("cancel")).task.status, "cancelled");
+  assert.equal((await act("resume")).statusCode, 409, "a cancelled task stays cancelled");
+  const actions = [...tours.values()].map(item => item.action.S).sort();
+  assert.deepEqual(actions, ["sigmund_task_cancel", "sigmund_task_pause", "sigmund_task_resume", "sigmund_task_start"]);
+
+  // --- Someone else changed the tasks in between: the version guard reads again once.
+  const stored = sessions.get(S.TASKS_ID);
+  failNext = Object.assign(new Error("cancelled"), { on: "transact", name: "TransactionCanceledException", CancellationReasons: [{ Code: "ConditionalCheckFailed" }, { Code: "None" }] });
+  started = await call("POST", { body: { action: "start", card: json(await call("POST", { body: { action: "ask", text: "go gather assets" } })).card, text: "go gather assets", requestId: rid() } });
+  assert.equal(started.statusCode, 200, "a version clash is read again and tried once more");
+  assert.deepEqual(json(started).task.card, gather, "\"go gather assets\" starts as asked: every kind, everywhere");
+  assert.equal(Number(sessions.get(S.TASKS_ID).version.N), Number(stored.version.N) + 1);
+
+  // --- No more than 20 open tasks.
+  for (let i = 0; i < S.TASK_LIMITS.open - 1; i += 1) assert.equal((await call("POST", { body: { action: "start", card: { ...good, places: [`City ${i}`] }, requestId: rid() } })).statusCode, 200);
+  const full = await call("POST", { body: { action: "start", card: good, requestId: rid() } });
+  assert.equal(full.statusCode, 409); assert.match(json(full).error, /20 open tasks/);
+
+  // --- Finished tasks are trimmed to the newest; open ones always stay.
+  const openNow = json(await call("GET")).tasks.filter(item => S.OPEN_STATUSES.includes(item.status)).length;
+  await act("cancel", json(await call("GET")).tasks[0].id);
+  for (let i = 0; i < S.TASK_LIMITS.kept; i += 1) {
+    clock += 1000;
+    const made = json(await call("POST", { body: { action: "start", card: { ...good, places: [`Town ${i}`] }, requestId: rid() } })).task;
+    await act("cancel", made.id);
+  }
+  data = json(await call("GET"));
+  assert.equal(data.tasks.length, S.TASK_LIMITS.kept, "no more than 60 tasks are kept");
+  assert.equal(data.tasks.filter(item => S.OPEN_STATUSES.includes(item.status)).length, openNow - 1, "every open task stays");
+  assert.equal(data.tasks[0].card.places[0], `Town ${S.TASK_LIMITS.kept - 1}`, "the newest finished task stays");
+
+  // --- The switch: the finder's own setting, with a log line.
+  const switched = await call("POST", { body: { action: "switch", on: true, requestId: rid() } });
+  assert.equal(switched.statusCode, 200); assert.equal(json(switched).enabled, true);
+  assert.equal(sessions.get(S.SETTINGS_ID).finderEnabled.BOOL, true);
+  assert.equal(sessions.get(S.SETTINGS_ID).switchedBy.S, OWNER);
+  assert.ok([...tours.values()].some(item => item.action.S === "sigmund_on"));
+  assert.equal((await call("POST", { body: { action: "switch", on: "yes", requestId: rid() } })).statusCode, 400);
+  await call("POST", { body: { action: "switch", on: false, requestId: rid() } });
+  assert.equal(sessions.get(S.SETTINGS_ID).finderEnabled.BOOL, false);
+
+  // --- Status reads the finder's last run and today's spend.
+  sessions.set(S.SETTINGS_ID, { ...sessions.get(S.SETTINGS_ID), lastRun: { S: JSON.stringify({ at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "", email: "x@y.example" }) } });
+  sessions.set(`${S.DAY_PREFIX}2026-12-13`, { sessionId: { S: `${S.DAY_PREFIX}2026-12-13` }, brave: { N: "120" }, usd: { N: "0.9" } });
+  status = await call("GET");
+  data = json(status);
+  assert.deepEqual(data.lastRun, { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "" }, "only the counts, never anything else on the record");
+  assert.deepEqual(data.today, { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } });
+  noAddress(status);
+  assert.equal(data.tasks[0].card.places[0], `Town ${S.TASK_LIMITS.kept - 1}`, "newest first");
+
+  // --- A failure answers plainly and logs only the error's name.
+  failNext = Object.assign(new Error("boom with secrets"), { name: "ProvisionedThroughputExceededException" });
+  const logged = [];
+  const quiet = S.createSigmundTasks({ db, commands: { GetItemCommand, TransactWriteItemsCommand }, tableName: "DANZSTAK-Sessions", logTable: "DANZSTAK-Tours", authenticate: async () => session, isOwner: async () => true, corsHeaders: () => ({}), allowedOrigins: new Set([ORIGIN]), randomId: () => "cccccccccccc", clock: () => clock, log: (...args) => logged.push(args) });
+  const failed = await quiet.handle(event("GET"), "GET", "/ops/sigmund");
+  assert.equal(failed.statusCode, 503); assert.ok(!JSON.stringify(logged).includes("secrets"), "the log carries the error's name only");
+
+  // --- The page and the wiring.
+  // Read as LF: the Windows runners check files out with CRLF.
+  const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+  const html = read("ops.html"), page = read("assets/ops-sigmund.js"), ops = read("assets/ops.js");
+  for (const id of ["opsTabSigmund", "opsSigmund", "opsSigAsk", "opsSigAskForm", "opsSigCard", "opsSigSwitch", "opsSigList", "opsSigTaskCount", "opsSigCost", "opsSigStart"]) assert.ok(html.includes(`id="${id}"`), `ops.html has #${id}`);
+  assert.match(html, /<script src="assets\/ops-sigmund\.js\?v=\d+" defer><\/script>\s*(?:<script src="assets\/ops-press\.js[^"]*" defer><\/script>\s*)?<script src="assets\/ops\.js/, "the Sigmund script loads before ops.js");
+  assert.match(html, /<textarea id="opsSigAsk"[^>]*maxlength="500"/, "the ask box takes 500 characters, as the server does");
+  assert.match(ops, /if \(name === "sigmund"\) window\.danzstakOpsSigmund\?\.open\(askReauth\)/);
+  assert.match(ops, /location\.hash === "#sigmund"/);
+  assert.match(ops, /sigmund_\(task_\(start\|pause\|resume\|cancel\)\|on\|off\)/, "the admin log names Sigmund's actions");
+  assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(page), "the page never writes HTML from text");
+  assert.deepEqual([...new Set([...page.matchAll(/https:\/\/([a-z0-9.-]+)/g)].map(match => match[1]))], ["api.danzstak.com"], "the page talks only to DanzStak");
+  // Every word the page shows has Italian, French and Spanish.
+  const vm = require("node:vm");
+  const words = vm.runInNewContext(`(${page.slice(page.indexOf("const WORDS = ") + 14, page.indexOf(";\n  const JOBS"))})`);
+  const tables = vm.runInNewContext(`(() => { ${page.slice(page.indexOf("  const JOBS"), page.indexOf("  function language"))} return { JOBS, KINDS, STATUS, LOG }; })()`);
+  const shown = new Set([...page.matchAll(/t\("([^"]+)"/g)].map(match => match[1]));
+  for (const text of [...Object.values(S.RULES), ...tables.JOBS.flatMap(([, long, short]) => [long, short]), ...tables.KINDS.map(([, label]) => label), ...Object.values(tables.STATUS), ...Object.values(tables.LOG)]) shown.add(text);
+  for (const text of [...page.matchAll(/ops\w+: "([^"]+)"/g)].map(match => match[1])) shown.add(text);
+  for (const text of ["Start", "Tap again to switch on", "Tap again to switch off", "Tap again to cancel", "Already done.", "No such task.", "That task can't do that now."]) shown.add(text);
+  for (const code of ["it", "fr", "es"]) for (const text of shown) assert.ok(words[code][text], `"${text}" in ${code}`);
+  assert.deepEqual(Object.keys(words.fr).sort(), Object.keys(words.it).sort(), "French has every Italian line");
+  assert.deepEqual(Object.keys(words.es).sort(), Object.keys(words.it).sort(), "Spanish has every Italian line");
+  const worker = fs.readFileSync("service-worker.js", "utf8");
+  assert.ok(worker.includes('"/assets/ops-sigmund.js"'), "the app keeps the Sigmund script offline like the rest of Admin");
+  const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
+  assert.ok(index.indexOf("sigmundTasks.handle(event, method, path)") > 0 && index.indexOf("sigmundTasks.handle(event, method, path)") < index.indexOf("ops.handle(event, method, path)"), "/ops/sigmund is answered before the other admin routes");
+  assert.match(index, /createSigmundTasks\(\{[\s\S]{0,200}tableName, logTable: toursTable/, "tasks in the sessions table, log lines in Tours");
+  const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), smoke = fs.readFileSync("scripts/deploy-smoke.cjs", "utf8");
+  for (const route of ["GET /ops/sigmund", "POST /ops/sigmund"]) assert.ok(deploy.includes(`"${route}"`), `deploy creates ${route}`);
+  assert.ok(smoke.includes('["Admin Sigmund", "/ops/sigmund"]'), "the smoke check reaches /ops/sigmund signed out");
+  console.log("Admin → Sigmund: plain words to a task card, rules before any card, owner-only with a fresh sign-in and a log line.");
+})().catch(error => { console.error(error); process.exit(1); });
