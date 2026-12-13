@@ -112,12 +112,21 @@ Then Haiku answers with one code and the facts it read (name, city, country, gen
 | `MAINSTREAM` | a major outlet or chain outside the scene |
 | `NO_INTAKE` | doesn't take pitches or bookings (or nobody could tell) |
 | `REFUSES` | says it takes no unsolicited mail |
-| `DUPLICATE` | already in the directory under any kind |
+| `DUPLICATE` | already in the directory under any kind, or the same place under another website (see "The same place" below) |
 | `BAD_NAME` | no usable name on the site |
 | `PERSON` | a person's own site, not an organisation: flagged, never saved |
 | `NOT_CREW` | the crews lane found something that isn't a crew |
 
 Each code sets when the host is looked at again (`RECHECK_DAYS` in the module): 30 days for `OK`, up to a year for `PLATFORM` and `DUPLICATE`.
+
+### The same place
+
+A place can have more than one website: an old domain, a second site, a page on a booking platform. Before a place judged `OK` is saved, the finder asks whether it is already there under another website:
+- The key is its kind, its name and its town (`place-key.mjs`): the name without any part in brackets or after " - ", without a leading "the", letters and digits only; the town is the part before the first comma.
+- It is the same rule as the tight database's count of places listed twice (Admin → Tight database), so the finder adds no double that the count would flag.
+- When the directory has a place of the same kind with that key, or this run already judged one `OK`, the place is marked `DUPLICATE` in the ledger and not saved. The run log counts it as `skipped.sameName`.
+- A name of fewer than 4 letters or digits, or no town, proves nothing: the place is saved as before.
+- The function reads the directory's kinds, names and towns once a run, the first time it needs them (four scan segments, three fields). If that read fails, the run goes on without the check, and the tight database's count still catches a double.
 
 ## The four-part contact test
 
@@ -379,12 +388,19 @@ On 13 Dec, 1,034 rows had no website and no verdict: 943 clubs, 61 promoters, 28
     - With a site task running, a run makes 40 site searches (eight places). The search cap leaves room for about seven runs' worth a day, and the lanes' model reads also count against the US$3.
     - So about 40 to 55 places a day: three to four weeks for all 1,034.
     - A faster pace needs a higher day cap, which is the owner's call.
-- **What the role may do:** one new statement, `SiteOnRowsWithoutOne`. It allows `UpdateItem` on the directory for `venueKey`, the five website fields, `siteCheckedAt` and `siteResult` only, with no return values. The role may also read the one secret `danzstak/places/google-key`. The code also refuses any other field, a verdict, a name, an address or a status.
+- **What the role may do:** one new statement, `SiteOnRowsWithoutOne`. It allows `UpdateItem` on the directory for `venueKey`, the five website fields, `siteCheckedAt`, `siteResult` and `websiteListing` only, with no return values. The role may also read the one secret `danzstak/places/google-key`. The code also refuses any other field, a verdict, a name, an address or a status.
 - **Bench (13 Dec):** the matcher was run on the 302 sites confirmed by hand on 12 Dec, from their live home pages; 282 could be read.
   - It kept 263 of them, 93% (misses: 8 not own, 5 no name, 4 hijacked words, 2 no place).
   - It matched none of 282 pages against a place in another town, and none of 249 against a different place in the same town.
+- **A social or listing page as the only website** (the tight database report's "social page as website"): on 13 Dec, 167 rows had a Facebook, Eventbrite, Instagram, Resident Advisor, Linktree, Yelp or similar page as their website. 143 of them have no verdict, so the site pass reaches them; the other 24 already have one and are left alone.
+  - The pass treats such a row like a row with no website: the same map leads, the same five searches and the same three tests. A row with its own site (any host that is not a platform, listing, ticket or link-page site, `notOwnSite`) is never this pass's.
+  - The social page itself is never read, and it never counts as the place's own site.
+  - **Found:** the own site is written over the page, and the page is kept as `websiteListing`. The write goes through only while the row still shows that same page (`#website = :was`), so a site a person or another pass put there first is never written over.
+  - **Not found:** only `siteCheckedAt` and `siteResult`, on the same condition. The page stays the row's website.
+  - Its count: `listing`, beside `rows`, in the run's site counts.
+  - All 143 would take 715 searches, about US$3.58, at the same pace as the rest of the pass.
 - **Checks:** `test-sigmund-find-site.cjs`; the map leads in `test-sigmund-site-maps.cjs`.
-- **Not built yet:** rows whose "website" is a social or platform page (they need the same search, with the platform page as a hint), and the owner's merge of `duplicate` rows.
+- **Not built yet:** the owner's merge of `duplicate` rows.
 - **For the owner to decide (Google's terms):** Google's terms allow keeping place ids, and otherwise limit keeping what Google returns.
   - A kept website is the address of a home page Sigmund read and confirmed himself, as with a search result.
   - `closed` is Sigmund's own mark that he skipped a place.

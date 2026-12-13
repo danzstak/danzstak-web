@@ -6,11 +6,12 @@
 // dry run (DRY_RUN unset or "1"); only DRY_RUN=0, set by the owner, lets it write. The kill switch (ops#sigmund,
 // finderEnabled) is off until he turns it on, and the schedule is created DISABLED.
 import { lookup, resolveMx } from "node:dns/promises";
-import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, SITE_RESULTS, SITE_RETRY_DAYS, STATION_CURSOR, hostOf, matchesPlace, plainText } from "./sigmund-finder.mjs";
+import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, SITE_RESULTS, SITE_RETRY_DAYS, STATION_CURSOR, hostOf, matchesPlace, notOwnSite, plainText } from "./sigmund-finder.mjs";
 import { TASKS_ID } from "./sigmund-tasks.mjs";
 import { OVERPASS_HOST, googlePlaces, openStreetMap } from "./sigmund-maps.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
+import { samePlaceKey } from "./place-key.mjs";
 
 export const SETTINGS_ID = "ops#sigmund";
 export const SEEN_PREFIX = "sigmund#seen:";
@@ -25,7 +26,7 @@ export const VERDICT_FIELDS = Object.freeze(["contactVerdict", "contactCheckedAt
 // The only fields the site pass may write on an existing row (Part 4c; the template's IAM condition names the same
 // ones): the website it found, where and when, and when it last looked and what it decided. Never a name, an address
 // or a status.
-export const SITE_FIELDS = Object.freeze(["website", "websiteFoundOn", "websiteFoundAt", "websiteFoundBy", "websiteFoundVia", "siteCheckedAt", "siteResult"]);
+export const SITE_FIELDS = Object.freeze(["website", "websiteFoundOn", "websiteFoundAt", "websiteFoundBy", "websiteFoundVia", "siteCheckedAt", "siteResult", "websiteListing"]);
 const DAY_MS = 86400000;
 const KINDS = ["club", "promoter", "record_shop", "radio", "outlet"];
 const S = value => ({ S: String(value) });
@@ -176,7 +177,7 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     const object = await s3.send(new GetObjectCommand({ Bucket, Key }));
     return JSON.parse(await object.Body.transformToString());
   };
-  let settings = null, knownHosts = null, found = null, brainCache = null;
+  let settings = null, knownHosts = null, knownPlaces = null, found = null, brainCache = null;
   const getSettings = async () => settings ||= (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) } }))).Item || {};
   const today = () => new Date(clock()).toISOString().slice(0, 10);
   const readTasks = async () => {
@@ -193,9 +194,11 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
   const scanRows = async (limit, { from = "", kinds = [], places = [], unchecked = true, site = false } = {}) => {
     const wanted = KINDS.filter(kind => (kinds || []).includes(kind));
     const names = { "#w": "website", "#s": "status", "#k": "kind", "#vk": "venueKey", "#c": "country", "#r": "regions", "#l": "locality", ...(unchecked || site ? { "#cv": "contactVerdict" } : {}), ...(site ? { "#n": "name", "#a": "address", "#sc": "siteCheckedAt", "#la": "lat", "#lo": "lon" } : {}) };
-    const values = { ":rejected": S("rejected"), ":lodging": S("lodging"), ...(site ? { ":empty": S(""), ":retry": S(new Date(clock() - SITE_RETRY_DAYS * DAY_MS).toISOString()) } : {}) };
+    const values = { ":rejected": S("rejected"), ":lodging": S("lodging"), ...(site ? { ":retry": S(new Date(clock() - SITE_RETRY_DAYS * DAY_MS).toISOString()) } : {}) };
     wanted.forEach((kind, index) => { values[`:k${index}`] = S(kind); });
-    const which = site ? ["(attribute_not_exists(#w) OR #w = :empty)", "attribute_not_exists(#cv)", "(attribute_not_exists(#sc) OR #sc < :retry)", "attribute_exists(#n)"] : [unchecked ? "attribute_not_exists(#cv)" : "", "attribute_exists(#w)"];
+    // The site pass: no verdict, not looked up lately, a name; the website, if any, is read and only a social or listing
+    // page passes (below), since a scan filter can't read a host.
+    const which = site ? ["attribute_not_exists(#cv)", "(attribute_not_exists(#sc) OR #sc < :retry)", "attribute_exists(#n)"] : [unchecked ? "attribute_not_exists(#cv)" : "", "attribute_exists(#w)"];
     const filter = [...which, "(attribute_not_exists(#s) OR #s <> :rejected)", "(attribute_not_exists(#k) OR #k <> :lodging)", wanted.length ? `#k IN (${wanted.map((_, index) => `:k${index}`).join(", ")})` : ""].filter(Boolean).join(" AND ");
     const rows = [];
     let start = from ? { venueKey: S(from) } : undefined, next = "", pages = 0;
@@ -203,15 +206,17 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       pages += 1;
       const page = await db.send(new ScanCommand({
         TableName: tables.directory, Limit: VERIFY_SCAN_PAGE, ...(start ? { ExclusiveStartKey: start } : {}),
-        FilterExpression: filter, ProjectionExpression: site ? "#vk, #k, #n, #a, #c, #r, #l, #la, #lo" : "#vk, #k, #w, #c, #r, #l", ExpressionAttributeNames: names, ExpressionAttributeValues: values
+        FilterExpression: filter, ProjectionExpression: site ? "#vk, #k, #n, #a, #c, #r, #l, #la, #lo, #w" : "#vk, #k, #w, #c, #r, #l", ExpressionAttributeNames: names, ExpressionAttributeValues: values
       }));
       let full = false;
       for (const item of page.Items || []) {
         const venueKey = item.venueKey?.S || "";
         if (!venueKey || venueKey.startsWith("meta-")) continue;
+        const website = String(item.website?.S || "").trim();
+        if (site && website && !notOwnSite(hostOf(website))) continue;
         const regions = item.regions?.S ? [item.regions.S] : (item.regions?.L || []).map(value => value.S || "").filter(Boolean);
         const row = site
-          ? { venueKey, kind: item.kind?.S || "", name: item.name?.S || "", address: item.address?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions, lat: item.lat?.N ?? item.lat?.S ?? "", lon: item.lon?.N ?? item.lon?.S ?? "" }
+          ? { venueKey, kind: item.kind?.S || "", name: item.name?.S || "", address: item.address?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions, lat: item.lat?.N ?? item.lat?.S ?? "", lon: item.lon?.N ?? item.lon?.S ?? "", ...(website ? { website } : {}) }
           : { venueKey, kind: item.kind?.S || "", website: item.website?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions };
         if (!matchesPlace(row, places)) continue;
         rows.push(row);
@@ -224,10 +229,13 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     }
     return { rows, next };
   };
-  // The site pass's one write on an existing row: only SITE_FIELDS, and only while the row still has no website, so a
-  // website is never written over another one. False when the row has one by now (or is gone).
-  const siteWrite = async (key, fields) => {
-    const names = { "#vk": "venueKey", "#website": "website" }, values = { ":empty": S("") }, sets = [];
+  // The site pass's one write on an existing row: only SITE_FIELDS, and only while the row still has no website, or
+  // still shows the same social or listing page it had when read (`was`, kept as websiteListing when the own site is
+  // written), so an own website is never written over. False when the row has changed by now (or is gone).
+  const siteWrite = async (key, fields, was = "") => {
+    if (was && !notOwnSite(hostOf(was))) throw new Error("Only a social or listing page gives way to the own site");
+    if ("websiteListing" in fields && fields.websiteListing !== was) throw new Error("websiteListing is the page the row had");
+    const names = { "#vk": "venueKey", "#website": "website" }, values = was ? { ":was": S(was) } : { ":empty": S("") }, sets = [];
     for (const [field, value] of Object.entries(fields)) {
       if (!SITE_FIELDS.includes(field)) throw new Error(`Not a site field: ${field}`);
       if (field !== "website") names[`#${field}`] = field;
@@ -236,7 +244,7 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     if (!SITE_RESULTS.includes(fields.siteResult) || !fields.siteCheckedAt) throw new Error("No site result");
     if ((fields.siteResult === "found") !== /^https:\/\/[^/\s]+\/$/.test(String(fields.website || ""))) throw new Error("A found site, and only a found site, has a website");
     try {
-      await db.send(new UpdateItemCommand({ TableName: tables.directory, Key: { venueKey: S(key) }, UpdateExpression: `SET ${sets.join(", ")}`, ConditionExpression: "attribute_exists(#vk) AND (attribute_not_exists(#website) OR #website = :empty)", ExpressionAttributeNames: names, ExpressionAttributeValues: values }));
+      await db.send(new UpdateItemCommand({ TableName: tables.directory, Key: { venueKey: S(key) }, UpdateExpression: `SET ${sets.join(", ")}`, ConditionExpression: `attribute_exists(#vk) AND (${was ? "#website = :was" : "attribute_not_exists(#website) OR #website = :empty"})`, ExpressionAttributeNames: names, ExpressionAttributeValues: values }));
       return true;
     } catch (error) {
       if (error?.name === "ConditionalCheckFailedException") return false;
@@ -277,6 +285,25 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       const directory = tables.directory;
       const result = await db.send(new BatchGetItemCommand({ RequestItems: { [directory]: { Keys: KINDS.map(kind => ({ venueKey: S(`${kind}:${host}`) })), ProjectionExpression: "venueKey" } } }));
       return (result.Responses?.[directory] || []).length > 0;
+    },
+    // A place of this kind with this name in this town (place-key.mjs) is already in the directory, under any
+    // website or none. The directory's names and towns are read once a run, the first time a new place is judged OK:
+    // four scan segments, three fields, nothing else kept. If the read fails, the run goes on without this check
+    // (as with the known-hosts snapshot); the tight database's count of places listed twice still catches a double.
+    async knownPlace(key) {
+      if (!key) return false;
+      if (!knownPlaces) {
+        const places = new Set();
+        knownPlaces = await Promise.all([0, 1, 2, 3].map(async Segment => {
+          let ExclusiveStartKey;
+          do {
+            const page = await db.send(new ScanCommand({ TableName: tables.directory, Segment, TotalSegments: 4, ProjectionExpression: "#k, #n, #l", ExpressionAttributeNames: { "#k": "kind", "#n": "name", "#l": "locality" }, ...(ExclusiveStartKey ? { ExclusiveStartKey } : {}) }));
+            for (const item of page.Items || []) { const placeAt = samePlaceKey(item.kind?.S || "", item.name?.S || "", item.locality?.S || ""); if (placeAt) places.add(placeAt); }
+            ExclusiveStartKey = page.LastEvaluatedKey;
+          } while (ExclusiveStartKey);
+        })).then(() => places, () => new Set());
+      }
+      return knownPlaces.has(key);
     },
     async saveRow(row) {
       const at = row.firstFoundAt, item = { status: S("found"), tier: S("found"), firstSeenAt: S(at), lastSeenAt: S(at) };
@@ -326,8 +353,8 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     async taskSiteRows(limit, { from = "", kinds = [], places = [] } = {}) {
       return scanRows(limit, { from, kinds, places, site: true });
     },
-    async saveSite(key, fields) { return siteWrite(key, fields); },
-    async markSiteTried(key, { siteCheckedAt, siteResult }) { return siteWrite(key, { siteCheckedAt, siteResult }); },
+    async saveSite(key, fields, was = "") { return siteWrite(key, fields, was); },
+    async markSiteTried(key, { siteCheckedAt, siteResult }, was = "") { return siteWrite(key, { siteCheckedAt, siteResult }, was); },
     async saveSiteFrom(key) {
       await db.send(new UpdateItemCommand(key
         ? { TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET siteFrom = :k", ExpressionAttributeValues: { ":k": S(key) } }
