@@ -1,6 +1,6 @@
 # 61. The maintenance bot: keeps DanzStak working and secure
 
-Owner, 13 Dec 2026: "gonna need a maintenance bot to keep everything in line", "a bot to make sure everything is working as it should", "and runs security for the site".
+Owner, 13 Dec 2026: "gonna need a maintenance bot to keep everything in line", "a bot to make sure everything is working as it should", "and runs security for the site", then "and get in a practice of nightly backups", "i should see this in the admin ops".
 
 Queue row **MAINT-BOT**. Code builds it (wiring and rigging); Claude, the managing session, reads what it finds and keeps the queue and the owner's list straight. The owner names it if he wants a name; until then it is "the maintenance bot".
 
@@ -45,7 +45,7 @@ What nobody watches today (found on 13 Dec):
 | Jobs | Every scheduled job writes a heartbeat `ops#heartbeat#<job>` when it finishes: Sigmund, the newsletter, the day counters, the deploy, this bot | Every hour | Red: a heartbeat older than twice its job's interval (only when that job is switched on). |
 | Assets | `ops#assets` counters against a recount of the table; duplicate hosts; rows that bounced; rows not checked in 30 days (handed to Sigmund's verify pass) | Daily | Amber: a counter off by more than 1%. |
 | Spend | Google Places, Brave, Bedrock and Anthropic, SMS, SES: the month so far against each budget | Daily | Amber: 80%. Red: 100%. |
-| Open issues | "Live check failing" open while the last 3 live checks passed | Hourly | Amber, and the fix in Part 6 step 2 closes it. |
+| Open issues | "Live check failing" open while the last 3 live checks passed | Hourly | Amber, and the fix in Part 7 step 2 closes it. |
 
 ## Part 2: Security
 
@@ -102,17 +102,49 @@ What nobody watches today (found on 13 Dec):
 
 Everything else waits for a person.
 
-## Part 5: Where the owner sees it
+## Part 5: Where the owner sees it (Admin → Watch)
 
-- Admin → Watch: the health strip (spec 49) gets two rows, **Maintenance** and **Security**. Each is green, amber or red, with the reason in one line.
-- A tap opens the findings list: owner only, checked on the server, counts and statuses only.
+Owner, 13 Dec: "i should see this in the admin ops".
+
+- The health strip (spec 49) gets three rows: **Maintenance**, **Security** and **Backups**. Each is green, amber or red, with the reason in one line ("All 27 tables backed up at 3:04 AM", "Restore test passed 1 Dec", "Live check last ran 2 h 40 min ago").
+- A tap on a row opens its list. It is owner only and checked on the server.
+  - **Maintenance:** each check in Part 1, when it last ran, and its result.
+  - **Security:** each finding, with the fix and whose job it is.
+  - **Backups:** each table and bucket with its last backup time, the second-region copy, the oldest point it can go back to, and the last restore test.
+- The page shows names, times, counts and statuses, never a record's contents.
 - On the phone, the strip is the first thing on Watch.
+- Built together with the bot (Part 7, step 4), not after it: the owner wants to see it from the first day.
 
-## Part 6: Built in this order (one PR each, Code)
+## Part 6: Nightly backups
+
+Owner, 13 Dec: "and get in a practice of nightly backups".
+
+- **Every DynamoDB table that holds data keeps point-in-time recovery** (any second in the last 35 days). Claude made sure of this on 13 Dec and took a starting backup of all 27 data tables (`baseline-2026-12-13`). The short-lived tables (call signals, presence, call invites) are left out on purpose.
+- **The nightly plan, `infrastructure/backup/template.yaml`** (AWS Backup plan `DanzStak-Nightly`):
+  - every night at 3:00 AM Pacific: every table with data and the private buckets the business runs on (the mailer queue, which holds the asset store; Sigmund's; marketing assets; support mail; booking replies; the media bucket);
+  - kept: each night for 35 days, the first of each month for 12 months;
+  - each night's backup is also **copied to a second region** (us-west-2), so losing one region loses nothing;
+  - its own vault, with a **vault lock in governance mode**, so a stolen sign-in cannot quietly delete the backups. Compliance mode is stricter and cannot be undone, so it is the owner's decision;
+  - its own service role with only AWS's two backup policies (`AWSBackupServiceRolePolicyForBackup`, `AWSBackupServiceRolePolicyForRestores`). No other IAM.
+- **S3 versioning** on those buckets: AWS Backup needs it, and it keeps the last good copy when a file is overwritten. A lifecycle rule removes old versions after 35 days. `PutBucketLifecycleConfiguration` replaces all of a bucket's rules, so the template keeps every rule a bucket already has.
+- **Deletion protection** on every data table, set in the templates that own the tables, so a deploy never fights it.
+- **Restore test, monthly**, with AWS Backup restore testing: it restores last night's `DANZSTAK-VenueDirectory` and `DANZSTAK-Sessions` to temporary copies, checks the item counts, then AWS removes the copies. A backup that has never been restored is not yet a backup.
+- **Sign-ins:** AWS has no backup for Cognito user pools, because passwords cannot be exported. The user pools keep deletion protection on, and the bot checks it daily. Members' profiles and posts live in DynamoDB, which is backed up.
+- **Code:** GitHub holds the code, and every clone is a full copy.
+- **The bot checks each morning:**
+  - last night's job finished for every table and bucket;
+  - the copy reached the second region;
+  - point-in-time recovery and versioning are still on;
+  - the last restore test passed.
+  Red on any miss, and the alarm reaches the owner.
+- **Cost:** backups are billed by the size stored. The tables are small (about 12 MB in all on 13 Dec); the media bucket is the large one. The spend line in Part 1 shows it.
+
+## Part 7: Built in this order (one PR each, Code)
 
 1. **Repo security, no AWS:** `codeql.yml`, `dependabot.yml` (npm for the two `package.json` files, plus GitHub Actions) and `test-no-secrets.cjs`. **Before doors open (24 Dec).** Small.
 2. **Live security and the stale issue:** a "Security headers and cookies" step in `live-check.yml`. A failure names only the header, which anyone can read anyway. The issue step now closes "Live check failing" when the check passes. **Before doors open.**
-3. **The bot.**
+3. **Nightly backups** (Part 6): `infrastructure/backup/template.yaml` with `test-backup-template.cjs`. The test checks the plan's schedule and retention, the second-region copy, the vault lock, that every data table is selected, that each bucket's existing lifecycle rules are kept, and that the role has only the two backup policies. The owner deploys it. **Before doors open.**
+4. **The bot and its Admin → Watch rows** (Parts 1 to 5).
    - `infrastructure/maintenance/template.yaml`: Lambda `DANZSTAK-Maintenance`, an hourly EventBridge rule (the security sweep daily), and a role made of `SecurityAudit`, CloudWatch read, its own ops records, the counters, the Sigmund switch (off only) and publish to the existing alarm topic. Created switched off.
    - Checks: `test-maintenance-bot.cjs`, with fake AWS clients:
      - each check gives green, amber and red;
@@ -120,8 +152,7 @@ Everything else waits for a person.
      - no member data in any finding;
      - a brake only ever turns something off.
    - Checks: `test-maintenance-boundary.cjs` parses the template and fails on any `iam:` write, `route53:Change*`, `ses:Send*`, `s3:Delete*` or `dynamodb:DeleteItem`, and on any wildcard write.
-4. **Heartbeats** from every job: Sigmund, the newsletter, the day counters, the deploy and this bot.
-5. **The ops page rows** (Part 5).
+5. **Heartbeats** from every job: Sigmund, the newsletter, the day counters, the deploy and this bot.
 6. **Later:** Stripe test-mode webhook health, which needs a restricted read-only key that the owner makes; GuardDuty findings, once the owner turns GuardDuty on.
 
 ## Until it is built
@@ -129,7 +160,8 @@ Everything else waits for a person.
 Claude (the managing session) runs the sweep by hand once a day, from what it can read:
 - the last live-check, daily-health and deploy runs, and main's CI;
 - open PRs' checks;
-- the alarms and counters, through the AWS connector when it is signed in.
+- the alarms and counters, through the AWS connector when it is signed in;
+- point-in-time recovery on every data table, and the newest backup of each.
 
 Counts only. The owner hears about it only when something is red. The first sweep, 13 Dec, about 07:00 UTC:
 - the live check passed (the last 6 runs);
@@ -144,5 +176,6 @@ Counts only. The owner hears about it only when something is red. The first swee
    - **Dependabot security updates**
    - **Secret Protection** (secret scanning)
    - **Push protection**
-2. **Later:** deploy the bot, then turn it on: `ops#maint` `enabled`, and the schedule. Both are in the PR's steps.
-3. **Optional:** turn on GuardDuty in us-west-1 and us-east-1. Check the price in the console first: it is billed by usage.
+2. **Deploy the nightly backups** (Part 6) when its PR is merged: one CloudShell command or one deploy run, in the PR's steps. Then decide whether the vault lock moves from governance to compliance mode.
+3. **Later:** deploy the bot, then turn it on: `ops#maint` `enabled`, and the schedule. Both are in the PR's steps.
+4. **Optional:** turn on GuardDuty in us-west-1 and us-east-1. Check the price in the console first: it is billed by usage.
