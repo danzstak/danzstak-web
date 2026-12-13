@@ -17,7 +17,8 @@ Every 3 hours, one run:
 4. It judges the site: first by rules (parked, hijacked, no date, stale), then with Haiku, and with Sonnet only when Haiku is unsure.
 5. For a site judged OK, it checks the desk contact with the four-part test.
 6. It saves the place as a candidate row with its source page and the date. A verified desk address goes only to the private contact store.
-7. With the time left, it checks up to 40 rows already in the directory that nobody has checked yet: the **verify pass**, the same work the managing session's Day Verifier does by hand (see below).
+7. A place judged OK points to its scene: the promoters on its calendar, the shop that sells its tickets, the station that plays its DJs. With the time left, it reads up to 30 of those **links** a run, each on its own site and judged like a search result (see Sources). This is the link crawl the managing session runs by hand.
+8. With the time left, it checks up to 40 rows already in the directory that nobody has checked yet: the **verify pass**, the same work the managing session's Day Verifier does by hand (see below).
 
 Nothing the finder does sends anything to anyone.
 
@@ -25,7 +26,7 @@ Nothing the finder does sends anything to anyone.
 
 | Piece | Where | State |
 |---|---|---|
-| Core | `infrastructure/auth-api/sigmund-finder.mjs`, tested by `test-sigmund-finder.cjs` | part 1 |
+| Core | `infrastructure/auth-api/sigmund-finder.mjs`, tested by `test-sigmund-finder.cjs` | part 1; link pointers run 4 |
 | Lambda and adapters | `infrastructure/auth-api/sigmund-finder-lambda.mjs`, tested by `test-sigmund-finder-lambda.cjs` | part 2 |
 | Template | `infrastructure/sigmund-finder/template.yaml`, tested by `test-sigmund-finder-template.cjs` | part 2 |
 | Lambda | `DANZSTAK-Sigmund-Finder`: Node 22, 900 s, reserved concurrency 1 | part 2 |
@@ -57,6 +58,7 @@ The Lambda's role gets **no SES permission**. It can read the brain prefix, read
 | Brave searches | 60 | 400 |
 | Station-directory lookups (radio lane) | 6, up to 20 stations each | |
 | Directory rows checked (verify pass) | 40 | |
+| Link pointers read (from places judged OK) | 30, at most 5 from one page | |
 | Page fetches | 400 | |
 | Haiku calls | 300 | |
 | Sonnet calls | 20 | |
@@ -74,6 +76,12 @@ A refused cap ends the run cleanly, with `CAP` or `TIME` in the run log. Real ca
   - Only each station's homepage is used. The station is then read and judged on its own site like any search result. A lookup has no city, so the town comes from the station's own site.
   - The lookups keep their place as `cursor_radio_stations` in the settings, read back as `lanes.radio.stationCursor`.
   - It sends the User-Agent `DanzStakSigmund/1.0 (+https://danzstak.com)`, as the directory asks. `RADIO_BROWSER_HOST` may name another of its API servers (`*.api.radio-browser.info` only).
+- **Links on a place judged OK** (run 4): pointers only, like a search result.
+  - Up to 5 links from one page, to other sites only: never the same site, a platform, or a service that is never a place (site builders, ticket sellers, payment, mail lists, maps, link shorteners).
+  - One hop: a place found through a link adds no links of its own.
+  - A link names no lane, so the judge says which lane's kind the site is (club, outlet, radio, record shop or crew), from the site itself. A site that is none of them is `OFF_TOPIC`.
+  - Nothing is taken from the page that linked it. Its town is only a hint for the judge and for the Germany/Austria hold: a place linked from a place in Germany, Austria, Switzerland or Liechtenstein is held (`dach-held`) whatever its own domain says.
+  - A link already in the directory, seen lately or a platform costs nothing from the links cap; only a link that is read counts.
 - **Directories as pointers only.** A directory can name a place; everything saved comes from the place's own site.
   - thevinylmap: at most 3 city pages a run.
   - recordstores.love: not read; don't use it.
@@ -129,7 +137,7 @@ Verdicts: `verified`, `maybe-person`, `free-mail`, `no-mx`, `held` (the MX check
 
 ## What a saved row holds
 
-`venueKey` (`<kind>:<host>`), kind, name, website, the own page it came from, city, country, genres, `contactVerdict`, `contactCheckedAt`, `contactCheckedBy: sigmund-finder`, `contactFoundOn` (when verified), `coldEmailBlocked` (when held), and when it was first found. A new row raises that kind's total (`ops#assets`), and a verified one raises its verified count.
+`venueKey` (`<kind>:<host>`), kind, name, website, the own page it came from, city, country, genres, `contactVerdict`, `contactCheckedAt`, `contactCheckedBy: sigmund-finder`, `contactFoundOn` (when verified), `coldEmailBlocked` (when held), when it was first found, and `firstFoundVia: link:<host>` when a link from another place's site led to it. A new row raises that kind's total (`ops#assets`), and a verified one raises its verified count.
 
 Every row is a **candidate**. Outlets are invited only by the owner, through the Signal's opt-in invitation, and only after he says yes to the exact release, sender and list.
 
@@ -175,6 +183,11 @@ One PR at a time on `claude/sigmund-*` branches. **Never merged without the owne
   - The verdict is written only where there is none: the write is conditional, and the function's IAM lets it update only `contactVerdict`, `contactCheckedAt`, `contactCheckedBy` (`sigmund-verifier`) and `contactFoundOn`. Another check that got there first keeps its verdict.
   - A verified desk goes to the finder's own contacts file, as for a new place, and only the kind's verified count moves (the row was already in the total).
   - The run log counts the rows read, the verdicts and what was skipped. Never an address.
+- Link pointers (run 4), after the searches and before the verify pass, unless the run is out of time:
+  - Each page judged OK gives up to 5 links to other places' sites (see Sources); up to 30 are read a run.
+  - Each is handled like a search result: the ledger, the directory and the platform list first, then its own home page, the judge (lane `link`, which answers with the kind), the four-part test and an "only if new" row.
+  - The run log counts the links found, read and saved (`links`), never a host or an address.
+  - While building this, the run budget turned out to keep only the caps it listed by name: the verify pass's 40 rows held because the list was trimmed first. The budget now keeps every cap it is given.
 - Verified contacts go to the finder's own file, `contacts/sigmund-found.json`. The managing session checks that file and merges it into its stores, so there is only ever one writer per file.
   - The merge script lives in the private bucket, not in this repo, at `tools/assets/aws_merge_sigmund.py`. Before it merges an entry, it checks each one again:
     - the row says verified and was checked by Sigmund;

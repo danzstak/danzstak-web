@@ -28,7 +28,7 @@ export const LANES = Object.freeze([
   { lane: "crew", kind: "promoter", share: 0.05 }
 ]);
 export const FIRST_CITIES = Object.freeze(["Berlin", "Paris"]);
-export const RUN_CAPS = Object.freeze({ brave: 60, fetches: 400, haiku: 300, sonnet: 20, stations: 6, verify: 40, ms: 15 * 60 * 1000 });
+export const RUN_CAPS = Object.freeze({ brave: 60, fetches: 400, haiku: 300, sonnet: 20, stations: 6, verify: 40, links: 30, ms: 15 * 60 * 1000 });
 // Station-directory lookups (radio-browser.info) for the radio lane: at most this many homepages per lookup.
 export const STATION_RESULTS = 20;
 // The settings name the station lookups' place is kept under (cursor_radio_stations), read back into lanes.radio.stationCursor.
@@ -37,9 +37,14 @@ export const STATION_CURSOR = "radio_stations";
 // session's Day Verifier picks by hand. Only these kinds; a verdict is written only where there is none.
 export const VERIFY_KINDS = Object.freeze(["club", "promoter", "record_shop", "radio", "outlet"]);
 export const VERIFIER_BY = "sigmund-verifier";
+// Link pointers (run 4): a place judged OK links to its scene (the promoters on its calendar, the shop that sells the
+// tickets, the station that plays its DJs). Those links are pointers like a search result, at most this many from one
+// page and RUN_CAPS.links a run. Each is read and judged on its own site; nothing is taken from the page that linked it.
+export const LINKS_PER_PAGE = 5;
+export const LINK_LANE = "link";
 export const DAY_CAPS = Object.freeze({ brave: 400, usd: 3 });
 // Cost estimates per call, in US dollars, for the day cap (Brave: $5 per 1,000 searches; the model calls are short).
-export const COST = Object.freeze({ brave: 0.005, haiku: 0.002, sonnet: 0.02, fetches: 0, stations: 0, verify: 0 });
+export const COST = Object.freeze({ brave: 0.005, haiku: 0.002, sonnet: 0.02, fetches: 0, stations: 0, verify: 0, links: 0 });
 // How long before a host is looked at again, by the judge's code.
 export const RECHECK_DAYS = Object.freeze({ OK: 30, STALE: 60, NO_DATE: 30, PARKED: 90, HIJACKED: 180, PLATFORM: 365, OFF_TOPIC: 180, MAINSTREAM: 180, NO_INTAKE: 60, REFUSES: 180, DUPLICATE: 365, BAD_NAME: 60, PERSON: 90, NOT_CREW: 180 });
 export const RUN_PREFIX = "sigmund#run#";
@@ -87,6 +92,27 @@ export function baseDomain(host) {
 }
 const sameSite = (a, b) => Boolean(a && b) && baseDomain(a) === baseDomain(b);
 export const isPlatform = host => PLATFORM_HOSTS.some(platform => bare(host) === platform || bare(host).endsWith(`.${platform}`));
+// Hosts a page links to that are never a place: site builders, shops for software, ticket sellers, payment, mail-list,
+// map, font and link-shortener services. Skipped as link pointers only, so no judge call is spent on them.
+const LINK_SKIP = ["wordpress.org", "w3.org", "apple.com", "apple.co", "microsoft.com", "adobe.com", "shopify.com", "squarespace.com", "wix.com", "weebly.com", "godaddy.com", "cloudflare.com", "gravatar.com", "paypal.com", "paypal.me", "stripe.com", "mailchimp.com", "list-manage.com", "eepurl.com", "typeform.com", "jquery.com", "bit.ly", "t.co", "tinyurl.com", "amazon.com", "amzn.to", "ebay.com", "vimeo.com", "flickr.com", "pinterest.com", "linkedin.com", "snapchat.com", "whatsapp.com", "wa.me", "telegram.org", "t.me", "threads.net", "bsky.app", "patreon.com", "kickstarter.com", "gofundme.com", "ticketmaster.com", "livenation.com", "seetickets.com", "skiddle.com", "fever.com", "feverup.com", "shotgun.live", "xceed.me", "eventim.com", "axs.com", "tixr.com", "universe.com", "ticketweb.com", "etix.com", "ticketsource.co.uk", "billetto.com", "weezevent.com", "openstreetmap.org", "mapbox.com", "creativecommons.org", "gnu.org", "github.com", "medium.com", "substack.com", "deezer.com", "tidal.com", "beatport.com", "traxsource.com", "juno.co.uk", "napster.com", "shazam.com", "music.apple.com"];
+const isLinkSkip = host => LINK_SKIP.some(skip => bare(host) === skip || bare(host).endsWith(`.${skip}`));
+const siteName = host => baseDomain(host).split(".")[0];
+// The other places a page links to: absolute or relative links to another site (never the same site), never a
+// platform or a service, one per site, at most `limit`. Only hosts come back; the page that linked them is never a source.
+export function outboundLinks(html, pageUrl, host, limit = LINKS_PER_PAGE) {
+  const out = [];
+  for (const match of String(html || "").matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"'#][^"']*)["']/gi)) {
+    if (out.length >= limit) break;
+    let url;
+    try { url = new URL(match[1].trim(), pageUrl || `https://${host}/`); } catch { continue; }
+    if (!/^https?:$/.test(url.protocol)) continue;
+    const linked = hostOf(url.href);
+    // The same name under another ending (club.fr linking club.com) is the same place, not a new one.
+    if (!linked || sameSite(linked, host) || siteName(linked) === siteName(host) || isPlatform(linked) || isLinkSkip(linked) || out.some(seen => sameSite(seen, linked))) continue;
+    out.push(linked);
+  }
+  return out;
+}
 // Germany and Austria: no cold email until the lawyer says yes. Switzerland and Liechtenstein are held the same way,
 // as the sends already do in practice. The country comes from the search's city, the judge or the site's domain.
 const DACH_COUNTRY = /^(?:germany|deutschland|de|austria|österreich|oesterreich|at|switzerland|schweiz|suisse|svizzera|ch|liechtenstein|li)$/i;
@@ -153,17 +179,18 @@ export function preJudge({ host, html, nowMs }) {
 // The run's budget: per-run caps, the day's caps (shared across runs) and the spend estimate. Every call takes from it
 // first; a refused take ends the run cleanly.
 export function createBudget({ runCaps = RUN_CAPS, dayCaps = DAY_CAPS, dayUsed = {}, endMs, clock = Date.now } = {}) {
-  const used = { brave: 0, fetches: 0, haiku: 0, sonnet: 0, stations: 0 };
+  // Every capped kind starts at 0, so a cap the run takes from (the verify pass, the link pointers) is really kept.
+  const used = Object.fromEntries([...new Set(["brave", "fetches", "haiku", "sonnet", "stations", ...Object.keys(runCaps)])].filter(kind => kind !== "ms").map(kind => [kind, 0]));
   const runUsd = () => Object.entries(used).reduce((sum, [kind, n]) => sum + (COST[kind] || 0) * n, 0);
   return {
     used, runUsd,
     timeUp: () => clock() >= endMs,
     take(kind) {
       if (clock() >= endMs) return false;
-      if (used[kind] + 1 > Number(runCaps[kind] ?? 0)) return false;
+      if ((used[kind] || 0) + 1 > Number(runCaps[kind] ?? 0)) return false;
       if (kind === "brave" && Number(dayUsed.brave || 0) + used.brave + 1 > dayCaps.brave) return false;
       if (Number(dayUsed.usd || 0) + runUsd() + (COST[kind] || 0) > dayCaps.usd) return false;
-      used[kind] += 1;
+      used[kind] = (used[kind] || 0) + 1;
       return true;
     }
   };
@@ -252,7 +279,7 @@ export function createSigmundFinder({ search, stations = null, fetchPage, readCo
   async function run({ stopByMs } = {}) {
     const startMs = clock(), at = new Date(startMs).toISOString();
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
-    const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, unread: 0 },
+    const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0 },
       verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } } };
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
     const finish = async stopped => {
@@ -286,6 +313,74 @@ export function createSigmundFinder({ search, stations = null, fetchPage, readCo
       const domainMx = own ? await mx(own.split("@")[1]).catch(() => "err") : "ok";
       return contactVerdict({ emails, siteHost: host, kind, mx: domainMx, suppressed: supp, foundOn });
     };
+    // One pointer (a search result, a station homepage, or a link from a place judged OK): skip what is a platform,
+    // already known or seen lately; read the place's own home page; judge it; check its desk; save it. A link (`from`)
+    // names no lane, so the judge says which kind of place it is. Returns "" to go on, "LINKS" when the links cap is
+    // used up, or why the run stops ("CAP" or "TIME").
+    const pointers = [];
+    const consider = async ({ host, lane, city = "", country = "", from = "" }) => {
+      if (!host || visited.has(host)) return "";
+      visited.add(host);
+      if (isPlatform(host) || (from && isLinkSkip(host))) { report.skipped.platform += 1; return ""; }
+      const seen = await store.seen(host);
+      if (seen && Date.parse(seen.recheckAfter || "") > clock()) { report.skipped.seen += 1; return ""; }
+      if (await store.exists(host)) { report.skipped.exists += 1; if (!dryRun) await store.markSeen(host, "DUPLICATE", recheck("DUPLICATE")); return ""; }
+      if (from && !budget.take("links")) return budget.timeUp() ? "TIME" : "LINKS";
+      if (!budget.take("fetches")) return budget.timeUp() ? "TIME" : "CAP";
+      report.fetches += 1;
+      if (from) report.links.read += 1;
+      const page = await fetchPage(`https://${host}/`).catch(() => null);
+      if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { report.skipped.unread += 1; return ""; }
+      let code = preJudge({ host, html: page.body, nowMs: clock() }), facts = null;
+      if (!code) {
+        if (!budget.take("haiku")) return budget.timeUp() ? "TIME" : "CAP";
+        report.haiku += 1;
+        const ask = model => judge({ model, lane: lane ? lane.lane : LINK_LANE, kind: lane ? lane.kind : "", host, city, country, text: plainText(page.body).slice(0, 12000) });
+        facts = await ask("haiku").catch(() => null);
+        if (facts && facts.sure === false && budget.take("sonnet")) { report.sonnet += 1; facts = await ask("sonnet").catch(() => facts); }
+        code = JUDGE_CODES.includes(facts?.code) ? facts.code : "OFF_TOPIC";
+        if (!lane && code === "OK") { lane = LANES.find(entry => entry.lane === facts?.kind) || null; if (!lane) code = "OFF_TOPIC"; }
+        if (code === "OK" && facts?.sure === false) code = "NO_INTAKE";
+        if (code === "OK" && !cleanName(facts?.name)) code = "BAD_NAME";
+      }
+      bump("codes", code);
+      if (!dryRun) await store.markSeen(host, code, recheck(code));
+      if (code === "PERSON") report.flagged += 1;
+      if (code !== "OK") return "";
+      // A place judged OK points to its scene; its links are read after the searches. One hop only: a place found
+      // through a link adds no links of its own. The linking page's town is a hint for the judge and for the
+      // Germany/Austria hold, never a fact saved on the linked place.
+      if (!from) {
+        for (const linked of outboundLinks(page.body, page.url || `https://${host}/`, host)) {
+          if (!visited.has(linked) && !pointers.some(pointer => pointer.host === linked)) pointers.push({ host: linked, from: host, city: cleanText(facts?.city || city, 80), country: cleanText(facts?.country || country, 60) });
+        }
+      }
+      const blocked = coldEmailBlocked(host, country, facts?.country);
+      let contact = { verdict: "dach-held" };
+      if (!blocked) contact = await deskContact({ page, host, kind: lane.kind, extraUrl: facts?.contactUrl, onFetch: () => { report.fetches += 1; } });
+      bump("contacts", contact.verdict);
+      if (contact.verdict === "maybe-person") report.flagged += 1;
+      const checkedAt = new Date(clock()).toISOString();
+      const row = {
+        venueKey: `${lane.kind}:${host}`, kind: lane.kind, name: cleanName(facts.name), website: `https://${host}/`, sourceUrl: page.url || `https://${host}/`,
+        sourceName: "Sigmund, from the place's own website", locality: cleanText(facts.city || (from ? "" : city), 80), country: cleanText(facts.country || (from ? "" : country), 60),
+        categories: Array.isArray(facts.genres) ? facts.genres.map(genre => cleanText(genre, 30)).filter(Boolean).slice(0, 8).join(" · ") : "",
+        contactVerdict: contact.verdict, contactCheckedAt: checkedAt, contactCheckedBy: "sigmund-finder", firstFoundBy: "sigmund-finder", firstFoundAt: checkedAt,
+        ...(from ? { firstFoundVia: `link:${from}` } : {}),
+        ...(contact.verdict === "verified" ? { contactFoundOn: contact.foundOn } : {}),
+        ...(blocked ? { coldEmailBlocked: true } : {})
+      };
+      if (!dryRun) {
+        const isNew = await store.saveRow(row);
+        if (!isNew) return "";
+        if (contact.verdict === "verified") await store.saveContact(row.venueKey, { kind: lane.kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
+        await store.bump(lane.kind, contact.verdict === "verified");
+      }
+      bump("saved", lane.kind);
+      if (from) report.links.saved += 1;
+      if (contact.verdict === "verified") bump("verified", lane.kind);
+      return "";
+    };
     let stopped = "DONE";
     try {
       const plan = runPlan(brain, { braveTotal: RUN_CAPS.brave, stationTotal: stations?.search ? RUN_CAPS.stations : 0 });
@@ -305,54 +400,18 @@ export function createSigmundFinder({ search, stations = null, fetchPage, readCo
           results = await search.search(item.query, 10).catch(() => []);
         }
         for (const result of (Array.isArray(results) ? results : []).slice(0, item.source === "stations" ? STATION_RESULTS : 10)) {
-          const host = hostOf(result?.url);
-          if (!host || visited.has(host)) continue;
-          visited.add(host);
-          if (isPlatform(host)) { report.skipped.platform += 1; continue; }
-          const seen = await store.seen(host);
-          if (seen && Date.parse(seen.recheckAfter || "") > clock()) { report.skipped.seen += 1; continue; }
-          if (await store.exists(host)) { report.skipped.exists += 1; if (!dryRun) await store.markSeen(host, "DUPLICATE", recheck("DUPLICATE")); continue; }
-          if (!budget.take("fetches")) { stopped = budget.timeUp() ? "TIME" : "CAP"; break outer; }
-          report.fetches += 1;
-          const page = await fetchPage(`https://${host}/`).catch(() => null);
-          if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { report.skipped.unread += 1; continue; }
-          let code = preJudge({ host, html: page.body, nowMs: clock() }), facts = null;
-          if (!code) {
-            if (!budget.take("haiku")) { stopped = budget.timeUp() ? "TIME" : "CAP"; break outer; }
-            report.haiku += 1;
-            const ask = model => judge({ model, lane: lane.lane, kind: lane.kind, host, city: item.city, country: item.country, text: plainText(page.body).slice(0, 12000) });
-            facts = await ask("haiku").catch(() => null);
-            if (facts && facts.sure === false && budget.take("sonnet")) { report.sonnet += 1; facts = await ask("sonnet").catch(() => facts); }
-            code = JUDGE_CODES.includes(facts?.code) ? facts.code : "OFF_TOPIC";
-            if (code === "OK" && facts?.sure === false) code = "NO_INTAKE";
-            if (code === "OK" && !cleanName(facts?.name)) code = "BAD_NAME";
-          }
-          bump("codes", code);
-          if (!dryRun) await store.markSeen(host, code, recheck(code));
-          if (code === "PERSON") report.flagged += 1;
-          if (code !== "OK") continue;
-          const blocked = coldEmailBlocked(host, item.country, facts?.country);
-          let contact = { verdict: "dach-held" };
-          if (!blocked) contact = await deskContact({ page, host, kind: lane.kind, extraUrl: facts?.contactUrl, onFetch: () => { report.fetches += 1; } });
-          bump("contacts", contact.verdict);
-          if (contact.verdict === "maybe-person") report.flagged += 1;
-          const checkedAt = new Date(clock()).toISOString();
-          const row = {
-            venueKey: `${lane.kind}:${host}`, kind: lane.kind, name: cleanName(facts.name), website: `https://${host}/`, sourceUrl: page.url || `https://${host}/`,
-            sourceName: "Sigmund, from the place's own website", locality: cleanText(facts.city || item.city, 80), country: cleanText(facts.country || item.country, 60),
-            categories: Array.isArray(facts.genres) ? facts.genres.map(genre => cleanText(genre, 30)).filter(Boolean).slice(0, 8).join(" · ") : "",
-            contactVerdict: contact.verdict, contactCheckedAt: checkedAt, contactCheckedBy: "sigmund-finder", firstFoundBy: "sigmund-finder", firstFoundAt: checkedAt,
-            ...(contact.verdict === "verified" ? { contactFoundOn: contact.foundOn } : {}),
-            ...(blocked ? { coldEmailBlocked: true } : {})
-          };
-          if (!dryRun) {
-            const isNew = await store.saveRow(row);
-            if (!isNew) continue;
-            if (contact.verdict === "verified") await store.saveContact(row.venueKey, { kind: lane.kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
-            await store.bump(lane.kind, contact.verdict === "verified");
-          }
-          bump("saved", lane.kind);
-          if (contact.verdict === "verified") bump("verified", lane.kind);
+          const stop = await consider({ host: hostOf(result?.url), lane, city: item.city, country: item.country });
+          if (stop) { stopped = stop; break outer; }
+        }
+      }
+      // Link pointers: the places that the places judged OK link to, one hop only. Each is read and judged on its own
+      // site like a search result; a pointer already known, seen or a platform costs nothing from the links cap.
+      report.links.found = pointers.length;
+      if (stopped !== "TIME") {
+        for (const pointer of pointers) {
+          const stop = await consider({ ...pointer, lane: null });
+          if (stop === "LINKS") break;
+          if (stop) { stopped = stop; break; }
         }
       }
       // The verify pass: rows already in the directory that nobody has checked (no contactVerdict), oldest scan

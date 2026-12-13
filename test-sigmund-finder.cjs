@@ -14,7 +14,7 @@ const fs = require("node:fs");
   assert.deepEqual(S.lanePlan(60), { club: 21, outlet: 21, radio: 12, record_shop: 3, crew: 3 });
   for (const total of [1, 7, 10, 33, 60]) assert.equal(Object.values(S.lanePlan(total)).reduce((a, b) => a + b, 0), total);
   assert.equal(S.LANES.find(lane => lane.lane === "crew").kind, "promoter", "crews are saved as promoters");
-  assert.deepEqual(S.RUN_CAPS, { brave: 60, fetches: 400, haiku: 300, sonnet: 20, stations: 6, verify: 40, ms: 900000 });
+  assert.deepEqual(S.RUN_CAPS, { brave: 60, fetches: 400, haiku: 300, sonnet: 20, stations: 6, verify: 40, links: 30, ms: 900000 });
   assert.equal(S.COST.verify, 0, "checking a row already in the directory costs no search");
   assert.deepEqual(S.VERIFY_KINDS, ["club", "promoter", "record_shop", "radio", "outlet"], "never lodging");
   assert.equal(S.VERIFIER_BY, "sigmund-verifier");
@@ -416,6 +416,107 @@ const fs = require("node:fs");
   assert.equal((await S.createSigmundFinder({ ...deps(lateStore), dryRun: false }).run({ stopByMs: NOW })).stopped, "TIME");
   assert.equal(lateStore.listed, 0);
   assert.equal(report.verify.rows, 0, "no verify pass without the store's unchecked list");
+
+  // The budget keeps every cap it is given, the verify pass's and the links' too (before run 4 those were kept only by
+  // trimming the list first).
+  const caps = S.createBudget({ dayUsed: { brave: 0, usd: 0 }, endMs: Infinity, clock: () => NOW });
+  for (let i = 0; i < 40; i += 1) assert.ok(caps.take("verify"));
+  assert.ok(!caps.take("verify"), "40 rows a run, kept by the budget itself");
+  for (let i = 0; i < 30; i += 1) assert.ok(caps.take("links"));
+  assert.ok(!caps.take("links"), "30 link pointers a run");
+  assert.equal(caps.runUsd(), 0, "rows and links cost nothing on their own; their reads and judge calls are counted where they happen");
+  assert.ok(!caps.take("nothing"), "an unknown kind is refused");
+
+  // Link pointers (run 4): the links on a page judged OK are pointers, like a search result. Only other sites, never a
+  // platform or a service, one per site, at most five from a page.
+  assert.equal(S.LINKS_PER_PAGE, 5);
+  assert.equal(S.COST.links, 0);
+  const linkPage = [
+    '<a href="/about">About</a><a href="https://www.home.example/x">Self</a><a href="https://events.home.example/">Self too</a>',
+    '<a href="mailto:booking@home.example">Mail</a><a href="#top">Top</a><a href="javascript:void(0)">x</a>',
+    '<a href="https://instagram.com/home">IG</a><a href="https://www.ticketmaster.com/e/1">Tickets</a><a href="https://wordpress.org/">WP</a>',
+    "<a class='x' href='https://crew.example/events'>Crew</a><a href=\"http://shop.example\">Shop</a><a href=\"https://www.crew.example/\">Crew again</a>",
+    '<a href="https://sub.radio.co.uk/live">Radio</a><a href="https://other.radio.co.uk/">Same radio site</a>',
+    '<a href="https://a.example/">A</a><a href="https://b.example/">B</a><a href="https://c.example/">C</a>'
+  ].join("");
+  assert.deepEqual(S.outboundLinks(linkPage, "https://home.example/", "home.example"), ["crew.example", "shop.example", "sub.radio.co.uk", "a.example", "b.example"], "same site, mail, platforms and services left out; one per site; five at most");
+  assert.deepEqual(S.outboundLinks(linkPage, "https://home.example/", "home.example", 2), ["crew.example", "shop.example"]);
+  assert.deepEqual(S.outboundLinks('<a href="https://home.fr/">FR</a><a href="https://shop.home.co.uk/">UK</a><a href="https://homestead.example/">Other</a>', "https://home.example/", "home.example"), ["homestead.example"], "the same name under another ending is the same place");
+  assert.deepEqual(S.outboundLinks("", "https://home.example/", "home.example"), []);
+  assert.deepEqual(S.outboundLinks('<a href="https://user:pw@x.example/">x</a><a href="ftp://y.example/">y</a>', "https://home.example/", "home.example"), [], "only plain web links");
+
+  // A whole run with links. A Paris club judged OK links to a crew, a record shop, a site that is none of the lanes,
+  // a place already in the directory and a platform. Each new one is read on its own site and judged, and the judge
+  // says which kind it is. A place found through a link adds no links of its own (one hop).
+  Object.assign(pages, {
+    "https://club-p.example/": { body: `<h1>Club P</h1><p>2026-12-12</p><a href="https://crew-p.example/">Crew P</a><a href="https://shop-p.example/">Shop P</a><a href="https://design-studio.example/">Site by</a><a href="https://known.example/">Known</a><a href="https://instagram.com/clubp">IG</a><p>booking@club-p.example</p>` },
+    "https://crew-p.example/": { body: `<h1>Crew P</h1><p>Next night 2026-12-19</p><p>Write to booking@crew-p.example</p><a href="https://deep.example/">Deeper</a>` },
+    "https://shop-p.example/": { body: `<h1>Shop P</h1><p>New in 2026-12-11</p><p>info@shop-p.example</p>` },
+    "https://design-studio.example/": { body: "<p>We build websites. 2026-12-01</p>" },
+    "https://deep.example/": { body: "<p>2026-12-01</p>" }
+  });
+  const linkJudged = [];
+  const linkBrain = { cities: [{ name: "Paris", country: "France" }], lanes: { club: { queries: ["techno club {city}"] } } };
+  const linkDeps = store => {
+    const d = deps(store);
+    d.search = { search: async () => [{ url: "https://club-p.example/" }] };
+    d.judge = async ({ host, lane, kind, city, country }) => {
+      linkJudged.push({ host, lane, kind, city, country });
+      if (host === "club-p.example") return { code: "OK", sure: true, kind: "club", name: "Club P", city: "Paris", country: "France", genres: ["techno"] };
+      if (host === "crew-p.example") return { code: "OK", sure: true, kind: "crew", name: "Crew P", city: "", country: "", genres: ["house"] };
+      if (host === "shop-p.example") return { code: "OK", sure: true, kind: "record_shop", name: "Shop P", city: "Paris", country: "France", genres: [] };
+      return { code: "OK", sure: true, kind: "", name: "Design Studio" };
+    };
+    return d;
+  };
+  const linkStore = makeStore({ brainValue: linkBrain });
+  fetched.length = 0;
+  const linkOut = await S.createSigmundFinder({ ...linkDeps(linkStore), dryRun: false }).run();
+  assert.equal(linkOut.stopped, "DONE");
+  assert.deepEqual(linkStore.rows.map(row => row.venueKey).sort(), ["club:club-p.example", "promoter:crew-p.example", "record_shop:shop-p.example"], "a crew is saved as a promoter, a shop as a record shop; a site that is none of the lanes is not saved");
+  assert.deepEqual(linkOut.links, { found: 4, read: 3, saved: 2 }, "the known place costs no read; the platform is never a pointer");
+  assert.ok(!fetched.includes("https://deep.example/"), "one hop: a place found through a link adds no links of its own");
+  assert.ok(!fetched.includes("https://known.example/"));
+  const crewJudge = linkJudged.find(call => call.host === "crew-p.example");
+  assert.deepEqual([crewJudge.lane, crewJudge.kind, crewJudge.city, crewJudge.country], ["link", "", "Paris", "France"], "a link names no lane; the linking page's town is only a hint");
+  const crewRow = linkStore.rows.find(row => row.venueKey === "promoter:crew-p.example");
+  assert.equal(crewRow.firstFoundVia, "link:club-p.example");
+  assert.equal(crewRow.locality, "", "the linking page's town is never saved on the linked place");
+  assert.equal(crewRow.country, "");
+  assert.equal(crewRow.sourceUrl, "https://crew-p.example/", "everything saved comes from the place's own site");
+  assert.equal(crewRow.contactVerdict, "verified");
+  assert.equal(linkStore.rows.find(row => row.venueKey === "club:club-p.example").firstFoundVia, undefined, "a searched place carries no link mark");
+  assert.deepEqual(linkStore.contacts.map(contact => contact.key).sort(), ["club:club-p.example", "promoter:crew-p.example", "record_shop:shop-p.example"]);
+  assert.ok(linkStore.writes.some(([what, host, code]) => what === "seen" && host === "design-studio.example" && code === "OFF_TOPIC"), "a link that is none of the lanes is kept in the ledger as off topic");
+  assert.deepEqual(linkStore.bumps.map(([kind]) => kind).sort(), ["club", "promoter", "record_shop"]);
+  assert.ok(!/@/.test(JSON.stringify(linkStore.runs[0].report)), "the run log never holds an address");
+
+  // Linked from a place in Germany: held like the place itself, whatever the linked site's own domain says.
+  const berlinLinks = makeStore({ brainValue: { cities: [{ name: "Berlin", country: "Germany" }], lanes: { club: { queries: ["techno club {city}"] } } } });
+  const berlinDeps = linkDeps(berlinLinks);
+  berlinDeps.judge = async ({ host }) => ({ code: "OK", sure: true, kind: host === "crew-p.example" ? "crew" : host === "shop-p.example" ? "record_shop" : host === "club-p.example" ? "club" : "", name: host, city: "", country: "" });
+  mxAsked.length = 0;
+  await S.createSigmundFinder({ ...berlinDeps, dryRun: false }).run();
+  assert.equal(berlinLinks.rows.find(row => row.venueKey === "promoter:crew-p.example").contactVerdict, "dach-held");
+  assert.deepEqual(berlinLinks.contacts, [], "nothing linked from Germany goes into the contact store");
+  assert.deepEqual(mxAsked, [], "no address is even looked at");
+
+  // A dry run reads and judges the links too, and writes nothing.
+  const linkDry = makeStore({ brainValue: linkBrain });
+  const linkDryOut = await S.createSigmundFinder(linkDeps(linkDry)).run();
+  assert.equal(linkDryOut.links.read, 3);
+  assert.equal(linkDryOut.links.saved, 2, "counted as it would be saved");
+  assert.deepEqual(linkDry.writes, []);
+
+  // Out of time after the searches: no link is read.
+  const lateLinks = makeStore({ brainValue: linkBrain });
+  const lateLinkDeps = linkDeps(lateLinks);
+  let lateNow = NOW;
+  lateLinkDeps.clock = () => lateNow;
+  lateLinkDeps.search = { search: async () => { lateNow = NOW + S.RUN_CAPS.ms; return [{ url: "https://club-p.example/" }]; } };
+  const lateLinkOut = await S.createSigmundFinder({ ...lateLinkDeps, dryRun: false }).run();
+  assert.equal(lateLinkOut.stopped, "TIME");
+  assert.equal(lateLinkOut.links.read, 0);
 
   // The module never sends: no SES, no SMTP, no mail client.
   const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder.mjs", "utf8");
