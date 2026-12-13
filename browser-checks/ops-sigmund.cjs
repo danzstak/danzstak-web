@@ -23,6 +23,7 @@ const CARD = { job: "find", kinds: ["club"], places: ["Lisbon", "Porto"], genres
 const GATHER = { job: "find", kinds: ["club", "promoter", "record_shop", "radio", "outlet"], places: [], genres: [], count: 50 };
 const cost = card => {
   const searches = card.places.length ? card.kinds.length * card.places.length * Math.max(1, card.genres.length) * 3 : Math.max(card.kinds.length * 3, card.count);
+  if (card.job === "site") return { searches: card.count * 5, calls: 0, pages: card.count, usd: Math.round(card.count * 5 * 0.005 * 100) / 100, runs: Math.ceil(card.count * 5 / 30) };
   return card.job === "check" ? { searches: 0, calls: 0, pages: card.count, usd: 0, runs: Math.ceil(card.count / 20) } : { searches, calls: searches * 5, pages: 0, usd: Math.round((searches * 0.005 + searches * 5 * 0.002) * 100) / 100, runs: Math.ceil(searches / 30) };
 };
 const TASKS = [
@@ -133,6 +134,15 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       assert.equal(await page.inputValue("#opsSigPlaces"), "Lisbon\nPorto");
       assert.equal(await page.inputValue("#opsSigCount"), "50");
       assert.match(await page.$eval("#opsSigCost", line => line.textContent), it ? /^Circa 6 ricerche e 30 letture del modello, circa US\$0,09\. Basta un giro del cercatore\.$/ : /^About 6 searches and 30 model reads, about US\$0\.09\. Done in one finder run\.$/);
+      // The fourth job: the own websites of places saved without one (Part 4c), 5 searches a place, no model reads.
+      assert.deepEqual(await page.$$eval('input[name="opsSigJob"]', boxes => boxes.map(box => box.value)), ["find", "check", "links", "site"]);
+      assert.match(await page.$eval("#opsSigJobs .ops-product:nth-child(4)", row => row.textContent), it ? /Trova i siti dei posti salvati/ : /Find the websites of saved places/);
+      await centreTap(page, "#opsSigJobs .ops-product:nth-child(4)", touch);
+      await page.waitForFunction(() => /^(?:Looks for|Cerca i siti)/.test(document.querySelector("#opsSigCost")?.textContent || ""));
+      assert.match(await page.$eval("#opsSigCost", line => line.textContent), it ? /^Cerca i siti di 50 posti salvati: 250 ricerche, circa US\$1,25\. Servono circa 9 giri del cercatore\.$/ : /^Looks for the websites of 50 saved places: 250 searches, about US\$1\.25\. Takes about 9 finder runs\.$/);
+      assert.ok(posts.some(body => body.action === "price" && body.card.job === "site"), `${label}: the site job is priced`);
+      await centreTap(page, "#opsSigJobs .ops-product:nth-child(1)", touch);
+      await page.waitForFunction(() => /^(?:About|Circa) 6 /.test(document.querySelector("#opsSigCost")?.textContent || ""));
       await centreTap(page, '#opsSigKinds .ops-product:nth-child(2)', touch);
       await page.waitForFunction(() => /12/.test(document.querySelector("#opsSigCost")?.textContent || ""));
       assert.ok(posts.some(body => body.action === "price" && body.card.kinds.includes("promoter")), `${label}: a change prices the card again`);

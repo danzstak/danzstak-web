@@ -60,6 +60,14 @@ const fs = require("node:fs");
   assert.equal(S.readAsk("verify all 30 radio rows").count, 30, "a number named wins over all");
   assert.equal(S.readAsk("check the clubs").count, S.DEFAULT_COUNT.check, "no all: the default check");
   assert.equal(S.readAsk("find all clubs in Oslo").count, S.DEFAULT_COUNT.find, "all only widens a check, never a search");
+  // Places saved with no website (docs/sigmund-training/finder.md Part 4c): a site task, 5 deep searches a place (owner
+  // 13 Dec 2026: "do deep searches", "atleast 5 of the,", "dig deep").
+  assert.deepEqual(S.readAsk("find the websites of the clubs in Oslo"), { job: "site", kinds: ["club"], places: ["Oslo"], genres: [], count: S.DEFAULT_COUNT.site });
+  assert.deepEqual(S.readAsk("find websites for all places without one"), { job: "site", kinds: [...S.TASK_KINDS], places: [], genres: [], count: S.SITE_COUNT_MAX }, "all: 120 places, 600 searches");
+  assert.deepEqual(S.readAsk("clubs in Lisbon with no website").places, ["Lisbon"], "the words after the town are not a place");
+  assert.equal(S.readAsk("check clubs in Oslo without a website").job, "site", "a row with no website is given one first");
+  assert.equal(S.readAsk("find clubs with websites in Oslo").job, "find", "places that have websites: a find");
+  assert.equal(S.isGoAsk("go find the websites"), false, "a site task always gets the card");
 
   // --- Cards: anything odd is cleaned; a place can't carry an address or a link.
   const card = S.normalizeCard({ job: "send", kinds: ["club", "hotel", "club"], places: ["Lisbon", "bookings@club.example", "https://club.example", " Porto ", "Lisbon"], genres: ["Techno", "<b>x</b>"], count: -4 });
@@ -73,6 +81,8 @@ const fs = require("node:fs");
   assert.deepEqual(S.taskCost({ job: "find", kinds: ["club", "promoter"], places: ["Lisbon", "Porto", "Madrid"], genres: [], count: 50 }), { searches: 18, calls: 90, pages: 0, usd: 0.27, runs: 1 });
   assert.deepEqual(S.taskCost({ job: "check", kinds: ["radio"], places: ["Ireland"], genres: [], count: 100 }), { searches: 0, calls: 0, pages: 100, usd: 0, runs: 5 });
   assert.deepEqual(S.taskCost({ job: "links", kinds: ["club"], places: [], genres: [], count: 30 }), { searches: 0, calls: 30, pages: 30, usd: 0.06, runs: 2 });
+  assert.deepEqual(S.taskCost({ job: "site", kinds: ["club"], places: ["Oslo"], genres: [], count: 100 }), { searches: 500, calls: 0, pages: 100, usd: 2.5, runs: 17 }, "a site task: 5 searches a place, no model call");
+  assert.equal(S.normalizeCard({ job: "site", count: 500 }).count, S.SITE_COUNT_MAX, "one site task never searches more than 600 times");
   assert.deepEqual(S.taskCost(gather), { searches: 50, calls: 250, pages: 0, usd: 0.75, runs: 2 }, "everywhere: one search for each place asked for");
   assert.deepEqual(S.taskCost({ ...gather, count: 5 }).searches, 15, "at least three searches a kind");
   assert.equal(S.taskCost({ job: "find", kinds: [...S.TASK_KINDS], places: Array.from({ length: 20 }, (_, i) => `c${i}`), genres: Array.from({ length: 10 }, (_, i) => `g${i}`), count: 500 }).searches, S.TASK_LIMITS.searches, "a huge card is capped");
