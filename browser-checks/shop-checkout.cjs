@@ -171,6 +171,29 @@ const noSideScroll = async page => assert.ok(await page.evaluate(() => document.
         assert.deepEqual(english, [], "no English on the Italian order card");
       }
       await s.context.close();
+      // Paid out, on hold for a card dispute: each says so in words, and every pill keeps 4.5:1.
+      s = await open(browser, { width, lang, file: "store.html?manage=1", api: (method, p) => {
+        if (p === "/marketplace/shop") return [200, { shop: { name: "Sleeping Dragon", description: "", status: "published", products: [], album: [], revision: 2, coverPosition: { x: 50, y: 50, zoom: 1 } } }];
+        if (p === "/marketplace/payouts") return [200, { payouts: { status: "active", country: "US", testing: true } }];
+        if (p === "/marketplace/sales") return [200, { orders: [order({ id: "33333333-3333-4333-8333-333333333333", status: "released", releasedAt: "2026-12-20T10:00:00Z" }), order({ id: "44444444-4444-4444-8444-444444444444", status: "disputed" }), order()] }];
+      } });
+      await s.page.locator("#shopSales .shop-order__pill.is-released").waitFor({ timeout: 15000 });
+      const sales = await s.page.locator("#shopSales .shop-order").allTextContents();
+      assert.match(sales[0], it ? /Pagato il/ : /Paid out Dec 20/);
+      assert.match(sales[1], it ? /In sospeso/ : /On hold: the buyer's bank/);
+      const contrast = await s.page.evaluate(() => [...document.querySelectorAll("#shopSales .shop-order__pill")].map(pill => {
+        const rgb = value => value.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+        const lum = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const style = getComputedStyle(pill), a = lum(rgb(style.color)), b = lum(rgb(style.backgroundColor));
+        return { text: pill.textContent, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+      }));
+      assert.ok(contrast.every(pill => pill.ratio >= 4.5), `pills keep 4.5:1: ${JSON.stringify(contrast)}`);
+      await s.context.close();
+      s = await open(browser, { width, lang, file: "orders.html", api: (method, p) => p === "/marketplace/purchases" ? [200, { orders: [order({ status: "disputed" })] }] : null });
+      await s.page.locator(".shop-order__pill.is-disputed").waitFor();
+      assert.match(await s.page.locator(".shop-order").textContent(), it ? /La tua banca/ : /Your bank is looking/);
+      assert.equal(await s.page.locator(".shop-order .ds-btn--go").count(), 0, "no It arrived while on hold");
+      await s.context.close();
       s = await open(browser, { width, lang, file: "orders.html", api: (method, p) => p === "/marketplace/purchases" ? [200, { orders: [] }] : null });
       const bazaar = s.page.locator('#ordersList a[href="bazaar.html"]');
       await bazaar.waitFor();

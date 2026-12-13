@@ -1,89 +1,11 @@
 "use strict";
 // Bazaar checkout, part 1 (shop-orders.mjs): money math, the held stock, the signed webhook, shipping and "It arrived".
-// A small in-memory table stands in for DynamoDB and checks every condition the module writes, so a double payment,
-// a stale price or an oversold item fails here the way it would on the server.
+// The in-memory table (tools/test-support/dynamo-fake.cjs) checks every condition the module writes.
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 
-class Command { constructor(input) { this.input = input; } }
-class GetItemCommand extends Command {}
-class PutItemCommand extends Command {}
-class QueryCommand extends Command {}
-class UpdateItemCommand extends Command {}
-class TransactWriteItemsCommand extends Command {}
-
-function table() {
-  const rows = new Map();
-  const id = key => Object.entries(key).map(([k, v]) => `${k}=${v.S}`).sort().join("|");
-  const keyOf = item => item.userEmail ? { userEmail: item.userEmail, eventId: item.eventId } : { pk: item.pk, sk: item.sk };
-  const value = v => v === undefined ? undefined : "N" in v ? Number(v.N) : v.S ?? v;
-  function attr(item, name, names) { return item?.[names?.[name] || name]; }
-  function check(item, expression, names = {}, values = {}) {
-    if (!expression) return true;
-    return expression.split(" AND ").every(raw => {
-      let clause = raw.trim();
-      if (/^\(.*\)$/.test(clause) && !/^\(\w+\)$/.test(clause)) clause = clause.slice(1, -1).trim();
-      let m;
-      if ((m = clause.match(/^attribute_not_exists\((\w+)\)$/))) return !item || attr(item, m[1], names) === undefined;
-      if ((m = clause.match(/^attribute_exists\((\w+)\)$/))) return Boolean(item) && attr(item, m[1], names) !== undefined;
-      if ((m = clause.match(/^([#\w]+) (>=|=) (:\w+)$/))) {
-        const left = value(attr(item, m[1], names)), right = value(values[m[3]]);
-        if (left === undefined) return false;
-        return m[2] === ">=" ? left >= right : left === right;
-      }
-      throw new Error("Condition not understood: " + clause);
-    });
-  }
-  function update(item, expression, names = {}, values = {}) {
-    const next = { ...item };
-    const [setPart] = expression.split(/\s+REMOVE\s+/);
-    for (const raw of setPart.replace(/^SET\s+/, "").split(/,\s*(?![^()]*\))/)) {
-      const [left, right] = raw.split(" = ").map(part => part.trim());
-      const name = names[left] || left;
-      let m;
-      if ((m = right.match(/^if_not_exists\((\w+), (:\w+)\) \+ (:\w+)$/))) next[name] = { N: String((next[m[1]] ? Number(next[m[1]].N) : Number(values[m[2]].N)) + Number(values[m[3]].N)) };
-      else if ((m = right.match(/^(\w+) ([+-]) (:\w+)$/))) next[name] = { N: String(Number(next[m[1]].N) + (m[2] === "+" ? 1 : -1) * Number(values[m[3]].N)) };
-      else if (right.startsWith(":")) next[name] = values[right];
-      else throw new Error("Update not understood: " + raw);
-    }
-    return next;
-  }
-  const db = {
-    rows,
-    put(item) { rows.set(id(keyOf(item)), item); },
-    get(key) { return rows.get(id(key)); },
-    async send(command) {
-      const input = command.input;
-      if (command instanceof GetItemCommand) return { Item: rows.get(id(input.Key)) };
-      if (command instanceof PutItemCommand) {
-        if (!check(rows.get(id(keyOf(input.Item))), input.ConditionExpression)) throw Object.assign(new Error("cond"), { name: "ConditionalCheckFailedException" });
-        rows.set(id(keyOf(input.Item)), input.Item); return {};
-      }
-      if (command instanceof UpdateItemCommand) {
-        const current = rows.get(id(input.Key));
-        if (!check(current, input.ConditionExpression, input.ExpressionAttributeNames, input.ExpressionAttributeValues)) throw Object.assign(new Error("cond"), { name: "ConditionalCheckFailedException" });
-        rows.set(id(input.Key), update(current || { ...input.Key }, input.UpdateExpression, input.ExpressionAttributeNames, input.ExpressionAttributeValues)); return {};
-      }
-      if (command instanceof QueryCommand) {
-        const pk = input.ExpressionAttributeValues[":pk"].S, prefix = input.ExpressionAttributeValues[":p"].S;
-        const items = [...rows.values()].filter(row => row.pk?.S === pk && row.sk?.S.startsWith(prefix)).sort((a, b) => a.sk.S.localeCompare(b.sk.S));
-        if (input.ScanIndexForward === false) items.reverse();
-        return { Items: items.slice(0, input.Limit || items.length) };
-      }
-      if (command instanceof TransactWriteItemsCommand) {
-        const steps = input.TransactItems.map(step => {
-          if (step.Put) return { key: keyOf(step.Put.Item), ok: check(rows.get(id(keyOf(step.Put.Item))), step.Put.ConditionExpression), apply: () => rows.set(id(keyOf(step.Put.Item)), step.Put.Item) };
-          const u = step.Update, current = rows.get(id(u.Key));
-          return { ok: check(current, u.ConditionExpression, u.ExpressionAttributeNames, u.ExpressionAttributeValues), apply: () => rows.set(id(u.Key), update(current || { ...u.Key }, u.UpdateExpression, u.ExpressionAttributeNames, u.ExpressionAttributeValues)) };
-        });
-        if (steps.some(step => !step.ok)) throw Object.assign(new Error("cancelled"), { name: "TransactionCanceledException" });
-        steps.forEach(step => step.apply()); return {};
-      }
-      throw new Error("Unexpected command");
-    }
-  };
-  return db;
-}
+const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
+const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
 
 (async () => {
   const m = await import("./infrastructure/auth-api/shop-orders.mjs");
@@ -274,6 +196,6 @@ function table() {
   const keys = [...browser.matchAll(/\bt\("((?:[^"\\]|\\.)+)"/g)].map(match => JSON.parse(`"${match[1]}"`));
   const server = fs.readFileSync("infrastructure/auth-api/shop-orders.mjs", "utf8");
   const serverLines = [...server.matchAll(/error: "([^"]+)"/g)].map(match => match[1]).filter(line => !/^Forbidden origin$/.test(line));
-  for (const key of new Set([...keys, ...serverLines, ...Object.values({ a: "Waiting to ship", b: "To ship", c: "On its way", d: "Shipped", e: "Arrived", f: "Paid out" })])) for (const language of ["it", "fr", "es"]) assert.ok(words[language]?.[key], `${language}: ${key}`);
+  for (const key of new Set([...keys, ...serverLines, ...Object.values({ a: "Waiting to ship", b: "To ship", c: "On its way", d: "Shipped", e: "Arrived", f: "Paid out", g: "On hold", h: "Closed" })])) for (const language of ["it", "fr", "es"]) assert.ok(words[language]?.[key], `${language}: ${key}`);
   console.log("Shop order checks passed: buyer pays items + shipping + 6% (+$1 under $30), stock held and given back once, signed exact-total webhook, seller notice once, tracking over $19, 21-day fallback, buyer-only It arrived, Test Mode only.");
 })().catch(error => { console.error(error); process.exit(1); });

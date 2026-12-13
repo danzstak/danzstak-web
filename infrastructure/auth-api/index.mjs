@@ -66,6 +66,7 @@ import { createSigmund } from "./sigmund.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createShopOrders, saleNotice, saleNoticeFields } from "./shop-orders.mjs";
+import { createShopRelease } from "./shop-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
@@ -635,6 +636,8 @@ const ticketOrders = createTicketOrders({
   renderQr: value => QRCode.toBuffer(value, { type: "png", width: 400, margin: 2, errorCorrectionLevel: "M" }),
   otherStripeEvents: payload => shopOrders.stripeEvent(payload)
 });
+// Bazaar payouts (PAYOUT part 2a): run by the hourly schedule, never by a web request.
+const shopRelease = createShopRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey });
 // Bazaar checkout (PAYOUT part 1): its Stripe events arrive on the ticket webhook, which checks the signature first.
 const shopOrders = createShopOrders({
   db,
@@ -7978,15 +7981,18 @@ async function removePersonalPhone(event) {
 // The hourly schedule (EventBridge rule DANZSTAK-Account-Eraser, set up once in CloudShell) erases the accounts whose
 // seven days are over. It reaches the function directly, never through the HTTP API, so no web request can start it.
 const isEraserSchedule = event => event?.source === "aws.events" && event?.["detail-type"] === "Scheduled Event" && !event?.requestContext;
-// The hourly schedule: the account eraser first (it carries on next hour), then press pickup in the time left. The
+// The hourly schedule: the account eraser first (it carries on next hour), then Bazaar payouts, then press pickup in the time left. The
 // function's 30 s timeout leaves a margin.
 async function hourly() {
   const start = Date.now();
   const erase = await accountEraser.eraseDue({ deadline: start + 12000 });
+  let payouts = null;
+  try { payouts = await shopRelease.releaseDue({ deadline: start + 18000 }); }
+  catch (error) { console.error("Shop payouts failed", { errorName: error?.name || "Error" }); }
   let pickup = null;
   try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  return { erase, pickup };
+  return { erase, payouts, pickup };
 }
 export const handler = async event => isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
