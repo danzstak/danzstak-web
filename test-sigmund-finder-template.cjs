@@ -16,6 +16,16 @@ assert.ok(!/"\*"|'\*'|Action: \*|Resource: \*/.test(t), "no wildcard action or r
 assert.match(t, /dynamodb:LeadingKeys: \['ops#sigmund', 'sigmund#\*', 'ops#assets', 'ops#day#\*'\]/, "only its own records in the sessions table");
 assert.ok(!/s3:PutObject'\]\n\s+Resource: !Sub 'arn:aws:s3:::\$\{ContactsBucket\}\/contacts\/(outlets|assets)\.json/.test(t));
 assert.match(t, /contacts\/sigmund-found\.json/);
+// The verify pass: read-only scans of the directory, and an update that may touch only the verdict fields.
+const verdictBlock = (t.split("Sid: VerdictOnUncheckedRows")[1] || "").split("- Sid:")[0];
+assert.match(verdictBlock, /Action: \['dynamodb:UpdateItem'\]/);
+assert.match(verdictBlock, /table\/DANZSTAK-VenueDirectory/);
+assert.match(verdictBlock, /dynamodb:Attributes: \['venueKey', 'contactVerdict', 'contactCheckedAt', 'contactCheckedBy', 'contactFoundOn'\]/, "the same fields as VERDICT_FIELDS, and never an email field");
+assert.match(verdictBlock, /dynamodb:ReturnValues: \['NONE'\]/);
+const candidates = (t.split("Sid: DirectoryCandidates")[1] || "").split("- Sid:")[0];
+assert.match(candidates, /Action: \['dynamodb:BatchGetItem', 'dynamodb:PutItem', 'dynamodb:Scan'\]/);
+assert.ok(!/UpdateItem|DeleteItem/.test(candidates), "no unconditioned update or delete on the directory");
+assert.ok(!/DeleteItem/.test(t), "nothing is ever deleted");
 assert.ok(!/\b\d{12}\b/.test(t), "no account number");
 assert.ok(!/danzstak-mailer-queue/.test(t), "the private contacts bucket is a parameter");
 assert.ok(!/claude-sonnet|sonnet/i.test(t.split("HaikuJudge")[1] || ""), "Bedrock only for Haiku (Sonnet goes through the Anthropic API key)");
