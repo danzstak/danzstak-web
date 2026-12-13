@@ -130,6 +130,9 @@
  // Tell us what's broken (G7): the Menu row; the sheet carries its own words (bug-report.js).
  const bugReportWords={"it": {"Tell us what's broken": "Dicci cosa non va"}, "fr": {"Tell us what's broken": "Dis-nous ce qui ne va pas"}, "es": {"Tell us what's broken": "Dinos qué falla"}};
  for(const [language,translations] of Object.entries(bugReportWords))Object.assign(dictionaries[language]||(dictionaries[language]={}),translations);
+ // Bazaar checkout: the Menu row to what you bought (orders.html words itself in shop-orders.js).
+ const ordersWords={"it": {"Your orders": "I tuoi ordini"}, "fr": {"Your orders": "Vos commandes"}, "es": {"Your orders": "Tus pedidos"}};
+ for(const [language,translations] of Object.entries(ordersWords))Object.assign(dictionaries[language]||(dictionaries[language]={}),translations);
  const deletionFeedbackKeys=["Post media could not be removed yet. Try again.","The post could not be deleted from the server."];
  const deletionFeedback={
   es:["El contenido multimedia de la publicación aún no se pudo eliminar. Inténtalo de nuevo.","La publicación no se pudo eliminar del servidor."],
@@ -663,6 +666,16 @@
   pt:["Presente da {name}: {count} min de tradução ao vivo","Presente da {name}: EPK com IA × {count}","Presente da {name}: redesign com IA × {count}","Presente da {name}: perfil com IA","Presente da {name}: loja com IA × {count}","Presente da {name}: e-mails de booking × {count}","Presente da {name}: envios de press release × {count}"]
  };
  for(const [language,values] of Object.entries(giftNotices))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(giftNoticeKeys.map((key,index)=>[key,values[index]])));
+ // A Bazaar sale (shop-orders.mjs): the seller hears in the bell, and the row opens My shop's sales.
+ const saleNoticeKeys=["You sold {item}. Ship it from My shop.","You sold {item} × {count}. Ship it from My shop.","an item"];
+ const saleNotices={
+  it:["Hai venduto {item}. Spediscilo da Il mio negozio.","Hai venduto {item} × {count}. Spediscilo da Il mio negozio.","un articolo"],
+  fr:["Vous avez vendu {item}. Expédiez-le depuis Ma boutique.","Vous avez vendu {item} × {count}. Expédiez-le depuis Ma boutique.","un article"],
+  es:["Vendiste {item}. Envíalo desde Mi tienda.","Vendiste {item} × {count}. Envíalo desde Mi tienda.","un artículo"],
+  de:["Du hast {item} verkauft. Versende es über Mein Shop.","Du hast {item} × {count} verkauft. Versende es über Mein Shop.","einen Artikel"],
+  pt:["Você vendeu {item}. Envie pela Minha loja.","Você vendeu {item} × {count}. Envie pela Minha loja.","um item"]
+ };
+ for(const [language,values] of Object.entries(saleNotices))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(saleNoticeKeys.map((key,index)=>[key,values[index]])));
  const profileShareKeys=["Share Profile","Invite People","Shareable link","Copy link","Link copied.","Select and copy the link above.","Use Copy link to share this link.","Share this profile with friends and people in your Tribes on DanzStak.","Join me on DanzStak. Create an account to connect and share your original content.","Share","Close"];
  const profileShareGuidance={
   es:["Compartir perfil","Invitar personas","Enlace para compartir","Copiar enlace","Enlace copiado.","Selecciona y copia el enlace de arriba.","Usa Copiar enlace para compartir este enlace.","Comparte este perfil con amigos y personas de tus Tribus en DanzStak.","Únete a mí en DanzStak. Crea una cuenta para conectar y compartir tu contenido original.","Compartir","Cerrar"],

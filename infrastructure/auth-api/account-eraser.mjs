@@ -212,11 +212,16 @@ export function createAccountEraser(deps) {
       for (const row of await store.query(market, { pk: ["pk", `SHOP#${m.userId}`] })) { if (!more()) return false; await store.del(market, { pk: row.pk, sk: row.sk }); m.count("shop"); }
       for (const row of await store.query(market, { pk: ["pk", "BAZAAR"] })) if (s(row, "ownerId") === m.userId) { if (!more()) return false; await store.del(market, { pk: row.pk, sk: row.sk }); }
       for (const row of await store.query(market, { pk: ["pk", `SELLER#${m.userId}`] })) { if (!more()) return false; await store.put(market, { ...row, pk: S(`erased#${m.erasedId}`) }); await store.del(market, { pk: row.pk, sk: row.sk }); m.count("moneyKept"); }
-      const orders = await store.scan(market, { filter: "begins_with(pk, :o) AND (buyerId = :u OR organizerId = :u)", values: { ":o": S("ORDER#"), ":u": S(m.userId) } }, item => s(item, "pk").startsWith("ORDER#") && [s(item, "buyerId"), s(item, "organizerId")].includes(m.userId));
+      // Bazaar orders (shop-orders.mjs): the buyer's list of pointers goes; the order itself stays for the seller.
+      for (const row of await store.query(market, { pk: ["pk", `BUYER#${m.userId}`] })) { if (!more()) return false; await store.del(market, { pk: row.pk, sk: row.sk }); }
+      const orders = await store.scan(market, { filter: "begins_with(pk, :o) AND (buyerId = :u OR organizerId = :u OR sellerId = :u)", values: { ":o": S("ORDER#"), ":u": S(m.userId) } }, item => s(item, "pk").startsWith("ORDER#") && [s(item, "buyerId"), s(item, "organizerId"), s(item, "sellerId")].includes(m.userId));
       for (const order of orders) {
         if (!more()) return false;
         const buyer = s(order, "buyerId") === m.userId;
-        await store.update(market, { pk: order.pk, sk: order.sk }, { set: { [buyer ? "buyerId" : "organizerId"]: S("erased"), ...(buyer && order.attendees ? { attendees: { L: (order.attendees.L || []).map(() => S("Erased")) } } : {}) }, remove: buyer ? ["buyerEmail", "buyerName"] : [] });
+        const field = buyer ? "buyerId" : s(order, "sellerId") === m.userId ? "sellerId" : "organizerId";
+        // A buyer's shipping address goes once the parcel can no longer be waiting on it.
+        const dropAddress = buyer && !["paid", "shipped"].includes(s(order, "status"));
+        await store.update(market, { pk: order.pk, sk: order.sk }, { set: { [field]: S("erased"), ...(buyer && order.attendees ? { attendees: { L: (order.attendees.L || []).map(() => S("Erased")) } } : {}) }, remove: buyer ? ["buyerEmail", "buyerName", ...(dropAddress ? ["shipTo"] : [])] : [] });
         if (buyer) {
           const orderId = s(order, "pk").slice(6), eventId = s(order, "eventId");
           if (eventId) for (const ticket of await store.query(market, { pk: ["pk", `EVENT#${eventId}`], sk: ["sk", "TICKET#"] })) if (s(ticket, "orderId") === orderId) await store.update(market, { pk: ticket.pk, sk: ticket.sk }, { set: { attendee: S("Erased") } });

@@ -25,6 +25,9 @@
       const image = byId("productImage"); image.src = product.imageUrl || "assets/danzstak-d-icon.png"; image.alt = product.imageUrl ? product.title : "DanzStak";
       document.title = `${product.title} | DanzStak Bazaar`;
       status.textContent = ""; detail.hidden = false;
+      // shop-orders.js turns on Buy now for an item that is in stock.
+      window.danzstakProduct = product;
+      document.dispatchEvent(new CustomEvent("danzstak:product", { detail: product }));
     } catch (error) {
       missing(error.name === "AbortError" ? "The product took too long to respond. Try again." : (error instanceof TypeError || error.message === "Failed to fetch" ? "The Bazaar is temporarily unavailable. Try again shortly." : error.message), error.status === 404);
     } finally { clearTimeout(timer); }

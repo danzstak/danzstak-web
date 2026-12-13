@@ -65,6 +65,7 @@ import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
+import { createShopOrders, saleNotice, saleNoticeFields } from "./shop-orders.mjs";
 import { createAds } from "./ads.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
@@ -631,7 +632,23 @@ const ticketOrders = createTicketOrders({
   getWebhookSecret: marketplaceWebhookSecret,
   emailForUser: userId => accountForSub(userId),
   sendTicketEmail,
-  renderQr: value => QRCode.toBuffer(value, { type: "png", width: 400, margin: 2, errorCorrectionLevel: "M" })
+  renderQr: value => QRCode.toBuffer(value, { type: "png", width: 400, margin: 2, errorCorrectionLevel: "M" }),
+  otherStripeEvents: payload => shopOrders.stripeEvent(payload)
+});
+// Bazaar checkout (PAYOUT part 1): its Stripe events arrive on the ticket webhook, which checks the signature first.
+const shopOrders = createShopOrders({
+  db,
+  commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
+  authenticate: getAuthenticatedUser,
+  corsHeaders,
+  tableName: marketplaceTable,
+  getStripeKey: payoutStripeKey,
+  emailForUser: userId => accountForSub(userId),
+  signMedia: key => signedMediaUrl(key, 3600),
+  notifySeller: async ({ sellerId, orderId, title, quantity, at }) => {
+    const notice = saleNotice({ tableName: engagementNotificationsTable, email: await accountForSub(sellerId), orderId, title, quantity, at });
+    if (notice) await db.send(new PutItemCommand(notice)).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; });
+  }
 });
 const payouts = createPayouts({
   db,
@@ -3655,7 +3672,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -8016,6 +8033,8 @@ async function routeRequest(event) {
       if (aiEpkResponse) return aiEpkResponse;
     }
     if (path?.startsWith("/marketplace/")) {
+      const shopOrderResponse = await shopOrders(event);
+      if (shopOrderResponse) return shopOrderResponse;
       const ticketOrderResponse = await ticketOrders(event);
       if (ticketOrderResponse) return ticketOrderResponse;
       const payoutResponse = await payouts(event);
