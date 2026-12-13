@@ -178,7 +178,7 @@ const fs = require("node:fs");
   const radioLanes = (await L.createFinderStore({ db: radioAws.db, s3: radioAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW }).brain()).lanes;
   assert.equal(radioLanes.radio.cursor, 2);
   assert.equal(radioLanes.radio.stationCursor, 9, "the station lookups' place is kept between runs too");
-  assert.deepEqual(await store.dayUsage(), { brave: 0, usd: 0 });
+  assert.deepEqual(await store.dayUsage(), { brave: 0, usd: 0, places: 0 }, "the day's searches, US$ and Google Places calls");
   assert.ok((await store.suppressed()).has("gone@club.example"));
   assert.equal(await store.exists("old-place.example"), true, "a place already known under an old key counts");
   assert.equal(await store.exists("taken.example"), true);
@@ -234,7 +234,7 @@ const fs = require("node:fs");
   const endAws = makeAws({ items: { "ops#sigmund": {} }, scanPages: [{ after: "", items: [row1("z")] }] });
   endAws.db.send = (send => async command => { if (command.name === "ScanCommand" && !command.input.ExclusiveStartKey) return { Items: [row1("z")] }; return send(command); })(endAws.db.send);
   const ended = await L.createFinderStore({ db: endAws.db, s3: endAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW }).unchecked(40);
-  assert.deepEqual(ended, { rows: [{ venueKey: "club:z.example", kind: "club", website: "https://z.example/", country: "", regions: [] }], next: "" }, "the end of the table starts the next pass from the top");
+  assert.deepEqual(ended, { rows: [{ venueKey: "club:z.example", kind: "club", website: "https://z.example/", locality: "", country: "", regions: [] }], next: "" }, "the end of the table starts the next pass from the top");
   assert.equal(await vStore.saveVerdict("club:a.example", { contactVerdict: "verified", contactCheckedAt: "2026-12-13T03:00:00.000Z", contactCheckedBy: "sigmund-verifier", contactFoundOn: "https://a.example/contact" }), true);
   const verdictWrite = vAws.sent.filter(command => command.name === "UpdateItemCommand").at(-1);
   assert.equal(verdictWrite.input.TableName, "DIR");
@@ -267,6 +267,33 @@ const fs = require("node:fs");
   const out = await handler({ source: "aws.events", "detail-type": "Scheduled Event" }, { getRemainingTimeInMillis: () => 899000 });
   assert.deepEqual(out, { ok: true, stopped: "OFF", dryRun: true });
   assert.ok(off.sent.some(command => command.name === "PutItemCommand" && command.input.Item?.type?.S === "sigmund_run"), "even an OFF run leaves its run log");
+
+  // The directory's names and towns: read once a run (four segments, every page, three fields), on the first ask.
+  const placeScans = [];
+  const placeRows = {
+    0: [[{ kind: { S: "club" }, name: { S: "Le Sucre" }, locality: { S: "Lyon, France" } }], [{ kind: { S: "club" }, name: { S: "Bar" }, locality: { S: "Lyon" } }]],
+    1: [[{ kind: { S: "promoter" }, name: { S: "The Night Crew" }, locality: { S: "Leeds" } }]],
+    2: [[]],
+    3: [[{ kind: { S: "club" }, name: { S: "Nowhere Club" } }]]
+  };
+  const placeDb = { send: async command => {
+    assert.equal(command.name, "ScanCommand");
+    placeScans.push(command.input);
+    const pages = placeRows[command.input.Segment], at = command.input.ExclusiveStartKey ? Number(command.input.ExclusiveStartKey.venueKey.S) : 0;
+    return { Items: pages[at], ...(at + 1 < pages.length ? { LastEvaluatedKey: { venueKey: { S: String(at + 1) } } } : {}) };
+  } };
+  const placeStore = L.createFinderStore({ db: placeDb, s3: {}, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW });
+  assert.equal(await placeStore.knownPlace(""), false);
+  assert.equal(placeScans.length, 0, "an empty key reads nothing");
+  assert.equal(await placeStore.knownPlace("club le sucre lyon"), true, "the town is the part before the comma");
+  assert.equal(await placeStore.knownPlace("promoter night crew leeds"), true);
+  assert.equal(await placeStore.knownPlace("club bar lyon"), false, "a short name is never a match");
+  assert.equal(await placeStore.knownPlace("club nowhere club lyon"), false);
+  assert.equal(placeScans.length, 5, "one read of the directory a run, every page of every segment");
+  assert.deepEqual([...new Set(placeScans.map(input => input.Segment))].sort(), [0, 1, 2, 3]);
+  assert.ok(placeScans.every(input => input.TableName === "DIR" && input.TotalSegments === 4 && input.ProjectionExpression === "#k, #n, #l"), "three fields, nothing else");
+  const brokenStore = L.createFinderStore({ db: { send: async () => { throw new Error("throttled"); } }, s3: {}, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW });
+  assert.equal(await brokenStore.knownPlace("club le sucre lyon"), false, "a failed read lets the run go on without the check");
 
   // No way to send, no secret in the code.
   const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder-lambda.mjs", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF

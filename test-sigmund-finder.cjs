@@ -611,6 +611,42 @@ const fs = require("node:fs");
   assert.ok(!wwwFetched.includes("https://www.shut-shop.example/"), "a site that refused us is not tried again on its www name");
   assert.equal(wwwOut.verify.skipped.unread, 1);
 
+  // The same place under another website: the directory already has this kind of place with this name in this town,
+  // or this run judged one OK. It is marked DUPLICATE in the ledger and not saved; a short name or no town proves nothing.
+  const K = await import("./infrastructure/auth-api/place-key.mjs");
+  assert.equal(K.samePlaceKey("club", "The Sucre (Lyon) - Club", "Lyon, France"), "club sucre lyon");
+  assert.equal(K.samePlaceKey("club", "Le Sucre", "Lyon"), "club le sucre lyon", "only an English \"the\" is dropped");
+  assert.equal(K.samePlaceKey("club", "Bar", "Lyon"), "", "a name of fewer than 4 letters or digits proves nothing");
+  assert.equal(K.samePlaceKey("club", "Le Sucre", ""), "", "no town proves nothing");
+  assert.equal(K.samePlaceKey("", "Le Sucre", "Lyon"), "");
+  const lyonBrain = { cities: [{ name: "Lyon", country: "France" }], lanes: { club: { queries: ["techno club {city}"] } } };
+  const twinNames = { "sucre-old.example": "Sucre", "salon-a.example": "Petit Salon", "salon-b.example": "Petit Salon!", "bar-a.example": "Bar", "bar-b.example": "Bar", "nowhere.example": "Nowhere Club" };
+  const twinPages = Object.fromEntries(Object.keys(twinNames).map(host => [`https://${host}/`, { ok: true, url: `https://${host}/`, body: "<p>2026-12-10 booking@" + host + "</p>" }]));
+  const askedKeys = [];
+  const twinStore = makeStore({ brainValue: lyonBrain });
+  twinStore.knownPlace = async key => { askedKeys.push(key); return key === "club sucre lyon"; };
+  const twinDeps = {
+    ...deps(twinStore),
+    search: { search: async () => Object.keys(twinNames).map(host => ({ url: `https://${host}/` })) },
+    fetchPage: async url => twinPages[url] || null,
+    judge: async ({ host }) => ({ code: "OK", sure: true, name: twinNames[host], city: host === "nowhere.example" ? "" : "Lyon", country: "France" })
+  };
+  const twinOut = await S.createSigmundFinder({ ...twinDeps, dryRun: false }).run();
+  const twinKeys = twinStore.rows.map(row => row.venueKey).sort();
+  assert.ok(!twinKeys.includes("club:sucre-old.example"), "a place the directory already has by name and town is not added again");
+  assert.ok(twinKeys.includes("club:salon-a.example") && !twinKeys.includes("club:salon-b.example"), "the second site of a place found this run is not added");
+  assert.ok(twinKeys.includes("club:bar-a.example") && twinKeys.includes("club:bar-b.example"), "two places with a short name are both kept");
+  assert.equal(twinOut.skipped.sameName, 2);
+  assert.equal(twinOut.codes.DUPLICATE, 2);
+  assert.ok(twinStore.writes.some(([what, host, code]) => what === "seen" && host === "sucre-old.example" && code === "DUPLICATE"), "the ledger remembers it, so it is not read again for a year");
+  assert.ok(twinStore.writes.some(([what, host, code]) => what === "seen" && host === "salon-b.example" && code === "DUPLICATE"));
+  assert.ok(!askedKeys.includes("") && askedKeys.includes("club sucre lyon"), "the store is asked only with a key that proves something");
+  assert.ok(!twinStore.writes.some(([what, key]) => what === "row" && /sucre-old|salon-b/.test(key)));
+  const plainStore = makeStore({ brainValue: lyonBrain });
+  const plainOut = await S.createSigmundFinder({ ...deps(plainStore), search: twinDeps.search, fetchPage: twinDeps.fetchPage, judge: twinDeps.judge, dryRun: false }).run();
+  assert.equal(plainOut.skipped.sameName, 1, "a store without the directory check still skips a second site found in the same run");
+  assert.ok(plainStore.rows.some(row => row.venueKey === "club:sucre-old.example"));
+
   // The module never sends: no SES, no SMTP, no mail client.
   const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder.mjs", "utf8");
   assert.ok(!/client-ses|SendEmail|SendRawEmail|nodemailer|smtp/i.test(source), "the finder has no way to send");

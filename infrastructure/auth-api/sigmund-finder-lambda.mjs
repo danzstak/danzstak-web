@@ -6,9 +6,12 @@
 // dry run (DRY_RUN unset or "1"); only DRY_RUN=0, set by the owner, lets it write. The kill switch (ops#sigmund,
 // finderEnabled) is off until he turns it on, and the schedule is created DISABLED.
 import { lookup, resolveMx } from "node:dns/promises";
-import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, STATION_CURSOR, hostOf, plainText } from "./sigmund-finder.mjs";
+import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, SITE_RESULTS, SITE_RETRY_DAYS, STATION_CURSOR, hostOf, matchesPlace, notOwnSite, plainText } from "./sigmund-finder.mjs";
+import { TASKS_ID } from "./sigmund-tasks.mjs";
+import { OVERPASS_HOST, googlePlaces, openStreetMap } from "./sigmund-maps.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
+import { samePlaceKey } from "./place-key.mjs";
 
 export const SETTINGS_ID = "ops#sigmund";
 export const SEEN_PREFIX = "sigmund#seen:";
@@ -20,6 +23,10 @@ export const VERIFY_SCAN_PAGE = 500;
 export const VERIFY_SCAN_PAGES = 8;
 // The only fields the verify pass may write on an existing row (the template's IAM condition names the same ones).
 export const VERDICT_FIELDS = Object.freeze(["contactVerdict", "contactCheckedAt", "contactCheckedBy", "contactFoundOn"]);
+// The only fields the site pass may write on an existing row (Part 4c; the template's IAM condition names the same
+// ones): the website it found, where and when, and when it last looked and what it decided. Never a name, an address
+// or a status.
+export const SITE_FIELDS = Object.freeze(["website", "websiteFoundOn", "websiteFoundAt", "websiteFoundBy", "websiteFoundVia", "siteCheckedAt", "siteResult", "websiteListing"]);
 const DAY_MS = 86400000;
 const KINDS = ["club", "promoter", "record_shop", "radio", "outlet"];
 const S = value => ({ S: String(value) });
@@ -170,9 +177,80 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     const object = await s3.send(new GetObjectCommand({ Bucket, Key }));
     return JSON.parse(await object.Body.transformToString());
   };
-  let settings = null, knownHosts = null, found = null, brainCache = null;
+  let settings = null, knownHosts = null, knownPlaces = null, found = null, brainCache = null;
   const getSettings = async () => settings ||= (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) } }))).Item || {};
   const today = () => new Date(clock()).toISOString().slice(0, 10);
+  const readTasks = async () => {
+    const item = (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(TASKS_ID) }, ConsistentRead: true }))).Item;
+    let tasks = [];
+    try { tasks = JSON.parse(item?.tasks?.S || "[]"); } catch { tasks = []; }
+    return { version: Number(item?.version?.N || 0), tasks: Array.isArray(tasks) ? tasks : [] };
+  };
+  // Directory rows with a website, not rejected, not lodging, not a meta-* record, in small pages from a position:
+  // only unchecked ones (no contactVerdict) when asked, only the kinds and places asked. The next position is after the
+  // last row returned, or the scan's own, or "" at the end.
+  // With `site` (Part 4c): instead, rows with a name and NO website, nobody has checked, and not looked up for a site
+  // in the last SITE_RETRY_DAYS; they come with their name and their public street address, never a contact.
+  const scanRows = async (limit, { from = "", kinds = [], places = [], unchecked = true, site = false } = {}) => {
+    const wanted = KINDS.filter(kind => (kinds || []).includes(kind));
+    const names = { "#w": "website", "#s": "status", "#k": "kind", "#vk": "venueKey", "#c": "country", "#r": "regions", "#l": "locality", ...(unchecked || site ? { "#cv": "contactVerdict" } : {}), ...(site ? { "#n": "name", "#a": "address", "#sc": "siteCheckedAt", "#la": "lat", "#lo": "lon" } : {}) };
+    const values = { ":rejected": S("rejected"), ":lodging": S("lodging"), ...(site ? { ":retry": S(new Date(clock() - SITE_RETRY_DAYS * DAY_MS).toISOString()) } : {}) };
+    wanted.forEach((kind, index) => { values[`:k${index}`] = S(kind); });
+    // The site pass: no verdict, not looked up lately, a name; the website, if any, is read and only a social or listing
+    // page passes (below), since a scan filter can't read a host.
+    const which = site ? ["attribute_not_exists(#cv)", "(attribute_not_exists(#sc) OR #sc < :retry)", "attribute_exists(#n)"] : [unchecked ? "attribute_not_exists(#cv)" : "", "attribute_exists(#w)"];
+    const filter = [...which, "(attribute_not_exists(#s) OR #s <> :rejected)", "(attribute_not_exists(#k) OR #k <> :lodging)", wanted.length ? `#k IN (${wanted.map((_, index) => `:k${index}`).join(", ")})` : ""].filter(Boolean).join(" AND ");
+    const rows = [];
+    let start = from ? { venueKey: S(from) } : undefined, next = "", pages = 0;
+    while (rows.length < limit && pages < VERIFY_SCAN_PAGES) {
+      pages += 1;
+      const page = await db.send(new ScanCommand({
+        TableName: tables.directory, Limit: VERIFY_SCAN_PAGE, ...(start ? { ExclusiveStartKey: start } : {}),
+        FilterExpression: filter, ProjectionExpression: site ? "#vk, #k, #n, #a, #c, #r, #l, #la, #lo, #w" : "#vk, #k, #w, #c, #r, #l", ExpressionAttributeNames: names, ExpressionAttributeValues: values
+      }));
+      let full = false;
+      for (const item of page.Items || []) {
+        const venueKey = item.venueKey?.S || "";
+        if (!venueKey || venueKey.startsWith("meta-")) continue;
+        const website = String(item.website?.S || "").trim();
+        if (site && website && !notOwnSite(hostOf(website))) continue;
+        const regions = item.regions?.S ? [item.regions.S] : (item.regions?.L || []).map(value => value.S || "").filter(Boolean);
+        const row = site
+          ? { venueKey, kind: item.kind?.S || "", name: item.name?.S || "", address: item.address?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions, lat: item.lat?.N ?? item.lat?.S ?? "", lon: item.lon?.N ?? item.lon?.S ?? "", ...(website ? { website } : {}) }
+          : { venueKey, kind: item.kind?.S || "", website: item.website?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions };
+        if (!matchesPlace(row, places)) continue;
+        rows.push(row);
+        if (rows.length >= limit) { full = true; next = venueKey; break; }
+      }
+      if (full) break;
+      next = page.LastEvaluatedKey?.venueKey?.S || "";
+      if (!next) break;
+      start = page.LastEvaluatedKey;
+    }
+    return { rows, next };
+  };
+  // The site pass's one write on an existing row: only SITE_FIELDS, and only while the row still has no website, or
+  // still shows the same social or listing page it had when read (`was`, kept as websiteListing when the own site is
+  // written), so an own website is never written over. False when the row has changed by now (or is gone).
+  const siteWrite = async (key, fields, was = "") => {
+    if (was && !notOwnSite(hostOf(was))) throw new Error("Only a social or listing page gives way to the own site");
+    if ("websiteListing" in fields && fields.websiteListing !== was) throw new Error("websiteListing is the page the row had");
+    const names = { "#vk": "venueKey", "#website": "website" }, values = was ? { ":was": S(was) } : { ":empty": S("") }, sets = [];
+    for (const [field, value] of Object.entries(fields)) {
+      if (!SITE_FIELDS.includes(field)) throw new Error(`Not a site field: ${field}`);
+      if (field !== "website") names[`#${field}`] = field;
+      values[`:${field}`] = S(value); sets.push(`${field === "website" ? "#website" : `#${field}`} = :${field}`);
+    }
+    if (!SITE_RESULTS.includes(fields.siteResult) || !fields.siteCheckedAt) throw new Error("No site result");
+    if ((fields.siteResult === "found") !== /^https:\/\/[^/\s]+\/$/.test(String(fields.website || ""))) throw new Error("A found site, and only a found site, has a website");
+    try {
+      await db.send(new UpdateItemCommand({ TableName: tables.directory, Key: { venueKey: S(key) }, UpdateExpression: `SET ${sets.join(", ")}`, ConditionExpression: `attribute_exists(#vk) AND (${was ? "#website = :was" : "attribute_not_exists(#website) OR #website = :empty"})`, ExpressionAttributeNames: names, ExpressionAttributeValues: values }));
+      return true;
+    } catch (error) {
+      if (error?.name === "ConditionalCheckFailedException") return false;
+      throw error;
+    }
+  };
   return {
     async enabled() { return (await getSettings()).finderEnabled?.BOOL === true; },
     async brain() {
@@ -185,10 +263,11 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     },
     async dayUsage() {
       const item = (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(DAY_PREFIX + today()) } }))).Item || {};
-      return { brave: Number(item.brave?.N || 0), usd: Number(item.usd?.N || 0) };
+      return { brave: Number(item.brave?.N || 0), usd: Number(item.usd?.N || 0), places: Number(item.places?.N || 0) };
     },
-    async addDayUsage({ brave, usd }) {
-      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(DAY_PREFIX + today()) }, UpdateExpression: "ADD brave :b, usd :u SET expiresAt = if_not_exists(expiresAt, :e)", ExpressionAttributeValues: { ":b": N(brave), ":u": N(Math.round(usd * 1000) / 1000), ":e": N(Math.floor(clock() / 1000) + 90 * 86400) } }));
+    // The day's Brave searches, US$ and Google Places calls (the site pass's map leads), shared by every run that day.
+    async addDayUsage({ brave, usd, places = 0 }) {
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(DAY_PREFIX + today()) }, UpdateExpression: "ADD brave :b, usd :u, places :p SET expiresAt = if_not_exists(expiresAt, :e)", ExpressionAttributeValues: { ":b": N(brave), ":u": N(Math.round(usd * 1000) / 1000), ":p": N(places), ":e": N(Math.floor(clock() / 1000) + 90 * 86400) } }));
     },
     async seen(host) {
       const item = (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(SEEN_PREFIX + host) } }))).Item;
@@ -206,6 +285,25 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       const directory = tables.directory;
       const result = await db.send(new BatchGetItemCommand({ RequestItems: { [directory]: { Keys: KINDS.map(kind => ({ venueKey: S(`${kind}:${host}`) })), ProjectionExpression: "venueKey" } } }));
       return (result.Responses?.[directory] || []).length > 0;
+    },
+    // A place of this kind with this name in this town (place-key.mjs) is already in the directory, under any
+    // website or none. The directory's names and towns are read once a run, the first time a new place is judged OK:
+    // four scan segments, three fields, nothing else kept. If the read fails, the run goes on without this check
+    // (as with the known-hosts snapshot); the tight database's count of places listed twice still catches a double.
+    async knownPlace(key) {
+      if (!key) return false;
+      if (!knownPlaces) {
+        const places = new Set();
+        knownPlaces = await Promise.all([0, 1, 2, 3].map(async Segment => {
+          let ExclusiveStartKey;
+          do {
+            const page = await db.send(new ScanCommand({ TableName: tables.directory, Segment, TotalSegments: 4, ProjectionExpression: "#k, #n, #l", ExpressionAttributeNames: { "#k": "kind", "#n": "name", "#l": "locality" }, ...(ExclusiveStartKey ? { ExclusiveStartKey } : {}) }));
+            for (const item of page.Items || []) { const placeAt = samePlaceKey(item.kind?.S || "", item.name?.S || "", item.locality?.S || ""); if (placeAt) places.add(placeAt); }
+            ExclusiveStartKey = page.LastEvaluatedKey;
+          } while (ExclusiveStartKey);
+        })).then(() => places, () => new Set());
+      }
+      return knownPlaces.has(key);
     },
     async saveRow(row) {
       const at = row.firstFoundAt, item = { status: S("found"), tier: S("found"), firstSeenAt: S(at), lastSeenAt: S(at) };
@@ -239,32 +337,48 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     // Rows nobody has checked: no contactVerdict, a website, not rejected, not lodging, not a meta-* record. Read from
     // the saved position; the next position is after the last row returned, or the scan's own, or "" at the end.
     async unchecked(limit) {
-      const from = (await getSettings()).verifyFrom?.S || "";
-      const rows = [];
-      let start = from ? { venueKey: S(from) } : undefined, next = "", pages = 0;
-      while (rows.length < limit && pages < VERIFY_SCAN_PAGES) {
-        pages += 1;
-        const page = await db.send(new ScanCommand({
-          TableName: tables.directory, Limit: VERIFY_SCAN_PAGE, ...(start ? { ExclusiveStartKey: start } : {}),
-          FilterExpression: "attribute_not_exists(#cv) AND attribute_exists(#w) AND (attribute_not_exists(#s) OR #s <> :rejected) AND (attribute_not_exists(#k) OR #k <> :lodging)",
-          ProjectionExpression: "#vk, #k, #w, #c, #r",
-          ExpressionAttributeNames: { "#cv": "contactVerdict", "#w": "website", "#s": "status", "#k": "kind", "#vk": "venueKey", "#c": "country", "#r": "regions" },
-          ExpressionAttributeValues: { ":rejected": S("rejected"), ":lodging": S("lodging") }
-        }));
-        let full = false;
-        for (const item of page.Items || []) {
-          const venueKey = item.venueKey?.S || "";
-          if (!venueKey || venueKey.startsWith("meta-")) continue;
-          const regions = item.regions?.S ? [item.regions.S] : (item.regions?.L || []).map(value => value.S || "").filter(Boolean);
-          rows.push({ venueKey, kind: item.kind?.S || "", website: item.website?.S || "", country: item.country?.S || "", regions });
-          if (rows.length >= limit) { full = true; next = venueKey; break; }
+      return scanRows(limit, { from: (await getSettings()).verifyFrom?.S || "", unchecked: true });
+    },
+    // The rows a check or links task reads (Admin → Sigmund): its kinds and places, from the task's own position. A
+    // check task takes only rows nobody has checked; a links task any row with a website. Never an address: the scan
+    // reads the key, kind, website, town, country and regions only.
+    async taskRows(limit, { from = "", kinds = [], places = [], unchecked = true } = {}) {
+      return scanRows(limit, { from, kinds, places, unchecked });
+    },
+    // Places saved with no website (Part 4c): the regular site pass reads from its saved position (settings `siteFrom`);
+    // a site task from its own, with its kinds and places.
+    async siteRows(limit) {
+      return scanRows(limit, { from: (await getSettings()).siteFrom?.S || "", kinds: KINDS, site: true });
+    },
+    async taskSiteRows(limit, { from = "", kinds = [], places = [] } = {}) {
+      return scanRows(limit, { from, kinds, places, site: true });
+    },
+    async saveSite(key, fields, was = "") { return siteWrite(key, fields, was); },
+    async markSiteTried(key, { siteCheckedAt, siteResult }, was = "") { return siteWrite(key, { siteCheckedAt, siteResult }, was); },
+    async saveSiteFrom(key) {
+      await db.send(new UpdateItemCommand(key
+        ? { TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET siteFrom = :k", ExpressionAttributeValues: { ":k": S(key) } }
+        : { TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "REMOVE siteFrom" }));
+    },
+    // The owner's tasks: one record, written by the Auth API (sigmund-tasks.mjs) and by the finder at the end of a run.
+    async tasks() { return readTasks(); },
+    // Lay the run's results over the tasks as they are now; a clash with an owner's change is read again and retried.
+    async saveTasks(apply) {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const { version, tasks } = await readTasks();
+        if (!version) return false;
+        try {
+          await db.send(new PutItemCommand({ TableName: tables.ops, Item: { sessionId: S(TASKS_ID), type: S("sigmund_tasks"), tasks: S(JSON.stringify(apply(tasks))), version: N(version + 1), updatedAt: S(new Date(clock()).toISOString()) }, ConditionExpression: "version = :v", ExpressionAttributeValues: { ":v": N(version) } }));
+          return true;
+        } catch (error) {
+          if (error?.name !== "ConditionalCheckFailedException") throw error;
         }
-        if (full) break;
-        next = page.LastEvaluatedKey?.venueKey?.S || "";
-        if (!next) break;
-        start = page.LastEvaluatedKey;
       }
-      return { rows, next };
+      return false;
+    },
+    // The last run, in counts only, where Admin → Sigmund reads it.
+    async saveLastRun(summary) {
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET lastRun = :r", ExpressionAttributeValues: { ":r": S(JSON.stringify(summary)) } }));
     },
     // A verdict on an existing row, only where there is none: the write is refused if another check got there first.
     async saveVerdict(key, fields) {
@@ -309,7 +423,7 @@ export function createFinderHandler(deps) {
     const env = deps.env || process.env;
     const built = await deps.build(env);
     const finder = createSigmundFinder({
-      search: built.search, stations: built.stations || null, fetchPage: built.fetchPage,
+      search: built.search, stations: built.stations || null, maps: built.maps || null, fetchPage: built.fetchPage,
       judge: createJudge({ haiku: built.haiku, sonnet: built.sonnet, brain: await built.store.brain().catch(() => null) }),
       mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock: deps.clock || Date.now,
       dryRun: dryRunFrom(env.DRY_RUN), log: (message, name) => console.warn(message, { errorName: name })
@@ -317,7 +431,7 @@ export function createFinderHandler(deps) {
     const left = typeof context.getRemainingTimeInMillis === "function" ? context.getRemainingTimeInMillis() : 900000;
     const report = await finder.run({ stopByMs: (deps.clock || Date.now)() + left - 30000 });
     // Counts only: never an address, a page or a key.
-    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, usd: report.usd });
+    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd });
     return { ok: true, stopped: report.stopped, dryRun: report.dryRun };
   };
 }
@@ -334,7 +448,7 @@ async function buildFromAws(env) {
       return value.trim();
     } catch { return ""; }
   };
-  const [braveKey, anthropicKey] = await Promise.all([secret(env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key", ["apiKey", "key", "value"]), secret(env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key", ["apiKey", "key", "value"])]);
+  const [braveKey, anthropicKey, placesKey] = await Promise.all([secret(env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key", ["apiKey", "key", "value"]), secret(env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key", ["apiKey", "key", "value"]), secret(env.GOOGLE_PLACES_SECRET_NAME || "danzstak/places/google-key", ["apiKey", "GOOGLE_PLACES_API_KEY", "key", "value"])]);
   const store = createFinderStore({
     db: new DynamoDBClient({ region }), s3: new S3Client({ region }),
     commands: { GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand, GetObjectCommand, PutObjectCommand },
@@ -345,6 +459,8 @@ async function buildFromAws(env) {
     store,
     search: ai.braveSearch({ apiKey: braveKey }) || { search: async () => [] },
     stations: radioBrowser({ host: env.RADIO_BROWSER_HOST || STATION_SERVER }),
+    // The site pass's map leads: Google only with DanzStak's Places key (none: Google is skipped), OpenStreetMap always.
+    maps: { google: googlePlaces({ apiKey: placesKey }), osm: openStreetMap({ host: env.OVERPASS_HOST || OVERPASS_HOST }) },
     fetchPage: finderPageReader(),
     haiku: ai.bedrockLlm({ client: new BedrockRuntimeClient({ region: env.AI_BEDROCK_REGION || region, maxAttempts: 1 }), Command: ConverseCommand, extractModel: ai.BEDROCK_MODELS.haiku }),
     sonnet: ai.anthropicLlm({ apiKey: anthropicKey, writeModel: env.JUDGE_SONNET_MODEL || "claude-sonnet-5-5" }),
