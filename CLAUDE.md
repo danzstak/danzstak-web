@@ -102,7 +102,7 @@ Each item keeps the standing rules in section 4. One queue row = one PR, or one 
 
 **B. 4–10 Dec: what doors-open cannot do without**
 1. **ACCT**: Delete my account. Required by the README. **Next up.** Part 1 (the request, a 7-day wait, sign-in during the wait offers "keep my account") is draft #807. Still to build: the eraser (Auth API data, SYNC messages on both sides, stored media, the sign-in itself, the place given back), a founded Tribe handed to another Elder or the longest-standing member, ticket and payout records kept without the name, then two deploys. Owner's choices (30 Nov): 7-day wait; messages erased for the other person too; Tribe handed on; money records kept without the name.
-2. **G7 pieces**: sign-up limited to 250 accounts with a waitlist (**live, run #49**; not invite-only, the owner chose "anyone with the link"); still to do: the "tell us what's broken" link, `docs/TESTING.md`.
+2. **G7 pieces**: sign-up limited to 250 accounts with a waitlist (**live, run #49**; not invite-only, the owner chose "anyone with the link"); Menu → "Tell us what's broken" and `docs/TESTING.md` **done** (#1189, merged 13 Dec; no deploy needed).
 3. **F24** gift codes (40 codes for 23 Dec) and **F25** the owner's ops page and alarms.
 4. **PAYOUT**: Bazaar checkout and seller payouts in Stripe Test Mode (needed for G6).
 5. **RING-1 to RING-4**: the Android ring app.
