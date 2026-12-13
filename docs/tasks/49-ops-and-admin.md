@@ -108,8 +108,8 @@ Under **Our assets**, a **Tight database** section counts what makes the directo
 | Listed twice | extra rows of one place listed twice, still to mark or for the owner to look at (the doubles' marks, below) | marks for the owner to merge, on the owner's tap |
 | Never checked | no contact verdict, split: no website · with a website | Sigmund's find-site and verify passes |
 | Closed or dead signs | site down, no mail server, bounced, press bounce, graded dead, checked closed, "maybe closed", Google "closed" (one count a row) | the map check marks closed; the owner decides |
-| Addresses not verified | an address on a row whose contact isn't verified | re-check or move out (to come) |
-| Free-mail addresses | an address at a free-mail or internet-provider domain | re-check or move out (to come) |
+| Addresses not verified | an address on a row whose contact isn't verified, split: to move out · to re-check · blocked (the move-out, below) | move out on the owner's tap; Sigmund re-checks the rest |
+| Free-mail addresses | an address at a free-mail or internet-provider domain | moved out with the addresses not verified, on the owner's tap |
 | Held: DE, AT, CH, LI | a place in Germany, Austria, Switzerland or Liechtenstein (country, regions code, town or address, or domain ending) that holds an address | held until the lawyer says yes |
 | No country | neither `country` nor `regions`; the tile also shows how many the rows' own addresses can fill | the country fill (below), on the owner's tap |
 | Social page as website | the "website" is a social, link-page, listing or ticket site | Sigmund finds the own site |
@@ -187,6 +187,39 @@ Only a group that nothing contradicts is marked. These are counted **for a look*
   - 10 chains in two towns are never joined.
   - All 112 groups were read by hand; none joins two different places.
 - Checks: `test-duplicate-marks.cjs`, `test-directory-health.cjs`, `browser-checks/ops-page.cjs`.
+
+**The address move-out (Part 6d, the third fix).** The owner's rule: an address is kept only when it is verified on the place's own site, and never a free-mail or maybe-person address. An address on a row that isn't verified goes into one of four groups.
+
+1. **Moved out, on the owner's tap.** The rule already settles these:
+   - a free-mail address, or one the check called free mail;
+   - a maybe-person address;
+   - an address a check looked for on the place's own site and didn't find (`not-on-site`, `none-on-site`);
+   - an address whose place is gone (`site-down`, `no-mx`, `bounced`).
+2. **Re-check:** never checked. Sigmund checks it: with his verify pass if the row has a website, or his site pass first if it has none.
+3. **Blocked:** the site refused the check. A refusal is never got past, so this is the owner's call.
+4. **Never touched:**
+   - a place held for the lawyer (that move is the owner's own call);
+   - a row sent the release;
+   - any other verdict, such as a wrong kind of place. These are counted apart.
+
+The tile and the write:
+
+- **The tile:** Addresses not verified shows "Move out {n} · Re-check {n} · Blocked {n}" and a **Move out {n} addresses** button (44px).
+  - The first tap only asks ("Tap again to move out {n} addresses").
+  - The second sends `POST /ops/tight {"action":"move-out-addresses"}` (owner only, Admin's own origin).
+- **What it writes:** on each such row it removes `email` and writes `emailMovedOut` (why) and `emailMovedOutAt`.
+  - It is guarded: the row must still hold the same address and still not be verified (`#e = :was AND (attribute_not_exists(#v) OR #v <> :verified)`). Otherwise the row is left as it is.
+  - Nothing else on the row changes, and no row is deleted.
+  - Sixteen writes at a time, within 22 seconds. Whatever is left is moved by the next tap.
+- **What comes back:** counts only (moved, changed meanwhile, failed, left, to move, to re-check, blocked), and one counts-only log line. No address leaves the server.
+- **Undo:** the directory keeps 35 days of point-in-time recovery (on since 8 Nov), so a moved address can be read back from a backup.
+- **Bench (13 Dec, read only, the same rules on the live directory):** of 380 addresses on rows that aren't verified:
+  - **To move out: 279.** 144 not on the place's own site, 132 free mail, 3 with no address on the site. By kind: 249 clubs, 19 promoters, 10 record shops, 1 radio.
+  - **To re-check: 69.** 13 with a website, 56 without.
+  - **Blocked: 24.**
+  - **Held for the lawyer: 8.**
+  - Sent the release: none.
+- Checks: `test-address-moveout.cjs`, `test-directory-health.cjs`, `browser-checks/ops-page.cjs`.
 
 ## Part 7: Inbox (owner 12 Dec 2026: "in the ops there should be a way to view the emails from press and support", "i should not have to drop out of the dashboard to see danzstak emails")
 
