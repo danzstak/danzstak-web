@@ -170,7 +170,7 @@ const crypto = require("node:crypto");
   // The page: the section after Our assets, every word in Italian, French and Spanish, every count with its job.
   const page = fs.readFileSync("assets/ops.js", "utf8");
   assert.match(page, /\.\.\.\(data\.assets \? \[assetsSection\(data\.assets\)\] : \[\]\),\s*\.\.\.\(data\.tight \? \[tightSection\(data\.tight\)\] : \[\]\)/);
-  const tightWords = JSON.parse(page.match(/const TIGHT_WORDS = (\{.*?\});\n/)[1]);
+  const tightWords = JSON.parse(page.match(/const TIGHT_WORDS = (\{.*?\});\r?\n/)[1]);
   const labels = Function(`return ${page.match(/const TIGHT_LABELS = (\{.*?\});/)[1]}`)(), jobs = Function(`return ${page.match(/const TIGHT_JOBS = (\{.*?\});/)[1]}`)();
   assert.deepEqual(Object.keys(labels), H.TIGHT_LINES.map(entry => entry.id), "a label for every count");
   for (const entry of H.TIGHT_LINES) assert.ok(jobs[entry.job], `a job for ${entry.id}`);
