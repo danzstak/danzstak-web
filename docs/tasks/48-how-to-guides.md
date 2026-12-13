@@ -2,6 +2,23 @@
 
 **Owner 2026-11-30:** "also gonna need page by page of how to use the products. make it a picture book like for users to watch how to do it. or little videos of how to make epk and how to use sync and how to book a tour and how to manage that tour in danzstak."
 
+## Built so far (2026-12-13)
+
+Owner 2026-12-13: "the screenshots in the how to book yourself", then "make one". The first picture book is in Help:
+**Book a show yourself** (17 pages, from the EPK to a confirmed show on the Tour Manager calendar). It is a one-off made
+from the real screenshots of the DanzStak test booking of 13 Dec 2026, not from a guide script yet:
+- the band and club are made up and marked TEST; the three email addresses on screen are blurred, and the club reply
+  page's orange focus border is painted grey so the guide's ring is the only orange mark;
+- the pictures show the English screens; the lines are in en/it/fr/es;
+- `assets/guide-player.js` + `.css` is the shared player; `assets/guides/book-a-show/steps.js` holds the pages (picture,
+  ring in % of the picture, line per language); Help lists every guide under "Show me how" and opens `#guide-<id>`;
+- `test-guides.cjs` checks pictures, rings, lines, no address or phone number in a line, and that the prices the pictures
+  show ($1.80 unlock, $3.65 credit, $6.30 AI EPK) are still what the code charges; `browser-checks/guide-player.cjs`
+  walks every page at 320/360/390/430/1280.
+
+Still to do from this task: the guide scripts and `make-guides.cjs` (pictures per language, kept true by CI), the videos,
+the other three guides, and the "Show me how" chips on the screens.
+
 ## What a member gets
 
 Every guide comes in two forms from the same steps:
