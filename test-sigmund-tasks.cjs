@@ -40,6 +40,16 @@ const fs = require("node:fs");
   assert.deepEqual(S.readAsk("find places").kinds, S.TASK_KINDS, "no kind named: every kind");
   assert.equal(S.readAsk("find 9999 clubs in Oslo").count, 500, "a count over 500 is cut to 500");
 
+  // Short asks (owner 13 Dec 2026: "go gather assets" gets what's in the asset row in Admin): every kind on the Our
+  // assets row, everywhere, the default count: a finished card.
+  const totals = await import("./infrastructure/auth-api/asset-totals.mjs");
+  assert.deepEqual([...S.TASK_KINDS], [...totals.ASSET_KINDS], "the task kinds are the Our assets row");
+  const gather = { job: "find", kinds: [...S.TASK_KINDS], places: [], genres: [], count: 50 };
+  for (const ask of ["go gather assets", "Go gather assets.", "gather assets", "go get assets", "collect assets", "hunt for assets", "go gather assets again", "gather assets around the world", "gather assets everywhere"]) assert.deepEqual(S.readAsk(ask), gather, `"${ask}" is every kind, everywhere`);
+  assert.equal(S.askRule("go gather assets"), "", "a short ask breaks no rule");
+  assert.deepEqual(S.readAsk("gather 200 assets in Spain and Portugal"), { ...gather, places: ["Spain", "Portugal"], count: 200 });
+  assert.deepEqual(S.readAsk("go gather record shop assets").kinds, ["record_shop"], "a kind named narrows it");
+
   // --- Cards: anything odd is cleaned; a place can't carry an address or a link.
   const card = S.normalizeCard({ job: "send", kinds: ["club", "hotel", "club"], places: ["Lisbon", "bookings@club.example", "https://club.example", " Porto ", "Lisbon"], genres: ["Techno", "<b>x</b>"], count: -4 });
   assert.equal(card.job, "find"); assert.deepEqual(card.kinds, ["club"]); assert.deepEqual(card.places, ["Lisbon", "Porto"]); assert.equal(card.count, 50);
@@ -52,6 +62,8 @@ const fs = require("node:fs");
   assert.deepEqual(S.taskCost({ job: "find", kinds: ["club", "promoter"], places: ["Lisbon", "Porto", "Madrid"], genres: [], count: 50 }), { searches: 18, calls: 90, pages: 0, usd: 0.27, runs: 1 });
   assert.deepEqual(S.taskCost({ job: "check", kinds: ["radio"], places: ["Ireland"], genres: [], count: 100 }), { searches: 0, calls: 0, pages: 100, usd: 0, runs: 5 });
   assert.deepEqual(S.taskCost({ job: "links", kinds: ["club"], places: [], genres: [], count: 30 }), { searches: 0, calls: 30, pages: 30, usd: 0.06, runs: 2 });
+  assert.deepEqual(S.taskCost(gather), { searches: 50, calls: 250, pages: 0, usd: 0.75, runs: 2 }, "everywhere: one search for each place asked for");
+  assert.deepEqual(S.taskCost({ ...gather, count: 5 }).searches, 15, "at least three searches a kind");
   assert.equal(S.taskCost({ job: "find", kinds: [...S.TASK_KINDS], places: Array.from({ length: 20 }, (_, i) => `c${i}`), genres: Array.from({ length: 10 }, (_, i) => `g${i}`), count: 500 }).searches, S.TASK_LIMITS.searches, "a huge card is capped");
   assert.ok(S.TASK_RUN.searches * 2 <= 60 && S.TASK_RUN.verify * 2 <= 40 && S.TASK_RUN.links * 2 <= 30, "a task takes at most half a finder run");
   assert.deepEqual(S.DAY_CAPS, { brave: 400, usd: 3 }, "the finder's day caps");
@@ -169,7 +181,6 @@ const fs = require("node:fs");
   }
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
   assert.equal((await call("POST", { body: { action: "start", card: good, requestId: "bad id" } })).statusCode, 400, "a request id is required");
-  assert.equal((await call("POST", { body: { action: "start", card: { ...good, places: [] }, requestId: rid() } })).statusCode, 400, "finding needs a place");
   let refused = await call("POST", { body: { action: "start", card: { ...good, places: ["Lisbon hotels"] }, requestId: rid() } });
   assert.equal(refused.statusCode, 422, "a rule in the card's own places is refused at Start"); assert.equal(json(refused).rule, "lodging");
 
@@ -202,8 +213,9 @@ const fs = require("node:fs");
   // --- Someone else changed the tasks in between: the version guard reads again once.
   const stored = sessions.get(S.TASKS_ID);
   failNext = Object.assign(new Error("cancelled"), { on: "transact", name: "TransactionCanceledException", CancellationReasons: [{ Code: "ConditionalCheckFailed" }, { Code: "None" }] });
-  started = await call("POST", { body: { action: "start", card: { ...good, places: ["Porto"] }, requestId: rid() } });
+  started = await call("POST", { body: { action: "start", card: json(await call("POST", { body: { action: "ask", text: "go gather assets" } })).card, text: "go gather assets", requestId: rid() } });
   assert.equal(started.statusCode, 200, "a version clash is read again and tried once more");
+  assert.deepEqual(json(started).task.card, gather, "\"go gather assets\" starts as asked: every kind, everywhere");
   assert.equal(Number(sessions.get(S.TASKS_ID).version.N), Number(stored.version.N) + 1);
 
   // --- No more than 20 open tasks.

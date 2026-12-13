@@ -18,8 +18,9 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const output = path.resolve("docs/screenshots/ops-sigmund");
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const CARD = { job: "find", kinds: ["club"], places: ["Lisbon", "Porto"], genres: ["techno"], count: 50 };
+const GATHER = { job: "find", kinds: ["club", "promoter", "record_shop", "radio", "outlet"], places: [], genres: [], count: 50 };
 const cost = card => {
-  const searches = card.kinds.length * Math.max(1, card.places.length) * Math.max(1, card.genres.length) * 3;
+  const searches = card.places.length ? card.kinds.length * card.places.length * Math.max(1, card.genres.length) * 3 : Math.max(card.kinds.length * 3, card.count);
   return card.job === "check" ? { searches: 0, calls: 0, pages: card.count, usd: 0, runs: Math.ceil(card.count / 20) } : { searches, calls: searches * 5, pages: 0, usd: Math.round((searches * 0.005 + searches * 5 * 0.002) * 100) / 100, runs: Math.ceil(searches / 30) };
 };
 const TASKS = [
@@ -44,7 +45,7 @@ async function open(browser, { width, lang, scheme }) {
         if (request.method() === "GET") return reply({ enabled, switchedAt: "", lastRun: { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "" }, today: { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } }, tasks });
         const body = JSON.parse(request.postData() || "{}");
         posts.push(body);
-        if (body.action === "ask") return /\bsend\b/i.test(body.text) ? reply({ rule: "send", words: "Sigmund never sends anything. He finds places and checks them; sending waits for your yes." }) : reply({ card: CARD, cost: cost(CARD), by: "reader" });
+        if (body.action === "ask") return /\bsend\b/i.test(body.text) ? reply({ rule: "send", words: "Sigmund never sends anything. He finds places and checks them; sending waits for your yes." }) : /gather assets/i.test(body.text) ? reply({ card: GATHER, cost: cost(GATHER), by: "reader" }) : reply({ card: CARD, cost: cost(CARD), by: "reader" });
         if (body.action === "price") return reply({ card: body.card, cost: cost(body.card) });
         if (body.action === "start") { const task = { id: "aaaaaaaaaaa9", at: "2026-12-13T12:00:00Z", updatedAt: "2026-12-13T12:00:00Z", text: body.text, card: body.card, cost: cost(body.card), status: "waiting", counts: {} }; tasks = [task, ...tasks]; return reply({ task }); }
         if (body.action === "switch") { enabled = body.on; return reply({ enabled, switchedAt: "2026-12-13T12:00:00Z" }); }
@@ -105,6 +106,17 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await page.waitForFunction(() => /Sigmund/.test(document.querySelector("#opsSigAskStatus")?.textContent || ""));
       assert.match(await page.$eval("#opsSigAskStatus", line => line.textContent), it ? /non invia mai niente/ : /never sends anything/);
       assert.equal(await page.$eval("#opsSigCard", form => form.hidden), true, `${label}: a broken rule shows no card`);
+
+      // A short ask (owner: "go gather assets"): every kind on the Our assets row, everywhere, ready to Start.
+      await page.fill("#opsSigAsk", "go gather assets");
+      await centreTap(page, "#opsSigAskGo", touch);
+      await page.waitForSelector("#opsSigCard:not([hidden])");
+      assert.deepEqual(await page.$$eval('input[name="opsSigKind"]:checked', boxes => boxes.map(box => box.value)), GATHER.kinds, `${label}: "go gather assets" ticks every kind`);
+      assert.equal(await page.inputValue("#opsSigPlaces"), "", `${label}: and no place (everywhere)`);
+      assert.match(await page.$eval("#opsSigCost", line => line.textContent), it ? /^Circa 50 ricerche e 250 letture del modello, circa US\$0,75\. Servono circa 2 giri del cercatore\.$/ : /^About 50 searches and 250 model reads, about US\$0\.75\. Takes about 2 finder runs\.$/);
+      assert.match(await page.$eval("#opsSigAskNote", line => line.textContent), /go gather assets/);
+      await centreTap(page, "#opsSigCardCancel", touch);
+      assert.equal(await page.$eval("#opsSigCard", form => form.hidden), true);
 
       // Words to a card, a change prices it again, Start sends it.
       await page.fill("#opsSigAsk", "Find 50 techno clubs in Lisbon and Porto");
