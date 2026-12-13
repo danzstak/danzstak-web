@@ -178,7 +178,7 @@ const fs = require("node:fs");
   const radioLanes = (await L.createFinderStore({ db: radioAws.db, s3: radioAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW }).brain()).lanes;
   assert.equal(radioLanes.radio.cursor, 2);
   assert.equal(radioLanes.radio.stationCursor, 9, "the station lookups' place is kept between runs too");
-  assert.deepEqual(await store.dayUsage(), { brave: 0, usd: 0 });
+  assert.deepEqual(await store.dayUsage(), { brave: 0, usd: 0, places: 0 }, "the day's searches, US$ and Google Places calls");
   assert.ok((await store.suppressed()).has("gone@club.example"));
   assert.equal(await store.exists("old-place.example"), true, "a place already known under an old key counts");
   assert.equal(await store.exists("taken.example"), true);

@@ -343,9 +343,21 @@ On 13 Dec, 1,034 rows had no website and no verdict: 943 clubs, 61 promoters, 28
   2. **Where it is:** its street ("123 main" from "123 Main St"; "pujades 12" from "Carrer de Pujades 12"), or its postcode (5 digits, a UK or Canadian code; 4 digits only beside the town). The town alone is enough only when the domain carries the name.
   3. **That it is the place's own site:** the domain starts or ends with the name, or the page's title or site name carries it.
   - A parked or hijacked page is never kept. Neither is a home page that moved to another site.
+- **Map leads** (owner 13 Dec: "hyou also have access to googleopen maps"; `sigmund-maps.mjs`). Before its five searches, a place is looked up on two maps. What a map says is only a lead: a site it names is read and kept only if its own home page passes the same three tests. Nothing a map says (name, address, phone, status, country, position) is written to the row.
+  - **Google Places**, once a place, with DanzStak's own Places key (Secrets Manager `danzstak/places/google-key`, never a plain setting).
+    - A row keyed `google-<place id>` (1,032 rows from members' map searches) is one Place Details call.
+    - Any other row is first an ids-only Text Search on its name and address, then Place Details for the first place. That place counts only if it has the row's name and the row's street, postcode or town (`mapMatches`); otherwise it is a mismatch and gives no lead.
+    - Fields asked for: id, name, address, address parts, business status and website. Never phone numbers, reviews, photos or opening hours.
+    - **Closed for good** (Google's `CLOSED_PERMANENTLY`): the place is not searched. Only `siteCheckedAt` and `siteResult: "closed"` are written, for the owner to look at; nothing is deleted.
+    - **In Germany, Austria, Switzerland or Liechtenstein** by Google's country: held, as above, and not searched.
+  - **OpenStreetMap** (Overpass), once a place, only for a row with its own position: named places with a website tag (`website`, `contact:website` or `url`) within 250 m. A place there with the same name gives a lead.
+  - The leads are read first, then the search results in turn, up to the same 8 sites. A place with leads still gets all five searches, so a second matching site still means nothing is kept (`ambiguous`).
+  - Each kept site records where it was first offered: `websiteFoundVia` is `google-places`, `openstreetmap` or `web-search`.
+  - Both maps are called with the honest User-Agent `DanzStakSigmund/1.0`. An error answer, a refusal or a timeout (7 seconds) gives no lead and is not retried in the run.
+  - **Not used:** OpenStreetMap's public Nominatim search. Its policy counts an app's regular lookups as bulk use.
 - **What is written:**
-  - **Exactly one site matched, not already another row's:** `website`, `websiteFoundOn`, `websiteFoundAt`, `websiteFoundBy: "sigmund-site-finder"`, `siteCheckedAt` and `siteResult: "found"`, and only while the row still has no website. Then the row goes through the verify pass at once, with the four-part test.
-  - **Two sites matched** (`ambiguous`), **another row's site** (`duplicate`, a likely double row for the owner to merge), or **none** (`none`): only `siteCheckedAt` and `siteResult`. The place is searched again after 90 days.
+  - **Exactly one site matched, not already another row's:** `website`, `websiteFoundOn`, `websiteFoundAt`, `websiteFoundBy: "sigmund-site-finder"`, `websiteFoundVia`, `siteCheckedAt` and `siteResult: "found"`, and only while the row still has no website. Then the row goes through the verify pass at once, with the four-part test.
+  - **Two sites matched** (`ambiguous`), **another row's site** (`duplicate`, a likely double row for the owner to merge), **closed for good on Google** (`closed`), or **none** (`none`): only `siteCheckedAt` and `siteResult`. The place is searched again after 90 days.
   - **A failed search (even one of the five) with nothing found, or pages that couldn't be read:** nothing, so a later pass tries again.
 - **Held:** places in Germany, Austria, Switzerland or Liechtenstein are not searched until the lawyer says yes. Places with no town are not searched either.
 - **How much:**
@@ -354,16 +366,29 @@ On 13 Dec, 1,034 rows had no website and no verdict: 943 clubs, 61 promoters, 28
   - A site task ("find the websites of the clubs in Oslo", "find sites for all places without one") shares the owner's 30 searches with find tasks, oldest first: up to six places a run. Its number is how many places to search for, so its cost is known before Start: 100 places, 500 searches, about US$2.50. One task takes at most 120 places (600 searches, about US$3, the most any task may search); "all" or "every" means 120.
   - Its counts: searched (places looked up, not searches), read (pages), kept (sites found), verified, held, skipped.
   - All 1,034 would take 5,170 searches, about US$25.85.
+  - **The maps, per run:**
+    - Google: at most 10 Place Details calls a run and 30 a day (`MAP_CAPS`; the day's count is kept as `places` on the day record).
+      - Google bills a call at its dearest field. The website field makes each one Place Details Enterprise: 1,000 free a month, then US$20 per 1,000. 30 a day is at most 930 a month, inside the free calls, so **US$0 a run**.
+      - The ids-only Text Search for rows not keyed by Google is free and unlimited.
+      - The app's own map search for members uses Text Search Enterprise, which has its own 1,000 free calls; it does not share these.
+      - Without the 30-a-day cap, a run's 10 calls would cost at most US$0.20.
+      - When the day's 30 are used, the place is still searched; only the Google lead is skipped.
+    - OpenStreetMap: at most 10 Overpass queries a run, **free**. The public server asks for under 10,000 a day; the finder makes at most a few hundred.
+    - The searches are unchanged: 5 a place, about US$0.025.
   - The day caps are unchanged: 400 searches and US$3 a day, shared with the lanes.
     - With a site task running, a run makes 40 site searches (eight places). The search cap leaves room for about seven runs' worth a day, and the lanes' model reads also count against the US$3.
     - So about 40 to 55 places a day: three to four weeks for all 1,034.
     - A faster pace needs a higher day cap, which is the owner's call.
-- **What the role may do:** one new statement, `SiteOnRowsWithoutOne`. It allows `UpdateItem` on the directory for `venueKey`, the four website fields, `siteCheckedAt` and `siteResult` only, with no return values. The code also refuses any other field, a verdict, a name, an address or a status.
+- **What the role may do:** one new statement, `SiteOnRowsWithoutOne`. It allows `UpdateItem` on the directory for `venueKey`, the five website fields, `siteCheckedAt` and `siteResult` only, with no return values. The role may also read the one secret `danzstak/places/google-key`. The code also refuses any other field, a verdict, a name, an address or a status.
 - **Bench (13 Dec):** the matcher was run on the 302 sites confirmed by hand on 12 Dec, from their live home pages; 282 could be read.
   - It kept 263 of them, 93% (misses: 8 not own, 5 no name, 4 hijacked words, 2 no place).
   - It matched none of 282 pages against a place in another town, and none of 249 against a different place in the same town.
-- **Checks:** `test-sigmund-find-site.cjs`.
+- **Checks:** `test-sigmund-find-site.cjs`; the map leads in `test-sigmund-site-maps.cjs`.
 - **Not built yet:** rows whose "website" is a social or platform page (they need the same search, with the platform page as a hint), and the owner's merge of `duplicate` rows.
+- **For the owner to decide (Google's terms):** Google's terms allow keeping place ids, and otherwise limit keeping what Google returns.
+  - A kept website is the address of a home page Sigmund read and confirmed himself, as with a search result.
+  - `closed` is Sigmund's own mark that he skipped a place.
+  - If the owner reads the terms as covering either, `websiteFoundVia: "google-places"` and `siteResult: "closed"` find those rows, and with no Places key (the secret unreadable) the finder makes no Google call at all.
 
 ## Part 5: Sigmund learns (owner 13 Dec: "sigmund should have it own machine learning")
 

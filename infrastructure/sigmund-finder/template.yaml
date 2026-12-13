@@ -74,7 +74,7 @@ Resources:
                 Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-VenueDirectory'
                 Condition:
                   ForAllValues:StringEquals:
-                    dynamodb:Attributes: ['venueKey', 'website', 'websiteFoundOn', 'websiteFoundAt', 'websiteFoundBy', 'siteCheckedAt', 'siteResult']
+                    dynamodb:Attributes: ['venueKey', 'website', 'websiteFoundOn', 'websiteFoundAt', 'websiteFoundBy', 'websiteFoundVia', 'siteCheckedAt', 'siteResult']
                   StringEqualsIfExists:
                     dynamodb:ReturnValues: ['NONE']
               - Sid: Brain
@@ -107,6 +107,8 @@ Resources:
                 Resource:
                   - !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:danzstak/ai/brave-search-key-*'
                   - !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:danzstak/ai/anthropic-key-*'
+                  # The site pass's Google map leads (Part 4c): DanzStak's Places key, that one secret.
+                  - !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:danzstak/places/google-key-*'
               - Sid: HaikuJudge
                 Effect: Allow
                 Action: ['bedrock:InvokeModel']

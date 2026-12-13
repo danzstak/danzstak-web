@@ -8,6 +8,7 @@
 import { lookup, resolveMx } from "node:dns/promises";
 import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, SITE_RESULTS, SITE_RETRY_DAYS, STATION_CURSOR, hostOf, matchesPlace, plainText } from "./sigmund-finder.mjs";
 import { TASKS_ID } from "./sigmund-tasks.mjs";
+import { OVERPASS_HOST, googlePlaces, openStreetMap } from "./sigmund-maps.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
 
@@ -24,7 +25,7 @@ export const VERDICT_FIELDS = Object.freeze(["contactVerdict", "contactCheckedAt
 // The only fields the site pass may write on an existing row (Part 4c; the template's IAM condition names the same
 // ones): the website it found, where and when, and when it last looked and what it decided. Never a name, an address
 // or a status.
-export const SITE_FIELDS = Object.freeze(["website", "websiteFoundOn", "websiteFoundAt", "websiteFoundBy", "siteCheckedAt", "siteResult"]);
+export const SITE_FIELDS = Object.freeze(["website", "websiteFoundOn", "websiteFoundAt", "websiteFoundBy", "websiteFoundVia", "siteCheckedAt", "siteResult"]);
 const DAY_MS = 86400000;
 const KINDS = ["club", "promoter", "record_shop", "radio", "outlet"];
 const S = value => ({ S: String(value) });
@@ -191,7 +192,7 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
   // in the last SITE_RETRY_DAYS; they come with their name and their public street address, never a contact.
   const scanRows = async (limit, { from = "", kinds = [], places = [], unchecked = true, site = false } = {}) => {
     const wanted = KINDS.filter(kind => (kinds || []).includes(kind));
-    const names = { "#w": "website", "#s": "status", "#k": "kind", "#vk": "venueKey", "#c": "country", "#r": "regions", "#l": "locality", ...(unchecked || site ? { "#cv": "contactVerdict" } : {}), ...(site ? { "#n": "name", "#a": "address", "#sc": "siteCheckedAt" } : {}) };
+    const names = { "#w": "website", "#s": "status", "#k": "kind", "#vk": "venueKey", "#c": "country", "#r": "regions", "#l": "locality", ...(unchecked || site ? { "#cv": "contactVerdict" } : {}), ...(site ? { "#n": "name", "#a": "address", "#sc": "siteCheckedAt", "#la": "lat", "#lo": "lon" } : {}) };
     const values = { ":rejected": S("rejected"), ":lodging": S("lodging"), ...(site ? { ":empty": S(""), ":retry": S(new Date(clock() - SITE_RETRY_DAYS * DAY_MS).toISOString()) } : {}) };
     wanted.forEach((kind, index) => { values[`:k${index}`] = S(kind); });
     const which = site ? ["(attribute_not_exists(#w) OR #w = :empty)", "attribute_not_exists(#cv)", "(attribute_not_exists(#sc) OR #sc < :retry)", "attribute_exists(#n)"] : [unchecked ? "attribute_not_exists(#cv)" : "", "attribute_exists(#w)"];
@@ -202,7 +203,7 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       pages += 1;
       const page = await db.send(new ScanCommand({
         TableName: tables.directory, Limit: VERIFY_SCAN_PAGE, ...(start ? { ExclusiveStartKey: start } : {}),
-        FilterExpression: filter, ProjectionExpression: site ? "#vk, #k, #n, #a, #c, #r, #l" : "#vk, #k, #w, #c, #r, #l", ExpressionAttributeNames: names, ExpressionAttributeValues: values
+        FilterExpression: filter, ProjectionExpression: site ? "#vk, #k, #n, #a, #c, #r, #l, #la, #lo" : "#vk, #k, #w, #c, #r, #l", ExpressionAttributeNames: names, ExpressionAttributeValues: values
       }));
       let full = false;
       for (const item of page.Items || []) {
@@ -210,7 +211,7 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
         if (!venueKey || venueKey.startsWith("meta-")) continue;
         const regions = item.regions?.S ? [item.regions.S] : (item.regions?.L || []).map(value => value.S || "").filter(Boolean);
         const row = site
-          ? { venueKey, kind: item.kind?.S || "", name: item.name?.S || "", address: item.address?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions }
+          ? { venueKey, kind: item.kind?.S || "", name: item.name?.S || "", address: item.address?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions, lat: item.lat?.N ?? item.lat?.S ?? "", lon: item.lon?.N ?? item.lon?.S ?? "" }
           : { venueKey, kind: item.kind?.S || "", website: item.website?.S || "", locality: item.locality?.S || "", country: item.country?.S || "", regions };
         if (!matchesPlace(row, places)) continue;
         rows.push(row);
@@ -254,10 +255,11 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     },
     async dayUsage() {
       const item = (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(DAY_PREFIX + today()) } }))).Item || {};
-      return { brave: Number(item.brave?.N || 0), usd: Number(item.usd?.N || 0) };
+      return { brave: Number(item.brave?.N || 0), usd: Number(item.usd?.N || 0), places: Number(item.places?.N || 0) };
     },
-    async addDayUsage({ brave, usd }) {
-      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(DAY_PREFIX + today()) }, UpdateExpression: "ADD brave :b, usd :u SET expiresAt = if_not_exists(expiresAt, :e)", ExpressionAttributeValues: { ":b": N(brave), ":u": N(Math.round(usd * 1000) / 1000), ":e": N(Math.floor(clock() / 1000) + 90 * 86400) } }));
+    // The day's Brave searches, US$ and Google Places calls (the site pass's map leads), shared by every run that day.
+    async addDayUsage({ brave, usd, places = 0 }) {
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(DAY_PREFIX + today()) }, UpdateExpression: "ADD brave :b, usd :u, places :p SET expiresAt = if_not_exists(expiresAt, :e)", ExpressionAttributeValues: { ":b": N(brave), ":u": N(Math.round(usd * 1000) / 1000), ":p": N(places), ":e": N(Math.floor(clock() / 1000) + 90 * 86400) } }));
     },
     async seen(host) {
       const item = (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(SEEN_PREFIX + host) } }))).Item;
@@ -394,7 +396,7 @@ export function createFinderHandler(deps) {
     const env = deps.env || process.env;
     const built = await deps.build(env);
     const finder = createSigmundFinder({
-      search: built.search, stations: built.stations || null, fetchPage: built.fetchPage,
+      search: built.search, stations: built.stations || null, maps: built.maps || null, fetchPage: built.fetchPage,
       judge: createJudge({ haiku: built.haiku, sonnet: built.sonnet, brain: await built.store.brain().catch(() => null) }),
       mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock: deps.clock || Date.now,
       dryRun: dryRunFrom(env.DRY_RUN), log: (message, name) => console.warn(message, { errorName: name })
@@ -419,7 +421,7 @@ async function buildFromAws(env) {
       return value.trim();
     } catch { return ""; }
   };
-  const [braveKey, anthropicKey] = await Promise.all([secret(env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key", ["apiKey", "key", "value"]), secret(env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key", ["apiKey", "key", "value"])]);
+  const [braveKey, anthropicKey, placesKey] = await Promise.all([secret(env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key", ["apiKey", "key", "value"]), secret(env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key", ["apiKey", "key", "value"]), secret(env.GOOGLE_PLACES_SECRET_NAME || "danzstak/places/google-key", ["apiKey", "GOOGLE_PLACES_API_KEY", "key", "value"])]);
   const store = createFinderStore({
     db: new DynamoDBClient({ region }), s3: new S3Client({ region }),
     commands: { GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand, GetObjectCommand, PutObjectCommand },
@@ -430,6 +432,8 @@ async function buildFromAws(env) {
     store,
     search: ai.braveSearch({ apiKey: braveKey }) || { search: async () => [] },
     stations: radioBrowser({ host: env.RADIO_BROWSER_HOST || STATION_SERVER }),
+    // The site pass's map leads: Google only with DanzStak's Places key (none: Google is skipped), OpenStreetMap always.
+    maps: { google: googlePlaces({ apiKey: placesKey }), osm: openStreetMap({ host: env.OVERPASS_HOST || OVERPASS_HOST }) },
     fetchPage: finderPageReader(),
     haiku: ai.bedrockLlm({ client: new BedrockRuntimeClient({ region: env.AI_BEDROCK_REGION || region, maxAttempts: 1 }), Command: ConverseCommand, extractModel: ai.BEDROCK_MODELS.haiku }),
     sonnet: ai.anthropicLlm({ apiKey: anthropicKey, writeModel: env.JUDGE_SONNET_MODEL || "claude-sonnet-5-5" }),
