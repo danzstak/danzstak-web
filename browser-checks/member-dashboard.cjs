@@ -56,6 +56,10 @@ async function centreTap(page, locator, label, touch) {
   if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
 }
 
+// The page writes where a layout was saved only once the save request comes back, so wait for those words before
+// reading them (a read straight after the request goes out can find the line still empty).
+const savedLine = (page, words) => page.waitForFunction(text => document.querySelector("#dashStatus")?.textContent === text, words, { timeout: 5000 }).catch(() => {});
+
 (async () => {
   fs.mkdirSync(output, { recursive: true });
   const browser = await launch();
@@ -159,6 +163,7 @@ async function centreTap(page, locator, label, touch) {
       const next = page.locator('#dashCampaigns ~ .dash__next');
       assert.equal(await next.textContent(), LABELS.en.none);
       assert.equal(await next.getAttribute("href"), "booking.html");
+      await savedLine(page, "Saved to your account.");
       assert.equal(await page.locator("#dashStatus").textContent(), "Saved to your account.");
       await context.close();
     }
@@ -283,6 +288,7 @@ async function centreTap(page, locator, label, touch) {
       await page.locator('.dash__add-row[data-add="presence"]').waitFor();
       assert.deepEqual(await order(), ["campaigns", "manage"], `${who}: hidden`);
       assert.deepEqual(posted.at(-1).layout.hidden.filter(name => ["presence", "campaigns", "manage"].includes(name)), ["presence"], `${who}: presence is saved as hidden`);
+      await savedLine(page, serverSaves ? (lang === "it" ? "Salvato nel tuo account." : "Saved to your account.") : (lang === "it" ? "Salvato su questo telefono. Gli altri dispositivi lo avranno dopo il prossimo aggiornamento di DanzStak." : "Saved on this phone. Your other devices get it after DanzStak's next update."));
       assert.equal(await page.locator('#dashStatus').textContent(), serverSaves ? (lang === "it" ? "Salvato nel tuo account." : "Saved to your account.") : (lang === "it" ? "Salvato su questo telefono. Gli altri dispositivi lo avranno dopo il prossimo aggiornamento di DanzStak." : "Saved on this phone. Your other devices get it after DanzStak's next update."), `${who}: says where it was saved`);
       if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `cp-arrange-${lang}-${width}.png`), fullPage: true });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
