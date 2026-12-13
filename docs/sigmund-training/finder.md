@@ -132,4 +132,14 @@ The 1,521 figure was an older, looser count. The real figures are the private co
 One PR at a time on `claude/sigmund-*` branches. **Never merged without the owner's go-ahead**, and the deploy that switches the finder on waits for him too.
 1. **This PR:** the spec, the core with injected adapters, offline tests, the queue row.
 2. The Lambda and its adapters: Brave, `safeFetchPage`, the Bedrock judge, MX lookup, the SES suppression-list read, DynamoDB and S3. Also the EventBridge rule (DISABLED), the kill switch, the IAM role without SES, and the deploy script. First runs use `DRY_RUN=1`.
-3. The brain files (cities, lanes, templates) in the private bucket. Then the owner switches it on, and the managing session reads the first run logs before turning dry run off.
+3. The brain files (cities, lanes, templates) in the private bucket.
+
+### Notes for part 2 (found while building part 1)
+
+- **Setup needs the owner once.** The GitHub deploy role can only change the Auth API, call-signaling and Story-cleanup functions, their roles, and rules named `DANZSTAK-Call-Signaling-*` (`infrastructure/github-deploy/bootstrap.yaml`). The new function, its role and the `DANZSTAK-Sigmund-Finder` rule therefore need either one CloudShell run by the owner (as the account eraser's schedule had) or a bootstrap update that he runs. Part 2 gives him the exact commands.
+- **Code bundle.** The finder needs the same helpers as the Auth API (`ai-epk.mjs`, `promoter-contact.mjs`, `link-preview.mjs`), so it ships as the Auth API's folder with its own handler file.
+- **Sonnet.** Only Haiku 4.5 is enabled on this account's Bedrock (CLAUDE.md, D0-4). Haiku runs on Bedrock. The "unsure" second opinion goes to Sonnet through the Anthropic API, with the existing `danzstak/ai/anthropic-key` secret (`anthropicLlm` / `routedLlm` in `ai-epk.mjs`), until AWS opens Sonnet on Bedrock.
+- **Brave key.** Read from `danzstak/ai/brave-search-key` (the Auth API's `BRAVE_SEARCH_SECRET_NAME`), through a managed policy for that one secret.
+- **No SES permission, so no SES call.** The suppression list is read from a private snapshot (`contacts/suppressed.json` in the mailer bucket), written by whoever sends. If the snapshot is missing or older than 2 days, the run stops with `NO_SUPPRESSION_LIST`.
+- **One writer at a time.** The private contact store is also written by the managing session's scripts. The finder writes its contacts to its own file (`contacts/sigmund-found.json`), and the managing session merges that file after checking it, so two writers never overwrite each other.
+ Then the owner switches it on, and the managing session reads the first run logs before turning dry run off.
