@@ -892,6 +892,7 @@ function profilePostCard(post) {
     article.dataset.postId = post.postId;
     article.dataset.isOwner = String(post.isOwner === true);
     article.dataset.viewCount = String(post.viewCount || 0);
+    article.dataset.shareCount = String(Math.max(0, Number(post.shareCount) || 0));
     article.dataset.audience = post.audience || "public";
   }
   const currentProfile = window.danzstakCurrentProfile || {};

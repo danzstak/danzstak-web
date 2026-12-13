@@ -982,6 +982,7 @@ function renderWorkspace(name) {
         if (typeof window.createPostElement !== "function") continue;
         const article = window.createPostElement(post.content, post.authorName, post.createdAt, post.audience, post.mediaUrl, post.mediaType, post.postId, post.isOwner, post.userId, post.commentPolicy, post.editHistory, post.location, post.authorPicture, post.groupId, post.groupName);
         article.dataset.viewCount = String(post.viewCount || 0);
+        article.dataset.shareCount = String(Math.max(0, Number(post.shareCount) || 0));
         window.danzstakRenderSharedPost?.(article, post);
         window.danzstakRenderMediaTags?.(article, post);
         target.appendChild(article);
@@ -2989,7 +2990,10 @@ function addShareButton(post) {
   const shareCount = document.createElement("span");
   shareCount.className = "reaction-count";
   shareCount.setAttribute("aria-hidden", "true");
-  shareCount.textContent = String(Number(post.dataset.shareCount || 0));
+  shareCount.textContent = String(Math.max(0, Number(post.dataset.shareCount) || 0));
+  // Owner 13 Dec 2026: "I have shared this a couple of times and the share count doesn't go up". The number follows the
+  // post's data-share-count, which the server's count fills and each share raises (post-sharing.js).
+  if (typeof MutationObserver === "function") new MutationObserver(() => { shareCount.textContent = String(Math.max(0, Number(post.dataset.shareCount) || 0)); }).observe(post, { attributes: true, attributeFilter: ["data-share-count"] });
   button.appendChild(shareIcon);
   button.appendChild(shareCount);
   button.setAttribute("aria-label", "Share post");
