@@ -79,6 +79,8 @@ const fs = require("node:fs");
   assert.equal(saved.layout, null);
   assert.equal(layouts.has(ME), false, "reset clears the saved layout");
   assert.ok(!Object.keys(D.cleanLayout({ order: ["presence"], limit: 9999, dailyCap: 5 })).some(key => /limit|cap/i.test(key)), "a layout carries no limit");
+  // Your Signal stories, EPKs and newsletters are known panels (owner 12 Dec: "should have th published epk as well").
+  assert.deepEqual(D.cleanLayout({ order: ["news", "epks", "stories", "made-up"], hidden: ["stories"], pinned: ["epks"], seen: ["news", "epks", "stories"] }), { order: ["news", "epks", "manage"], hidden: ["stories"], pinned: ["epks"], seen: ["news", "epks", "stories", "manage"] }, "the three new panels are kept, an unknown one dropped");
   // The layout record sorts after "since", so the days Query (BETWEEN a day AND "since") never reads it.
   assert.ok(D.CP_KEY > D.SINCE_KEY);
   reads.length = 0;
