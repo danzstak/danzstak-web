@@ -68,6 +68,7 @@ import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createShopOrders, saleNotice, saleNoticeFields } from "./shop-orders.mjs";
 import { createShopRelease } from "./shop-release.mjs";
 import { createAds } from "./ads.mjs";
+import { createSigmundTasks } from "./sigmund-tasks.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
 import { createPressPickup, pickupPartition, BOT_AGENT } from "./press-pickup.mjs";
@@ -1975,6 +1976,14 @@ const ads = createAds({
   db, commands: { QueryCommand, UpdateItemCommand, TransactWriteItemsCommand }, tableName: toursTable,
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
   corsHeaders, allowedOrigins, mediaPrefix: userId => mediaOwnerPrefixForUser(userId), signedUrl: key => signedMediaUrl(key, 3600),
+  randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
+});
+
+// Admin → Sigmund (owner 13 Dec 2026): the owner gives the finder a job in plain words; the finder runs it.
+const sigmundTasks = createSigmundTasks({
+  db, commands: { GetItemCommand, TransactWriteItemsCommand }, tableName, logTable: toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
+  corsHeaders, allowedOrigins, llm: async () => { await aiEpkHandler(); return aiLlmClient; },
   randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
 });
 
@@ -8107,6 +8116,7 @@ async function routeRequest(event) {
 
     if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
+    if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path === "/card-credit" || path === "/card-credit/claim") return await cardCreditRoute(event, method, path);
