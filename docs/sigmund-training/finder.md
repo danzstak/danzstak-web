@@ -17,6 +17,7 @@ Every 3 hours, one run:
 4. It judges the site: first by rules (parked, hijacked, no date, stale), then with Haiku, and with Sonnet only when Haiku is unsure.
 5. For a site judged OK, it checks the desk contact with the four-part test.
 6. It saves the place as a candidate row with its source page and the date. A verified desk address goes only to the private contact store.
+7. With the time left, it checks up to 40 rows already in the directory that nobody has checked yet: the **verify pass**, the same work the managing session's Day Verifier does by hand (see below).
 
 Nothing the finder does sends anything to anyone.
 
@@ -35,7 +36,7 @@ Nothing the finder does sends anything to anyone.
 | Run log | `sigmund#run#<ISO time>`: counts only, never an address or page text | part 2 |
 | Dry run | `DRY_RUN=1` until the owner says otherwise | part 2 |
 
-The Lambda's role gets **no SES permission**. It can read the brain prefix, read and write the ledger and run log, write directory rows and the private contact store, read the suppression list, call Bedrock for the two judge models, and read the Brave key. Nothing else.
+The Lambda's role gets **no SES permission**. It can read the brain prefix, read and write the ledger and run log, add directory rows, read the directory in pages, write a verdict on a row that has none (the verdict fields only), write the private contact store, read the suppression list, call Bedrock for the two judge models, and read the Brave key. Nothing else.
 
 ## Lanes, cities and caps
 
@@ -55,6 +56,7 @@ The Lambda's role gets **no SES permission**. It can read the brain prefix, read
 |---|---|---|
 | Brave searches | 60 | 400 |
 | Station-directory lookups (radio lane) | 6, up to 20 stations each | |
+| Directory rows checked (verify pass) | 40 | |
 | Page fetches | 400 | |
 | Haiku calls | 300 | |
 | Sonnet calls | 20 | |
@@ -164,6 +166,15 @@ One PR at a time on `claude/sigmund-*` branches. **Never merged without the owne
 - New directory rows are written with "only if new", so an existing row is never overwritten.
 - Counters are written the way the Auth API writes them (`ops#assets`, then today's `ops#day#` record).
 - Station lookups for the radio lane (run 2): `radioBrowser`, with its own cap of 6 a run. See Sources.
+- The verify pass (run 3), after the searches unless the run is out of time:
+  - It lists directory rows with **no `contactVerdict`** and a website, never `meta-*`, rejected or lodging rows: up to 40 a run, read in pages of 500 (at most 8 pages) from where the last pass stopped (`verifyFrom` on `ops#sigmund`). At the end of the table it starts again from the top.
+  - Rows these come from: places the Auth API's club search and the owner's admin tools add without a check, and anything the managing session inserts unchecked.
+  - A social or listing website, a kind it doesn't check (lodging), and Germany, Austria, Switzerland or Liechtenstein (by the site's domain, the row's country or its `regions`) are skipped and stay unchecked. Nothing is read there.
+  - Each row is read on its own site (`https://<host>/`, then the one contact page it links to) with the same four-part test. No search and no model call.
+  - A site that can't be read (down, 403/429, a redirect to another site), or a desk whose MX lookup failed (not "no MX"), gets **no verdict**, so a later pass reads it again.
+  - The verdict is written only where there is none: the write is conditional, and the function's IAM lets it update only `contactVerdict`, `contactCheckedAt`, `contactCheckedBy` (`sigmund-verifier`) and `contactFoundOn`. Another check that got there first keeps its verdict.
+  - A verified desk goes to the finder's own contacts file, as for a new place, and only the kind's verified count moves (the row was already in the total).
+  - The run log counts the rows read, the verdicts and what was skipped. Never an address.
 - Verified contacts go to the finder's own file, `contacts/sigmund-found.json`. The managing session checks that file and merges it into its stores, so there is only ever one writer per file.
   - The merge script lives in the private bucket, not in this repo, at `tools/assets/aws_merge_sigmund.py`. Before it merges an entry, it checks each one again:
     - the row says verified and was checked by Sigmund;

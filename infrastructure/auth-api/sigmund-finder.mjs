@@ -28,14 +28,18 @@ export const LANES = Object.freeze([
   { lane: "crew", kind: "promoter", share: 0.05 }
 ]);
 export const FIRST_CITIES = Object.freeze(["Berlin", "Paris"]);
-export const RUN_CAPS = Object.freeze({ brave: 60, fetches: 400, haiku: 300, sonnet: 20, stations: 6, ms: 15 * 60 * 1000 });
+export const RUN_CAPS = Object.freeze({ brave: 60, fetches: 400, haiku: 300, sonnet: 20, stations: 6, verify: 40, ms: 15 * 60 * 1000 });
 // Station-directory lookups (radio-browser.info) for the radio lane: at most this many homepages per lookup.
 export const STATION_RESULTS = 20;
 // The settings name the station lookups' place is kept under (cursor_radio_stations), read back into lanes.radio.stationCursor.
 export const STATION_CURSOR = "radio_stations";
+// The verify pass (run 3): directory rows that nobody has checked yet (no contactVerdict), the same rows the managing
+// session's Day Verifier picks by hand. Only these kinds; a verdict is written only where there is none.
+export const VERIFY_KINDS = Object.freeze(["club", "promoter", "record_shop", "radio", "outlet"]);
+export const VERIFIER_BY = "sigmund-verifier";
 export const DAY_CAPS = Object.freeze({ brave: 400, usd: 3 });
 // Cost estimates per call, in US dollars, for the day cap (Brave: $5 per 1,000 searches; the model calls are short).
-export const COST = Object.freeze({ brave: 0.005, haiku: 0.002, sonnet: 0.02, fetches: 0, stations: 0 });
+export const COST = Object.freeze({ brave: 0.005, haiku: 0.002, sonnet: 0.02, fetches: 0, stations: 0, verify: 0 });
 // How long before a host is looked at again, by the judge's code.
 export const RECHECK_DAYS = Object.freeze({ OK: 30, STALE: 60, NO_DATE: 30, PARKED: 90, HIJACKED: 180, PLATFORM: 365, OFF_TOPIC: 180, MAINSTREAM: 180, NO_INTAKE: 60, REFUSES: 180, DUPLICATE: 365, BAD_NAME: 60, PERSON: 90, NOT_CREW: 180 });
 export const RUN_PREFIX = "sigmund#run#";
@@ -248,7 +252,8 @@ export function createSigmundFinder({ search, stations = null, fetchPage, readCo
   async function run({ stopByMs } = {}) {
     const startMs = clock(), at = new Date(startMs).toISOString();
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
-    const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, unread: 0 } };
+    const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, unread: 0 },
+      verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } } };
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
     const finish = async stopped => {
       report.stopped = stopped;
@@ -266,6 +271,21 @@ export function createSigmundFinder({ search, stations = null, fetchPage, readCo
     const visited = new Set(), lanesDone = {};
     let stationsDone = 0;
     const recheck = code => new Date(clock() + (RECHECK_DAYS[code] || 30) * DAY_MS).toISOString();
+    // The desk contact: the page already read, then the one contact page it links to on the same site. The four-part
+    // test decides; only a verified address comes back (as `to`), and only to be stored in the private contact store.
+    const deskContact = async ({ page, host, kind, extraUrl = "", onFetch = () => {} }) => {
+      const home = readContacts(page.body, page.url || `https://${host}/`);
+      let emails = home.emails || [], foundOn = page.url || `https://${host}/`;
+      const next = [home.contactPage, extraUrl].find(url => url && sameSite(hostOf(url), host) && /^https:\/\//i.test(url));
+      if (!emails.some(email => classifyAddress(email, host, kind) === "role") && next && budget.take("fetches")) {
+        onFetch();
+        const more = await fetchPage(next).catch(() => null);
+        if (more?.body && sameSite(hostOf(more.url) || host, host)) { const found = readContacts(more.body, more.url || next).emails || []; if (found.length) { emails = found; foundOn = more.url || next; } }
+      }
+      const own = emails.map(email => String(email).toLowerCase()).find(email => classifyAddress(email, host, kind) === "role");
+      const domainMx = own ? await mx(own.split("@")[1]).catch(() => "err") : "ok";
+      return contactVerdict({ emails, siteHost: host, kind, mx: domainMx, suppressed: supp, foundOn });
+    };
     let stopped = "DONE";
     try {
       const plan = runPlan(brain, { braveTotal: RUN_CAPS.brave, stationTotal: stations?.search ? RUN_CAPS.stations : 0 });
@@ -313,20 +333,7 @@ export function createSigmundFinder({ search, stations = null, fetchPage, readCo
           if (code !== "OK") continue;
           const blocked = coldEmailBlocked(host, item.country, facts?.country);
           let contact = { verdict: "dach-held" };
-          if (!blocked) {
-            // The desk contact: the home page, then the one contact page it links to on the same site.
-            const home = readContacts(page.body, page.url || `https://${host}/`);
-            let emails = home.emails || [], foundOn = page.url || `https://${host}/`;
-            const next = [home.contactPage, facts?.contactUrl].find(url => url && sameSite(hostOf(url), host) && /^https:\/\//i.test(url));
-            if (!emails.some(email => classifyAddress(email, host, lane.kind) === "role") && next && budget.take("fetches")) {
-              report.fetches += 1;
-              const more = await fetchPage(next).catch(() => null);
-              if (more?.body && sameSite(hostOf(more.url) || host, host)) { const found = readContacts(more.body, more.url || next).emails || []; if (found.length) { emails = found; foundOn = more.url || next; } }
-            }
-            const own = emails.map(email => String(email).toLowerCase()).find(email => classifyAddress(email, host, lane.kind) === "role");
-            const domainMx = own ? await mx(own.split("@")[1]).catch(() => "err") : "ok";
-            contact = contactVerdict({ emails, siteHost: host, kind: lane.kind, mx: domainMx, suppressed: supp, foundOn });
-          }
+          if (!blocked) contact = await deskContact({ page, host, kind: lane.kind, extraUrl: facts?.contactUrl, onFetch: () => { report.fetches += 1; } });
           bump("contacts", contact.verdict);
           if (contact.verdict === "maybe-person") report.flagged += 1;
           const checkedAt = new Date(clock()).toISOString();
@@ -347,6 +354,50 @@ export function createSigmundFinder({ search, stations = null, fetchPage, readCo
           bump("saved", lane.kind);
           if (contact.verdict === "verified") bump("verified", lane.kind);
         }
+      }
+      // The verify pass: rows already in the directory that nobody has checked (no contactVerdict), oldest scan
+      // position first. Each is read on its own site with the same four-part test. A verdict is written only where
+      // there is none (the store's write is conditional), so a verdict is never written over another one.
+      if (stopped !== "TIME" && typeof store.unchecked === "function") {
+        const listed = await store.unchecked(RUN_CAPS.verify).catch(() => null);
+        const rows = Array.isArray(listed?.rows) ? listed.rows.slice(0, RUN_CAPS.verify) : [];
+        // More rows than the cap (a store that ignored the limit) means the run stops early, after the last one handled.
+        let lastKey = "", early = Array.isArray(listed?.rows) && listed.rows.length > rows.length;
+        for (const entry of rows) {
+          const kind = VERIFY_KINDS.includes(entry?.kind) ? entry.kind : "";
+          const key = String(entry?.venueKey || "");
+          const host = hostOf(entry?.website);
+          if (!budget.take("verify")) { early = true; if (budget.timeUp()) stopped = "TIME"; break; }
+          if (!kind || !/^[a-z_]+:\S{3,240}$/.test(key) || !host || isPlatform(host)) { report.verify.skipped.platform += 1; lastKey = key; continue; }
+          // Germany, Austria, Switzerland and Liechtenstein: nothing is read until the lawyer says yes; the row stays unchecked.
+          if (coldEmailBlocked(host, entry.country, ...[].concat(entry.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/)))) { report.verify.skipped.dach += 1; lastKey = key; continue; }
+          if (!budget.take("fetches")) { early = true; if (budget.timeUp()) stopped = "TIME"; break; }
+          report.verify.fetches += 1;
+          const page = await fetchPage(`https://${host}/`).catch(() => null);
+          // An unreadable site (down, 403/429, a redirect to another site) gets no verdict; a later pass reads it again.
+          if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { report.verify.skipped.unread += 1; lastKey = key; continue; }
+          const contact = await deskContact({ page, host, kind, onFetch: () => { report.verify.fetches += 1; } });
+          // The MX lookup failed (not "no MX"): that says nothing about the place, so no verdict; a later pass asks again.
+          if (contact.verdict === "held") { report.verify.skipped.mxError += 1; lastKey = key; continue; }
+          const checkedAt = new Date(clock()).toISOString();
+          const verified = contact.verdict === "verified";
+          report.verify.rows += 1;
+          lastKey = key;
+          if (!dryRun) {
+            const fields = { contactVerdict: contact.verdict, contactCheckedAt: checkedAt, contactCheckedBy: VERIFIER_BY, ...(verified ? { contactFoundOn: contact.foundOn } : {}) };
+            if (!(await store.saveVerdict(key, fields))) { report.verify.skipped.taken += 1; continue; }
+            if (verified) {
+              await store.saveContact(key, { kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
+              await store.bumpVerified(kind);
+            }
+          }
+          report.verify.verdicts[contact.verdict] = (report.verify.verdicts[contact.verdict] || 0) + 1;
+          if (verified) report.verify.verified[kind] = (report.verify.verified[kind] || 0) + 1;
+          if (contact.verdict === "maybe-person") { report.flagged += 1; report.verify.flagged += 1; }
+        }
+        // Where the next pass starts: after the last row handled, or the scan's own next position when all were handled.
+        // A run stopped before its first row keeps the old position.
+        if (listed && !dryRun && (!early || lastKey)) await store.saveVerifyFrom(early ? lastKey : String(listed.next || "")).catch(() => {});
       }
     } catch (error) {
       stopped = "ERROR";

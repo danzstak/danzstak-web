@@ -14,7 +14,10 @@ const fs = require("node:fs");
   assert.deepEqual(S.lanePlan(60), { club: 21, outlet: 21, radio: 12, record_shop: 3, crew: 3 });
   for (const total of [1, 7, 10, 33, 60]) assert.equal(Object.values(S.lanePlan(total)).reduce((a, b) => a + b, 0), total);
   assert.equal(S.LANES.find(lane => lane.lane === "crew").kind, "promoter", "crews are saved as promoters");
-  assert.deepEqual(S.RUN_CAPS, { brave: 60, fetches: 400, haiku: 300, sonnet: 20, stations: 6, ms: 900000 });
+  assert.deepEqual(S.RUN_CAPS, { brave: 60, fetches: 400, haiku: 300, sonnet: 20, stations: 6, verify: 40, ms: 900000 });
+  assert.equal(S.COST.verify, 0, "checking a row already in the directory costs no search");
+  assert.deepEqual(S.VERIFY_KINDS, ["club", "promoter", "record_shop", "radio", "outlet"], "never lodging");
+  assert.equal(S.VERIFIER_BY, "sigmund-verifier");
   assert.equal(S.STATION_RESULTS, 20);
   assert.equal(S.COST.stations, 0, "a station-directory lookup costs nothing");
   assert.deepEqual(S.DAY_CAPS, { brave: 400, usd: 3 });
@@ -331,6 +334,88 @@ const fs = require("node:fs");
   const brokenOut = await S.createSigmundFinder({ ...deps(broken), dryRun: false }).run();
   assert.equal(brokenOut.stopped, "ERROR");
   assert.equal(broken.runs.length, 1);
+
+  // The verify pass: rows already in the directory with no verdict, read on their own site with the same test.
+  Object.assign(pages, {
+    "https://shop-v.example/": { body: `<h1>Shop V</h1><a href="https://shop-v.example/contact">Contact</a>` },
+    "https://shop-v.example/contact": { body: `<p>Bookings: booking@shop-v.example</p>` },
+    "https://zine-f.example/": { body: `<p>Write to zinef@gmail.com</p>` },
+    "https://taken.example/": { body: `<p>info@taken.example</p>` },
+    "https://moved.example/": { url: "https://other.example/", body: `<p>info@other.example</p>` }
+  });
+  const uncheckedRows = [
+    { venueKey: "club:shop-v.example", kind: "club", website: "http://www.shop-v.example/events" },
+    { venueKey: "outlet:zine-f.example", kind: "outlet", website: "https://zine-f.example/" },
+    { venueKey: "outlet:berlin-mag.example", kind: "outlet", website: "https://berlin-mag.example/", regions: ["Germany · Berlin"] },
+    { venueKey: "club:dach.de", kind: "club", website: "https://dach.de/" },
+    { venueKey: "radio:facebook.com", kind: "radio", website: "https://facebook.com/someradio" },
+    { venueKey: "lodging:hotel.example", kind: "lodging", website: "https://hotel.example/" },
+    { venueKey: "record_shop:taken.example", kind: "record_shop", website: "https://taken.example/" },
+    { venueKey: "promoter:down.example", kind: "promoter", website: "https://down.example/" },
+    { venueKey: "club:moved.example", kind: "club", website: "https://moved.example/" }
+  ];
+  const verifyStore = (rows = uncheckedRows, next = "club:zzz.example") => {
+    const store = makeStore();
+    Object.assign(store, {
+      listed: 0, verdicts: [], verifiedBumps: [], from: [],
+      unchecked: async limit => { store.listed += 1; store.limitAsked = limit; return { rows, next }; },
+      saveVerdict: async (key, fields) => { store.writes.push(["verdict", key]); store.verdicts.push({ key, ...fields }); return key !== "record_shop:taken.example"; },
+      bumpVerified: async kind => { store.writes.push(["verifiedBump", kind]); store.verifiedBumps.push(kind); },
+      saveVerifyFrom: async key => { store.writes.push(["verifyFrom", key]); store.from.push(key); }
+    });
+    return store;
+  };
+  fetched.length = 0;
+  const vStore = verifyStore();
+  const vOut = await S.createSigmundFinder({ ...deps(vStore), dryRun: false }).run();
+  assert.equal(vOut.stopped, "DONE");
+  assert.equal(vStore.listed, 1);
+  assert.equal(vStore.limitAsked, 40, "at most 40 rows a run");
+  assert.ok(fetched.includes("https://shop-v.example/") && fetched.includes("https://shop-v.example/contact"), "the row's own site, then its contact page");
+  for (const host of ["berlin-mag.example", "dach.de", "facebook.com", "hotel.example"]) assert.ok(!fetched.some(url => url.includes(host)), `${host} is not read`);
+  assert.deepEqual(vOut.verify.skipped, { platform: 2, dach: 2, unread: 2, mxError: 0, taken: 1 }, "platforms and lodging, DACH, unreadable or moved sites, and a row someone else checked first");
+  assert.equal(vOut.verify.rows, 3);
+  assert.deepEqual(vOut.verify.verdicts, { verified: 1, "free-mail": 1 });
+  assert.deepEqual(vOut.verify.verified, { club: 1 });
+  const shopVerdict = vStore.verdicts.find(item => item.key === "club:shop-v.example");
+  assert.deepEqual(shopVerdict, { key: "club:shop-v.example", contactVerdict: "verified", contactCheckedAt: "2026-12-13T03:00:00.000Z", contactCheckedBy: "sigmund-verifier", contactFoundOn: "https://shop-v.example/contact" });
+  assert.deepEqual(vStore.verdicts.find(item => item.key === "outlet:zine-f.example"), { key: "outlet:zine-f.example", contactVerdict: "free-mail", contactCheckedAt: "2026-12-13T03:00:00.000Z", contactCheckedBy: "sigmund-verifier" }, "no address and no found-on page for a free-mail verdict");
+  assert.ok(!vStore.verdicts.some(item => /dach|berlin-mag|facebook|hotel|down|moved/.test(item.key)), "no verdict for a row that was not read");
+  assert.ok(!JSON.stringify(vStore.verdicts).includes("@"), "a verdict never carries an address");
+  assert.ok(vStore.contacts.some(item => item.key === "club:shop-v.example" && item.to === "booking@shop-v.example"), "the verified desk goes only to the private contacts file");
+  assert.ok(!vStore.contacts.some(item => item.key === "record_shop:taken.example"), "a row someone else checked first keeps their verdict: nothing stored");
+  assert.deepEqual(vStore.verifiedBumps, ["club"], "the verified counter moves; the total doesn't (the row was already counted)");
+  assert.deepEqual(vStore.from, ["club:zzz.example"], "the next pass starts where the scan stopped");
+  assert.ok(!JSON.stringify(vOut).includes("@"), "the run log holds counts only");
+
+  // A failed MX lookup (not "no MX") writes no verdict: the row is read again on a later pass.
+  const mxStore = verifyStore([uncheckedRows[0]], "");
+  const mxOut = await S.createSigmundFinder({ ...deps(mxStore), mx: async () => { throw new Error("dns down"); }, dryRun: false }).run();
+  assert.equal(mxOut.verify.skipped.mxError, 1);
+  assert.deepEqual(mxStore.verdicts, []);
+  assert.deepEqual(mxStore.from, [""]);
+
+  // A dry run reads and counts, and writes no verdict, contact, counter or position.
+  const vDry = verifyStore();
+  const vDryOut = await S.createSigmundFinder(deps(vDry)).run();
+  assert.equal(vDryOut.verify.rows, 3);
+  assert.deepEqual(vDry.writes, []);
+
+  // The cap: 40 rows a run. A run stopped early starts the next one right after the last row it handled.
+  const many = Array.from({ length: 45 }, (_, i) => ({ venueKey: `radio:r${String(i).padStart(2, "0")}.facebook.com`, kind: "radio", website: `https://r${i}.facebook.com/` }));
+  const capStore = verifyStore(many, "radio:zz.example");
+  const capOut = await S.createSigmundFinder({ ...deps(capStore), dryRun: false }).run();
+  assert.equal(capOut.verify.skipped.platform, 40);
+  assert.deepEqual(capStore.from, ["radio:r39.facebook.com"]);
+  const emptyStore = verifyStore([], "");
+  await S.createSigmundFinder({ ...deps(emptyStore), dryRun: false }).run();
+  assert.deepEqual(emptyStore.from, [""], "the end of the table starts the next pass from the top");
+
+  // Out of time: no verify pass. A store without the verify methods (older wiring) skips it too.
+  const lateStore = verifyStore();
+  assert.equal((await S.createSigmundFinder({ ...deps(lateStore), dryRun: false }).run({ stopByMs: NOW })).stopped, "TIME");
+  assert.equal(lateStore.listed, 0);
+  assert.equal(report.verify.rows, 0, "no verify pass without the store's unchecked list");
 
   // The module never sends: no SES, no SMTP, no mail client.
   const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder.mjs", "utf8");

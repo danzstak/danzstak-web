@@ -16,6 +16,11 @@ export const SEEN_PREFIX = "sigmund#seen:";
 export const DAY_PREFIX = "sigmund#day#";
 export const SUPPRESSION_MAX_AGE_MS = 2 * 86400000;
 export const FOUND_CONTACTS_KEY = "contacts/sigmund-found.json";
+// The verify pass reads the directory in small pages from where the last pass stopped (settings `verifyFrom`).
+export const VERIFY_SCAN_PAGE = 500;
+export const VERIFY_SCAN_PAGES = 8;
+// The only fields the verify pass may write on an existing row (the template's IAM condition names the same ones).
+export const VERDICT_FIELDS = Object.freeze(["contactVerdict", "contactCheckedAt", "contactCheckedBy", "contactFoundOn"]);
 const DAY_MS = 86400000;
 const KINDS = ["club", "promoter", "record_shop", "radio", "outlet"];
 const S = value => ({ S: String(value) });
@@ -155,7 +160,7 @@ export function createJudge({ haiku, sonnet, brain }) {
 // Storage: DynamoDB (directory rows, counters, ledger, run log, switch) and S3 (the brain, the suppression snapshot,
 // the known-hosts snapshot, and the finder's own contacts file, which the managing session merges after checking).
 export function createFinderStore({ db, s3, commands, tables, buckets, clock = Date.now }) {
-  const { GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, GetObjectCommand, PutObjectCommand } = commands;
+  const { GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand, GetObjectCommand, PutObjectCommand } = commands;
   const readJson = async (Bucket, Key) => {
     const object = await s3.send(new GetObjectCommand({ Bucket, Key }));
     return JSON.parse(await object.Body.transformToString());
@@ -226,6 +231,61 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     async saveCursor(lane, n) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET #c = :n", ExpressionAttributeNames: { "#c": `cursor_${lane}` }, ExpressionAttributeValues: { ":n": N(n) } }));
     },
+    // Rows nobody has checked: no contactVerdict, a website, not rejected, not lodging, not a meta-* record. Read from
+    // the saved position; the next position is after the last row returned, or the scan's own, or "" at the end.
+    async unchecked(limit) {
+      const from = (await getSettings()).verifyFrom?.S || "";
+      const rows = [];
+      let start = from ? { venueKey: S(from) } : undefined, next = "", pages = 0;
+      while (rows.length < limit && pages < VERIFY_SCAN_PAGES) {
+        pages += 1;
+        const page = await db.send(new ScanCommand({
+          TableName: tables.directory, Limit: VERIFY_SCAN_PAGE, ...(start ? { ExclusiveStartKey: start } : {}),
+          FilterExpression: "attribute_not_exists(#cv) AND attribute_exists(#w) AND (attribute_not_exists(#s) OR #s <> :rejected) AND (attribute_not_exists(#k) OR #k <> :lodging)",
+          ProjectionExpression: "#vk, #k, #w, #c, #r",
+          ExpressionAttributeNames: { "#cv": "contactVerdict", "#w": "website", "#s": "status", "#k": "kind", "#vk": "venueKey", "#c": "country", "#r": "regions" },
+          ExpressionAttributeValues: { ":rejected": S("rejected"), ":lodging": S("lodging") }
+        }));
+        let full = false;
+        for (const item of page.Items || []) {
+          const venueKey = item.venueKey?.S || "";
+          if (!venueKey || venueKey.startsWith("meta-")) continue;
+          const regions = item.regions?.S ? [item.regions.S] : (item.regions?.L || []).map(value => value.S || "").filter(Boolean);
+          rows.push({ venueKey, kind: item.kind?.S || "", website: item.website?.S || "", country: item.country?.S || "", regions });
+          if (rows.length >= limit) { full = true; next = venueKey; break; }
+        }
+        if (full) break;
+        next = page.LastEvaluatedKey?.venueKey?.S || "";
+        if (!next) break;
+        start = page.LastEvaluatedKey;
+      }
+      return { rows, next };
+    },
+    // A verdict on an existing row, only where there is none: the write is refused if another check got there first.
+    async saveVerdict(key, fields) {
+      const names = { "#vk": "venueKey" }, values = {}, sets = [];
+      for (const [field, value] of Object.entries(fields)) {
+        if (!VERDICT_FIELDS.includes(field)) throw new Error(`Not a verdict field: ${field}`);
+        names[`#${field}`] = field; values[`:${field}`] = S(value); sets.push(`#${field} = :${field}`);
+      }
+      if (!fields.contactVerdict) throw new Error("No verdict");
+      try {
+        await db.send(new UpdateItemCommand({ TableName: tables.directory, Key: { venueKey: S(key) }, UpdateExpression: `SET ${sets.join(", ")}`, ConditionExpression: "attribute_exists(#vk) AND attribute_not_exists(#contactVerdict)", ExpressionAttributeNames: names, ExpressionAttributeValues: values }));
+        return true;
+      } catch (error) {
+        if (error?.name === "ConditionalCheckFailedException") return false;
+        throw error;
+      }
+    },
+    // A row already counted in the totals became verified: only the verified count moves.
+    async bumpVerified(kind) {
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(ASSETS_ID) }, UpdateExpression: "SET #type = :type ADD #verified :one", ExpressionAttributeNames: { "#type": "type", "#verified": `verified_${kind}` }, ExpressionAttributeValues: { ":type": S("ops_assets"), ":one": N(1) } }));
+    },
+    async saveVerifyFrom(key) {
+      await db.send(new UpdateItemCommand(key
+        ? { TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET verifyFrom = :k", ExpressionAttributeValues: { ":k": S(key) } }
+        : { TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "REMOVE verifyFrom" }));
+    },
     async writeRun(id, report) {
       await db.send(new PutItemCommand({ TableName: tables.ops, Item: { sessionId: S(id), type: S("sigmund_run"), report: S(JSON.stringify(report)), expiresAt: N(Math.floor(clock() / 1000) + 90 * 86400) } }));
     },
@@ -252,13 +312,13 @@ export function createFinderHandler(deps) {
     const left = typeof context.getRemainingTimeInMillis === "function" ? context.getRemainingTimeInMillis() : 900000;
     const report = await finder.run({ stopByMs: (deps.clock || Date.now)() + left - 30000 });
     // Counts only: never an address, a page or a key.
-    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, usd: report.usd });
+    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, usd: report.usd });
     return { ok: true, stopped: report.stopped, dryRun: report.dryRun };
   };
 }
 
 async function buildFromAws(env) {
-  const [{ DynamoDBClient, GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand }, { S3Client, GetObjectCommand, PutObjectCommand }, { SecretsManagerClient, GetSecretValueCommand }, { BedrockRuntimeClient, ConverseCommand }, ai] = await Promise.all([
+  const [{ DynamoDBClient, GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand }, { S3Client, GetObjectCommand, PutObjectCommand }, { SecretsManagerClient, GetSecretValueCommand }, { BedrockRuntimeClient, ConverseCommand }, ai] = await Promise.all([
     import("@aws-sdk/client-dynamodb"), import("@aws-sdk/client-s3"), import("@aws-sdk/client-secrets-manager"), import("@aws-sdk/client-bedrock-runtime"), import("./ai-epk.mjs")
   ]);
   const region = env.AWS_REGION || "us-west-1", secrets = new SecretsManagerClient({ region });
@@ -272,7 +332,7 @@ async function buildFromAws(env) {
   const [braveKey, anthropicKey] = await Promise.all([secret(env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key", ["apiKey", "key", "value"]), secret(env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key", ["apiKey", "key", "value"])]);
   const store = createFinderStore({
     db: new DynamoDBClient({ region }), s3: new S3Client({ region }),
-    commands: { GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, GetObjectCommand, PutObjectCommand },
+    commands: { GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand, GetObjectCommand, PutObjectCommand },
     tables: { ops: env.OPS_TABLE || "DANZSTAK-Sessions", directory: env.DIRECTORY_TABLE || "DANZSTAK-VenueDirectory" },
     buckets: { brain: env.BRAIN_BUCKET || "danzstak-sigmund-private", contacts: env.CONTACTS_BUCKET || "" }
   });

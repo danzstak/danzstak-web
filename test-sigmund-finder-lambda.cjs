@@ -124,8 +124,8 @@ const fs = require("node:fs");
 
   // The store, against fake DynamoDB and S3 clients that keep every command.
   class Cmd { constructor(input) { this.input = input; this.name = this.constructor.name; } }
-  const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "UpdateItemCommand", "BatchGetItemCommand", "GetObjectCommand", "PutObjectCommand"].map(name => [name, { [name]: class extends Cmd {} }[name]]));
-  const makeAws = ({ items = {}, objects = {}, existingRows = [] } = {}) => {
+  const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "UpdateItemCommand", "BatchGetItemCommand", "ScanCommand", "GetObjectCommand", "PutObjectCommand"].map(name => [name, { [name]: class extends Cmd {} }[name]]));
+  const makeAws = ({ items = {}, objects = {}, existingRows = [], scanPages = [], checkedRows = [] } = {}) => {
     const sent = [];
     const body = value => ({ Body: { transformToString: async () => value } });
     const db = { send: async command => {
@@ -135,6 +135,8 @@ const fs = require("node:fs");
       if (command.name === "BatchGetItemCommand") { const table = Object.keys(input.RequestItems)[0]; return { Responses: { [table]: input.RequestItems[table].Keys.filter(key => existingRows.includes(key.venueKey.S)) } }; }
       if (command.name === "PutItemCommand" && input.ConditionExpression && existingRows.includes(input.Item.venueKey.S)) { const e = new Error("exists"); e.name = "ConditionalCheckFailedException"; throw e; }
       if (command.name === "UpdateItemCommand" && input.ReturnValues === "UPDATED_NEW") return { Attributes: { total_club: { N: "3881" } } };
+      if (command.name === "UpdateItemCommand" && /attribute_not_exists\(#contactVerdict\)/.test(input.ConditionExpression || "") && checkedRows.includes(input.Key.venueKey.S)) { const e = new Error("checked"); e.name = "ConditionalCheckFailedException"; throw e; }
+      if (command.name === "ScanCommand") { const at = input.ExclusiveStartKey ? scanPages.findIndex(page => page.after === input.ExclusiveStartKey.venueKey.S) : 0; return scanPages[at] ? { Items: scanPages[at].items, ...(scanPages[at].last ? { LastEvaluatedKey: { venueKey: { S: scanPages[at].last } } } : {}) } : { Items: [] }; }
       return {};
     } };
     const s3 = { send: async command => {
@@ -187,6 +189,52 @@ const fs = require("node:fs");
   assert.equal((await store.seen("nothing.example")), null);
   await store.writeRun("sigmund#run#2026-12-13T03:00:00.000Z", { searches: 1 });
   assert.equal(aws.sent.at(-1).input.Item.type.S, "sigmund_run");
+  // The verify pass's storage: unchecked rows from the saved position, a verdict only where there is none.
+  const row1 = name => ({ venueKey: { S: `club:${name}.example` }, kind: { S: "club" }, website: { S: `https://${name}.example/` } });
+  const vAws = makeAws({
+    items: { "ops#sigmund": { finderEnabled: { BOOL: true }, verifyFrom: { S: "club:start.example" } } },
+    scanPages: [
+      { after: "club:start.example", items: [row1("a"), { venueKey: { S: "meta-x" }, website: { S: "https://x.example/" } }, { ...row1("b"), regions: { L: [{ S: "Germany · Berlin" }] } }], last: "club:b.example" },
+      { after: "club:b.example", items: [row1("c"), row1("d")], last: "club:d.example" }
+    ],
+    checkedRows: ["club:c.example"]
+  });
+  const vStore = L.createFinderStore({ db: vAws.db, s3: vAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW });
+  const listed = await vStore.unchecked(3);
+  assert.deepEqual(listed.rows.map(item => item.venueKey), ["club:a.example", "club:b.example", "club:c.example"], "meta-* records are never listed");
+  assert.deepEqual(listed.rows[1].regions, ["Germany · Berlin"], "an outlet's place comes with it, for the DACH check");
+  assert.equal(listed.next, "club:c.example", "the next pass starts after the last row returned");
+  const scans = vAws.sent.filter(command => command.name === "ScanCommand");
+  assert.equal(scans[0].input.ExclusiveStartKey.venueKey.S, "club:start.example", "from the saved position");
+  assert.equal(scans[0].input.TableName, "DIR");
+  assert.equal(scans[0].input.Limit, L.VERIFY_SCAN_PAGE);
+  assert.match(scans[0].input.FilterExpression, /attribute_not_exists\(#cv\) AND attribute_exists\(#w\)/);
+  assert.equal(scans[0].input.ExpressionAttributeNames["#cv"], "contactVerdict");
+  assert.equal(scans[0].input.ExpressionAttributeValues[":lodging"].S, "lodging", "no lodging");
+  assert.equal(scans[0].input.ExpressionAttributeValues[":rejected"].S, "rejected");
+  assert.ok(!/email/i.test(scans[0].input.ProjectionExpression + JSON.stringify(scans[0].input.ExpressionAttributeNames)), "the scan never reads an address");
+  const endAws = makeAws({ items: { "ops#sigmund": {} }, scanPages: [{ after: "", items: [row1("z")] }] });
+  endAws.db.send = (send => async command => { if (command.name === "ScanCommand" && !command.input.ExclusiveStartKey) return { Items: [row1("z")] }; return send(command); })(endAws.db.send);
+  const ended = await L.createFinderStore({ db: endAws.db, s3: endAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW }).unchecked(40);
+  assert.deepEqual(ended, { rows: [{ venueKey: "club:z.example", kind: "club", website: "https://z.example/", country: "", regions: [] }], next: "" }, "the end of the table starts the next pass from the top");
+  assert.equal(await vStore.saveVerdict("club:a.example", { contactVerdict: "verified", contactCheckedAt: "2026-12-13T03:00:00.000Z", contactCheckedBy: "sigmund-verifier", contactFoundOn: "https://a.example/contact" }), true);
+  const verdictWrite = vAws.sent.filter(command => command.name === "UpdateItemCommand").at(-1);
+  assert.equal(verdictWrite.input.TableName, "DIR");
+  assert.equal(verdictWrite.input.ConditionExpression, "attribute_exists(#vk) AND attribute_not_exists(#contactVerdict)", "never over another verdict, never a new row");
+  assert.deepEqual(Object.values(verdictWrite.input.ExpressionAttributeNames).sort(), ["contactCheckedAt", "contactCheckedBy", "contactFoundOn", "contactVerdict", "venueKey"], "only the verdict fields (the IAM condition names the same ones)");
+  assert.equal(await vStore.saveVerdict("club:c.example", { contactVerdict: "none-on-site", contactCheckedAt: "x", contactCheckedBy: "sigmund-verifier" }), false, "someone else's verdict stays");
+  await assert.rejects(vStore.saveVerdict("club:a.example", { contactVerdict: "verified", email: "booking@a.example" }), /Not a verdict field/, "an address is never written on a row");
+  await vStore.bumpVerified("club");
+  const verifiedBump = vAws.sent.at(-1);
+  assert.equal(verifiedBump.input.Key.sessionId.S, "ops#assets");
+  assert.equal(verifiedBump.input.UpdateExpression, "SET #type = :type ADD #verified :one");
+  assert.equal(verifiedBump.input.ExpressionAttributeNames["#verified"], "verified_club");
+  await vStore.saveVerifyFrom("club:c.example");
+  assert.equal(vAws.sent.at(-1).input.ExpressionAttributeValues[":k"].S, "club:c.example");
+  assert.equal(vAws.sent.at(-1).input.Key.sessionId.S, "ops#sigmund");
+  await vStore.saveVerifyFrom("");
+  assert.equal(vAws.sent.at(-1).input.UpdateExpression, "REMOVE verifyFrom");
+
   // A stale or missing suppression snapshot stops the run before any search.
   const stale = makeAws({ objects: { "contacts/suppressed.json": JSON.stringify({ at: "2026-12-10T00:00:00Z", addresses: [] }) } });
   await assert.rejects(L.createFinderStore({ db: stale.db, s3: stale.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW }).suppressed());
@@ -209,6 +257,8 @@ const fs = require("node:fs");
   assert.ok(!/danzstak-mailer-queue/.test(source), "the private contacts bucket is named only in the function's settings");
   assert.match(source, /stations: built\.stations \|\| null/, "the handler hands the station directory to the finder");
   assert.match(source, /stations: radioBrowser\(/, "the station directory is built with the other sources");
+  assert.match(source, /BatchGetItemCommand, ScanCommand, GetObjectCommand/, "the scan command is wired for the verify pass");
+  assert.match(source, /verify: report\.verify\.rows/, "the function's log line counts the verify pass");
 
   console.log("test-sigmund-finder-lambda: all checks passed");
 })().catch(error => { console.error(error); process.exit(1); });
