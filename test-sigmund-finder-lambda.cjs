@@ -157,7 +157,7 @@ const fs = require("node:fs");
   assert.ok(off.sent.some(command => command.name === "PutItemCommand" && command.input.Item?.type?.S === "sigmund_run"), "even an OFF run leaves its run log");
 
   // No way to send, no secret in the code.
-  const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder-lambda.mjs", "utf8");
+  const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder-lambda.mjs", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
   assert.ok(!/client-ses|SendEmail|SendRawEmail|nodemailer|smtp|sesv2/i.test(source), "the finder has no mail client");
   assert.ok(!/\b\d{12}\b/.test(source), "no account number");
   assert.ok(!/danzstak-mailer-queue/.test(source), "the private contacts bucket is named only in the function's settings");

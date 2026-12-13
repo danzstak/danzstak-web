@@ -3,7 +3,7 @@
 // time, 15 minutes at most, dry run by default, no way to send mail, no account number or private bucket name.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const t = fs.readFileSync("infrastructure/sigmund-finder/template.yaml", "utf8");
+const t = fs.readFileSync("infrastructure/sigmund-finder/template.yaml", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
 assert.match(t, /ScheduleExpression: rate\(3 hours\)/);
 assert.match(t, /State: DISABLED/, "the schedule is created switched off");
 assert.ok(!/State: ENABLED/.test(t));
