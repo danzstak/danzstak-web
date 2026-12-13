@@ -32,11 +32,14 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/help.css?v=4">
+  <link rel="stylesheet" href="assets/help.css?v=5">
+  <link rel="stylesheet" href="assets/guide-player.css?v=1">
   <script src="assets/languages.js?v=231" defer></script>
-  <script src="assets/help-content.en.js?v=16" defer></script>
+  <script src="assets/guide-player.js?v=1" defer></script>
+  <script src="assets/guides/book-a-show/steps.js?v=1" defer></script>
+  <script src="assets/help-content.en.js?v=17" defer></script>
   <script src="assets/help-euro.js?v=1" defer></script>
-  <script src="assets/help.js?v=16" defer></script>
+  <script src="assets/help.js?v=17" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
 <script src="assets/ds-looks.js?v=1"></script>
 </head>
@@ -57,6 +60,11 @@
         <svg class="ds-icon ds-icon--sm" aria-hidden="true"><use href="assets/icons.svg#search"></use></svg>
         <input id="helpSearch" type="search" placeholder="Search Help" autocomplete="off" enterkeyhint="search">
       </div>
+      <!-- "Show me how" (Task 48): picture-book guides, one row each; a row opens #guide-<id> in place. -->
+      <section id="helpGuides" class="ds-section" aria-labelledby="helpGuidesTitle" hidden>
+        <h2 id="helpGuidesTitle" class="ds-section__title">Show me how</h2>
+        <div id="helpGuideList"></div>
+      </section>
       <section id="helpTopics" class="ds-section" aria-labelledby="helpTopicsTitle">
         <h2 id="helpTopicsTitle" class="ds-section__title">Topics</h2>
         <div id="helpTopicList"></div>
@@ -64,6 +72,10 @@
       <section id="helpTopic" class="ds-section" aria-labelledby="helpTopicName" hidden>
         <h2 id="helpTopicName" class="ds-section__title" tabindex="-1"></h2>
         <div id="helpArticles"></div>
+      </section>
+      <section id="helpGuideView" class="ds-section" aria-labelledby="helpGuideName" hidden>
+        <h2 id="helpGuideName" class="ds-section__title" tabindex="-1"></h2>
+        <div id="helpGuide"></div>
       </section>
       <section id="helpResults" class="ds-section" aria-labelledby="helpResultsTitle" hidden>
         <h2 id="helpResultsTitle" class="ds-section__title" role="status" aria-live="polite">Results</h2>

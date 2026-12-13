@@ -108,6 +108,19 @@ for (const job of browserJobs) {
   const minutes = Number((job.match(/timeout-minutes: (\d+)/) || [])[1]);
   assert.ok(minutes > 0 && minutes <= 30, `${name}: a browser job stays under 30 minutes (split it rather than raise the limit)`);
 }
+// CI-TIMEOUT (2026-12-13): the second browser-call-media half grew to 63 checks and 28-30 minutes, and timed out at 30 on
+// four branches in one day while the first half took 16. scripts/browser-check-seconds.json holds what each check took on
+// main; the two halves add up to under 25 minutes each (a check not measured yet counts as 60 seconds), so a new check
+// goes in the half with room and a slow one can't tip a job over its limit unnoticed.
+const measured = JSON.parse(fs.readFileSync(path.join(root, "scripts", "browser-check-seconds.json"), "utf8"));
+assert.match(measured.measured, /^\d{4}-\d{2}-\d{2}$/, "browser-check-seconds.json says when it was measured");
+for (const half of browserJobs.filter(job => /^  browser-call-media(-2)?:/.test(job))) {
+  const name = half.match(/^  ([\w-]+):/)[1];
+  const checks = [...half.matchAll(/'\.\\browser-checks\\([^' ]+)[^']*'/g)].map(match => match[1]); // a line can hold two
+  assert.ok(checks.length >= 20, `${name}: its checks were read (${checks.length})`);
+  const seconds = checks.reduce((sum, check) => sum + (measured.seconds[check] ?? 60), 0);
+  assert.ok(seconds <= 25 * 60, `${name}: its checks add up to ${Math.round(seconds / 60)} minutes; keep each half under 25 of its 30 (move checks to the other half)`);
+}
 const accountJobs = browserJobs.filter(job => /^  browser-account-security(-2)?:/.test(job));
 assert.equal(accountJobs.length, 2, "the signed-in checks run on two runners");
 const accountChecks = accountJobs.map(job => (job.match(/^\s*'\.\\browser-checks\\[^']+'\s*$/gm) || []).length);
