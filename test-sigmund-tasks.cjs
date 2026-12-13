@@ -264,7 +264,9 @@ const fs = require("node:fs");
   assert.equal(failed.statusCode, 503); assert.ok(!JSON.stringify(logged).includes("secrets"), "the log carries the error's name only");
 
   // --- The page and the wiring.
-  const html = fs.readFileSync("ops.html", "utf8"), page = fs.readFileSync("assets/ops-sigmund.js", "utf8"), ops = fs.readFileSync("assets/ops.js", "utf8");
+  // Read as LF: the Windows runners check files out with CRLF.
+  const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+  const html = read("ops.html"), page = read("assets/ops-sigmund.js"), ops = read("assets/ops.js");
   for (const id of ["opsTabSigmund", "opsSigmund", "opsSigAsk", "opsSigAskForm", "opsSigCard", "opsSigSwitch", "opsSigList", "opsSigTaskCount", "opsSigCost", "opsSigStart"]) assert.ok(html.includes(`id="${id}"`), `ops.html has #${id}`);
   assert.match(html, /<script src="assets\/ops-sigmund\.js\?v=\d+" defer><\/script>\s*(?:<script src="assets\/ops-press\.js[^"]*" defer><\/script>\s*)?<script src="assets\/ops\.js/, "the Sigmund script loads before ops.js");
   assert.match(html, /<textarea id="opsSigAsk"[^>]*maxlength="500"/, "the ask box takes 500 characters, as the server does");
