@@ -1,0 +1,266 @@
+// Admin → Sigmund (owner 13 Dec 2026: "i will need a place to prompt sigmund", "that should be in the admin ops"). The
+// owner tells Sigmund, DanzStak's finder, what to do in plain words. The server reads the words into a task card (job,
+// kinds of place, cities or countries, genres, how many) with what it will cost; the owner can change any of it, and
+// nothing runs before Start. Above it: the finder's on/off switch (a second tap confirms), his last run and today's
+// spend against his day caps. Below it: the tasks, each with Pause, Resume and Cancel. Every change asks the server,
+// which checks the owner group and a fresh sign-in and writes an admin-log line with it.
+(() => {
+  "use strict";
+  const API = "https://api.danzstak.com";
+  const byId = id => document.getElementById(id);
+  const WORDS = {
+    it: { "Sigmund, the finder": "Sigmund, il cercatore", "Switched on.": "Acceso.", "Switched off. He doesn't run.": "Spento. Non lavora.", "Switch on": "Accendi", "Switch off": "Spegni", "Tap again to switch on": "Tocca di nuovo per accendere", "Tap again to switch off": "Tocca di nuovo per spegnere", "No run yet.": "Ancora nessun giro.",
+      "Last run {when}: {searches} searches, {saved} saved, {verified} checked, US${usd}.": "Ultimo giro {when}: {searches} ricerche, {saved} salvati, {verified} verificati, US${usd}.", "Last practice run {when}: {searches} searches, {saved} found, {verified} checked, US${usd}.": "Ultimo giro di prova {when}: {searches} ricerche, {saved} trovati, {verified} verificati, US${usd}.", "Today: {searches} of {cap} searches, US${usd} of US${capUsd}.": "Oggi: {searches} di {cap} ricerche, US${usd} di US${capUsd}.",
+      "Ask Sigmund": "Chiedi a Sigmund", "What should Sigmund do?": "Cosa deve fare Sigmund?", "Find 50 techno clubs in Lisbon and Porto": "Trova 50 club techno a Lisbona e Porto", "He finds places on their own websites and checks them. He never sends anything.": "Trova i posti sui loro siti e li verifica. Non invia mai niente.", "Make the task": "Prepara il compito", "Reading…": "Leggo…", "Type what Sigmund should do.": "Scrivi cosa deve fare Sigmund.",
+      "The task": "Il compito", "Job": "Lavoro", "Find new places": "Trova posti nuovi", "Check places already saved": "Verifica i posti già salvati", "Follow links from places he found": "Segui i link dei posti che ha trovato", "Kinds of place": "Tipi di posto", "Clubs": "Club", "Promoters": "Promoter", "Record shops": "Negozi di dischi", "Radio": "Radio", "Outlets (magazines, blogs, zines)": "Testate (riviste, blog, fanzine)",
+      "Cities or countries (one a line)": "Città o paesi (uno per riga)", "Genres (one a line, or none)": "Generi (uno per riga, o nessuno)", "How many places (1 to 500)": "Quanti posti (da 1 a 500)",
+      "About {searches} searches and {calls} model reads, about US${usd}.": "Circa {searches} ricerche e {calls} letture del modello, circa US${usd}.", "Checks {pages} saved places again. No searches, no cost.": "Riverifica {pages} posti salvati. Nessuna ricerca, nessun costo.", "Follows links from {pages} places, about US${usd}.": "Segue i link di {pages} posti, circa US${usd}.",
+      "Done in one finder run.": "Basta un giro del cercatore.", "Takes about {runs} finder runs.": "Servono circa {runs} giri del cercatore.", "Start": "Avvia", "Cancel": "Annulla", "Starting…": "Avvio…", "Started. Sigmund takes it on his next run.": "Avviato. Sigmund lo prende al prossimo giro.", "Add at least one city or country.": "Aggiungi almeno una città o un paese.", "Pick at least one kind of place.": "Scegli almeno un tipo di posto.",
+      "No tasks yet.": "Ancora nessun compito.", "1 task": "1 compito", "{n} tasks": "{n} compiti", "Waiting": "In attesa", "Running": "In corso", "Paused": "In pausa", "Done": "Fatto", "Used up": "Esaurito", "Stopped": "Fermato", "Cancelled": "Annullato",
+      "Pause": "Pausa", "Resume": "Riprendi", "Cancel the task": "Annulla il compito", "Tap again to cancel": "Tocca di nuovo per annullare", "{searched} searched · {kept} kept · {verified} checked": "{searched} cercati · {kept} tenuti · {verified} verificati", "Started {when}": "Avviato {when}", "Find": "Trova", "Check": "Verifica", "Follow links": "Segui i link", "Everywhere": "Ovunque", "Up to {n}": "Fino a {n}",
+      "Couldn't load. Try again.": "Impossibile caricare. Riprova.", "That didn't work. Try again.": "Non ha funzionato. Riprova.", "Already done.": "Già fatto.", "That task can't do that now.": "Quel compito ora non può farlo.", "No such task.": "Compito non trovato.",
+      "Sigmund never sends anything. He finds places and checks them; sending waits for your yes.": "Sigmund non invia mai niente. Trova i posti e li verifica; l'invio aspetta il tuo sì.", "Sigmund keeps only a place's own desk address, never a person's name, address or phone.": "Sigmund tiene solo l'indirizzo generico del posto, mai nome, indirizzo o telefono di una persona.", "Sigmund never uses a listing site or a paid list. He reads each place's own website.": "Sigmund non usa mai siti di elenchi o liste a pagamento. Legge il sito di ogni posto.", "No email addresses in Germany, Austria, Switzerland or Liechtenstein: places there are saved with the address held until the lawyer says yes.": "Nessun indirizzo email in Germania, Austria, Svizzera o Liechtenstein: i posti lì vengono salvati con l'indirizzo trattenuto finché l'avvocato non dice sì.", "Sigmund doesn't look for places to stay.": "Sigmund non cerca posti dove dormire.",
+      "Gave Sigmund a task": "Ha dato un compito a Sigmund", "Paused a Sigmund task": "Ha messo in pausa un compito di Sigmund", "Resumed a Sigmund task": "Ha ripreso un compito di Sigmund", "Cancelled a Sigmund task": "Ha annullato un compito di Sigmund", "Switched Sigmund on": "Ha acceso Sigmund", "Switched Sigmund off": "Ha spento Sigmund" },
+    fr: { "Sigmund, the finder": "Sigmund, le chercheur", "Switched on.": "Activé.", "Switched off. He doesn't run.": "Désactivé. Il ne tourne pas.", "Switch on": "Activer", "Switch off": "Désactiver", "Tap again to switch on": "Touche encore pour activer", "Tap again to switch off": "Touche encore pour désactiver", "No run yet.": "Pas encore de passage.",
+      "Last run {when}: {searches} searches, {saved} saved, {verified} checked, US${usd}.": "Dernier passage {when} : {searches} recherches, {saved} enregistrés, {verified} vérifiés, US${usd}.", "Last practice run {when}: {searches} searches, {saved} found, {verified} checked, US${usd}.": "Dernier passage d'essai {when} : {searches} recherches, {saved} trouvés, {verified} vérifiés, US${usd}.", "Today: {searches} of {cap} searches, US${usd} of US${capUsd}.": "Aujourd'hui : {searches} sur {cap} recherches, US${usd} sur US${capUsd}.",
+      "Ask Sigmund": "Demander à Sigmund", "What should Sigmund do?": "Que doit faire Sigmund ?", "Find 50 techno clubs in Lisbon and Porto": "Trouve 50 clubs techno à Lisbonne et Porto", "He finds places on their own websites and checks them. He never sends anything.": "Il trouve les lieux sur leurs propres sites et les vérifie. Il n'envoie jamais rien.", "Make the task": "Préparer la tâche", "Reading…": "Lecture…", "Type what Sigmund should do.": "Écris ce que Sigmund doit faire.",
+      "The task": "La tâche", "Job": "Travail", "Find new places": "Trouver de nouveaux lieux", "Check places already saved": "Vérifier les lieux déjà enregistrés", "Follow links from places he found": "Suivre les liens des lieux trouvés", "Kinds of place": "Types de lieu", "Clubs": "Clubs", "Promoters": "Promoteurs", "Record shops": "Disquaires", "Radio": "Radio", "Outlets (magazines, blogs, zines)": "Médias (magazines, blogs, zines)",
+      "Cities or countries (one a line)": "Villes ou pays (un par ligne)", "Genres (one a line, or none)": "Genres (un par ligne, ou aucun)", "How many places (1 to 500)": "Combien de lieux (1 à 500)",
+      "About {searches} searches and {calls} model reads, about US${usd}.": "Environ {searches} recherches et {calls} lectures du modèle, environ US${usd}.", "Checks {pages} saved places again. No searches, no cost.": "Revérifie {pages} lieux enregistrés. Aucune recherche, aucun coût.", "Follows links from {pages} places, about US${usd}.": "Suit les liens de {pages} lieux, environ US${usd}.",
+      "Done in one finder run.": "Un seul passage du chercheur.", "Takes about {runs} finder runs.": "Environ {runs} passages du chercheur.", "Start": "Lancer", "Cancel": "Annuler", "Starting…": "Lancement…", "Started. Sigmund takes it on his next run.": "Lancé. Sigmund s'y met à son prochain passage.", "Add at least one city or country.": "Ajoute au moins une ville ou un pays.", "Pick at least one kind of place.": "Choisis au moins un type de lieu.",
+      "No tasks yet.": "Pas encore de tâche.", "1 task": "1 tâche", "{n} tasks": "{n} tâches", "Waiting": "En attente", "Running": "En cours", "Paused": "En pause", "Done": "Terminé", "Used up": "Épuisé", "Stopped": "Arrêté", "Cancelled": "Annulé",
+      "Pause": "Pause", "Resume": "Reprendre", "Cancel the task": "Annuler la tâche", "Tap again to cancel": "Touche encore pour annuler", "{searched} searched · {kept} kept · {verified} checked": "{searched} cherchés · {kept} gardés · {verified} vérifiés", "Started {when}": "Lancé {when}", "Find": "Trouver", "Check": "Vérifier", "Follow links": "Suivre les liens", "Everywhere": "Partout", "Up to {n}": "Jusqu'à {n}",
+      "Couldn't load. Try again.": "Chargement impossible. Réessaie.", "That didn't work. Try again.": "Ça n'a pas marché. Réessaie.", "Already done.": "Déjà fait.", "That task can't do that now.": "Cette tâche ne peut pas faire ça maintenant.", "No such task.": "Tâche introuvable.",
+      "Sigmund never sends anything. He finds places and checks them; sending waits for your yes.": "Sigmund n'envoie jamais rien. Il trouve les lieux et les vérifie ; l'envoi attend ton oui.", "Sigmund keeps only a place's own desk address, never a person's name, address or phone.": "Sigmund ne garde que l'adresse générale du lieu, jamais le nom, l'adresse ou le téléphone d'une personne.", "Sigmund never uses a listing site or a paid list. He reads each place's own website.": "Sigmund n'utilise jamais d'annuaire ni de liste payante. Il lit le site de chaque lieu.", "No email addresses in Germany, Austria, Switzerland or Liechtenstein: places there are saved with the address held until the lawyer says yes.": "Pas d'adresse e-mail en Allemagne, Autriche, Suisse ou Liechtenstein : les lieux y sont enregistrés avec l'adresse retenue jusqu'au oui de l'avocat.", "Sigmund doesn't look for places to stay.": "Sigmund ne cherche pas d'hébergement.",
+      "Gave Sigmund a task": "A donné une tâche à Sigmund", "Paused a Sigmund task": "A mis en pause une tâche de Sigmund", "Resumed a Sigmund task": "A repris une tâche de Sigmund", "Cancelled a Sigmund task": "A annulé une tâche de Sigmund", "Switched Sigmund on": "A activé Sigmund", "Switched Sigmund off": "A désactivé Sigmund" },
+    es: { "Sigmund, the finder": "Sigmund, el buscador", "Switched on.": "Encendido.", "Switched off. He doesn't run.": "Apagado. No trabaja.", "Switch on": "Encender", "Switch off": "Apagar", "Tap again to switch on": "Toca otra vez para encender", "Tap again to switch off": "Toca otra vez para apagar", "No run yet.": "Aún no hay pasadas.",
+      "Last run {when}: {searches} searches, {saved} saved, {verified} checked, US${usd}.": "Última pasada {when}: {searches} búsquedas, {saved} guardados, {verified} verificados, US${usd}.", "Last practice run {when}: {searches} searches, {saved} found, {verified} checked, US${usd}.": "Última pasada de prueba {when}: {searches} búsquedas, {saved} encontrados, {verified} verificados, US${usd}.", "Today: {searches} of {cap} searches, US${usd} of US${capUsd}.": "Hoy: {searches} de {cap} búsquedas, US${usd} de US${capUsd}.",
+      "Ask Sigmund": "Pedir a Sigmund", "What should Sigmund do?": "¿Qué debe hacer Sigmund?", "Find 50 techno clubs in Lisbon and Porto": "Encuentra 50 clubs de techno en Lisboa y Oporto", "He finds places on their own websites and checks them. He never sends anything.": "Encuentra los sitios en sus propias webs y los verifica. Nunca envía nada.", "Make the task": "Preparar la tarea", "Reading…": "Leyendo…", "Type what Sigmund should do.": "Escribe qué debe hacer Sigmund.",
+      "The task": "La tarea", "Job": "Trabajo", "Find new places": "Encontrar sitios nuevos", "Check places already saved": "Verificar sitios ya guardados", "Follow links from places he found": "Seguir enlaces de los sitios que encontró", "Kinds of place": "Tipos de sitio", "Clubs": "Clubs", "Promoters": "Promotores", "Record shops": "Tiendas de discos", "Radio": "Radio", "Outlets (magazines, blogs, zines)": "Medios (revistas, blogs, fanzines)",
+      "Cities or countries (one a line)": "Ciudades o países (uno por línea)", "Genres (one a line, or none)": "Géneros (uno por línea, o ninguno)", "How many places (1 to 500)": "Cuántos sitios (de 1 a 500)",
+      "About {searches} searches and {calls} model reads, about US${usd}.": "Unas {searches} búsquedas y {calls} lecturas del modelo, unos US${usd}.", "Checks {pages} saved places again. No searches, no cost.": "Vuelve a verificar {pages} sitios guardados. Sin búsquedas, sin coste.", "Follows links from {pages} places, about US${usd}.": "Sigue los enlaces de {pages} sitios, unos US${usd}.",
+      "Done in one finder run.": "Basta una pasada del buscador.", "Takes about {runs} finder runs.": "Unas {runs} pasadas del buscador.", "Start": "Empezar", "Cancel": "Cancelar", "Starting…": "Empezando…", "Started. Sigmund takes it on his next run.": "Empezada. Sigmund la toma en su próxima pasada.", "Add at least one city or country.": "Añade al menos una ciudad o un país.", "Pick at least one kind of place.": "Elige al menos un tipo de sitio.",
+      "No tasks yet.": "Aún no hay tareas.", "1 task": "1 tarea", "{n} tasks": "{n} tareas", "Waiting": "En espera", "Running": "En marcha", "Paused": "En pausa", "Done": "Hecha", "Used up": "Agotada", "Stopped": "Detenida", "Cancelled": "Cancelada",
+      "Pause": "Pausar", "Resume": "Reanudar", "Cancel the task": "Cancelar la tarea", "Tap again to cancel": "Toca otra vez para cancelar", "{searched} searched · {kept} kept · {verified} checked": "{searched} buscados · {kept} guardados · {verified} verificados", "Started {when}": "Empezada {when}", "Find": "Encontrar", "Check": "Verificar", "Follow links": "Seguir enlaces", "Everywhere": "En todas partes", "Up to {n}": "Hasta {n}",
+      "Couldn't load. Try again.": "No se pudo cargar. Inténtalo de nuevo.", "That didn't work. Try again.": "No funcionó. Inténtalo de nuevo.", "Already done.": "Ya está hecho.", "That task can't do that now.": "Esa tarea no puede hacer eso ahora.", "No such task.": "No existe esa tarea.",
+      "Sigmund never sends anything. He finds places and checks them; sending waits for your yes.": "Sigmund nunca envía nada. Encuentra los sitios y los verifica; el envío espera tu sí.", "Sigmund keeps only a place's own desk address, never a person's name, address or phone.": "Sigmund solo guarda la dirección general del sitio, nunca el nombre, la dirección o el teléfono de una persona.", "Sigmund never uses a listing site or a paid list. He reads each place's own website.": "Sigmund nunca usa directorios ni listas de pago. Lee la web de cada sitio.", "No email addresses in Germany, Austria, Switzerland or Liechtenstein: places there are saved with the address held until the lawyer says yes.": "Sin direcciones de email en Alemania, Austria, Suiza o Liechtenstein: los sitios de allí se guardan con la dirección retenida hasta que el abogado diga que sí.", "Sigmund doesn't look for places to stay.": "Sigmund no busca alojamiento.",
+      "Gave Sigmund a task": "Dio una tarea a Sigmund", "Paused a Sigmund task": "Pausó una tarea de Sigmund", "Resumed a Sigmund task": "Reanudó una tarea de Sigmund", "Cancelled a Sigmund task": "Canceló una tarea de Sigmund", "Switched Sigmund on": "Encendió Sigmund", "Switched Sigmund off": "Apagó Sigmund" }
+  };
+  const JOBS = [["find", "Find new places", "Find"], ["check", "Check places already saved", "Check"], ["links", "Follow links from places he found", "Follow links"]];
+  const KINDS = [["club", "Clubs"], ["promoter", "Promoters"], ["record_shop", "Record shops"], ["radio", "Radio"], ["outlet", "Outlets (magazines, blogs, zines)"]];
+  const STATUS = { waiting: "Waiting", running: "Running", paused: "Paused", done: "Done", used_up: "Used up", stopped: "Stopped", cancelled: "Cancelled" };
+  const LOG = { sigmund_task_start: "Gave Sigmund a task", sigmund_task_pause: "Paused a Sigmund task", sigmund_task_resume: "Resumed a Sigmund task", sigmund_task_cancel: "Cancelled a Sigmund task", sigmund_on: "Switched Sigmund on", sigmund_off: "Switched Sigmund off" };
+  function language() {
+    let saved = "";
+    try { saved = localStorage.getItem("danzstak_language") || ""; } catch {}
+    const wanted = [saved, ...(navigator.languages || [navigator.language || ""])].map(tag => String(tag || "").toLowerCase().slice(0, 2));
+    return wanted.find(code => code === "en" || WORDS[code]) || "en";
+  }
+  const lang = language();
+  const t = (text, values = {}) => (WORDS[lang]?.[text] || text).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
+  const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  const api = (path, options = {}) => fetch(`${API}${path}`, { credentials: "include", cache: "no-store", ...options });
+  const requestId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
+  const number = value => new Intl.NumberFormat(lang).format(Number(value) || 0);
+  const money = value => new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0);
+  const when = iso => iso ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso)) : "";
+  const lines = value => String(value || "").split(/\n+/).map(line => line.trim()).filter(Boolean);
+  let askReauth = status => { status.textContent = t("That didn't work. Try again."); }, built = false, busy = false, state = null, asked = "", priceTimer = 0, armed = null;
+
+  function build() {
+    if (built) return; built = true;
+    const words = { opsSigTitle: "Sigmund, the finder", opsSigAskTitle: "Ask Sigmund", opsSigAskLabel: "What should Sigmund do?", opsSigAskNote: "He finds places on their own websites and checks them. He never sends anything.", opsSigAskGo: "Make the task", opsSigCardTitle: "The task", opsSigJobLegend: "Job", opsSigKindLegend: "Kinds of place", opsSigPlacesLabel: "Cities or countries (one a line)", opsSigGenresLabel: "Genres (one a line, or none)", opsSigCountLabel: "How many places (1 to 500)", opsSigStart: "Start", opsSigCardCancel: "Cancel" };
+    for (const [id, text] of Object.entries(words)) byId(id).textContent = t(text);
+    byId("opsSigAsk").placeholder = t("Find 50 techno clubs in Lisbon and Porto");
+    const choice = (type, name, value, label) => {
+      const row = el("label", "ops-product"), box = el("input"), text = el("span", "ops-product__text");
+      box.type = type; box.name = name; box.value = value;
+      text.append(el("span", "ops-product__name", t(label)));
+      row.append(box, text);
+      return row;
+    };
+    byId("opsSigJobs").replaceChildren(...JOBS.map(([key, label]) => choice("radio", "opsSigJob", key, label)));
+    byId("opsSigKinds").replaceChildren(...KINDS.map(([key, label]) => choice("checkbox", "opsSigKind", key, label)));
+    byId("opsSigAskForm").addEventListener("submit", ask);
+    byId("opsSigCard").addEventListener("submit", start);
+    byId("opsSigCard").addEventListener("input", () => { clearTimeout(priceTimer); priceTimer = setTimeout(price, 400); });
+    byId("opsSigCard").addEventListener("change", () => { clearTimeout(priceTimer); priceTimer = setTimeout(price, 150); });
+    byId("opsSigCardCancel").addEventListener("click", closeCard);
+    byId("opsSigSwitch").addEventListener("click", flip);
+  }
+
+  async function post(body, status) {
+    const response = await api("/ops/sigmund", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const data = await response.json().catch(() => ({}));
+    if (data.reauthenticationRequired) { askReauth(status); return null; }
+    if (data.rule && data.words) { status.textContent = t(data.words); return null; }
+    if (!response.ok) { status.textContent = t(data.error || "That didn't work. Try again."); return null; }
+    return data;
+  }
+
+  // The card as the owner left it.
+  function readCard() {
+    return {
+      job: document.querySelector('input[name="opsSigJob"]:checked')?.value || "find",
+      kinds: [...document.querySelectorAll('input[name="opsSigKind"]:checked')].map(box => box.value),
+      places: lines(byId("opsSigPlaces").value), genres: lines(byId("opsSigGenres").value),
+      count: Number(byId("opsSigCount").value) || 0
+    };
+  }
+  function fillCard(card) {
+    for (const box of document.querySelectorAll('input[name="opsSigJob"]')) box.checked = box.value === card.job;
+    for (const box of document.querySelectorAll('input[name="opsSigKind"]')) box.checked = card.kinds.includes(box.value);
+    byId("opsSigPlaces").value = card.places.join("\n");
+    byId("opsSigGenres").value = card.genres.join("\n");
+    byId("opsSigCount").value = String(card.count);
+  }
+  function showCost(card, cost) {
+    const what = card.job === "check" ? t("Checks {pages} saved places again. No searches, no cost.", { pages: number(cost.pages) })
+      : card.job === "links" ? t("Follows links from {pages} places, about US${usd}.", { pages: number(cost.pages), usd: money(cost.usd) })
+      : t("About {searches} searches and {calls} model reads, about US${usd}.", { searches: number(cost.searches), calls: number(cost.calls), usd: money(cost.usd) });
+    byId("opsSigCost").textContent = `${what} ${Number(cost.runs) > 1 ? t("Takes about {runs} finder runs.", { runs: number(cost.runs) }) : t("Done in one finder run.")}`;
+  }
+
+  async function ask(event) {
+    event.preventDefault();
+    if (busy) return;
+    const status = byId("opsSigAskStatus"), text = byId("opsSigAsk").value.trim();
+    if (!text) { status.textContent = t("Type what Sigmund should do."); return; }
+    busy = true; status.textContent = t("Reading…"); byId("opsSigAskGo").disabled = true;
+    try {
+      const data = await post({ action: "ask", text }, status);
+      if (!data?.card) return;
+      asked = text; status.textContent = "";
+      fillCard(data.card); showCost(data.card, data.cost);
+      byId("opsSigCardStatus").textContent = "";
+      byId("opsSigCard").hidden = false;
+      byId("opsSigCardTitle").focus?.();
+    } catch { status.textContent = t("That didn't work. Try again."); }
+    finally { busy = false; byId("opsSigAskGo").disabled = false; }
+  }
+
+  // The cost line follows the card as the owner changes it; the server prices it with the finder's own numbers.
+  async function price() {
+    if (byId("opsSigCard").hidden) return;
+    try {
+      const response = await api("/ops/sigmund", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "price", card: readCard() }) });
+      if (!response.ok) return;
+      const data = await response.json();
+      showCost(data.card, data.cost);
+    } catch {}
+  }
+
+  function closeCard() {
+    byId("opsSigCard").hidden = true;
+    byId("opsSigCardStatus").textContent = "";
+    byId("opsSigAsk").focus();
+  }
+
+  async function start(event) {
+    event.preventDefault();
+    if (busy) return;
+    const status = byId("opsSigCardStatus"), card = readCard();
+    if (!card.kinds.length) { status.textContent = t("Pick at least one kind of place."); return; }
+    if (card.job === "find" && !card.places.length) { status.textContent = t("Add at least one city or country."); return; }
+    busy = true; status.textContent = t("Starting…"); byId("opsSigStart").disabled = true;
+    try {
+      const data = await post({ action: "start", card, text: asked, requestId: requestId() }, status);
+      if (!data?.task) return;
+      byId("opsSigCard").hidden = true;
+      byId("opsSigAsk").value = ""; asked = "";
+      byId("opsSigAskStatus").textContent = t("Started. Sigmund takes it on his next run.");
+      await load();
+    } catch { status.textContent = t("That didn't work. Try again."); }
+    finally { busy = false; byId("opsSigStart").disabled = false; }
+  }
+
+  // A second tap within five seconds confirms a switch or a Cancel.
+  function arm(key, button, words, then) {
+    if (armed?.key === key && Date.now() - armed.at < 5000) { armed = null; then(); return; }
+    armed = { key, at: Date.now() };
+    const before = button.textContent;
+    button.textContent = t(words);
+    setTimeout(() => { if (armed?.key === key) { armed = null; button.textContent = before; } }, 5000);
+  }
+
+  function flip() {
+    if (!state || busy) return;
+    const on = !state.enabled, button = byId("opsSigSwitch"), status = byId("opsSigSwitchStatus");
+    arm("switch", button, on ? "Tap again to switch on" : "Tap again to switch off", async () => {
+      busy = true; button.disabled = true; status.textContent = "";
+      try { if (await post({ action: "switch", on, requestId: requestId() }, status)) await load(); }
+      catch { status.textContent = t("That didn't work. Try again."); }
+      finally { busy = false; button.disabled = false; }
+    });
+  }
+
+  async function change(action, task, status) {
+    if (busy) return;
+    busy = true;
+    try { if (await post({ action, id: task.id, requestId: requestId() }, status)) await load(); }
+    catch { status.textContent = t("That didn't work. Try again."); }
+    finally { busy = false; }
+  }
+
+  function row(task) {
+    const item = el("li", "ops-member ops-sig__task");
+    const job = JOBS.find(([key]) => key === task.job || key === task.card?.job) || JOBS[0];
+    const card = task.card || {};
+    const kinds = (card.kinds || []).map(kind => t((KINDS.find(([key]) => key === kind) || [kind, kind])[1]).replace(/\s*\(.*\)$/, ""));
+    const head = el("div", "ops-sig__head");
+    head.append(el("span", "ops-member__name", task.text || `${t(job[2])}: ${kinds.join(", ")}`), el("span", `ops-sig__chip ops-sig__chip--${task.status}`, t(STATUS[task.status] || task.status)));
+    const what = [t(job[2]), kinds.join(", "), (card.places || []).join(", ") || t("Everywhere"), (card.genres || []).join(", "), t("Up to {n}", { n: number(card.count) })].filter(Boolean).join(" · ");
+    const counts = task.counts || {};
+    item.append(head, el("span", "ops-sig__line", what), el("span", "ops-sig__line", [t("Started {when}", { when: when(task.at) }), t("{searched} searched · {kept} kept · {verified} checked", { searched: number(counts.searched), kept: number(counts.kept), verified: number(counts.verified) })].join(" · ")));
+    const status = el("p", "ops-give__status");
+    status.setAttribute("aria-live", "polite");
+    const buttons = el("div", "ops-sig__buttons");
+    if (["waiting", "running"].includes(task.status)) {
+      const pause = el("button", "ds-btn ds-btn--quiet", t("Pause")); pause.type = "button";
+      pause.addEventListener("click", () => change("pause", task, status));
+      buttons.append(pause);
+    }
+    if (task.status === "paused") {
+      const resume = el("button", "ds-btn ds-btn--quiet", t("Resume")); resume.type = "button";
+      resume.addEventListener("click", () => change("resume", task, status));
+      buttons.append(resume);
+    }
+    if (["waiting", "running", "paused"].includes(task.status)) {
+      const cancel = el("button", "ds-btn ds-btn--quiet", t("Cancel the task")); cancel.type = "button";
+      cancel.addEventListener("click", () => arm(`cancel-${task.id}`, cancel, "Tap again to cancel", () => change("cancel", task, status)));
+      buttons.append(cancel);
+    }
+    if (buttons.childElementCount) item.append(buttons, status);
+    return item;
+  }
+
+  function draw() {
+    const last = state.lastRun, today = state.today || { searches: 0, usd: 0, caps: { brave: 0, usd: 0 } };
+    byId("opsSigState").textContent = t(state.enabled ? "Switched on." : "Switched off. He doesn't run.");
+    byId("opsSigState").className = `ops-sig__line ops-sig__state ${state.enabled ? "is-on" : "is-off"}`;
+    const button = byId("opsSigSwitch");
+    button.hidden = false; button.textContent = t(state.enabled ? "Switch off" : "Switch on");
+    byId("opsSigLast").textContent = !last ? t("No run yet.")
+      : t(last.dryRun ? "Last practice run {when}: {searches} searches, {saved} found, {verified} checked, US${usd}." : "Last run {when}: {searches} searches, {saved} saved, {verified} checked, US${usd}.", { when: when(last.at), searches: number(last.searches), saved: number(last.saved), verified: number(last.verified), usd: money(last.usd) });
+    byId("opsSigToday").textContent = t("Today: {searches} of {cap} searches, US${usd} of US${capUsd}.", { searches: number(today.searches), cap: number(today.caps.brave), usd: money(today.usd), capUsd: money(today.caps.usd) });
+    const tasks = state.tasks || [];
+    byId("opsSigTaskCount").textContent = !tasks.length ? t("No tasks yet.") : t(tasks.length === 1 ? "1 task" : "{n} tasks", { n: number(tasks.length) });
+    byId("opsSigList").replaceChildren(...tasks.map(row));
+  }
+
+  async function load() {
+    const count = byId("opsSigTaskCount");
+    try {
+      const response = await api("/ops/sigmund");
+      if (!response.ok) throw new Error("sigmund");
+      state = await response.json();
+      draw();
+    } catch { count.textContent = t("Couldn't load. Try again."); }
+  }
+
+  window.danzstakOpsSigmund = {
+    t,
+    logWords: action => LOG[action] ? t(LOG[action]) : "",
+    open(reauth) { if (typeof reauth === "function") askReauth = reauth; build(); load(); }
+  };
+})();

@@ -15,11 +15,12 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=10">
+  <link rel="stylesheet" href="assets/ops.css?v=11">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
+  <script src="assets/ops-sigmund.js?v=1" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
-  <script src="assets/ops.js?v=17" defer></script>
+  <script src="assets/ops.js?v=18" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
 <script src="assets/ds-looks.js?v=1"></script>
 </head>
@@ -42,6 +43,7 @@
         <button type="button" role="tab" id="opsTabCodes" class="ops-tab" aria-selected="false" aria-controls="opsCodes">Codes</button>
         <button type="button" role="tab" id="opsTabOutlets" class="ops-tab" aria-selected="false" aria-controls="opsOutlets">Outlets</button>
         <button type="button" role="tab" id="opsTabAds" class="ops-tab" aria-selected="false" aria-controls="opsAds">Ads</button>
+        <button type="button" role="tab" id="opsTabSigmund" class="ops-tab" aria-selected="false" aria-controls="opsSigmund">Sigmund</button>
         <button type="button" role="tab" id="opsTabLog" class="ops-tab" aria-selected="false" aria-controls="opsLog">Log</button>
       </div>
       <section id="opsMembers" class="ops-members" role="tabpanel" aria-labelledby="opsTabMembers" hidden>
@@ -172,6 +174,44 @@
         </form>
         <p id="opsAdCount" class="ops-member-count" aria-live="polite"></p>
         <ul id="opsAdList" class="ops-member-list"></ul>
+      </section>
+      <!-- Admin → Sigmund (owner 13 Dec 2026: "i will need a place to prompt sigmund"): tell the finder what to do in
+           plain words, check the task card and its cost, then Start. His switch and today's spend sit on top. -->
+      <section id="opsSigmund" class="ops-members" role="tabpanel" aria-labelledby="opsTabSigmund" hidden>
+        <div class="ops-codes__make ops-sig__status">
+          <h2 id="opsSigTitle" class="ops-section__title">Sigmund, the finder</h2>
+          <p id="opsSigState" class="ops-sig__line" aria-live="polite"></p>
+          <p id="opsSigLast" class="ops-sig__line"></p>
+          <p id="opsSigToday" class="ops-sig__line"></p>
+          <button type="button" id="opsSigSwitch" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
+          <p id="opsSigSwitchStatus" class="ops-give__status" aria-live="polite"></p>
+        </div>
+        <form id="opsSigAskForm" class="ops-codes__make ops-sig__ask" novalidate>
+          <h2 id="opsSigAskTitle" class="ops-section__title">Ask Sigmund</h2>
+          <label class="ops-give__field"><span id="opsSigAskLabel" class="ops-give__label">What should Sigmund do?</span><textarea id="opsSigAsk" rows="3" maxlength="500" autocomplete="off" placeholder="Find 50 techno clubs in Lisbon and Porto"></textarea></label>
+          <p id="opsSigAskNote" class="ops-sig__note">He finds places on their own websites and checks them. He never sends anything.</p>
+          <p id="opsSigAskStatus" class="ops-give__status" aria-live="polite"></p>
+          <button type="submit" id="opsSigAskGo" class="ds-btn ds-btn--go ops-give__send">Make the task</button>
+        </form>
+        <form id="opsSigCard" class="ops-codes__make ops-sig__card" novalidate hidden>
+          <h2 id="opsSigCardTitle" class="ops-section__title">The task</h2>
+          <fieldset class="ops-products ops-give__field">
+            <legend id="opsSigJobLegend" class="ops-give__label">Job</legend>
+            <div id="opsSigJobs"></div>
+          </fieldset>
+          <fieldset class="ops-products ops-give__field">
+            <legend id="opsSigKindLegend" class="ops-give__label">Kinds of place</legend>
+            <div id="opsSigKinds"></div>
+          </fieldset>
+          <label class="ops-give__field"><span id="opsSigPlacesLabel" class="ops-give__label">Cities or countries (one a line)</span><textarea id="opsSigPlaces" rows="3" maxlength="1700" autocomplete="off"></textarea></label>
+          <label class="ops-give__field"><span id="opsSigGenresLabel" class="ops-give__label">Genres (one a line, or none)</span><textarea id="opsSigGenres" rows="2" maxlength="450" autocomplete="off"></textarea></label>
+          <label class="ops-give__field"><span id="opsSigCountLabel" class="ops-give__label">How many places (1 to 500)</span><input id="opsSigCount" type="number" inputmode="numeric" min="1" max="500" step="1"></label>
+          <p id="opsSigCost" class="ops-sig__cost" aria-live="polite"></p>
+          <p id="opsSigCardStatus" class="ops-give__status" aria-live="polite"></p>
+          <div class="ops-ad__buttons"><button type="submit" id="opsSigStart" class="ds-btn ds-btn--go ops-give__send">Start</button><button type="button" id="opsSigCardCancel" class="ds-btn ds-btn--quiet">Cancel</button></div>
+        </form>
+        <p id="opsSigTaskCount" class="ops-member-count" aria-live="polite"></p>
+        <ul id="opsSigList" class="ops-member-list"></ul>
       </section>
       <section id="opsLog" class="ops-members" role="tabpanel" aria-labelledby="opsTabLog" hidden>
         <p id="opsLogCount" class="ops-member-count" aria-live="polite"></p>

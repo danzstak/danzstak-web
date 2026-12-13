@@ -1,0 +1,154 @@
+"use strict";
+// Admin → Sigmund (owner 13 Dec 2026: "i will need a place to prompt sigmund", "that should be in the admin ops"). At
+// 320/360/390/430 (touch) and 1280, English and Italian, Day and Night, with the API answered by fixtures:
+// - the tab opens from #sigmund and shows the finder's state, his last run and today's spend against his caps;
+// - the switch needs a second tap: one tap sends nothing, the second sends { action: "switch", on: true };
+// - words typed in the box come back as a task card the owner can change (job, kinds, places, genres, how many) with
+//   its cost; changing the card prices it again; Start sends the card, the words and a request id;
+// - an ask that breaks a rule shows the rule and no card;
+// - a task's Pause is one tap, its Cancel two;
+// - every control is 44px and its centre reaches it, nothing overflows sideways, no page errors, no email address.
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+const base = "https://review.danzstak.test";
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
+const output = path.resolve("docs/screenshots/ops-sigmund");
+const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+const CARD = { job: "find", kinds: ["club"], places: ["Lisbon", "Porto"], genres: ["techno"], count: 50 };
+const cost = card => {
+  const searches = card.kinds.length * Math.max(1, card.places.length) * Math.max(1, card.genres.length) * 3;
+  return card.job === "check" ? { searches: 0, calls: 0, pages: card.count, usd: 0, runs: Math.ceil(card.count / 20) } : { searches, calls: searches * 5, pages: 0, usd: Math.round((searches * 0.005 + searches * 5 * 0.002) * 100) / 100, runs: Math.ceil(searches / 30) };
+};
+const TASKS = [
+  { id: "aaaaaaaaaaa1", at: "2026-12-13T10:00:00Z", updatedAt: "2026-12-13T10:00:00Z", text: "Check every radio row in Ireland again", card: { job: "check", kinds: ["radio"], places: ["Ireland"], genres: [], count: 100 }, cost: cost({ job: "check", kinds: ["radio"], places: ["Ireland"], genres: [], count: 100 }), status: "running", counts: { searched: 0, read: 40, kept: 0, verified: 31, held: 2, skipped: 7 } },
+  { id: "aaaaaaaaaaa2", at: "2026-12-12T18:00:00Z", updatedAt: "2026-12-13T09:00:00Z", text: "Find record shops in Osaka, Kyoto, Kobe, Nagoya, Fukuoka and Sapporo that sell house and techno on vinyl", card: { job: "find", kinds: ["record_shop"], places: ["Osaka", "Kyoto", "Kobe", "Nagoya", "Fukuoka", "Sapporo"], genres: ["house", "techno"], count: 120 }, cost: cost({ job: "find", kinds: ["record_shop"], places: ["Osaka", "Kyoto", "Kobe", "Nagoya", "Fukuoka", "Sapporo"], genres: ["house", "techno"], count: 120 }), status: "paused", counts: { searched: 18, read: 70, kept: 22, verified: 9, held: 0, skipped: 30 } },
+  { id: "aaaaaaaaaaa3", at: "2026-12-11T18:00:00Z", updatedAt: "2026-12-12T09:00:00Z", text: "", card: { job: "links", kinds: ["club"], places: ["Mexico City"], genres: [], count: 30 }, cost: { searches: 0, calls: 30, pages: 30, usd: 0.06, runs: 2 }, status: "done", counts: { searched: 0, read: 30, kept: 6, verified: 4, held: 0, skipped: 20 } }
+];
+
+async function open(browser, { width, lang, scheme }) {
+  const touch = width < 900;
+  const context = await browser.newContext({ viewport: { width, height: touch ? 780 : 900 }, locale: lang === "it" ? "it-IT" : "en-US", colorScheme: scheme, hasTouch: touch, isMobile: touch, serviceWorkers: "block" });
+  await context.addInitScript(code => { try { localStorage.setItem("danzstak_language", code); } catch {} }, lang);
+  const page = await context.newPage(), errors = [], posts = [];
+  let enabled = false, tasks = TASKS.map(task => ({ ...task }));
+  page.on("pageerror", error => errors.push(error.message));
+  await context.route("**/*", async route => {
+    const request = route.request(), address = new URL(request.url());
+    const cors = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "content-type": "application/json" };
+    const reply = (data, status = 200) => route.fulfill({ status, headers: cors, body: JSON.stringify(data) });
+    if (address.hostname === "api.danzstak.com") {
+      if (address.pathname === "/ops/sigmund") {
+        if (request.method() === "GET") return reply({ enabled, switchedAt: "", lastRun: { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "" }, today: { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } }, tasks });
+        const body = JSON.parse(request.postData() || "{}");
+        posts.push(body);
+        if (body.action === "ask") return /\bsend\b/i.test(body.text) ? reply({ rule: "send", words: "Sigmund never sends anything. He finds places and checks them; sending waits for your yes." }) : reply({ card: CARD, cost: cost(CARD), by: "reader" });
+        if (body.action === "price") return reply({ card: body.card, cost: cost(body.card) });
+        if (body.action === "start") { const task = { id: "aaaaaaaaaaa9", at: "2026-12-13T12:00:00Z", updatedAt: "2026-12-13T12:00:00Z", text: body.text, card: body.card, cost: cost(body.card), status: "waiting", counts: {} }; tasks = [task, ...tasks]; return reply({ task }); }
+        if (body.action === "switch") { enabled = body.on; return reply({ enabled, switchedAt: "2026-12-13T12:00:00Z" }); }
+        const task = tasks.find(item => item.id === body.id);
+        task.status = { pause: "paused", resume: "waiting", cancel: "cancelled" }[body.action];
+        return reply({ task });
+      }
+      if (address.pathname === "/ops/me") return reply({ owner: true });
+      return reply({ authenticated: false, error: "Authentication required." }, 401);
+    }
+    if (address.origin !== base) return route.abort();
+    const local = path.join(process.cwd(), decodeURIComponent(address.pathname === "/" ? "/index.html" : address.pathname));
+    if (!local.startsWith(process.cwd()) || !fs.existsSync(local) || fs.statSync(local).isDirectory()) return route.fulfill({ status: 404, body: "" });
+    return route.fulfill({ status: 200, contentType: types[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
+  });
+  await page.goto(`${base}/ops.html#sigmund`, { waitUntil: "domcontentloaded" });
+  return { context, page, errors, posts };
+}
+
+async function centreTap(page, selector, touch) {
+  const box = await page.$eval(selector, element => { element.scrollIntoView({ block: "center" }); const r = element.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const hit = await page.evaluate(({ x, y, selector }) => { const target = document.elementFromPoint(x, y); return Boolean(target && target.closest(selector)); }, { ...box, selector });
+  assert.ok(hit, `${selector}: its centre reaches it`);
+  if (touch) await page.touchscreen.tap(box.x, box.y); else await page.mouse.click(box.x, box.y);
+}
+const sideways = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && !posts.some(test); tries += 1) await page.waitForTimeout(100); return posts.find(test); };
+
+(async () => {
+  fs.mkdirSync(output, { recursive: true });
+  const browser = await launch();
+  try {
+    for (const width of [320, 360, 390, 430, 1280]) for (const lang of ["en", "it"]) for (const scheme of ["light", "dark"]) {
+      const label = `${width}px ${lang} ${scheme}`, touch = width < 900, it = lang === "it";
+      const { context, page, errors, posts } = await open(browser, { width, lang, scheme });
+      await page.waitForSelector("#opsSigmund:not([hidden]) .ops-sig__task");
+      assert.equal(await page.$eval("#opsTabSigmund", tab => tab.getAttribute("aria-selected")), "true", `${label}: #sigmund opens the tab`);
+      assert.equal(await page.$eval("#opsAds", panel => panel.hidden), true, `${label}: other panels stay shut`);
+      assert.match(await page.$eval("#opsSigState", line => line.textContent), it ? /^Spento\./ : /^Switched off\./);
+      assert.match(await page.$eval("#opsSigLast", line => line.textContent), it ? /giro di prova .*40 ricerche, 12 trovati, 7 verificati, US\$0,61/ : /practice run .*40 searches, 12 found, 7 checked, US\$0\.61/);
+      assert.match(await page.$eval("#opsSigToday", line => line.textContent), it ? /120 di 400 ricerche, US\$0,90 di US\$3,00/ : /120 of 400 searches, US\$0\.90 of US\$3\.00/);
+      assert.match(await page.$eval("#opsSigTaskCount", line => line.textContent), it ? /^3 compiti$/ : /^3 tasks$/);
+      assert.match(await page.$eval("#opsSigList", list => list.textContent), it ? /In corso[\s\S]*In pausa[\s\S]*Fatto/ : /Running[\s\S]*Paused[\s\S]*Done/);
+
+      // The switch: one tap asks, the second switches.
+      await centreTap(page, "#opsSigSwitch", touch);
+      assert.match(await page.$eval("#opsSigSwitch", button => button.textContent), it ? /Tocca di nuovo/ : /Tap again/);
+      await page.waitForTimeout(150);
+      assert.ok(!posts.some(body => body.action === "switch"), `${label}: one tap sends nothing`);
+      await centreTap(page, "#opsSigSwitch", touch);
+      const flip = await settle(page, posts, body => body.action === "switch");
+      assert.ok(flip && flip.on === true && /^[A-Za-z0-9_-]{8,64}$/.test(flip.requestId), `${label}: the second tap switches on`);
+      await page.waitForFunction(() => /Acceso|Switched on/.test(document.querySelector("#opsSigState")?.textContent || ""));
+
+      // A rule: the words, no card.
+      await page.fill("#opsSigAsk", "Send the release to clubs in Lisbon");
+      await centreTap(page, "#opsSigAskGo", touch);
+      await page.waitForFunction(() => /Sigmund/.test(document.querySelector("#opsSigAskStatus")?.textContent || ""));
+      assert.match(await page.$eval("#opsSigAskStatus", line => line.textContent), it ? /non invia mai niente/ : /never sends anything/);
+      assert.equal(await page.$eval("#opsSigCard", form => form.hidden), true, `${label}: a broken rule shows no card`);
+
+      // Words to a card, a change prices it again, Start sends it.
+      await page.fill("#opsSigAsk", "Find 50 techno clubs in Lisbon and Porto");
+      await centreTap(page, "#opsSigAskGo", touch);
+      await page.waitForSelector("#opsSigCard:not([hidden])");
+      assert.equal(await page.$eval('input[name="opsSigJob"]:checked', box => box.value), "find");
+      assert.deepEqual(await page.$$eval('input[name="opsSigKind"]:checked', boxes => boxes.map(box => box.value)), ["club"]);
+      assert.equal(await page.inputValue("#opsSigPlaces"), "Lisbon\nPorto");
+      assert.equal(await page.inputValue("#opsSigCount"), "50");
+      assert.match(await page.$eval("#opsSigCost", line => line.textContent), it ? /^Circa 6 ricerche e 30 letture del modello, circa US\$0,09\. Basta un giro del cercatore\.$/ : /^About 6 searches and 30 model reads, about US\$0\.09\. Done in one finder run\.$/);
+      await centreTap(page, '#opsSigKinds .ops-product:nth-child(2)', touch);
+      await page.waitForFunction(() => /12/.test(document.querySelector("#opsSigCost")?.textContent || ""));
+      assert.ok(posts.some(body => body.action === "price" && body.card.kinds.includes("promoter")), `${label}: a change prices the card again`);
+      await page.fill("#opsSigCount", "80");
+      if ((width === 390 || width === 1280) && scheme === "light") await page.screenshot({ path: path.join(output, `card-${width}-${lang}.png`), fullPage: true });
+      await centreTap(page, "#opsSigStart", touch);
+      const start = await settle(page, posts, body => body.action === "start");
+      assert.deepEqual([start.card.job, start.card.kinds, start.card.places, start.card.genres, start.card.count, start.text], ["find", ["club", "promoter"], ["Lisbon", "Porto"], ["techno"], 80, "Find 50 techno clubs in Lisbon and Porto"], `${label}: Start sends the card as changed`);
+      await page.waitForFunction(() => document.querySelectorAll("#opsSigList .ops-sig__task").length === 4);
+      assert.equal(await page.$eval("#opsSigCard", form => form.hidden), true);
+      assert.match(await page.$eval("#opsSigAskStatus", line => line.textContent), it ? /Avviato/ : /Started/);
+
+      // Pause is one tap; Cancel is two.
+      await centreTap(page, "#opsSigList .ops-sig__task:nth-child(2) .ops-sig__buttons button:nth-child(1)", touch);
+      assert.ok(await settle(page, posts, body => body.action === "pause" && body.id === "aaaaaaaaaaa1"), `${label}: Pause sends pause`);
+      await page.waitForFunction(() => /In pausa|Paused/.test(document.querySelector("#opsSigList .ops-sig__task:nth-child(2) .ops-sig__chip")?.textContent || ""));
+      const cancel = "#opsSigList .ops-sig__task:nth-child(1) .ops-sig__buttons button:nth-child(2)";
+      await centreTap(page, cancel, touch);
+      await page.waitForTimeout(150);
+      assert.ok(!posts.some(body => body.action === "cancel"), `${label}: one tap on Cancel sends nothing`);
+      await centreTap(page, cancel, touch);
+      assert.ok(await settle(page, posts, body => body.action === "cancel" && body.id === "aaaaaaaaaaa9"), `${label}: the second tap cancels`);
+
+      assert.ok(await sideways(page) <= 0, `${label}: nothing sideways`);
+      const small = await page.$$eval("#opsSigmund button, #opsSigmund textarea, #opsSigmund input[type=number]", nodes => nodes.filter(node => node.offsetParent && node.getBoundingClientRect().height < 44).map(node => node.id || node.textContent.trim()));
+      assert.deepEqual(small, [], `${label}: every control is 44px`);
+      const tabs = await page.$$eval("#opsTab .ops-tab", nodes => nodes.filter(node => node.offsetParent).map(node => [node.id, node.getBoundingClientRect().height]));
+      assert.ok(tabs.every(([, height]) => height >= 43.5), `${label}: tabs stay 44px with Sigmund added ${JSON.stringify(tabs)}`);
+      assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(await page.$eval("#opsSigmund", panel => panel.textContent)), `${label}: no email address on the tab`);
+      if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `sigmund-${width}-${lang}-${scheme}.png`), fullPage: true });
+      assert.deepEqual(errors, [], `${label}: no page errors`);
+      await context.close();
+      console.log(`ok ${label}`);
+    }
+  } finally { await browser.close(); }
+  console.log("Admin → Sigmund: words to a card, the cost follows, Start, a two-tap switch and Cancel, 44px controls.");
+})().catch(error => { console.error(error); process.exit(1); });
