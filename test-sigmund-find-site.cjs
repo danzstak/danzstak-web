@@ -93,7 +93,8 @@ const fs = require("node:fs");
     "https://gareclub.example/": "<title>Gare Club</title><p>Gare Club, 4 Rail Rd, Springfield</p>",
     "https://springfieldnights.example/": "<title>Springfield Nights</title><p>Rhythm Room, 55 Oak St, Springfield</p>",
     "https://deepcut.example/": "<title>Deep Cut</title><p>Deep Cut, 3 Vine St, Springfield. Open Thursday to Sunday.</p>",
-    "https://echohall.example/": { url: "https://parked-co.example/", body: "<title>Echo Hall</title><p>Echo Hall 7 Pine St</p>" }
+    "https://echohall.example/": { url: "https://parked-co.example/", body: "<title>Echo Hall</title><p>Echo Hall 7 Pine St</p>" },
+    "https://lanternhall.example/": `<title>Lantern Hall</title><h1>Lantern Hall</h1><p>8 Lamp St, Springfield</p>`
   };
   const hits = {
     "Bodega Alley": ["https://www.yelp.com/biz/bodega-alley", "https://bodegaalley.example/events", "https://cityguide.example/bars/bodega"],
@@ -102,7 +103,9 @@ const fs = require("node:fs");
     "Quiet Place": ["https://facebook.com/quietplace", "https://www.tripadvisor.com/x", "https://foursquare.com/v/quiet"],
     "Rhythm Room": ["https://springfieldnights.example/venues/rhythm-room"],
     "Echo Hall": ["https://echohall.example/"],
-    "Down Bar Lounge": ["https://downbar.example/"]
+    "Down Bar Lounge": ["https://downbar.example/"],
+    "Lantern Hall": ["https://www.facebook.com/lanternhall", "https://lanternhall.example/"],
+    "Shut Page Club": ["https://www.instagram.com/shutpageclub"]
   };
   const rowsIn = [
     { venueKey: "78c49a9e02df3a5c0c7c", kind: "club", name: "Bodega Alley", locality: "Springfield", country: "United States", address: "123 Main St, Springfield, IL 62701, USA", regions: [] },
@@ -119,6 +122,12 @@ const fs = require("node:fs");
     { venueKey: "notown00000000000001", kind: "promoter", name: "Somewhere Crew", locality: "", country: "", address: "", regions: [] },
     { venueKey: "nokind00000000000001", kind: "", name: "Odd Row", locality: "Springfield", country: "", address: "", regions: [] },
     ...Array.from({ length: 3 }, (_, i) => ({ venueKey: `filler${i}0000000000000`, kind: "club", name: `Filler Venue ${i}`, locality: "Springfield", country: "", address: "", regions: [] }))
+  ];
+  // Rows whose only "website" is a social or listing page (spec Part 4c), and one with its own site already.
+  const socialRows = [
+    { venueKey: "ownsite0000000000001", kind: "club", name: "Own Site Bar", locality: "Springfield", country: "", address: "", regions: [], website: "https://ownsitebar.example/" },
+    { venueKey: "lantern0000000000001", kind: "club", name: "Lantern Hall", locality: "Springfield", country: "", address: "8 Lamp St, Springfield", regions: [], website: "https://www.facebook.com/lanternhall" },
+    { venueKey: "shutpage000000000001", kind: "club", name: "Shut Page Club", locality: "Springfield", country: "", address: "", regions: [], website: "https://foursquare.com/v/shut-page-club" }
   ];
   const brain = { cities: [{ name: "Lisbon", country: "Portugal" }, { name: "Porto", country: "Portugal" }], lanes: { club: { queries: ["techno club {city}", "club night {city}", "underground club {city}"] }, outlet: { queries: ["music blog {city}"] } } };
   const makeStore = ({ siteRows = rowsIn, taskRows = rowsIn, tasks = [], dayBrave = 0 } = {}) => {
@@ -137,8 +146,8 @@ const fs = require("node:fs");
         const slice = matching.slice(start, start + limit);
         return { rows: slice, next: start + limit < matching.length ? slice.at(-1).venueKey : "" };
       },
-      saveSite: async (key, fields) => { store.sites.push({ key, ...fields }); return true; },
-      markSiteTried: async (key, fields) => { store.marks.push({ key, ...fields }); },
+      saveSite: async (key, fields, was = "") => { store.sites.push({ key, ...fields, ...(was ? { was } : {}) }); return true; },
+      markSiteTried: async (key, fields, was = "") => { store.marks.push({ key, ...fields, ...(was ? { was } : {}) }); },
       saveSiteFrom: async key => { store.siteFrom.push(key); },
       tasks: async () => ({ version: store.version, tasks: JSON.parse(JSON.stringify(store.list)) }),
       saveTasks: async apply => { store.list = apply(JSON.parse(JSON.stringify(store.list))); store.version += 1; return true; },
@@ -146,7 +155,7 @@ const fs = require("node:fs");
     };
     return store;
   };
-  const names = rowsIn.map(item => item.name);
+  const names = [...rowsIn, ...socialRows].map(item => item.name);
   const searched = [], fetched = [];
   const deps = store => ({
     search: { search: async query => {
@@ -186,6 +195,20 @@ const fs = require("node:fs");
   assert.deepEqual(regular.siteFrom, ["google-ChIJnightowl0001"], "the next pass goes on after the last place handled");
   assert.deepEqual(regular.saved, [], "no new row");
   assert.ok(!ADDRESS.test(JSON.stringify(regular.runs[0])) && !ADDRESS.test(JSON.stringify(regular.lastRuns[0])), "the run log holds counts only");
+
+  // A social or listing page as the only website: its own site is searched for the same way, written only over that
+  // same page, and the page is kept as websiteListing. A row with its own site already is not this pass's.
+  assert.equal(S.notOwnSite("www.facebook.com") && S.notOwnSite("foursquare.com") && S.notOwnSite("linktr.ee"), true);
+  assert.equal(S.notOwnSite("ownsitebar.example") || S.notOwnSite(""), false);
+  const social = makeStore({ siteRows: socialRows });
+  searched.length = 0; fetched.length = 0;
+  const socialReport = await S.createSigmundFinder({ ...deps(social), dryRun: false }).run();
+  assert.ok(!searched.some(query => query.includes("Own Site Bar")), "a row with its own site is never searched");
+  assert.deepEqual([socialReport.site.rows, socialReport.site.listing, socialReport.site.found, socialReport.site.none], [2, 2, 1, 1]);
+  assert.deepEqual(social.sites, [{ key: "lantern0000000000001", website: "https://lanternhall.example/", websiteFoundOn: "https://lanternhall.example/", websiteFoundAt: "2026-12-13T03:00:00.000Z", websiteFoundBy: "sigmund-site-finder", websiteFoundVia: "web-search", siteCheckedAt: "2026-12-13T03:00:00.000Z", siteResult: "found", websiteListing: "https://www.facebook.com/lanternhall", was: "https://www.facebook.com/lanternhall" }], "the page it had is kept, and the write waits on it");
+  assert.deepEqual(social.marks, [{ key: "shutpage000000000001", siteCheckedAt: "2026-12-13T03:00:00.000Z", siteResult: "none", was: "https://foursquare.com/v/shut-page-club" }], "tried: marked only while the row still shows that page");
+  assert.ok(!fetched.some(url => /facebook|instagram|foursquare/.test(url)), "the social page itself is never read");
+  assert.deepEqual(social.verdicts.map(item => item.key), ["lantern0000000000001"], "the own site is checked at once");
 
   // A place starts only when all its searches fit: 3 searches left today, so none is spent on a place.
   const tight = makeStore({ dayBrave: S.DAY_CAPS.brave - 3 });
@@ -258,6 +281,8 @@ const fs = require("node:fs");
     if (command.name === "GetItemCommand") return { Item: command.input.Key.sessionId.S === "ops#sigmund" ? settings : undefined };
     if (command.name === "ScanCommand") return { Items: [
       { venueKey: { S: "78c49a9e02df3a5c0c7c" }, kind: { S: "club" }, name: { S: "Bodega Alley" }, address: { S: "123 Main St, Springfield" }, locality: { S: "Springfield" }, country: { S: "United States" } },
+      { venueKey: { S: "ownsite0000000000001" }, kind: { S: "club" }, name: { S: "Own Site Bar" }, locality: { S: "Springfield" }, website: { S: "https://ownsitebar.example/" } },
+      { venueKey: { S: "lantern0000000000001" }, kind: { S: "club" }, name: { S: "Lantern Hall" }, locality: { S: "Springfield" }, website: { S: "https://www.facebook.com/lanternhall" } },
       { venueKey: { S: "meta-x" }, name: { S: "x" } }
     ] };
     if (command.name === "UpdateItemCommand" && refuse) { const error = new Error("taken"); error.name = "ConditionalCheckFailedException"; throw error; }
@@ -266,15 +291,18 @@ const fs = require("node:fs");
   const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "UpdateItemCommand", "BatchGetItemCommand", "ScanCommand", "GetObjectCommand", "PutObjectCommand"].map(name => [name, class { constructor(input) { this.name = name; this.input = input; } }]));
   const store = L.createFinderStore({ db, s3: { send: async () => ({}) }, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW });
   const listedRegular = await store.siteRows(5);
-  assert.deepEqual(listedRegular.rows, [{ venueKey: "78c49a9e02df3a5c0c7c", kind: "club", name: "Bodega Alley", address: "123 Main St, Springfield", locality: "Springfield", country: "United States", regions: [], lat: "", lon: "" }], "meta-* records never");
+  assert.deepEqual(listedRegular.rows, [
+    { venueKey: "78c49a9e02df3a5c0c7c", kind: "club", name: "Bodega Alley", address: "123 Main St, Springfield", locality: "Springfield", country: "United States", regions: [], lat: "", lon: "" },
+    { venueKey: "lantern0000000000001", kind: "club", name: "Lantern Hall", address: "", locality: "Springfield", country: "", regions: [], lat: "", lon: "", website: "https://www.facebook.com/lanternhall" }
+  ], "no website or only a social page; never a row with its own site, never meta-* records");
   const scan = sent.find(command => command.name === "ScanCommand").input;
   assert.equal(scan.TableName, "DIR");
   assert.deepEqual(scan.ExclusiveStartKey, { venueKey: { S: "abc123def456" } }, "the regular pass goes on from its saved position");
-  assert.match(scan.FilterExpression, /^\(attribute_not_exists\(#w\) OR #w = :empty\) AND attribute_not_exists\(#cv\) AND \(attribute_not_exists\(#sc\) OR #sc < :retry\) AND attribute_exists\(#n\)/, "no website, no verdict, not looked up lately, a name");
+  assert.match(scan.FilterExpression, /^attribute_not_exists\(#cv\) AND \(attribute_not_exists\(#sc\) OR #sc < :retry\) AND attribute_exists\(#n\)/, "no verdict, not looked up lately, a name (the website is read and judged by its host)");
   assert.match(scan.FilterExpression, /#s <> :rejected/);
   assert.match(scan.FilterExpression, /#k <> :lodging/);
   assert.equal(scan.ExpressionAttributeValues[":retry"].S, new Date(NOW - S.SITE_RETRY_DAYS * 86400000).toISOString());
-  assert.equal(scan.ProjectionExpression, "#vk, #k, #n, #a, #c, #r, #l, #la, #lo", "with its position, for the OpenStreetMap lead");
+  assert.equal(scan.ProjectionExpression, "#vk, #k, #n, #a, #c, #r, #l, #la, #lo, #w", "with its position, for the OpenStreetMap lead, and its website");
   for (const name of Object.keys(scan.ExpressionAttributeNames)) assert.ok(scan.FilterExpression.includes(name) || scan.ProjectionExpression.includes(name), `${name} is used`);
   assert.ok(!/email|contact(?!Verdict)/i.test(JSON.stringify(scan.ExpressionAttributeNames)), "the scan never reads an address field");
   await store.taskSiteRows(5, { kinds: ["club", "lodging"], places: ["Springfield"] });
@@ -292,8 +320,9 @@ const fs = require("node:fs");
   assert.equal(write.TableName, "DIR");
   assert.deepEqual(write.Key, { venueKey: { S: "78c49a9e02df3a5c0c7c" } });
   assert.equal(write.ConditionExpression, "attribute_exists(#vk) AND (attribute_not_exists(#website) OR #website = :empty)", "only where the row still has no website");
-  assert.deepEqual(Object.values(write.ExpressionAttributeNames).sort(), ["venueKey", ...L.SITE_FIELDS].sort(), "the website fields and the key: nothing else");
+  assert.deepEqual(Object.values(write.ExpressionAttributeNames).sort(), ["venueKey", ...L.SITE_FIELDS.filter(name => name !== "websiteListing")].sort(), "the website fields and the key: nothing else");
   assert.ok(!("ReturnValues" in write));
+  assert.ok(!("websiteListing" in fields), "a row that had no website keeps none");
   for (const name of Object.keys(write.ExpressionAttributeNames)) assert.ok(write.UpdateExpression.includes(name) || write.ConditionExpression.includes(name));
   refuse = true;
   assert.equal(await store.saveSite("78c49a9e02df3a5c0c7c", fields), false, "a row that has a website by now is left as it is");
@@ -303,6 +332,20 @@ const fs = require("node:fs");
   const mark = sent.filter(command => command.name === "UpdateItemCommand").at(-1).input;
   assert.equal(mark.UpdateExpression, "SET #siteCheckedAt = :siteCheckedAt, #siteResult = :siteResult");
   assert.equal(mark.ConditionExpression, "attribute_exists(#vk) AND (attribute_not_exists(#website) OR #website = :empty)");
+  // Over a social or listing page: only while the row still shows that same page, which is kept.
+  const page = "https://www.facebook.com/lanternhall";
+  assert.equal(await store.saveSite("lantern0000000000001", { ...fields, websiteListing: page }, page), true);
+  const over = sent.filter(command => command.name === "UpdateItemCommand").at(-1).input;
+  assert.equal(over.ConditionExpression, "attribute_exists(#vk) AND (#website = :was)", "only while the row still shows the page it had");
+  assert.equal(over.ExpressionAttributeValues[":was"].S, page);
+  assert.equal(over.ExpressionAttributeValues[":websiteListing"].S, page);
+  assert.ok(!(":empty" in over.ExpressionAttributeValues), "every value is used");
+  assert.deepEqual(Object.values(over.ExpressionAttributeNames).sort(), ["venueKey", ...L.SITE_FIELDS].sort());
+  await store.markSiteTried("lantern0000000000001", { siteCheckedAt: "2026-12-13T03:00:00.000Z", siteResult: "none" }, page);
+  assert.equal(sent.filter(command => command.name === "UpdateItemCommand").at(-1).input.ConditionExpression, "attribute_exists(#vk) AND (#website = :was)");
+  await assert.rejects(store.saveSite("ownsite0000000000001", { ...fields, websiteListing: "https://ownsitebar.example/" }, "https://ownsitebar.example/"), /Only a social or listing page/, "an own website is never written over");
+  await assert.rejects(store.saveSite("lantern0000000000001", { ...fields, websiteListing: "https://www.facebook.com/other" }, page), /the page the row had/);
+  await assert.rejects(store.saveSite("lantern0000000000001", { ...fields, websiteListing: page }), /the page the row had/, "websiteListing only with the page the row had");
   await assert.rejects(store.saveSite("k00000000001", { ...fields, name: "x" }), /Not a site field/, "never a name, an address or a status");
   await assert.rejects(store.saveSite("k00000000001", { ...fields, contactVerdict: "verified" }), /Not a site field/, "never a verdict");
   await assert.rejects(store.saveSite("k00000000001", { ...fields, website: "" }), /only a found site/);

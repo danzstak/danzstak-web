@@ -138,6 +138,9 @@ const siteName = host => baseDomain(host).split(".")[0];
 // Sites that list or review places, or map them: a place is never given one of these as its own website.
 const LISTING_HOSTS = ["foursquare.com", "timeout.com", "allevents.in", "setlist.fm", "yellowpages.com", "yell.com", "mapquest.com", "waze.com", "restaurantguru.com", "untappd.com", "opentable.com", "zomato.com", "thefork.com", "partyflock.nl", "clubbable.com", "jambase.com", "concertarchives.org", "last.fm", "musicbrainz.org", "wikidata.org", "nextdoor.com", "groupon.com", "bing.com", "yahoo.com", "duckduckgo.com", "wanderlog.com", "tripadvisor.co.uk", "tripadvisor.it", "tripadvisor.fr", "tripadvisor.es", "yelp.co.uk", "yelp.ca", "pagesjaunes.fr", "paginegialle.it", "paginasamarillas.es", "gelbeseiten.de", "goldenpages.ie", "hotfrog.com", "cylex.com", "infobel.com", "europages.com", "chamberofcommerce.com", "manta.com", "bbb.org", "visitlondon.com", "visitberlin.de", "nycgo.com", "songkick.com", "residentadvisor.net", "headfirstbristol.co.uk", "gigantic.com", "wegottickets.com", "eventbrite.co.uk", "meetup.com", "nightout.com", "clubzone.com", "discotech.me", "clubtickets.com", "theculturetrip.com", "lonelyplanet.com", "fodors.com", "frommers.com", "atlasobscura.com", "reddit.com", "quora.com"];
 const isListing = host => LISTING_HOSTS.some(listing => bare(host) === listing || bare(host).endsWith(`.${listing}`));
+// A "website" that is not the place's own: a social, link-page or ticket platform, or a listing or guide site. The site
+// pass looks for the own site of a place whose only website is one of these (spec Part 4c, "social page as website").
+export const notOwnSite = host => !!host && (isPlatform(host) || isListing(host));
 // The other places a page links to: absolute or relative links to another site (never the same site), never a
 // platform or a service, one per site, at most `limit`. Only hosts come back; the page that linked them is never a source.
 export function outboundLinks(html, pageUrl, host, limit = LINKS_PER_PAGE) {
@@ -630,7 +633,7 @@ export function mergeTaskUpdates(tasks, updates, at) {
 //          and, for the owner's tasks (optional): tasks() → { version, tasks }, taskRows(limit, { from, kinds, places, unchecked })
 //          → { rows, next }, saveTasks(apply) → true when kept, saveLastRun(summary)
 //          and, for places saved with no website (optional): siteRows(limit) → { rows, next }, taskSiteRows(limit, { from,
-//          kinds, places }) → { rows, next }, saveSite(key, fields) → true when written, markSiteTried(key, fields),
+//          kinds, places }) → { rows, next }, saveSite(key, fields, was) → true when written, markSiteTried(key, fields, was),
 //          saveSiteFrom(key)
 // Returns the run log: counts only, never an address or page text.
 export function createSigmundFinder({ search, stations = null, maps = null, fetchPage, judge, mx, suppressed, store, clock = Date.now, dryRun = true, log = () => {} }) {
@@ -639,7 +642,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
     const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0 },
       verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } },
-      site: { rows: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } }, tasks: [] }; // site.rows: places handled
+      site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } }, tasks: [] }; // site.rows: places handled
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
     const total = group => Object.values(group || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
     const finish = async stopped => {
@@ -831,13 +834,18 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     const siteKeys = new Set();
     const siteRow = async (entry, task = null, onSearch = () => {}, room = Infinity) => {
       const key = String(entry?.venueKey || "");
-      if (!ROW_KEY.test(key) || siteKeys.has(key) || !VERIFY_KINDS.includes(entry?.kind)) { tally(task, "skipped"); return ""; }
+      // A row whose only "website" is a social or listing page: that page is kept as websiteListing when its own site is
+      // found, and the write takes place only while the row still shows that same page. A row with an own site is not
+      // this pass's.
+      const was = String(entry?.website || "").trim();
+      if (!ROW_KEY.test(key) || siteKeys.has(key) || !VERIFY_KINDS.includes(entry?.kind) || (was && !notOwnSite(hostOf(was)))) { tally(task, "skipped"); return ""; }
       const regions = [].concat(entry.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/));
       const held = coldEmailBlocked("", entry.country, ...regions) || DACH_PLACE.test(String(entry.locality || ""));
       const queries = held ? [] : siteQueries(entry);
       if (!held && queries.length && Math.min(room, budget.room("brave")) < queries.length) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
       siteKeys.add(key);
       report.site.rows += 1;
+      if (was) report.site.listing += 1;
       if (held) { report.site.held += 1; tally(task, "held"); return ""; }
       if (!queries.length) { report.site.noTown += 1; tally(task, "skipped"); return ""; }
       // The map leads first: one Google call and one OpenStreetMap call, each while its caps allow.
@@ -849,7 +857,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
           if (coldEmailBlocked("", place.country)) { report.site.held += 1; tally(task, "held"); return ""; }
           if (place.status === "CLOSED_PERMANENTLY") {
             report.site.closed += 1;
-            if (!dryRun) await store.markSiteTried(key, { siteCheckedAt: new Date(clock()).toISOString(), siteResult: "closed" });
+            if (!dryRun) await store.markSiteTried(key, { siteCheckedAt: new Date(clock()).toISOString(), siteResult: "closed" }, was);
             tally(task, "skipped");
             return "";
           }
@@ -903,12 +911,12 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       report.site[result] += 1;
       const at = new Date(clock()).toISOString();
       if (result !== "found") {
-        if (!dryRun) await store.markSiteTried(key, { siteCheckedAt: at, siteResult: result });
+        if (!dryRun) await store.markSiteTried(key, { siteCheckedAt: at, siteResult: result }, was);
         tally(task, "skipped");
         return "";
       }
       const website = `https://${confirmed[0].host}/`;
-      if (!dryRun && !(await store.saveSite(key, { website, websiteFoundOn: confirmed[0].url, websiteFoundAt: at, websiteFoundBy: SITE_BY, websiteFoundVia: confirmed[0].via, siteCheckedAt: at, siteResult: "found" }))) {
+      if (!dryRun && !(await store.saveSite(key, { website, websiteFoundOn: confirmed[0].url, websiteFoundAt: at, websiteFoundBy: SITE_BY, websiteFoundVia: confirmed[0].via, siteCheckedAt: at, siteResult: "found", ...(was ? { websiteListing: was } : {}) }, was))) {
         report.site.found -= 1; report.site.taken += 1; tally(task, "skipped");
         return "";
       }
