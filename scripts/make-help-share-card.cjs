@@ -51,12 +51,15 @@ function content(code) {
 }
 
 // The link-preview block of each page, between two marker comments. No og:url, so a shared #products link keeps its
-// topic and lands on the "How DanzStak works" list.
+// topic and lands on the "How DanzStak works" list. The canonical tag (owner 12 Dec: Google should keep danzstak.com, not
+// a copy elsewhere) names that same #products link: Google drops the "#", and a site that reads canonical as the link
+// keeps the topic.
 function block(code) {
   const { title, rows } = content(code), words = WORDS[code], image = `${SITE}/assets/${cardFile(code)}`;
   const alt = `${title}: ${rows.map(row => `${row.label} ${row.price}${row.euros ? ` (${row.euros})` : ""}`).join(", ")}`;
   return [
     "  <!-- link-preview: drawn by scripts/make-help-share-card.cjs, do not edit by hand -->",
+    `  <link rel="canonical" href="${SITE}/${pageFile(code)}#products">`,
     '  <meta property="og:type" content="website">',
     '  <meta property="og:site_name" content="DanzStak">',
     `  <meta property="og:locale" content="${{ en: "en_US", it: "it_IT", fr: "fr_FR", es: "es_ES" }[code]}">`,
