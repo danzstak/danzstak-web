@@ -1,0 +1,271 @@
+"use strict";
+// Sigmund finds the assets (docs/sigmund-training/finder.md; spec 53 Part 1b). The finder's core, run offline with
+// fakes: own-site only, the four-part contact test, a person's or free-mail address never kept, Germany and Austria
+// held, caps, the kill switch, the brain, the ledger, a dry run that writes nothing, and a run log with counts only.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+(async () => {
+  const S = await import("./infrastructure/auth-api/sigmund-finder.mjs");
+  const NOW = Date.parse("2026-12-13T03:00:00Z");
+
+  // Lanes: clubs and outlets 35%, radio 20%, record shops and crews 5%; a plan always adds up to the searches.
+  assert.equal(S.LANES.reduce((sum, lane) => sum + lane.share, 0).toFixed(2), "1.00");
+  assert.deepEqual(S.lanePlan(60), { club: 21, outlet: 21, radio: 12, record_shop: 3, crew: 3 });
+  for (const total of [1, 7, 10, 33, 60]) assert.equal(Object.values(S.lanePlan(total)).reduce((a, b) => a + b, 0), total);
+  assert.equal(S.LANES.find(lane => lane.lane === "crew").kind, "promoter", "crews are saved as promoters");
+  assert.deepEqual(S.RUN_CAPS, { brave: 60, fetches: 400, haiku: 300, sonnet: 20, ms: 900000 });
+  assert.deepEqual(S.DAY_CAPS, { brave: 400, usd: 3 });
+  assert.equal(S.STALE_DAYS, 183);
+  for (const code of ["OK", "PLATFORM", "STALE", "NO_DATE", "PARKED", "HIJACKED", "OFF_TOPIC", "MAINSTREAM", "NO_INTAKE", "REFUSES", "DUPLICATE", "BAD_NAME", "PERSON", "NOT_CREW"]) {
+    assert.ok(S.JUDGE_CODES.includes(code), code);
+    assert.ok(S.RECHECK_DAYS[code] > 0, `${code} has a recheck time`);
+  }
+  assert.equal(S.ledgerKey("club.example"), "seen:club.example");
+
+  // Cities: Berlin and Paris first, whatever the brain's order; an Italian city never leads.
+  const brain = {
+    cities: [{ name: "Milan", country: "Italy" }, { name: "Lyon", country: "France" }, { name: "Paris", country: "France" }, { name: "Berlin", country: "Germany" }],
+    lanes: { club: { queries: ["techno club {city}"] }, outlet: { queries: ["music magazine {city}", "no city here"] }, radio: { queries: ["community radio {city}"] }, record_shop: { queries: ["record shop {city}"] }, crew: { queries: ["techno collective {city}"] } }
+  };
+  assert.deepEqual(S.cityOrder(brain).map(city => city.name), ["Berlin", "Paris", "Milan", "Lyon"]);
+  assert.deepEqual(S.cityOrder({ cities: [{ name: "Rome", country: "Italy" }, { name: "Bologna", country: "Italy" }, { name: "Lisbon", country: "Portugal" }] }).map(city => city.name), ["Lisbon", "Rome", "Bologna"]);
+  assert.deepEqual(S.laneQueries(brain, "club", 2).map(item => item.query), ["techno club Berlin", "techno club Paris"]);
+  assert.equal(S.laneQueries(brain, "outlet", 9).length, 4, "a template without {city} is never searched");
+  assert.deepEqual(S.laneQueries({ ...brain, lanes: { club: { queries: ["techno club {city}"], cursor: 2 } } }, "club", 2).map(item => item.city), ["Milan", "Lyon"], "the next run starts where the last one stopped");
+  const order = S.runQueries(brain, 60).map(item => item.lane);
+  assert.deepEqual(order.slice(0, 5), ["club", "outlet", "radio", "record_shop", "crew"], "lanes are taken in turn, so an early stop still touches every lane");
+
+  // Hosts and platforms: a search result is only a pointer; platforms, listings and paid lists are never a place's own site.
+  assert.equal(S.hostOf("https://www.Club.example/path?x=1"), "club.example");
+  assert.equal(S.hostOf("ftp://club.example"), "");
+  assert.equal(S.hostOf("https://user:pw@club.example"), "");
+  assert.equal(S.baseDomain("events.club.co.uk"), "club.co.uk");
+  for (const host of ["instagram.com", "m.facebook.com", "ra.co", "club.bandcamp.com", "duotrope.com", "indiebible.com", "thevinylmap.com", "recordstores.love", "globalmedialist.com", "radio-browser.info"]) assert.ok(S.isPlatform(host), host);
+  assert.ok(!S.isPlatform("berghain.berlin"));
+
+  // Germany, Austria (and Switzerland, as the sends do): held by domain or by the country of the search or the judge.
+  assert.ok(S.coldEmailBlocked("club.de"));
+  assert.ok(S.coldEmailBlocked("club.at"));
+  assert.ok(S.coldEmailBlocked("club.com", "Germany"));
+  assert.ok(S.coldEmailBlocked("club.com", "", "Österreich"));
+  assert.ok(!S.coldEmailBlocked("club.fr", "France"));
+
+  // Addresses: only a desk on the site's own domain is a role address. A word counts whole or with a separator.
+  const cls = (email, host = "club.example", kind = "club") => S.classifyAddress(email, host, kind);
+  assert.equal(cls("booking@club.example"), "role");
+  assert.equal(cls("booking.berlin@club.example"), "role");
+  assert.equal(cls("info@events.club.example"), "role", "a sub-domain of the site counts as the site's own");
+  assert.equal(cls("hi@club.example"), "role");
+  assert.equal(cls("hilda@club.example"), "maybe-person", "hi@ is a desk, hilda@ is a person");
+  assert.equal(cls("livia@club.example"), "maybe-person");
+  assert.equal(cls("gigi@club.example"), "maybe-person");
+  assert.equal(cls("barbara@club.example"), "maybe-person");
+  assert.equal(cls("ana.rossi@club.example"), "maybe-person");
+  assert.equal(cls("booking@gmail.com"), "free-mail");
+  assert.equal(cls("booking@agency.example"), "other-domain", "an agency's address is not the club's");
+  for (const local of ["privacy", "jobs", "careers", "press", "tickets", "boxoffice", "noreply", "webmaster", "sales", "ads"]) assert.equal(cls(`${local}@club.example`), "not-desk", local);
+  assert.equal(cls("press@mag.example", "mag.example", "outlet"), "role", "press@ is a desk for an outlet, never for a club");
+  assert.equal(cls("editor@mag.example", "mag.example", "outlet"), "role");
+  assert.equal(cls("magexample@mag.example", "mag.example", "outlet"), "maybe-person", "a short brand is not guessed");
+  assert.equal(cls("brooklynvegan@brooklynvegan.com", "brooklynvegan.com", "outlet"), "role", "the outlet's own name is a desk");
+  assert.equal(cls("shop@vinyl.example", "vinyl.example", "record_shop"), "role");
+  assert.equal(cls("not an email"), "invalid");
+
+  // The four-part test.
+  const verdict = (emails, extra = {}) => S.contactVerdict({ emails, siteHost: "club.example", kind: "club", foundOn: "https://club.example/contact", ...extra });
+  assert.deepEqual(verdict(["info@club.example", "booking@club.example"]), { verdict: "verified", to: "booking@club.example", foundOn: "https://club.example/contact" }, "the booking desk wins over info@");
+  assert.equal(verdict(["booking@club.example"], { mx: "none" }).verdict, "no-mx");
+  assert.equal(verdict(["booking@club.example"], { mx: "err" }).verdict, "held");
+  assert.equal(verdict(["booking@club.example"], { suppressed: new Set(["booking@club.example"]) }).verdict, "suppressed");
+  assert.deepEqual(verdict(["booking@club.example", "info@club.example"], { suppressed: new Set(["booking@club.example"]) }).to, "info@club.example", "a suppressed address is never the one kept");
+  assert.equal(verdict(["ana@club.example"]).verdict, "maybe-person");
+  assert.equal(verdict(["club@gmail.com"]).verdict, "free-mail");
+  assert.equal(verdict(["privacy@club.example"]).verdict, "none-on-site");
+  assert.equal(verdict([]).verdict, "none-on-site");
+  for (const out of [verdict(["ana@club.example"]), verdict(["club@gmail.com"]), verdict(["booking@club.example"], { mx: "none" })]) assert.ok(!("to" in out), "only a verified verdict carries an address");
+
+  // The page itself: parked, hijacked, no date, stale.
+  const fresh = "<p>Next: 12 December 2026</p>";
+  assert.equal(S.preJudge({ host: "club.example", html: fresh, nowMs: NOW }), "");
+  assert.equal(S.preJudge({ host: "instagram.com", html: fresh, nowMs: NOW }), "PLATFORM");
+  assert.equal(S.preJudge({ host: "club.example", html: "This domain is for sale! Buy this domain today.", nowMs: NOW }), "PARKED");
+  assert.equal(S.preJudge({ host: "club.example", html: `${fresh} slot gacor casino judi togel`, nowMs: NOW }), "HIJACKED");
+  assert.equal(S.preJudge({ host: "club.example", html: "<p>Welcome to the club</p>", nowMs: NOW }), "NO_DATE");
+  assert.equal(S.preJudge({ host: "club.example", html: "<p>Last party 2025-03-01</p>", nowMs: NOW }), "STALE");
+  assert.equal(S.preJudge({ host: "club.example", html: '<time datetime="2026-11-30">Sat</time>', nowMs: NOW }), "", "a <time datetime> counts");
+  assert.equal(S.newestDate("Dec 5, 2026 and 01/02/2026 and 2026-13-40", NOW), Date.UTC(2026, 11, 5), "impossible dates are ignored");
+  assert.equal(S.newestDate("2031-01-01", NOW), null, "a date years ahead is not a sign of life");
+
+  // The budget: per-run caps, the day's Brave cap and the day's dollars, and the clock.
+  let t = NOW;
+  const budget = S.createBudget({ runCaps: { brave: 2, fetches: 1, haiku: 1, sonnet: 0, ms: 1000 }, dayUsed: { brave: 0, usd: 0 }, endMs: NOW + 1000, clock: () => t });
+  assert.ok(budget.take("brave") && budget.take("brave") && !budget.take("brave"), "run cap");
+  assert.ok(budget.take("fetches") && !budget.take("fetches"));
+  assert.ok(!budget.take("sonnet"), "a zero cap allows none");
+  t = NOW + 1000;
+  assert.ok(!budget.take("haiku") && budget.timeUp(), "nothing after the time is up");
+  const day = S.createBudget({ dayUsed: { brave: 399, usd: 0 }, endMs: Infinity, clock: () => NOW });
+  assert.ok(day.take("brave") && !day.take("brave"), "400 Brave searches a day, across runs");
+  const dollars = S.createBudget({ dayUsed: { brave: 0, usd: 2.999 }, endMs: Infinity, clock: () => NOW });
+  assert.ok(!dollars.take("brave"), "US$3 a day, across runs");
+
+  // A whole run, with fakes.
+  const pages = {
+    "https://club-a.example/": { body: `<h1>Club A</h1><p>Fri 11 Dec 2026</p><a href="https://club-a.example/contact">Contact</a><a href="mailto:ana@club-a.example">Ana</a>` },
+    "https://club-a.example/contact": { body: `<p>Booking: <a href="mailto:booking@club-a.example">booking@club-a.example</a></p>` },
+    "https://club-b.example/": { body: `<h1>Club B</h1><p>2026-12-01</p><p>Write to clubb@gmail.com</p>` },
+    "https://old.example/": { body: "<p>See you in 2019-05-01</p>" },
+    "https://mag.example/": { body: `<h1>Mag</h1><p>2026-12-10</p><p>editor@mag.example</p>` },
+    "https://redirect.example/": { url: "https://elsewhere.example/", body: "<p>2026-12-10 editor@elsewhere.example</p>" },
+    "https://berlin-club.example/": { body: `<p>2026-12-10 booking@berlin-club.example</p>` },
+    "https://person.example/": { body: "<p>2026-12-10 I am a DJ</p>" }
+  };
+  const results = {
+    club: ["https://club-a.example/x", "https://instagram.com/club", "https://club-b.example", "https://old.example", "https://known.example", "https://berlin-club.example"],
+    outlet: ["https://mag.example/about", "https://redirect.example", "https://club-a.example/again", "https://person.example"]
+  };
+  const makeStore = ({ enabled = true, brainValue = brain, dayUsed = { brave: 0, usd: 0 } } = {}) => {
+    const store = {
+      writes: [], rows: [], contacts: [], seen: new Map([["seen.example", { recheckAfter: "2027-01-01T00:00:00Z" }]]), bumps: [], runs: [], cursors: {}, day: [],
+      enabled: async () => enabled, brain: async () => brainValue, dayUsage: async () => dayUsed,
+      addDayUsage: async usage => { store.day.push(usage); },
+      seen: async host => store.seenMap.get(host) || null, markSeen: async (host, code, recheckAfter) => { store.writes.push(["seen", host, code]); store.seenMap.set(host, { code, recheckAfter }); },
+      exists: async host => host === "known.example",
+      saveRow: async row => { store.writes.push(["row", row.venueKey]); store.rows.push(row); return true; },
+      saveContact: async (key, contact) => { store.writes.push(["contact", key]); store.contacts.push({ key, ...contact }); },
+      bump: async (kind, verified) => { store.writes.push(["bump", kind]); store.bumps.push([kind, verified]); },
+      saveCursor: async (lane, n) => { store.writes.push(["cursor", lane]); store.cursors[lane] = n; },
+      writeRun: async (id, report) => { store.runs.push({ id, report }); }
+    };
+    store.seenMap = new Map([["seen.example", { recheckAfter: "2027-01-01T00:00:00Z" }]]);
+    return store;
+  };
+  const searched = [], fetched = [], judged = [], mxAsked = [];
+  const deps = store => ({
+    search: { search: async query => { searched.push(query); return (/club/.test(query) && /Berlin/.test(query) ? results.club : /magazine/.test(query) && /Berlin/.test(query) ? results.outlet : []).map(url => ({ url })); } },
+    fetchPage: async url => { fetched.push(url); const page = pages[url]; return page ? { ok: true, url: page.url || url, body: page.body } : null; },
+    readContacts: (html, base) => {
+      const emails = [...new Set([...html.matchAll(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi)].map(match => match[0].toLowerCase()))];
+      const link = html.match(/href="(https:\/\/[^"]+\/contact)"/);
+      return { emails, contactPage: link ? link[1] : "" };
+    },
+    judge: async ({ model, host, kind }) => {
+      judged.push([model, host]);
+      if (host === "person.example") return { code: "PERSON", sure: true };
+      if (host === "club-b.example" && model === "haiku") return { code: "OK", sure: false, name: "Club B" };
+      return { code: "OK", sure: true, name: host === "mag.example" ? "Mag" : host === "berlin-club.example" ? "Berlin Club" : host === "club-b.example" ? "Club B" : "Club A", city: "Berlin", country: host === "mag.example" ? "France" : "", genres: ["techno"] };
+    },
+    mx: async domain => { mxAsked.push(domain); return "ok"; },
+    suppressed: async () => new Set(),
+    store, clock: () => NOW
+  });
+
+  // Live run (dryRun false): what is saved, what is kept private, what is skipped.
+  const store = makeStore();
+  const report = await S.createSigmundFinder({ ...deps(store), dryRun: false }).run();
+  assert.equal(report.stopped, "DONE");
+  assert.equal(report.dryRun, false);
+  assert.ok(searched.length <= 60);
+  assert.ok(!fetched.some(url => /instagram/.test(url)), "a platform is never opened");
+  assert.ok(!fetched.includes("https://known.example/"), "a place already in the directory is not read again");
+  assert.equal(report.skipped.exists, 1);
+  assert.ok(report.skipped.platform >= 1);
+  assert.equal(fetched.filter(url => url === "https://club-a.example/").length, 1, "one host is read once a run");
+  const keys = store.rows.map(row => row.venueKey).sort();
+  assert.deepEqual(keys, ["club:berlin-club.example", "club:club-a.example", "club:club-b.example", "outlet:mag.example"]);
+  const rowA = store.rows.find(row => row.venueKey === "club:club-a.example");
+  assert.equal(rowA.contactVerdict, "dach-held", "found by a Berlin search: held, its address never read");
+  assert.equal(rowA.coldEmailBlocked, true);
+  assert.equal(rowA.sourceUrl, "https://club-a.example/", "the row says which own page it came from");
+  assert.equal(rowA.contactCheckedBy, "sigmund-finder");
+  assert.deepEqual(store.contacts, [], "nothing from Germany goes into the contact store");
+  for (const row of store.rows) assert.ok(!JSON.stringify(row).match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i), `no address on the directory row ${row.venueKey}`);
+  const mag = store.rows.find(row => row.venueKey === "outlet:mag.example");
+  assert.equal(mag.contactVerdict, "dach-held", "the search was for Berlin, so the outlet is held whatever its own country");
+  assert.equal(store.rows.find(row => row.venueKey === "club:club-b.example").contactVerdict, "dach-held");
+  assert.ok(judged.some(([model, host]) => model === "sonnet" && host === "club-b.example"), "an unsure Haiku asks Sonnet");
+  assert.ok(!store.rows.some(row => /redirect|elsewhere|old\.example|person\.example/.test(row.venueKey)), "a redirect off-site, a stale site and a person are never saved");
+  assert.equal(report.codes.STALE, 1);
+  assert.equal(report.codes.PERSON, 1);
+  assert.equal(report.flagged, 1);
+  assert.equal(report.skipped.unread, 1, "the redirect to another site is not read");
+  assert.deepEqual(store.bumps.map(([kind]) => kind).sort(), ["club", "club", "club", "outlet"]);
+  assert.ok(store.writes.some(([what, host, code]) => what === "seen" && host === "old.example" && code === "STALE"), "the ledger keeps what was judged");
+  assert.ok(store.writes.some(([what, host, code]) => what === "seen" && host === "known.example" && code === "DUPLICATE"));
+  assert.equal(store.runs.length, 1);
+  assert.match(store.runs[0].id, /^sigmund#run#2026-12-13T03:00:00\.000Z$/);
+  assert.ok(!/@/.test(JSON.stringify(store.runs[0].report)), "the run log never holds an address");
+  assert.equal(store.day.length, 1);
+  assert.equal(store.day[0].brave, report.searches);
+  assert.ok(store.cursors.club >= 1, "each lane's place in the city list moves on");
+
+  // Outside Germany and Austria the address is read and kept privately.
+  const parisBrain = { cities: [{ name: "Paris", country: "France" }], lanes: { club: { queries: ["techno club {city}"] } } };
+  const parisStore = makeStore({ brainValue: parisBrain });
+  const parisDeps = deps(parisStore);
+  parisDeps.search = { search: async () => [{ url: "https://club-a.example" }, { url: "https://club-b.example" }] };
+  parisDeps.judge = async ({ host }) => ({ code: "OK", sure: true, name: host, country: "France" });
+  mxAsked.length = 0;
+  const paris = await S.createSigmundFinder({ ...parisDeps, dryRun: false }).run();
+  const parisA = parisStore.rows.find(row => row.venueKey === "club:club-a.example");
+  assert.equal(parisA.contactVerdict, "verified");
+  assert.equal(parisA.contactFoundOn, "https://club-a.example/contact", "the page the address was read on is kept with the row");
+  assert.ok(!("coldEmailBlocked" in parisA));
+  assert.deepEqual(parisStore.contacts.map(contact => [contact.key, contact.to, contact.foundOn]), [["club:club-a.example", "booking@club-a.example", "https://club-a.example/contact"]], "only the verified desk is kept, in the private store");
+  assert.equal(parisStore.rows.find(row => row.venueKey === "club:club-b.example").contactVerdict, "free-mail", "a free-mail address is never kept");
+  assert.deepEqual(mxAsked, ["club-a.example"]);
+  assert.deepEqual(paris.verified, { club: 1 });
+  assert.ok(!/@/.test(JSON.stringify(paris)));
+
+  // A dry run writes nothing but the run log and the day's spend.
+  const dry = makeStore();
+  const dryReport = await S.createSigmundFinder(deps(dry)).run();
+  assert.equal(dryReport.dryRun, true, "dry run is the default");
+  assert.deepEqual(dry.writes, [], "no row, contact, ledger, counter or cursor in a dry run");
+  assert.equal(dry.runs.length, 1);
+  assert.equal(dry.day.length, 1);
+  assert.ok(Object.keys(dryReport.saved).length > 0, "the dry run still says what it would have saved");
+
+  // The kill switch, the brain, the ledger and the suppression list are read first; without one, nothing runs.
+  for (const [label, store, expected] of [["off", makeStore({ enabled: false }), "OFF"], ["no brain", makeStore({ brainValue: null }), "NO_BRAIN"], ["empty brain", makeStore({ brainValue: { lanes: {}, cities: [] } }), "NO_BRAIN"], ["no ledger", makeStore({ dayUsed: null }), "NO_LEDGER"]]) {
+    searched.length = 0;
+    const out = await S.createSigmundFinder({ ...deps(store), dryRun: false }).run();
+    assert.equal(out.stopped, expected, label);
+    assert.equal(searched.length, 0, `${label}: no search`);
+    assert.deepEqual(store.writes, [], `${label}: nothing written`);
+    assert.equal(store.runs.length, 1, `${label}: the run log says why`);
+  }
+  const noSupp = makeStore();
+  const noSuppOut = await S.createSigmundFinder({ ...deps(noSupp), suppressed: async () => { throw new Error("down"); }, dryRun: false }).run();
+  assert.equal(noSuppOut.stopped, "NO_SUPPRESSION_LIST", "without the suppression list nothing is checked");
+
+  // The day's cap ends a run cleanly; the time limit leaves room to write the run log.
+  const capped = makeStore({ dayUsed: { brave: 400, usd: 0 } });
+  searched.length = 0;
+  assert.equal((await S.createSigmundFinder({ ...deps(capped), dryRun: false }).run()).stopped, "CAP");
+  assert.equal(searched.length, 0);
+  let clockNow = NOW;
+  const slow = makeStore();
+  const slowDeps = deps(slow);
+  slowDeps.clock = () => clockNow;
+  slowDeps.search = { search: async () => { clockNow += 5 * 60 * 1000; return []; } };
+  const slowOut = await S.createSigmundFinder({ ...slowDeps, dryRun: false }).run();
+  assert.equal(slowOut.stopped, "TIME");
+  assert.ok(slowOut.searches <= 3, "15 minutes less a minute's margin");
+  assert.equal((await S.createSigmundFinder({ ...deps(makeStore()), dryRun: false }).run({ stopByMs: NOW })).stopped, "TIME", "the Lambda's own time left is respected");
+
+  // A failure mid-run still leaves a run log.
+  const broken = makeStore();
+  broken.exists = async () => { throw new Error("table down"); };
+  const brokenOut = await S.createSigmundFinder({ ...deps(broken), dryRun: false }).run();
+  assert.equal(brokenOut.stopped, "ERROR");
+  assert.equal(broken.runs.length, 1);
+
+  // The module never sends: no SES, no SMTP, no mail client.
+  const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder.mjs", "utf8");
+  assert.ok(!/client-ses|SendEmail|SendRawEmail|nodemailer|smtp/i.test(source), "the finder has no way to send");
+  assert.ok(!/console\.log/.test(source), "nothing is printed; the run log holds counts only");
+
+  console.log("test-sigmund-finder: all checks passed");
+})().catch(error => { console.error(error); process.exit(1); });

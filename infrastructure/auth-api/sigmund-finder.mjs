@@ -1,0 +1,316 @@
+// Sigmund finds the assets (spec 53 Part 1b; docs/sigmund-training/finder.md; owner 12 Dec 2026 from the Duet chat:
+// "Code takes over Sigmund's training and the press-send build, with Sigmund as the sidekick, so that within a week
+// Sigmund can do this work itself"). The core of DANZSTAK-Sigmund-Finder: every run picks a few searches per lane
+// (clubs, outlets, radio, record shops, crews), opens each result's OWN site, judges it, and saves only what that site
+// says, as a candidate. It checks the desk contact with the same four-part test the managing session uses by hand.
+//
+// Rules this module keeps, whatever a search or a page says:
+// - A list or a search result only points to a name. Everything saved comes from the place's or outlet's own site.
+// - Nothing here sends anything to anyone. The finder's Lambda has no SES permission.
+// - A desk address is saved only in the private contact store, never on a directory row, in a log or in the run log.
+//   A person's address or a free-mail address is never saved (PERSON is flagged for the lawyer's review, without it).
+// - Germany and Austria (and Switzerland, as the sends do in practice): the row may be saved with coldEmailBlocked, but
+//   no address is read or kept until the lawyer says yes (contactVerdict "dach-held").
+// - Caps per run and per day; the kill switch is read before anything else. A dry run (the default) writes nothing to
+//   the directory, the contact store, the ledger or the counters: it keeps only the run log and the day's spend.
+//
+// Everything outside (search, page fetch, AI judge, MX lookup, suppression list, storage, clock) is passed in, so the
+// whole run is testable offline (test-sigmund-finder.cjs).
+
+export const JUDGE_CODES = Object.freeze(["OK", "PLATFORM", "STALE", "NO_DATE", "PARKED", "HIJACKED", "OFF_TOPIC", "MAINSTREAM", "NO_INTAKE", "REFUSES", "DUPLICATE", "BAD_NAME", "PERSON", "NOT_CREW"]);
+export const STALE_DAYS = 183;
+// Lanes and their share of a run's searches (Berlin and Paris first, never Italy first).
+export const LANES = Object.freeze([
+  { lane: "club", kind: "club", share: 0.35 },
+  { lane: "outlet", kind: "outlet", share: 0.35 },
+  { lane: "radio", kind: "radio", share: 0.20 },
+  { lane: "record_shop", kind: "record_shop", share: 0.05 },
+  { lane: "crew", kind: "promoter", share: 0.05 }
+]);
+export const FIRST_CITIES = Object.freeze(["Berlin", "Paris"]);
+export const RUN_CAPS = Object.freeze({ brave: 60, fetches: 400, haiku: 300, sonnet: 20, ms: 15 * 60 * 1000 });
+export const DAY_CAPS = Object.freeze({ brave: 400, usd: 3 });
+// Cost estimates per call, in US dollars, for the day cap (Brave: $5 per 1,000 searches; the model calls are short).
+export const COST = Object.freeze({ brave: 0.005, haiku: 0.002, sonnet: 0.02, fetches: 0 });
+// How long before a host is looked at again, by the judge's code.
+export const RECHECK_DAYS = Object.freeze({ OK: 30, STALE: 60, NO_DATE: 30, PARKED: 90, HIJACKED: 180, PLATFORM: 365, OFF_TOPIC: 180, MAINSTREAM: 180, NO_INTAKE: 60, REFUSES: 180, DUPLICATE: 365, BAD_NAME: 60, PERSON: 90, NOT_CREW: 180 });
+export const RUN_PREFIX = "sigmund#run#";
+// The run stops this long before its 15 minutes are up, so the run log is always written inside the Lambda's time.
+export const RUN_MARGIN_MS = 60 * 1000;
+export const ledgerKey = host => `seen:${host}`;
+const DAY_MS = 86400000;
+
+// Sites that are never a place's or an outlet's own: social, stores, streaming, listings, encyclopaedias, paid platforms.
+const PLATFORM_HOSTS = ["facebook.com", "instagram.com", "x.com", "twitter.com", "tiktok.com", "youtube.com", "youtu.be", "linktr.ee", "soundcloud.com", "bandcamp.com", "spotify.com", "mixcloud.com", "discord.com", "discord.gg", "eventbrite.com", "ra.co", "residentadvisor.net", "songkick.com", "bandsintown.com", "dice.fm", "yelp.com", "tripadvisor.com", "google.com", "goo.gl", "wikipedia.org", "etsy.com", "discogs.com", "submithub.com", "groover.co", "musosoup.com", "thevinylmap.com", "recordstores.love", "globalmedialist.com", "radio-browser.info", "tunein.com", "iheart.com", "radio.garden", "duotrope.com", "indiebible.com"];
+export const FREE_MAIL = Object.freeze(["gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.uk", "yahoo.fr", "ymail.com", "hotmail.com", "hotmail.fr", "hotmail.co.uk", "outlook.com", "outlook.fr", "live.com", "live.fr", "msn.com", "aol.com", "icloud.com", "me.com", "mac.com", "gmx.de", "gmx.net", "gmx.com", "web.de", "t-online.de", "freenet.de", "orange.fr", "wanadoo.fr", "free.fr", "laposte.net", "sfr.fr", "libero.it", "virgilio.it", "proton.me", "protonmail.com", "mail.ru", "yandex.ru", "qq.com", "163.com", "naver.com", "seznam.cz", "wp.pl", "o2.pl", "interia.pl", "zoho.com", "tutanota.com", "hey.com", "fastmail.com"]);
+// Which addresses are a desk, by kind: the same lists the managing session's Day Verifier uses, with one fix: a word
+// counts only whole or with a separator after it ("hi@" and "hi.berlin@" are a desk, "hilda@" is a person).
+const SUFFIX = "(?:[._+-][a-z0-9]+|\\d+)?$";
+const words = list => new RegExp(`^(?:${list})${SUFFIX}`, "i");
+const DESK = {
+  outlet: words("news|newsroom|newsdesk|editor|editors|editorial|edit|redac\\w*|redak\\w*|redaz\\w*|submissions?|submit|pitch(?:es)?|tips?|stories|press|pr|reviews?|music|musicdirector|md|promos?|promotions?|features|listings|arts|culture|letters|calendar|events?|desk|playlists?|demos?|programming|pd"),
+  club: words("booking|bookings|book|promos?|promotions?|events?|eventi|concerti|concerts?|live|gigs?|programming|programmazione|programmation|programacion|talent|music|musica|musique|artists?"),
+  record_shop: words("events?|instore|in-?stores?|info|hello|contact|shop|store|records|mail|music")
+};
+DESK.radio = DESK.outlet;
+DESK.promoter = DESK.club;
+const GENERAL = words("info|information|contact|contacts|hello|hi|hey|office|team|mail|general|enquir\\w*|inquir\\w*|kontakt|contatti|contacto|contato|bureau|studio|station|radio|magazine|mag|zine|blog|staff|feedback|write|writers?|onair|requests?|interviews?|scene|live|gigs|shows?|crew|collective");
+const SECTION = words("(?:jazz|metal|punk|rock|indie|hiphop|hip-hop|rap|techno|house|electronic|edm|dnb|folk|blues|reggae|dub|soul|funk|country|classical|nightlife|club|dj|mix|mixes|sounds?|beats|vinyl|albums?|newmusic|localmusic|concerts?|gigs?|podcast|show|review|interview|feature|musique|musica|musik|muziek|redaccion|redazione|redactie|redaktion)s?");
+const NEVER = "privacy|gdpr|dpo|legal|ads?|advert\\w*|sales|marketing|jobs?|careers?|hr|recruit\\w*|billing|accounts?|invoices?|subscri\\w*|circulation|noreply|no-reply|donotreply|do-not-reply|bounces?|unsubscribe|abuse|postmaster|hostmaster|support|help|orders?|tickets?|ticketing|boxoffice|membership|donat\\w*|underwriting|sponsor\\w*|webmaster|admin|wordpress|security|user|username|name|email|example|your\\w*";
+const NOT_DESK = {
+  outlet: words(`${NEVER}|shop|store`), radio: words(`${NEVER}|shop|store`),
+  club: words(`${NEVER}|press|reservations?|shop|store`), promoter: words(`${NEVER}|press|reservations?|shop|store`),
+  record_shop: words(NEVER)
+};
+const bare = host => String(host || "").toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+export function hostOf(raw) {
+  try {
+    const value = String(raw || "").trim(), url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.port) return "";
+    const host = bare(url.hostname);
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) && host.length <= 200 ? host : "";
+  } catch { return ""; }
+}
+// The registered domain ("club.co.uk" from "www.club.co.uk"), so mail on a sub-domain still counts as the site's own.
+export function baseDomain(host) {
+  const parts = bare(host).split(".");
+  if (parts.length >= 3 && parts.at(-1).length === 2 && ["co", "com", "org", "net", "ac", "gov", "edu"].includes(parts.at(-2))) return parts.slice(-3).join(".");
+  return parts.slice(-2).join(".");
+}
+const sameSite = (a, b) => Boolean(a && b) && baseDomain(a) === baseDomain(b);
+export const isPlatform = host => PLATFORM_HOSTS.some(platform => bare(host) === platform || bare(host).endsWith(`.${platform}`));
+// Germany and Austria: no cold email until the lawyer says yes. Switzerland and Liechtenstein are held the same way,
+// as the sends already do in practice. The country comes from the search's city, the judge or the site's domain.
+const DACH_COUNTRY = /^(?:germany|deutschland|de|austria|österreich|oesterreich|at|switzerland|schweiz|suisse|svizzera|ch|liechtenstein|li)$/i;
+export const coldEmailBlocked = (host, ...countries) => /\.(?:de|at|ch|li)$/.test(bare(host)) || countries.some(country => DACH_COUNTRY.test(String(country || "").trim()));
+
+// One address, classed for a kind of place: "role" (a desk on the site's own domain), "maybe-person", "free-mail",
+// "other-domain", "not-desk" or "invalid". Only "role" is ever stored.
+export function classifyAddress(email, siteHost, kind = "outlet") {
+  const value = String(email || "").trim().toLowerCase();
+  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(value) || value.length > 254) return "invalid";
+  const [local, domain] = value.split("@");
+  if (FREE_MAIL.includes(domain)) return "free-mail";
+  if ((NOT_DESK[kind] || NOT_DESK.outlet).test(local)) return "not-desk";
+  if (!sameSite(domain, siteHost)) return "other-domain";
+  const brand = baseDomain(siteHost).split(".")[0].replace(/[^a-z0-9]/g, ""), plain = local.replace(/[^a-z0-9]/g, "");
+  const isBrand = brand.length >= 3 && (plain === brand || plain === brand.replace(/^the/, "") || (brand.length >= 5 && plain.includes(brand)));
+  return (DESK[kind] || DESK.outlet).test(local) || GENERAL.test(local) || SECTION.test(local) || isBrand ? "role" : "maybe-person";
+}
+const deskRank = (email, kind) => (DESK[kind] || DESK.outlet).test(email.split("@")[0]) ? 0 : 1;
+
+// The four-part test: a role address read on the place's own site today, its domain takes mail, not on the suppression
+// list, and not a person's or a free-mail address. Returns the verdict and, only when verified, the address to store.
+export function contactVerdict({ emails = [], siteHost, kind = "outlet", mx = "ok", suppressed = new Set(), foundOn = "" }) {
+  const classed = [...new Set(emails.map(email => String(email).trim().toLowerCase()))].map(email => ({ email, cls: classifyAddress(email, siteHost, kind) }));
+  const roles = classed.filter(item => item.cls === "role" && !suppressed.has(item.email)).sort((a, b) => deskRank(a.email, kind) - deskRank(b.email, kind));
+  if (roles.length) {
+    if (mx === "none") return { verdict: "no-mx" };
+    if (mx !== "ok") return { verdict: "held" };
+    return { verdict: "verified", to: roles[0].email, foundOn };
+  }
+  if (classed.some(item => item.cls === "role")) return { verdict: "suppressed" };
+  if (classed.some(item => item.cls === "maybe-person")) return { verdict: "maybe-person" };
+  if (classed.some(item => item.cls === "free-mail")) return { verdict: "free-mail" };
+  return { verdict: "none-on-site" };
+}
+
+// What the page itself says, before any model is asked: parked, hijacked, or no date within STALE_DAYS.
+const PARKED = /domain (?:is )?for sale|buy this domain|this domain may be for sale|parked (?:free|domain|by)|domain parking|hugedomains|sedo\.com|dan\.com/i;
+const HIJACKED = /\b(?:casino|slot ?online|slot gacor|judi|togel|viagra|cialis|payday loans?|betting tips|crypto airdrop)\b/gi;
+const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
+export function newestDate(text, nowMs) {
+  const page = String(text || "");
+  let best = 0;
+  const consider = ms => { if (Number.isFinite(ms) && ms <= nowMs + 400 * DAY_MS && ms > Date.UTC(2000, 0, 1)) best = Math.max(best, ms); };
+  const valid = (y, m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31 ? Date.UTC(y, m - 1, d) : NaN;
+  for (const match of page.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)) consider(valid(+match[1], +match[2], +match[3]));
+  for (const match of page.matchAll(/\b(\d{1,2})[./](\d{1,2})[./](20\d{2})\b/g)) consider(valid(+match[3], +match[2], +match[1]));
+  for (const match of page.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTHS})[a-z]*\\.?,?\\s+(20\\d{2})\\b`, "gi"))) consider(Date.parse(`${match[1]} ${match[2]} ${match[3]} UTC`));
+  for (const match of page.matchAll(new RegExp(`\\b(${MONTHS})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d{2})\\b`, "gi"))) consider(Date.parse(`${match[2]} ${match[1]} ${match[3]} UTC`));
+  return best || null;
+}
+export const plainText = html => String(html || "").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+export function preJudge({ host, html, nowMs }) {
+  if (isPlatform(host)) return "PLATFORM";
+  const text = plainText(html);
+  if (PARKED.test(text) && text.length < 6000) return "PARKED";
+  if ((text.match(HIJACKED) || []).length >= 3) return "HIJACKED";
+  const newest = newestDate(`${text} ${String(html || "").match(/datetime=["'][^"']+/gi)?.join(" ") || ""}`, nowMs);
+  if (!newest) return "NO_DATE";
+  if (nowMs - newest > STALE_DAYS * DAY_MS) return "STALE";
+  return "";
+}
+
+// The run's budget: per-run caps, the day's caps (shared across runs) and the spend estimate. Every call takes from it
+// first; a refused take ends the run cleanly.
+export function createBudget({ runCaps = RUN_CAPS, dayCaps = DAY_CAPS, dayUsed = {}, endMs, clock = Date.now } = {}) {
+  const used = { brave: 0, fetches: 0, haiku: 0, sonnet: 0 };
+  const runUsd = () => Object.entries(used).reduce((sum, [kind, n]) => sum + (COST[kind] || 0) * n, 0);
+  return {
+    used, runUsd,
+    timeUp: () => clock() >= endMs,
+    take(kind) {
+      if (clock() >= endMs) return false;
+      if (used[kind] + 1 > runCaps[kind]) return false;
+      if (kind === "brave" && Number(dayUsed.brave || 0) + used.brave + 1 > dayCaps.brave) return false;
+      if (Number(dayUsed.usd || 0) + runUsd() + (COST[kind] || 0) > dayCaps.usd) return false;
+      used[kind] += 1;
+      return true;
+    }
+  };
+}
+
+// How many of the run's searches each lane gets (largest remainder, so they always add up to the total).
+export function lanePlan(total = RUN_CAPS.brave) {
+  const raw = LANES.map(lane => ({ lane: lane.lane, exact: lane.share * total }));
+  const plan = Object.fromEntries(raw.map(item => [item.lane, Math.floor(item.exact + 1e-9)]));
+  let left = total - Object.values(plan).reduce((a, b) => a + b, 0);
+  for (const item of [...raw].sort((a, b) => ((b.exact + 1e-9) % 1) - ((a.exact + 1e-9) % 1))) { if (left <= 0) break; plan[item.lane] += 1; left -= 1; }
+  return plan;
+}
+
+const isItaly = city => /^(?:italy|italia|it)$/i.test(String(city?.country || "").trim());
+// The cities in the order a run takes them: Berlin and Paris first, then the brain's own order, never an Italian city
+// in first place.
+export function cityOrder(brain) {
+  const cities = (Array.isArray(brain?.cities) ? brain.cities : []).filter(city => city && typeof city.name === "string" && city.name.trim());
+  const first = FIRST_CITIES.map(name => cities.find(city => city.name === name)).filter(Boolean);
+  const rest = cities.filter(city => !FIRST_CITIES.includes(city.name));
+  if (!first.length && rest.length && isItaly(rest[0])) { const at = rest.findIndex(city => !isItaly(city)); if (at > 0) rest.unshift(...rest.splice(at, 1)); }
+  return [...first, ...rest];
+}
+// The searches for one lane: each city in order, each of the brain's query templates for that lane.
+export function laneQueries(brain, lane, count) {
+  const templates = Array.isArray(brain?.lanes?.[lane]?.queries) ? brain.lanes[lane].queries.filter(t => typeof t === "string" && t.includes("{city}")) : [];
+  const start = Math.max(0, Number(brain?.lanes?.[lane]?.cursor || 0));
+  const all = [];
+  for (const city of cityOrder(brain)) for (const template of templates) all.push({ lane, query: template.replaceAll("{city}", city.name).replaceAll("{country}", city.country || "").replace(/\s+/g, " ").trim(), city: city.name, country: city.country || "" });
+  if (!all.length) return [];
+  const out = [];
+  for (let i = 0; i < Math.min(count, all.length); i += 1) out.push(all[(start + i) % all.length]);
+  return out;
+}
+// All lanes' searches, taken in turn (club, outlet, radio, record shop, crew, club…), so a run that stops early still
+// touched every lane.
+export function runQueries(brain, total = RUN_CAPS.brave) {
+  const plan = lanePlan(total), lists = LANES.map(lane => laneQueries(brain, lane.lane, plan[lane.lane]));
+  const out = [];
+  for (let round = 0; out.length < total && lists.some(list => list.length > round); round += 1) for (const list of lists) if (list[round]) out.push(list[round]);
+  return out.slice(0, total);
+}
+
+// One run of the finder. Everything it touches is passed in:
+//   search.search(query, count) → [{ url, title, snippet }]     fetchPage(url) → { ok, url, body } (robots.txt and SSRF guard inside)
+//   readContacts(html, base) → { emails, contactPage }           judge({ model, lane, kind, host, city, country, text }) → { code, sure, name, city, country, genres, contactUrl }
+//   mx(domain) → "ok" | "none" | "err"                            suppressed() → Set of suppressed addresses
+//   store: enabled(), brain(), dayUsage(), addDayUsage(), seen(host), markSeen(host, code, recheckAfter), exists(host),
+//          saveRow(row) → true when new, bump(kind, verified), saveContact(key, contact), saveCursor(lane, n), writeRun(id, report)
+// Returns the run log: counts only, never an address or page text.
+export function createSigmundFinder({ search, fetchPage, readContacts, judge, mx, suppressed, store, clock = Date.now, dryRun = true, log = () => {} }) {
+  async function run({ stopByMs } = {}) {
+    const startMs = clock(), at = new Date(startMs).toISOString();
+    const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
+    const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, unread: 0 } };
+    const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
+    const finish = async stopped => {
+      report.stopped = stopped;
+      await store.writeRun(`${RUN_PREFIX}${at}`, report).catch(error => log("Run log not kept", error?.name || "Error"));
+      return report;
+    };
+    if (!(await store.enabled().catch(() => false))) return finish("OFF");
+    const brain = await store.brain().catch(() => null);
+    if (!brain || !brain.lanes || !Array.isArray(brain.cities) || !brain.cities.length) return finish("NO_BRAIN");
+    const dayUsed = await store.dayUsage().catch(() => null);
+    if (!dayUsed) return finish("NO_LEDGER");
+    const budget = createBudget({ dayUsed, endMs, clock });
+    const supp = suppressed ? await suppressed().catch(() => null) : new Set();
+    if (!supp) return finish("NO_SUPPRESSION_LIST");
+    const visited = new Set(), lanesDone = {};
+    const recheck = code => new Date(clock() + (RECHECK_DAYS[code] || 30) * DAY_MS).toISOString();
+    let stopped = "DONE";
+    try {
+      outer: for (const item of runQueries(brain, RUN_CAPS.brave)) {
+        const lane = LANES.find(entry => entry.lane === item.lane);
+        if (!budget.take("brave")) { stopped = budget.timeUp() ? "TIME" : "CAP"; break; }
+        report.searches += 1;
+        lanesDone[lane.lane] = (lanesDone[lane.lane] || 0) + 1;
+        const results = await search.search(item.query, 10).catch(() => []);
+        for (const result of results) {
+          const host = hostOf(result?.url);
+          if (!host || visited.has(host)) continue;
+          visited.add(host);
+          if (isPlatform(host)) { report.skipped.platform += 1; continue; }
+          const seen = await store.seen(host);
+          if (seen && Date.parse(seen.recheckAfter || "") > clock()) { report.skipped.seen += 1; continue; }
+          if (await store.exists(host)) { report.skipped.exists += 1; if (!dryRun) await store.markSeen(host, "DUPLICATE", recheck("DUPLICATE")); continue; }
+          if (!budget.take("fetches")) { stopped = budget.timeUp() ? "TIME" : "CAP"; break outer; }
+          report.fetches += 1;
+          const page = await fetchPage(`https://${host}/`).catch(() => null);
+          if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { report.skipped.unread += 1; continue; }
+          let code = preJudge({ host, html: page.body, nowMs: clock() }), facts = null;
+          if (!code) {
+            if (!budget.take("haiku")) { stopped = budget.timeUp() ? "TIME" : "CAP"; break outer; }
+            report.haiku += 1;
+            const ask = model => judge({ model, lane: lane.lane, kind: lane.kind, host, city: item.city, country: item.country, text: plainText(page.body).slice(0, 12000) });
+            facts = await ask("haiku").catch(() => null);
+            if (facts && facts.sure === false && budget.take("sonnet")) { report.sonnet += 1; facts = await ask("sonnet").catch(() => facts); }
+            code = JUDGE_CODES.includes(facts?.code) ? facts.code : "OFF_TOPIC";
+            if (code === "OK" && facts?.sure === false) code = "NO_INTAKE";
+            if (code === "OK" && !cleanName(facts?.name)) code = "BAD_NAME";
+          }
+          bump("codes", code);
+          if (!dryRun) await store.markSeen(host, code, recheck(code));
+          if (code === "PERSON") report.flagged += 1;
+          if (code !== "OK") continue;
+          const blocked = coldEmailBlocked(host, item.country, facts?.country);
+          let contact = { verdict: "dach-held" };
+          if (!blocked) {
+            // The desk contact: the home page, then the one contact page it links to on the same site.
+            const home = readContacts(page.body, page.url || `https://${host}/`);
+            let emails = home.emails || [], foundOn = page.url || `https://${host}/`;
+            const next = [home.contactPage, facts?.contactUrl].find(url => url && sameSite(hostOf(url), host) && /^https:\/\//i.test(url));
+            if (!emails.some(email => classifyAddress(email, host, lane.kind) === "role") && next && budget.take("fetches")) {
+              report.fetches += 1;
+              const more = await fetchPage(next).catch(() => null);
+              if (more?.body && sameSite(hostOf(more.url) || host, host)) { const found = readContacts(more.body, more.url || next).emails || []; if (found.length) { emails = found; foundOn = more.url || next; } }
+            }
+            const own = emails.map(email => String(email).toLowerCase()).find(email => classifyAddress(email, host, lane.kind) === "role");
+            const domainMx = own ? await mx(own.split("@")[1]).catch(() => "err") : "ok";
+            contact = contactVerdict({ emails, siteHost: host, kind: lane.kind, mx: domainMx, suppressed: supp, foundOn });
+          }
+          bump("contacts", contact.verdict);
+          if (contact.verdict === "maybe-person") report.flagged += 1;
+          const checkedAt = new Date(clock()).toISOString();
+          const row = {
+            venueKey: `${lane.kind}:${host}`, kind: lane.kind, name: cleanName(facts.name), website: `https://${host}/`, sourceUrl: page.url || `https://${host}/`,
+            sourceName: "Sigmund, from the place's own website", locality: cleanText(facts.city || item.city, 80), country: cleanText(facts.country || item.country, 60),
+            categories: Array.isArray(facts.genres) ? facts.genres.map(genre => cleanText(genre, 30)).filter(Boolean).slice(0, 8).join(" · ") : "",
+            contactVerdict: contact.verdict, contactCheckedAt: checkedAt, contactCheckedBy: "sigmund-finder", firstFoundBy: "sigmund-finder", firstFoundAt: checkedAt,
+            ...(contact.verdict === "verified" ? { contactFoundOn: contact.foundOn } : {}),
+            ...(blocked ? { coldEmailBlocked: true } : {})
+          };
+          if (!dryRun) {
+            const isNew = await store.saveRow(row);
+            if (!isNew) continue;
+            if (contact.verdict === "verified") await store.saveContact(row.venueKey, { kind: lane.kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
+            await store.bump(lane.kind, contact.verdict === "verified");
+          }
+          bump("saved", lane.kind);
+          if (contact.verdict === "verified") bump("verified", lane.kind);
+        }
+      }
+    } catch (error) {
+      stopped = "ERROR";
+      log("Finder run stopped", error?.name || "Error");
+    }
+    report.usd = Math.round(budget.runUsd() * 1000) / 1000;
+    for (const [lane, n] of Object.entries(lanesDone)) if (!dryRun) await store.saveCursor(lane, Number(brain.lanes?.[lane]?.cursor || 0) + n).catch(() => {});
+    // Real calls were made even in a dry run, so the day's spend is always kept.
+    await store.addDayUsage({ brave: budget.used.brave, usd: budget.runUsd() }).catch(error => log("Day usage not kept", error?.name || "Error"));
+    return finish(stopped);
+  }
+  return { run };
+}
+const cleanText = (value, max) => String(value || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+const cleanName = value => { const name = cleanText(value, 120); return name.length >= 2 && !/@|https?:|www\./i.test(name) ? name : ""; };

@@ -1,0 +1,135 @@
+# Sigmund finds the assets: the finder
+
+**Owner, 12 Dec 2026, through the Duet chat:** "Code takes over Sigmund's training and the press-send build, with Sigmund as the sidekick, so that within a week Sigmund can do this work itself. Keep it going every 3 hours."
+
+The same message set the limits:
+- "Send nothing to outlets until Shawn says yes to the exact release, sender and list. Merges still wait on his go-ahead."
+- "A named person's address is flagged, not stored, until the lawyer's OK."
+
+This file is the finder's spec. It continues spec 53 Part 1b ("Sigmund finds the outlets") and the asset rules in CLAUDE.md section 4 (Claude maintains the assets database; never a blind bulk write).
+
+## What the finder does
+
+Every 3 hours, one run:
+1. It reads the kill switch, the brain, the day's spend and the suppression list. If any one is missing, it stops before any search and writes why in the run log.
+2. It makes up to 60 web searches, split by lane, from the brain's search templates and city list.
+3. For each result, it opens the place's **own** site, never a listing, a social profile or a paid list.
+4. It judges the site: first by rules (parked, hijacked, no date, stale), then with Haiku, and with Sonnet only when Haiku is unsure.
+5. For a site judged OK, it checks the desk contact with the four-part test.
+6. It saves the place as a candidate row with its source page and the date. A verified desk address goes only to the private contact store.
+
+Nothing the finder does sends anything to anyone.
+
+## Where it lives
+
+| Piece | Where | State |
+|---|---|---|
+| Core (this PR) | `infrastructure/auth-api/sigmund-finder.mjs`, tested by `test-sigmund-finder.cjs` | written, offline only |
+| Lambda | `DANZSTAK-Sigmund-Finder`: Node 22, 900 s, reserved concurrency 1 | part 2 |
+| Schedule | EventBridge rule, `rate(3 hours)`, **created DISABLED** | part 2 |
+| Kill switch | ops setting `sigmund.finder.enabled` (off by default) | part 2 |
+| Brain | private bucket `danzstak-sigmund-private`, prefix `finder/` (cities, lanes, search templates, each lane's cursor). Never in this repo. Without it, the run stops with `NO_BRAIN`. | part 3 |
+| Ledger | one item per host, `seen:<host>`, with the judge's code and `recheckAfter`. Kept apart from the directory table, so directory scans and totals never see it. | part 2 |
+| Run log | `sigmund#run#<ISO time>`: counts only, never an address or page text | part 2 |
+| Dry run | `DRY_RUN=1` until the owner says otherwise | part 2 |
+
+The Lambda's role gets **no SES permission**. It can read the brain prefix, read and write the ledger and run log, write directory rows and the private contact store, read the suppression list, call Bedrock for the two judge models, and read the Brave key. Nothing else.
+
+## Lanes, cities and caps
+
+| Lane | Share of a run's searches | Saved as |
+|---|---|---|
+| Clubs | 35% | `club` |
+| Outlets (magazines, blogs, zines, papers) | 35% | `outlet` |
+| Radio | 20% | `radio` |
+| Record shops | 5% | `record_shop` |
+| Crews and collectives | 5% | `promoter` |
+
+- The lanes are taken in turn (club, outlet, radio, record shop, crew, club…), so a run that stops early has still touched every lane.
+- Cities: **Berlin and Paris first**, then the brain's own order. **Never an Italian city first.**
+- Each lane keeps a cursor in the brain, so the next run starts where the last one stopped.
+
+| Cap | Per run | Per day |
+|---|---|---|
+| Brave searches | 60 | 400 |
+| Page fetches | 400 | |
+| Haiku calls | 300 | |
+| Sonnet calls | 20 | |
+| Time | 15 minutes, less a 1-minute margin so the run log is always written | |
+| Spend (estimate) | | US$3 |
+
+A refused cap ends the run cleanly, with `CAP` or `TIME` in the run log. Real calls are made in a dry run too, so the day's spend is always kept.
+
+## Sources
+
+- **Brave web search** (`braveSearch` in `ai-epk.mjs`): pointers only.
+- **radio-browser.info**: pointers to stations; each station is checked on its own site.
+- **Directories as pointers only.** A directory can name a place; everything saved comes from the place's own site.
+  - thevinylmap: at most 3 city pages a run.
+  - recordstores.love: not read; don't use it.
+  - globalmedialist: music outlet names only.
+  - media.datainfo.ai: lookup only.
+- **Never:** Duotrope, The Grinder, Indie Bible, or any other paid or members-only list (owner's rule). The owner's Indie Bible lists never enter the repo, S3, the database or logs.
+- Page reads go through `safeFetchPage` (`ai-epk.mjs`): public addresses only, robots.txt respected, timeouts and size limits. A site that answers 403 or 429 is left alone; the finder never gets past a bot block.
+- A page that redirects to another site is not read.
+
+## The judge
+
+Rules run first, with no model call:
+
+| Code | When |
+|---|---|
+| `PLATFORM` | social, streaming, ticketing, listing, encyclopaedia or paid-list site |
+| `PARKED` | "domain for sale" and similar on a short page |
+| `HIJACKED` | three or more casino, slot, pharmacy or loan words |
+| `NO_DATE` | no date anywhere on the page |
+| `STALE` | the newest date is more than 183 days old |
+
+Then Haiku answers with one code and the facts it read (name, city, country, genres, contact page). Sonnet is asked only when Haiku says it isn't sure; if Sonnet isn't sure either, the site is `NO_INTAKE`, not `OK`.
+
+| Code | Meaning |
+|---|---|
+| `OK` | the right kind of place, active, takes music |
+| `OFF_TOPIC` | not this lane |
+| `MAINSTREAM` | a major outlet or chain outside the scene |
+| `NO_INTAKE` | doesn't take pitches or bookings (or nobody could tell) |
+| `REFUSES` | says it takes no unsolicited mail |
+| `DUPLICATE` | already in the directory under any kind |
+| `BAD_NAME` | no usable name on the site |
+| `PERSON` | a person's own site, not an organisation: flagged, never saved |
+| `NOT_CREW` | the crews lane found something that isn't a crew |
+
+Each code sets when the host is looked at again (`RECHECK_DAYS` in the module): 30 days for `OK`, up to a year for `PLATFORM` and `DUPLICATE`.
+
+## The four-part contact test
+
+The same test the managing session uses by hand. An address is **verified** only when all four hold:
+1. It is a desk (booking@, events@, editor@, press@ for an outlet, info@…) on the site's own domain, read on the site that day.
+2. Its domain takes mail (MX).
+3. It isn't on the suppression list.
+4. It isn't a person's address or a free-mail address.
+
+Which words count as a desk depends on the kind (press@ is an outlet's desk, never a club's booking contact). A word counts whole or with a separator after it: `hi@` is a desk, `hilda@` is a person.
+
+Verdicts: `verified`, `maybe-person`, `free-mail`, `no-mx`, `held` (the MX check failed), `suppressed`, `none-on-site`, `dach-held`.
+
+- Only a **verified** address is kept, and only in the private contact store (`contacts/outlets.json` or `contacts/assets.json` in the private mailer bucket). It never goes on a directory row (`contactEmail` on rows is superseded), in a log, in the run log or in a message.
+- A **person's** address and a **free-mail** address are never kept; `maybe-person` is counted as flagged for the lawyer's review.
+- **Germany and Austria** (and Switzerland, as the sends do in practice): the row may be saved with `coldEmailBlocked`, but no address is read or kept until the lawyer says yes (`dach-held`). The country comes from the city searched, the judge or the site's domain.
+
+## What a saved row holds
+
+`venueKey` (`<kind>:<host>`), kind, name, website, the own page it came from, city, country, genres, `contactVerdict`, `contactCheckedAt`, `contactCheckedBy: sigmund-finder`, `contactFoundOn` (when verified), `coldEmailBlocked` (when held), and when it was first found. A new row raises that kind's total (`ops#assets`), and a verified one raises its verified count.
+
+Every row is a **candidate**. Outlets are invited only by the owner, through the Signal's opt-in invitation, and only after he says yes to the exact release, sender and list.
+
+## Counts as of 13 Dec 2026
+
+The 1,521 figure was an older, looser count. The real figures are the private contact store and the four-part test: 2,682 contacts pass it.
+
+## Build order
+
+One PR at a time on `claude/sigmund-*` branches. **Never merged without the owner's go-ahead**, and the deploy that switches the finder on waits for him too.
+1. **This PR:** the spec, the core with injected adapters, offline tests, the queue row.
+2. The Lambda and its adapters: Brave, `safeFetchPage`, the Bedrock judge, MX lookup, the SES suppression-list read, DynamoDB and S3. Also the EventBridge rule (DISABLED), the kill switch, the IAM role without SES, and the deploy script. First runs use `DRY_RUN=1`.
+3. The brain files (cities, lanes, templates) in the private bucket. Then the owner switches it on, and the managing session reads the first run logs before turning dry run off.
