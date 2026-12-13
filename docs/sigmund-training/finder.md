@@ -112,12 +112,21 @@ Then Haiku answers with one code and the facts it read (name, city, country, gen
 | `MAINSTREAM` | a major outlet or chain outside the scene |
 | `NO_INTAKE` | doesn't take pitches or bookings (or nobody could tell) |
 | `REFUSES` | says it takes no unsolicited mail |
-| `DUPLICATE` | already in the directory under any kind |
+| `DUPLICATE` | already in the directory under any kind, or the same place under another website (see "The same place" below) |
 | `BAD_NAME` | no usable name on the site |
 | `PERSON` | a person's own site, not an organisation: flagged, never saved |
 | `NOT_CREW` | the crews lane found something that isn't a crew |
 
 Each code sets when the host is looked at again (`RECHECK_DAYS` in the module): 30 days for `OK`, up to a year for `PLATFORM` and `DUPLICATE`.
+
+### The same place
+
+A place can have more than one website: an old domain, a second site, a page on a booking platform. Before a place judged `OK` is saved, the finder asks whether it is already there under another website:
+- The key is its kind, its name and its town (`place-key.mjs`): the name without any part in brackets or after " - ", without a leading "the", letters and digits only; the town is the part before the first comma.
+- It is the same rule as the tight database's count of places listed twice (Admin → Tight database), so the finder adds no double that the count would flag.
+- When the directory has a place of the same kind with that key, or this run already judged one `OK`, the place is marked `DUPLICATE` in the ledger and not saved. The run log counts it as `skipped.sameName`.
+- A name of fewer than 4 letters or digits, or no town, proves nothing: the place is saved as before.
+- The function reads the directory's kinds, names and towns once a run, the first time it needs them (four scan segments, three fields). If that read fails, the run goes on without the check, and the tight database's count still catches a double.
 
 ## The four-part contact test
 

@@ -268,6 +268,33 @@ const fs = require("node:fs");
   assert.deepEqual(out, { ok: true, stopped: "OFF", dryRun: true });
   assert.ok(off.sent.some(command => command.name === "PutItemCommand" && command.input.Item?.type?.S === "sigmund_run"), "even an OFF run leaves its run log");
 
+  // The directory's names and towns: read once a run (four segments, every page, three fields), on the first ask.
+  const placeScans = [];
+  const placeRows = {
+    0: [[{ kind: { S: "club" }, name: { S: "Le Sucre" }, locality: { S: "Lyon, France" } }], [{ kind: { S: "club" }, name: { S: "Bar" }, locality: { S: "Lyon" } }]],
+    1: [[{ kind: { S: "promoter" }, name: { S: "The Night Crew" }, locality: { S: "Leeds" } }]],
+    2: [[]],
+    3: [[{ kind: { S: "club" }, name: { S: "Nowhere Club" } }]]
+  };
+  const placeDb = { send: async command => {
+    assert.equal(command.name, "ScanCommand");
+    placeScans.push(command.input);
+    const pages = placeRows[command.input.Segment], at = command.input.ExclusiveStartKey ? Number(command.input.ExclusiveStartKey.venueKey.S) : 0;
+    return { Items: pages[at], ...(at + 1 < pages.length ? { LastEvaluatedKey: { venueKey: { S: String(at + 1) } } } : {}) };
+  } };
+  const placeStore = L.createFinderStore({ db: placeDb, s3: {}, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW });
+  assert.equal(await placeStore.knownPlace(""), false);
+  assert.equal(placeScans.length, 0, "an empty key reads nothing");
+  assert.equal(await placeStore.knownPlace("club le sucre lyon"), true, "the town is the part before the comma");
+  assert.equal(await placeStore.knownPlace("promoter night crew leeds"), true);
+  assert.equal(await placeStore.knownPlace("club bar lyon"), false, "a short name is never a match");
+  assert.equal(await placeStore.knownPlace("club nowhere club lyon"), false);
+  assert.equal(placeScans.length, 5, "one read of the directory a run, every page of every segment");
+  assert.deepEqual([...new Set(placeScans.map(input => input.Segment))].sort(), [0, 1, 2, 3]);
+  assert.ok(placeScans.every(input => input.TableName === "DIR" && input.TotalSegments === 4 && input.ProjectionExpression === "#k, #n, #l"), "three fields, nothing else");
+  const brokenStore = L.createFinderStore({ db: { send: async () => { throw new Error("throttled"); } }, s3: {}, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW });
+  assert.equal(await brokenStore.knownPlace("club le sucre lyon"), false, "a failed read lets the run go on without the check");
+
   // No way to send, no secret in the code.
   const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder-lambda.mjs", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
   assert.ok(!/client-ses|SendEmail|SendRawEmail|nodemailer|smtp|sesv2/i.test(source), "the finder has no mail client");
