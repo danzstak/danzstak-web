@@ -11,6 +11,7 @@
 import { OUTLET_KINDS, OUTLET_CHANNELS, OUTLET_STATUSES, OUTLET_LIST_LIMIT, RECHECK_DAYS, PASTE_KINDS, PASTE_MAX_NAMES, PASTES_PER_DAY, NAMES_PER_DAY, NAMES_PER_CALL, outletHost, cleanOutlet, checkOutletName } from "./signal-outlets.mjs";
 import { GIFT_KINDS, MAX_BATCH, DEFAULT_DAYS, MAX_DAYS } from "./gift-codes.mjs";
 import { LIST_LIMIT, assetKind, assetsOf, assetMatches } from "./asset-totals.mjs";
+import { tightOf } from "./directory-health.mjs";
 export const OPS_GROUP = "danzstak-owner";
 export const OPS_DAYS = 14;
 export const COUNTER_FIELDS = Object.freeze(["signups", "posts", "photos", "videos", "dailies", "roll", "epks", "smsSent", "smsFailed", "reports", "visitsLanding", "visitsUk", "visitsEu"]);
@@ -170,6 +171,7 @@ export function createOps({
   pressResults = null,
   readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
   readAssetTotals = async () => null, listAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
+  readTight = async () => null, recountTight = async () => null,
   readOutlet = async () => ({ readable: false, reason: "unreachable" }), listOutlets = async () => [], saveOutlet = async () => { throw new Error("not wired"); }, outletUnreadable = async () => {}, searchWeb = null, outletQuota = async () => ({ ok: false }), inviteOutlet = async () => ({ status: 503, error: "Invites aren't switched on." }),
   sha256, clock = Date.now, log = () => {}, print = line => console.log(line)
 }) {
@@ -228,7 +230,7 @@ export function createOps({
       health = { lambda, mail: email, alarms: alarmsOf(alarms) }; healthAt = clock();
     }
     if (!github || clock() - githubAt > GITHUB_CACHE_MS) { github = await settle(githubRuns); githubAt = clock(); }
-    const [seats, waiting, epks, assetTotals, more] = await Promise.all([settle(places), settle(waitlist), settle(epksPublished), settle(readAssetTotals), settle(business)]);
+    const [seats, waiting, epks, assetTotals, more, tightSaved] = await Promise.all([settle(places), settle(waitlist), settle(epksPublished), settle(readAssetTotals), settle(business), settle(readTight)]);
     return {
       generatedAt: new Date(clock()).toISOString(),
       days,
@@ -244,6 +246,8 @@ export function createOps({
         clubs: assetTotals?.clubs ?? null, countedAt: String(assetTotals?.countedAt || ""),
         business: { members: seats?.taken ?? null, waitlist: waiting ?? null, epksPublished: epks ?? null, epksVerified: more?.epksVerified ?? null, shopItems: more?.shopItems ?? null, shops: assetTotals?.business?.shops ?? null, fans: assetTotals?.business?.fans ?? null, tribes: assetTotals?.business?.tribes ?? null }
       },
+      // A tight database (owner 2026-12-13: "make a tight dbase"): the last daily count, counts only, and its 14-day lines.
+      tight: tightOf(days, records, tightSaved),
       money: null,
       health: { ...health, deploy: github?.deploy ?? null, liveCheck: github?.liveCheck ?? null }
     };
@@ -284,9 +288,13 @@ export function createOps({
       const rows = (await listAssets(kind)).filter(row => assetMatches(row, query)).sort((a, b) => String(b.firstSeenAt).localeCompare(String(a.firstSeenAt)));
       return reply(200, { kind, total: rows.length, rows: rows.slice(0, LIST_LIMIT), more: rows.length > LIST_LIMIT });
     }
-    // Count again: read the directory once and set every running total (the one backfill, and later a check).
+    // Count again: read the directory once and set every running total (the one backfill, and later a check), and count
+    // the tight database afresh. A tight count that fails leaves the last one and never fails the totals.
     if (path === "/ops/assets" && method === "POST") {
-      try { return reply(200, { counted: await recountAssets() }); }
+      try {
+        const [counted, tight] = await Promise.all([recountAssets(), recountTight().catch(error => { log("Tight database could not be counted", error?.name || "Error"); return null; })]);
+        return reply(200, { counted, tight: tight ? { rows: tight.rows ?? null, countedAt: String(tight.countedAt || "") } : null });
+      }
       catch (error) { log("Assets could not be counted", error?.name || "Error"); return reply(503, { error: "That didn't count. Try again." }); }
     }
 

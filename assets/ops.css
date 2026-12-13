@@ -170,6 +170,10 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-asset__foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:var(--ds-space-8)}
 .ds .ops-asset__foot .ops-note{margin:0}
 .ds .ops-asset__count{min-height:44px}
+/* A tight database: the job that cleans each count, on its own line. */
+.ds .ops-tight__job{flex-basis:100%;color:var(--ds-muted)}
+.ds .ops-tight--grew{border-color:#f59e0b;box-shadow:inset 4px 0 0 #f59e0b}
+.ds .ops-tight__note{margin:var(--ds-space-8) 0 0}
 .ds .ops-list__sheet{display:flex;flex-direction:column;max-height:min(88vh,720px)}
 .ds .ops-list__bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ds .ops-list__csv{flex:none;min-height:44px}

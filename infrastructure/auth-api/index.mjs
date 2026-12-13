@@ -116,6 +116,7 @@ import { createEpkBestPhoto } from "./epk-photo.mjs";
 import { createSignalInvite, INVITE_FROM, INVITE_FROM_NAME, INVITE_REPLY_TO } from "./signal-invite.mjs";
 import { createOutletReader, outletUpsert, outletUnreadable as outletUnreadableUpdate, outletView } from "./signal-outlets.mjs";
 import { ASSETS_ID, ASSET_KINDS, assetKind, totalField, addedField, removedField, kindOfPlace, countDirectory, assetRow } from "./asset-totals.mjs";
+import { createTightStore } from "./directory-health.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
@@ -1955,6 +1956,9 @@ const ops = createOps({
   },
   ...opsAdmin(),
   ...assetOps(),
+  // A tight database (owner 2026-12-13: "make a tight dbase"): the last count, and Count again counts it afresh.
+  readTight: () => tightStore().read(),
+  recountTight: () => tightStore().count({ deadline: Date.now() + 20000 }),
   ...outletOps(),
   log: (message, detail) => console.error(message, { errorName: detail })
 });
@@ -5050,6 +5054,11 @@ function signalInviteService() {
     log: (message, name) => console.error(message, { errorName: name })
   });
 }
+// The directory counted for what makes it loose (directory-health.mjs): read only, counts only.
+function tightStore() {
+  return createTightStore({ db, commands: { GetItemCommand, UpdateItemCommand, ScanCommand }, tables: { ops: tableName, directory: venueDirectoryTable },
+    dayRecord: ms => { const day = opsDay(ms); return { id: opsDayId(day), expires: Math.floor(Date.parse(day) / 1000) + 120 * 86400 }; } });
+}
 // A function (hoisted), because createOps is wired near the top of the file.
 function assetOps() { return {
   async readAssetTotals() {
@@ -7981,18 +7990,24 @@ async function removePersonalPhone(event) {
 // The hourly schedule (EventBridge rule DANZSTAK-Account-Eraser, set up once in CloudShell) erases the accounts whose
 // seven days are over. It reaches the function directly, never through the HTTP API, so no web request can start it.
 const isEraserSchedule = event => event?.source === "aws.events" && event?.["detail-type"] === "Scheduled Event" && !event?.requestContext;
-// The hourly schedule: the account eraser first (it carries on next hour), then Bazaar payouts, then press pickup in the time left. The
-// function's 30 s timeout leaves a margin.
+// The hourly schedule: the account eraser first (it carries on next hour), then Bazaar payouts, then once a day the tight
+// database count (read only; from 11:00 UTC), then press pickup in the time left. The function's 30 s timeout leaves a
+// margin.
 async function hourly() {
   const start = Date.now();
   const erase = await accountEraser.eraseDue({ deadline: start + 12000 });
   let payouts = null;
   try { payouts = await shopRelease.releaseDue({ deadline: start + 18000 }); }
   catch (error) { console.error("Shop payouts failed", { errorName: error?.name || "Error" }); }
+  let tight = null;
+  if (Date.now() < start + 19000) {
+    try { tight = await tightStore().daily({ deadline: start + 25000 }); }
+    catch (error) { console.error("Tight database count failed", { errorName: error?.name || "Error" }); }
+  }
   let pickup = null;
   try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  return { erase, payouts, pickup };
+  return { erase, payouts, tight, pickup };
 }
 export const handler = async event => isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 

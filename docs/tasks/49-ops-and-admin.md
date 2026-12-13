@@ -99,6 +99,29 @@ Admin → Watch gets an **Our assets** section above the health strip: what Danz
 - Counts only for business tiles: no names of members or fans.
 - Translated (en/it/fr/es). Checks: totals move when a row is added or deleted; backfill matches a fixture table; amber after 7 flat days; a non-owner gets 403; no Scan on page load.
 
+### Part 6b: Tight database (owner 13 Dec 2026: "make a tight dbase")
+
+Under **Our assets**, a **Tight database** section counts what makes the directory loose. Each count shows a 14-day line, turns amber when it grew in 7 days, and names the job that cleans it. Read only: the count changes nothing, and the report holds counts only (never a name, an address, an email or a key).
+
+| Count | What it counts | Job that cleans it |
+|---|---|---|
+| Listed twice | extra rows: the same own site and name, or the same name in the same town (one group however linked) | marks for the owner to merge (to come) |
+| Never checked | no contact verdict, split: no website · with a website | Sigmund's find-site and verify passes |
+| Closed or dead signs | site down, no mail server, bounced, press bounce, graded dead, checked closed, "maybe closed", Google "closed" (one count a row) | the map check marks closed; the owner decides |
+| Addresses not verified | an address on a row whose contact isn't verified | re-check or move out (to come) |
+| Free-mail addresses | an address at a free-mail or internet-provider domain | re-check or move out (to come) |
+| Held: DE, AT, CH, LI | a place in Germany, Austria, Switzerland or Liechtenstein (country, regions code, town or address, or domain ending) that holds an address | held until the lawyer says yes |
+| No country | neither `country` nor `regions` | country fill (to come) |
+| Social page as website | the "website" is a social, link-page, listing or ticket site | Sigmund finds the own site |
+| Checked over 90 days ago | a contact verdict older than 90 days | Sigmund's checks |
+
+- **When:** once a day from the hourly schedule (from 11:00 UTC, between Bazaar payouts and press pickup, at most one try an hour until done; a count that runs out of time keeps nothing), and whenever the owner taps **Count again**. The summary never counts.
+- **What it reads:** one parallel read of the directory (four parts), only the fields it counts. Addresses are read only to count free-mail and shared addresses; they never leave the count.
+- **What it writes:** the report on `ops#dbhealth` (sessions table) and the nine counts on the day's record (`tight_*`, kept 120 days). Nothing in the directory.
+- **Also kept, not shown as tiles:** duplicate groups, hosts shared by differently named rows, hosts listed as both outlet and radio, shared addresses, verdicts with no usable contact, old lodging rows, rows with no kind, non-https and sub-page websites.
+- **First count (13 Dec, same rules, read only):** 15,386 rows, 5,414 with a verified contact; listed twice 225 (210 groups); never checked 1,262 (1,033 with no website); closed or dead signs 106; addresses not verified 380; free mail 132; held 137 (301 DACH rows in all); no country 5,523; social page as website 167; checked over 90 days ago 0.
+- Checks: `test-directory-health.cjs`.
+
 ## Part 7: Inbox (owner 12 Dec 2026: "in the ops there should be a way to view the emails from press and support", "i should not have to drop out of the dashboard to see danzstak emails")
 
 DanzStak's mail lives in Zoho: the support@danzstak.com mailbox, with press@danzstak.com as its alias (made 12 Dec). Replies to every DanzStak campaign land there too (their Reply-To is support@ or press@). The owner reads and answers all of it inside Admin, without opening Zoho. Queue row OPS-INBOX.

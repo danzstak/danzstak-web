@@ -47,6 +47,13 @@ const SUMMARY = {
     clubs: { verified: 3, withEmail: 200, websiteOnly: 700, payToPlay: 2 }, countedAt: "2026-12-06T10:00:00.000Z",
     business: { members: 31, waitlist: 4, epksPublished: 9, epksVerified: 2, shopItems: 30, shops: 5, fans: 40, tribes: 7 }
   },
+  // A tight database (owner 13 Dec: "make a tight dbase"): the last count, its lines, one that grew this week.
+  tight: {
+    countedAt: "2026-12-06T11:02:00.000Z", rows: 15386, verified: 5414,
+    lines: [["duplicates", "merge", 225, true], ["unchecked", "verify", 1262, false], ["closed", "closed", 106, false], ["unverified", "recheck", 380, false], ["freeMail", "recheck", 132, false], ["held", "lawyer", 137, false], ["noCountry", "country", 5523, false], ["listing", "ownSite", 167, false], ["stale", "verify", 0, false]]
+      .map(([id, job, count, grew]) => ({ id, job, count, grew, series: [...Array(12).fill(null), grew ? count - 9 : count, count] })),
+    detail: { duplicates: { groups: 210 }, unchecked: { noWebsite: 1033, withWebsite: 229 } }
+  },
   money: null,
   health: { lambda: { authApi: { errors: 2, invocations: 1800, throttles: 0, p95Ms: 420 }, callSignaling: { errors: 0, invocations: 600, throttles: 0, p95Ms: 120 } }, mail: { sent24h: 612, bounceRate: 0.002, complaintRate: 0 }, deploy: { number: 64, status: "completed", conclusion: "success", at: "2026-12-06T10:00:00Z", url: "https://github.com/danzstak/danzstak-web/actions/runs/1" }, liveCheck: null, alarms: { total: 9, firing: ["DanzStak-Api-5xx-Rate", "DanzStak-Sms-Failures"] } }
 };
@@ -174,7 +181,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.waitForSelector(".ops-health .ops-chip", { timeout: 15000 });
         await page.evaluate(() => document.fonts?.ready);
         assert.equal(await page.locator("#opsTitle").textContent(), italian ? "Amministrazione" : "Admin");
-        assert.equal(await page.locator(".ops-section").count(), 10, "Our assets, Press releases, Doors, Visitors, Where people come from, People, Content, SYNC, Money, Reports");
+        assert.equal(await page.locator(".ops-section").count(), 11, "Our assets, Tight database, Press releases, Doors, Visitors, Where people come from, People, Content, SYNC, Money, Reports");
         // GROWTH part 3: sign-ups and waitlist joins by source, most first, 7 and 30 days, inside the screen.
         const sources = await page.evaluate(() => {
           const rows = [...document.querySelectorAll(".ops-sources__table tbody tr")].map(row => [...row.children].map(cell => cell.textContent.trim()));
@@ -245,6 +252,23 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         assert.ok(assets.tiles.every(tile => tile.button[0] >= tile.button[1] - 2 && tile.button[2] >= 44 && tile.inside), `every directory tile is one 44px+ tap target inside the screen ${JSON.stringify(assets.tiles.map(x => [x.button, x.inside]))}`);
         assert.deepEqual(Object.fromEntries(assets.business), Object.fromEntries(italian ? [["Membri", "31"], ["Artisti con un EPK", "9"], ["Artisti verificati", "2"], ["Articoli in vendita", "30"], ["Negozi", "5"], ["Fan nelle liste", "40"], ["Tribes", "7"]] : [["Members", "31"], ["Artists with an EPK", "9"], ["Verified artists", "2"], ["Shop items", "30"], ["Shops", "5"], ["Fans on lists", "40"], ["Tribes", "7"]]));
         assert.match(assets.counted, italian ? /^Contati il / : /^Counted /);
+        // A tight database: right after Our assets, nine counts each with the job that cleans it, amber when it grew.
+        const tight = await page.evaluate(() => {
+          const view = document.documentElement.clientWidth, section = document.querySelectorAll(".ops-section")[1];
+          return {
+            title: section.querySelector(".ops-section__title").textContent,
+            tiles: [...section.querySelectorAll(".ops-tile")].map(node => ({ label: node.querySelector(".ops-tile__label").textContent, value: node.querySelector(".ops-tile__value").textContent, job: node.querySelector(".ops-tight__job")?.textContent || "", sub: node.querySelector(".ops-asset__split")?.textContent || "", grew: node.classList.contains("ops-tight--grew"), inside: node.getBoundingClientRect().right <= view + 0.5 })),
+            note: section.querySelector(".ops-note").textContent
+          };
+        });
+        assert.equal(tight.title, label("Tight database", "Database in ordine"));
+        assert.equal(tight.tiles.length, 9);
+        assert.deepEqual(tight.tiles.map(tile => tile.value), italian ? ["225", "1262", "106", "380", "132", "137", "5523", "167", "0"] : ["225", "1,262", "106", "380", "132", "137", "5,523", "167", "0"]);
+        assert.ok(tight.tiles.every(tile => tile.job.startsWith(italian ? "Lavoro: " : "Job: ") && tile.inside), "every count names its job, inside the screen");
+        assert.deepEqual(tight.tiles.map(tile => tile.grew), [true, false, false, false, false, false, false, false, false], "amber only where it grew this week");
+        assert.match(tight.tiles[0].sub, italian ? /210 gruppi/ : /210 groups/);
+        assert.match(tight.tiles[1].sub, italian ? /Senza sito 1033.*Con sito 229/ : /No website 1,033.*With a website 229/);
+        assert.match(tight.note, italian ? /^Contati il .*5414 righe su 15\.386 hanno un contatto verificato.*Solo conteggi/ : /^Counted .*5,414 of 15,386 rows have a verified contact.*Counts only/);
         if (width === 320 || width === 1280) {
           // A tile opens its list: search narrows it, CSV downloads it (a cell starting = is kept as text), Esc closes.
           await centreTap(page, ".ops-asset:nth-child(3) .ops-asset__open");
