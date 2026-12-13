@@ -10,7 +10,9 @@
 // - the share sheet records each place (every network, Email, Copy link, More; the link-copying outbound button as a
 //   copied link, so the server never names that app) and shows the server's count.
 const fs = require("node:fs"), vm = require("node:vm"), assert = require("node:assert/strict"), crypto = require("node:crypto");
-const source = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
+// The runner may check files out with CRLF line ends: every file is read with LF ends, as the browser and node see the code.
+const read = file => fs.readFileSync(file, "utf8").replace(/\r\n?/g, "\n");
+const source = read("infrastructure/auth-api/index.mjs");
 
 let viewer = "viewer", post = { userId: { S: "owner" }, audience: { S: "public" } }, shares = 0, views = 0;
 const seen = new Map(), updates = [];
@@ -79,12 +81,12 @@ const json = async body => { const response = await call(body); return { status:
 
   // The renderers keep the count on the post before the Share button is drawn, and the number follows it.
   for (const file of ["feed.html", "assets/feed-enhancements.js", "assets/profile-editor.js"])
-    assert.match(fs.readFileSync(file, "utf8"), /article\.dataset\.shareCount = String\(Math\.max\(0, Number\(post\.shareCount\) \|\| 0\)\);/, `${file} keeps the server's share count`);
-  const enhancements = fs.readFileSync("assets/feed-enhancements.js", "utf8");
+    assert.match(read(file), /article\.dataset\.shareCount = String\(Math\.max\(0, Number\(post\.shareCount\) \|\| 0\)\);/, `${file} keeps the server's share count`);
+  const enhancements = read("assets/feed-enhancements.js");
   assert.match(enhancements, /new MutationObserver\(\(\) => \{ shareCount\.textContent = String\(Math\.max\(0, Number\(post\.dataset\.shareCount\) \|\| 0\)\); \}\)\.observe\(post, \{ attributes: true, attributeFilter: \["data-share-count"\] \}\)/, "the Share button's number follows data-share-count");
 
   // The share sheet records every place and shows the server's count.
-  const sheet = fs.readFileSync("assets/post-sharing.js", "utf8");
+  const sheet = read("assets/post-sharing.js");
   assert.match(sheet, /shareFetch\('\/post-views', \{ method: 'POST', credentials: 'include', headers: \{ 'Content-Type': 'application\/json' \}, body: JSON\.stringify\(\{ postId, share: place \}\) \}\)/);
   assert.match(sheet, /sfs\.addEventListener\('click', \(\) => \{\n\s+recordShare\(post\.dataset\.postId, 'link'\);/, "the link-copying outbound button counts as a copied link");
   assert.match(sheet, /a\.addEventListener\('click', \(\) => recordShare\(post\.dataset\.postId, name\.toLowerCase\(\)\)\)/);
@@ -94,7 +96,7 @@ const json = async body => { const response = await call(body); return { status:
   const places = [...source.match(/const POST_SHARE_PLACES = new Set\(\[([^\]]+)\]\)/)[1].matchAll(/"([a-z]+)"/g)].map(m => m[1]);
   const networks = [...sheet.matchAll(/^\s+\['([A-Za-z]+)', '/gm)].map(m => m[1].toLowerCase());
   assert.ok(networks.length >= 8 && networks.every(name => places.includes(name)), `every network button is a place the server counts (${networks})`);
-  const rail = fs.readFileSync("assets/media-actions.js", "utf8");
+  const rail = read("assets/media-actions.js");
   assert.match(rail, /globalThis\.danzstakRecordShare\?\.\(post\.postId, "more"\)/); assert.match(rail, /globalThis\.danzstakRecordShare\?\.\(post\.postId, "link"\)/);
   console.log("Post share count checks passed: once per member, post, place and day; Public only; inside shares count on the original; the count reaches the Share button.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
