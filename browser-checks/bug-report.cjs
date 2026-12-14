@@ -21,8 +21,20 @@ const L = {
   "it-IT": { row: "Dicci cosa non va", part: "SYNC", thanks: "Grazie! L'abbiamo ricevuta.", again: "Ne hai appena mandata una. Riprova tra 10 minuti." }
 };
 
+// Waits until no CSS transition moves the element or anything around it: the kit sheet slides up after it is attached and
+// a tapped kit button springs back from scale(.97), so a box read mid-move can sit off the screen or under 44px.
+async function stopped(locator) {
+  await locator.evaluate(node => new Promise(resolve => {
+    const until = Date.now() + 5000;
+    const moving = () => document.getAnimations().some(a => a instanceof CSSTransition && a.playState === "running" && a.effect?.target?.contains(node));
+    const check = () => (moving() && Date.now() < until ? requestAnimationFrame(check) : resolve());
+    check();
+  }));
+}
+
 async function centreTap(page, locator, label) {
   await locator.scrollIntoViewIfNeeded();
+  await stopped(locator);
   const box = await locator.boundingBox();
   assert.ok(box && box.height >= 44, `${label}: at least 44px tall (${box && box.height})`);
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -66,7 +78,7 @@ async function centreTap(page, locator, label) {
         const row = page.locator("#menuBugReport");
         await page.waitForFunction(text => document.querySelector("#menuBugReport .menu-label")?.textContent.trim() === text, words.row, { timeout: 10000 });
         await centreTap(page, row, `${name} Menu row`);
-        await page.locator(".bug-report").waitFor({ timeout: 5000 });
+        await page.locator(".ds-sheet.is-open .bug-report").waitFor({ timeout: 5000 }); // is-open starts the slide (two frames after the sheet is attached)
         assert.equal(await page.locator(".ds-sheet__title").last().textContent(), words.row, `${name}: sheet title`);
         const send = page.locator(".bug-report button[type=submit]");
         assert.equal(await send.isDisabled(), true, `${name}: Send waits for a part and words`);
