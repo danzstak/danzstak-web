@@ -569,6 +569,79 @@ This is the main guard against a poisoned package or file. That code would run n
 
 The template test checks that the finder's role has no `lambda:Update*` permission and reads models only from its own prefix.
 
+## Part 8: Connectors, and the inbox first (owner 14 Dec: "sigmund needs permissions to go through my inbox and keep the emails and assets straight and verified", "sigmund should know to ask permission to the inbox to see the replies from the press and other releases", "store the switches so sigmund can travel in and out of the site give sigmund connectors")
+
+Queue row SIGMUND-INBOX. The plan the owner said yes to on 14 Dec; built by the scheduled Sigmund build runs.
+
+**Connectors.** Every outside service Sigmund goes out to is a connector with its own switch.
+- **The switch is stored** in his own table (`settings` / `connector#<name>`: on or off, since when, by the owner), like the kill switch.
+- **He checks it before he goes out.** Off means he doesn't go, and the run log says which one (`CONNECTOR_OFF:<name>`).
+- **Admin → Sigmund → Connectors** lists each one: its name, what it lets him read or do, "On since <date>" or "Off", and **Allow** or **Take back**. Only the owner can switch one, with a fresh sign-in. For one that is off, Sigmund's ask is shown on its card.
+- **The keys stay in Secrets Manager.** The owner types each key in CloudShell, never in a chat, an issue, the repo or a log. A switch never holds a key, and the finder role reads only the keys of its own connectors.
+- **A new connector is added only when the owner asks for it**, or says yes when Sigmund asks.
+- These are Sigmund's own connectors on the server. The connectors of the owner's Claude account (Zoho, Gmail and others in claude.ai) belong to Claude's chats and are never Sigmund's.
+
+The connectors at the start:
+
+| Connector | What it lets him do | Key | Starts |
+|---|---|---|---|
+| `web` | Read places' own sites (robots.txt obeyed, no 403 or 429 passed, his user agent) | none | On (as today) |
+| `web-search` | Brave web search for new places | `danzstak/ai/brave-search-key` | On (as today; with no key he makes no search) |
+| `judge` | The Anthropic models that read a page for him | `danzstak/ai/anthropic-key` | On (as today) |
+| `google-places` | Google Places | `danzstak/places/google-key` | Off, and stays off in code while Google's terms bar it |
+| `inbox` | Read the replies to DanzStak's releases in Zoho (points 1–8) | `danzstak/zoho/sigmund-read` | Off until the owner allows it |
+| `press-replies` | Read the `press/` reply store (points 1–8) | none (AWS) | Off until the owner allows it |
+
+The rest of this part is the inbox and the press reply store.
+
+**Where replies land today (checked 14 Dec 2026):**
+- The launch release went out with Reply-To `press@danzstak.com`, and the Christmas cards with `support@danzstak.com`. Both are the Zoho mailbox (`press@` is an alias on `support@`), and they are read by hand.
+- `press@reply.danzstak.com`: SES receipt rule PressReplies keeps them in the support-mail bucket (us-east-1) under `press/`.
+- `<token>@reply.danzstak.com` are booking replies, routed to the artist's SYNC by DANZSTAK-Booking-Inbound. They are not Sigmund's.
+- Sigmund can read none of them today: no Zoho Mail API client exists, and his role has no read on the support-mail bucket.
+
+1. **He asks first.** Admin → Sigmund shows his ask: "May I read the replies to DanzStak's press releases and other releases?", with what he will read and do (points 2–4), and **Allow** and **Not now**.
+   - Only the owner can allow it, with a fresh sign-in. The allow is the `inbox` and `press-replies` connectors' switches (above). The same card takes it back at any time.
+   - Until it is allowed, or once it is taken back, the inbox step reads nothing and the run log says `CONNECTOR_OFF:inbox`.
+   - Reading anything more (another mailbox, another folder) needs a new ask.
+2. **What he reads, and only that:**
+   - Mail to `press@` and `support@` in Zoho that answers a DanzStak release or campaign: its In-Reply-To or References holds a DanzStak send's SES message id, or its subject is "Re:" and a release's subject. The bounce and auto-reply notices about those sends count too.
+   - Everything under `press/` in the reply store.
+   - Any other mail (support questions, anything personal) is skipped, and nothing about it is kept.
+3. **Read-only.**
+   - He never sends, replies, forwards, deletes, moves or labels anything, and never marks anything read.
+   - The Zoho client has read scopes only: `ZohoMail.accounts.READ`, `ZohoMail.folders.READ` and `ZohoMail.messages.READ`. No `CREATE`, no admin scope. The Zoho MX is never touched.
+   - The owner answers every reply himself.
+4. **What he does with a reply: keeping the emails and assets straight and verified.** He finds the reply's place by the sender's address in the private contact store, compared by fingerprint, and goes by the standing rules:
+   - **"Remove me", "unsubscribe", "stop", "no more emails":** the address goes on the SES suppression list, and nothing more is sent to it.
+   - **A bounce, or "this address is no longer in use":** the address loses its verification, because a bounce cancels a verification.
+   - **A reply that names another desk:** the new address is checked on the place's own site with the four-part test before it is stored. If it isn't on their site, it is flagged for the owner and not stored.
+   - **"We closed" or "we stopped publishing":** flagged for the owner, never a blind write.
+   - **A named person's address:** flagged, not stored.
+   - **A Germany, Austria, Switzerland or Liechtenstein place:** flagged only.
+   - **Interested, published, or asking for more:** counted (Yes / published) and flagged for the owner to answer.
+   - Never a blind bulk write, never a verdict over an existing one, never `contactEmail` on rows.
+5. **What he keeps:**
+   - For each reply: its date, which release, the place's key, the kind of answer and what he did. Never the message's words, a name or a signature.
+   - Addresses stay only in the private contact store.
+   - Logs, the run report and his memory table hold counts only.
+6. **Admin → Sigmund shows:** the ask card, or "Allowed since <date>" with **Take back**. For each run: replies read, unsubscribes, bounces, new desks checked, and flagged for you. The flagged places are listed by place name, never by address. In en/it/fr/es.
+7. **The owner, once: the only way into Zoho.**
+   - Zoho API Console → Self Client, with the three read scopes above. Generate a code, then a refresh token.
+   - In **CloudShell**, save the client id, client secret, refresh token, account id and Zoho data centre as `danzstak/zoho/sigmund-read`. Never in a chat, an issue, the repo or a log.
+   - The PR that builds this lists the exact steps.
+   - The finder role gets `secretsmanager:GetSecretValue` on that one secret, read on the support-mail bucket's `press/` only, and `ses:PutSuppressedDestination` only.
+8. **Checks** (`test-sigmund-inbox.cjs`):
+   - A connector that is off, or taken back: no call to its service (Zoho, S3, SES, Brave, Anthropic).
+   - A switch never holds a key, and the finder role reads only its connectors' keys.
+   - Unsubscribe words suppress the address.
+   - A new desk not on the place's site is flagged, not stored.
+   - A named person is flagged.
+   - No address, name or message text in the run log, the report or his table.
+   - The code has no Zoho call but GET.
+   - The template grants only what point 7 names.
+9. **Needs:** an Auth API deploy (the Connectors cards and their Allow route) and a finder stack update (template and code). Both wait for the owner's yes each time.
+
 ## Switching it on (owner only, when he says go)
 
 The GitHub deploy role can't create this function (see the notes above), so it is one CloudShell run. Each step waits for the one before it.
