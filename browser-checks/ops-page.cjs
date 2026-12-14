@@ -97,9 +97,21 @@ const OUTLETS = [
   { key: "outlet:noisemag.example", host: "noisemag.example", name: "Noise Mag", website: "https://noisemag.example/", kind: "blog", channel: "email", status: "candidate", contactEmail: "music@noisemag.example", submissionUrl: "", genres: ["techno", "punk"], regions: ["bay area"], languages: ["en"], checkedAt: "2026-12-08T10:00:00.000Z", firstSeenAt: "2026-12-08T10:00:00.000Z", recheckDue: false },
   { key: "outlet:radiofuori.example", host: "radiofuori.example", name: "Radio Fuori Onda With A Very Long Name For The Smallest Screens", website: "https://radiofuori.example/", kind: "radio_station", channel: "form_only", status: "joined", contactEmail: "", submissionUrl: "https://radiofuori.example/invia", genres: ["metal"], regions: ["italy"], languages: ["it"], checkedAt: "2026-09-01T10:00:00.000Z", firstSeenAt: "2026-12-01T10:00:00.000Z", recheckDue: true }
 ];
+// Waits until no CSS transition moves the element or anything around it: a tapped kit button springs back from scale(.97)
+// for 150ms, so a 44px button read mid-spring measures about 43px.
+async function stopped(locator) {
+  await locator.evaluate(node => new Promise(resolve => {
+    const until = Date.now() + 5000;
+    const moving = () => document.getAnimations().some(a => a instanceof CSSTransition && a.playState === "running" && a.effect?.target?.contains(node));
+    const check = () => (moving() && Date.now() < until ? requestAnimationFrame(check) : resolve());
+    check();
+  }));
+}
+
 async function centreTap(page, selector) {
   const target = page.locator(selector).first();
   await target.scrollIntoViewIfNeeded();
+  await stopped(target);
   const box = await target.boundingBox();
   assert.ok(box && box.width >= 44 && box.height >= 44, `${selector} is at least 44px`);
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -580,6 +592,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await centreTap(page, "#opsOutletList .ops-outlet:first-child .ops-outlet__invite");
         assert.equal((calls.outlets || []).filter(body => body.action === "invite").length, 0, "the first Invite tap sends nothing");
         assert.match(await page.locator("#opsOutletList .ops-outlet:first-child .ops-outlet__invite").innerText(), italian ? /Tocca di nuovo/ : /Tap again/);
+        await stopped(page.locator("#opsOutletList .ops-outlet:first-child .ops-outlet__invite"));
         const inviteBox = await page.locator("#opsOutletList .ops-outlet:first-child .ops-outlet__invite").boundingBox();
         assert.ok(inviteBox.height >= 44 && inviteBox.x + inviteBox.width <= width + 0.5, "Invite is 44px and inside the screen");
         await centreTap(page, "#opsOutletList .ops-outlet:first-child .ops-outlet__invite");
