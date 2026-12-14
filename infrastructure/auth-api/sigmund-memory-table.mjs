@@ -160,7 +160,8 @@ function walk(value, where, depth) {
   if (Array.isArray(value)) { value.forEach((item, at) => walk(item, `${where}[${at}]`, depth + 1)); return; }
   if (typeof value === "object") {
     for (const [field, inner] of Object.entries(value)) {
-      if (CONTACT_FIELD.test(field)) throw new MemoryRefused("a contact, person or page field", `${where}.${field}`);
+      // A judge code (PERSON, OK…) names a count in a run's report, never a contact; what it holds is still checked.
+      if (CONTACT_FIELD.test(field) && !JUDGE_CODES.includes(field)) throw new MemoryRefused("a contact, person or page field", `${where}.${field}`);
       if (textProblem(field)) throw new MemoryRefused(`${textProblem(field)} in a field name`, where);
       walk(inner, `${where}.${field}`, depth + 1);
     }

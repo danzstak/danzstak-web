@@ -353,7 +353,7 @@ const fs = require("node:fs");
 
   // Admin reads the last run the finder writes.
   const status = T.createSigmundTasks({
-    db: { send: async command => ({ Item: command.input.Key.sessionId.S === "ops#sigmund" ? { finderEnabled: { BOOL: true }, lastRun: last.ExpressionAttributeValues[":r"] } : undefined }) },
+    db: { send: async command => ({ Item: command.input.Key.sessionId?.S === "ops#sigmund" ? { lastRun: last.ExpressionAttributeValues[":r"] } : command.input.Key.pk?.S === "settings" ? { finderEnabled: { BOOL: true } } : undefined }) },
     commands: { GetItemCommand: commands.GetItemCommand, TransactWriteItemsCommand: commands.PutItemCommand }, tableName: "OPS", logTable: "TOURS",
     authenticate: async () => ({ userId: "owner" }), isOwner: async () => true, corsHeaders: () => ({}), allowedOrigins: new Set(["https://danzstak.com"]), randomId: () => "abcdefabcdef", clock: () => NOW
   });
@@ -367,6 +367,8 @@ const fs = require("node:fs");
   const allowed = key => patterns.some(pattern => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`).test(key));
   assert.ok(allowed(T.TASKS_ID) && allowed(T.SETTINGS_ID), "the tasks record and ops#sigmund are in the role's keys");
   assert.ok(!allowed("ops#ads") && !allowed("session-123"), "no other record");
+  assert.ok(allowed(T.DAY_PREFIX + "2026-12-13"), "the day's spend stays in the sessions table");
+  assert.ok(!allowed("sigmund#seen:club.example") && !allowed("sigmund#run#2026-12-13T03:00:00.000Z"), "the old ledger and run log are out of reach since Part 3b");
 
   // The finder's code never sends and never prints a task's words.
   const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder.mjs", "utf8");

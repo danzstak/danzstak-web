@@ -14,7 +14,12 @@ assert.match(t, /Default: '1'\n    AllowedValues: \['1', '0'\]/, "dry run unless
 assert.match(t, /Handler: sigmund-finder-lambda\.handler/);
 assert.ok(!/\bses:|sesv2|SendEmail|SendRawEmail/i.test(t), "no SES permission");
 assert.ok(!/"\*"|'\*'|Action: \*|Resource: \*/.test(t), "no wildcard action or resource");
-assert.match(t, /dynamodb:LeadingKeys: \['ops#sigmund', 'sigmund#\*', 'ops#assets', 'ops#day#\*'\]/, "only its own records in the sessions table");
+// Part 3b: the ledger (sigmund#seen:<host>) and the run log (sigmund#run#<time>) moved to his own table, so the
+// sessions-table keys name only what stays there: the cursors and last run, the owner's tasks, the day's spend and the
+// asset counters. No "sigmund#*" any more: that pattern would still reach the old ledger and run log.
+assert.match(t, /dynamodb:LeadingKeys: \['ops#sigmund', 'sigmund#tasks', 'sigmund#day#\*', 'ops#assets', 'ops#day#\*'\]/, "only its own records in the sessions table");
+assert.ok(!/'sigmund#\*'|sigmund#seen|'sigmund#run/.test(t.split("Sid: OwnOpsRecords")[1].split("- Sid:")[0]), "no way back to the old ledger or run log");
+assert.match(t, /MEMORY_TABLE: !Ref SigmundTable/, "the finder is told its own table's name by the stack");
 assert.ok(!/s3:PutObject'\]\n\s+Resource: !Sub 'arn:aws:s3:::\$\{ContactsBucket\}\/contacts\/(outlets|assets)\.json/.test(t));
 assert.match(t, /contacts\/sigmund-found\.json/);
 // The verify pass: read-only scans of the directory, and an update that may touch only the verdict fields.
@@ -47,7 +52,7 @@ assert.match(table, /TimeToLiveSpecification:\n        AttributeName: expiresAt\
 assert.ok(!/GlobalSecondaryIndexes|LocalSecondaryIndexes|StreamSpecification/.test(table), "one key, no index or stream to grant");
 assert.equal((t.match(/AWS::DynamoDB::Table/g) || []).length, 1, "the stack makes this one table only");
 // The role: this new table for its own items (no Scan, no delete, nothing on the table itself), plus exactly the grants
-// it already had. 3b moves the ledger, run log and switch here and takes the sessions grants away.
+// it already had. 3b moved the ledger, run log and switch here and took those sessions grants away (above).
 const memory = (t.split("Sid: OwnMemoryTable")[1] || "").split("- Sid:")[0];
 assert.match(memory, /Effect: Allow\n\s+Action: \['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem', 'dynamodb:Query', 'dynamodb:BatchGetItem'\]\n\s+Resource: !Sub 'arn:aws:dynamodb:\$\{AWS::Region\}:\$\{AWS::AccountId\}:table\/DANZSTAK-Sigmund'\n/, "the table itself, no index");
 assert.ok(!/Scan|Delete|CreateTable|UpdateTable|TimeToLive|Backup|Export|Restore|Stream|\/index\//.test(memory), "never a scan, a delete or the table itself");

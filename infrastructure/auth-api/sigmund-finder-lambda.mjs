@@ -3,8 +3,9 @@
 // the private suppression snapshot, DynamoDB and S3) and runs one finder run per scheduled event.
 //
 // It never sends: the function's role has no SES permission and nothing here imports a mail client. It starts in a
-// dry run (DRY_RUN unset or "1"); only DRY_RUN=0, set by the owner, lets it write. The kill switch (ops#sigmund,
-// finderEnabled) is off until he turns it on, and the schedule is created DISABLED.
+// dry run (DRY_RUN unset or "1"); only DRY_RUN=0, set by the owner, lets it write. The kill switch (settings / switch,
+// finderEnabled, in his own table DANZSTAK-Sigmund since Part 3b) is off until he turns it on, and the schedule is
+// created DISABLED.
 import { lookup, resolveMx } from "node:dns/promises";
 import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, SITE_RESULTS, SITE_RETRY_DAYS, STATION_CURSOR, hostOf, matchesPlace, notOwnSite, plainText } from "./sigmund-finder.mjs";
 import { TASKS_ID } from "./sigmund-tasks.mjs";
@@ -12,9 +13,14 @@ import { OVERPASS_HOST, googlePlaces, openStreetMap } from "./sigmund-maps.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
 import { samePlaceKey } from "./place-key.mjs";
+import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys } from "./sigmund-memory-table.mjs";
 
+// ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
+// for Admin → Sigmund. The switch, the ledger and the run log are in his own table (Part 3b): settings / switch,
+// place#<host> / now (and a log# line for each look) and run#<date> / <time>. The old sigmund#seen:<host> and
+// sigmund#run#<time> items are only read once more, by the managing session's one-time copy.
 export const SETTINGS_ID = "ops#sigmund";
-export const SEEN_PREFIX = "sigmund#seen:";
+export const OLD_SEEN_PREFIX = "sigmund#seen:";
 export const DAY_PREFIX = "sigmund#day#";
 export const SUPPRESSION_MAX_AGE_MS = 2 * 86400000;
 export const FOUND_CONTACTS_KEY = "contacts/sigmund-found.json";
@@ -169,9 +175,13 @@ export function createJudge({ haiku, sonnet, brain }) {
   };
 }
 
-// Storage: DynamoDB (directory rows, counters, ledger, run log, switch) and S3 (the brain, the suppression snapshot,
-// the known-hosts snapshot, and the finder's own contacts file, which the managing session merges after checking).
+// Storage: DynamoDB (directory rows, counters, cursors, tasks and day spend; and his own table for the switch, the
+// ledger and the run log) and S3 (the brain, the suppression snapshot, the known-hosts snapshot, and the finder's own
+// contacts file, which the managing session merges after checking).
 export function createFinderStore({ db, s3, commands, tables, buckets, clock = Date.now }) {
+  // His own memory (sigmund-memory-table.mjs): every write goes through its guard, so no address, phone or page text.
+  const memoryStore = dynamoMemoryStore({ db, commands, tableName: tables.memory || MEMORY_TABLE });
+  const memory = createSigmundMemory({ store: memoryStore, clock });
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand, GetObjectCommand, PutObjectCommand } = commands;
   const readJson = async (Bucket, Key) => {
     const object = await s3.send(new GetObjectCommand({ Bucket, Key }));
@@ -252,7 +262,8 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     }
   };
   return {
-    async enabled() { return (await getSettings()).finderEnabled?.BOOL === true; },
+    // The kill switch: settings / switch in his own table. Missing means off.
+    async enabled() { return (await memoryStore.get(memoryKeys.settingsSwitch()))?.finderEnabled === true; },
     async brain() {
       if (brainCache) return brainCache;
       const brain = await readJson(buckets.brain, "finder/brain.json");
@@ -269,12 +280,24 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     async addDayUsage({ brave, usd, places = 0 }) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(DAY_PREFIX + today()) }, UpdateExpression: "ADD brave :b, usd :u, places :p SET expiresAt = if_not_exists(expiresAt, :e)", ExpressionAttributeValues: { ":b": N(brave), ":u": N(Math.round(usd * 1000) / 1000), ":p": N(places), ":e": N(Math.floor(clock() / 1000) + 90 * 86400) } }));
     },
+    // The ledger: place#<host> / now, the latest look and when to look again. A host the table can't key is never seen.
     async seen(host) {
-      const item = (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(SEEN_PREFIX + host) } }))).Item;
-      return item ? { code: item.code?.S || "", recheckAfter: item.recheckAfter?.S || "" } : null;
+      let key;
+      try { key = memoryKeys.placeNow(host); } catch (error) { if (error instanceof MemoryRefused) return null; throw error; }
+      const item = await memoryStore.get(key);
+      return item ? { code: item.code || "", recheckAfter: item.recheckAfter || "" } : null;
     },
-    async markSeen(host, code, recheckAfter) {
-      await db.send(new PutItemCommand({ TableName: tables.ops, Item: { sessionId: S(SEEN_PREFIX + host), type: S("sigmund_seen"), code: S(code), recheckAfter: S(recheckAfter), seenAt: S(new Date(clock()).toISOString()), expiresAt: N(Math.floor(Date.parse(recheckAfter) / 1000) + 30 * 86400) } }));
+    // Each look: place#<host> / now, and a log# line kept 2 years. What kind the lane looked for and how the place was
+    // found (a search, a station, a link from another place's site, an owner's task) go with it; never a name or page.
+    // False when the guard refuses it (the run goes on; nothing is kept).
+    async markSeen(host, code, recheckAfter, { kind = "", via = "search" } = {}) {
+      try {
+        await memory.rememberLook({ host, code, recheckAfter, kind: MEMORY_KINDS.includes(kind) ? kind : "", foundVia: via || "search" });
+        return true;
+      } catch (error) {
+        if (error instanceof MemoryRefused) return false;
+        throw error;
+      }
     },
     async exists(host) {
       if (!knownHosts) {
@@ -405,8 +428,10 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
         ? { TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET verifyFrom = :k", ExpressionAttributeValues: { ":k": S(key) } }
         : { TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "REMOVE verifyFrom" }));
     },
+    // The run log: run#<date> / <time>, counts only (the guard refuses anything else), kept 180 days.
     async writeRun(id, report) {
-      await db.send(new PutItemCommand({ TableName: tables.ops, Item: { sessionId: S(id), type: S("sigmund_run"), report: S(JSON.stringify(report)), expiresAt: N(Math.floor(clock() / 1000) + 90 * 86400) } }));
+      const at = report?.at || String(id || "").replace(/^sigmund#run#/, "") || clock();
+      await memory.logRun(at, report);
     },
     async suppressed() {
       const snapshot = await readJson(buckets.contacts, "contacts/suppressed.json");
@@ -437,7 +462,7 @@ export function createFinderHandler(deps) {
 }
 
 async function buildFromAws(env) {
-  const [{ DynamoDBClient, GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand }, { S3Client, GetObjectCommand, PutObjectCommand }, { SecretsManagerClient, GetSecretValueCommand }, { BedrockRuntimeClient, ConverseCommand }, ai] = await Promise.all([
+  const [{ DynamoDBClient, GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand, QueryCommand }, { S3Client, GetObjectCommand, PutObjectCommand }, { SecretsManagerClient, GetSecretValueCommand }, { BedrockRuntimeClient, ConverseCommand }, ai] = await Promise.all([
     import("@aws-sdk/client-dynamodb"), import("@aws-sdk/client-s3"), import("@aws-sdk/client-secrets-manager"), import("@aws-sdk/client-bedrock-runtime"), import("./ai-epk.mjs")
   ]);
   const region = env.AWS_REGION || "us-west-1", secrets = new SecretsManagerClient({ region });
@@ -451,8 +476,8 @@ async function buildFromAws(env) {
   const [braveKey, anthropicKey, placesKey] = await Promise.all([secret(env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key", ["apiKey", "key", "value"]), secret(env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key", ["apiKey", "key", "value"]), secret(env.GOOGLE_PLACES_SECRET_NAME || "danzstak/places/google-key", ["apiKey", "GOOGLE_PLACES_API_KEY", "key", "value"])]);
   const store = createFinderStore({
     db: new DynamoDBClient({ region }), s3: new S3Client({ region }),
-    commands: { GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand, GetObjectCommand, PutObjectCommand },
-    tables: { ops: env.OPS_TABLE || "DANZSTAK-Sessions", directory: env.DIRECTORY_TABLE || "DANZSTAK-VenueDirectory" },
+    commands: { GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand, QueryCommand, GetObjectCommand, PutObjectCommand },
+    tables: { ops: env.OPS_TABLE || "DANZSTAK-Sessions", directory: env.DIRECTORY_TABLE || "DANZSTAK-VenueDirectory", memory: env.MEMORY_TABLE || MEMORY_TABLE },
     buckets: { brain: env.BRAIN_BUCKET || "danzstak-sigmund-private", contacts: env.CONTACTS_BUCKET || "" }
   });
   return {

@@ -629,7 +629,7 @@ export function mergeTaskUpdates(tasks, updates, at) {
 //   stations (optional): search({ tag, countrycode, limit }) → [{ url }], station homepages from a public station directory
 //   maps (optional): google.lookup(row) → { name, address, website, status, country, byId } | null, and
 //     osm.lookup(row) → { places: [{ name, website }] } | null: the site pass's map leads (sigmund-maps.mjs)
-//   store: enabled(), brain(), dayUsage(), addDayUsage(), seen(host), markSeen(host, code, recheckAfter), exists(host),
+//   store: enabled(), brain(), dayUsage(), addDayUsage(), seen(host), markSeen(host, code, recheckAfter, { kind, via }), exists(host),
 //          saveRow(row) → true when new, bump(kind, verified), saveContact(key, contact), saveCursor(lane, n), writeRun(id, report)
 //          and, for the owner's tasks (optional): tasks() → { version, tasks }, taskRows(limit, { from, kinds, places, unchecked })
 //          → { rows, next }, saveTasks(apply) → true when kept, saveLastRun(summary)
@@ -695,13 +695,16 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     // Liechtenstein, and `task` is the task whose counts it adds to.
     const pointers = [];
     const namedThisRun = new Set(); // the places judged OK this run, by name and town (place-key.mjs)
-    const consider = async ({ host, lane, city = "", country = "", from = "", where = "", held = false, task = null }) => {
+    const consider = async ({ host, lane, city = "", country = "", from = "", where = "", held = false, task = null, station = false }) => {
       if (!host || visited.has(host)) return "";
+      // How the place was found, for his memory's ledger (place#<host> / now): a link from another place's site, a
+      // station directory, an owner's task, or a search. Never a name or a page.
+      const look = () => ({ kind: lane?.kind || "", via: from ? `link:${from}` : station ? "station" : task?.id ? `task:${task.id}` : "search" });
       visited.add(host);
       if (isPlatform(host) || (from && isLinkSkip(host))) { report.skipped.platform += 1; tally(task, "skipped"); return ""; }
       const seen = await store.seen(host);
       if (seen && Date.parse(seen.recheckAfter || "") > clock()) { report.skipped.seen += 1; tally(task, "skipped"); return ""; }
-      if (await store.exists(host)) { report.skipped.exists += 1; tally(task, "skipped"); if (!dryRun) await store.markSeen(host, "DUPLICATE", recheck("DUPLICATE")); return ""; }
+      if (await store.exists(host)) { report.skipped.exists += 1; tally(task, "skipped"); if (!dryRun) await store.markSeen(host, "DUPLICATE", recheck("DUPLICATE"), look()); return ""; }
       if (from && !budget.take("links")) return budget.timeUp() ? "TIME" : "LINKS";
       if (!budget.take("fetches")) return budget.timeUp() ? "TIME" : "CAP";
       report.fetches += 1;
@@ -730,7 +733,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         else if (key) namedThisRun.add(key);
       }
       bump("codes", code);
-      if (!dryRun) await store.markSeen(host, code, recheck(code));
+      if (!dryRun) await store.markSeen(host, code, recheck(code), look());
       if (code === "PERSON") { report.flagged += 1; tally(task, "held"); }
       if (code !== "OK") { if (code !== "PERSON") tally(task, "skipped"); return ""; }
       // A place judged OK points to its scene; its links are read after the searches. One hop only: a place found
@@ -1038,7 +1041,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
           results = await search.search(item.query, 10).catch(() => []);
         }
         for (const result of (Array.isArray(results) ? results : []).slice(0, item.source === "stations" ? STATION_RESULTS : 10)) {
-          const stop = await consider({ host: hostOf(result?.url), lane, city: item.city, country: item.country });
+          const stop = await consider({ host: hostOf(result?.url), lane, city: item.city, country: item.country, station: item.source === "stations" });
           if (stop) { stopped = stop; break outer; }
         }
       }

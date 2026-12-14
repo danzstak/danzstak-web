@@ -289,6 +289,15 @@ try {
           "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-EngagementNotifications",
           "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-ActivityPushOutbox"
         )
+      },
+      @{
+        Sid = "SigmundSwitch"
+        Effect = "Allow"
+        # Admin -> Sigmund: the finder's kill switch, settings / switch in his own table (docs/sigmund-training/finder.md
+        # Part 3b), read and written whole in the same transaction as its admin-log line. Only that item.
+        Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:TransactWriteItems")
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Sigmund"
+        Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("settings") } }
       }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $Policy -Encoding ascii

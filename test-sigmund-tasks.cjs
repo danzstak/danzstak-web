@@ -90,11 +90,11 @@ const fs = require("node:fs");
   assert.deepEqual(S.DAY_CAPS, { brave: 400, usd: 3 }, "the finder's day caps");
 
   // --- An in-memory sessions table (sessionId) and Tours table (userId, tourId), enough for Get and TransactWrite.
-  const sessions = new Map(), tours = new Map(), sent = [];
+  const sessions = new Map(), tours = new Map(), memory = new Map(), sent = []; // memory: his own table, DANZSTAK-Sigmund
   class GetItemCommand { constructor(input) { this.input = input; this.kind = "get"; } }
   class TransactWriteItemsCommand { constructor(input) { this.input = input; this.kind = "transact"; } }
-  const keyOf = (table, item) => table === "DANZSTAK-Sessions" ? item.sessionId.S : `${item.userId.S}|${item.tourId.S}`;
-  const store = table => table === "DANZSTAK-Sessions" ? sessions : tours;
+  const keyOf = (table, item) => table === "DANZSTAK-Sessions" ? item.sessionId.S : table === "DANZSTAK-Sigmund" ? `${item.pk.S}|${item.sk.S}` : `${item.userId.S}|${item.tourId.S}`;
+  const store = table => table === "DANZSTAK-Sessions" ? sessions : table === "DANZSTAK-Sigmund" ? memory : tours;
   let failNext = null;
   const db = {
     async send(command) {
@@ -271,15 +271,35 @@ const fs = require("node:fs");
   // --- The switch: the finder's own setting, with a log line.
   const switched = await call("POST", { body: { action: "switch", on: true, requestId: rid() } });
   assert.equal(switched.statusCode, 200); assert.equal(json(switched).enabled, true);
-  assert.equal(sessions.get(S.SETTINGS_ID).finderEnabled.BOOL, true);
-  assert.equal(sessions.get(S.SETTINGS_ID).switchedBy.S, OWNER);
+  // Part 3b: the switch is settings / switch in his own table, written whole; who did it is a role there, and the
+  // account only in the admin log. Nothing is written on ops#sigmund any more.
+  const M = await import("./infrastructure/auth-api/sigmund-memory-table.mjs");
+  assert.equal(S.MEMORY_TABLE, M.MEMORY_TABLE, "the same table as his memory's");
+  assert.deepEqual(S.SWITCH_KEY, M.keys.settingsSwitch(), "the same key as his memory's switch");
+  const onItem = memory.get("settings|switch");
+  assert.equal(onItem.finderEnabled.BOOL, true);
+  assert.equal(onItem.by.S, "owner", "a role, never a person's account, in his memory");
+  assert.ok(!JSON.stringify(onItem).includes(OWNER));
+  assert.doesNotThrow(() => M.guardItem(M.unmarshal(onItem)), "the switch passes his memory's guard");
+  assert.deepEqual(M.unmarshal(onItem), M.switchItem({ enabled: true, at: M.unmarshal(onItem).at, by: "owner" }), "the same item his memory builds");
+  assert.ok(!sessions.has(S.SETTINGS_ID), "nothing written on the old switch");
+  assert.equal(json(await call("GET")).enabled, true, "status reads the new switch");
   assert.ok([...tours.values()].some(item => item.action.S === "sigmund_on"));
   assert.equal((await call("POST", { body: { action: "switch", on: "yes", requestId: rid() } })).statusCode, 400);
   await call("POST", { body: { action: "switch", on: false, requestId: rid() } });
-  assert.equal(sessions.get(S.SETTINGS_ID).finderEnabled.BOOL, false);
+  assert.equal(memory.get("settings|switch").finderEnabled.BOOL, false);
+  sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, finderEnabled: { BOOL: true } });
+  assert.equal(json(await call("GET")).enabled, false, "the old switch on ops#sigmund turns nothing on");
+  // The Auth API may read and write that one item in his table, and nothing else there (aws-deploy-auth-api.ps1).
+  const deployScript = require("node:fs").readFileSync("aws-deploy-auth-api.ps1", "utf8").replace(/\r\n/g, "\n");
+  const grant = (deployScript.split('Sid = "SigmundSwitch"')[1] || "").split("\n      }")[0];
+  assert.match(grant, /Action = @\("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:TransactWriteItems"\)/, "read the switch, write it whole in the logged transaction");
+  assert.match(grant, /Resource = "arn:aws:dynamodb:us-west-1:\$\(\$identity\.Account\):table\/DANZSTAK-Sigmund"\n/);
+  assert.match(grant, /Condition = @\{ "ForAllValues:StringEquals" = @\{ "dynamodb:LeadingKeys" = @\("settings"\) \} \}/, "only the settings item");
+  assert.ok(!/UpdateItem|DeleteItem|Scan|Query|BatchGetItem/.test(grant), "no other way into his memory");
 
   // --- Status reads the finder's last run and today's spend.
-  sessions.set(S.SETTINGS_ID, { ...sessions.get(S.SETTINGS_ID), lastRun: { S: JSON.stringify({ at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "", email: "x@y.example" }) } });
+  sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, lastRun: { S: JSON.stringify({ at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "", email: "x@y.example" }) } });
   sessions.set(`${S.DAY_PREFIX}2026-12-13`, { sessionId: { S: `${S.DAY_PREFIX}2026-12-13` }, brave: { N: "120" }, usd: { N: "0.9" } });
   status = await call("GET");
   data = json(status);
