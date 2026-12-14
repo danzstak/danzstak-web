@@ -23,17 +23,17 @@ Stack `DANZSTAK-Backups`, from `infrastructure/backup/template.yaml`, checked by
 - **Why a second region:** a copy in us-east-1 survives a problem with us-west-1, and survives a mistake that deletes something in us-west-1.
 - **No early deletes:** both vaults refuse `DeleteRecoveryPoint` and `UpdateRecoveryPointLifecycle` from anyone, so a backup can't be deleted or have its life shortened by mistake or by a stolen login; only the 35-day expiry removes it. The account root can lift this by deleting the vault's access policy. Don't, unless the owner asks.
 - **Restore test:** on the **2nd of each month at 11 a.m. San Francisco time**, AWS Backup restores the newest backup of `DANZSTAK-VenueDirectory` into a new, temporary table, then deletes the temporary table. A failed test shows on AWS Backup → Restore testing and in the maintenance sweep.
+- **Deletion protection:** switched on for all 31 DynamoDB tables in us-west-1 on 14 Dec 2026 (owner: "ook do it make the switch"). A table can't be deleted, by hand or by a stack, until someone switches it off for that one table first; reads, writes and backups work as before. A new table needs it switched on when it's made.
 - **Left out on purpose:** `DANZSTAK-CallSignals`, `DANZSTAK-Presence` and `DanzStak-CallInvites` hold rings and presence for a few minutes; a backup of them would be stale before it finished.
 
 ## Not covered yet (waiting on the owner)
 
 - **Older expiry rules on two mail buckets.** Raw booking-reply emails expire after 30 days and raw support mail after a year, by rules older than 14 Dec, left as they are until the owner says.
-- **Deletion protection** on the tables: proposed, not switched on.
 - **Alerts by email** when a nightly backup fails: not set up. The maintenance sweep and the morning systems check report it instead (below).
 
 ## Checks
 
-- The maintenance sweep (the managing session's daily scheduled check) reads AWS Backup's jobs in both regions: each of the 28 tables and each bucket in the two plans needs a completed backup and a completed copy from the night before. A missing or failed one goes to the owner.
+- The maintenance sweep (the managing session's daily scheduled check) reads AWS Backup's jobs in both regions: each of the 28 tables and each bucket in the two plans needs a completed backup and a completed copy from the night before. A missing or failed one goes to the owner. It also checks that deletion protection is still on for every table.
 - When SIGMUND-DAILY's morning systems check is built (`docs/sigmund-training/finder.md` Part 15), it should carry the same line, for example "Backups: 28 of 28 tables and 6 of 6 buckets last night, each copied to the other region" (Claude's proposal, not built).
 - `test-backup-template.cjs` keeps the template honest: the time, the 35 days, the copy, the three tables left out, the bucket selection, the vault rule, the restore test, and no account number or bucket name.
 
