@@ -189,6 +189,20 @@ Other kinds read their pages as before.
 
 No site lost its verification; one now verifies another desk on its own site. Of the 9 still not verified, 5 hold a free-mail address in the hand store, which the four-part test turns down, so Sigmund is right there. On 33 outlet candidates read earlier that day, the reader still matches an 8-page read (10 verified, the same address on 9).
 
+### Every kind fills `/contact` and `/about` (14 Dec, scheduled build run)
+
+The two guesses are no longer for outlets only: a club, radio station, record shop or promoter whose home page links fewer than three contact pages also reads `/contact` and `/about` in what is left (not twice). The walk still stops at the first desk that fits the kind, so the extra page is read only when the pages before it had none.
+
+**Measured on the Day Verifier's 121 rows of 14 Dec** (69 outlets, 33 clubs, 11 radio, 6 record shops, 2 promoters; the real page reader; MX taken as "ok"; the hand's address compared by salted fingerprint, counts only):
+
+| | Before | After |
+|---|---:|---:|
+| Verified | 44 | 44 |
+| The same address as the hand check | 38 | 39 |
+| Pages read after the home page, on the 112 sites read both times | 259 | 284 |
+
+The gain is a club whose booking desk is named only on `/about` (the hand found the same address there). The verified count stays at 44 because one outlet that verified before did not answer the second time (the hand found that site down too). Still different from the hand: one radio address the hand took as a desk, which Sigmund holds as maybe a person; the stricter rule stays (a named person's address is flagged, not stored).
+
 ## What a saved row holds
 
 `venueKey` (`<kind>:<host>`), kind, name, website, the own page it came from, city, country, genres, `contactVerdict`, `contactCheckedAt`, `contactCheckedBy: sigmund-finder`, `contactFoundOn` (when verified), `coldEmailBlocked` (when held), when it was first found, and `firstFoundVia: link:<host>` when a link from another place's site led to it. A new row raises that kind's total (`ops#assets`), and a verified one raises its verified count.

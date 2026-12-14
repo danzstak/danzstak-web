@@ -575,10 +575,10 @@ const fs = require("node:fs");
     <a href="/shop">Shop</a><a href="/press-kit.pdf">Press</a><a href="/team">Team</a><a href="/contact">Contact</a>`;
   assert.deepEqual(S.contactPages(nav, "https://zine.example/", "zine.example", "outlet"), ["https://www.zine.example/submissions", "https://zine.example/contact", "https://zine.example/about"], "submissions and contact first for an outlet; another site, a PDF and the shop never");
   assert.deepEqual(S.contactPages(nav, "https://zine.example/", "zine.example", "club"), ["https://zine.example/contact", "https://zine.example/about", "https://www.zine.example/submissions"], "contact first for a club");
-  assert.deepEqual(S.contactPages(`<a href="/%7B%7Bbookingurl%7D%7D">Booking</a><a href="/{{contact}}">Contact</a><a href="/about">About</a>`, "https://club.example/", "club.example", "club"), ["https://club.example/about"], "a link the site's template never filled in is not read");
+  assert.deepEqual(S.contactPages(`<a href="/%7B%7Bbookingurl%7D%7D">Booking</a><a href="/{{contact}}">Contact</a><a href="/about">About</a>`, "https://club.example/", "club.example", "club"), ["https://club.example/about", "https://club.example/contact"], "a link the site's template never filled in is not read");
   assert.deepEqual(S.contactPages("<p>no links</p>", "https://shop.example/", "shop.example", "record_shop"), ["https://shop.example/contact", "https://shop.example/about"], "a page that links nothing: /contact and /about");
   assert.deepEqual(S.contactPages("<p>no links</p>", "https://shop.example/", "shop.example", "record_shop", "https://elsewhere.example/contact"), ["https://shop.example/contact", "https://shop.example/about"], "the judge's page on another site is not read");
-  assert.deepEqual(S.contactPages(`<a href="/about">About</a>`, "https://shop.example/", "shop.example", "record_shop", "https://shop.example/impressum"), ["https://shop.example/about", "https://shop.example/impressum"], "the judge's page on the same site is read");
+  assert.deepEqual(S.contactPages(`<a href="/about">About</a>`, "https://shop.example/", "shop.example", "record_shop", "https://shop.example/impressum"), ["https://shop.example/about", "https://shop.example/impressum", "https://shop.example/contact"], "the judge's page on the same site is read");
 
   // An outlet's stories never take the pages (measured 14 Dec on 80 outlets the hand check had verified): a dated path,
   // a long slug or a long number counts only by its own short words.
@@ -607,7 +607,11 @@ const fs = require("node:fs");
   assert.deepEqual(S.contactPages(service, "https://daily.example/", "daily.example", "outlet"), ["https://daily.example/services/submit-a-photo/", "https://daily.example/services/contact/", "https://daily.example/services/submit-a-story-idea/"], "an outlet: the subscriber center comes after the newsroom's pages");
   assert.deepEqual(S.contactPages(`<a href="/about-us/">About us</a>`, "https://zine.example/", "zine.example", "outlet"), ["https://zine.example/about-us/", "https://zine.example/contact", "https://zine.example/about"], "an outlet that links fewer pages also reads /contact and /about");
   assert.deepEqual(S.contactPages(`<a href="/contact/">Contact</a>`, "https://zine.example/", "zine.example", "outlet"), ["https://zine.example/contact/", "https://zine.example/about"], "not /contact twice");
-  assert.deepEqual(S.contactPages(`<a href="/about-us/">About us</a>`, "https://club.example/", "club.example", "club"), ["https://club.example/about-us/"], "a club that links a page: no extra guesses");
+  // Every kind fills what is left with /contact and /about: a club that links only its contact page can name the
+  // booking desk on /about (measured 14 Dec on the Day Verifier's 121 rows: one more desk, the same one the hand found).
+  assert.deepEqual(S.contactPages(`<a href="/contact">Contact</a>`, "https://club.example/", "club.example", "club"), ["https://club.example/contact", "https://club.example/about"], "a club that links only its contact page also reads /about");
+  assert.deepEqual(S.contactPages(`<a href="/about-us/">About us</a>`, "https://club.example/", "club.example", "club"), ["https://club.example/about-us/", "https://club.example/contact", "https://club.example/about"], "a club that links fewer pages reads /contact and /about too");
+  assert.deepEqual(S.contactPages(`<a href="/booking">Booking</a><a href="/contact">Contact</a><a href="/about">About</a>`, "https://club.example/", "club.example", "club"), ["https://club.example/booking", "https://club.example/contact", "https://club.example/about"], "a club that links three pages: nothing added");
 
   // The desk reader: stops at the first desk, a refusal stops the walk, the address keeps the page it was read on.
   const deskPages = {
@@ -638,6 +642,20 @@ const fs = require("node:fs");
   assert.deepEqual(deskFetched, ["https://wall.example/contact"], "a site that refuses us is left alone after the first refusal");
   const away = await reader({ page: { ok: true, url: "https://away.example/", body: `<a href="/contact">Contact</a>` }, host: "away.example", kind: "outlet" });
   assert.equal(away.verdict, "none-on-site", "a page that moved to another site is not read");
+  // A club that links only its contact page: the booking desk named on /about is read; a desk on /contact stops there.
+  Object.assign(deskPages, {
+    "https://room.example/contact": { ok: true, url: "https://room.example/contact", body: "<p>info@room.example</p>" },
+    "https://room.example/about": { ok: true, url: "https://room.example/about", body: "<p>Bookings: booking@room.example</p>" },
+    "https://hall.example/contact": { ok: true, url: "https://hall.example/contact", body: "<p>booking@hall.example</p>" }
+  });
+  deskFetched.length = 0;
+  const room = await reader({ page: { ok: true, url: "https://room.example/", body: `<a href="/contact">Contact</a>` }, host: "room.example", kind: "club" });
+  assert.deepEqual(room, { verdict: "verified", to: "booking@room.example", foundOn: "https://room.example/about" }, "a club's booking desk on /about");
+  assert.deepEqual(deskFetched, ["https://room.example/contact", "https://room.example/about"]);
+  deskFetched.length = 0;
+  const hall = await reader({ page: { ok: true, url: "https://hall.example/", body: `<a href="/contact">Contact</a>` }, host: "hall.example", kind: "club" });
+  assert.equal(hall.to, "booking@hall.example");
+  assert.deepEqual(deskFetched, ["https://hall.example/contact"], "a desk on the contact page: /about is not read");
   const noBudget = S.deskContactReader({ fetchPage: deskFetch, mx: okMx, take: () => false });
   deskFetched.length = 0;
   assert.equal((await noBudget({ page: magHome, host: "mag.example", kind: "outlet" })).verdict, "none-on-site");
