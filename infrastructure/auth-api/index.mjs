@@ -40,6 +40,7 @@ import { createAccountEraser, dynamoStore, eraseMediaPrefixes } from "./account-
 import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage } from "./signup-cap.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { pitchFooter } from "./made-with.mjs";
+import { bookingEmailHtml, bookingEpkPreview } from "./pitch-email.mjs";
 import { PinpointSMSVoiceV2Client, SendNotifyTextMessageCommand } from "@aws-sdk/client-pinpoint-sms-voice-v2";
 import { SecretsManagerClient, GetSecretValueCommand } from "@aws-sdk/client-secrets-manager";
 import { createMediaCdn, createMediaInvalidator } from "./media-cdn.mjs";
@@ -531,8 +532,10 @@ const tourManagerBilling = createTourManagerBilling({
     const notice = bookingReplyNotice({ tableName: engagementNotificationsTable, artistEmail, outreachId, dedupe, venueName: send?.venueName?.S, action, preview, proposedDate, at });
     if (notice) await db.send(new TransactWriteItemsCommand({ TransactItems: bookingNoticeWrites(notice, activityPushOutboxTable) })); // 16-F: bell + lock-screen push
   },
-  sendBookingEmail: async ({ userId, sendId, artistName, venueName, to, subject, message, replyToken, verified = false }) => {
+  sendBookingEmail: async ({ userId, sendId, artistName, venueName, to, subject, message, replyToken, verified = false, epkItem = null }) => {
     if (!/^[a-f0-9]{64}$/.test(replyToken || "")) throw new Error("Booking reply route is invalid");
+    // The EPK preview card in the HTML part (pitch-email.mjs); a lookup that fails sends the email with the plain button.
+    const epk = await bookingEpkCard({ userId, epkItem, artistName }).catch(() => null);
     const safeArtistName = String(artistName || "Artist").replace(/[\r\n"<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Artist";
     const replyTo = `${replyToken}@reply.danzstak.com`;
     const result = await ses.send(new SendEmailCommand({
@@ -547,7 +550,11 @@ const tourManagerBilling = createTourManagerBilling({
       ReplyToAddresses: [replyTo],
       Content: { Simple: {
         Subject: { Data: subject, Charset: "UTF-8" },
-        Body: { Text: { Data: `${message}\n\n${pitchFooter({ artistName, venueName, verified })}`, Charset: "UTF-8" } }
+        // The text is the exact email the artist previewed; the HTML is that same text laid out (owner 13 Dec 2026).
+        Body: {
+          Text: { Data: `${message}\n\n${pitchFooter({ artistName, venueName, verified })}`, Charset: "UTF-8" },
+          Html: { Data: bookingEmailHtml({ body: message, footer: pitchFooter({ artistName, venueName, verified }), title: subject, epk }), Charset: "UTF-8" }
+        }
       } }
     }));
     return { messageId: result.MessageId || "" };
@@ -556,6 +563,7 @@ const tourManagerBilling = createTourManagerBilling({
     if (!/^[a-f0-9]{64}$/.test(replyToken || "")) throw new Error("Booking reply route is invalid");
     const safeArtistName = String(artistName || "Artist").replace(/[\r\n"<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Artist";
     const replyTo = `${replyToken}@reply.danzstak.com`;
+    const replyFooter = `Reply from ${safeArtistName} through DanzStak.\nVenue: ${venueName}\nReply to this email to continue securely in the artist's DanzStak SYNC booking thread.`;
     const result = await ses.send(new SendEmailCommand({
       FromEmailAddress: `"${safeArtistName} via DanzStak" <booking@danzstak.com>`,
       ConfigurationSetName: "DanzStakTourManager",
@@ -563,7 +571,10 @@ const tourManagerBilling = createTourManagerBilling({
       ReplyToAddresses: [replyTo],
       Content: { Simple: {
         Subject: { Data: `Re: ${String(subject || "Booking pitch").replace(/^Re:\s*/i, "")}`.slice(0, 200), Charset: "UTF-8" },
-        Body: { Text: { Data: `${message}\n\nReply from ${safeArtistName} through DanzStak.\nVenue: ${venueName}\nReply to this email to continue securely in the artist's DanzStak SYNC booking thread.`, Charset: "UTF-8" } }
+        Body: {
+          Text: { Data: `${message}\n\n${replyFooter}`, Charset: "UTF-8" },
+          Html: { Data: bookingEmailHtml({ body: message, footer: replyFooter, title: subject }), Charset: "UTF-8" }
+        }
       } }
     }));
     return { messageId: result.MessageId || "" };
@@ -6995,6 +7006,13 @@ async function epkShareCard(event) {
   await db.send(new PutItemCommand({ TableName: toursTable, Item: { ...cardRecordKey, ownerId: { S: userId }, cardKey: { S: mediaKey }, sig: { S: sig }, updatedAt: { S: new Date().toISOString() } } }));
   if (previousKey && previousKey !== mediaKey) await s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: previousKey })).catch(() => {});
   return reply(200, { shareCard: true, shareCardSig: sig, shareUrl: epkShareLink(publicId) });
+}
+
+// The EPK preview a booking pitch shows (pitch-email.mjs bookingEpkPreview): the pitch's EPK and its link-preview card.
+async function bookingEpkCard({ userId, epkItem, artistName }) {
+  const publicId = epkItem?.publicId?.S || "";
+  const card = validEpkId(publicId) ? (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: EPK_CARD_PARTITION }, tourId: { S: publicId } } }))).Item || null : null;
+  return bookingEpkPreview({ epkItem, card, userId, artistName });
 }
 
 // GET /share/epk/<id> (the page link crawlers read) and GET /share/epk/<id>/card (the card picture). No Origin: crawlers
