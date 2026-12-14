@@ -308,7 +308,9 @@
     title: "Aide", search: "Rechercher dans l'Aide", back: "Retour", empty: "Rien trouvé. Essaie un autre mot, ou écris à l'Assistance.", support: "Écrire à l'Assistance",
     soon: "Pas encore ouvert", topics: "Sujets", results: "Résultats", checked: "Vérifié dans l'app le 29 nov. 2026",
     euroNote: "Prix en dollars US : DanzStak débite en dollars et votre banque convertit. Les montants en euros sont indicatifs, au taux du {date}.",
-    share: "Partager Comment marche DanzStak", shareText: "Chaque produit DanzStak et son prix tout compris.", copied: "Lien copié. Collez-le où vous voulez."
+    share: "Partager Comment marche DanzStak", shareText: "Chaque produit DanzStak et son prix tout compris.", copied: "Lien copié. Collez-le où vous voulez.",
+    showMe: "Montre-moi comment", guideSteps: "{n} étapes", guidePrev: "Étape précédente", guideNext: "Étape suivante", guideStep: "Étape {n} sur {total}",
+    guideNote: "Images d'un booking de test sur DanzStak, avec un groupe et un club inventés. Les adresses e-mail sont floutées."
   };
   window.danzstakHelp = window.danzstakHelp || {};
   window.danzstakHelp.fr = { ui, sections };

@@ -18,7 +18,7 @@
     if (code === "en" || all()[code]) return Promise.resolve(all()[code] || all().en);
     return new Promise(resolve => {
       const script = document.createElement("script");
-      script.src = `assets/help-content.${code}.js?v=20`;
+      script.src = `assets/help-content.${code}.js?v=21`;
       script.onload = () => resolve(all()[code] || all().en);
       script.onerror = () => resolve(all().en);
       document.head.append(script);
@@ -98,6 +98,24 @@
 
     const topics = byId("helpTopics"), topic = byId("helpTopic"), results = byId("helpResults");
     const list = byId("helpTopicList");
+
+    // "Show me how" (Task 48; owner 2026-12-13 "make one"): picture-book guides above the topics, one row each, in the
+    // Help's language. A row opens #guide-<id> in place; Back leaves it like a topic.
+    const lang = document.documentElement.lang;
+    const player = window.danzstakGuidePlayer, books = player ? Object.values(window.danzstakGuides || {}) : [];
+    const guides = byId("helpGuides"), guideView = byId("helpGuideView");
+    byId("helpGuidesTitle").textContent = ui.showMe;
+    for (const book of books) {
+      const row = el("a", "ds-row ds-row--square help-guide");
+      row.href = `#guide-${book.id}`;
+      const photo = el("span", "ds-row__photo is-icon"); photo.append(icon(book.icon || "map-pin"));
+      const avatar = el("span", "ds-row__avatar"); avatar.setAttribute("aria-hidden", "true"); avatar.append(photo);
+      const body = el("span", "ds-row__body");
+      body.append(el("span", "ds-row__name", player.pick(book.title, lang)), el("span", "ds-row__sub", `${ui.guideSteps.replace("{n}", book.steps.length)} · ${player.pick(book.sub, lang)}`));
+      const chevron = icon("chevron-right", true); chevron.classList.add("ds-row__chev");
+      row.append(avatar, body, chevron);
+      byId("helpGuideList").append(row);
+    }
     for (const section of sections) {
       const row = el("a", "ds-row ds-row--square help-topic");
       row.href = `#${section.id}`;
@@ -113,8 +131,17 @@
     function show(hash) {
       const [sectionId, articleId] = String(hash || "").replace(/^#/, "").split(/-(.+)/);
       const section = sections.find(candidate => candidate.id === sectionId);
+      const book = sectionId === "guide" && books.find(candidate => candidate.id === articleId);
       results.hidden = true;
-      topics.hidden = Boolean(section); topic.hidden = !section;
+      topics.hidden = Boolean(section || book); topic.hidden = !section; guideView.hidden = !book;
+      guides.hidden = Boolean(section || book) || !books.length;
+      byId("helpSearch").closest(".ds-search").hidden = Boolean(book); // a guide needs the room for its picture
+      if (book) {
+        byId("helpGuideName").textContent = player.pick(book.title, lang);
+        player.mount(byId("helpGuide"), book, { lang, ui });
+        scrollTo(0, 0); byId("helpGuideName").focus({ preventScroll: true });
+        return;
+      }
       if (!section) return;
       byId("helpTopicName").textContent = section.title;
       const holder = byId("helpArticles"); holder.replaceChildren(...section.articles.map(item => article(section, item, ui, item.id === articleId)));
@@ -136,7 +163,7 @@
         if (words.every(word => title.includes(word) || body.includes(word))) found.push({ section, item, score: words.filter(word => title.includes(word)).length });
       }
       found.sort((a, b) => b.score - a.score);
-      topics.hidden = true; topic.hidden = true; results.hidden = false;
+      topics.hidden = true; topic.hidden = true; guides.hidden = true; guideView.hidden = true; results.hidden = false;
       byId("helpResultsTitle").textContent = found.length ? `${ui.results} · ${found.length}` : ui.empty;
       byId("helpResultList").replaceChildren(...found.slice(0, 30).map(({ section, item }) => {
         const node = article(section, item, ui, found.length === 1);

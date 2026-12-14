@@ -1,0 +1,17 @@
+/* Picture-book guides (assets/guide-player.js). Kit tokens; the picture keeps the screenshot's shape so the orange ring
+   (placed in % of the picture) always sits on its button. */
+.ds .guide{display:grid;justify-items:center;gap:var(--ds-space-12);padding:var(--ds-space-8) var(--ds-space-16) var(--ds-space-16)}
+.ds .guide__shot{position:relative;box-sizing:border-box;aspect-ratio:600/1298;height:min(max(320px,calc(100vh - 330px)),640px,calc((100vw - 32px) * 2.163));height:min(max(320px,calc(100dvh - 330px)),640px,calc((100vw - 32px) * 2.163));border-radius:20px;overflow:hidden;background:#121418;box-shadow:var(--ds-shadow-float);touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.ds .guide__img{display:block;width:100%;height:100%;-webkit-user-drag:none}
+.ds .guide__ring{position:absolute;box-sizing:border-box;border:3px solid #ff5a1f;border-radius:14px;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 0 7px rgba(255,90,31,.35);pointer-events:none}
+.ds .guide__ring.is-new{animation:guide-ring 1.1s ease-out 2}
+@keyframes guide-ring{0%{transform:scale(1.06);opacity:.35}60%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:1}}
+.ds .guide__line{box-sizing:border-box;width:100%;max-width:34rem;min-height:66px;margin:0;text-align:center;font-weight:700;line-height:22px;color:var(--ds-ink);overflow-wrap:anywhere}
+.ds .guide__bar{display:flex;align-items:center;justify-content:center;gap:var(--ds-space-16)}
+.ds .guide__bar .ds-icon-btn{border:1px solid var(--ds-hairline);background:var(--ds-surface)}
+.ds .guide__bar .ds-icon-btn:disabled{opacity:.35;cursor:default}
+.ds .guide__bar .ds-icon-btn:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}
+.ds .guide__prev .ds-icon{transform:scaleX(-1)}
+.ds .guide__count{min-width:64px;text-align:center;font:700 14px/20px var(--ds-font-mono);color:var(--ds-muted)}
+.ds .guide__note{box-sizing:border-box;width:100%;max-width:34rem;margin:0;text-align:center;font-size:12px;line-height:16px;color:var(--ds-muted)}
+@media (prefers-reduced-motion:reduce){.ds .guide__ring.is-new{animation:none}}

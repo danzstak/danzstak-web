@@ -51,7 +51,7 @@ function fixture(pathname) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel:"msedge", headless:true });
+  const browser = await chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless:true } : { channel:process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless:true });
   try {
     for (const width of widths) {
       const context = await browser.newContext({ viewport:{ width, height:844 }, serviceWorkers:"block" });
@@ -77,11 +77,17 @@ function fixture(pathname) {
         scrollWidth:document.documentElement.scrollWidth,
         bodyWidth:document.body.scrollWidth,
         targets:[...document.querySelectorAll(".artist-hq-action, .artist-hq-tile")].map(item => { const r=item.getBoundingClientRect(); return { width:r.width, height:r.height }; }),
+        tools:[...document.querySelectorAll(".artist-hq-tools .artist-hq-tool")].map(item => { const r=item.getBoundingClientRect(); return { text:item.textContent.trim(), left:Math.round(r.left), right:Math.round(r.right), top:Math.round(r.top), height:r.height, clipped:item.scrollWidth > item.clientWidth + 1 }; }),
         navs:[...document.querySelectorAll(".ds-mobile-nav")].filter(item => getComputedStyle(item).display !== "none").length
       }));
       assert.equal(errors.length, 0, `${width}px browser errors: ${errors.join(" | ")}`);
       assert.ok(state.scrollWidth <= width && state.bodyWidth <= width, `${width}px HQ overflow: ${JSON.stringify(state)}`);
       assert.ok(state.targets.every(item => item.width >= 44 && item.height >= 44), `${width}px HQ touch target failure: ${JSON.stringify(state.targets)}`);
+      // Owner 13 Dec 2026: "There is all that space no need to hide a button off to the right", "Make it 2x2": every shortcut in view.
+      assert.equal(state.tools.length, 4, `${width}px Music HQ shortcuts: ${JSON.stringify(state.tools)}`);
+      assert.ok(state.tools.every(item => item.left >= 0 && item.right <= width && item.height >= 44 && !item.clipped), `${width}px a Music HQ shortcut is cut off or hidden: ${JSON.stringify(state.tools)}`);
+      const rows = [...new Set(state.tools.map(item => item.top))].length;
+      assert.equal(rows, width <= 760 ? 2 : 1, `${width}px Music HQ shortcuts must be 2 by 2 on a phone, one row on a wide screen: ${JSON.stringify(state.tools)}`);
       assert.ok(state.navs <= 1, `${width}px duplicate mobile navigation`);
       if (captureDir) { fs.mkdirSync(captureDir,{recursive:true}); await page.screenshot({ path:path.join(captureDir,`artist-hq-${width}.png`), fullPage:true }); }
       await Promise.all([

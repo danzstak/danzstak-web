@@ -77,8 +77,8 @@
     if (drawn && typeof globalThis.danzstakSharePost === "function") { globalThis.danzstakSharePost(drawn); return; }
     if ((post.audience || "public") !== "public") { feedback("Only Public posts can be shared outside DanzStak."); return; }
     const url = new URL(`/p/${encodeURIComponent(post.postId)}`, location.origin).href; // the short link with the post's preview
-    if (navigator.share) { try { await navigator.share({ title: "DanzStak", text: String(post.content || "").slice(0, 200), url }); return; } catch (error) { if (error?.name === "AbortError") return; } }
-    try { await navigator.clipboard.writeText(url); globalThis.danzstakShowFeedback?.(t("Link copied. Paste it wherever you want to share."), { timeout: 3000 }); }
+    if (navigator.share) { try { await navigator.share({ title: "DanzStak", text: String(post.content || "").slice(0, 200), url }); globalThis.danzstakRecordShare?.(post.postId, "more"); return; } catch (error) { if (error?.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(url); globalThis.danzstakRecordShare?.(post.postId, "link"); globalThis.danzstakShowFeedback?.(t("Link copied. Paste it wherever you want to share."), { timeout: 3000 }); }
     catch { feedback("This link could not be copied. Try again."); }
   }
 
