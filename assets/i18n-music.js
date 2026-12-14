@@ -2337,7 +2337,7 @@
 "A private review link is active. Replace it to get a new secret or revoke access.": "Un lien privé d'avis est actif. Remplace-le pour obtenir un nouveau secret ou révoque l'accès.",
 "A stocked first-aid kit, emergency-care plan, and consented essential medical information are ready.": "Trousse de secours complète, plan d'urgence et informations médicales essentielles (avec accord) prêts.",
 "A successful tour completes every confirmed booking, brings every person and the vehicle home intact, settles the bills, and finishes with the band still together.": "Une tournée réussie honore chaque date confirmée, ramène tout le monde et le véhicule entiers, règle les factures et se termine avec le groupe toujours uni.",
-"About": "À propos",
+"About": "Info",
 "About your shop": "À propos de ta boutique",
 "Achievements, one per line": "Réalisations, une par ligne",
 "Act and home city": "Projet et ville d'origine",
