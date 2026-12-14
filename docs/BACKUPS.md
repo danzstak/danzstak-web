@@ -14,7 +14,8 @@ Stack `DANZSTAK-Backups`, from `infrastructure/backup/template.yaml`, checked by
 | Point-in-time recovery | 28 DynamoDB tables (all but the three call tables) | any second in the last 35 days | us-west-1 |
 | **Nightly backup** (new) | the same 28 tables, and any table added later | one copy a night, kept 35 days | vault `danzstak-backups`, us-west-1 |
 | **Nightly bucket backup** (new) | the four buckets in us-west-1: members' photos, videos and EPK files (the media bucket), the private contact store, Sigmund's private bucket, and support mail | one copy a night, kept 35 days | vault `danzstak-backups`, us-west-1 |
-| **Nightly copy** (new) | each nightly backup, tables and bucket | kept 35 days | vault `danzstak-backups`, us-east-1 |
+| **Nightly bucket backup, us-east-1** (new) | the two buckets in us-east-1: support mail received there, and marketing assets | one copy a night, kept 35 days | vault `danzstak-backups`, us-east-1 |
+| **Nightly copy** (new) | each nightly backup, tables and buckets, copied to the other region | kept 35 days | us-west-1's go to us-east-1; us-east-1's go to us-west-1 |
 | On-demand "baseline" backups | 27 tables, taken 12 Dec 2026 (San Francisco time) | until someone deletes them | DynamoDB backups, us-west-1 |
 
 - **When:** every night at **12:30 a.m. San Francisco time**, after the day's work and before Sigmund's 2–6 a.m. night run. AWS Backup may start it up to an hour later and has four hours to finish; the tables are about 17.5 MB in all and the buckets a few hundred MB, so it takes minutes. Backups don't slow the tables down.
@@ -26,14 +27,14 @@ Stack `DANZSTAK-Backups`, from `infrastructure/backup/template.yaml`, checked by
 
 ## Not covered yet (waiting on the owner)
 
-- **Two buckets in us-east-1.** The us-east-1 support-mail bucket and the marketing bucket keep versions since 14 Dec but have no nightly plan yet: a plan only takes buckets in its own region, and the plan is in us-west-1. They need a small plan in us-east-1. Raw booking-reply emails expire after 30 days and raw support mail after a year, by older rules left as they are.
+- **Older expiry rules on two mail buckets.** Raw booking-reply emails expire after 30 days and raw support mail after a year, by rules older than 14 Dec, left as they are until the owner says.
 - **Deletion protection** on the tables: proposed, not switched on.
 - **Alerts by email** when a nightly backup fails: not set up. The maintenance sweep and the morning systems check report it instead (below).
 
 ## Checks
 
-- The maintenance sweep (the managing session's daily scheduled check) reads AWS Backup's jobs: each of the 28 tables and each bucket in the plan needs a completed backup and a completed copy from the night before. A missing or failed one goes to the owner.
-- When SIGMUND-DAILY's morning systems check is built (`docs/sigmund-training/finder.md` Part 15), it should carry the same line, for example "Backups: 28 of 28 tables and 4 of 4 buckets last night, copied to us-east-1" (Claude's proposal, not built).
+- The maintenance sweep (the managing session's daily scheduled check) reads AWS Backup's jobs in both regions: each of the 28 tables and each bucket in the two plans needs a completed backup and a completed copy from the night before. A missing or failed one goes to the owner.
+- When SIGMUND-DAILY's morning systems check is built (`docs/sigmund-training/finder.md` Part 15), it should carry the same line, for example "Backups: 28 of 28 tables and 6 of 6 buckets last night, each copied to the other region" (Claude's proposal, not built).
 - `test-backup-template.cjs` keeps the template honest: the time, the 35 days, the copy, the three tables left out, the bucket selection, the vault rule, the restore test, and no account number or bucket name.
 
 ## Restoring
@@ -48,16 +49,18 @@ Stack `DANZSTAK-Backups`, from `infrastructure/backup/template.yaml`, checked by
 
 ## Deploying a change
 
-Two stacks with the same name from the same file, us-east-1 first (it holds the vault the copies go to):
-
-```bash
-aws cloudformation deploy --region us-east-1 --stack-name DANZSTAK-Backups --template-file infrastructure/backup/template.yaml --parameter-overrides Role=copy
-```
+Two stacks with the same name from the same file. The us-west-1 stack:
 
 ```bash
 aws cloudformation deploy --region us-west-1 --stack-name DANZSTAK-Backups --template-file infrastructure/backup/template.yaml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Role=primary CopyVaultArn=<VaultArn output of the us-east-1 stack> S3BucketArns=<arn:aws:s3:::bucket,...>
 ```
 
-The bucket list is given at deploy time so bucket names stay out of the repo. Give it on every deploy of the us-west-1 stack.
+The us-east-1 stack, with the buckets that live in us-east-1:
+
+```bash
+aws cloudformation deploy --region us-east-1 --stack-name DANZSTAK-Backups --template-file infrastructure/backup/template.yaml --parameter-overrides Role=copy CopyVaultArn=<VaultArn output of the us-west-1 stack> S3BucketArns=<arn:aws:s3:::bucket,...>
+```
+
+Bucket lists are given at deploy time so bucket names stay out of the repo. Give them on every deploy of either stack. On a first build from nothing, deploy us-east-1 with `Role=copy` alone (its vault must exist before the us-west-1 plan can copy to it), then us-west-1 (it makes the `DanzStak-Backup` role the us-east-1 plan uses), then us-east-1 again with its buckets.
 
 Both stacks have termination protection on, and the vaults are kept if a stack is deleted.

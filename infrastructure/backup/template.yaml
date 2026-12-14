@@ -1,9 +1,10 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   DanzStak nightly backups (docs/BACKUPS.md). Deployed twice from this one file: first in us-east-1 with
-  Role=copy (only the vault the nightly copies land in), then in us-west-1 with Role=primary (the vault, the
-  nightly plan for every DynamoDB table except the three short-lived call tables, the copy to us-east-1 and a
-  monthly restore test). Stack name DANZSTAK-Backups in both regions. Nothing here reads or writes table items.
+  Role=copy (the vault the nightly copies land in, plus a nightly plan for the buckets that live in us-east-1),
+  then in us-west-1 with Role=primary (the vault, the nightly plan for every DynamoDB table except the three
+  short-lived call tables and the us-west-1 buckets, the copy to us-east-1 and a monthly restore test). Stack name
+  DANZSTAK-Backups in both regions. Nothing here reads or writes table items.
 
 Parameters:
   Role:
@@ -14,13 +15,15 @@ Parameters:
   CopyVaultArn:
     Type: String
     Default: ""
-    Description: ARN of the DanzStak vault in us-east-1 (output VaultArn of the copy stack). Needed when Role=primary.
+    Description: >-
+      The other region's DanzStak vault (its VaultArn output). Role=primary: the us-east-1 vault (needed). Role=copy:
+      the us-west-1 vault, so the us-east-1 buckets' backups are copied across too (optional).
   S3BucketArns:
     Type: CommaDelimitedList
     Default: ""
     Description: >-
       Buckets in this region to back up nightly, as arn:aws:s3:::<name> (no account number; the names stay out of the
-      repo). Each needs versioning on. Role=primary only.
+      repo). Each needs versioning on.
   RetentionDays:
     Type: Number
     Default: 35
@@ -32,6 +35,9 @@ Conditions:
   IsPrimary: !Equals [!Ref Role, primary]
   HasBuckets: !Not [!Equals [!Join ["", !Ref S3BucketArns], ""]]
   BacksUpBuckets: !And [!Condition IsPrimary, !Condition HasBuckets]
+  # A plan only takes resources in its own region, so us-east-1's buckets get their own small plan there.
+  CopyRegionBuckets: !And [!Not [!Condition IsPrimary], !Condition HasBuckets]
+  CopyRegionSendsBack: !And [!Condition CopyRegionBuckets, !Not [!Equals [!Ref CopyVaultArn, ""]]]
 
 Resources:
   # The vault refuses to delete a backup or shorten its life, for every caller (expiry by the plan still runs).
@@ -128,6 +134,45 @@ Resources:
         IamRoleArn: !GetAtt BackupRole.Arn
         Resources: !Ref S3BucketArns
 
+  # us-east-1 (Role=copy): the same nightly time and keep, for the buckets that live there (support mail received in
+  # us-east-1, marketing assets). It uses the DanzStak-Backup role the us-west-1 stack made (roles are account-wide),
+  # and copies each backup to the us-west-1 vault when CopyVaultArn is given.
+  EastBucketPlan:
+    Type: AWS::Backup::BackupPlan
+    Condition: CopyRegionBuckets
+    Properties:
+      BackupPlan:
+        BackupPlanName: danzstak-nightly-buckets
+        BackupPlanRule:
+          - RuleName: nightly
+            TargetBackupVault: !Ref Vault
+            ScheduleExpression: cron(30 0 * * ? *)
+            ScheduleExpressionTimezone: America/Los_Angeles
+            StartWindowMinutes: 60
+            CompletionWindowMinutes: 240
+            Lifecycle:
+              DeleteAfterDays: !Ref RetentionDays
+            CopyActions: !If
+              - CopyRegionSendsBack
+              - - DestinationBackupVaultArn: !Ref CopyVaultArn
+                  Lifecycle:
+                    DeleteAfterDays: !Ref RetentionDays
+              - !Ref AWS::NoValue
+            RecoveryPointTags:
+              app: danzstak
+      BackupPlanTags:
+        app: danzstak
+
+  EastBucketSelection:
+    Type: AWS::Backup::BackupSelection
+    Condition: CopyRegionBuckets
+    Properties:
+      BackupPlanId: !Ref EastBucketPlan
+      BackupSelection:
+        SelectionName: danzstak-buckets
+        IamRoleArn: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/DanzStak-Backup
+        Resources: !Ref S3BucketArns
+
   # A backup nobody has restored is a hope. On the 2nd of each month at 11 a.m. San Francisco time AWS Backup
   # restores last night's copy of the venue directory into a new, temporary table and deletes it afterwards.
   RestoreTest:
@@ -163,3 +208,6 @@ Outputs:
   PlanId:
     Condition: IsPrimary
     Value: !Ref NightlyPlan
+  BucketPlanId:
+    Condition: CopyRegionBuckets
+    Value: !Ref EastBucketPlan

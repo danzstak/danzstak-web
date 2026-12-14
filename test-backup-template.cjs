@@ -13,10 +13,10 @@ assert.match(t, /AllowedValues: \[primary, copy\]/, "one file, deployed as the c
 
 // When and how long
 assert.match(t, /ScheduleExpression: cron\(30 0 \* \* \? \*\)\n\s+ScheduleExpressionTimezone: America\/Los_Angeles/, "nightly at 12:30 a.m. San Francisco time");
-const hour = Number(t.match(/ScheduleExpression: cron\(\d+ (\d+) \* \* \? \*\)/)[1]);
-assert.ok(hour < 2 || hour >= 7, "never inside Sigmund's 2-6 a.m. night run");
+for (const [, h] of t.matchAll(/ScheduleExpression: cron\(\d+ (\d+) \* \* \? \*\)/g)) assert.ok(Number(h) < 2 || Number(h) >= 7, "never inside Sigmund's 2-6 a.m. night run");
 assert.match(t, /RetentionDays:\n\s+Type: Number\n\s+Default: 35\n\s+MinValue: 7\n\s+MaxValue: 35/, "kept 35 days, never longer (the purge window owed to deleted data)");
-assert.equal((t.match(/DeleteAfterDays: !Ref RetentionDays/g) || []).length, 2, "the nightly backup and its us-east-1 copy both expire");
+assert.equal((t.match(/DeleteAfterDays: !Ref RetentionDays/g) || []).length, 4, "both plans' nightly backups and their copies all expire");
+assert.equal((t.match(/DeleteAfterDays:/g) || []).length, 4, "no other keep time anywhere");
 assert.match(t, /CopyActions:\n\s+- DestinationBackupVaultArn: !Ref CopyVaultArn/, "every night is copied to the other region");
 
 // What
@@ -27,6 +27,16 @@ assert.match(t, /S3BucketArns:\n\s+Type: CommaDelimitedList\n\s+Default: ""/, "t
 assert.ok(!/s3:::[a-z0-9]/.test(t) && !/call-signaling-mediabucket|mailer-queue|sigmund-private|support-mail-|marketing-assets-|booking-replies-/i.test(t), "no bucket name in the template");
 assert.match(t, /HasBuckets: !Not \[!Equals \[!Join \["", !Ref S3BucketArns\], ""\]\]\n\s+BacksUpBuckets: !And \[!Condition IsPrimary, !Condition HasBuckets\]/);
 assert.match(t, /BucketSelection:\n\s+Type: AWS::Backup::BackupSelection\n\s+Condition: BacksUpBuckets\n\s+Properties:\n\s+BackupPlanId: !Ref NightlyPlan\n\s+BackupSelection:\n\s+SelectionName: danzstak-buckets\n\s+IamRoleArn: !GetAtt BackupRole\.Arn\n\s+Resources: !Ref S3BucketArns/, "the named buckets ride the same nightly plan: 35 days, copied to us-east-1");
+// us-east-1's own buckets (support mail received there, marketing assets): a small plan in that region, same time and keep,
+// the role the us-west-1 stack made, and a copy back to us-west-1 when that vault is given.
+assert.match(t, /CopyRegionBuckets: !And \[!Not \[!Condition IsPrimary\], !Condition HasBuckets\]/);
+const east = t.split("EastBucketPlan:\n")[1].split("\n\n")[0];
+assert.match(east, /Condition: CopyRegionBuckets/);
+assert.match(east, /ScheduleExpression: cron\(30 0 \* \* \? \*\)\n\s+ScheduleExpressionTimezone: America\/Los_Angeles/, "the same 12:30 a.m. San Francisco time");
+assert.equal((east.match(/DeleteAfterDays: !Ref RetentionDays/g) || []).length, 2, "kept 35 days, the copy too");
+assert.match(east, /CopyActions: !If\n\s+- CopyRegionSendsBack\n\s+- - DestinationBackupVaultArn: !Ref CopyVaultArn/, "copied to the other region");
+assert.match(t, /EastBucketSelection:\n\s+Type: AWS::Backup::BackupSelection\n\s+Condition: CopyRegionBuckets\n\s+Properties:\n\s+BackupPlanId: !Ref EastBucketPlan\n\s+BackupSelection:\n\s+SelectionName: danzstak-buckets\n\s+IamRoleArn: !Sub arn:\$\{AWS::Partition\}:iam::\$\{AWS::AccountId\}:role\/DanzStak-Backup\n\s+Resources: !Ref S3BucketArns/);
+assert.ok(!/EastBucket[\s\S]*Type: AWS::IAM::/.test(t.split("EastBucketPlan:")[1].split("RestoreTest:")[0]), "no second role in us-east-1");
 
 // The vault
 assert.match(t, /Effect: Deny\n\s+Principal: \{ AWS: "\*" \}\n\s+Action:\n\s+- backup:DeleteRecoveryPoint\n\s+- backup:UpdateRecoveryPointLifecycle/, "nobody deletes a backup early or shortens its life");
