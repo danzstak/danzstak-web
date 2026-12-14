@@ -5,8 +5,9 @@
 // says CONNECTOR_OFF:<name>. A switch holds on or off, when and who ("owner"), never a key: the keys stay in Secrets
 // Manager. A switch never written is the connector's start value: the services he used before the switches existed start
 // on; a connector that is locked (Google Places, off in code while Google's terms bar it, google-keep.mjs) can't be
-// switched on here. The inbox, the press reply store and Chrome join this list when they are built (finder.md Part 8);
-// a connector isn't listed before it works.
+// switched on here. The inbox (sigmund-inbox.mjs) starts off: it reads the owner's mailbox, so it waits for his own tap.
+// The press reply store and Chrome join this list when they are built (finder.md Part 8); a connector isn't listed
+// before it works.
 // No imports: the Auth API (sigmund-tasks.mjs) and the finder (sigmund-finder-lambda.mjs) both read it.
 
 export const CONNECTORS = Object.freeze([
@@ -15,7 +16,8 @@ export const CONNECTORS = Object.freeze([
   Object.freeze({ name: "judge", start: true }),
   Object.freeze({ name: "radio-browser", start: true }),
   Object.freeze({ name: "openstreetmap", start: true }),
-  Object.freeze({ name: "google-places", start: false, locked: true })
+  Object.freeze({ name: "google-places", start: false, locked: true }),
+  Object.freeze({ name: "inbox", start: false })
 ]);
 export const CONNECTOR_NAMES = Object.freeze(CONNECTORS.map(connector => connector.name));
 export const CONNECTOR_PK = "settings";

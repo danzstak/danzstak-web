@@ -15,23 +15,25 @@ const fs = require("node:fs");
   const NOW = Date.parse("2026-12-14T11:00:00Z");
 
   // --- The list: the services the finder went out to before the switches existed start on; Google Places is locked off.
-  assert.deepEqual(C.CONNECTOR_NAMES, ["web", "web-search", "judge", "radio-browser", "openstreetmap", "google-places"]);
+  assert.deepEqual(C.CONNECTOR_NAMES, ["web", "web-search", "judge", "radio-browser", "openstreetmap", "google-places", "inbox"]);
   assert.ok(Object.isFrozen(C.CONNECTORS) && C.CONNECTORS.every(Object.isFrozen), "nothing changes the list at run time");
   assert.deepEqual(C.connectorKey("web-search"), { pk: "settings", sk: "connector#web-search" });
   assert.equal(C.isConnector("judge"), true);
   assert.equal(C.isConnector("gmail"), false, "a connector isn't listed before it works");
   assert.equal(C.canSwitch("google-places"), false, "Google Places stays off while Google's terms bar it");
   assert.equal(C.canSwitch("web"), true);
+  assert.equal(C.canSwitch("inbox"), true, "the inbox waits for the owner's tap, and he may give it");
   assert.equal(C.canSwitch("nope"), false);
   const starts = C.connectorStates();
-  assert.deepEqual(starts.map(state => [state.name, state.on, state.locked]), [["web", true, false], ["web-search", true, false], ["judge", true, false], ["radio-browser", true, false], ["openstreetmap", true, false], ["google-places", false, true]]);
+  assert.deepEqual(starts.map(state => [state.name, state.on, state.locked]), [["web", true, false], ["web-search", true, false], ["judge", true, false], ["radio-browser", true, false], ["openstreetmap", true, false], ["google-places", false, true], ["inbox", false, false]]);
   assert.ok(starts.every(state => state.at === ""), "a switch never written has no time");
   const set = C.connectorStates({ "web-search": { on: false, at: "2026-12-14T10:00:00.000Z" }, "google-places": { on: true, at: "2026-12-14T10:00:00.000Z" }, judge: { on: "yes" } });
   assert.deepEqual(set.find(state => state.name === "web-search"), { name: "web-search", on: false, at: "2026-12-14T10:00:00.000Z", locked: false });
   assert.equal(set.find(state => state.name === "google-places").on, false, "a locked connector is off whatever was stored");
   assert.equal(set.find(state => state.name === "judge").on, true, "a switch that isn't true or false is its start value");
-  assert.deepEqual(C.connectorsOff(set), ["web-search", "google-places"]);
-  assert.deepEqual(C.connectorsOff(C.connectorStates(null)), ["google-places"]);
+  assert.deepEqual(C.connectorsOff(set), ["web-search", "google-places", "inbox"]);
+  assert.deepEqual(C.connectorsOff(C.connectorStates(null)), ["google-places", "inbox"], "the inbox starts off: it reads the owner's mailbox");
+  assert.equal(C.connectorStates({ inbox: { on: true, at: "2026-12-14T10:00:00.000Z" } }).find(state => state.name === "inbox").on, true, "on once the owner allows it");
 
   // --- His memory: a switch is settings / connector#<name>, with on, when and a role, never a key or a person.
   const item = M.connectorItem({ name: "web-search", on: false, at: "2026-12-14T10:00:00.000Z", by: "owner" });
@@ -160,10 +162,23 @@ const fs = require("node:fs");
   assert.match(fs.readFileSync("infrastructure/auth-api/sigmund-tasks.mjs", "utf8"), /reply\(409, \{ error: "This one stays off\." \}\)/);
   assert.equal(count("This one stays off."), 3, "the server's line is in the it, fr and es word lists");
   const stopWhy = Function(`return ${js.match(/const STOP_WHY = (\{.*?\});/)[1]}`)();
-  for (const code of ["CONNECTORS_UNREAD", "CONNECTOR_OFF:web", "CONNECTOR_OFF:web-search", "CONNECTOR_OFF:judge"]) {
+  for (const code of ["CONNECTORS_UNREAD", "CONNECTOR_OFF:web", "CONNECTOR_OFF:web-search", "CONNECTOR_OFF:judge", "NO_INBOX_KEY", "INBOX_AUTH", "INBOX_ERROR"]) {
     assert.ok(stopWhy[code], `${code} is told in words`);
     assert.ok(count(stopWhy[code]) >= 4, `${code}'s line in every language`);
   }
+  // The inbox's line on Admin: its counts, why it stopped short, and the places by kind of answer, in every language.
+  const answerWords = Function(`return ${js.match(/const ANSWER_WORDS = (\{.*?\});/)[1]}`)();
+  const I = await import("./infrastructure/auth-api/sigmund-inbox.mjs");
+  assert.deepEqual(Object.keys(answerWords).sort(), [...I.ANSWERS].sort(), "a word for every kind of answer the inbox tells apart");
+  for (const text of [...Object.values(answerWords), "Inbox: {read} replies read, {suppressed} taken off the mailing list, {flagged} for you.", "Inbox (practice): {read} replies read, {suppressed} to take off the mailing list, {flagged} for you.", "For you: {places}."]) assert.ok(count(text) >= 4, `"${text}" in every language`);
+  assert.match(html, /id="opsSigInbox" class="ops-sig__line" hidden/, "the inbox line is hidden until a run has read the inbox");
+  assert.match(js, /box\.stopped === "CONNECTOR_OFF:inbox"/, "and stays hidden while the inbox is switched off");
+  // While the inbox is off, its card carries Sigmund's ask (finder.md Part 8, point 1).
+  const asks = Function(`return ${js.match(/const CONNECTOR_ASK = (\{.*?\});/)[1]}`)();
+  assert.deepEqual(Object.keys(asks), ["inbox"]);
+  assert.match(asks.inbox, /^May I read the replies to DanzStak's press releases and other releases\?/, "his ask, in the plan's words");
+  assert.equal(count(asks.inbox), 4, "the ask in every language");
+  assert.match(js, /!connector\.on && !connector\.locked && CONNECTOR_ASK\[connector\.name\]/, "shown only while the connector is off");
   assert.match(js, /action: "connector"/, "the page posts the connector action");
   assert.ok(!/apiKey|secret|danzstak\/ai\//i.test(C.CONNECTORS.map(connector => JSON.stringify(connector)).join("")), "a switch holds no key");
   const opsJs = fs.readFileSync("assets/ops.js", "utf8");

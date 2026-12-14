@@ -21,12 +21,14 @@
 
 import { JUDGE_CODES, LANES, RECHECK_DAYS as CODE_RECHECK_DAYS, VERIFY_KINDS, baseDomain, hostOf, notOwnSite } from "./sigmund-finder.mjs";
 import { CONNECTOR_NAMES, connectorKey } from "./sigmund-connectors.mjs";
+import { ANSWERS, DID } from "./sigmund-inbox.mjs";
 
 export const MEMORY_TABLE = "DANZSTAK-Sigmund";
 export const TEXT_MAX = 500; // the longest string an item may hold; anything longer is page text
 export const REASON_MAX = 200; // the judge's short reason on place#<host> / now
 export const LOG_DAYS = 730; // place#<host> / log#<time>: 2 years
 export const RUN_DAYS = 180; // run#<date> / <time>
+export const REPLY_DAYS = 730; // reply / <fingerprint>: one reply read from the inbox, 2 years
 export const RECHECK_DAYS = 30; // a place checked by hand or by him is not read again before this (the 30-day recheck)
 export const SEARCH_EMPTY_USES = 3; // a search used this many times in a row with nothing new…
 export const SEARCH_REST_DAYS = 60; // …rests this long; a city used up for a lane rests as long
@@ -114,12 +116,19 @@ export const keys = Object.freeze({
   settingsConnector: name => {
     if (!CONNECTOR_NAMES.includes(name)) throw new MemoryRefused("unknown connector");
     return connectorKey(name);
+  },
+  // reply / <fingerprint>: one reply to a DanzStak send, read from the inbox (sigmund-inbox.mjs). The fingerprint is
+  // 16 hex characters of a hash of the mailbox's own message id, so a reply is read once.
+  reply: fp => {
+    if (!REPLY_FP.test(String(fp || ""))) throw new MemoryRefused("bad reply fingerprint");
+    return { pk: "reply", sk: fp };
   }
 });
 
 // The shapes the guard lets in: only the spec's rows.
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const HOST = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
+const REPLY_FP = /^[a-f0-9]{16}$/;
 function keyShape(pk, sk) {
   if (typeof pk !== "string" || typeof sk !== "string" || !pk || !sk) return false;
   if (pk.startsWith("place#")) return HOST.test(pk.slice(6)) && (["now", "owner"].includes(sk) || (sk.startsWith("log#") && ISO.test(sk.slice(4))) || (sk.startsWith("tie#") && HOST.test(sk.slice(4))));
@@ -132,6 +141,7 @@ function keyShape(pk, sk) {
   if (/^day#\d{4}-\d{2}-\d{2}$/.test(pk)) return sk === "usage";
   if (/^run#\d{4}-\d{2}-\d{2}$/.test(pk)) return ISO.test(sk) && sk.startsWith(pk.slice(4));
   if (pk === "settings") return sk === "switch" || (sk.startsWith("connector#") && CONNECTOR_NAMES.includes(sk.slice(10)));
+  if (pk === "reply") return REPLY_FP.test(sk);
   return false;
 }
 
@@ -256,6 +266,17 @@ export const runLogItem = (at, report) => ({ ...keys.runLog(at), report: report 
 export const switchItem = ({ enabled, at, by }) => ({ ...keys.settingsSwitch(), finderEnabled: enabled === true, at: iso(at), by: editor(by) });
 // settings / connector#<name>: a connector's switch (finder.md Part 8): on or off, when, and who (a role). Never a key.
 export const connectorItem = ({ name, on, at, by }) => ({ ...keys.settingsConnector(name), on: on === true, at: iso(at), by: editor(by) });
+// reply / <fingerprint>: what he kept of one reply. When it came, the place's host when it is a place DanzStak has ("" when
+// not), the kind of answer, what he did, and whether the sender was in a held country or looked like a person. Never the
+// words, a name, a signature or an address (the guard refuses those anyway). Kept 2 years.
+export function replyItem({ fp, at, place = "", answer, did = [], dach = false, personal = false }) {
+  if (!ANSWERS.includes(answer)) throw new MemoryRefused("unknown answer");
+  const done = [...new Set(Array.isArray(did) ? did : [did])];
+  if (!done.length || done.some(value => !DID.includes(value))) throw new MemoryRefused("unknown action");
+  const host = place ? hostOf(place) : "";
+  if (place && (!host || host !== String(place).toLowerCase())) throw new MemoryRefused("not a host");
+  return { ...keys.reply(fp), at: iso(at), place: host, answer, did: done, dach: dach === true, personal: personal === true, expiresAt: expiresAt(at, REPLY_DAYS) };
+}
 
 // ---- Rest ---------------------------------------------------------------------------------------------------------
 export const resting = (lesson, now) => Boolean(lesson?.restUntil) && Date.parse(lesson.restUntil) > toMs(now);
@@ -342,6 +363,9 @@ export function createSigmundMemory({ store, clock = Date.now }) {
     async cityUsed(use) { const key = keys.lessonCity(use.lane, use.city); return write(cityLesson(await store.get(key), { ...use, at: use.at ?? clock() })); },
     async siteAnswered(host, outcome) { return write(siteLesson(await store.get(keys.lessonSite(host)), { host, outcome, at: clock() })); },
     logRun: async (at, report) => write(runLogItem(at, report)),
+    // The inbox (sigmund-inbox.mjs): a reply already read, and what he kept of one.
+    replySeen: async fp => Boolean(await store.get(keys.reply(fp))),
+    keepReply: async reply => write(replyItem({ ...reply, at: reply.at ?? clock() })),
     logs: (host, limit = 50) => store.query(keys.placeNow(host).pk, { prefix: "log#", limit }),
     ties: (host, limit = 100) => store.query(keys.placeNow(host).pk, { prefix: "tie#", limit })
   };

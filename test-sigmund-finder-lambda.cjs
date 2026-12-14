@@ -370,7 +370,11 @@ const fs = require("node:fs");
 
   // No way to send, no secret in the code.
   const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder-lambda.mjs", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
-  assert.ok(!/client-ses|SendEmail|SendRawEmail|nodemailer|smtp|sesv2/i.test(source), "the finder has no mail client");
+  // The one SES call (the inbox, finder.md Part 8): an address that asked to be removed goes on the suppression list.
+  // Never a send, and never a read or removal from that list.
+  assert.ok(!/SendEmail|SendRawEmail|SendBulk|nodemailer|smtp|DeleteSuppressed|GetSuppressed|ListSuppressed/i.test(source), "the finder has no mail client");
+  assert.deepEqual([...source.matchAll(/import\("(@aws-sdk\/client-ses[^"]*)"\)/g)].map(match => match[1]), ["@aws-sdk/client-sesv2"], "one SES import, for the suppression list");
+  assert.deepEqual([...new Set(source.match(/\b\w+Command\b(?=[,\s}(])/g).filter(name => /Suppress|Email|Ses/i.test(name)))], ["PutSuppressedDestinationCommand"], "its only SES command adds to the suppression list");
   assert.ok(!/\b\d{12}\b/.test(source), "no account number");
   assert.ok(!/danzstak-mailer-queue/.test(source), "the private contacts bucket is named only in the function's settings");
   assert.match(source, /stations: on\("radio-browser"\) && judging \? built\.stations \|\| null : null/, "the handler hands the station directory to the finder, while its switch and the judge's are on");

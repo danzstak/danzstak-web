@@ -676,8 +676,10 @@ export function mergeTaskUpdates(tasks, updates, at) {
 //          kinds, places }) → { rows, next }, saveSite(key, fields, was) → true when written, markSiteTried(key, fields, was),
 //          saveSiteFrom(key)
 //   connectors (optional): { off: [names switched off], unread: true when the switches couldn't be read }
+//   inbox (optional): ({ dryRun, endMs }) → the inbox step's counts (sigmund-inbox.mjs createInboxStep); run first, once
+//     the switches are read, and only while the `inbox` connector is on
 // Returns the run log: counts only, never an address or page text.
-export function createSigmundFinder({ search, stations = null, maps = null, fetchPage, judge, mx, suppressed, store, connectors = {}, clock = Date.now, dryRun = true, log = () => {} }) {
+export function createSigmundFinder({ search, stations = null, maps = null, fetchPage, judge, mx, suppressed, store, connectors = {}, inbox = null, clock = Date.now, dryRun = true, log = () => {} }) {
   // The owner's connector switches (finder.md Part 8; sigmund-connectors.mjs): `off` names the ones switched off, and
   // `unread` says they couldn't be read. A service that is off is never called: search and stations need the judge too
   // (what they find is judged), and the map leads each have their own switch. Off `web`, or switches unread: no run.
@@ -686,13 +688,14 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
   if (off.has("web-search") || !canJudge) search = null;
   if (off.has("radio-browser") || !canJudge) stations = null;
   maps = { google: off.has("google-places") ? null : maps?.google || null, osm: off.has("openstreetmap") ? null : maps?.osm || null };
+  if (off.has("inbox")) inbox = null;
   async function run({ stopByMs } = {}) {
     const startMs = clock(), at = new Date(startMs).toISOString();
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
     const report = { at, dryRun: Boolean(dryRun), stopped: "", connectorsOff: [...off].sort(), searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0 },
       verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } },
       site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } },
-      lessons: { searchesResting: 0, citiesResting: 0, searchesKept: 0, searchesNowResting: 0, citiesNowResting: 0, sitesResting: 0, sitesNoted: 0, ownerSaid: 0 }, tasks: [] }; // site.rows: places handled
+      lessons: { searchesResting: 0, citiesResting: 0, searchesKept: 0, searchesNowResting: 0, citiesNowResting: 0, sitesResting: 0, sitesNoted: 0, ownerSaid: 0 }, tasks: [], inbox: null }; // site.rows: places handled
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
     const total = group => Object.values(group || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
     const finish = async stopped => {
@@ -701,13 +704,21 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       // The last run, in counts, for Admin → Sigmund (sigmund-tasks.mjs reads it). A switched-off finder leaves the last
       // real run on show.
       if (stopped !== "OFF" && typeof store.saveLastRun === "function") {
-        await store.saveLastRun({ at, dryRun: report.dryRun, searches: report.searches, saved: total(report.saved), verified: total(report.verified) + total(report.verify.verified), usd: report.usd, stopped, tasks: report.tasks.length })
+        const box = report.inbox;
+        await store.saveLastRun({ at, dryRun: report.dryRun, searches: report.searches, saved: total(report.saved), verified: total(report.verified) + total(report.verify.verified), usd: report.usd, stopped, tasks: report.tasks.length,
+          ...(box ? { inbox: { stopped: box.stopped, read: box.read || 0, suppressed: box.suppressed || 0, flagged: box.flagged || 0, answers: box.answers || {}, places: box.places || [] } } : {}) })
           .catch(error => log("Last run not kept", error?.name || "Error"));
       }
       return report;
     };
     if (!(await store.enabled().catch(() => false))) return finish("OFF");
     if (connectors?.unread) return finish("CONNECTORS_UNREAD");
+    // The inbox first (finder.md Part 8): the replies to DanzStak's sends, read-only, on its own switch and its own
+    // minute. It doesn't need the web, the brain or the day's ledger, and a failure there never stops the rest.
+    if (off.has("inbox")) report.inbox = { stopped: "CONNECTOR_OFF:inbox" };
+    else if (typeof inbox === "function") {
+      report.inbox = await inbox({ dryRun: Boolean(dryRun), endMs }).catch(error => { log("Inbox step failed", error?.name || "Error"); return { stopped: "INBOX_ERROR" }; });
+    }
     if (off.has("web")) return finish("CONNECTOR_OFF:web");
     const brain = await store.brain().catch(() => null);
     if (!brain || !brain.lanes || !Array.isArray(brain.cities) || !brain.cities.length) return finish("NO_BRAIN");
