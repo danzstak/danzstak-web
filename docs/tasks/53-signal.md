@@ -415,6 +415,207 @@ Owner: "the newsroom is for press release and it cant be a press release unless 
 - **Tone:** the format check is the way to get published, not a gate. The checklist beside the editor opens "Outlets publish releases that follow the press format" and ticks each part off as it is done.
 - In the member's Control Panel (spec 60), **Press releases** is its own panel (the newsroom and each release's results); every other distribution shows under the name the member gave it.
 
+### Part 11. The Signal is to independent music what IndieWire is to independent film (owner 14 Dec 2026: "The Signal could be like an indiewire", sent with Presscloud's page "Reach IndieWire with your press release")
+
+**What the owner pointed at.** The page he sent (presscloud.ai/en-US/media/indiewire, read 14 Dec 2026) describes IndieWire as "a leading entertainment news outlet focused on independent film and the broader creative industry, covering areas such as film, festivals, awards, industry analysis, and filmmaking tools", read by "filmmakers, industry professionals, and film enthusiasts". indiewire.com's robots.txt shuts out Anthropic's crawler, so IndieWire's own pages were not read. The Presscloud page itself is a public profile of one outlet, laid out as:
+- what the outlet covers;
+- its desks and beats;
+- how to pitch it, with a pitch checklist;
+- an FAQ;
+- related outlets;
+- a button to send it a release through Presscloud.
+
+The plan has two halves:
+- **A.** The Signal becomes the outlet publicists pitch for independent music.
+- **B.** The Signal's wire gets public outlet pages like Presscloud's.
+
+Parts 4, 9 and 10 already hold most of the machinery (the newsroom, the desk, press@ and the form, the media database), so this part adds only what is new.
+
+**A. The trade paper of independent music**
+
+The Signal is a daily paper for the people who make independent music happen, and for the fans who follow them:
+- artists, labels, promoters, venues, radio and writers;
+- fans who follow the scene.
+
+The monthly issue (spec 58) stays as the package. The site publishes every day through Part 9's daily desk, and the front page leads with the newest news.
+
+1. **Desks.** The sections become desks a publicist can aim a story at, each with a one-line beat.
+
+   | Desk | Beat | Stories that land here today |
+   | --- | --- | --- |
+   | News | the scene and the business, as it happens | `news` |
+   | New Music | releases, premieres, signings | `release` |
+   | Tours & Shows | tours, booked shows, residencies, in-stores | `tour` |
+   | Festivals (new) | line-ups, festival news, festival seasons | none yet |
+   | Clubs & Nightlife (new) | venues opening, closing or changing hands; club nights | none yet |
+   | Business (new) | labels, distribution, streaming pay, venue money, rights | none yet |
+   | Tools (new) | how-tos for independent artists: booking, press, EPKs, release plans (DanzStak's own guides first) | none yet |
+   | Watch | videos | `video` |
+   | Newsletters | members' public newsletters | `newsletter` |
+   | Voices | reviews, interviews, essays, opinion (Part 7 writers) | writers' articles |
+
+   Rules for desks:
+   - Every story carries one desk. A story with none goes to News.
+   - The desk is not the article type ("Article types and the press format" above). A press release on the Festivals desk is still labelled "Press release".
+   - Each desk gets:
+     - its page, `danzstak.com/signal/desk/<desk>`;
+     - an RSS feed;
+     - an entry in the sitemap (Part 4c).
+   - Spec 58's look and sticky nav stay; the nav lists the desks.
+
+2. **Pitch The Signal.** A public page at `danzstak.com/signal/pitch`, the page a publicist looks for. It is linked from the About page, the footer and the "Send us your news" form (SIGNAL-NEWSIN). It holds:
+   - what each desk covers (the table above);
+   - what gets a story picked: lead with the news, say why it matters now, give one link and one photo you own, and use the press format for a press release;
+   - where to send:
+     - press@danzstak.com or the form, free, for the desk to consider;
+     - the paid send (SIGNAL-OPEN) to reach outside outlets;
+   - what happens next:
+     - the desk checks everything (Part 9);
+     - publishing is the desk's choice, and no reply is promised;
+     - The Signal's picks are never sold;
+     - a paid release is published labelled as a press release;
+   - a short FAQ in our own words.
+
+   Translated (it/fr/es), indexable, 44px targets, checked at 320/360/390/430px.
+
+3. **Masthead and standards in the open** (what PR databases and Google News look for).
+   - The About page (Part 4) gains:
+     - who publishes The Signal (DanzStak);
+     - the masthead: names only as the owner gives them, until then "The Signal desk";
+     - the editorial standards:
+       - press releases are labelled;
+       - the corrections policy (Part 9);
+       - what the desk checks;
+       - no paid editorial;
+     - how to reach the desk.
+   - The `NewsMediaOrganization` data that `signal.mjs` already writes gains schema.org's `masthead`, `publishingPrinciples`, `correctionsPolicy`, `actionableFeedbackPolicy` and `ownershipFundingInfo`. Each points to a real section of the About page, and no property points to a page that doesn't exist.
+4. **Not on Presscloud, Muck Rack or Cision** (owner 14 Dec 2026: "Don't use any of those services", then "I'm not saying any outside service but not those services"). The Signal is not signed up for, listed on or claimed in those. Any other PR database would be a new question for the owner. Publicists find The Signal through Pitch The Signal, Google and the outlets that carry it.
+5. **Not copied.**
+   - IndieWire: its name, logo, look and section names.
+   - Presscloud: its words, page code and data. Its journalist counts and traffic estimates are not ours to show.
+
+**B. Outlet pages, the way Presscloud profiles IndieWire**
+
+6. **The page.** Every joined outlet that ticks **"List us on The Signal's outlet pages"** on its own page (Part 6; off until it ticks) gets a public page:
+   - the address is `danzstak.com/signal/outlets/<slug>`, with the slug from its domain;
+   - the title is "Reach <Outlet> with your news | The Signal by DanzStak".
+
+   It shows:
+   - name, logo and a link to its own website;
+   - kind, and what it covers (the genres, regions, languages and kinds of news it chose);
+   - how it likes to be pitched: its own words from "Your outlet on DanzStak" (Part 6), or else its submission page's link with the date it was read;
+   - when it last posted, and the Signal stories it ran (measured by PRESS-PICKUP, each linked);
+   - related outlets (same genre and region, joined and ticked only).
+7. **The button.** "Send your news to <Outlet> and <N> more <genre> outlets" opens the send (Part 3, or SIGNAL-OPEN for guests).
+   - `<N>` is the real joined count for that beat, the same number the send screen shows.
+   - Under it: "Outlets choose what they run." Pickup is measured, never promised.
+8. **Lists.** `danzstak.com/signal/outlets` has filters for genre, region, kind and language. There is one page per genre and region with at least 3 listed outlets ("Techno outlets in Europe", with the count).
+   - Every page is in the sitemap.
+   - A filter page under 3 outlets is `noindex`, so Google never sees thin pages.
+9. **Never on these pages:**
+   - a person's name, an email address or a phone number;
+   - an outlet that hasn't joined: a page saying "reach X through The Signal" would be untrue;
+   - a number DanzStak did not measure.
+   An untick, Leave or a closed outlet takes the page down at once (410) and out of the sitemap.
+
+**Checks:**
+- an unjoined or unticked outlet gives 404, and an untick gives 410 within a minute;
+- no "@" in any outlet page or list;
+- the button's count equals the send screen's joined count for that beat;
+- the sitemap holds ticked outlets and desk pages only;
+- a list page under 3 outlets is `noindex`;
+- the `NewsMediaOrganization` policy links all answer 200;
+- a story without a desk shows under News;
+- the desk RSS validates;
+- the pitch page and outlet pages pass at 320-430px.
+
+**Build order** (queue rows SIGNAL-DESKS and SIGNAL-OUTLET-PAGES), after the owner answers open questions 8-11:
+- (a) desks, desk pages and feeds (point 1);
+- (b) Pitch The Signal, plus the masthead and standards with their structured data (points 2 and 3);
+- (c) the outlet tick and outlet pages, after SIGNAL-INVITE's outlet page (points 6-9).
+
+### Part 12. The syndication network (owner 14 Dec 2026, sent as a newswire plan)
+
+The owner sent a plan for building a newswire network: license a media database; set up automated syndication feeds (partner sites, local TV and radio sites, news aggregators, trade-site widgets); mine niche outlets (search operators, mastheads, competitors' referring domains, Substack); and split the lists into **automated syndication partners** and **editorial pitch lists**.
+
+Much of it is already planned elsewhere:
+- public feeds by genre and country (Owner additions D);
+- news apps and aggregators (Part 10, point 9);
+- wire partners (Owner additions E);
+- what each outlet receives (Part 9, point 4);
+- Sigmund's outlet lane (Part 1b; `sigmund-finder.mjs`).
+
+This part adds the pieces that are new, and marks the ones that clash with rules the owner set before.
+
+1. **Two kinds of outlet.** Each outlet row gets `role`:
+   - `editorial` (the default): human editors who pick. They get the email wire (Part 9) and pitches.
+   - `syndication`: a site that runs Signal items automatically. It gets the partner feed (point 2) and no email beyond its welcome and terms.
+   An outlet picks its role when it joins, or later on its own page (Part 6), and can be both.
+2. **The partner feed.** A full-text feed for syndication partners:
+   - `danzstak.com/signal/partner/feed.json` (JSON Feed 1.1) and `feed.xml` (RSS 2.0 with `content:encoded`);
+   - filters: desk (Part 11), genre, region, language and type;
+   - one key per partner, made on Admin → The Signal → Partners;
+   - counts per partner and item, no IP kept;
+   - a rate limit.
+
+   Each item carries:
+   - the full text;
+   - the type label ("Press release" stays on a release);
+   - the source line (Part 9, point 3);
+   - the canonical link to its Signal page;
+   - the photo, with its credit;
+   - the desk, genre, region, language and date.
+
+   What goes in it:
+   - The Signal's own stories;
+   - press releases whose sender ticked **"Partner sites may run this in full"**, which is on by default for paid sends and off by default for free member stories;
+   - another outlet's story only with its Part 9 full-story tick.
+
+   Removals: a taken-down or corrected story appears under `removed` or `corrected` for 30 days, so partners can follow it.
+
+   The partner terms (owner-approved words) say:
+   - keep the label, the source line and the canonical link;
+   - no edits beyond trimming;
+   - take an item down when the feed says so.
+
+   A partner that breaks the terms loses its key.
+3. **The widget.** Any site can show The Signal's latest headlines with one iframe: `danzstak.com/signal/embed?desk=&genre=&count=` (5 by default, 10 at most).
+   - Headlines link to The Signal and open in a new tab.
+   - No script runs on the host page, no cookies are set, and there is no tracking beyond a load count.
+   - Light and dark, at least 280px wide. A copy-the-code box sits on Pitch The Signal (Part 11) and on the feeds page (Part 10, point 9).
+4. **Pickup grades.** PRESS-PICKUP adds **syndicated**: a partner page that carries the canonical link. It is counted apart from **publisher** (an editor ran it) and **mirror**. Pickup is still measured, never promised.
+5. **Aggregators and big networks.**
+   - The owner submits The Signal once to each news app, with Claude writing the steps: Apple News, Bing News (PubHub), NewsNow, Feedly and Flipboard (Part 10, point 9), plus Yahoo News.
+   - LexisNexis and a wire partner need a business agreement and stay the owner's call (open question 14).
+   - Local TV and radio station groups (Nexstar, Gray, Sinclair and the like): no (owner 14 Dec 2026).
+   - The partner feed and the widget are The Signal's own, offered straight to the sites that want them.
+6. **Collecting outlets stays as it is** (owner 14 Dec 2026: "Keep collecting outlets the way it's doing right now").
+   - Sigmund's outlet lane, the hand hunts and the open-data passes go on unchanged, and every outlet is still read on its own site.
+   - When a site found that way runs outside releases in its own press-release section, or offers a partner feed, it also gets `role: syndication`.
+   - A named editor's address stays flagged, not stored, until the lawyer says yes.
+7. **Rules that stay:**
+   - none of the services the owner turned down on 14 Dec 2026: Muck Rack, Prowly, Propel, Cision, Meltwater, JustReachOut, Press Hunt, Presscloud, Ahrefs, SEMrush and the station groups. Other outside services are not ruled out, and each new one is the owner's call;
+   - no bought, licensed or members-only list goes into DanzStak (his standing rule);
+   - one invitation each, opt-in, one-click unsubscribe, the brake;
+   - never Germany or Austria by email until the lawyer says yes;
+   - no person's address in a feed, widget, report or log.
+
+**Checks:**
+- a feed request without a valid key gives 401;
+- an item without the tick is not in the partner feed;
+- a taken-down story shows under `removed` within a minute;
+- a release keeps its "Press release" label in both feed formats;
+- the embed sets no cookie and runs no script on the host;
+- the JSON Feed and RSS validate;
+- a syndicated pickup is counted apart from publisher and mirror.
+
+**Build order** (queue row SIGNAL-SYNDICATE):
+- (a) `role` on outlet rows and the outlet's choice;
+- (b) the partner feed and keys;
+- (c) the widget;
+- (d) the syndicated pickup grade.
+(a) to (c) can follow SIGNAL-PRESSROOM (a). (d) goes with PRESS-PICKUP.
+
 ## Radio promoter directory
 A small separate page in Music HQ → Signal: radio promoters the owner or staff added from each promoter's own website (same reader as Part 1), with genres and regions, "Contact them yourself", and a note that DanzStak takes no fee and has no deal with them.
 
@@ -425,6 +626,13 @@ A small separate page in Music HQ → Signal: radio promoters the owner or staff
 5. **Order in the queue** relative to the doors-open work (CLAUDE.md ▶ CURRENT PLAN).
 6. Writers' wire sends (Part 7): the same price as a member's send ($29 + fee = $31.74; packs 5 for $104.94, 15 for $263.94), free, or a writer price?
 7. **The pressroom (Part 9):** The Signal's own picks on a free daily wire to joined outlets (yes, and how many a day), and who besides the owner may check and pick on the desk.
+8. **Desks (Part 11):** is the list right? The new desks are Festivals, Clubs & Nightlife, Business and Tools. Recommended: yes, as listed.
+9. **Masthead (Part 11):** whose names go on the About page as editors, if any? Until the owner says, it reads "The Signal desk".
+10. **PR databases (Part 11): answered, not Presscloud, Muck Rack or Cision** (owner 14 Dec 2026: "Don't use any of those services", then "I'm not saying any outside service but not those services"). Any other PR database would be a new question.
+11. **Outlet pages (Part 11):** public outlet pages, yes or no? If yes, is the "List us" tick off until the outlet ticks it? Recommended: yes, and off until ticked, the same opt-in as the rest of The Signal.
+12. **A licensed media database (Part 12): answered, no** (owner 14 Dec 2026: "Don't use any of those services", then "I'm not saying any outside service but not those services"). Not Muck Rack, Prowly, Propel, Cision, Meltwater, JustReachOut or Press Hunt, not even inside its own tool.
+13. **A paid SEO tool (Part 12): answered, no** (owner 14 Dec 2026: "Don't use any of those services", then "I'm not saying any outside service but not those services"). Not Ahrefs or SEMrush.
+14. **Big networks (Part 12):** local TV and radio station groups: answered no (owner 14 Dec 2026). Still open: LexisNexis or a wire partner? Each needs a business agreement and would be the owner's.
 
 ## Owner additions (9 Dec 2026, about 02:30-02:55 PST, from the chat session that wrote Terms 8C)
 
