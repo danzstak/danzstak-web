@@ -244,7 +244,7 @@ export function readAddresses(html, host = "") {
 
 // The pages that most likely list the desk, on the same site: links whose address or words name a contact, booking,
 // submissions or about page (those that fit the kind first), then the page the judge named, then /contact and
-// /about when the page links none. At most CONTACT_PAGES are read after the home page.
+// /about in what is left. At most CONTACT_PAGES are read after the home page.
 export const CONTACT_PAGES = 3;
 const LINK_WORDS = /contact|kontakt|contatt|contacto|contato|impressum|about|who-?we|chi-?siamo|qui-?sommes|quienes|nosotros|over-?ons|om-?oss|booking|submi|pitch|press|staff|team|masthead|editorial|redac|redak|redaz|newsroom|news-?desk|write|contribut|colabora|tips|get-?in-?touch|in touch|info/i;
 const PREFERRED_WORDS = {
@@ -291,12 +291,11 @@ export function contactPages(html, pageUrl, host, kind = "outlet", extra = "") {
   for (const item of first) push(item.href);
   for (const item of ranked.filter(entry => entry.rank === 1)) push(item.href);
   try { const url = new URL(extra); if (url.protocol === "https:" && sameSite(url.hostname, host)) push(url.href); } catch {}
-  // A page that links none of them reads /contact and /about; an outlet that links fewer than CONTACT_PAGES reads them
-  // too, in what is left.
-  if (!ranked.length || kind === "outlet") {
-    const origin = new URL(base).origin, have = new Set(out.map(href => new URL(href).pathname.replace(/\/+$/, "").toLowerCase()));
-    for (const path of ["/contact", "/about"]) if (!have.has(path)) push(`${origin}${path}`);
-  }
+  // A site that links fewer than CONTACT_PAGES of them reads /contact and /about too, in what is left (a club that
+  // links only its contact page can name the booking desk on /about). The walk stops at the first desk, so the
+  // extra page is fetched only when the others had none.
+  const origin = new URL(base).origin, have = new Set(out.map(href => new URL(href).pathname.replace(/\/+$/, "").toLowerCase()));
+  for (const path of ["/contact", "/about"]) if (!have.has(path)) push(`${origin}${path}`);
   return out;
 }
 
