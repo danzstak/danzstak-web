@@ -10,6 +10,7 @@ import { lookup, resolveMx } from "node:dns/promises";
 import { createSigmundFinder, JUDGE_CODES, RECHECK_DAYS, SITE_RESULTS, SITE_RETRY_DAYS, STATION_CURSOR, hostOf, matchesPlace, notOwnSite, plainText } from "./sigmund-finder.mjs";
 import { TASKS_ID } from "./sigmund-tasks.mjs";
 import { OVERPASS_HOST, googlePlaces, openStreetMap } from "./sigmund-maps.mjs";
+import { GOOGLE_HOLD, GOOGLE_PLACES_ON } from "./google-keep.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
 import { samePlaceKey } from "./place-key.mjs";
@@ -336,8 +337,10 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
         knownPlaces = await Promise.all([0, 1, 2, 3].map(async Segment => {
           let ExclusiveStartKey;
           do {
-            const page = await db.send(new ScanCommand({ TableName: tables.directory, Segment, TotalSegments: 4, ProjectionExpression: "#k, #n, #l", ExpressionAttributeNames: { "#k": "kind", "#n": "name", "#l": "locality" }, ...(ExclusiveStartKey ? { ExclusiveStartKey } : {}) }));
-            for (const item of page.Items || []) { const placeAt = samePlaceKey(item.kind?.S || "", item.name?.S || "", item.locality?.S || ""); if (placeAt) places.add(placeAt); }
+            const page = await db.send(new ScanCommand({ TableName: tables.directory, Segment, TotalSegments: 4, ProjectionExpression: "#k, #n, #l, #rw", ExpressionAttributeNames: { "#k": "kind", "#n": "name", "#l": "locality", "#rw": "rejectedWhy" }, ...(ExclusiveStartKey ? { ExclusiveStartKey } : {}) }));
+            // A row held out of use because Google gave it (rejectedWhy google-terms-hold, 14 Dec 2026) doesn't count: the
+            // same club found on its own website is added again. Any other rejected row still keeps its place out.
+            for (const item of page.Items || []) { if (item.rejectedWhy?.S === GOOGLE_HOLD) continue; const placeAt = samePlaceKey(item.kind?.S || "", item.name?.S || "", item.locality?.S || ""); if (placeAt) places.add(placeAt); }
             ExclusiveStartKey = page.LastEvaluatedKey;
           } while (ExclusiveStartKey);
         })).then(() => places, () => new Set());
@@ -489,7 +492,7 @@ async function buildFromAws(env) {
       return value.trim();
     } catch { return ""; }
   };
-  const [braveKey, anthropicKey, placesKey] = await Promise.all([secret(env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key", ["apiKey", "key", "value"]), secret(env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key", ["apiKey", "key", "value"]), secret(env.GOOGLE_PLACES_SECRET_NAME || "danzstak/places/google-key", ["apiKey", "GOOGLE_PLACES_API_KEY", "key", "value"])]);
+  const [braveKey, anthropicKey, placesKey] = await Promise.all([secret(env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key", ["apiKey", "key", "value"]), secret(env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key", ["apiKey", "key", "value"]), GOOGLE_PLACES_ON ? secret(env.GOOGLE_PLACES_SECRET_NAME || "danzstak/places/google-key", ["apiKey", "GOOGLE_PLACES_API_KEY", "key", "value"]) : ""]);
   const store = createFinderStore({
     db: new DynamoDBClient({ region }), s3: new S3Client({ region }),
     commands: { GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand, QueryCommand, GetObjectCommand, PutObjectCommand },
@@ -500,8 +503,9 @@ async function buildFromAws(env) {
     store,
     search: ai.braveSearch({ apiKey: braveKey }) || { search: async () => [] },
     stations: radioBrowser({ host: env.RADIO_BROWSER_HOST || STATION_SERVER }),
-    // The site pass's map leads: Google only with DanzStak's Places key (none: Google is skipped), OpenStreetMap always.
-    maps: { google: googlePlaces({ apiKey: placesKey }), osm: openStreetMap({ host: env.OVERPASS_HOST || OVERPASS_HOST }) },
+    // The site pass's map leads: OpenStreetMap always; Google only while GOOGLE_PLACES_ON (google-keep.mjs; off since
+    // 14 Dec 2026), with DanzStak's Places key (none: Google is skipped).
+    maps: { google: GOOGLE_PLACES_ON ? googlePlaces({ apiKey: placesKey }) : null, osm: openStreetMap({ host: env.OVERPASS_HOST || OVERPASS_HOST }) },
     fetchPage: finderPageReader(),
     haiku: ai.bedrockLlm({ client: new BedrockRuntimeClient({ region: env.AI_BEDROCK_REGION || region, maxAttempts: 1 }), Command: ConverseCommand, extractModel: ai.BEDROCK_MODELS.haiku }),
     sonnet: ai.anthropicLlm({ apiKey: anthropicKey, writeModel: env.JUDGE_SONNET_MODEL || "claude-sonnet-5-5" }),

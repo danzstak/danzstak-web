@@ -55,7 +55,7 @@ const assert = require("node:assert/strict");
 
   // The save path uses the filter before anything is written.
   assert.match(source, /\(places \|\| \[\]\)\.map\(savable\)\.filter\(Boolean\)\.map\(place => clubFromPlace/, "saveFoundPlaces filters through savable first");
-  assert.match(source, /import \{ mergeVenue, savable, withProvenance \} from "\.\/google-keep\.mjs";/);
+  assert.match(source, /import \{ (?:GOOGLE_PLACES_ON, )?mergeVenue, savable, withProvenance \} from "\.\/google-keep\.mjs";/);
 
   console.log("PASS test-google-no-save.cjs (Google's part of a merged place and Google-only places are shown, never saved).");
 })().catch(error => { console.error(error); process.exit(1); });

@@ -123,7 +123,7 @@ import { createCountryFill } from "./country-fill.mjs";
 import { createDuplicateMarks } from "./duplicate-marks.mjs";
 import { createAddressMoveOut } from "./address-moveout.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
-import { mergeVenue, savable, withProvenance } from "./google-keep.mjs";
+import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-keep.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -4715,6 +4715,7 @@ function googlePlace(place, point, query) {
 }
 
 async function googlePlacesSearch(point, queries, radiusMiles = 30) {
+  if (!GOOGLE_PLACES_ON) return { skipped: true, places: [] };
   const apiKey = await googlePlacesKey();
   if (!apiKey) return { skipped: true, places: [] };
   const places = [];

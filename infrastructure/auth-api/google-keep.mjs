@@ -10,6 +10,17 @@
 // when the first was Google's and the second isn't, the record takes the other source's key, name, address and position.
 // savable(place) is what saveFoundPlaces may write: null for a Google-only place, else the place with only its own values.
 
+// Google Places is off (owner 2026-12-14, "you choose", between keeping only the place ID with live details and switching
+// Places off). Google's terms (section 3.2.3) also say a customer will not "use the Google Maps Core Services in a listings
+// or directory service" nor "display or use Places content on a non-Google Map"; the club finder is a directory and the
+// Booking map is Leaflet on Esri tiles, so keeping only the place ID would not be enough. Off, the club search and
+// Sigmund's finder never read the key or call Google. The code stays for the day the terms or the product change.
+export const GOOGLE_PLACES_ON = false;
+// The 1,069 rows Google gave before it was switched off are held out of use, not deleted: status "rejected" (every
+// reader of the directory already skips that) with rejectedWhy set to this word, and statusBeforeHold kept when a row
+// already had a status, so the hold can be undone exactly. Sigmund's finder may add such a club again from its own site.
+export const GOOGLE_HOLD = "google-terms-hold";
+
 export const GOOGLE_SOURCE = "Google Places";
 const list = value => (Array.isArray(value) ? value.filter(Boolean) : []);
 const union = (left, right) => [...new Set([...list(left), ...list(right)])];
