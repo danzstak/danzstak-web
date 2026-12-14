@@ -152,7 +152,8 @@ const fs = require("node:fs");
       const input = command.input;
       if (command.name === "GetItemCommand") return { Item: input.Key.pk ? memory[`${input.Key.pk.S}|${input.Key.sk.S}`] : items[input.Key.sessionId.S] };
       if (command.name === "PutItemCommand" && input.Item.pk) { memory[`${input.Item.pk.S}|${input.Item.sk.S}`] = input.Item; return {}; }
-      if (command.name === "BatchGetItemCommand") { const table = Object.keys(input.RequestItems)[0]; return { Responses: { [table]: input.RequestItems[table].Keys.filter(key => existingRows.includes(key.venueKey.S)) } }; }
+      if (command.name === "BatchGetItemCommand") { const table = Object.keys(input.RequestItems)[0]; const wanted = input.RequestItems[table].Keys; return { Responses: { [table]: wanted[0]?.pk ? wanted.map(key => memory[`${key.pk.S}|${key.sk.S}`]).filter(Boolean) : wanted.filter(key => existingRows.includes(key.venueKey.S)) } }; }
+      if (command.name === "QueryCommand") { const pk = input.ExpressionAttributeValues[":pk"].S; return { Items: Object.entries(memory).filter(([key]) => key.startsWith(`${pk}|`)).map(([, item]) => item) }; }
       if (command.name === "PutItemCommand" && input.ConditionExpression && existingRows.includes(input.Item.venueKey.S)) { const e = new Error("exists"); e.name = "ConditionalCheckFailedException"; throw e; }
       if (command.name === "UpdateItemCommand" && input.ReturnValues === "UPDATED_NEW") return { Attributes: { total_club: { N: "3881" } } };
       if (command.name === "UpdateItemCommand" && /attribute_not_exists\(#contactVerdict\)/.test(input.ConditionExpression || "") && checkedRows.includes(input.Key.venueKey.S)) { const e = new Error("checked"); e.name = "ConditionalCheckFailedException"; throw e; }
@@ -223,9 +224,42 @@ const fs = require("node:fs");
   assert.equal(looks[0].input.Item.foundBy.S, "sigmund");
   assert.equal(looks[0].input.Item.foundVia.S, "link:old-place.example", "how he found it: a link from another place's site");
   assert.equal(Number(looks[1].input.Item.expiresAt.N), Math.floor(NOW / 1000) + 730 * 86400, "each look's log line is kept 2 years");
-  assert.deepEqual(await store.seen("new.example"), { code: "OK", recheckAfter: "2027-01-12T03:00:00.000Z" }, "read back from his own table");
+  assert.deepEqual(await store.seen("new.example"), { code: "OK", recheckAfter: "2027-01-12T03:00:00.000Z", read: true, why: "" }, "read back from his own table (its recheck date still decides, in the core)");
   assert.equal(await store.seen("nothing.example"), null);
   assert.equal(await store.seen("not a host"), null, "a host the table can't key is simply not seen");
+  // Part 3c: a site that refused us rests 90 days, read with the place in one go; the owner's Never wins over everything.
+  assert.ok(await store.siteAnswered("refusing.example", "refused"), "a refusal is kept as the site's lesson");
+  const siteLesson = aws.memory["lesson#site|refusing.example"];
+  assert.equal(siteLesson.refused.N, "1");
+  assert.equal(siteLesson.restUntil.S, new Date(NOW + 90 * 86400000).toISOString(), "it rests 90 days");
+  assert.deepEqual(await store.seen("refusing.example"), { code: "", recheckAfter: "", read: false, why: "site-rests" }, "a resting site is not read, even with no look of its own yet");
+  assert.ok(await store.siteAnswered("down.example", "down"));
+  assert.equal(aws.memory["lesson#site|down.example"].restUntil.S, "", "a site that was only down is counted, never rested");
+  assert.equal((await store.seen("down.example")).read, true);
+  aws.memory["place#closed.example|owner"] = { pk: { S: "place#closed.example" }, sk: { S: "owner" }, correction: { S: "never" } };
+  assert.deepEqual(await store.seen("closed.example"), { code: "", recheckAfter: "", read: false, why: "never" }, "the owner's Never: not read again");
+  assert.equal(await store.siteAnswered("refusing.example", "a 404"), null, "an unknown answer is refused by the guard; the run goes on");
+  // A search's lesson: found and kept add up; three uses in a row with nothing new and it rests 60 days.
+  const use = { lane: "club", city: "Paris", template: "techno club {city}" };
+  assert.equal((await store.searchUsed({ ...use, found: 2, kept: 1 })).found, 2);
+  for (let i = 0; i < 2; i += 1) assert.equal((await store.searchUsed({ ...use, found: 0, kept: 0 })).restUntil, "", "two empty uses: not yet");
+  const rested = await store.searchUsed({ ...use, found: 0, kept: 0 });
+  assert.equal(rested.restUntil, new Date(NOW + 60 * 86400000).toISOString(), "the third empty use in a row rests it 60 days");
+  assert.equal(rested.uses, 4);
+  assert.equal(rested.kept, 1);
+  assert.ok(aws.memory["lesson#search|club#Paris#techno club {city}"], "kept under lesson#search <lane>#<city>#<template>");
+  assert.equal(await store.searchUsed({ ...use, template: "club #1 {city}" }), null, "a template his keys can't hold is refused, never thrown");
+  const city = await store.cityUsed({ lane: "club", city: "Paris", searches: 4, found: 2, usedUp: true });
+  assert.equal(city.perSearch, 0.5);
+  assert.equal(city.restUntil, new Date(NOW + 60 * 86400000).toISOString(), "a used-up city rests 60 days for that lane");
+  const lessons = await store.lessons();
+  assert.deepEqual(Object.keys(lessons.searches), ["club#Paris#techno club {city}"], "the lessons are read back by their keys");
+  assert.deepEqual(Object.keys(lessons.cities), ["club#Paris"]);
+  assert.equal(F.searchLessonKey("club", "Paris", "techno  club {city}"), "club#Paris#techno club {city}", "the core finds a lesson under the same key");
+  const lessonQueries = aws.sent.filter(command => command.name === "QueryCommand");
+  assert.deepEqual(lessonQueries.map(command => command.input.ExpressionAttributeValues[":pk"].S), ["lesson#search", "lesson#city"]);
+  assert.ok(lessonQueries.every(command => command.input.TableName === "DANZSTAK-Sigmund"), "only his own table");
+  for (const key of Object.keys(aws.memory).filter(key => key.startsWith("lesson#"))) assert.ok(!/@/.test(JSON.stringify(aws.memory[key])), "a lesson never holds an address");
   const before = aws.sent.length;
   assert.equal(await store.markSeen("odd.example", "OK", "2027-01-12T03:00:00.000Z", { kind: "lodging", via: "a listing site" }), false, "the guard refuses an unknown way of finding a place; the run goes on");
   assert.equal(aws.sent.filter(command => command.name === "PutItemCommand").length, aws.sent.slice(0, before).filter(command => command.name === "PutItemCommand").length, "and nothing is kept");

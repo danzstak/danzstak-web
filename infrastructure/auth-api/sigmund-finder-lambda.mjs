@@ -13,7 +13,7 @@ import { OVERPASS_HOST, googlePlaces, openStreetMap } from "./sigmund-maps.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
 import { samePlaceKey } from "./place-key.mjs";
-import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys } from "./sigmund-memory-table.mjs";
+import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
 
 // ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
 // for Admin → Sigmund. The switch, the ledger and the run log are in his own table (Part 3b): settings / switch,
@@ -21,6 +21,7 @@ import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory
 // sigmund#run#<time> items are only read once more, by the managing session's one-time copy.
 export const SETTINGS_ID = "ops#sigmund";
 export const OLD_SEEN_PREFIX = "sigmund#seen:";
+export const LESSON_READ = 5000; // the most search (and city) lessons read at a run's start
 export const DAY_PREFIX = "sigmund#day#";
 export const SUPPRESSION_MAX_AGE_MS = 2 * 86400000;
 export const FOUND_CONTACTS_KEY = "contacts/sigmund-found.json";
@@ -182,6 +183,7 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
   // His own memory (sigmund-memory-table.mjs): every write goes through its guard, so no address, phone or page text.
   const memoryStore = dynamoMemoryStore({ db, commands, tableName: tables.memory || MEMORY_TABLE });
   const memory = createSigmundMemory({ store: memoryStore, clock });
+  const guarded = async write => { try { return await write(); } catch (error) { if (error instanceof MemoryRefused) return null; throw error; } };
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, BatchGetItemCommand, ScanCommand, GetObjectCommand, PutObjectCommand } = commands;
   const readJson = async (Bucket, Key) => {
     const object = await s3.send(new GetObjectCommand({ Bucket, Key }));
@@ -281,12 +283,26 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(DAY_PREFIX + today()) }, UpdateExpression: "ADD brave :b, usd :u, places :p SET expiresAt = if_not_exists(expiresAt, :e)", ExpressionAttributeValues: { ":b": N(brave), ":u": N(Math.round(usd * 1000) / 1000), ":p": N(places), ":e": N(Math.floor(clock() / 1000) + 90 * 86400) } }));
     },
     // The ledger: place#<host> / now, the latest look and when to look again. A host the table can't key is never seen.
+    // Part 3c: with it, in one read, the site's lesson and the owner's correction: `read` is false when the site rests
+    // (it refused us, or its robots.txt said no) or the owner said closed or never, and `why` says which.
     async seen(host) {
-      let key;
-      try { key = memoryKeys.placeNow(host); } catch (error) { if (error instanceof MemoryRefused) return null; throw error; }
-      const item = await memoryStore.get(key);
-      return item ? { code: item.code || "", recheckAfter: item.recheckAfter || "" } : null;
+      try { memoryKeys.placeNow(host); } catch (error) { if (error instanceof MemoryRefused) return null; throw error; }
+      const known = await memory.place(host);
+      if (!known.place && !known.owner && !known.site) return null;
+      const may = mayRead(clock(), known);
+      return { code: known.place?.code || "", recheckAfter: known.place?.recheckAfter || "", read: may.read || may.why === "recheck", why: may.why === "recheck" ? "" : may.why };
     },
+    // Part 3c: his lessons, read once a run (a few thousand small items at most: lanes x cities x templates).
+    async lessons() {
+      const [searches, cities] = await Promise.all([memoryStore.query("lesson#search", { limit: LESSON_READ }), memoryStore.query("lesson#city", { limit: LESSON_READ })]);
+      const bySk = list => Object.fromEntries(list.filter(item => item?.sk).map(item => [item.sk, item]));
+      return { searches: bySk(searches), cities: bySk(cities) };
+    },
+    // What a search taught (found, kept), what a city gave, how a site answered: each through the memory's guard. Null
+    // when the guard refuses it (a template or city its keys can't hold); the run goes on.
+    async searchUsed(use) { return guarded(() => memory.searchUsed(use)); },
+    async cityUsed(use) { return guarded(() => memory.cityUsed(use)); },
+    async siteAnswered(host, outcome) { return guarded(() => memory.siteAnswered(host, outcome)); },
     // Each look: place#<host> / now, and a log# line kept 2 years. What kind the lane looked for and how the place was
     // found (a search, a station, a link from another place's site, an owner's task) go with it; never a name or page.
     // False when the guard refuses it (the run goes on; nothing is kept).

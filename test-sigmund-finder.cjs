@@ -654,6 +654,70 @@ const fs = require("node:fs");
   assert.equal(plainOut.skipped.sameName, 1, "a store without the directory check still skips a second site found in the same run");
   assert.ok(plainStore.rows.some(row => row.venueKey === "club:sucre-old.example"));
 
+  // Part 3c: his lessons. A search that found nothing new 3 times rests, and so does a city once every search of its lane
+  // rests; a site that refused us rests 90 days; the owner's Never is never read. Each search run teaches its lesson.
+  const FUTURE = "2027-02-01T00:00:00.000Z";
+  const lessonBrain = { cities: [{ name: "Paris", country: "France" }, { name: "Lyon", country: "France" }], lanes: { club: { queries: ["techno club {city}", "club night {city}"] } } };
+  assert.deepEqual(S.laneQueries(lessonBrain, "club", 9).map(item => [item.query, item.template, item.step]), [["techno club Paris", "techno club {city}", 1], ["club night Paris", "club night {city}", 2], ["techno club Lyon", "techno club {city}", 3], ["club night Lyon", "club night {city}", 4]], "each search carries its template and how far past the cursor it is");
+  const lessonPages = { "https://new-a.example/": { body: "<h1>Salle A</h1><p>2026-12-10</p>" } };
+  const lessonStore = ({ searchRest = "", seenExtra = {} } = {}) => {
+    const store = makeStore({ brainValue: JSON.parse(JSON.stringify(lessonBrain)) });
+    store.used = []; store.cities = []; store.sites = [];
+    for (const [host, value] of Object.entries(seenExtra)) store.seenMap.set(host, value);
+    store.lessons = async () => ({ searches: { "club#Paris#techno club {city}": { restUntil: FUTURE } }, cities: { "club#Lyon": { restUntil: FUTURE } } });
+    store.searchUsed = async use => { store.used.push(use); return { ...use, restUntil: searchRest }; };
+    store.cityUsed = async use => { store.cities.push(use); return { ...use, restUntil: use.usedUp ? FUTURE : "" }; };
+    store.siteAnswered = async (host, outcome) => { store.sites.push([host, outcome]); return { host, outcome }; };
+    return store;
+  };
+  const lessonSearched = [], lessonFetched = [];
+  const lessonDeps = store => ({
+    ...deps(store),
+    search: { search: async query => { lessonSearched.push(query); if (/fails/.test(query)) throw new Error("down"); return ["https://new-a.example/x", "https://known.example", "https://refuse.example", "https://rest-site.example", "https://never.example"].map(url => ({ url })); } },
+    fetchPage: async url => { lessonFetched.push(url); if (/refuse\.example/.test(url)) return { ok: false, reason: "refused" }; const page = lessonPages[url]; return page ? { ok: true, url, body: page.body } : null; },
+    judge: async () => ({ code: "OK", sure: true, name: "Salle A", city: "Paris", country: "France", genres: ["techno"] })
+  });
+  const seenExtra = { "rest-site.example": { code: "", recheckAfter: "", read: false, why: "site-rests" }, "never.example": { code: "", recheckAfter: "", read: false, why: "never" } };
+  const taught = lessonStore({ seenExtra });
+  const taughtOut = await S.createSigmundFinder({ ...lessonDeps(taught), dryRun: false }).run();
+  assert.equal(taughtOut.stopped, "DONE");
+  assert.deepEqual(lessonSearched, ["club night Paris"], "a resting search and a resting city are passed over; the next search takes their place");
+  assert.equal(taughtOut.lessons.searchesResting, 1);
+  assert.equal(taughtOut.lessons.citiesResting, 2, "both of Lyon's searches rest with their city");
+  assert.equal(taught.cursors.club, 2, "the cursor moves past the resting search and the one searched");
+  assert.ok(!lessonFetched.some(url => /rest-site|never\.example/.test(url)), "a resting site and the owner's Never are not read");
+  assert.equal(taughtOut.lessons.sitesResting, 1);
+  assert.equal(taughtOut.lessons.ownerSaid, 1);
+  assert.deepEqual(taught.sites, [["refuse.example", "refused"]], "a site that refused us is kept as its lesson (it rests 90 days in his memory)");
+  assert.equal(taughtOut.lessons.sitesNoted, 1);
+  assert.deepEqual(taught.used, [{ lane: "club", city: "Paris", template: "club night {city}", found: 2, kept: 1 }], "the search's lesson: two places new to him (the one already listed, the resting and the owner's are not), one kept");
+  assert.equal(taughtOut.lessons.searchesKept, 1);
+  assert.deepEqual(taught.cities, [{ lane: "club", city: "Paris", searches: 1, found: 2, usedUp: false }], "Paris still has a search that doesn't rest");
+  assert.doesNotThrow(() => memoryTable.guardItem(memoryTable.runLogItem(taughtOut.at, taughtOut)), "the lesson counts pass his memory's guard");
+  // The third empty use: the search rests now, and with it Paris for clubs (its other search already rests).
+  lessonSearched.length = 0;
+  const usedUp = lessonStore({ searchRest: FUTURE, seenExtra });
+  const usedUpOut = await S.createSigmundFinder({ ...lessonDeps(usedUp), dryRun: false }).run();
+  assert.equal(usedUpOut.lessons.searchesNowResting, 1);
+  assert.equal(usedUp.cities[0].usedUp, true, "every search of the lane rests in Paris: the city is used up for clubs");
+  assert.equal(usedUpOut.lessons.citiesNowResting, 1);
+  // A dry run reads the lessons and passes over what rests, but teaches nothing.
+  lessonSearched.length = 0;
+  const dryLessons = lessonStore({ seenExtra });
+  await S.createSigmundFinder({ ...lessonDeps(dryLessons), dryRun: true }).run();
+  assert.deepEqual(lessonSearched, ["club night Paris"]);
+  assert.deepEqual([dryLessons.used, dryLessons.cities, dryLessons.sites], [[], [], []], "a dry run writes no lesson");
+  // A search that failed teaches nothing (it is not an empty search).
+  const failing = lessonStore({ seenExtra });
+  failing.brain = async () => ({ cities: [{ name: "Paris", country: "France" }], lanes: { club: { queries: ["fails {city}"] } } });
+  const failOut = await S.createSigmundFinder({ ...lessonDeps(failing), dryRun: false }).run();
+  assert.equal(failOut.searches, 1);
+  assert.deepEqual(failing.used, [], "a failed search is not counted as finding nothing");
+  assert.deepEqual(failing.cities, []);
+  // A store with no lessons plans as before.
+  assert.deepEqual(S.runPlan(lessonBrain, { braveTotal: 60, stationTotal: 0 }).map(item => item.query), S.runPlan(lessonBrain, { braveTotal: 60, stationTotal: 0, rests: null }).map(item => item.query));
+  assert.equal(S.runPlan(lessonBrain, { braveTotal: 60, stationTotal: 0 }).length, 4);
+
   // The module never sends: no SES, no SMTP, no mail client.
   const source = fs.readFileSync("infrastructure/auth-api/sigmund-finder.mjs", "utf8");
   assert.ok(!/client-ses|SendEmail|SendRawEmail|nodemailer|smtp/i.test(source), "the finder has no way to send");
