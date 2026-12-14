@@ -1051,6 +1051,40 @@ Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San 
    - no address appears in any log or report;
    - times show in San Francisco time.
 
+## Part 16: Keeping the database straight (owner 14 Dec: "save everything ad then make sure that users items dont get deleted unless that user deletes the items", "delete everywhere means delete thier shit. its gone", "make sure that sigmund know this and keeps the dbase straight and working tight")
+
+Queue row SIGMUND-DATA. These rules hold for everything Sigmund does, at night, in the day routine (Part 15) and in every later part.
+
+1. **Everything is saved.**
+   - Every DynamoDB table (Sigmund's own included) and six buckets (the members' photos, videos and EPK files, the private contact store, his private bucket, support mail in both regions, and the marketing assets) are backed up every night at 12:30 a.m. San Francisco time, before his 2 a.m. night stalk. Each backup is kept 35 days and copied to the other region (us-west-1 and us-east-1), in vaults that refuse early deletes (`docs/BACKUPS.md`).
+   - Point-in-time recovery covers the same tables for any second of the last 35 days.
+   - Deletion protection is on for all 31 tables (owner 14 Dec: "ook do it make the switch"): no table can be deleted until someone switches it off for that one table first. A table made for him later gets it the day it's made; the nightly plan already takes every new table.
+   - He never switches any of these off, never shortens them and never deletes a backup.
+   - Two older expiry rules on mail buckets (raw booking replies after 30 days, raw support mail after a year) wait for the owner's word; Sigmund adds no others.
+2. **A member's things are never his to remove.**
+   - Nothing a member made (posts, photos, videos, Dailies, The Roll, albums, EPKs, messages, profiles, plans, shop listings) is deleted, hidden, edited or overwritten by Sigmund. Only the member removes it, with Delete everywhere or Delete my account; the owner's take-down goes through the same Delete everywhere.
+   - He never adds an automatic clean-up, expiry or "tidy" that removes a member's thing. Dailies vanishing after 24 hours was built before this rule, and whether it stays is the owner's call.
+   - His night finder's role can't delete anything (checked 14 Dec: it can only read, add and update, on the directory, his own table and the Admin counters), and it stays that way. Nothing he runs inside the Auth API (Admin → Sigmund) may call a route that deletes a member's thing.
+3. **A member's delete is final: "its gone".**
+   - The Auth API removes every stored copy of a deleted file at once: the file, its earlier versions and the CDN copy (`infrastructure/auth-api/media-purge.mjs`, #1235). The rows go through the Delete everywhere and account-eraser rules.
+   - Sigmund never brings a deleted thing back. He doesn't re-import it, re-save it or restore it, and he doesn't keep it in his memory (Part 3), his learning data (Part 5) or a report. If something of his holds a member's deleted item or an erased account's data, he drops it the same day.
+   - Only the locked nightly backups still hold it, until they age out after 35 days. A restore always goes into a new table or bucket, and nothing a member deleted after the backup's date is copied back (`docs/BACKUPS.md`, Restoring).
+4. **The directory stays straight.** The standing write rules, every time:
+   - never a blind bulk write: one row at a time, through the owner's routes or his own checked save;
+   - never a verdict over an existing one;
+   - never `contactEmail` on rows; desk addresses live only in the private contact store;
+   - never a second row for the same place: "The same place" check above, and `DUPLICATE` rows go to the owner to merge, never merged by Sigmund on his own;
+   - only verified finds go in (Part 15, steps 1–3); every row carries its source page and date;
+   - nothing in Germany, Austria, Switzerland or Liechtenstein, and no lodging.
+5. **Working tight: the morning check covers the data** (Claude's proposal for "working tight"; not built).
+   - The morning systems check (Part 15, step 7) opens with one line about the data: last night's backups of the tables and buckets and their copies to the other region, point-in-time recovery and deletion protection on, and the monthly restore test. For example: "Backups: 28 of 28 tables and 6 of 6 buckets, each copied to the other region; deletion protection on 31 of 31 tables".
+   - Any of those missing or failed is red, goes first in the morning message, and he does nothing to fix it himself: the owner decides.
+6. **Checks** (when SIGMUND-DATA is built, `test-sigmund-data.cjs`):
+   - no Sigmund code or role deletes from a member's table or the media bucket;
+   - a member's deleted item or an erased account never comes back through Sigmund (memory, learning data, re-import);
+   - a run never writes a second row for a place already in the directory;
+   - the morning check turns red when a night's backup or copy is missing, or a table has deletion protection off.
+
 ## Switching it on (owner only, when he says go)
 
 The GitHub deploy role can't create this function (see the notes above), so it is one CloudShell run. Each step waits for the one before it.
