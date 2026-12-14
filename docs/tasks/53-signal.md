@@ -489,7 +489,7 @@ The monthly issue (spec 58) stays as the package. The site publishes every day t
        - no paid editorial;
      - how to reach the desk.
    - The `NewsMediaOrganization` data that `signal.mjs` already writes gains schema.org's `masthead`, `publishingPrinciples`, `correctionsPolicy`, `actionableFeedbackPolicy` and `ownershipFundingInfo`. Each points to a real section of the About page, and no property points to a page that doesn't exist.
-4. **No PR databases** (owner 14 Dec 2026: "Don't use any of those services"). The Signal is not signed up for, listed on or claimed in Presscloud, Muck Rack, Cision or any other PR or media database. Publicists find it through Pitch The Signal, Google and the outlets that carry it.
+4. **Not on Presscloud, Muck Rack or Cision** (owner 14 Dec 2026: "Don't use any of those services", then "I'm not saying any outside service but not those services"). The Signal is not signed up for, listed on or claimed in those. Any other PR database would be a new question for the owner. Publicists find The Signal through Pitch The Signal, Google and the outlets that carry it.
 5. **Not copied.**
    - IndieWire: its name, logo, look and section names.
    - Presscloud: its words, page code and data. Its journalist counts and traffic estimates are not ours to show.
@@ -584,17 +584,18 @@ This part adds the pieces that are new, and marks the ones that clash with rules
    - No script runs on the host page, no cookies are set, and there is no tracking beyond a load count.
    - Light and dark, at least 280px wide. A copy-the-code box sits on Pitch The Signal (Part 11) and on the feeds page (Part 10, point 9).
 4. **Pickup grades.** PRESS-PICKUP adds **syndicated**: a partner page that carries the canonical link. It is counted apart from **publisher** (an editor ran it) and **mirror**. Pickup is still measured, never promised.
-5. **No outside networks** (owner 14 Dec 2026: "Don't use any of those services"). Nothing is added to Part 10, point 9. That means:
-   - no Yahoo or LexisNexis;
-   - no local TV or radio station groups;
-   - no wire partner.
-   The partner feed and the widget are The Signal's own, offered straight to the sites that want them.
+5. **Aggregators and big networks.**
+   - The owner submits The Signal once to each news app, with Claude writing the steps: Apple News, Bing News (PubHub), NewsNow, Feedly and Flipboard (Part 10, point 9), plus Yahoo News.
+   - LexisNexis and a wire partner need a business agreement and stay the owner's call (open question 14).
+   - Local TV and radio station groups (Nexstar, Gray, Sinclair and the like): no (owner 14 Dec 2026).
+   - The partner feed and the widget are The Signal's own, offered straight to the sites that want them.
 6. **Collecting outlets stays as it is** (owner 14 Dec 2026: "Keep collecting outlets the way it's doing right now").
    - Sigmund's outlet lane, the hand hunts and the open-data passes go on unchanged, and every outlet is still read on its own site.
    - When a site found that way runs outside releases in its own press-release section, or offers a partner feed, it also gets `role: syndication`.
    - A named editor's address stays flagged, not stored, until the lawyer says yes.
 7. **Rules that stay:**
-   - no bought, licensed or members-only list, and no PR database, media database or paid SEO tool, is used for anything (owner 14 Dec 2026: "Don't use any of those services");
+   - none of the services the owner turned down on 14 Dec 2026: Muck Rack, Prowly, Propel, Cision, Meltwater, JustReachOut, Press Hunt, Presscloud, Ahrefs, SEMrush and the station groups. Other outside services are not ruled out, and each new one is the owner's call;
+   - no bought, licensed or members-only list goes into DanzStak (his standing rule);
    - one invitation each, opt-in, one-click unsubscribe, the brake;
    - never Germany or Austria by email until the lawyer says yes;
    - no person's address in a feed, widget, report or log.
@@ -627,11 +628,11 @@ A small separate page in Music HQ → Signal: radio promoters the owner or staff
 7. **The pressroom (Part 9):** The Signal's own picks on a free daily wire to joined outlets (yes, and how many a day), and who besides the owner may check and pick on the desk.
 8. **Desks (Part 11):** is the list right? The new desks are Festivals, Clubs & Nightlife, Business and Tools. Recommended: yes, as listed.
 9. **Masthead (Part 11):** whose names go on the About page as editors, if any? Until the owner says, it reads "The Signal desk".
-10. **PR databases (Part 11): answered, no** (owner 14 Dec 2026: "Don't use any of those services"). The Signal is not listed or claimed on Presscloud, Muck Rack, Cision or the like.
+10. **PR databases (Part 11): answered, not Presscloud, Muck Rack or Cision** (owner 14 Dec 2026: "Don't use any of those services", then "I'm not saying any outside service but not those services"). Any other PR database would be a new question.
 11. **Outlet pages (Part 11):** public outlet pages, yes or no? If yes, is the "List us" tick off until the outlet ticks it? Recommended: yes, and off until ticked, the same opt-in as the rest of The Signal.
-12. **A licensed media database (Part 12): answered, no** (owner 14 Dec 2026: "Don't use any of those services"). No Muck Rack, Prowly, Propel, Cision, Meltwater, JustReachOut, Press Hunt or the like, not even inside its own tool.
-13. **A paid SEO tool (Part 12): answered, no** (owner 14 Dec 2026: "Don't use any of those services"). No Ahrefs, SEMrush or the like; the open-web search only.
-14. **Big networks (Part 12): answered, no** (owner 14 Dec 2026: "Don't use any of those services"). No local TV or radio station groups, LexisNexis, Yahoo or wire partner.
+12. **A licensed media database (Part 12): answered, no** (owner 14 Dec 2026: "Don't use any of those services", then "I'm not saying any outside service but not those services"). Not Muck Rack, Prowly, Propel, Cision, Meltwater, JustReachOut or Press Hunt, not even inside its own tool.
+13. **A paid SEO tool (Part 12): answered, no** (owner 14 Dec 2026: "Don't use any of those services", then "I'm not saying any outside service but not those services"). Not Ahrefs or SEMrush.
+14. **Big networks (Part 12):** local TV and radio station groups: answered no (owner 14 Dec 2026). Still open: LexisNexis or a wire partner? Each needs a business agreement and would be the owner's.
 
 ## Owner additions (9 Dec 2026, about 02:30-02:55 PST, from the chat session that wrote Terms 8C)
 
