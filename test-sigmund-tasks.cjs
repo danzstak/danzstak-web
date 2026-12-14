@@ -322,7 +322,7 @@ const fs = require("node:fs");
   for (const id of ["opsTabSigmund", "opsSigmund", "opsSigAsk", "opsSigAskForm", "opsSigCard", "opsSigSwitch", "opsSigList", "opsSigTaskCount", "opsSigCost", "opsSigStart"]) assert.ok(html.includes(`id="${id}"`), `ops.html has #${id}`);
   assert.match(html, /<script src="assets\/ops-sigmund\.js\?v=\d+" defer><\/script>\s*(?:<script src="assets\/ops-press\.js[^"]*" defer><\/script>\s*)?<script src="assets\/ops\.js/, "the Sigmund script loads before ops.js");
   assert.match(html, /<textarea id="opsSigAsk"[^>]*maxlength="500"/, "the ask box takes 500 characters, as the server does");
-  assert.match(ops, /if \(name === "sigmund"\) window\.danzstakOpsSigmund\?\.open\(askReauth\)/);
+  assert.match(ops, /if \(name === "sigmund"\) window\.danzstakOpsSigmund\?\.open\(askReauth(?:, \{ openTaskList: \(task, title\) => openList\("", title, task\) \})?\)/);
   assert.match(ops, /location\.hash === "#sigmund"/);
   assert.match(ops, /sigmund_\(task_\(start\|pause\|resume\|cancel\)\|on\|off\)/, "the admin log names Sigmund's actions");
   assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(page), "the page never writes HTML from text");

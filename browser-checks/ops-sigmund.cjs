@@ -5,6 +5,8 @@
 // - the switch needs a second tap: one tap sends nothing, the second sends { action: "switch", on: true };
 // - words typed in the box come back as a task card the owner can change (job, kinds, places, genres, how many) with
 //   its cost; changing the card prices it again; Start sends the card, the words and a request id;
+// - a task that kept something has See what he found, which opens the Our assets list read by that task (every kind,
+//   each row naming its kind); a task that kept nothing has no such button;
 // - an ask that breaks a rule shows the rule and no card;
 // - the short go (owner 13 Dec 2026, "all 3", yes to "go gather assets" starting with no card): no card, the page sends
 //   Start at once with the default card, the words and a request id, and the task shows in the list with its cost;
@@ -56,6 +58,11 @@ async function open(browser, { width, lang, scheme }) {
         task.status = { pause: "paused", resume: "waiting", cancel: "cancelled" }[body.action];
         return reply({ task });
       }
+      if (address.pathname === "/ops/assets") {
+        const task = address.searchParams.get("task") || "";
+        posts.push({ action: "list", task, kind: address.searchParams.get("kind") || "" });
+        return reply({ task, total: 2, more: false, rows: [{ kind: "radio", name: "Radio Nova", locality: "Paris", website: "https://www.nova.fr/", firstSeenAt: "2026-12-14T03:00:00Z" }, { kind: "club", name: "Tresor", locality: "Berlin", website: "https://tresorberlin.com/", firstSeenAt: "2026-12-13T03:00:00Z" }] });
+      }
       if (address.pathname === "/ops/me") return reply({ owner: true });
       return reply({ authenticated: false, error: "Authentication required." }, 401);
     }
@@ -92,6 +99,22 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       assert.match(await page.$eval("#opsSigToday", line => line.textContent), it ? /120 di 400 ricerche, US\$0,90 di US\$3,00/ : /120 of 400 searches, US\$0\.90 of US\$3\.00/);
       assert.match(await page.$eval("#opsSigTaskCount", line => line.textContent), it ? /^3 compiti$/ : /^3 tasks$/);
       assert.match(await page.$eval("#opsSigList", list => list.textContent), it ? /In corso[\s\S]*In pausa[\s\S]*Fatto/ : /Running[\s\S]*Paused[\s\S]*Done/);
+
+      // See what he found (finder.md Part 4): only on a task that kept something; it opens the Our assets list for that
+      // task, every kind with its kind named, and closes back to the tab.
+      const foundButtons = await page.$$eval("#opsSigList .ops-sig__task", rows => rows.map(row => [...row.querySelectorAll(".ops-sig__buttons button")].some(button => /See what he found|Vedi cosa ha trovato/.test(button.textContent))));
+      assert.deepEqual(foundButtons, [false, true, true], `${label}: the button shows only where he kept something`);
+      await centreTap(page, "#opsSigList .ops-sig__task:nth-child(2) .ops-sig__buttons button:nth-child(1)", touch);
+      await page.waitForSelector("#opsList:not([hidden]) #opsListRows li");
+      assert.ok(posts.some(body => body.action === "list" && body.task === "aaaaaaaaaaa2" && !body.kind), `${label}: the list is read by the task`);
+      assert.equal(await page.$eval("#opsListTitle", title => title.textContent), it ? "Cosa ha trovato" : "What he found");
+      assert.deepEqual(await page.$$eval("#opsListRows .ops-list__meta", metas => metas.map(meta => meta.textContent.split(" · ")[0])), it ? ["Radio", "Club"] : ["Radio station", "Club"], `${label}: each row says its kind`);
+      assert.ok(await sideways(page) <= 0, `${label}: the list sheet fits`);
+      const closeBox = await page.$eval("#opsListClose", button => { const r = button.getBoundingClientRect(); return [r.width, r.height]; });
+      assert.ok(closeBox[0] >= 44 && closeBox[1] >= 44, `${label}: Close is 44px`);
+      if ((width === 390 || width === 1280) && scheme === "light") await page.screenshot({ path: path.join(output, `found-${width}-${lang}.png`) });
+      await centreTap(page, "#opsListClose", touch);
+      await page.waitForSelector("#opsList", { state: "hidden" });
 
       // The switch: one tap asks, the second switches.
       await centreTap(page, "#opsSigSwitch", touch);

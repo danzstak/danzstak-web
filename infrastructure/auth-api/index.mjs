@@ -5168,6 +5168,11 @@ function assetOps() { return {
     const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: (kind === "club" ? "(attribute_not_exists(#kind) OR #kind = :kind)" : "#kind = :kind") + " AND (attribute_not_exists(#status) OR #status <> :rejected) AND NOT begins_with(venueKey, :meta)", ExpressionAttributeNames: { "#kind": "kind", "#status": "status" }, ExpressionAttributeValues: { ":kind": { S: kind }, ":rejected": { S: "rejected" }, ":meta": { S: "meta-" } } }, 20000);
     return items.map(assetRow);
   },
+  // What Sigmund saved for one Admin task (finder.md Part 4, "See what he found"): every kind, rows held or rejected left out.
+  async listTaskAssets(taskId) {
+    const items = await scanAll({ TableName: venueDirectoryTable, FilterExpression: "foundForTask = :task AND (attribute_not_exists(#status) OR #status <> :rejected) AND NOT begins_with(venueKey, :meta)", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":task": { S: taskId }, ":rejected": { S: "rejected" }, ":meta": { S: "meta-" } } }, 20000);
+    return items.map(assetRow);
+  },
   // Count again (the one backfill, and the owner's check any time): read the directory once, set every running total
   // and the club splits, and count shops, fans on lists and Tribes, which have no running total yet.
   async recountAssets() {
