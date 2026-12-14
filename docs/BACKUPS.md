@@ -13,11 +13,11 @@ Stack `DANZSTAK-Backups`, from `infrastructure/backup/template.yaml`, checked by
 |---|---|---|---|
 | Point-in-time recovery | 28 DynamoDB tables (all but the three call tables) | any second in the last 35 days | us-west-1 |
 | **Nightly backup** (new) | the same 28 tables, and any table added later | one copy a night, kept 35 days | vault `danzstak-backups`, us-west-1 |
-| **Nightly bucket backup** (new) | members' photos, videos and EPK files (the media bucket) | one copy a night, kept 35 days | vault `danzstak-backups`, us-west-1 |
+| **Nightly bucket backup** (new) | the four buckets in us-west-1: members' photos, videos and EPK files (the media bucket), the private contact store, Sigmund's private bucket, and support mail | one copy a night, kept 35 days | vault `danzstak-backups`, us-west-1 |
 | **Nightly copy** (new) | each nightly backup, tables and bucket | kept 35 days | vault `danzstak-backups`, us-east-1 |
 | On-demand "baseline" backups | 27 tables, taken 12 Dec 2026 (San Francisco time) | until someone deletes them | DynamoDB backups, us-west-1 |
 
-- **When:** every night at **12:30 a.m. San Francisco time**, after the day's work and before Sigmund's 2–6 a.m. night run. AWS Backup may start it up to an hour later and has four hours to finish; the tables are about 17.5 MB in all and the media bucket about 350 MB, so it takes minutes. Backups don't slow the tables down.
+- **When:** every night at **12:30 a.m. San Francisco time**, after the day's work and before Sigmund's 2–6 a.m. night run. AWS Backup may start it up to an hour later and has four hours to finish; the tables are about 17.5 MB in all and the buckets a few hundred MB, so it takes minutes. Backups don't slow the tables down.
 - **How long:** **35 days**, the same as point-in-time recovery. Not longer, on purpose: data a member deletes must be gone from backups within a set time, and 35 days is that time (`instructions/00c-design-direction-80-20.md`: "disclose exact retention categories and purge schedules").
 - **Why a second region:** a copy in us-east-1 survives a problem with us-west-1, and survives a mistake that deletes something in us-west-1.
 - **No early deletes:** both vaults refuse `DeleteRecoveryPoint` and `UpdateRecoveryPointLifecycle` from anyone, so a backup can't be deleted or have its life shortened by mistake or by a stolen login; only the 35-day expiry removes it. The account root can lift this by deleting the vault's access policy. Don't, unless the owner asks.
@@ -26,14 +26,14 @@ Stack `DANZSTAK-Backups`, from `infrastructure/backup/template.yaml`, checked by
 
 ## Not covered yet (waiting on the owner)
 
-- **The other buckets.** The media bucket is in (owner, 14 Dec: "save everything"). AWS Backup can only take a bucket that keeps versions, so the private contact bucket, Sigmund's private bucket, the two support-mail buckets and the marketing bucket need versioning switched on first; then their names go in the `S3BucketArns` parameter at deploy time (never in the repo). Raw booking-reply emails expire after 30 days by an older rule, left as it is.
+- **Two buckets in us-east-1.** The us-east-1 support-mail bucket and the marketing bucket keep versions since 14 Dec but have no nightly plan yet: a plan only takes buckets in its own region, and the plan is in us-west-1. They need a small plan in us-east-1. Raw booking-reply emails expire after 30 days and raw support mail after a year, by older rules left as they are.
 - **Deletion protection** on the tables: proposed, not switched on.
 - **Alerts by email** when a nightly backup fails: not set up. The maintenance sweep and the morning systems check report it instead (below).
 
 ## Checks
 
-- The maintenance sweep (the managing session's daily scheduled check) reads AWS Backup's jobs: each of the 28 tables and the media bucket needs a completed backup and a completed copy from the night before. A missing or failed one goes to the owner.
-- When SIGMUND-DAILY's morning systems check is built (`docs/sigmund-training/finder.md` Part 15), it should carry the same line, for example "Backups: 28 of 28 tables and the media bucket last night, copied to us-east-1" (Claude's proposal, not built).
+- The maintenance sweep (the managing session's daily scheduled check) reads AWS Backup's jobs: each of the 28 tables and each bucket in the plan needs a completed backup and a completed copy from the night before. A missing or failed one goes to the owner.
+- When SIGMUND-DAILY's morning systems check is built (`docs/sigmund-training/finder.md` Part 15), it should carry the same line, for example "Backups: 28 of 28 tables and 4 of 4 buckets last night, copied to us-east-1" (Claude's proposal, not built).
 - `test-backup-template.cjs` keeps the template honest: the time, the 35 days, the copy, the three tables left out, the bucket selection, the vault rule, the restore test, and no account number or bucket name.
 
 ## Restoring
