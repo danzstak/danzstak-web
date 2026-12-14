@@ -151,6 +151,15 @@ export function normalizeCard(raw = {}) {
 }
 
 const cents = value => Math.round(value * 100) / 100;
+// The inbox's part of the last run (sigmund-inbox.mjs, through sigmund-finder.mjs): counts, the kinds of answer and the
+// flagged places DanzStak has, by host. Only that shape reaches Admin: never an address.
+const ANSWER_NAME = /^[a-z][a-z-]{0,19}$/, PLACE_HOST = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
+export function inboxSummary(inbox) {
+  const whole = value => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.floor(Number(value)) : 0);
+  const answers = Object.fromEntries(Object.entries(inbox?.answers && typeof inbox.answers === "object" ? inbox.answers : {}).filter(([name]) => ANSWER_NAME.test(name)).slice(0, 12).map(([name, n]) => [name, whole(n)]));
+  const places = (Array.isArray(inbox?.places) ? inbox.places : []).filter(item => PLACE_HOST.test(String(item?.place || "")) && ANSWER_NAME.test(String(item?.answer || ""))).slice(0, 20).map(item => ({ place: String(item.place), answer: String(item.answer) }));
+  return { stopped: /^[A-Za-z_:-]{1,40}$/.test(String(inbox?.stopped || "")) ? String(inbox.stopped) : "", read: whole(inbox?.read), suppressed: whole(inbox?.suppressed), flagged: whole(inbox?.flagged), answers, places };
+}
 // What a card costs before Start: searches, model calls, pages read, about how many US$, and how many finder runs.
 export function taskCost(card) {
   if (card.job === "check") return { searches: 0, calls: 0, pages: card.count, usd: 0, runs: Math.ceil(card.count / TASK_RUN.verify) };
@@ -237,7 +246,7 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
       enabled: finderSwitch?.finderEnabled?.BOOL === true,
       switchedAt: finderSwitch?.at?.S || "",
       connectors: connectorStates(connectors),
-      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || "") },
+      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}) },
       today: { searches: Number(day?.brave?.N || 0), usd: Number(day?.usd?.N || 0), caps: DAY_CAPS },
       tasks: [...tasks].reverse().sort((a, b) => String(b.at).localeCompare(String(a.at))), // newest first
       limits: TASK_LIMITS

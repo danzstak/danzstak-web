@@ -124,6 +124,7 @@ import { createDuplicateMarks } from "./duplicate-marks.mjs";
 import { createAddressMoveOut } from "./address-moveout.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-keep.mjs";
+import { purgeKeyVersions } from "./media-purge.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -140,7 +141,14 @@ const mediaCdnInvalidate = (() => {
   const send = s3.send.bind(s3);
   s3.send = async (command, ...rest) => {
     const result = await send(command, ...rest);
-    if (command instanceof DeleteObjectCommand && command.input?.Key) mediaCdnInvalidate([command.input.Key]).catch(() => {});
+    if (command instanceof DeleteObjectCommand && command.input?.Key) {
+      mediaCdnInvalidate([command.input.Key]).catch(() => {});
+      // Owner 14 Dec 2026, "delete everywhere means … its gone": a member's delete also removes every stored version
+      // of that file (media-purge.mjs). A failure throws, so the caller's cleanup stays pending and is tried again.
+      if (!command.input.VersionId && command.input.Bucket && command.input.Bucket === process.env.MEDIA_BUCKET) {
+        await purgeKeyVersions({ send, bucket: command.input.Bucket, key: command.input.Key, ListObjectVersionsCommand, DeleteObjectsCommand });
+      }
+    }
     return result;
   };
 }
