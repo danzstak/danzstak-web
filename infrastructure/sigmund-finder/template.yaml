@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   DANZSTAK-Sigmund-Finder (docs/sigmund-training/finder.md). Sigmund finds clubs, outlets, radio, record shops and crews
-  on their own websites every 3 hours. Created switched off: the schedule is DISABLED, the function starts in a dry run,
+  on their own websites four times a night, 2, 3, 4 and 5 am Pacific. Created switched off: the schedule is DISABLED, the function starts in a dry run,
   and the kill switch (finderEnabled, in DANZSTAK-Sigmund) is off until the owner turns it on. The role has no SES permission.
   Also Sigmund's own memory table, DANZSTAK-Sigmund (Part 3), kept if the stack is ever deleted or replaced.
 
@@ -179,8 +179,10 @@ Resources:
     Type: AWS::Events::Rule
     Properties:
       Name: DANZSTAK-Sigmund-Finder
-      Description: Every 3 hours. Created DISABLED; the owner enables it.
-      ScheduleExpression: rate(3 hours)
+      # Owner, 14 Dec 2026: "turn him on for 2-6am", "to gather assets". 10:00-13:00 UTC is 2-5 am Pacific in winter
+      # (3-6 am from March to November: a rule's cron is UTC). Four runs a night stay inside the day's caps.
+      Description: 2, 3, 4 and 5 am Pacific. Created DISABLED; the owner enables it.
+      ScheduleExpression: cron(0 10-13 ? * * *)
       State: DISABLED
       Targets:
         - Arn: !GetAtt FinderFunction.Arn
