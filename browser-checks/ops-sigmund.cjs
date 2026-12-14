@@ -11,6 +11,7 @@
 // - the short go (owner 13 Dec 2026, "all 3", yes to "go gather assets" starting with no card): no card, the page sends
 //   Start at once with the default card, the words and a request id, and the task shows in the list with its cost;
 // - a task's Pause is one tap, its Cancel two;
+// - his connectors (finder.md Part 8) each show their state; Google Places stays off with no button; Allow takes two taps;
 // - every control is 44px and its centre reaches it, nothing overflows sideways, no page errors, no email address.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -40,6 +41,7 @@ async function open(browser, { width, lang, scheme }) {
   await context.addInitScript(code => { try { localStorage.setItem("danzstak_language", code); } catch {} }, lang);
   const page = await context.newPage(), errors = [], posts = [];
   let enabled = false, tasks = TASKS.map(task => ({ ...task })), made = 7;
+  let connectors = [["web", true, ""], ["web-search", false, "2026-12-14T10:00:00Z"], ["judge", true, ""], ["radio-browser", true, ""], ["openstreetmap", true, ""], ["google-places", false, ""], ["inbox", false, ""]].map(([name, on, at]) => ({ name, on, at, locked: name === "google-places" }));
   page.on("pageerror", error => errors.push(error.message));
   await context.route("**/*", async route => {
     const request = route.request(), address = new URL(request.url());
@@ -47,13 +49,19 @@ async function open(browser, { width, lang, scheme }) {
     const reply = (data, status = 200) => route.fulfill({ status, headers: cors, body: JSON.stringify(data) });
     if (address.hostname === "api.danzstak.com") {
       if (address.pathname === "/ops/sigmund") {
-        if (request.method() === "GET") return reply({ enabled, switchedAt: "", lastRun: { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: lang === "it" ? "NO_SEARCH_KEY" : "" }, today: { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } }, tasks });
+        if (request.method() === "GET") return reply({ enabled, switchedAt: "", connectors, lastRun: { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: lang === "it" ? "NO_SEARCH_KEY" : "", inbox: { stopped: lang === "it" ? "NO_INBOX_KEY" : "DONE", read: 9, suppressed: 2, flagged: 3, answers: { interested: 2, unsubscribe: 2 }, places: [{ place: "magazine.example", answer: "interested" }, { place: "radio.example", answer: "new-desk" }] } }, today: { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } }, tasks });
         const body = JSON.parse(request.postData() || "{}");
         posts.push(body);
         if (body.action === "ask") return /\bsend\b/i.test(body.text) ? reply({ rule: "send", words: "Sigmund never sends anything. He finds places and checks them; sending waits for your yes." }) : /gather assets/i.test(body.text) ? reply({ card: GATHER, cost: cost(GATHER), by: "reader", go: true }) : reply({ card: CARD, cost: cost(CARD), by: "reader" });
         if (body.action === "price") return reply({ card: body.card, cost: cost(body.card) });
         if (body.action === "start") { const task = { id: `aaaaaaaaaaa${made += 1}`, at: "2026-12-13T12:00:00Z", updatedAt: "2026-12-13T12:00:00Z", text: body.text, card: body.card, cost: cost(body.card), status: "waiting", counts: {} }; tasks = [task, ...tasks]; return reply({ task }); }
         if (body.action === "switch") { enabled = body.on; return reply({ enabled, switchedAt: "2026-12-13T12:00:00Z" }); }
+        if (body.action === "connector") {
+          const connector = connectors.find(item => item.name === body.name);
+          if (!connector || connector.locked) return reply({ error: "This one stays off." }, 409);
+          Object.assign(connector, { on: body.on, at: "2026-12-14T12:00:00Z" });
+          return reply({ connector });
+        }
         if (body.action === "run") return enabled ? reply({ started: true, at: "2026-12-13T12:00:00Z" }) : reply({ error: "Switch Sigmund on first." }, 409);
         const task = tasks.find(item => item.id === body.id);
         task.status = { pause: "paused", resume: "waiting", cancel: "cancelled" }[body.action];
@@ -100,6 +108,12 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       // A run that stopped for a reason says it (the Italian fixture stopped with no search key); a finished run adds nothing.
       assert.match(await page.$eval("#opsSigLast", line => line.textContent), it ? /US\$0,61\. Non ha potuto cercare: manca la chiave di ricerca\.$/ : /US\$0\.61\.$/);
       assert.match(await page.$eval("#opsSigToday", line => line.textContent), it ? /120 di 400 ricerche, US\$0,90 di US\$3,00/ : /120 of 400 searches, US\$0\.90 of US\$3\.00/);
+      // The inbox's part of the last run (finder.md Part 8): its counts, why it stopped short, and the flagged places by
+      // host, never an address.
+      const inboxLine = await page.$eval("#opsSigInbox", line => line.hidden ? "" : line.textContent);
+      assert.match(inboxLine, it ? /^Posta \(prova\): 9 risposte lette, 2 da togliere dalla lista d'invio, 3 per te\. Non ha potuto leggere la posta: la chiave non è ancora salvata\. Per te: magazine\.example \(interessato\), radio\.example \(nuovo contatto\)\.$/ : /^Inbox \(practice\): 9 replies read, 2 to take off the mailing list, 3 for you\. For you: magazine\.example \(interested\), radio\.example \(new contact\)\.$/, `${label}: the inbox line`);
+      assert.ok(!/@/.test(inboxLine), `${label}: no address on the inbox line`);
+      if (width === 390 && scheme === "light") await (await page.$("#opsSigmund .ops-sig__status")).screenshot({ path: path.join(output, `status-390-${lang}.png`) });
       assert.match(await page.$eval("#opsSigTaskCount", line => line.textContent), it ? /^3 compiti$/ : /^3 tasks$/);
       assert.match(await page.$eval("#opsSigList", list => list.textContent), it ? /In corso[\s\S]*In pausa[\s\S]*Fatto/ : /Running[\s\S]*Paused[\s\S]*Done/);
 
@@ -143,6 +157,35 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       assert.ok(runPost && /^[A-Za-z0-9_-]{8,64}$/.test(runPost.requestId), `${label}: the second tap starts a run`);
       await page.waitForFunction(() => /Avviato|Started/.test(document.querySelector("#opsSigSwitchStatus")?.textContent || ""));
       assert.match(await page.$eval("#opsSigSwitchStatus", line => line.textContent), it ? /registro appare qui/ : /run log shows here/);
+
+      // His connectors (finder.md Part 8): a row each with its state; Google Places stays off with no button; Allow needs
+      // a second tap, then sends { action: "connector", name, on, requestId } and the row reads the new state.
+      await page.waitForSelector("#opsSigConnectors:not([hidden]) .ops-sig__con");
+      assert.equal(await page.$eval("#opsSigConTitle", title => title.textContent), it ? "Connettori" : "Connectors");
+      const conRows = await page.$$eval("#opsSigConList .ops-sig__con", rows => rows.map(row => [row.querySelector(".ops-sig__con-name").textContent, row.querySelector(".ops-sig__con-state").textContent, Boolean(row.querySelector("button"))]));
+      assert.equal(conRows.length, 7, `${label}: one row a connector`);
+      assert.deepEqual(conRows[0], [it ? "Siti web" : "Websites", it ? "Acceso dall'inizio" : "On from the start", true]);
+      assert.equal(conRows[1][0], it ? "Ricerca web" : "Web search");
+      assert.match(conRows[1][1], it ? /^Spento dal 14 dic, 02:00 GMT-8$/ : /^Off since Dec 14, 2:00\sAM PST$/, `${label}: the time is San Francisco time`);
+      const stateBelow = await page.$$eval("#opsSigConList .ops-sig__con", rows => rows.every(row => { const lines = row.querySelectorAll(".ops-sig__line"); return lines.length >= 2 && [...lines].slice(1).every((line, at) => line.getBoundingClientRect().top >= lines[at].getBoundingClientRect().bottom - 1); }));
+      assert.ok(stateBelow, `${label}: each state sits on its own line under the description`);
+      assert.deepEqual(conRows[5], ["Google Places", it ? "Resta spento." : "Stays off.", false], `${label}: a locked connector has no button`);
+      // The inbox starts off, with Sigmund's ask on its card (finder.md Part 8, point 1), and an Allow.
+      assert.deepEqual(conRows[6], [it ? "Risposte nella posta" : "Inbox replies", it ? "Spento" : "Off", true], `${label}: the inbox starts off`);
+      assert.match(await page.$eval("#opsSigConList .ops-sig__con:nth-child(7) .ops-sig__con-ask", line => line.textContent), it ? /^Posso leggere le risposte ai comunicati stampa/ : /^May I read the replies to DanzStak's press releases and other releases\?/, `${label}: his ask on the inbox card`);
+      assert.equal(await page.$$eval("#opsSigConList .ops-sig__con-ask", asks => asks.length), 1, `${label}: only the inbox asks`);
+      const allow = "#opsSigConList .ops-sig__con:nth-child(2) button";
+      assert.equal(await page.$eval(allow, button => button.textContent), it ? "Consenti" : "Allow");
+      if ((width === 320 || width === 390) && scheme === "light") await (await page.$("#opsSigConnectors")).screenshot({ path: path.join(output, `connectors-${width}-${lang}.png`) });
+      await centreTap(page, allow, touch);
+      assert.match(await page.$eval(allow, button => button.textContent), it ? /Tocca di nuovo per consentire/ : /Tap again to allow/);
+      await page.waitForTimeout(150);
+      assert.ok(!posts.some(body => body.action === "connector"), `${label}: one tap on Allow sends nothing`);
+      await centreTap(page, allow, touch);
+      const conPost = await settle(page, posts, body => body.action === "connector");
+      assert.ok(conPost && conPost.name === "web-search" && conPost.on === true && /^[A-Za-z0-9_-]{8,64}$/.test(conPost.requestId), `${label}: the second tap allows web search`);
+      await page.waitForFunction(() => /^(?:On since|Acceso dal)/.test(document.querySelector("#opsSigConList .ops-sig__con:nth-child(2) .ops-sig__con-state")?.textContent || ""));
+      assert.match(await page.$eval(allow, button => button.textContent), it ? /^Revoca$/ : /^Take back$/);
 
       // A rule: the words, no card.
       await page.fill("#opsSigAsk", "Send the release to clubs in Lisbon");

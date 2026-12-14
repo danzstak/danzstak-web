@@ -12,8 +12,19 @@ assert.match(t, /ReservedConcurrentExecutions: 1/, "one run at a time");
 assert.match(t, /Timeout: 900/);
 assert.match(t, /Default: '1'\n    AllowedValues: \['1', '0'\]/, "dry run unless the owner says otherwise");
 assert.match(t, /Handler: sigmund-finder-lambda\.handler/);
-assert.ok(!/\bses:|sesv2|SendEmail|SendRawEmail/i.test(t), "no SES permission");
-assert.ok(!/"\*"|'\*'|Action: \*|Resource: \*/.test(t), "no wildcard action or resource");
+// The one SES permission (the inbox, finder.md Part 8): put an address that asked to be removed on the suppression list,
+// in us-east-1 where SES sends. Never a send, a read of the list or a removal. SES takes no resource for this action, so
+// its statement is the template's only "*", held to that region.
+const suppressBlock = (t.split("- Sid: SuppressOptOuts")[1] || "").split("- Sid:")[0];
+assert.match(suppressBlock, /Action: \['ses:PutSuppressedDestination'\]\n\s+Resource: '\*'\n\s+Condition:\n\s+StringEquals:\n\s+aws:RequestedRegion: us-east-1\n/, "only PutSuppressedDestination, only in us-east-1");
+const withoutSuppress = t.replace("- Sid: SuppressOptOuts" + suppressBlock, "");
+assert.equal((t.match(/\bses:/g) || []).length, 1, "one SES action in the whole template");
+assert.ok(!/\bses:|sesv2|SendEmail|SendRawEmail|SendBulk|DeleteSuppressed|GetSuppressed|ListSuppressed/i.test(withoutSuppress), "no other SES permission");
+assert.ok(!/"\*"|'\*'|Action: \*|Resource: \*/.test(withoutSuppress), "no wildcard action or resource");
+// The inbox's key: that one secret, read-only.
+const inboxKey = (t.split("- Sid: InboxKey")[1] || "").split("- Sid:")[0];
+assert.match(inboxKey, /Action: \['secretsmanager:GetSecretValue'\]\n\s+Resource: !Sub 'arn:aws:secretsmanager:\$\{AWS::Region\}:\$\{AWS::AccountId\}:secret:danzstak\/zoho\/sigmund-read-\*'\n/, "the inbox reads its one key");
+assert.ok(!/support-mail|booking-replies|press\//.test(t), "no read of the mail buckets");
 // Part 3b: the ledger (sigmund#seen:<host>) and the run log (sigmund#run#<time>) moved to his own table, so the
 // sessions-table keys name only what stays there: the cursors and last run, the owner's tasks, the day's spend and the
 // asset counters. No "sigmund#*" any more: that pattern would still reach the old ledger and run log.
@@ -58,9 +69,9 @@ assert.match(memory, /Effect: Allow\n\s+Action: \['dynamodb:GetItem', 'dynamodb:
 assert.ok(!/Scan|Delete|CreateTable|UpdateTable|TimeToLive|Backup|Export|Restore|Stream|\/index\//.test(memory), "never a scan, a delete or the table itself");
 assert.ok(!/DeleteTable|DeleteItem|dynamodb:\*/.test(t), "nothing is ever deleted, and no wildcard on DynamoDB");
 const sids = [...t.matchAll(/- Sid: (\w+)/g)].map(match => match[1]);
-assert.equal(sids.length, 11, "the 10 statements it had and the new one: only the new table is added to the role");
+assert.equal(sids.length, 13, "the 11 statements it had and the inbox's two (its key, and the suppression list)");
 assert.equal(new Set(sids).size, sids.length);
-for (const sid of ["OwnOpsRecords", "OwnMemoryTable", "DirectoryCandidates", "VerdictOnUncheckedRows", "SiteOnRowsWithoutOne", "Brain", "ContactSnapshots", "OwnContactsFile", "OwnContactsFileMissingAnswer", "SearchAndJudgeKeys"]) assert.ok(sids.includes(sid), sid);
+for (const sid of ["OwnOpsRecords", "OwnMemoryTable", "DirectoryCandidates", "VerdictOnUncheckedRows", "SiteOnRowsWithoutOne", "Brain", "ContactSnapshots", "OwnContactsFile", "OwnContactsFileMissingAnswer", "SearchAndJudgeKeys", "HaikuJudge", "InboxKey", "SuppressOptOuts"]) assert.ok(sids.includes(sid), sid);
 const tables = [...t.matchAll(/table\/([A-Za-z-]+)/g)].map(match => match[1]);
 assert.deepEqual([...new Set(tables)].sort(), ["DANZSTAK-Sessions", "DANZSTAK-Sigmund", "DANZSTAK-VenueDirectory"], "its own table, the sessions table and the directory: no other table");
 assert.equal(tables.filter(name => name === "DANZSTAK-Sigmund").length, 1, "the memory table is reached by one statement");

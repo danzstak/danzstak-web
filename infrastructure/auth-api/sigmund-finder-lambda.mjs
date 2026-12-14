@@ -14,7 +14,9 @@ import { GOOGLE_HOLD, GOOGLE_PLACES_ON } from "./google-keep.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
 import { samePlaceKey } from "./place-key.mjs";
+import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-connectors.mjs";
 import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
+import { INBOX_SECRET, createInboxStep, zohoReader } from "./sigmund-inbox.mjs";
 
 // ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
 // for Admin → Sigmund. The switch, the ledger and the run log are in his own table (Part 3b): settings / switch,
@@ -267,6 +269,12 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
   return {
     // The kill switch: settings / switch in his own table. Missing means off.
     async enabled() { return (await memoryStore.get(memoryKeys.settingsSwitch()))?.finderEnabled === true; },
+    // His connectors' switches (finder.md Part 8): { name → { on, at } } for those the owner has set; a missing one is its
+    // start value (sigmund-connectors.mjs). One GetItem each, so a read that fails throws and the run doesn't go out.
+    async connectors() {
+      const items = await Promise.all(CONNECTOR_NAMES.map(name => memoryStore.get(memoryKeys.settingsConnector(name))));
+      return Object.fromEntries(items.filter(item => typeof item?.sk === "string" && item.sk.startsWith("connector#")).map(item => [item.sk.slice(10), { on: item.on, at: item.at }]));
+    },
     async brain() {
       if (brainCache) return brainCache;
       const brain = await readJson(buckets.brain, "finder/brain.json");
@@ -373,6 +381,17 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       found[key] = { ...contact, verdict: "verified", source: "sigmund-finder" };
       await s3.send(new PutObjectCommand({ Bucket: buckets.contacts, Key: FOUND_CONTACTS_KEY, Body: JSON.stringify(found), ContentType: "application/json" }));
     },
+    // The inbox (sigmund-inbox.mjs): where its reading got to, on ops#sigmund ({ since, low, top } in ms, numbers only),
+    // and the replies already read, in his own memory (reply / <fingerprint>, through the guard).
+    async inboxCursor() {
+      try { const cursor = JSON.parse((await getSettings()).inboxCursor?.S || "{}"); return cursor && typeof cursor === "object" ? cursor : {}; } catch { return {}; }
+    },
+    async saveInboxCursor({ since = 0, low = 0, top = 0 } = {}) {
+      const cursor = Object.fromEntries(Object.entries({ since, low, top }).map(([field, value]) => [field, Number.isFinite(Number(value)) && Number(value) > 0 ? Math.floor(Number(value)) : 0]));
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET inboxCursor = :c", ExpressionAttributeValues: { ":c": S(JSON.stringify(cursor)) } }));
+    },
+    replySeen: fp => memory.replySeen(fp),
+    keepReply: reply => guarded(() => memory.keepReply(reply)),
     async saveCursor(lane, n) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET #c = :n", ExpressionAttributeNames: { "#c": `cursor_${lane}` }, ExpressionAttributeValues: { ":n": N(n) } }));
     },
@@ -466,16 +485,33 @@ export function createFinderHandler(deps) {
     if (!isFinderEvent(event)) return { ok: false, reason: "not_a_schedule" };
     const env = deps.env || process.env;
     const built = await deps.build(env);
+    // The owner's connector switches (finder.md Part 8), read before anything goes out. A service whose switch is off is
+    // not even handed to the finder; one that can't be read stops the run (CONNECTORS_UNREAD) before any call.
+    let connectors = { off: [], unread: false };
+    try { connectors = { off: connectorsOff(connectorStates(await built.store.connectors())), unread: false }; } catch { connectors = { off: [], unread: true }; }
+    const on = name => !connectors.unread && !connectors.off.includes(name);
+    const judging = on("judge");
+    const clock = deps.clock || Date.now, log = (message, name) => console.warn(message, { errorName: name });
+    // The inbox (finder.md Part 8): its key is read, and its reader built, only while its switch is on. No key: the step
+    // says NO_INBOX_KEY and reads nothing.
+    let inbox = null;
+    if (on("inbox") && typeof built.inbox === "function") {
+      const parts = await built.inbox().catch(() => null);
+      inbox = createInboxStep({ reader: parts?.reader || null, suppress: parts?.suppress, knownHost: host => built.store.exists(host), store: built.store, clock, log });
+    }
     const finder = createSigmundFinder({
-      search: built.search, stations: built.stations || null, maps: built.maps || null, fetchPage: built.fetchPage,
+      search: on("web-search") && judging ? built.search : null,
+      stations: on("radio-browser") && judging ? built.stations || null : null,
+      maps: { google: on("google-places") ? built.maps?.google || null : null, osm: on("openstreetmap") ? built.maps?.osm || null : null },
+      fetchPage: built.fetchPage, connectors, inbox,
       judge: createJudge({ haiku: built.haiku, sonnet: built.sonnet, brain: await built.store.brain().catch(() => null) }),
-      mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock: deps.clock || Date.now,
-      dryRun: dryRunFrom(env.DRY_RUN), log: (message, name) => console.warn(message, { errorName: name })
+      mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock,
+      dryRun: dryRunFrom(env.DRY_RUN), log
     });
     const left = typeof context.getRemainingTimeInMillis === "function" ? context.getRemainingTimeInMillis() : 900000;
-    const report = await finder.run({ stopByMs: (deps.clock || Date.now)() + left - 30000 });
+    const report = await finder.run({ stopByMs: clock() + left - 30000 });
     // Counts only: never an address, a page or a key.
-    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd });
+    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd, inbox: report.inbox && { stopped: report.inbox.stopped, read: report.inbox.read || 0, suppressed: report.inbox.suppressed || 0, flagged: report.inbox.flagged || 0 } });
     return { ok: true, stopped: report.stopped, dryRun: report.dryRun };
   };
 }
@@ -491,6 +527,10 @@ async function buildFromAws(env) {
       try { const parsed = JSON.parse(value); for (const field of fields) if (parsed[field]) return String(parsed[field]).trim(); } catch {}
       return value.trim();
     } catch { return ""; }
+  };
+  // A secret that holds several fields, as an object ({} when it is missing or not JSON). Never logged.
+  const secretFields = async name => {
+    try { const value = JSON.parse((await secrets.send(new GetSecretValueCommand({ SecretId: name }))).SecretString || "{}"); return value && typeof value === "object" ? value : {}; } catch { return {}; }
   };
   const [braveKey, anthropicKey, placesKey] = await Promise.all([secret(env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key", ["apiKey", "key", "value"]), secret(env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key", ["apiKey", "key", "value"]), GOOGLE_PLACES_ON ? secret(env.GOOGLE_PLACES_SECRET_NAME || "danzstak/places/google-key", ["apiKey", "GOOGLE_PLACES_API_KEY", "key", "value"]) : ""]);
   const store = createFinderStore({
@@ -511,7 +551,17 @@ async function buildFromAws(env) {
     fetchPage: finderPageReader(),
     haiku: ai.bedrockLlm({ client: new BedrockRuntimeClient({ region: env.AI_BEDROCK_REGION || region, maxAttempts: 1 }), Command: ConverseCommand, extractModel: ai.BEDROCK_MODELS.haiku }),
     sonnet: ai.anthropicLlm({ apiKey: anthropicKey, writeModel: env.JUDGE_SONNET_MODEL || "claude-sonnet-5-5" }),
-    mx: mxCheck()
+    mx: mxCheck(),
+    // The inbox (finder.md Part 8), built only when its switch is on: the owner's read-only Zoho key (Self Client,
+    // READ scopes) and DanzStak's SES suppression list in us-east-1, where SES sends. The one SES call adds an
+    // address to that list; the role can't send, read or remove anything there.
+    async inbox() {
+      const reader = zohoReader({ secret: await secretFields(env.INBOX_SECRET_NAME || INBOX_SECRET) });
+      if (!reader) return { reader: null };
+      const { SESv2Client, PutSuppressedDestinationCommand } = await import("@aws-sdk/client-sesv2");
+      const ses = new SESv2Client({ region: env.SES_REGION || "us-east-1", maxAttempts: 2 });
+      return { reader, suppress: (address, reason) => ses.send(new PutSuppressedDestinationCommand({ EmailAddress: address, Reason: reason === "BOUNCE" ? "BOUNCE" : "COMPLAINT" })) };
+    }
   };
 }
 

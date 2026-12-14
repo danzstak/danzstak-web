@@ -173,6 +173,22 @@ const fs = require("node:fs");
   assert.deepEqual(plainReport.site.maps, { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 });
   assert.deepEqual(plain.sites, [], "no search finds these sites");
 
+  // The owner's connector switches (finder.md Part 8): each map has its own; a map switched off is never asked.
+  looked.google.length = 0; looked.osm.length = 0;
+  const noOsm = makeStore();
+  const noOsmReport = await S.createSigmundFinder({ ...deps(noOsm), connectors: { off: ["openstreetmap"] }, dryRun: false }).run();
+  assert.deepEqual(looked.osm, [], "OpenStreetMap switched off: no Overpass query");
+  assert.ok(looked.google.length > 0, "Google is its own switch");
+  assert.equal(noOsmReport.site.maps.osm, 0);
+  assert.deepEqual(noOsmReport.connectorsOff, ["openstreetmap"]);
+  looked.google.length = 0; looked.osm.length = 0;
+  const noGoogle = makeStore();
+  const noGoogleReport = await S.createSigmundFinder({ ...deps(noGoogle), connectors: { off: ["google-places"] }, dryRun: false }).run();
+  assert.deepEqual(looked.google, [], "Google Places off: no Google call");
+  assert.deepEqual(looked.osm, ["corner0000000000000a"], "OpenStreetMap still asked for the row with a position");
+  assert.equal(noGoogleReport.site.maps.google, 0);
+  assert.equal(noGoogle.day.at(-1).places, 0, "no Google call counted against the day");
+
   // The Lambda: the day record keeps Google calls; the key is DanzStak's Places key from Secrets Manager.
   const sent = [];
   const commands = Object.fromEntries(["GetItemCommand", "PutItemCommand", "UpdateItemCommand", "BatchGetItemCommand", "ScanCommand", "GetObjectCommand", "PutObjectCommand"].map(name => [name, class { constructor(input) { this.name = name; this.input = input; } }]));

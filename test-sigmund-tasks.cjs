@@ -207,9 +207,9 @@ const fs = require("node:fs");
   const writes = sent.filter(command => command.kind === "transact").length;
   assert.equal(writes, 0, "asking and pricing write nothing");
 
-  // --- A stale sign-in can't start, pause, resume, cancel or switch.
+  // --- A stale sign-in can't start, pause, resume, cancel, switch or set a connector.
   const good = { job: "find", kinds: ["club"], places: ["Lisbon"], genres: ["techno"], count: 50 };
-  for (const body of [{ action: "start", card: good }, { action: "pause", id: "aaaaaaaaaaa1" }, { action: "switch", on: true }]) {
+  for (const body of [{ action: "start", card: good }, { action: "pause", id: "aaaaaaaaaaa1" }, { action: "switch", on: true }, { action: "connector", name: "web-search", on: false }]) {
     const refused = await call("POST", { body: { ...body, requestId: rid() } });
     assert.equal(refused.statusCode, 403); assert.equal(json(refused).reauthenticationRequired, true);
   }
@@ -292,6 +292,47 @@ const fs = require("node:fs");
   assert.equal(memory.get("settings|switch").finderEnabled.BOOL, false);
   sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, finderEnabled: { BOOL: true } });
   assert.equal(json(await call("GET")).enabled, false, "the old switch on ops#sigmund turns nothing on");
+
+  // --- His connectors (finder.md Part 8): status shows each one; the owner switches one at a time, logged, in his table.
+  const C = await import("./infrastructure/auth-api/sigmund-connectors.mjs");
+  const conShown = json(await call("GET")).connectors;
+  assert.deepEqual(conShown, C.connectorStates(), "nothing written yet: every connector at its start value");
+  assert.deepEqual(conShown.map(item => item.name), C.CONNECTOR_NAMES);
+  const conOff = await call("POST", { body: { action: "connector", name: "web-search", on: false, requestId: rid() } });
+  assert.equal(conOff.statusCode, 200);
+  assert.deepEqual(json(conOff).connector, { name: "web-search", on: false, at: json(conOff).connector.at, locked: false });
+  const conItem = memory.get("settings|connector#web-search");
+  assert.equal(conItem.on.BOOL, false);
+  assert.equal(conItem.by.S, "owner", "a role in his memory, never the account");
+  assert.ok(!JSON.stringify(conItem).includes(OWNER));
+  assert.deepEqual(Object.keys(conItem).sort(), ["at", "by", "on", "pk", "sk"], "on, when and who: never a key");
+  assert.deepEqual(M.unmarshal(conItem), M.connectorItem({ name: "web-search", on: false, at: M.unmarshal(conItem).at, by: "owner" }), "the same item his memory builds");
+  assert.doesNotThrow(() => M.guardItem(M.unmarshal(conItem)));
+  const conLog = [...tours.values()].find(item => item.action.S === "sigmund_connector_off");
+  assert.ok(conLog, "the admin log keeps who and when");
+  assert.equal(conLog.note.S, "web-search", "and which connector");
+  const afterOff = json(await call("GET")).connectors.find(item => item.name === "web-search");
+  assert.equal(afterOff.on, false); assert.equal(afterOff.at, json(conOff).connector.at);
+  const conOn = await call("POST", { body: { action: "connector", name: "web-search", on: true, requestId: rid() } });
+  assert.equal(json(conOn).connector.on, true);
+  assert.ok([...tours.values()].some(item => item.action.S === "sigmund_connector_on" && item.note.S === "web-search"));
+  assert.equal(json(await call("GET")).connectors.find(item => item.name === "web-search").on, true);
+  const locked = await call("POST", { body: { action: "connector", name: "google-places", on: true, requestId: rid() } });
+  assert.equal(locked.statusCode, 409); assert.equal(json(locked).error, "This one stays off.");
+  assert.ok(!memory.has("settings|connector#google-places"), "a locked connector is never written");
+  for (const body of [{ name: "gmail", on: true }, { name: "web", on: "yes" }, { name: "", on: true }, { on: false }]) {
+    assert.equal((await call("POST", { body: { action: "connector", ...body, requestId: rid() } })).statusCode, 400, JSON.stringify(body));
+  }
+  const repeatId = rid();
+  await call("POST", { body: { action: "connector", name: "judge", on: false, requestId: repeatId } });
+  const repeat = await call("POST", { body: { action: "connector", name: "judge", on: true, requestId: repeatId } });
+  assert.equal(repeat.statusCode, 409, "the same request twice is done once");
+  assert.equal(memory.get("settings|connector#judge").on.BOOL, false, "and the second never lands");
+  await call("POST", { body: { action: "connector", name: "judge", on: true, requestId: rid() } });
+  session = { userId: MEMBER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
+  assert.equal((await call("POST", { body: { action: "connector", name: "web", on: false, requestId: rid() } })).statusCode, 403, "only the owner");
+  session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
+  assert.ok(!memory.has("settings|connector#web"));
   // The Auth API may read and write that one item in his table, and nothing else there (aws-deploy-auth-api.ps1).
   const deployScript = require("node:fs").readFileSync("aws-deploy-auth-api.ps1", "utf8").replace(/\r\n/g, "\n");
   const grant = (deployScript.split('Sid = "SigmundSwitch"')[1] || "").split("\n      }")[0];
@@ -373,7 +414,7 @@ const fs = require("node:fs");
   assert.match(html, /<textarea id="opsSigAsk"[^>]*maxlength="500"/, "the ask box takes 500 characters, as the server does");
   assert.match(ops, /if \(name === "sigmund"\) window\.danzstakOpsSigmund\?\.open\(askReauth(?:, \{ openTaskList: \(task, title\) => openList\("", title, task\) \})?\)/);
   assert.match(ops, /location\.hash === "#sigmund"/);
-  assert.match(ops, /sigmund_\(task_\(start\|pause\|resume\|cancel\)\|on\|off\)/, "the admin log names Sigmund's actions");
+  assert.match(ops, /sigmund_\(task_\(start\|pause\|resume\|cancel\)\|on\|off\|connector_\(on\|off\)\)/, "the admin log names Sigmund's actions, his connectors' too");
   assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(page), "the page never writes HTML from text");
   assert.deepEqual([...new Set([...page.matchAll(/https:\/\/([a-z0-9.-]+)/g)].map(match => match[1]))], ["api.danzstak.com"], "the page talks only to DanzStak");
   // Every word the page shows has Italian, French and Spanish.
