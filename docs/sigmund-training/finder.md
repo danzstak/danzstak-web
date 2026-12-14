@@ -368,7 +368,11 @@ A **Sigmund** tab on the Admin page (`ops.html`), beside Outlets. Owner only: Co
    - **A dry run** changes no task.
    - **Every run except a switched-off one** writes `lastRun` on `ops#sigmund`, counts only: at, dry run, searches, saved, verified, US$, why it stopped, tasks.
    - **See what he found** (built 14 Dec): a task that kept something has the button. It opens the Our assets list read by that task (`GET /ops/assets?task=<id>`, the owner only, a 12-hex id only, every kind, rows held or rejected left out), each row naming its kind, with search and the CSV. Checks: `test-asset-totals.cjs`, `browser-checks/ops-sigmund.cjs`.
-   - **Not built yet:** Run now (an Auth API route that starts the manual event).
+   - **Run now** (built 14 Dec): a button under the switch, shown only while he is switched on. One tap asks, the second starts one run (`POST /ops/sigmund` `{ action: "run" }`, the owner only, a fresh sign-in, a request id and an admin-log line `sigmund_run_now`).
+     - The Auth API calls his function once without waiting (`InvocationType: "Event"`, the manual event `{ source: "danzstak.manual" }`), with the Lambda client from the runtime's SDK. Its policy may call only `DANZSTAK-Sigmund-Finder` (`SigmundRunNow` in `aws-deploy-auth-api.ps1`).
+     - At most one Run now in 15 minutes (`sigmund#runnow` in the sessions table, written with a time check). Switched off, nothing starts ("Switch Sigmund on first.").
+     - The run keeps the same run and day caps, writes its own run log and `lastRun`, and is a practice run while `DRY_RUN` is 1. A tap during a scheduled run waits for it (the function runs one at a time).
+     - Checks: `test-sigmund-tasks.cjs`, `browser-checks/ops-sigmund.cjs`.
 5. **Memory:** search a host and see what he knows: when he looked, what he decided and why, the contact verdict and the page it was read on (never the address). Correction buttons: Closed, Not a club (pick the right kind), Wrong city (type it), Never look again. A correction also fixes the directory row through the same owner route the asset lists use (one row at a time, never a bulk write), and he remembers it.
 6. **Brain:** the city order (drag), each lane's share, and the search words per kind. Each change is saved with who and when, with Undo to the last version. "Berlin and Paris first, never an Italian city first" is checked on save.
 

@@ -1991,11 +1991,23 @@ const ads = createAds({
   randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
 });
 
+// Run now (finder.md Part 4): one call to the finder's own function, without waiting for it. The Lambda client comes from
+// the AWS SDK that ships in the Lambda runtime (createRequire, no new package), like Bedrock's above. The role may call
+// only that function (SigmundRunNow in aws-deploy-auth-api.ps1).
+let sigmundLambda;
+async function startSigmundFinder(event) {
+  if (!sigmundLambda) {
+    const { LambdaClient, InvokeCommand } = createRequire(import.meta.url)("@aws-sdk/client-lambda");
+    sigmundLambda = { client: new LambdaClient({ region: process.env.AWS_REGION || "us-west-1", maxAttempts: 1 }), InvokeCommand };
+  }
+  await sigmundLambda.client.send(new sigmundLambda.InvokeCommand({ FunctionName: process.env.SIGMUND_FINDER_FUNCTION || "DANZSTAK-Sigmund-Finder", InvocationType: "Event", Payload: Buffer.from(JSON.stringify(event)) }));
+}
+
 // Admin → Sigmund (owner 13 Dec 2026): the owner gives the finder a job in plain words; the finder runs it.
 const sigmundTasks = createSigmundTasks({
   db, commands: { GetItemCommand, TransactWriteItemsCommand }, tableName, logTable: toursTable,
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
-  corsHeaders, allowedOrigins, llm: async () => { await aiEpkHandler(); return aiLlmClient; },
+  corsHeaders, allowedOrigins, llm: async () => { await aiEpkHandler(); return aiLlmClient; }, runFinder: startSigmundFinder,
   randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
 });
 

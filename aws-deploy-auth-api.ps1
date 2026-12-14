@@ -298,6 +298,14 @@ try {
         Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:TransactWriteItems")
         Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Sigmund"
         Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("settings") } }
+      },
+      @{
+        Sid = "SigmundRunNow"
+        Effect = "Allow"
+        # Admin -> Sigmund -> Run now (finder.md Part 4): start one finder run, the manual event, without waiting. Only
+        # his function; the finder keeps its own run and day caps.
+        Action = @("lambda:InvokeFunction")
+        Resource = "arn:aws:lambda:us-west-1:$($identity.Account):function:DANZSTAK-Sigmund-Finder"
       }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $Policy -Encoding ascii
