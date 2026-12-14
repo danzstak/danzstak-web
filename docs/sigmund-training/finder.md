@@ -721,7 +721,7 @@ Queue row SIGMUND-WRITER. It needs the `reasoning`, `press-wire` and `newsletter
    - A DACH place is never on a wire send.
    - Words in en/it/fr/es.
 
-## Part 10: Getting members, and a good conversion rate (owner 14 Dec: "sigmund should know how to get users on danzstak and get a good conversion rate")
+## Part 10: Getting members, a good conversion rate, members using the products, and household names (owner 14 Dec: "sigmund should know how to get users on danzstak and get a good conversion rate", "sigmund needs to know how to get users onto the danzstak platform and get users using the products", "sigmund needs to know how to biuld the danzstak products into hoiusehold names")
 
 Queue row SIGMUND-GROWTH. It needs the `growth` and `reasoning` connectors (Part 8). The outreach plan itself is queue row GROWTH; this part is what Sigmund measures and proposes.
 
@@ -736,21 +736,34 @@ Queue row SIGMUND-GROWTH. It needs the `growth` and `reasoning` connectors (Part
    - waitlist joins against sign-ups while the 250 places are full;
    - of new members, how many publish an EPK, post, or buy in their first week.
    A step DanzStak doesn't count yet is named as a gap for the owner, never guessed.
-3. **What he does each week:** a short note on Admin → Sigmund for the owner, in San Francisco time:
+3. **Members using the products** (owner 14 Dec: "get users using the products"). For each product (EPK, the Booking Agent's pitches, Tour Manager, a Bazaar shop and its listings, events and tickets, Tribes, SYNC calls, the AI EPK, AI profile and AI shop, The Signal), from the counts Admin keeps:
+   - how many members used it in the last 7 and 30 days, and how many of the new members did in their first week;
+   - its steps, and where members stop: an EPK started but not published, a pitch drafted but not sent, a shop opened with no listing, a checkout opened but not paid;
+   - whether the product worked when they tried (the morning system check, queue row DAILY-PRODUCTS): a step where members stop because it broke is a fix, never a nudge.
+   A step DanzStak doesn't count yet is named as a gap, never guessed.
+4. **Making the products household names** (owner 14 Dec: "biuld the danzstak products into hoiusehold names"):
+   - Each product keeps one name, written the same way everywhere (the names in `docs/KNOWLEDGE-BASE.md`): DanzStak's pages, releases, newsletters, share cards and his own notes.
+   - The product of the week (queue row SIGMUND-NEWS-DESK, owner: "Rotate a product every week along with a press release about the platform") carries the name out: its release, The Signal's story and DanzStak's own posts.
+   - How known each product is, counted each month: outside pages that name it (mentions, Part 13), pickups of its releases (PRESS-PICKUP), and sign-ups and product use that came from a share, an invite or the press (`?src=` tags).
+   - In the weekly note: which product is least known for how much members use it, and at most one proposal to raise it (a release, a story, a share card, an outlet or record shop to reach). It goes out only on the owner's yes.
+5. **What he does each week:** a short note on Admin → Sigmund for the owner, in San Francisco time:
    - the numbers against last week;
-   - the step where most people stop;
+   - the step where most people stop, in joining and in each product;
    - at most three proposals, each with the number it should move and how to check it a week later. For example: words on the landing page, a share card, which outlets or record shops to reach, or a fix.
-4. **Proposals only.**
+6. **Proposals only.**
    - Words on public pages are the managing session's and the owner's to change.
    - Code changes go as draft PRs through the `code` connector.
    - Outreach goes out only with the owner's yes (the send rules).
    - Nothing is changed on the site by him alone.
-5. **Never:**
+7. **Never:**
    - DanzStak's own rules hold: no streaks, no "you're missing out", no infinite feed, no ranking to keep people scrolling.
    - No bought lists, no paying Facebook or Google for ads (GROWTH), and no tracking a person across the web.
-6. **Checks** (`test-sigmund-growth.cjs`):
+8. **Checks** (`test-sigmund-growth.cjs`):
    - The note uses only the counts Admin keeps.
    - A missing count is shown as a gap, not a number.
+   - Each product has its own used-in-7-and-30-days line and its stopping step.
+   - A step that broke in the morning check is shown as a fix, not a proposal to nudge members.
+   - Each product's monthly "how known" line counts only mentions, pickups and `?src=` sign-ups, and shows a gap where one is missing.
    - No email address or account name is in the note.
    - A proposal can't change anything until the owner says yes.
 
@@ -819,6 +832,89 @@ Queue row SIGMUND-AGENTS. It needs the `reasoning` and `workbench` connectors (P
    - A reported address is not stored before the four-part test.
    - Every job stops at its limit.
    - No address in a job's report.
+
+## Part 13: The little brother: every site DanzStak has touched, the owner's names and brands, and his data (owner 14 Dec: "i want you to build sigmund as your little brother wo is an autonomous agent for the websites that danzstak has had interaction with at least one way", "this automous agent should monitor these websites mentions of one of danzstak products or anything assocciated to me or my webasphere that i have done over the years", "sigmund should know how to find my data and get my data off the data brokers and send me approvals to remove my data from brokers", "sigmund should always be monitoring my data", "sigmund needs to protect my name and brands")
+
+Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session proposed this plan in chat on 14 Dec and the owner said "yes". The managing session builds it, one PR per row.
+
+1. **Who leads, and what he does alone.**
+   - Sigmund is the managing session's little brother. The managing session leads him and reads his reports; he reports to Admin → Sigmund and in his run log.
+   - **Alone** he reads, checks, verifies, tracks pickups, remembers, and flags.
+   - **Only on the owner's yes** does anything go out: a send, a post, a submitted form, a report to a site, a host or a platform. That is the same rule as every other part. Anything legal goes to the lawyer first.
+   - Every rule of the earlier parts holds: robots.txt obeyed, no 403 or 429 passed, his user agent, never public Nominatim, no address or person stored in his memory, counts only in reports.
+
+2. **The touched-sites list (SIGMUND-WATCH).** One list of every site DanzStak has touched in at least one way, by host only:
+   - Sigmund read it (`place#<host>` in his memory);
+   - DanzStak sent it a release or a card (the send lists in the private bucket; only the host leaves them);
+   - it replied (`reply` rows, Part 8);
+   - it published us (`press-<id>-published`, queue row PRESS-PICKUP);
+   - a club or promoter was pitched, or opened an EPK;
+   - it is in the directory with a website.
+   Each host becomes a `site#<host>` row in his memory: the kinds of touch, first and last dates, last read, and what changed. No address, no person, no page text. The managing session writes the hosts from the private lists as a snapshot, `sigmund/touched-hosts.json` in the private bucket, and Sigmund folds it in. DACH sites (DE, AT, CH, LI) stay out until the owner says, like the hunts.
+
+3. **The watch (SIGMUND-WATCH).** Each night, in the finder's 2–6 am Pacific window, Sigmund re-reads a share of the touched sites, so every one is read at least once a week:
+   - the home page, and the site's own feeds (RSS or Atom);
+   - its own site search where it has one (WordPress, Blogger), for the watch terms (point 4);
+   - the same reader and fetch rules as PRESS-PICKUP: public https pages only, 15 s and 2 MB a page, at most 4 requests per site a run.
+   What he notes: a site that closed, moved or changed its desk (flagged for the four-part test, never rewritten by him); a release pickup (it goes to PRESS-PICKUP's rows); and a mention (point 4).
+
+4. **Mentions (SIGMUND-WATCH).** A page on a touched site that names:
+   - **DanzStak** or one of its products (the names in `docs/KNOWLEDGE-BASE.md`). Product names that are common words (Pivot, Tribes, Bazaar, SYNC, The Roll) count only on a page that also names DanzStak;
+   - **the owner or his websphere**: his names and brands (point 5).
+   A mention is kept as a `mention` row: the host, the page's path, its own title (at most 120 characters), which term matched, and the date found. No quote from the page, no address. Admin → Sigmund shows the new mentions; each one links to its page.
+   **Mentions on sites DanzStak never touched** need web search: once the Brave key is in Secrets Manager, a weekly search of the watch terms. A site found that way joins the touched list as "mentioned us".
+
+5. **His names and brands (SIGMUND-BRAND).**
+   - **The names list.** The owner gives it; nothing is added that he didn't name. Kept as `sigmund/owner-names.json` in the private bucket, written by the managing session from his words, never in the repo or a log. On 14 Dec the managing session asked for it; until he answers, only **DanzStak** is on it. Names found in the repo, waiting for his yes: Eroticon / DJ Eroticon, CyborPunx, Sleeping Dragon Records, SFScoop, and his own name.
+   - **On DanzStak itself:** each name on the list becomes a reserved username, and so does the same name with dots, dashes or underscores. Nobody else can sign up as it; an account that already holds it keeps it. Checked on the server (sign-up and the change-username route). No reserved list exists in the code today.
+   - **Lookalike web addresses:** each day Sigmund reads the public certificate logs at crt.sh for new certificates whose names carry DanzStak or a name on the list. DanzStak's own addresses are skipped.
+   - **Copies and impersonation:** pages that copy the owner's pictures or EPK text, pose as him or his brands, or sell his records without him. Found through the watch (point 3), the mentions search and the lookalike check.
+   - **What he does with a find:** a card on Admin → Sigmund → Names and brands with the link, the date and what he saw. He drafts the fix: a report to the site, its host or the platform, or a copyright notice. It goes out only on the owner's yes; anything legal goes to the lawyer first.
+
+6. **His data on data brokers (SIGMUND-MYDATA).** For the owner's own data only. Sigmund never looks anyone else up.
+   - **The first step is the owner's own:** if he is a California resident, the state's DROP site (https://cppa.ca.gov/data_brokers/) sends one deletion request to every registered data broker, and since 1 Aug 2026 brokers must work through DROP requests at least every 45 days. DROP checks his identity, so Sigmund can't file it for him.
+   - **What Sigmund matches on:** the owner saves the details himself in CloudShell as the secret `danzstak/sigmund/owner-data` (his names, cities, emails, phones), like the Zoho key. Only the finder role reads it. It never goes into chat, the repo, a log, his memory or a report.
+   - **Which sites:** the people-search and data broker sites, starting from the state's public data broker registry. For each, he reads the site's own pages for how it takes a removal request.
+   - **The check:** on a site whose robots.txt lets him read, he looks for a listing that matches the owner. A site that blocks him (robots.txt, a 403 or 429, a CAPTCHA) goes on the owner's list as a link to check by hand; he never gets past a block.
+   - **The approval:** each listing found is a card on Admin → Sigmund → Your data: the site, the date found, **Remove** or **Not now**. The listing's link stays in the private bucket (`sigmund/owner-data/listings.json`); his memory keeps only `broker#<host>` with its state (found, asked, removed, back) and dates.
+   - **On Remove:** he makes the site's removal request the way the site takes it. Where it needs a CAPTCHA, an ID upload or a click in the owner's own inbox, he hands the owner the link with what can be filled in already.
+   - **Always watching** (owner: "sigmund should always be monitoring my data"): every site is checked again every 45 days. A listing that comes back is a new card. Each night's report says what was found, asked, removed and came back, as counts.
+
+7. **Connectors** (Part 8). New switches, each **Off** until the owner taps Allow:
+   | Connector | What it lets him do | Key |
+   |---|---|---|
+   | `watch` | Re-read the touched sites and their feeds (points 2–4) | none |
+   | `brand-watch` | Read crt.sh's public certificate logs (point 5) | none |
+   | `owner-data` | Check data broker sites for the owner's listings (point 6) | `danzstak/sigmund/owner-data` |
+
+8. **What the owner sees on Admin → Sigmund**, in San Francisco time: the touched sites (how many, read this week, changed); new mentions; names and brands finds; your data (cards waiting for Remove, and asked, removed, back). Each card links to its page.
+
+9. **Build order**, one PR each:
+   1. SIGMUND-WATCH: the touched-sites list, the nightly watch and mentions on touched sites (reusing PRESS-PICKUP's reader).
+   2. SIGMUND-BRAND: reserved usernames and the lookalike check (the names list first).
+   3. SIGMUND-MYDATA: the broker checks and the Remove cards (after the owner saves `danzstak/sigmund/owner-data`).
+   Mentions across the whole web come once the Brave key is in Secrets Manager.
+
+10. **Checks:**
+    - `test-sigmund-watch.cjs`:
+      - a host comes into the list from each kind of touch;
+      - no address or person is stored;
+      - every site is read within 7 days;
+      - a common-word product name without "DanzStak" is not a mention;
+      - robots.txt is obeyed, and no 403 or 429 is passed;
+      - DACH sites are skipped.
+    - `test-sigmund-brand.cjs`:
+      - a reserved name (and its dotted or dashed form) is refused at sign-up and on a username change;
+      - the account that holds it keeps it;
+      - a crt.sh certificate for a lookalike address makes a card;
+      - DanzStak's own addresses make none;
+      - nothing is sent without the owner's yes.
+    - `test-sigmund-mydata.cjs`:
+      - the details secret never reaches a log, a row or a report;
+      - a blocked site becomes "check by hand";
+      - Remove is the only way a request goes out;
+      - a listing that comes back makes a new card;
+      - only the owner's own details are ever looked up.
 
 ## Switching it on (owner only, when he says go)
 
