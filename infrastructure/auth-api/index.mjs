@@ -123,6 +123,7 @@ import { createCountryFill } from "./country-fill.mjs";
 import { createDuplicateMarks } from "./duplicate-marks.mjs";
 import { createAddressMoveOut } from "./address-moveout.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
+import { mergeVenue, savable, withProvenance } from "./google-keep.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -4937,7 +4938,9 @@ function deduplicateVenues(places) {
     const identity = `${normalizedVenueText(place.name)}|${streetNumber}|${normalizedVenueText(place.locality)}`;
     const key = identity === "||" ? place.venueKey : identity;
     const current = unique.get(key);
-    if (!current) { unique.set(key, place); continue; }
+    // Who the record is and what of it may be saved: Google's part is shown, never kept (google-keep.mjs).
+    if (!current) { unique.set(key, withProvenance(place)); continue; }
+    mergeVenue(current, place);
     const merge = field => [...new Set([...(current[field] || []), ...(place[field] || [])])];
     current.websites = merge("websites").slice(0, 2);
     current.emails = merge("emails").slice(0, 2);
@@ -5005,7 +5008,8 @@ function withClubRecords(venues, records) {
 async function saveFoundPlaces(places, finderKind = "") {
   if (clubWritesBlocked) return;
   const at = new Date().toISOString(), seen = new Set();
-  const found = (places || []).map(place => clubFromPlace({ ...place, kind: kindOfPlace(place, finderKind) })).filter(club => club && !seen.has(club.venueKey) && seen.add(club.venueKey));
+  // Only what a source other than Google gave is kept; a place only Google found is shown, never saved (google-keep.mjs).
+  const found = (places || []).map(savable).filter(Boolean).map(place => clubFromPlace({ ...place, kind: kindOfPlace(place, finderKind) })).filter(club => club && !seen.has(club.venueKey) && seen.add(club.venueKey));
   if (!found.length) return;
   const work = mapLimit(found.slice(0, 400), 12, async club => {
     try {
