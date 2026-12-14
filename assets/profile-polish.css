@@ -138,7 +138,16 @@ body.profile-page{background:#fff!important}
 .profile-past-delete .ds-action-icon{width:20px;height:20px}
 .profile-photo-sheet button:focus-visible{outline:3px solid #ff5a1f;outline-offset:2px}
 
-/* UIKIT 4b: on a phone the pill row runs to both screen edges (it scrolls sideways), its first pill on the content line. */
-@media(max-width:600px){.profile-page .profile-tabs{margin-inline:-16px;padding-inline:16px}}
+/* Owner 14 Dec (his profile at 360px, "Posts" cut to "sts"): "you can get them all on one frame without having to scroll
+   left and right". The pills share the row's width (each grows from its word), the end fade goes, and on a phone the type
+   steps from 15px at 400px+ down to 12px at 320px, so Posts, About, Friends, Photos, Videos and Shop fit in one line in
+   English, Italian, French and Spanish. Still 44px high. browser-checks/profile-tabs-fit.cjs measures it. */
+.profile-page .profile-tabs{gap:var(--ds-space-4);-webkit-mask-image:none;mask-image:none}
+.profile-page .profile-tabs .ds-pill{flex:1 1 auto;justify-content:center;min-width:44px;padding-inline:clamp(4px,1.6vw,14px)}
+.profile-page .profile-tabs .ds-pill:last-child{margin-right:0}
+@media(max-width:600px){
+  .profile-page .profile-tabs{margin-inline:-16px;padding-inline:8px}
+  .profile-page .profile-tabs .ds-pill{font-size:clamp(12px,3.75vw,15px)}
+}
 /* Owner 12 Dec: "What's on your mind?" keeps one line at 320px (it broke in two beside Photo and Event). */
 .profile-page .profile-create-opener{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
