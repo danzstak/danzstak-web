@@ -850,7 +850,7 @@ Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session
    - it published us (`press-<id>-published`, queue row PRESS-PICKUP);
    - a club or promoter was pitched, or opened an EPK;
    - it is in the directory with a website.
-   Each host becomes a `site#<host>` row in his memory: the kinds of touch, first and last dates, last read, and what changed. No address, no person, no page text. The managing session writes the hosts from the private lists as a snapshot, `sigmund/touched-hosts.json` in the private bucket, and Sigmund folds it in. DACH sites (DE, AT, CH, LI) stay out until the owner says, like the hunts.
+   Each host becomes a `site#<host>` row in his memory: the kinds of touch, first and last dates, last read, and what changed. No address, no person, no page text. The managing session writes the hosts from the private lists as a snapshot, `contacts/touched-hosts.json` in the private contacts bucket (beside `contacts/known-hosts.json`), and Sigmund folds it in. DACH sites (DE, AT, CH, LI) stay out until the owner says, like the hunts.
 
 3. **The watch (SIGMUND-WATCH).** Each night, in the finder's 2–6 am Pacific window, Sigmund re-reads a share of the touched sites, so every one is read at least once a week:
    - the home page, and the site's own feeds (RSS or Atom);
@@ -865,7 +865,7 @@ Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session
    **Mentions on sites DanzStak never touched** need web search: once the Brave key is in Secrets Manager, a weekly search of the watch terms. A site found that way joins the touched list as "mentioned us".
 
 5. **His names and brands (SIGMUND-BRAND).**
-   - **The names list.** The owner gives it; nothing is added that he didn't name. Kept as `sigmund/owner-names.json` in the private bucket, written by the managing session from his words, never in the repo or a log. On 14 Dec the managing session asked for it; until he answers, only **DanzStak** is on it. Names found in the repo, waiting for his yes: Eroticon / DJ Eroticon, CyborPunx, Sleeping Dragon Records, SFScoop, and his own name.
+   - **The names list.** The owner gives it; nothing is added that he didn't name. Kept as `contacts/owner-names.json` in the private contacts bucket, written by the managing session from his words, never in the repo or a log. On 14 Dec the managing session asked for it; until he answers, only **DanzStak** is on it. Names found in the repo, waiting for his yes: Eroticon / DJ Eroticon, CyborPunx, Sleeping Dragon Records, SFScoop, and his own name.
    - **On DanzStak itself:** each name on the list becomes a reserved username, and so does the same name with dots, dashes or underscores. Nobody else can sign up as it; an account that already holds it keeps it. Checked on the server (sign-up and the change-username route). No reserved list exists in the code today.
    - **Lookalike web addresses:** each day Sigmund reads the public certificate logs at crt.sh for new certificates whose names carry DanzStak or a name on the list. DanzStak's own addresses are skipped.
    - **Copies and impersonation:** pages that copy the owner's pictures or EPK text, pose as him or his brands, or sell his records without him. Found through the watch (point 3), the mentions search and the lookalike check.
@@ -876,7 +876,7 @@ Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session
    - **What Sigmund matches on:** the owner saves the details himself in CloudShell as the secret `danzstak/sigmund/owner-data` (his names, cities, emails, phones), like the Zoho key. Only the finder role reads it. It never goes into chat, the repo, a log, his memory or a report.
    - **Which sites:** the people-search and data broker sites, starting from the state's public data broker registry. For each, he reads the site's own pages for how it takes a removal request.
    - **The check:** on a site whose robots.txt lets him read, he looks for a listing that matches the owner. A site that blocks him (robots.txt, a 403 or 429, a CAPTCHA) goes on the owner's list as a link to check by hand; he never gets past a block.
-   - **The approval:** each listing found is a card on Admin → Sigmund → Your data: the site, the date found, **Remove** or **Not now**. The listing's link stays in the private bucket (`sigmund/owner-data/listings.json`); his memory keeps only `broker#<host>` with its state (found, asked, removed, back) and dates.
+   - **The approval:** each listing found is a card on Admin → Sigmund → Your data: the site, the date found, **Remove** or **Not now**. The listing's link stays in the private bucket (`contacts/owner-listings.json`); his memory keeps only `broker#<host>` with its state (found, asked, removed, back) and dates.
    - **On Remove:** he makes the site's removal request the way the site takes it. Where it needs a CAPTCHA, an ID upload or a click in the owner's own inbox, he hands the owner the link with what can be filled in already.
    - **Always watching** (owner: "sigmund should always be monitoring my data"): every site is checked again every 45 days. A listing that comes back is a new card. Each night's report says what was found, asked, removed and came back, as counts.
 
