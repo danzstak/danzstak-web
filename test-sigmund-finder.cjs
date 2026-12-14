@@ -580,6 +580,35 @@ const fs = require("node:fs");
   assert.deepEqual(S.contactPages("<p>no links</p>", "https://shop.example/", "shop.example", "record_shop", "https://elsewhere.example/contact"), ["https://shop.example/contact", "https://shop.example/about"], "the judge's page on another site is not read");
   assert.deepEqual(S.contactPages(`<a href="/about">About</a>`, "https://shop.example/", "shop.example", "record_shop", "https://shop.example/impressum"), ["https://shop.example/about", "https://shop.example/impressum"], "the judge's page on the same site is read");
 
+  // An outlet's stories never take the pages (measured 14 Dec on 80 outlets the hand check had verified): a dated path,
+  // a long slug or a long number counts only by its own short words.
+  assert.equal(S.storyLink("/2026/12/03/three-tracks/"), true);
+  assert.equal(S.storyLink("/kultur-noje/tio-dansande-man-under-press-omsint-triptyk/"), true);
+  assert.equal(S.storyLink("/publiadige/redazionali/il-pettorale-1.13195810"), true);
+  assert.equal(S.storyLink("/services/submit-a-story-idea/"), false);
+  assert.equal(S.storyLink("/how-to-write-for-racket"), false);
+  const paper = `<a href="/kultur-noje/tio-dansande-man-under-press-omsint-triptyk/">Tio dansande män under press: omsint triptyk utvidgar tiden</a>
+    <a href="/kristinehamn/foreningar-delade-ut-pengar-infor-jul/">Föreningar delade ut pengar inför jul i Kristinehamn</a>
+    <a href="/2026/09/26/editorial-staffing-changes-at-the-magazine/">Editorial staffing changes at the magazine this autumn</a>
+    <a href="/info/tipsa-oss/">Tipsa oss</a><a href="/get-in-touch/">Get in touch</a>`;
+  assert.deepEqual(S.contactPages(paper, "https://paper.example/", "paper.example", "outlet"), ["https://paper.example/info/tipsa-oss/", "https://paper.example/get-in-touch/", "https://paper.example/contact"], "an outlet: stories with press, info or editorial in their headline are not read; tip and get-in-touch pages are");
+  assert.deepEqual(S.contactPages(`<a href="/2019/05/write-to-the-newsroom-and-our-editors/">Contact</a>`, "https://paper.example/", "paper.example", "outlet"), ["https://paper.example/2019/05/write-to-the-newsroom-and-our-editors/", "https://paper.example/contact", "https://paper.example/about"], "a dated link whose own words say Contact is read");
+  assert.deepEqual(S.contactPages(paper, "https://paper.example/", "paper.example", "club").slice(0, 1), ["https://paper.example/kultur-noje/tio-dansande-man-under-press-omsint-triptyk/"], "other kinds read links as before");
+  const formsPaper = `<a href="/services/submit-a-photo/">Submit a photo</a><a href="/services/submit-a-story-idea/">Submit a story idea</a>
+    <a href="/services/submit-sports-results/">Submit sports results</a><a href="/services/contact/">Contact us</a>`;
+  assert.deepEqual(S.contactPages(formsPaper, "https://daily.example/", "daily.example", "outlet"), ["https://daily.example/services/submit-a-photo/", "https://daily.example/services/contact/", "https://daily.example/services/submit-a-story-idea/"], "an outlet: submission pages and the contact page take turns");
+  assert.equal(S.bylineLink("/staff/robin-hebrock/"), true);
+  assert.equal(S.bylineLink("/about/staff"), false);
+  const bylines = `<a href="/contact-us/">Place a classified ad</a><a href="/staff/robin-hebrock/">Robin Hebrock</a><a href="/author/bill-evans/">Bill Evans</a>
+    <a href="/contact-us/">Contact Us</a><a href="/submit-news/">Submit News</a><a href="/about/staff">Our staff</a>`;
+  assert.deepEqual(S.contactPages(bylines, "https://times.example/", "times.example", "outlet"), ["https://times.example/contact-us/", "https://times.example/submit-news/", "https://times.example/about/staff"], "an outlet: a writer's byline page is not read; the staff list is");
+  const service = `<a href="/services/contact-our-subscriber-center/">Contact our subscriber center</a><a href="/services/submit-a-photo/">Submit a photo</a>
+    <a href="/services/submit-a-story-idea/">Submit a story idea</a><a href="/services/contact/">Contact us</a>`;
+  assert.deepEqual(S.contactPages(service, "https://daily.example/", "daily.example", "outlet"), ["https://daily.example/services/submit-a-photo/", "https://daily.example/services/contact/", "https://daily.example/services/submit-a-story-idea/"], "an outlet: the subscriber center comes after the newsroom's pages");
+  assert.deepEqual(S.contactPages(`<a href="/about-us/">About us</a>`, "https://zine.example/", "zine.example", "outlet"), ["https://zine.example/about-us/", "https://zine.example/contact", "https://zine.example/about"], "an outlet that links fewer pages also reads /contact and /about");
+  assert.deepEqual(S.contactPages(`<a href="/contact/">Contact</a>`, "https://zine.example/", "zine.example", "outlet"), ["https://zine.example/contact/", "https://zine.example/about"], "not /contact twice");
+  assert.deepEqual(S.contactPages(`<a href="/about-us/">About us</a>`, "https://club.example/", "club.example", "club"), ["https://club.example/about-us/"], "a club that links a page: no extra guesses");
+
   // The desk reader: stops at the first desk, a refusal stops the walk, the address keeps the page it was read on.
   const deskPages = {
     "https://mag.example/contact": { ok: true, url: "https://mag.example/contact", body: "<p>info@mag.example</p>" },

@@ -246,14 +246,24 @@ export function readAddresses(html, host = "") {
 // submissions or about page (those that fit the kind first), then the page the judge named, then /contact and
 // /about when the page links none. At most CONTACT_PAGES are read after the home page.
 export const CONTACT_PAGES = 3;
-const LINK_WORDS = /contact|kontakt|contatt|contacto|contato|impressum|about|who-?we|chi-?siamo|qui-?sommes|quienes|nosotros|over-?ons|om-?oss|booking|submi|pitch|press|staff|team|masthead|editorial|redac|redak|redaz|newsroom|write|contribut|info/i;
+const LINK_WORDS = /contact|kontakt|contatt|contacto|contato|impressum|about|who-?we|chi-?siamo|qui-?sommes|quienes|nosotros|over-?ons|om-?oss|booking|submi|pitch|press|staff|team|masthead|editorial|redac|redak|redaz|newsroom|news-?desk|write|contribut|colabora|tips|get-?in-?touch|in touch|info/i;
 const PREFERRED_WORDS = {
-  outlet: /submi|pitch|tips|editorial|redac|redak|redaz|newsroom|masthead|staff|contact|kontakt|contatt|contacto|contato/i,
+  outlet: /submi|pitch|tips|editorial|redac|redak|redaz|newsroom|news-?desk|masthead|staff|contact|kontakt|contatt|contacto|contato|get-?in-?touch|in touch/i,
   radio: /contact|kontakt|contatt|contacto|contato|studio|submi|music/i,
   record_shop: /contact|kontakt|contatt|contacto|contato|about|events/i,
   club: /booking|book|contact|kontakt|contatt|contacto|contato/i,
   promoter: /booking|book|contact|kontakt|contatt|contacto|contato/i
 };
+// An outlet's home page links dozens of stories, and a headline's own words ("press", "info", "staff") or its slug
+// would take the few pages there are: a link that looks like a story (a dated path, a long slug, a long number) counts
+// only when its own short words name the page. Measured 14 Dec on 80 outlets the hand check had verified.
+const OUTLET_CONTACT = /contact|kontakt|contatt|contacto|contato|get-?in-?touch|in touch|tips|masthead|staff|newsroom|news-?desk|editorial|redac|redak|redaz/i;
+// An outlet's pages for readers and advertisers (subscriptions, ads, jobs, privacy, a login, obituaries) are read only
+// after the others: their contact lines are customer service, not the newsroom.
+const OUTLET_NOT_DESK_PAGE = /subscri|advertis|career|jobs?\b|privacy|cookie|terms|login|log-in|sign-?in|account|obituar|classified|customer/i;
+// One writer's page under the staff list (/staff/<name>/, /author/<name>/) is a byline, not the desk: an outlet skips it.
+export const bylineLink = pathname => /\/(?:staff|authors?|people|team|writers?|contributors?|columnists?|reporters?|byline)\/[^/]+\/?$/i.test(pathname);
+export const storyLink = pathname => /\/(?:19|20)\d\d\/[01]?\d\//.test(pathname) || /\d{6,}/.test(pathname) || pathname.split("/").some(part => (part.match(/-/g) || []).length >= 5);
 export function contactPages(html, pageUrl, host, kind = "outlet", extra = "") {
   const base = pageUrl || `https://${host}/`, preferred = PREFERRED_WORDS[kind] || PREFERRED_WORDS.outlet;
   const ranked = [];
@@ -262,16 +272,31 @@ export function contactPages(html, pageUrl, host, kind = "outlet", extra = "") {
     try { url = new URL(decodeEntities(match[1]).trim(), base); } catch { continue; }
     if (!/^https?:$/.test(url.protocol) || !sameSite(url.hostname, host)) continue;
     url.protocol = "https:"; url.hash = "";
-    const words = `${url.pathname} ${decodeEntities(match[2]).replace(/<[^>]+>/g, " ")}`.slice(0, 160);
+    const label = decodeEntities(match[2]).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (kind === "outlet" && bylineLink(url.pathname)) continue;
+    const story = kind === "outlet" && storyLink(url.pathname);
+    const words = story ? (label.length <= 40 ? label : "") : `${url.pathname} ${label}`.slice(0, 160);
     if (!LINK_WORDS.test(words) || url.href === base || /\.(?:pdf|jpe?g|png|gif|zip|mp3|mp4)$/i.test(url.pathname) || /\{\{|%7b%7b/i.test(match[1])) continue;
-    ranked.push({ href: url.href, rank: preferred.test(words) ? 0 : 1 });
+    ranked.push({ href: url.href, rank: preferred.test(words) && !(kind === "outlet" && OUTLET_NOT_DESK_PAGE.test(words)) ? 0 : 1, contact: OUTLET_CONTACT.test(words) });
   }
   const out = [];
   const push = href => { if (href && !out.includes(href) && href !== base && out.length < CONTACT_PAGES) out.push(href); };
-  for (const item of ranked.filter(entry => entry.rank === 0)) push(item.href);
+  let first = ranked.filter(entry => entry.rank === 0);
+  // An outlet: a contact page and a submissions page take turns, so three submission forms never crowd out the
+  // contact page (or the other way round). The kind of page the site links first goes first.
+  if (kind === "outlet" && first.length) {
+    const lead = first.filter(entry => entry.contact === first[0].contact), other = first.filter(entry => entry.contact !== first[0].contact);
+    first = lead.flatMap((entry, i) => other[i] ? [entry, other[i]] : [entry]).concat(other.slice(lead.length));
+  }
+  for (const item of first) push(item.href);
   for (const item of ranked.filter(entry => entry.rank === 1)) push(item.href);
   try { const url = new URL(extra); if (url.protocol === "https:" && sameSite(url.hostname, host)) push(url.href); } catch {}
-  if (!ranked.length) { const origin = new URL(base).origin; push(`${origin}/contact`); push(`${origin}/about`); }
+  // A page that links none of them reads /contact and /about; an outlet that links fewer than CONTACT_PAGES reads them
+  // too, in what is left.
+  if (!ranked.length || kind === "outlet") {
+    const origin = new URL(base).origin, have = new Set(out.map(href => new URL(href).pathname.replace(/\/+$/, "").toLowerCase()));
+    for (const path of ["/contact", "/about"]) if (!have.has(path)) push(`${origin}${path}`);
+  }
   return out;
 }
 
