@@ -64,7 +64,8 @@ const crypto = require("node:crypto");
     readAssetTotals: async () => ({ total_club: 1102, clubs: { verified: 3, withEmail: 200, websiteOnly: 700, payToPlay: 2 }, business: { shops: 5, fans: 40, tribes: 7 }, countedAt: "2026-12-09T10:00:00.000Z" }),
     business: async () => ({ epksVerified: 2, shopItems: 30 }),
     listAssets: async kind => { listCalls.push(kind); return [{ kind, name: "Amoeba Music", locality: "San Francisco", firstSeenAt: "2026-12-01" }, { kind, name: "Rasputin", locality: "Berkeley", firstSeenAt: "2026-12-05" }]; },
-    recountAssets: async () => { countCalls.push(1); return { totals: { club: 1 } }; }
+    recountAssets: async () => { countCalls.push(1); return { totals: { club: 1 } }; },
+    listTaskAssets: async task => { listCalls.push(`task:${task}`); return [{ kind: "club", name: "Tresor", locality: "Berlin", firstSeenAt: "2026-12-13" }, { kind: "radio", name: "Radio Nova", locality: "Paris", firstSeenAt: "2026-12-14" }]; }
   });
   const call = async (ops, method, path, query) => ops.handle({ headers: { origin: "https://danzstak.com" }, queryStringParameters: query }, method, path);
   const ops = make(true);
@@ -82,6 +83,17 @@ const crypto = require("node:crypto");
   const member = make(false);
   for (const [method, query] of [["GET", { kind: "club" }], ["POST", undefined]]) assert.equal((await call(member, method, "/ops/assets", query)).statusCode, 403, "a member who isn't the owner gets Not found");
   assert.equal((await call(ops, "PUT", "/ops/assets")).statusCode, 405);
+  // What Sigmund saved for one Admin task ("See what he found"): every kind, newest first, a 12-hex task id only.
+  listCalls.length = 0;
+  answer = await call(ops, "GET", "/ops/assets", { task: "aaaaaaaaaaa2" });
+  assert.equal(answer.statusCode, 200);
+  assert.deepEqual(JSON.parse(answer.body).rows.map(r => `${r.kind}:${r.name}`), ["radio:Radio Nova", "club:Tresor"], "every kind, newest first");
+  assert.deepEqual(listCalls, ["task:aaaaaaaaaaa2"], "read by the task, not by a kind");
+  assert.deepEqual(JSON.parse((await call(ops, "GET", "/ops/assets", { task: "aaaaaaaaaaa2", q: "paris" })).body).rows.map(r => r.name), ["Radio Nova"], "search works on a task's list too");
+  listCalls.length = 0;
+  for (const bad of ["", "AAAAAAAAAAA2", "aaaaaaaaaaa", "aaaaaaaaaaa2x", "../x", "aaaaaaaaaaa2 OR 1"]) assert.equal((await call(ops, "GET", "/ops/assets", { task: bad })).statusCode, 400, `task "${bad}" is refused`);
+  assert.equal(listCalls.length, 0, "a refused task id reads nothing");
+  assert.equal((await call(member, "GET", "/ops/assets", { task: "aaaaaaaaaaa2" })).statusCode, 403, "only the owner sees a task's finds");
 
   // Every finder saves what it shows, with its kind (owner 2026-12-09).
   const source = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");

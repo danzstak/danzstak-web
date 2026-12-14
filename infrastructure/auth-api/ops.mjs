@@ -170,7 +170,7 @@ export function createOps({
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   pressResults = null,
   readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
-  readAssetTotals = async () => null, listAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
+  readAssetTotals = async () => null, listAssets = async () => [], listTaskAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
   readTight = async () => null, recountTight = async () => null, fillCountries = async () => { throw new Error("not wired"); }, markDoubles = async () => { throw new Error("not wired"); }, moveOutAddresses = async () => { throw new Error("not wired"); },
   readOutlet = async () => ({ readable: false, reason: "unreachable" }), listOutlets = async () => [], saveOutlet = async () => { throw new Error("not wired"); }, outletUnreadable = async () => {}, searchWeb = null, outletQuota = async () => ({ ok: false }), inviteOutlet = async () => ({ status: 503, error: "Invites aren't switched on." }),
   sha256, clock = Date.now, log = () => {}, print = line => console.log(line)
@@ -282,6 +282,14 @@ export function createOps({
 
     // One kind of the directory as a plain list (public business listings only), read when the owner opens a tile.
     if (path === "/ops/assets" && method === "GET") {
+      // ?task=<id>: what Sigmund saved for one Admin task (finder.md Part 4, "See what he found"), every kind.
+      if (event.queryStringParameters?.task !== undefined) {
+        const task = String(event.queryStringParameters.task || "");
+        if (!/^[a-f0-9]{12}$/.test(task)) return reply(400, { error: "Choose a task." });
+        const query = String(event.queryStringParameters?.q || "").slice(0, 80);
+        const rows = (await listTaskAssets(task)).filter(row => assetMatches(row, query)).sort((a, b) => String(b.firstSeenAt).localeCompare(String(a.firstSeenAt)));
+        return reply(200, { task, total: rows.length, rows: rows.slice(0, LIST_LIMIT), more: rows.length > LIST_LIMIT });
+      }
       const kind = assetKind(event.queryStringParameters?.kind);
       if (!kind) return reply(400, { error: "Choose a kind." });
       const query = String(event.queryStringParameters?.q || "").slice(0, 80);

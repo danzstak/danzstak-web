@@ -366,7 +366,8 @@ A **Sigmund** tab on the Admin page (`ops.html`), beside Outlets. Owner only: Co
      - The record is written with a version check, and read again if it changed.
    - **A dry run** changes no task.
    - **Every run except a switched-off one** writes `lastRun` on `ops#sigmund`, counts only: at, dry run, searches, saved, verified, US$, why it stopped, tasks.
-   - **Not built yet:** Run now (an Auth API route that starts the manual event), and "See what he found" (Our assets filtered by `foundForTask`).
+   - **See what he found** (built 14 Dec): a task that kept something has the button. It opens the Our assets list read by that task (`GET /ops/assets?task=<id>`, the owner only, a 12-hex id only, every kind, rows held or rejected left out), each row naming its kind, with search and the CSV. Checks: `test-asset-totals.cjs`, `browser-checks/ops-sigmund.cjs`.
+   - **Not built yet:** Run now (an Auth API route that starts the manual event).
 5. **Memory:** search a host and see what he knows: when he looked, what he decided and why, the contact verdict and the page it was read on (never the address). Correction buttons: Closed, Not a club (pick the right kind), Wrong city (type it), Never look again. A correction also fixes the directory row through the same owner route the asset lists use (one row at a time, never a bulk write), and he remembers it.
 6. **Brain:** the city order (drag), each lane's share, and the search words per kind. Each change is saved with who and when, with Undo to the last version. "Berlin and Paris first, never an Italian city first" is checked on save.
 
@@ -439,6 +440,7 @@ On 13 Dec, 1,034 rows had no website and no verdict: 943 clubs, 61 promoters, 28
   - All 143 would take 715 searches, about US$3.58, at the same pace as the rest of the pass.
 - **Checks:** `test-sigmund-find-site.cjs`; the map leads in `test-sigmund-site-maps.cjs`.
 - **Not built yet:** the owner's merge of `duplicate` rows.
+- **Decided 14 Dec: Google Places is off** (owner: "you choose"; `GOOGLE_PLACES_ON` in `google-keep.mjs`, PR #1220), so no new row gets a website through Google. What follows was the open question before that.
 - **For the owner to decide (Google's terms):** Google's terms allow keeping place ids, and otherwise limit keeping what Google returns.
   - A kept website is the address of a home page Sigmund read and confirmed himself, as with a search result.
   - `closed` is Sigmund's own mark that he skipped a place.
