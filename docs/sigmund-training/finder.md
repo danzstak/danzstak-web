@@ -1090,6 +1090,53 @@ Queue row SIGMUND-DATA. These rules hold for everything Sigmund does, at night, 
    - a run never writes a second row for a place already in the directory;
    - the morning check turns red when a night's backup or copy is missing, or a table has deletion protection off.
 
+## Part 17: Getting to know every new member, and welcoming them (owner 14 Dec: "also every artist that signs up to danzstak sigmund should go seach that artist on all the streaming platforms and the poersonal pages from bandcamp and mix and soiund cloud and find ouit as much about the artist as possible and welcom them to danzstak", "they facebook and other socials as well", "look the artist up a lot so sigmund knows the artist signing up", "sigmund need to look ahead always so when a user signs up sigmund finds out their digital footprint and know a bit about the user on danzstak")
+
+Queue row SIGMUND-WELCOME.
+
+1. **Who.** Every member who signs up (owner: "when a user signs up sigmund finds out their digital footprint and know a bit about the user"), in two depths:
+   - **Artists, a lot** (owner: "look the artist up a lot"): a band, DJ, producer, singer or any act that makes music. Today sign-up doesn't ask whether someone makes music. Claude's proposal: the name step gets one optional question, "Do you make music? Your act's name"; an act that starts an EPK or an AI profile later counts too.
+   - **Everyone else, a bit** (point 2b).
+2. **Look the artist up, a lot**, right after sign-up, so Sigmund knows who is joining.
+   - **Streaming:** Spotify, Apple Music, Deezer, Tidal, YouTube and YouTube Music, Amazon Music, Beatport, Audiomack, through the same public catalogues and pages the AI EPK already reads (`epk-streaming.mjs`): releases, labels, years, links. Links only, never audio.
+   - **The act's own pages:** Bandcamp, Mixcloud and SoundCloud first (owner: "the poersonal pages from bandcamp and mix and soiund cloud"), then the act's own website, Discogs, Resident Advisor, Songkick and Bandsintown: bio, home town, genres, releases, mixes, past and coming shows, press quotes, team and booking contacts the act publishes.
+   - **Facebook and other socials** (owner: "they facebook and other socials as well"): Facebook, Instagram, TikTok, X, Threads, Bluesky and Linktree. Sigmund finds the act's profiles and keeps their links. He reads only pages whose robots.txt lets him in; Facebook and Instagram don't, so he never reads them himself and never signs in to them. The act's own Facebook posts come in only when the act gives its Facebook download (the existing EPK-from-Facebook step).
+   - **Web search** with his Brave key: the act's name with its town and genre, for press, interviews, reviews and gigs. Every page is checked to be about this act (name plus a second match such as the town, a release or a member) before anything is kept.
+   - The standing web rules hold: his user agent, robots.txt, never past a 403 or 429, never a login, never a paid or members-only site.
+
+2b. **Everyone else: a bit about them** (owner: "know a bit about the user on danzstak"). A short look under the name, @username and city they gave: public pages that show their part in music and making (a shop, a radio show, a club night they run, a crew, a blog), and their public social profiles' links. Claude's proposal: up to 5 searches; a page is kept only when it is clearly this person (name plus a second match), and when he isn't sure he keeps nothing.
+
+2c. **Looking ahead** (owner: "sigmund need to look ahead always"). What he learns is used for the member, from day one. Claude's proposal for what that means:
+   - Tribes, acts and events near them to suggest in the welcome.
+   - For an act: the clubs and outlets in the directory that fit its sound and town, ready for its first booking or release.
+   - For a maker: the Bazaar categories and fairs that fit.
+   - He notes what to watch for next: a release date, a tour, a show coming up.
+3. **What he keeps, and what he never keeps.**
+   - For an act, its public music life only: what it releases, plays, publishes and links to. For anyone else, only their public part in music and making. Each fact with its source page and date.
+   - Never a home address, a personal phone or a personal email, nothing about family, health or private life, and nothing from a data broker.
+   - It goes into his memory (Part 3), under the member. Part 16 holds: when the member deletes it or their account, it goes the same day.
+
+3b. **The member is told, and can say no** (Claude's proposal; this needs the owner's yes and the lawyer's check before it is built). Looking up people who just joined is collecting data about them from other places, so:
+   - DanzStak's privacy notice says Sigmund looks up public pages about new members, what he keeps and for how long.
+   - The welcome says what he looked at.
+   - "Don't look me up" in the welcome and in Settings deletes everything he found and stops the monthly look.
+   - People in the EU and UK must be told this within a month (GDPR article 14); the welcome does it at once, for everyone.
+4. **The welcome.** Within minutes of sign-up, a welcome from Sigmund in the app, in the member's language, to every member.
+   - It names one or two real things he found (for example the newest release and where it's out). Never anything made up, never a guess.
+   - Claude's proposal: it shows "Here's what I found about you": the links and facts, each with its source, which the member can fix or remove, and nothing goes on their profile or EPK until they approve it (the AI profile rule).
+   - It points to the next step that fits: for an act, build the EPK from what he found or connect their streaming links; for a maker, set up the shop; for a fan, the Tribes and shows near them.
+5. **He keeps knowing them** (Claude's proposal for "look the artist up a lot"): for an act, once a month while it's a member, the same look again for new releases, shows and press. New good news goes to SIGMUND-GOOD-NEWS (bands on stage, the act's "Announce on DanzStak" choice respected).
+6. **Cost** (Claude's proposal): up to 15 searches per new artist (about US$0.08) plus the free catalogues and one model read, inside the day caps. If the day's caps are used up, the welcome still goes out at once and the look finishes the next day.
+7. **Checks** (`test-sigmund-welcome.cjs`):
+   - artists get the full look, everyone else at most the short one;
+   - "Don't look me up" deletes what he found and stops the monthly look;
+   - a page counts only when it is clearly about this member or act;
+   - nothing is read past robots.txt, a 403, a 429 or a login, and Facebook and Instagram are never fetched;
+   - no home address, personal phone, personal email or private life is kept;
+   - the welcome names only facts he found, with their source;
+   - nothing goes on the profile before the member approves;
+   - an erased member's lookup is gone the same day.
+
 ## Switching it on (owner only, when he says go)
 
 The GitHub deploy role can't create this function (see the notes above), so it is one CloudShell run. Each step waits for the one before it.
