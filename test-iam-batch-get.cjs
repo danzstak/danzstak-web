@@ -18,7 +18,10 @@ for (const [, name, value] of index.matchAll(/^const (\w+) = (?:process\.env\.\w
 
 // Files in this folder that run as their own function, under their own role, and the template that grants it. Their
 // batch reads are checked against that template instead of the Auth API's deploy script.
-const OWN_ROLE = new Map([["sigmund-finder-lambda.mjs", { template: "infrastructure/sigmund-finder/template.yaml", tables: { directory: "DANZSTAK-VenueDirectory" } }]]);
+const OWN_ROLE = new Map([
+  ["sigmund-finder-lambda.mjs", { template: "infrastructure/sigmund-finder/template.yaml", tables: { directory: "DANZSTAK-VenueDirectory" } }],
+  ["sigmund-memory-table.mjs", { template: "infrastructure/sigmund-finder/template.yaml", tables: { tableName: "DANZSTAK-Sigmund" } }]
+]);
 for (const [file, own] of OWN_ROLE) {
   const source = read(path.join(apiDir, file)), template = read(path.join(root, own.template));
   for (const match of source.matchAll(/new BatchGetItemCommand\(/g)) {

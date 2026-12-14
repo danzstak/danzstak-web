@@ -36,6 +36,7 @@ Nothing the finder does sends anything to anyone.
 | Ledger | one item per host, `sigmund#seen:<host>` in DANZSTAK-Sessions, with the judge's code and `recheckAfter`. Kept apart from the directory table, so directory scans and totals never see it. | part 2 |
 | Run log | `sigmund#run#<ISO time>`: counts only, never an address or page text | part 2 |
 | Dry run | `DRY_RUN=1` until the owner says otherwise | part 2 |
+| Memory | his own table `DANZSTAK-Sigmund`, made by the same stack; keys, rules and the write guard in `infrastructure/auth-api/sigmund-memory-table.mjs`, tested by `test-sigmund-memory-table.cjs` | part 3a; the finder moves onto it in 3b |
 
 The Lambda's role gets **no SES permission**. It can read the brain prefix, read and write the ledger and run log, add directory rows, read the directory in pages, write a verdict on a row that has none (the verdict fields only), write the private contact store, read the suppression list, call Bedrock for the two judge models, and read the Brave key. Nothing else.
 
@@ -182,7 +183,7 @@ One PR at a time on `claude/sigmund-*` branches. **Never merged without the owne
 1. **This PR:** the spec, the core with injected adapters, offline tests, the queue row.
 2. The Lambda and its adapters: Brave, `safeFetchPage`, the Bedrock judge, MX lookup, the SES suppression-list read, DynamoDB and S3. Also the EventBridge rule (DISABLED), the kill switch, the IAM role without SES, and the deploy script. First runs use `DRY_RUN=1`.
 3. The brain files (cities, lanes, templates) in the private bucket. With Part 3 they move into Sigmund's own table.
-4. Part 3: Sigmund's own memory table (`DANZSTAK-Sigmund`).
+4. Part 3: Sigmund's own memory table (`DANZSTAK-Sigmund`). **3a built:** the table and its rules. 3b: the finder moves onto it.
 5. Part 4: Admin → Sigmund, tasks in plain words, his memory and his brain on the ops page.
 6. Part 5: the learners (where to search, what a page is, where the desk is), trained each week on his memory.
 7. Part 6: predictions from past behaviour (which desk goes bad next, where places are left, who answers, how the totals grow), static and dynamic data in one model.
@@ -267,6 +268,15 @@ The rules don't learn: the four-part test, Germany and Austria held, no person's
 
 ## Part 3: Sigmund's own memory (owner 13 Dec: "sigmund may need its own dbase to remember shit")
 
+**3a built** (`claude/sigmund-memory-table`). What 3a adds:
+- The table `DANZSTAK-Sigmund` in the Sigmund stack: on demand, key `pk` + `sk`, point-in-time recovery, TTL on `expiresAt`, kept (Retain) if the stack is ever deleted or the table replaced.
+- The finder's role may read and write this table's items (GetItem, PutItem, UpdateItem, Query, BatchGetItem): no Scan, no delete, nothing on the table itself. Every grant it already had stays as it is. Still no SES.
+- `sigmund-memory-table.mjs`: a key for each row below; the TTLs (a look's log 2 years, a run log 180 days, in epoch seconds); the guard every write goes through; the rest rules; and the owner's correction, read before the judge and winning over it. (`sigmund-memory.mjs` is another memory: the members' chats with Sigmund.)
+- The guard refuses (throws on) any item holding an email address, a phone number or a string over 500 characters, anywhere in it, nested values and field names included, and any field made for a contact, a person or a page. The refusal never repeats the value. A tie is host to host; a tie to a person, a social profile or a listing site is refused.
+- `test-sigmund-memory-table.cjs`, and the template test for the table and the role.
+
+Nothing reads or writes the table yet. **3b** (the next PR): the finder's ledger (`sigmund#seen:<host>`), run log and kill switch move from DANZSTAK-Sessions onto it, and the role loses those rights on DANZSTAK-Sessions; then the managing session's one-time copy fills it from the directory's verdicts, the `sigmund#seen:` and `sigmund#run#` items and the brain files, dry run first.
+
 Today Sigmund's memory is scattered: the hosts he has seen and the day's spend are items in the shared DANZSTAK-Sessions table, the brain is files in a bucket, and everything else is forgotten after each run. He gets **his own table**, `DANZSTAK-Sigmund` (us-west-1, on demand, point-in-time recovery, TTL on `expiresAt`), created by the Sigmund stack. Key: `pk` + `sk`.
 
 | pk | sk | What he remembers |
@@ -288,8 +298,10 @@ Today Sigmund's memory is scattered: the hosts he has seen and the day's spend a
 - **Never in it:** an email address, a phone number, a person's name, page text, the owner's pasted outlet names (Part 1c of spec 53), anything from a listing site or a paid list. Verified addresses stay in the private contact store, as now. A test scans every write and fails on an address or a phone number.
 - **The hand-run work feeds it.** When the managing session checks places by hand (the hunts, the Day Verifier, the Night Stalker), it writes `place#<host>` / `now` too (`foundBy: claude-*`), so Sigmund never reads again what was just checked and the 15,000+ places already looked at are known from day one. A one-time copy fills it from the directory's verdict fields, the `sigmund#seen:` and `sigmund#run#` items and the brain files (dry run first, by the managing session).
 - **Who can reach it:** the finder's role gets this table only, in place of its rights on DANZSTAK-Sessions. The Auth API's owner-only Sigmund routes (Part 4) can write `settings`, `brain`, `task#*` and `place#*` / `owner`, and read the rest. No other role.
-- **Checks:** `test-sigmund-memory.cjs` (no item ever holds an address, phone or page text; TTL set on logs and runs; a search rests after 3 empty uses; a refusing site rests 90 days; an owner's correction is read before the judge and wins; a place checked by hand is not read again before its recheck date); the template test (the table, PITR, TTL; the finder's role reaches only this table, the directory's allowed fields and its buckets; still no SES).
+- **Checks:** `test-sigmund-memory-table.cjs` (no item ever holds an address, phone or page text; TTL set on logs and runs; a search rests after 3 empty uses; a refusing site rests 90 days; an owner's correction is read before the judge and wins; a place checked by hand is not read again before its recheck date); the template test (the table, PITR, TTL; the finder's role reaches only this table, the directory's allowed fields and its buckets; still no SES).
 - **Owner:** the table is created by the Sigmund stack, so it comes with the CloudShell run that switches Sigmund on (or that run again, if he is already on).
+- **Rest, as built in 3a:** a search used 3 times in a row with nothing new rests 60 days (anything new starts the count again); a city rests 60 days once every search of its lane rests; a site that answered 403 or 429, or whose robots.txt says no, rests 90 days (one that was down is only counted); a place checked by hand or by him is not read again before its `recheckAfter` (30 days, or the judge code's own recheck time); Closed and Never are not read again until the owner takes the correction back.
+- **The owner's correction, as built in 3a:** Closed and Never mean the judge isn't asked. Not this kind and Wrong city replace the judge's kind or city; the judge still decides the rest (a date, intake, the contact page). One correction per place; a new one replaces the last.
 
 ## Part 4: Admin → Sigmund (owner 13 Dec: "how would i prompt sigmund to do tasks", "that should be in the admin ops")
 
