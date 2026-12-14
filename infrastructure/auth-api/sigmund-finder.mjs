@@ -66,6 +66,14 @@ export const RUN_PREFIX = "sigmund#run#";
 // The run stops this long before its 15 minutes are up, so the run log is always written inside the Lambda's time.
 export const RUN_MARGIN_MS = 60 * 1000;
 export const ledgerKey = host => `seen:${host}`;
+// Part 3c: his lessons, as kept in his own table (sigmund-memory-table.mjs: lesson#search <lane>#<city>#<template>,
+// lesson#city <lane>#<city>). The same spacing rule as the table's keys, so a lesson read back finds its search.
+const lessonPart = value => String(value ?? "").replace(/\s+/g, " ").trim();
+export const searchLessonKey = (lane, city, template) => `${lane}#${lessonPart(city)}#${lessonPart(template)}`;
+export const cityLessonKey = (lane, city) => `${lane}#${lessonPart(city)}`;
+export const restsNow = (lesson, nowMs) => Boolean(lesson?.restUntil) && Date.parse(lesson.restUntil) > nowMs;
+// What a page reader's refusal means for the site's lesson (lesson#site): refused and robots rest 90 days, down is counted.
+export const SITE_LESSON = Object.freeze({ refused: "refused", robots: "robots", unreachable: "down" });
 const DAY_MS = 86400000;
 // A task that kept nothing new in this many runs in a row is used up (spec Part 4).
 export const EMPTY_RUNS_LIMIT = 3;
@@ -471,22 +479,29 @@ export function cityOrder(brain) {
   if (!first.length && rest.length && isItaly(rest[0])) { const at = rest.findIndex(city => !isItaly(city)); if (at > 0) rest.unshift(...rest.splice(at, 1)); }
   return [...first, ...rest];
 }
-// The searches for one lane: each city in order, each of the brain's query templates for that lane.
-export function laneQueries(brain, lane, count) {
+// The searches for one lane: each city in order, each of the brain's query templates for that lane. Each search
+// carries its template (the key of its lesson in his memory, Part 3c) and `step`, how far past the lane's cursor it
+// is. With `rests` (Part 3c), a search whose lesson rests, or whose city rests for this lane, is passed over: the
+// next one in the list takes its place, and the cursor moves past both.
+export function laneQueries(brain, lane, count, { rests = null } = {}) {
   // A template with {genre} is only for a task that names genres (taskQueries).
   const templates = Array.isArray(brain?.lanes?.[lane]?.queries) ? brain.lanes[lane].queries.filter(t => typeof t === "string" && t.includes("{city}") && !t.includes("{genre}")) : [];
   const start = Math.max(0, Number(brain?.lanes?.[lane]?.cursor || 0));
   const all = [];
-  for (const city of cityOrder(brain)) for (const template of templates) all.push({ lane, query: template.replaceAll("{city}", city.name).replaceAll("{country}", city.country || "").replace(/\s+/g, " ").trim(), city: city.name, country: city.country || "" });
+  for (const city of cityOrder(brain)) for (const template of templates) all.push({ lane, query: template.replaceAll("{city}", city.name).replaceAll("{country}", city.country || "").replace(/\s+/g, " ").trim(), city: city.name, country: city.country || "", template });
   if (!all.length) return [];
   const out = [];
-  for (let i = 0; i < Math.min(count, all.length); i += 1) out.push(all[(start + i) % all.length]);
+  for (let i = 0; i < all.length && out.length < count; i += 1) {
+    const item = all[(start + i) % all.length];
+    if (typeof rests === "function" && rests(item)) continue;
+    out.push({ ...item, step: i + 1 });
+  }
   return out;
 }
 // All lanes' searches, taken in turn (club, outlet, radio, record shop, crew, club…), so a run that stops early still
 // touched every lane.
-export function runQueries(brain, total = RUN_CAPS.brave) {
-  const plan = lanePlan(total), lists = LANES.map(lane => laneQueries(brain, lane.lane, plan[lane.lane]));
+export function runQueries(brain, total = RUN_CAPS.brave, { rests = null } = {}) {
+  const plan = lanePlan(total), lists = LANES.map(lane => laneQueries(brain, lane.lane, plan[lane.lane], { rests }));
   const out = [];
   for (let round = 0; out.length < total && lists.some(list => list.length > round); round += 1) for (const list of lists) if (list[round]) out.push(list[round]);
   return out.slice(0, total);
@@ -515,9 +530,9 @@ export function stationQueries(brain, count = RUN_CAPS.stations) {
 }
 // The whole run's plan: the searches in lane turns, with one station lookup after each radio search (any left over
 // go at the end), so the lookups never crowd out the other lanes.
-export function runPlan(brain, { braveTotal = RUN_CAPS.brave, stationTotal = RUN_CAPS.stations } = {}) {
+export function runPlan(brain, { braveTotal = RUN_CAPS.brave, stationTotal = RUN_CAPS.stations, rests = null } = {}) {
   const lookups = stationQueries(brain, stationTotal), out = [];
-  for (const item of runQueries(brain, braveTotal)) {
+  for (const item of runQueries(brain, braveTotal, { rests })) {
     out.push(item);
     if (item.lane === "radio" && lookups.length) out.push(lookups.shift());
   }
@@ -643,7 +658,8 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
     const report = { at, dryRun: Boolean(dryRun), stopped: "", searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0 },
       verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } },
-      site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } }, tasks: [] }; // site.rows: places handled
+      site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } },
+      lessons: { searchesResting: 0, citiesResting: 0, searchesKept: 0, searchesNowResting: 0, citiesNowResting: 0, sitesResting: 0, sitesNoted: 0, ownerSaid: 0 }, tasks: [] }; // site.rows: places handled
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
     const total = group => Object.values(group || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
     const finish = async stopped => {
@@ -695,6 +711,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     // Liechtenstein, and `task` is the task whose counts it adds to.
     const pointers = [];
     const namedThisRun = new Set(); // the places judged OK this run, by name and town (place-key.mjs)
+    let fresh = 0; // places new to him this run, for the search lessons (Part 3c)
     const consider = async ({ host, lane, city = "", country = "", from = "", where = "", held = false, task = null, station = false }) => {
       if (!host || visited.has(host)) return "";
       // How the place was found, for his memory's ledger (place#<host> / now): a link from another place's site, a
@@ -703,15 +720,26 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       visited.add(host);
       if (isPlatform(host) || (from && isLinkSkip(host))) { report.skipped.platform += 1; tally(task, "skipped"); return ""; }
       const seen = await store.seen(host);
+      // Part 3c: his memory may say not to read it at all: the site refused us or its robots.txt said no (it rests 90
+      // days), or the owner said it is closed or never to look again. Either way it is passed over like a place seen lately.
+      if (seen && seen.read === false) { report.skipped.seen += 1; if (seen.why === "site-rests") report.lessons.sitesResting += 1; else if (seen.why === "never" || seen.why === "closed") report.lessons.ownerSaid += 1; tally(task, "skipped"); return ""; }
       if (seen && Date.parse(seen.recheckAfter || "") > clock()) { report.skipped.seen += 1; tally(task, "skipped"); return ""; }
       if (await store.exists(host)) { report.skipped.exists += 1; tally(task, "skipped"); if (!dryRun) await store.markSeen(host, "DUPLICATE", recheck("DUPLICATE"), look()); return ""; }
+      fresh += 1; // a place new to him: what a search's lesson counts as found
       if (from && !budget.take("links")) return budget.timeUp() ? "TIME" : "LINKS";
       if (!budget.take("fetches")) return budget.timeUp() ? "TIME" : "CAP";
       report.fetches += 1;
       tally(task, "read");
       if (from) report.links.read += 1;
       const page = await readHome(host, () => { report.fetches += 1; });
-      if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) { report.skipped.unread += 1; tally(task, "skipped"); return ""; }
+      if (!page || page.ok === false || !page.body || !sameSite(hostOf(page.url) || host, host)) {
+        report.skipped.unread += 1; tally(task, "skipped");
+        // Part 3c: a site that refused us (401, 403, 429, 503) or whose robots.txt said no rests 90 days in his memory; one
+        // that could not be reached is only counted. A redirect to another site or a private address teaches nothing.
+        const outcome = SITE_LESSON[page?.reason] || "";
+        if (outcome && !dryRun && typeof store.siteAnswered === "function" && await store.siteAnswered(host, outcome).catch(() => null)) report.lessons.sitesNoted += 1;
+        return "";
+      }
       let code = preJudge({ host, html: page.body, nowMs: clock() }), facts = null;
       if (!code) {
         if (!budget.take("haiku")) return budget.timeUp() ? "TIME" : "CAP";
@@ -1023,8 +1051,18 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         }
         if (listed && !dryRun && (!early || lastKey)) await store.saveSiteFrom(early ? lastKey : String(listed.next || "")).catch(() => {});
       }
-      // 4. The regular lanes, with the searches the tasks left.
-      const plan = stopped === "DONE" ? runPlan(brain, { braveTotal: Math.max(0, RUN_CAPS.brave - budget.used.brave), stationTotal: stations?.search ? RUN_CAPS.stations : 0 }) : [];
+      // 4. The regular lanes, with the searches the tasks left. Part 3c: his memory's lessons are read once; a search
+      //    that found nothing new 3 times in a row rests 60 days, and so does a city once every search of its lane rests.
+      //    Each search run here teaches its lesson; a dry run reads the lessons and writes none.
+      const lessons = typeof store.lessons === "function" ? await store.lessons().catch(() => null) : null;
+      const searchLessons = lessons?.searches || {}, cityLessons = lessons?.cities || {};
+      const rests = item => {
+        if (restsNow(cityLessons[cityLessonKey(item.lane, item.city)], clock())) { report.lessons.citiesResting += 1; return true; }
+        if (restsNow(searchLessons[searchLessonKey(item.lane, item.city, item.template)], clock())) { report.lessons.searchesResting += 1; return true; }
+        return false;
+      };
+      const plan = stopped === "DONE" ? runPlan(brain, { braveTotal: Math.max(0, RUN_CAPS.brave - budget.used.brave), stationTotal: stations?.search ? RUN_CAPS.stations : 0, rests: lessons ? rests : null }) : [];
+      const usedCities = new Map();
       outer: for (const item of plan) {
         const lane = LANES.find(entry => entry.lane === item.lane);
         let results;
@@ -1037,12 +1075,39 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         } else {
           if (!budget.take("brave")) { stopped = budget.timeUp() ? "TIME" : "CAP"; break; }
           report.searches += 1;
-          lanesDone[lane.lane] = (lanesDone[lane.lane] || 0) + 1;
-          results = await search.search(item.query, 10).catch(() => []);
+          // The cursor moves past this search and any resting ones passed over before it.
+          lanesDone[lane.lane] = Math.max(lanesDone[lane.lane] || 0, Number(item.step) || (lanesDone[lane.lane] || 0) + 1);
+          results = await search.search(item.query, 10).catch(() => null);
         }
+        const freshBefore = fresh, keptBefore = total(report.saved);
+        let stop = "";
         for (const result of (Array.isArray(results) ? results : []).slice(0, item.source === "stations" ? STATION_RESULTS : 10)) {
-          const stop = await consider({ host: hostOf(result?.url), lane, city: item.city, country: item.country, station: item.source === "stations" });
-          if (stop) { stopped = stop; break outer; }
+          stop = await consider({ host: hostOf(result?.url), lane, city: item.city, country: item.country, station: item.source === "stations" });
+          if (stop) break;
+        }
+        // The search's lesson: the places new to him it pointed to (found) and the ones saved (kept). A search that failed,
+        // or that the run stopped in before it pointed to anything new, teaches nothing.
+        const found = fresh - freshBefore, kept = total(report.saved) - keptBefore;
+        if (item.source !== "stations" && item.template && Array.isArray(results) && (!stop || found) && !dryRun && typeof store.searchUsed === "function") {
+          const lesson = await store.searchUsed({ lane: lane.lane, city: item.city, template: item.template, found, kept }).catch(() => null);
+          if (lesson) {
+            report.lessons.searchesKept += 1;
+            searchLessons[searchLessonKey(lane.lane, item.city, item.template)] = lesson;
+            if (restsNow(lesson, clock())) report.lessons.searchesNowResting += 1;
+            const city = usedCities.get(cityLessonKey(lane.lane, item.city)) || { lane: lane.lane, city: item.city, searches: 0, found: 0 };
+            city.searches += 1; city.found += found;
+            usedCities.set(cityLessonKey(lane.lane, item.city), city);
+          }
+        }
+        if (stop) { stopped = stop; break outer; }
+      }
+      // Each city searched this run: new places per search, and whether every search of its lane now rests (used up).
+      if (!dryRun && typeof store.cityUsed === "function") {
+        for (const use of usedCities.values()) {
+          const templates = (Array.isArray(brain.lanes?.[use.lane]?.queries) ? brain.lanes[use.lane].queries : []).filter(t => typeof t === "string" && t.includes("{city}") && !t.includes("{genre}"));
+          const usedUp = templates.length > 0 && templates.every(template => restsNow(searchLessons[searchLessonKey(use.lane, use.city, template)], clock()));
+          const lesson = await store.cityUsed({ ...use, usedUp }).catch(() => null);
+          if (lesson && usedUp) report.lessons.citiesNowResting += 1;
         }
       }
       // 5. Link pointers: the places that the places judged OK link to, one hop only (a links task's first). Each is read

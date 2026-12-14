@@ -183,7 +183,7 @@ One PR at a time on `claude/sigmund-*` branches. **Never merged without the owne
 1. **This PR:** the spec, the core with injected adapters, offline tests, the queue row.
 2. The Lambda and its adapters: Brave, `safeFetchPage`, the Bedrock judge, MX lookup, the SES suppression-list read, DynamoDB and S3. Also the EventBridge rule (DISABLED), the kill switch, the IAM role without SES, and the deploy script. First runs use `DRY_RUN=1`.
 3. The brain files (cities, lanes, templates) in the private bucket. With Part 3 they move into Sigmund's own table.
-4. Part 3: Sigmund's own memory table (`DANZSTAK-Sigmund`). **3a built:** the table and its rules. 3b: the finder moves onto it.
+4. Part 3: Sigmund's own memory table (`DANZSTAK-Sigmund`). **3a built:** the table and its rules. **3b built:** the finder moves onto it. **3c built:** the finder writes its lessons and rests what pays nothing.
 5. Part 4: Admin → Sigmund, tasks in plain words, his memory and his brain on the ops page.
 6. Part 5: the learners (where to search, what a page is, where the desk is), trained each week on his memory.
 7. Part 6: predictions from past behaviour (which desk goes bad next, where places are left, who answers, how the totals grow), static and dynamic data in one model.
@@ -284,7 +284,17 @@ The rules don't learn: the four-part test, Germany and Austria held, no person's
 - **A bug the new check found:** a whole run's report must pass the guard (`test-sigmund-finder.cjs`), and it didn't: the count of the judge's `PERSON` code has a field named like a person. A judge code now names a count; what it holds is still checked (`test-sigmund-memory-table.cjs`).
 - **Order for the owner:** the Sigmund stack (it creates the table and narrows the role), then Deploy → auth-api (the switch on Admin), then the finder's code. After that the finder is off until he taps the switch on Admin → Sigmund. Before he taps it, the managing session's one-time copy (next) fills `place#<host>` from the `sigmund#seen:` items, so the places looked at lately are not read again.
 
-**Next:** the managing session's one-time copy fills the table from the directory's verdicts, the `sigmund#seen:` and `sigmund#run#` items and the brain files, dry run first. Then the hand-run work (the hunts, the Day Verifier, the Night Stalker) writes `place#<host>` / `now` too.
+**3c built** (`claude/sigmund-learn-search`, stacked on 3b). The finder learns from each run, with the rest rules of 3a:
+
+- **Each search teaches its lesson** (`lesson#search` / `<lane>#<city>#<template>`): the places new to him it pointed to (not already listed, not seen lately) and the ones saved. Three uses in a row with nothing new and it rests 60 days. A search that failed, or that the run stopped in before it pointed to anything new, teaches nothing.
+- **Each city searched** (`lesson#city` / `<lane>#<city>`): new places per search, and once every search of its lane rests, the city rests 60 days for that lane.
+- **The plan reads the lessons once a run** (two Queries on his table, already in the role) and passes over a resting search or a resting city: the next search in the list takes its place, and the lane's cursor moves past both.
+- **A site that refused us** (401, 403, 429, 503) or whose robots.txt said no is kept as `lesson#site` and rests 90 days; one that could not be reached is only counted. The ledger's read (`seen`) now reads the place, the site's lesson and the owner's correction in one go: a resting site, or the owner's Closed or Never, is not read at all.
+- **A dry run** reads the lessons and passes over what rests, and writes no lesson.
+- **The run log** gains `lessons`: searches and cities passed over, lessons kept, searches and cities that rest from this run, sites passed over, sites noted, places the owner said not to read. Counts only.
+- **Checks:** `test-sigmund-finder.cjs` (resting search and city passed over, cursor, found/kept, used-up city, refused site, owner's Never, dry run, failed search) and `test-sigmund-finder-lambda.cjs` (the lessons in his table, the rest dates, the guard's refusal).
+
+**Next:** the managing session's one-time copy fills the table from the directory's verdicts, the `sigmund#seen:` and `sigmund#run#` items and the brain files, dry run first. Then the hand-run work (the hunts, the Day Verifier, the Night Stalker) writes `place#<host>` / `now` too. With two weeks of lessons, Part 5's search chooser can replace the fixed shares.
 
 Today Sigmund's memory is scattered: the hosts he has seen and the day's spend are items in the shared DANZSTAK-Sessions table, the brain is files in a bucket, and everything else is forgotten after each run. He gets **his own table**, `DANZSTAK-Sigmund` (us-west-1, on demand, point-in-time recovery, TTL on `expiresAt`), created by the Sigmund stack. Key: `pk` + `sk`.
 
