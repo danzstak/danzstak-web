@@ -54,6 +54,7 @@ async function open(browser, { width, lang, scheme }) {
         if (body.action === "price") return reply({ card: body.card, cost: cost(body.card) });
         if (body.action === "start") { const task = { id: `aaaaaaaaaaa${made += 1}`, at: "2026-12-13T12:00:00Z", updatedAt: "2026-12-13T12:00:00Z", text: body.text, card: body.card, cost: cost(body.card), status: "waiting", counts: {} }; tasks = [task, ...tasks]; return reply({ task }); }
         if (body.action === "switch") { enabled = body.on; return reply({ enabled, switchedAt: "2026-12-13T12:00:00Z" }); }
+        if (body.action === "run") return enabled ? reply({ started: true, at: "2026-12-13T12:00:00Z" }) : reply({ error: "Switch Sigmund on first." }, 409);
         const task = tasks.find(item => item.id === body.id);
         task.status = { pause: "paused", resume: "waiting", cancel: "cancelled" }[body.action];
         return reply({ task });
@@ -118,6 +119,9 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await centreTap(page, "#opsListClose", touch);
       await page.waitForSelector("#opsList", { state: "hidden" });
 
+      // Run now shows only while he is switched on.
+      assert.equal(await page.$eval("#opsSigRun", button => button.hidden), true, `${label}: switched off, no Run now`);
+
       // The switch: one tap asks, the second switches.
       await centreTap(page, "#opsSigSwitch", touch);
       assert.match(await page.$eval("#opsSigSwitch", button => button.textContent), it ? /Tocca di nuovo/ : /Tap again/);
@@ -127,6 +131,18 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       const flip = await settle(page, posts, body => body.action === "switch");
       assert.ok(flip && flip.on === true && /^[A-Za-z0-9_-]{8,64}$/.test(flip.requestId), `${label}: the second tap switches on`);
       await page.waitForFunction(() => /Acceso|Switched on/.test(document.querySelector("#opsSigState")?.textContent || ""));
+      // Run now: one tap asks, the second starts one run; the page says so.
+      await page.waitForSelector("#opsSigRun:not([hidden])");
+      assert.match(await page.$eval("#opsSigRun", button => button.textContent), it ? /^Avvia ora$/ : /^Run now$/);
+      await centreTap(page, "#opsSigRun", touch);
+      assert.match(await page.$eval("#opsSigRun", button => button.textContent), it ? /Tocca di nuovo per avviare ora/ : /Tap again to run now/);
+      await page.waitForTimeout(150);
+      assert.ok(!posts.some(body => body.action === "run"), `${label}: one tap starts nothing`);
+      await centreTap(page, "#opsSigRun", touch);
+      const runPost = await settle(page, posts, body => body.action === "run");
+      assert.ok(runPost && /^[A-Za-z0-9_-]{8,64}$/.test(runPost.requestId), `${label}: the second tap starts a run`);
+      await page.waitForFunction(() => /Avviato|Started/.test(document.querySelector("#opsSigSwitchStatus")?.textContent || ""));
+      assert.match(await page.$eval("#opsSigSwitchStatus", line => line.textContent), it ? /registro appare qui/ : /run log shows here/);
 
       // A rule: the words, no card.
       await page.fill("#opsSigAsk", "Send the release to clubs in Lisbon");
@@ -203,5 +219,5 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       console.log(`ok ${label}`);
     }
   } finally { await browser.close(); }
-  console.log("Admin → Sigmund: words to a card, the cost follows, Start, the short go with no card, a two-tap switch and Cancel, 44px controls.");
+  console.log("Admin → Sigmund: words to a card, the cost follows, Start, the short go with no card, a two-tap switch, Run now and Cancel, 44px controls.");
 })().catch(error => { console.error(error); process.exit(1); });

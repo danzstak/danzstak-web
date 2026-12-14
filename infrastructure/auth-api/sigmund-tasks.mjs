@@ -29,6 +29,12 @@
 export const SETTINGS_ID = "ops#sigmund"; // the finder's cursors and last run (sigmund-finder-lambda.mjs SETTINGS_ID)
 export const DAY_PREFIX = "sigmund#day#"; // the finder's spend for a day (sigmund-finder-lambda.mjs DAY_PREFIX)
 export const TASKS_ID = "sigmund#tasks";
+// Run now (docs/sigmund-training/finder.md Part 4): the owner starts one run at once, the manual event the finder already
+// takes (sigmund-finder-lambda.mjs isFinderEvent), with the same run and day caps. Only while he is switched on, and at
+// most once in RUN_NOW_GAP_MS (a run takes up to 15 minutes), kept in one record beside the tasks.
+export const RUN_NOW_ID = "sigmund#runnow";
+export const RUN_NOW_GAP_MS = 15 * 60 * 1000;
+export const MANUAL_EVENT = Object.freeze({ source: "danzstak.manual", by: "owner-run-now" });
 // The switch in his own table (sigmund-memory-table.mjs MEMORY_TABLE and keys.settingsSwitch(); not imported, since that
 // module reads the finder's, which reads this one; test-sigmund-tasks.cjs keeps them the same).
 export const MEMORY_TABLE = "DANZSTAK-Sigmund";
@@ -178,7 +184,7 @@ const ASK_SCHEMA = {
 };
 const fence = text => String(text).replace(/<\/?ask>/gi, " ");
 
-export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMORY_TABLE, logTable, authenticate, isOwner, corsHeaders, allowedOrigins, llm = async () => null, randomId, clock = Date.now, log = () => {} }) {
+export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMORY_TABLE, logTable, authenticate, isOwner, corsHeaders, allowedOrigins, llm = async () => null, runFinder = null, randomId, clock = Date.now, log = () => {} }) {
   const { GetItemCommand, TransactWriteItemsCommand } = commands;
   const S = value => ({ S: String(value) });
   const N = value => ({ N: String(value) });
@@ -321,6 +327,25 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
           return { tasks: tasks.map(item => item.id === id ? changed : item), task: changed, note: task.text };
         });
         return done.error ? reply(done.status || 400, { error: done.error }) : reply(200, { task: done.task });
+      }
+      if (action === "run") {
+        if ((await readSwitch())?.finderEnabled?.BOOL !== true) return reply(409, { error: "Switch Sigmund on first." });
+        if (typeof runFinder !== "function") return reply(503, { error: "That didn't work. Try again." });
+        const at = iso(), since = new Date(clock() - RUN_NOW_GAP_MS).toISOString();
+        try {
+          await db.send(new TransactWriteItemsCommand({ TransactItems: [
+            { Put: { TableName: tableName, Item: { sessionId: S(RUN_NOW_ID), type: S("sigmund_run_now"), at: S(at) }, ConditionExpression: "attribute_not_exists(sessionId) OR #at < :since", ExpressionAttributeNames: { "#at": "at" }, ExpressionAttributeValues: { ":since": S(since) } } },
+            logLine({ requestId, action: "sigmund_run_now", note: "", product: "", by: session.userId, at })
+          ] }));
+        } catch (error) {
+          const reasons = (error?.CancellationReasons || []).map(reason => reason?.Code);
+          if (reasons[1] === "ConditionalCheckFailed") return reply(409, { error: "Already done." });
+          if (reasons[0] === "ConditionalCheckFailed") return reply(409, { error: "He started a run in the last 15 minutes. Try again later." });
+          throw error;
+        }
+        // The function is called once, without waiting (the run takes minutes); it writes its own run log and lastRun.
+        await runFinder(MANUAL_EVENT);
+        return reply(200, { started: true, at });
       }
       if (action === "switch") {
         if (typeof body.on !== "boolean") return reply(400, { error: "Bad request." });

@@ -105,6 +105,7 @@ const fs = require("node:fs");
         if (entry.Put) {
           const { TableName, Item, ConditionExpression } = entry.Put, found = store(TableName).get(keyOf(TableName, Item));
           if (ConditionExpression === "attribute_not_exists(tourId)" || ConditionExpression === "attribute_not_exists(sessionId)") return found ? "ConditionalCheckFailed" : "None";
+          if (ConditionExpression === "attribute_not_exists(sessionId) OR #at < :since") return found && !(found.at.S < entry.Put.ExpressionAttributeValues[":since"].S) ? "ConditionalCheckFailed" : "None";
           if (ConditionExpression === "version = :v") return found?.version?.N === entry.Put.ExpressionAttributeValues[":v"].N ? "None" : "ConditionalCheckFailed";
         }
         return "None";
@@ -121,12 +122,13 @@ const fs = require("node:fs");
       return {};
     }
   };
-  let session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 }, clock = NOW, n = 0, model = null, modelCalls = 0;
+  let session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 }, clock = NOW, n = 0, model = null, modelCalls = 0, runFails = false;
+  const runs = []; // Run now: the events handed to the finder's function
   const tasks = S.createSigmundTasks({
     db, commands: { GetItemCommand, TransactWriteItemsCommand }, tableName: "DANZSTAK-Sessions", logTable: "DANZSTAK-Tours",
     authenticate: async () => session, isOwner: async userId => userId === OWNER,
     corsHeaders: origin => ({ "content-type": "application/json", ...(origin === ORIGIN ? { "access-control-allow-origin": origin } : {}) }),
-    allowedOrigins: new Set([ORIGIN]), llm: async () => model, randomId: () => (++n).toString(16).padStart(12, "a"), clock: () => clock
+    allowedOrigins: new Set([ORIGIN]), llm: async () => model, runFinder: async event => { if (runFails) throw new Error("throttled"); runs.push(event); }, randomId: () => (++n).toString(16).padStart(12, "a"), clock: () => clock
   });
   const event = (method, { body, origin = ORIGIN } = {}) => ({ requestContext: { http: { method } }, rawPath: "/ops/sigmund", headers: { origin }, body: body === undefined ? undefined : JSON.stringify(body) });
   const call = (method, options) => tasks.handle(event(method, options), method, "/ops/sigmund");
@@ -297,6 +299,53 @@ const fs = require("node:fs");
   assert.match(grant, /Resource = "arn:aws:dynamodb:us-west-1:\$\(\$identity\.Account\):table\/DANZSTAK-Sigmund"\n/);
   assert.match(grant, /Condition = @\{ "ForAllValues:StringEquals" = @\{ "dynamodb:LeadingKeys" = @\("settings"\) \} \}/, "only the settings item");
   assert.ok(!/UpdateItem|DeleteItem|Scan|Query|BatchGetItem/.test(grant), "no other way into his memory");
+
+  // --- Run now (finder.md Part 4): one run at once, the manual event, only while he is switched on, at most once in 15
+  // minutes, with a fresh sign-in and an admin-log line. The finder keeps its own run and day caps.
+  const runNow = () => call("POST", { body: { action: "run", requestId: rid() } });
+  let ran = await runNow();
+  assert.equal(ran.statusCode, 409, "switched off: no run");
+  assert.equal(json(ran).error, "Switch Sigmund on first.");
+  assert.equal(runs.length, 0);
+  await call("POST", { body: { action: "switch", on: true, requestId: rid() } });
+  session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 3600 };
+  assert.equal(json(await runNow()).reauthenticationRequired, true, "an old sign-in can't start a run");
+  session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
+  assert.equal((await call("POST", { body: { action: "run", requestId: "x" } })).statusCode, 400, "a request id is needed");
+  assert.equal(runs.length, 0);
+  ran = await runNow();
+  assert.equal(ran.statusCode, 200);
+  assert.deepEqual(json(ran), { started: true, at: new Date(clock).toISOString() });
+  assert.deepEqual(runs, [{ source: "danzstak.manual", by: "owner-run-now" }], "the manual event the finder already takes");
+  assert.equal(S.MANUAL_EVENT.source, "danzstak.manual");
+  assert.equal(sessions.get(S.RUN_NOW_ID).at.S, new Date(clock).toISOString());
+  assert.ok([...tours.values()].some(item => item.action.S === "sigmund_run_now"), "the admin log says who started it");
+  ran = await runNow();
+  assert.equal(ran.statusCode, 409, "a second tap inside 15 minutes starts nothing");
+  assert.equal(json(ran).error, "He started a run in the last 15 minutes. Try again later.");
+  assert.equal(runs.length, 1);
+  clock += S.RUN_NOW_GAP_MS + 1000;
+  session = { userId: OWNER, authenticatedAt: Math.floor(clock / 1000) - 60 };
+  assert.equal((await runNow()).statusCode, 200, "after 15 minutes he can be started again");
+  assert.equal(runs.length, 2);
+  clock += S.RUN_NOW_GAP_MS + 1000;
+  session = { userId: OWNER, authenticatedAt: Math.floor(clock / 1000) - 60 };
+  runFails = true;
+  ran = await runNow();
+  assert.equal(ran.statusCode, 503, "the function couldn't be called: say so");
+  assert.equal(json(ran).error, "That didn't work. Try again.");
+  runFails = false;
+  await call("POST", { body: { action: "switch", on: false, requestId: rid() } });
+  clock = NOW;
+  session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
+  // The Auth API may call only his function (aws-deploy-auth-api.ps1), from the runtime's SDK (index.mjs).
+  const runGrant = (deployScript.split('Sid = "SigmundRunNow"')[1] || "").split("\n      }")[0];
+  assert.match(runGrant, /Action = @\("lambda:InvokeFunction"\)\n/);
+  assert.match(runGrant, /Resource = "arn:aws:lambda:us-west-1:\$\(\$identity\.Account\):function:DANZSTAK-Sigmund-Finder"$/, "only the finder");
+  const indexSource = require("node:fs").readFileSync("infrastructure/auth-api/index.mjs", "utf8").replace(/\r\n/g, "\n");
+  assert.match(indexSource, /runFinder: startSigmundFinder,/);
+  assert.match(indexSource, /createRequire\(import\.meta\.url\)\("@aws-sdk\/client-lambda"\)/, "no new package");
+  assert.match(indexSource, /InvocationType: "Event"/, "the page doesn't wait for the run");
 
   // --- Status reads the finder's last run and today's spend.
   sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, lastRun: { S: JSON.stringify({ at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "", email: "x@y.example" }) } });
