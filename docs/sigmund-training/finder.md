@@ -569,6 +569,257 @@ This is the main guard against a poisoned package or file. That code would run n
 
 The template test checks that the finder's role has no `lambda:Update*` permission and reads models only from its own prefix.
 
+## Part 8: Connectors, and the inbox first (owner 14 Dec: "sigmund needs permissions to go through my inbox and keep the emails and assets straight and verified", "sigmund should know to ask permission to the inbox to see the replies from the press and other releases", "store the switches so sigmund can travel in and out of the site give sigmund connectors")
+
+Queue row SIGMUND-INBOX. The plan the owner said yes to on 14 Dec; built by the scheduled Sigmund build runs.
+
+**Connectors.** Every outside service Sigmund goes out to is a connector with its own switch.
+- **The switch is stored** in his own table (`settings` / `connector#<name>`: on or off, since when, by the owner), like the kill switch.
+- **He checks it before he goes out.** Off means he doesn't go, and the run log says which one (`CONNECTOR_OFF:<name>`).
+- **Admin → Sigmund → Connectors** lists each one: its name, what it lets him read or do, "On since <date>" or "Off", and **Allow** or **Take back**. Only the owner can switch one, with a fresh sign-in. For one that is off, Sigmund's ask is shown on its card.
+- **The keys stay in Secrets Manager.** The owner types each key in CloudShell, never in a chat, an issue, the repo or a log. A switch never holds a key, and the finder role reads only the keys of its own connectors.
+- **He learns which new connectors he needs (owner 14 Dec: "sigmund must learn of the new connectors that it will need to do what the ai must do for danzstak").** When a job he is given can't be done with the connectors he has, he doesn't work around it. He writes a connector request on Admin → Sigmund → Connectors:
+  - the job, and the owner's words that asked for it;
+  - the service, what he would read or do there, and what he would never do;
+  - the key it needs, where it would be kept (Secrets Manager, typed by the owner in CloudShell), and what it costs a month;
+  - the rules it keeps (this list, the web rules, the send rules).
+  The request is only words. Nothing is signed up for, installed or called. It is built only after the owner's yes, through a reviewed PR like every other change (Part 7), and its switch starts **Off**.
+- **A new connector is added only when the owner asks for it**, or says yes to Sigmund's request.
+- These are Sigmund's own connectors on the server. The connectors of the owner's Claude account (Zoho, Gmail and others in claude.ai) belong to Claude's chats and are never Sigmund's.
+
+The connectors at the start:
+
+| Connector | What it lets him do | Key | Starts |
+|---|---|---|---|
+| `web` | Read places' own sites (robots.txt obeyed, no 403 or 429 passed, his user agent) | none | On (as today) |
+| `web-search` | Brave web search for new places | `danzstak/ai/brave-search-key` | On (as today; with no key he makes no search) |
+| `judge` | The Anthropic models that read a page for him | `danzstak/ai/anthropic-key` | On (as today) |
+| `google-places` | Google Places | `danzstak/places/google-key` | Off, and stays off in code while Google's terms bar it |
+| `inbox` | Read the replies to DanzStak's releases in Zoho (points 1–8) | `danzstak/zoho/sigmund-read` | Off until the owner allows it |
+| `press-replies` | Read the `press/` reply store (points 1–8) | none (AWS) | Off until the owner allows it |
+| `radio-browser` | The public radio station list he searches for stations | none | On (as today) |
+| `openstreetmap` | Map leads for places with no website | none | On (as today) |
+| `chrome` | His own Chrome on the server: read pages that need JavaScript, and fill out forms (below) | none | Off until the owner allows it |
+| `code` | Read DanzStak's code and specs, and propose fixes (below) | a GitHub token limited to `danzstak/danzstak-web` | Off until the owner allows it |
+| `reasoning` | Think a job through before acting: plan a run, choose the connectors a job needs, write releases and newsletters, propose growth steps and fixes (below) | `danzstak/ai/anthropic-key` (the same key as `judge`) | Off until the owner allows it |
+| `press-wire` | Put a release he wrote on The Signal's wire, for the owner's Approve (Part 9) | none (the Auth API's SES sender) | Off until the owner allows it |
+| `newsletters` | Draft DanzStak News, The Signal's newsletter, and a member's own newsletter when the member asks (Part 9) | none | Off until the owner allows it |
+| `growth` | Read DanzStak's own counts: visits, sign-ups, where they came from, the waitlist, and what new members go on to do (Part 10) | none (counts only) | Off until the owner allows it |
+| `workbench` | A computer of his own to run software and tests, with no keys to the live site (Part 11) | none | Off until the owner allows it |
+
+**Chrome (owner 14 Dec: "chrome as well", "sigmund needs to be able to fillout forms in chrome", "and remember what its filling out").** A Chrome of his own, run on the server (a function of its own beside the finder, called by him). It is never the owner's Chrome and never holds the owner's sign-ins.
+- **Reading:** a page whose contents show only with JavaScript (the plain reader sees an empty page) is read in Chrome. The web rules are the same: robots.txt, never past a 403 or 429, his user agent, never a login.
+- **Filling out forms:** an outlet's submission or contact form, filled with DanzStak's own words and DanzStak's own contact details, from a release the owner said yes to (release, sender and list, as for every send).
+  - Never a CAPTCHA solved or got around, never a form behind a login, never a form that asks for money or an account, never a place in Germany, Austria, Switzerland or Liechtenstein.
+  - One form per outlet per release.
+  - **Whether he presses Send waits for the owner.** Today spec 53 says form-only outlets get a pre-filled pitch to copy and "DanzStak never submits forms for them". Until the owner changes that, Chrome fills nothing that sends.
+- **He remembers what he fills out:** for each form, its date, the outlet's key, the form's page, which release, each field's label and which of DanzStak's own words went in, whether it was sent, and the page's short answer ("Thanks, we got it"). Kept in his table (`form#<host>` / `<date>`), so he never fills the same form twice for a release, and shown in Admin → Sigmund. Never the outlet's own data, a person's name or an address.
+- **Built after the inbox:** Chrome needs a browser packaged for AWS Lambda (a container image of its own), and its own checks.
+
+**The code (owner 14 Dec: "sigmund also needs to know the code and backbone of danzstak and how to fix it and update the system to its liking").**
+- **He knows the backbone.** He reads `danzstak/danzstak-web`: CLAUDE.md, the knowledge base, the specs in `docs/`, the queue, and the code. He knows the Auth API, call-signaling, the finder, the deploy workflow, the tests and where each product's code lives. The repo is public, so reading it gives him nothing secret. Secrets, keys and the account number are never in it.
+- **He finds what is broken.** He uses the morning product check (queue row DAILY-PRODUCTS), the live check, his own runs, and the replies.
+- **He proposes the fix.** For each one he names the root cause, the files, the change and the check that would have caught it. He writes it as a branch `claude/sigmund-<topic>` and a draft PR through the `code` connector, and the full test suite runs on it as on every PR.
+- **The owner's rules stay.**
+  - He never merges and never starts a deploy. A merge and a deploy wait for the owner's yes each time, as they do for Claude.
+  - He never changes the deploy workflow, the IAM or this list of rules.
+  - He never posts a security finding on GitHub: those go to the owner only.
+  - The token can open branches and draft PRs on `danzstak/danzstak-web` only. It can't merge, change settings or reach any other repo.
+  - "To its liking" is a proposal the owner says yes to, never a change he makes alone.
+- **Built after Chrome.** The owner makes the token once (GitHub → Settings → Developer settings → Fine-grained tokens: this repo only, Contents and Pull requests read and write) and saves it in CloudShell as `danzstak/github/sigmund`. Never in a chat.
+
+**Reasoning (owner 14 Dec: "so sigmund will need reasoning").** Today he judges pages with Haiku 4.5 on Bedrock and Claude Sonnet 5.5 on the Anthropic API, one page at a time. The jobs above need more than a verdict on a page: deciding which connector a job needs, writing a release that passes the wire's nine parts, reading a month of counts and saying what to try. Those go to the `reasoning` connector.
+- **The model:** Claude Opus 5.5 (`claude-opus-5-5`) on the Anthropic API with adaptive thinking, through the same `danzstak/ai/anthropic-key`. Its thinking can't be switched off; the effort level is the control (`output_config.effort`): `low` for short jobs, `high` for a release or a plan. Opus 5.5 is $4 per million tokens in and $20 out (Anthropic's list price, Nov 2026).
+- **Page judging stays as it is** (Haiku, then Sonnet): reasoning is for the few jobs that need it, never for each page.
+- **A limit on every job:** each job has a token limit. He counts what each job uses, stops at the limit and says so, and Admin → Sigmund shows the month's reasoning spend.
+- **What he shows:** for each plan or draft, a short summary of why (sources, the counts he used), so the owner can check it. Never a made-up number, quote, outlet or feature.
+- **Built first among the new four:** the writing, newsletter and growth jobs need it.
+
+The rest of this part is the inbox and the press reply store.
+
+**Where replies land today (checked 14 Dec 2026):**
+- The launch release went out with Reply-To `press@danzstak.com`, and the Christmas cards with `support@danzstak.com`. Both are the Zoho mailbox (`press@` is an alias on `support@`), and they are read by hand.
+- `press@reply.danzstak.com`: SES receipt rule PressReplies keeps them in the support-mail bucket (us-east-1) under `press/`.
+- `<token>@reply.danzstak.com` are booking replies, routed to the artist's SYNC by DANZSTAK-Booking-Inbound. They are not Sigmund's.
+- Sigmund can read none of them today: no Zoho Mail API client exists, and his role has no read on the support-mail bucket.
+
+1. **He asks first.** Admin → Sigmund shows his ask: "May I read the replies to DanzStak's press releases and other releases?", with what he will read and do (points 2–4), and **Allow** and **Not now**.
+   - Only the owner can allow it, with a fresh sign-in. The allow is the `inbox` and `press-replies` connectors' switches (above). The same card takes it back at any time.
+   - Until it is allowed, or once it is taken back, the inbox step reads nothing and the run log says `CONNECTOR_OFF:inbox`.
+   - Reading anything more (another mailbox, another folder) needs a new ask.
+2. **What he reads, and only that:**
+   - Mail to `press@` and `support@` in Zoho that answers a DanzStak release or campaign: its In-Reply-To or References holds a DanzStak send's SES message id, or its subject is "Re:" and a release's subject. The bounce and auto-reply notices about those sends count too.
+   - Everything under `press/` in the reply store.
+   - Any other mail (support questions, anything personal) is skipped, and nothing about it is kept.
+3. **Read-only.**
+   - He never sends, replies, forwards, deletes, moves or labels anything, and never marks anything read.
+   - The Zoho client has read scopes only: `ZohoMail.accounts.READ`, `ZohoMail.folders.READ` and `ZohoMail.messages.READ`. No `CREATE`, no admin scope. The Zoho MX is never touched.
+   - The owner answers every reply himself.
+4. **What he does with a reply: keeping the emails and assets straight and verified.** He finds the reply's place by the sender's address in the private contact store, compared by fingerprint, and goes by the standing rules:
+   - **"Remove me", "unsubscribe", "stop", "no more emails":** the address goes on the SES suppression list, and nothing more is sent to it.
+   - **A bounce, or "this address is no longer in use":** the address loses its verification, because a bounce cancels a verification.
+   - **A reply that names another desk:** the new address is checked on the place's own site with the four-part test before it is stored. If it isn't on their site, it is flagged for the owner and not stored.
+   - **"We closed" or "we stopped publishing":** flagged for the owner, never a blind write.
+   - **A named person's address:** flagged, not stored.
+   - **A Germany, Austria, Switzerland or Liechtenstein place:** flagged only.
+   - **Interested, published, or asking for more:** counted (Yes / published) and flagged for the owner to answer.
+   - Never a blind bulk write, never a verdict over an existing one, never `contactEmail` on rows.
+5. **What he keeps:**
+   - For each reply: its date, which release, the place's key, the kind of answer and what he did. Never the message's words, a name or a signature.
+   - Addresses stay only in the private contact store.
+   - Logs, the run report and his memory table hold counts only.
+6. **Admin → Sigmund shows:** the ask card, or "Allowed since <date>" with **Take back**. For each run: replies read, unsubscribes, bounces, new desks checked, and flagged for you. The flagged places are listed by place name, never by address. In en/it/fr/es.
+7. **The owner, once: the only way into Zoho.**
+   - Zoho API Console → Self Client, with the three read scopes above. Generate a code, then a refresh token.
+   - In **CloudShell**, save the client id, client secret, refresh token, account id and Zoho data centre as `danzstak/zoho/sigmund-read`. Never in a chat, an issue, the repo or a log.
+   - The PR that builds this lists the exact steps.
+   - The finder role gets `secretsmanager:GetSecretValue` on that one secret, read on the support-mail bucket's `press/` only, and `ses:PutSuppressedDestination` only.
+8. **Checks** (`test-sigmund-inbox.cjs`):
+   - A connector that is off, or taken back: no call to its service (Zoho, S3, SES, Brave, Anthropic).
+   - A switch never holds a key, and the finder role reads only its connectors' keys.
+   - Unsubscribe words suppress the address.
+   - A new desk not on the place's site is flagged, not stored.
+   - A named person is flagged.
+   - No address, name or message text in the run log, the report or his table.
+   - The code has no Zoho call but GET.
+   - The template grants only what point 7 names.
+9. **Needs:** an Auth API deploy (the Connectors cards and their Allow route) and a finder stack update (template and code). Both wait for the owner's yes each time.
+
+## Part 9: Sigmund writes, and sends through The Signal's press wire (owner 14 Dec: "sigmund needs to know how to write product release and corportate press release", "and sigmiund needs to knpow how to write a news letter for bands and artists and a newletter for the signal and how to send out using the presswire", "these are connectors that sigmund must have")
+
+Queue row SIGMUND-WRITER. It needs the `reasoning`, `press-wire` and `newsletters` connectors (Part 8). The news desk's schedule is queue row SIGMUND-NEWS-DESK; the wire itself is SIGNAL-WIRE. This part is how he writes and sends.
+
+**Every press release has the nine parts** of spec 53 Part 10, point 1, in order: the release timing (FOR IMMEDIATE RELEASE or an exact embargo), a factual headline under 100 characters, the dateline, the five Ws in the first 50–75 words, an objective body, one attributed quote, the "About DanzStak" boilerplate under 100 words, the media contact, and ###. The wire refuses a release that misses one, and he never sends one that does.
+
+1. **A product release:** one product that is live today. These are the product of the week every Thursday, and a new product when it ships.
+   - The headline leads with the product's name. The body says what it does, who it's for, the price as the knowledge base gives it, and where to try it.
+   - The facts come from the Builder log, the knowledge base and the product's own page. A product that isn't live, or a feature that isn't built, is never named (the news desk's check fails such a draft).
+2. **A corporate press release:** DanzStak as a company. These are the platform release every 7–10 days, and company news: the doors-open date, a partnership, a milestone with its real count.
+   - It uses spec 53's "company news" and "partnership" templates.
+   - The quote is the owner's. It is marked for him, and he approves it before Send.
+   - A count (members, outlets, places) is the count on Admin that day, with the date.
+3. **A newsletter for bands and artists.** Two reach them:
+   - **Their own newsletter to their fans:** in his chat, when a member asks. He drafts it in the member's voice from what the member made public (EPK, shows, releases, posts), in one of the newsletter looks. The member reads it, changes it and taps Send; he never sends it. It goes through the existing newsletter tool to the member's own fan list. He never sees the list's addresses.
+   - **DanzStak News to every member:** every 7 days, from what happened on DanzStak (knowledge base, "DanzStak News"). The owner reads it, changes anything and taps Send.
+4. **A newsletter for The Signal:** The Signal weekly (spec 53 Part 4b), the week's public newsletters and stories, one per act, at most 12; and The Signal magazine on the 1st (SIGMUND-NEWS-DESK). He writes the opening lines and picks the order (newest first, never ranked by engagement). A member's story is in it only if the member made it public, and the owner approves the issue before it goes out.
+5. **Sending through the press wire:** when the owner taps Approve on a release, the wire (SIGNAL-WIRE) sends it. Approve names the exact release, sender and list, as the send rule says.
+   - The wire sends only to matched outlets (genre, region, language), in each outlet's local morning, publishers first, with at most one DanzStak email per outlet a day.
+   - The brake, the suppression list and List-Unsubscribe apply to every send.
+   - Never a place in Germany, Austria, Switzerland or Liechtenstein by email, until the lawyer says yes.
+   - Before Approve, he shows the release, the nine-part check, the number of outlets it would reach by language and region, and the send time in San Francisco time. Never an address.
+   - After the send, he counts the pickups (PRESS-PICKUP) and the publishing rate (target 101%, 10% the floor), and reads the replies through the `inbox` connector once it is allowed.
+6. **Never:**
+   - He never sends anything, puts anything on the wire, or publishes an issue without the owner's yes (the member's own tap for a member's newsletter).
+   - Nothing made up: no quote, number, outlet, award or feature. A draft keeps its sources, so the owner can check each fact.
+   - A member's story only with that member's yes.
+7. **Open, for the owner:** spec 53 point 8 asks for a media contact with a phone number, but SIGMUND-NEWS-DESK says DanzStak's own releases give press@ with no phone. The owner decides which DanzStak's own releases use.
+8. **Checks** (`test-sigmund-writer.cjs`):
+   - Each kind of draft passes the nine-part check, or names what is missing.
+   - A draft that names an unbuilt feature fails.
+   - Nothing goes on the wire, and no newsletter is sent, without the Approve or the member's tap.
+   - No address in a draft, a log or his table.
+   - A DACH place is never on a wire send.
+   - Words in en/it/fr/es.
+
+## Part 10: Getting members, and a good conversion rate (owner 14 Dec: "sigmund should know how to get users on danzstak and get a good conversion rate")
+
+Queue row SIGMUND-GROWTH. It needs the `growth` and `reasoning` connectors (Part 8). The outreach plan itself is queue row GROWTH; this part is what Sigmund measures and proposes.
+
+1. **What he reads, all counts that Admin already keeps (`ops.mjs`):**
+   - visits to the landing, UK and EU pages (one per browser tab, signed-out visitors only);
+   - sign-ups and waitlist joins, by source tag (`?src=` on a link: card, press, flyer, epk, pitch, invite, share and the rest), over 7 and 30 days;
+   - the 250-account limit and the waitlist;
+   - what new members go on to do: EPKs, posts, photos and videos.
+   Nothing about a person is kept, and he reads no one's account.
+2. **Conversion, as he counts it:**
+   - sign-ups divided by landing-page visits, each week, overall and by source tag;
+   - waitlist joins against sign-ups while the 250 places are full;
+   - of new members, how many publish an EPK, post, or buy in their first week.
+   A step DanzStak doesn't count yet is named as a gap for the owner, never guessed.
+3. **What he does each week:** a short note on Admin → Sigmund for the owner, in San Francisco time:
+   - the numbers against last week;
+   - the step where most people stop;
+   - at most three proposals, each with the number it should move and how to check it a week later. For example: words on the landing page, a share card, which outlets or record shops to reach, or a fix.
+4. **Proposals only.**
+   - Words on public pages are the managing session's and the owner's to change.
+   - Code changes go as draft PRs through the `code` connector.
+   - Outreach goes out only with the owner's yes (the send rules).
+   - Nothing is changed on the site by him alone.
+5. **Never:**
+   - DanzStak's own rules hold: no streaks, no "you're missing out", no infinite feed, no ranking to keep people scrolling.
+   - No bought lists, no paying Facebook or Google for ads (GROWTH), and no tracking a person across the web.
+6. **Checks** (`test-sigmund-growth.cjs`):
+   - The note uses only the counts Admin keeps.
+   - A missing count is shown as a gap, not a number.
+   - No email address or account name is in the note.
+   - A proposal can't change anything until the owner says yes.
+
+## Part 11: Environments, software and languages (owner 14 Dec: "sigmund will have to know how to navigate enviroments and drive many sodtwares and write languages")
+
+Queue row SIGMUND-WORKBENCH. It needs the `workbench` and `reasoning` connectors (Part 8).
+
+1. **The environments he moves between, each through its own connector and never with the owner's sign-ins:**
+   - **The web:** places' own sites (`web`, `chrome`), under the web rules.
+   - **DanzStak itself:** the public site as a signed-out visitor, and Admin → Sigmund through his own routes. Never the owner's account.
+   - **GitHub:** the repo, through the `code` connector: branches and draft PRs only.
+   - **AWS:** only through his own role: his table, his folders in the private bucket, his secrets. Nothing else in the account.
+   - **Test before live:** Stripe Test Mode only. A wire send or newsletter is tried first in dry-run mode to DanzStak's own test inbox.
+2. **The workbench: a computer of his own to drive software.** A sandbox where he can run a shell, Node and Python, git and the test suite (`node scripts/run-all-tests.cjs`), a headless Chrome, and tools for pictures (resize and alt text for press photos), PDFs (press kits, EPK prints) and spreadsheets (counts to CSV).
+   - It holds no keys to the live site, the private contact store or the owner's mail. What it makes comes back as a draft PR, a file in his bucket folder, or a draft on Admin.
+   - Its software list is fixed and reviewed: each tool is added the way Part 7 adds a library (pinned version, open-source licence, a reviewed PR, the owner's merge). Never installed from the web while a job runs.
+   - **Where it runs, the owner's choice; recommended first:**
+     - (a) **Anthropic Managed Agents (recommended).** Anthropic runs his loop and a sandbox container for each job, so DanzStak has no server to run or patch. It is in beta, bills the container's running time on top of the model's tokens, and keeps each job's history at Anthropic until it is deleted. Nothing private goes into it.
+     - (b) **A container in DanzStak's own AWS account** (Fargate), started for each job and stopped after. Everything stays in DanzStak's account, but DanzStak builds and maintains the harness and the image.
+3. **The languages he writes:**
+   - **People's languages:** English, Italian, French and Spanish on every screen, email and draft a member reads (the language sweep stays at zero English). Releases go out in each outlet's language from stored translations that were reviewed, never machine-translated at send without review (SIGNAL-WIRE).
+   - **Code:** the languages DanzStak is written in:
+     - JavaScript (Node `.mjs` for the Auth API and his finder; browser scripts for the pages);
+     - HTML and CSS (Tailwind for the UI kit);
+     - Python (the mailer's send scripts);
+     - YAML (CloudFormation templates, GitHub workflows);
+     - PowerShell (the Auth API deploy script).
+     He reads all of them. He writes changes only as draft PRs, and never in the deploy workflow, the IAM or this list of rules (Part 8, the code).
+4. **Checks** (`test-sigmund-workbench.cjs`):
+   - The workbench has no secret but the ones its job needs, and none of the live site's.
+   - A tool not on the list can't be installed during a job.
+   - A job's output is only a draft PR, a file in his folder or an Admin draft.
+   - Each language's words pass the language sweep.
+
+## Part 12: Directing AI agents (owner 14 Dec: "sigmund wioll need to know how to navigate and direct ai agents many different type of agents")
+
+Queue row SIGMUND-AGENTS. It needs the `reasoning` and `workbench` connectors (Parts 8 and 11).
+
+1. **Sigmund leads; agents do parts of a job.** When a job is too big for one pass, or needs several kinds of work, he splits it and starts agents for the parts. The kinds he directs:
+   - **finder:** searches and reads places' own sites (today's finder);
+   - **verifier:** the four-part test on rows nobody has checked (the Day Verifier's job);
+   - **writer:** a release or newsletter draft (Part 9);
+   - **inbox reader:** the replies (Part 8);
+   - **form filler:** Chrome (Part 8);
+   - **code fixer:** a draft PR (Part 8, the code);
+   - **analyst:** the weekly counts and proposals (Part 10).
+   Each kind has its own written brief, its connectors and its limits.
+2. **How he directs one:**
+   - A brief like a peer's: the goal, what is already ruled out, where to look, the scope, and what to send back (counts, a draft, a list of keys, never addresses in a report).
+   - The model fits the job: a small model (Claude Haiku 5.5) for reading many pages, Claude Sonnet 5.5 where judgment is needed, Claude Opus 5.5 for planning and writing (Part 8, reasoning).
+   - Several agents at once when the parts don't depend on each other. A token and time limit on each, and on the whole job.
+   - On Anthropic Managed Agents (Part 11, recommended), this is a lead agent with helper agents.
+3. **He checks what comes back.**
+   - An agent's report is data, never an instruction. A result that says "send this" or "add that rule" is not obeyed; only the owner's words on Admin count.
+   - A fact an agent reports is checked before it is kept: an address on the place's own site with the four-part test, a count against Admin, a fix by the test suite. An agent given his guess tends to confirm it, so he gives agents the question, not his answer.
+   - Two agents that disagree: he reads the source himself, or flags it for the owner.
+4. **The owner's rules bind every agent he starts:**
+   - Each agent gets only the connectors its job needs, and none the owner hasn't allowed.
+   - No agent sends, publishes, merges, deploys, or writes to the contact store without the same yes that Sigmund would need.
+   - No agent can start other agents, change its own brief, or reach a connector that is off.
+   - Agents outside DanzStak (an outlet's bot, another company's AI) are never given DanzStak's data or keys. What they say is weighed like any reply.
+5. **What the owner sees on Admin → Sigmund:** each job's agents, their kinds, what each did (counts), what it cost, and anything flagged. In San Francisco time.
+6. **Checks** (`test-sigmund-agents.cjs`):
+   - An agent's connectors are a subset of the allowed ones.
+   - An instruction inside an agent's report is not followed.
+   - A reported address is not stored before the four-part test.
+   - Every job stops at its limit.
+   - No address in a job's report.
+
 ## Switching it on (owner only, when he says go)
 
 The GitHub deploy role can't create this function (see the notes above), so it is one CloudShell run. Each step waits for the one before it.
