@@ -14,6 +14,7 @@ import { GOOGLE_HOLD, GOOGLE_PLACES_ON } from "./google-keep.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { ASSETS_ID, addedField, totalField } from "./asset-totals.mjs";
 import { samePlaceKey } from "./place-key.mjs";
+import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-connectors.mjs";
 import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
 
 // ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
@@ -267,6 +268,12 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
   return {
     // The kill switch: settings / switch in his own table. Missing means off.
     async enabled() { return (await memoryStore.get(memoryKeys.settingsSwitch()))?.finderEnabled === true; },
+    // His connectors' switches (finder.md Part 8): { name → { on, at } } for those the owner has set; a missing one is its
+    // start value (sigmund-connectors.mjs). One GetItem each, so a read that fails throws and the run doesn't go out.
+    async connectors() {
+      const items = await Promise.all(CONNECTOR_NAMES.map(name => memoryStore.get(memoryKeys.settingsConnector(name))));
+      return Object.fromEntries(items.filter(item => typeof item?.sk === "string" && item.sk.startsWith("connector#")).map(item => [item.sk.slice(10), { on: item.on, at: item.at }]));
+    },
     async brain() {
       if (brainCache) return brainCache;
       const brain = await readJson(buckets.brain, "finder/brain.json");
@@ -466,8 +473,17 @@ export function createFinderHandler(deps) {
     if (!isFinderEvent(event)) return { ok: false, reason: "not_a_schedule" };
     const env = deps.env || process.env;
     const built = await deps.build(env);
+    // The owner's connector switches (finder.md Part 8), read before anything goes out. A service whose switch is off is
+    // not even handed to the finder; one that can't be read stops the run (CONNECTORS_UNREAD) before any call.
+    let connectors = { off: [], unread: false };
+    try { connectors = { off: connectorsOff(connectorStates(await built.store.connectors())), unread: false }; } catch { connectors = { off: [], unread: true }; }
+    const on = name => !connectors.unread && !connectors.off.includes(name);
+    const judging = on("judge");
     const finder = createSigmundFinder({
-      search: built.search, stations: built.stations || null, maps: built.maps || null, fetchPage: built.fetchPage,
+      search: on("web-search") && judging ? built.search : null,
+      stations: on("radio-browser") && judging ? built.stations || null : null,
+      maps: { google: on("google-places") ? built.maps?.google || null : null, osm: on("openstreetmap") ? built.maps?.osm || null : null },
+      fetchPage: built.fetchPage, connectors,
       judge: createJudge({ haiku: built.haiku, sonnet: built.sonnet, brain: await built.store.brain().catch(() => null) }),
       mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock: deps.clock || Date.now,
       dryRun: dryRunFrom(env.DRY_RUN), log: (message, name) => console.warn(message, { errorName: name })

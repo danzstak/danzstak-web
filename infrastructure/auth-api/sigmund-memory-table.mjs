@@ -20,6 +20,7 @@
 //   (dynamoMemoryStore builds it from an injected DynamoDB client and its commands; no AWS SDK import here.)
 
 import { JUDGE_CODES, LANES, RECHECK_DAYS as CODE_RECHECK_DAYS, VERIFY_KINDS, baseDomain, hostOf, notOwnSite } from "./sigmund-finder.mjs";
+import { CONNECTOR_NAMES, connectorKey } from "./sigmund-connectors.mjs";
 
 export const MEMORY_TABLE = "DANZSTAK-Sigmund";
 export const TEXT_MAX = 500; // the longest string an item may hold; anything longer is page text
@@ -108,7 +109,12 @@ export const keys = Object.freeze({
   brainHistory: at => ({ pk: "brain#history", sk: iso(at) }),
   dayUsage: date => ({ pk: `day#${dateKey(date)}`, sk: "usage" }),
   runLog: at => ({ pk: `run#${iso(at).slice(0, 10)}`, sk: iso(at) }),
-  settingsSwitch: () => ({ pk: "settings", sk: "switch" })
+  settingsSwitch: () => ({ pk: "settings", sk: "switch" }),
+  // settings / connector#<name>: one connector's switch (sigmund-connectors.mjs). Only the connectors on its list.
+  settingsConnector: name => {
+    if (!CONNECTOR_NAMES.includes(name)) throw new MemoryRefused("unknown connector");
+    return connectorKey(name);
+  }
 });
 
 // The shapes the guard lets in: only the spec's rows.
@@ -125,7 +131,7 @@ function keyShape(pk, sk) {
   if (pk === "brain#history") return ISO.test(sk);
   if (/^day#\d{4}-\d{2}-\d{2}$/.test(pk)) return sk === "usage";
   if (/^run#\d{4}-\d{2}-\d{2}$/.test(pk)) return ISO.test(sk) && sk.startsWith(pk.slice(4));
-  if (pk === "settings") return sk === "switch";
+  if (pk === "settings") return sk === "switch" || (sk.startsWith("connector#") && CONNECTOR_NAMES.includes(sk.slice(10)));
   return false;
 }
 
@@ -248,6 +254,8 @@ export function dayUsageItem(date, usage = {}) {
 export const runLogItem = (at, report) => ({ ...keys.runLog(at), report: report || {}, expiresAt: expiresAt(at, RUN_DAYS) });
 // settings / switch: the kill switch (finderEnabled), moved from ops#sigmund in 3b. Missing means off.
 export const switchItem = ({ enabled, at, by }) => ({ ...keys.settingsSwitch(), finderEnabled: enabled === true, at: iso(at), by: editor(by) });
+// settings / connector#<name>: a connector's switch (finder.md Part 8): on or off, when, and who (a role). Never a key.
+export const connectorItem = ({ name, on, at, by }) => ({ ...keys.settingsConnector(name), on: on === true, at: iso(at), by: editor(by) });
 
 // ---- Rest ---------------------------------------------------------------------------------------------------------
 export const resting = (lesson, now) => Boolean(lesson?.restUntil) && Date.parse(lesson.restUntil) > toMs(now);

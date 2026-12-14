@@ -373,7 +373,7 @@ const fs = require("node:fs");
   assert.ok(!/client-ses|SendEmail|SendRawEmail|nodemailer|smtp|sesv2/i.test(source), "the finder has no mail client");
   assert.ok(!/\b\d{12}\b/.test(source), "no account number");
   assert.ok(!/danzstak-mailer-queue/.test(source), "the private contacts bucket is named only in the function's settings");
-  assert.match(source, /stations: built\.stations \|\| null/, "the handler hands the station directory to the finder");
+  assert.match(source, /stations: on\("radio-browser"\) && judging \? built\.stations \|\| null : null/, "the handler hands the station directory to the finder, while its switch and the judge's are on");
   assert.match(source, /stations: radioBrowser\(/, "the station directory is built with the other sources");
   assert.match(source, /BatchGetItemCommand, ScanCommand, GetObjectCommand/, "the scan command is wired for the verify pass");
   assert.match(source, /verify: report\.verify\.rows/, "the function's log line counts the verify pass");
