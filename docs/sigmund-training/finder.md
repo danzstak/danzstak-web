@@ -916,6 +916,34 @@ Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session
       - a listing that comes back makes a new card;
       - only the owner's own details are ever looked up.
 
+## Part 14: The planner (owner 14 Dec: "sigmund needs to be a planner. chroistmas is set for cards and launch but new years is coming and it has little days of planning that should have a look and feel to use as a promotion then valentines day every oportunity to promote danzstak and sigmund need to promote it", "so sigmund needs to be a event planner as well", "sigmund is always planning and thinking ahead")
+
+Queue row SIGMUND-PLANNER. The managing session proposed this in chat on 14 Dec and the owner said "yes".
+
+1. **The promotions calendar** on Admin → Sigmund → Planner, in San Francisco time. It covers the next 12 months:
+   - the dates the EPK season looks follow (`assets/epk-seasons.js`): Christmas, New Year's Eve, Valentine's, Carnival, Winter, Spring, Summer, Halloween and Day of the Dead, Autumn;
+   - DanzStak's own dates: doors open (24 Dec 2026), the product of the week (SIGMUND-NEWS-DESK), The Signal's monthly issue (SIGNAL-MONTHLY).
+   A new date is added only by the owner, or on his yes to Sigmund's suggestion.
+2. **Each date gets a plan, made weeks ahead.**
+   - **The look:** the season's own look from `epk-seasons.js` (its colours and its mark). It carries to the landing page, share cards, DanzStak's own posts, the card and The Signal's story, so one season looks the same everywhere.
+   - **The words:** drafted by Sigmund (by the managing session until SIGMUND-WRITER is built), for the owner's yes.
+   - **Where it goes:** DanzStak's own posts, The Signal, a card to the list the owner names, and members (an invitation to try the season's EPK look).
+   - **The days each piece is due.** The calendar shows each one as drafted, waiting on the owner, approved, out, or late.
+3. **Always planning and thinking ahead** (owner: "sigmund is always planning and thinking ahead"):
+   - Each week he looks 12 months ahead, and starts each date's plan at least 6 weeks before it.
+   - The weekly note on Admin → Sigmund opens with what's coming: the next dates, what each still needs, and what waits on the owner.
+4. **Nothing goes out without the owner's yes.** The send rules hold: the exact release, sender and list. Public words are the owner's and the managing session's.
+5. **Event planner.** The managing session asked on 14 Dec what the owner means: promotions around dates like these, or real events (a launch party, listening parties, members' shows). This point is written when he answers.
+6. **Until it is built,** the managing session plans by hand:
+   - **New Year's 2027 first** (the New Year's Eve look runs 27 Dec to 6 Jan): its look and words go to the owner this week;
+   - **then Valentine's** (the look runs 10 to 15 Feb).
+7. **Checks** (`test-sigmund-planner.cjs`):
+   - every calendar date comes from `epk-seasons.js` or the owner's own list;
+   - every date has a look;
+   - a date 6 weeks away or nearer always has a plan;
+   - no piece goes out before the owner's yes;
+   - times are shown in San Francisco time.
+
 ## Switching it on (owner only, when he says go)
 
 The GitHub deploy role can't create this function (see the notes above), so it is one CloudShell run. Each step waits for the one before it.
