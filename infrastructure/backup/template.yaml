@@ -11,7 +11,7 @@ Parameters:
     Type: String
     AllowedValues: [primary, copy]
     Default: primary
-    Description: primary = us-west-1 (plan, selection, restore test); copy = us-east-1 (vault only).
+    Description: primary = us-west-1 (plan, selections, restore test); copy = us-east-1 (vault, and a plan for the buckets there).
   CopyVaultArn:
     Type: String
     Default: ""
