@@ -591,6 +591,31 @@ The connectors at the start:
 | `google-places` | Google Places | `danzstak/places/google-key` | Off, and stays off in code while Google's terms bar it |
 | `inbox` | Read the replies to DanzStak's releases in Zoho (points 1–8) | `danzstak/zoho/sigmund-read` | Off until the owner allows it |
 | `press-replies` | Read the `press/` reply store (points 1–8) | none (AWS) | Off until the owner allows it |
+| `radio-browser` | The public radio station list he searches for stations | none | On (as today) |
+| `openstreetmap` | Map leads for places with no website | none | On (as today) |
+| `chrome` | His own Chrome on the server: read pages that need JavaScript, and fill out forms (below) | none | Off until the owner allows it |
+| `code` | Read DanzStak's code and specs, and propose fixes (below) | a GitHub token limited to `danzstak/danzstak-web` | Off until the owner allows it |
+
+**Chrome (owner 14 Dec: "chrome as well", "sigmund needs to be able to fillout forms in chrome", "and remember what its filling out").** A Chrome of his own, run on the server (a function of its own beside the finder, called by him). It is never the owner's Chrome and never holds the owner's sign-ins.
+- **Reading:** a page whose contents show only with JavaScript (the plain reader sees an empty page) is read in Chrome. The web rules are the same: robots.txt, never past a 403 or 429, his user agent, never a login.
+- **Filling out forms:** an outlet's submission or contact form, filled with DanzStak's own words and DanzStak's own contact details, from a release the owner said yes to (release, sender and list, as for every send).
+  - Never a CAPTCHA solved or got around, never a form behind a login, never a form that asks for money or an account, never a place in Germany, Austria, Switzerland or Liechtenstein.
+  - One form per outlet per release.
+  - **Whether he presses Send waits for the owner.** Today spec 53 says form-only outlets get a pre-filled pitch to copy and "DanzStak never submits forms for them". Until the owner changes that, Chrome fills nothing that sends.
+- **He remembers what he fills out:** for each form, its date, the outlet's key, the form's page, which release, each field's label and which of DanzStak's own words went in, whether it was sent, and the page's short answer ("Thanks, we got it"). Kept in his table (`form#<host>` / `<date>`), so he never fills the same form twice for a release, and shown in Admin → Sigmund. Never the outlet's own data, a person's name or an address.
+- **Built after the inbox:** Chrome needs a browser packaged for AWS Lambda (a container image of its own), and its own checks.
+
+**The code (owner 14 Dec: "sigmund also needs to know the code and backbone of danzstak and how to fix it and update the system to its liking").**
+- **He knows the backbone.** He reads `danzstak/danzstak-web`: CLAUDE.md, the knowledge base, the specs in `docs/`, the queue, and the code. He knows the Auth API, call-signaling, the finder, the deploy workflow, the tests and where each product's code lives. The repo is public, so reading it gives him nothing secret. Secrets, keys and the account number are never in it.
+- **He finds what is broken.** He uses the morning product check (queue row DAILY-PRODUCTS), the live check, his own runs, and the replies.
+- **He proposes the fix.** For each one he names the root cause, the files, the change and the check that would have caught it. He writes it as a branch `claude/sigmund-<topic>` and a draft PR through the `code` connector, and the full test suite runs on it as on every PR.
+- **The owner's rules stay.**
+  - He never merges and never starts a deploy. A merge and a deploy wait for the owner's yes each time, as they do for Claude.
+  - He never changes the deploy workflow, the IAM or this list of rules.
+  - He never posts a security finding on GitHub: those go to the owner only.
+  - The token can open branches and draft PRs on `danzstak/danzstak-web` only. It can't merge, change settings or reach any other repo.
+  - "To its liking" is a proposal the owner says yes to, never a change he makes alone.
+- **Built after Chrome.** The owner makes the token once (GitHub → Settings → Developer settings → Fine-grained tokens: this repo only, Contents and Pull requests read and write) and saves it in CloudShell as `danzstak/github/sigmund`. Never in a chat.
 
 The rest of this part is the inbox and the press reply store.
 
