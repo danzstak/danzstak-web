@@ -38,7 +38,7 @@ Nothing the finder does sends anything to anyone.
 | Dry run | `DRY_RUN=1` until the owner says otherwise | part 2 |
 | Memory | his own table `DANZSTAK-Sigmund`, made by the same stack; keys, rules and the write guard in `infrastructure/auth-api/sigmund-memory-table.mjs`, tested by `test-sigmund-memory-table.cjs` | part 3a; the finder moves onto it in 3b |
 
-The Lambda's role gets **no SES permission**. It can read the brain prefix, read and write the ledger and run log, add directory rows, read the directory in pages, write a verdict on a row that has none (the verdict fields only), write the private contact store, read the suppression list, call Bedrock for the two judge models, and read the Brave key. Nothing else.
+The Lambda's role **can't send mail**: its one SES permission, since the inbox (Part 8), puts an address that asked to be removed on the suppression list. It can read the brain prefix, read and write the ledger and run log, add directory rows, read the directory in pages, write a verdict on a row that has none (the verdict fields only), write the private contact store, read the suppression list, call Bedrock for the two judge models, and read the Brave key. Nothing else.
 
 ## Lanes, cities and caps
 
@@ -232,7 +232,7 @@ One PR at a time on `claude/sigmund-*` branches. **Never merged without the owne
 - **Sonnet.** Only Haiku 4.5 is enabled on this account's Bedrock (CLAUDE.md, D0-4). Haiku runs on Bedrock. The "unsure" second opinion goes to Sonnet through the Anthropic API, with the existing `danzstak/ai/anthropic-key` secret (`anthropicLlm` / `routedLlm` in `ai-epk.mjs`), until AWS opens Sonnet on Bedrock.
 - **Brave key.** Read from `danzstak/ai/brave-search-key` (the Auth API's `BRAVE_SEARCH_SECRET_NAME`), through a managed policy for that one secret.
 - **No Brave key** (built 14 Dec, after the first dry runs found the secret missing): the finder gets no search adapter and makes no web search at all. It counts none, charges none to the day, moves no lane's cursor and teaches no search that it finds nothing. The station directory, the map leads, the link crawl and the verify pass still run, and the run stops with `NO_SEARCH_KEY` instead of `DONE`. Admin → Sigmund's last-run line then says "He couldn't search: the search key is missing." It says the other stops in words too (`NO_SUPPRESSION_LIST`, `NO_BRAIN`, `NO_LEDGER`, `ERROR`).
-- **No SES permission, so no SES call.** The suppression list is read from a private snapshot (`contacts/suppressed.json` in the mailer bucket), written by whoever sends. If the snapshot is missing or older than 2 days, the run stops with `NO_SUPPRESSION_LIST`.
+- **No SES send, and no read of SES.** (The inbox's one SES call, Part 8, adds an address that asked to be removed to the suppression list.) The suppression list is read from a private snapshot (`contacts/suppressed.json` in the mailer bucket), written by whoever sends. If the snapshot is missing or older than 2 days, the run stops with `NO_SUPPRESSION_LIST`.
 - **One writer at a time.** The private contact store is also written by the managing session's scripts. The finder writes its contacts to its own file (`contacts/sigmund-found.json`), and the managing session merges that file after checking it, so two writers never overwrite each other.
  Then the owner switches it on, and the managing session reads the first run logs before turning dry run off.
 
@@ -684,6 +684,22 @@ The rest of this part is the inbox and the press reply store.
    - The code has no Zoho call but GET.
    - The template grants only what point 7 names.
 9. **Needs:** an Auth API deploy (the Connectors cards and their Allow route) and a finder stack update (template and code). Both wait for the owner's yes each time.
+
+**Built (part 2, PR #1232, 14 Dec): the inbox reader** (`infrastructure/auth-api/sigmund-inbox.mjs`, `test-sigmund-inbox.cjs`).
+- The `inbox` connector starts Off. While it is off, its card carries his ask (point 1), and the finder never reads the Zoho key.
+- Zoho is read with GET calls only, plus one token POST. A message counts only when its In-Reply-To or References names an SES message id; anything else is skipped after its header.
+- Nine kinds of answer: bounce, unsubscribe, gone, auto-reply, closed, new-desk, published, interested, other.
+  - Unsubscribe and gone go on the SES suppression list (us-east-1, `ses:PutSuppressedDestination` only).
+  - All but an auto-reply are flagged, and so is a Germany/Austria/Switzerland/Liechtenstein sender or a person's own address.
+- What he keeps: `reply / <fingerprint>` (date, the place's host when DanzStak has it, the answer, what he did; 2 years).
+- The cursor `{ since, low, top }` on `ops#sigmund` never gets stuck when more mail arrives than one run reads.
+- Admin → Sigmund shows the counts and the flagged places by host.
+- Still to build from points 1–8:
+  - matching by "Re: <release subject>";
+  - the `press-replies` connector;
+  - which release a reply answers;
+  - the place found by the sender's address in the private contact store (today it is by the sender's domain; the role can't read that store);
+  - a new desk checked on the place's own site. Today it is only flagged.
 
 ## Part 9: Sigmund writes, and sends through The Signal's press wire (owner 14 Dec: "sigmund needs to know how to write product release and corportate press release", "and sigmiund needs to knpow how to write a news letter for bands and artists and a newletter for the signal and how to send out using the presswire", "these are connectors that sigmund must have")
 
