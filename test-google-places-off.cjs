@@ -13,7 +13,10 @@ const assert = require("node:assert/strict");
 
   const source = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   const start = source.indexOf("async function googlePlacesSearch(");
-  const end = source.indexOf("\n}\n", start) + 3;
+  // The function ends at the first "}" alone on a line (CI checks files out on Windows, so lines may end in \r\n).
+  const close = /\r?\n\}\r?\n/g; close.lastIndex = start;
+  const found = start > 0 ? close.exec(source) : null;
+  const end = found ? found.index + found[0].length : -1;
   assert.ok(start > 0 && end > start, "googlePlacesSearch is where the test expects it");
   const touched = [];
   const context = vm.createContext({
