@@ -2,6 +2,8 @@
 
 **Claude Code: the order of work is CLAUDE.md "▶ CURRENT PLAN" (2026-11-29), section 2: block A, then block B. Rows on its section 3 list wait until after doors open unless the owner says otherwise.**
 
+**▶ BEST PRODUCTS FIRST (owner 2026-12-14: "make danzstak have the best products", "what will get users is having good solid products that work everytime flawlessly"; supersedes every older "FIRST" until doors open on 24 Dec).** Code works in this order and nothing else: (1) PRESS-REPLIES, (2) OPS-INBOX, (3) DAILY-PRODUCTS (Sigmund's morning fax the room), (4) every red step DAILY-PRODUCTS or the morning check finds, fixed at the root with the check that would have caught it, (5) the G2 product sweep: EPK builder and public EPK, Booking (incl. the club side with no account), Tour Manager, SYNC chat and calls, Mix and The Roll, profile, Bazaar and shop checkout, Events and tickets, each graded A on Works, Looks, Feels, Words, Reach at 320-430px and desktop, every finding a fix. New features, The Signal rows (SIGNAL-*), DIR-PAGES, ADS-PLACES part 2 and the rest wait until after doors open, unless they fix a broken product.
+
 **Claude Code:** read this file at the start of every session and after every PR you open.
 1. Take the **first** item whose status is `TODO`, set it to `IN PROGRESS (Claude Code)`, and commit that change on your branch.
 2. Build it as described in its spec, open the PR against main, and set the status to `PR #<n>`. **Don't merge or deploy.**
