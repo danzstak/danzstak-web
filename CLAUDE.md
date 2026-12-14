@@ -150,6 +150,7 @@ If block B still runs late, the order to drop is: C3 first, then paid translatio
 - **AWS regions:** before using an AWS service from the Auth API, check that the feature exists in us-west-1 (Transcribe streaming does not; SES sending is us-east-1).
 - **Never:** secrets or the AWS account number in the repo, raw AWS errors to members, audio uploads, live Stripe charges, a skipped or disabled test.
 - **Message the owner only** for something he must do or decide. Keep the "DanzStak — Waiting on" sheet current.
+- **Times are San Francisco time, always** (owner 14 Dec: "pst times even when i am in europe", "its always san francisco time"). Every time told to the owner (chat, PRs, reports, the Waiting-on sheet, the Builder log, Admin pages, emails to him) is America/Los_Angeles, written like "10:40 a.m. San Francisco time". Never UTC to him, even while he is in Europe. Machine fields (logs, cron, stored timestamps) may stay UTC; anything shown to him converts.
 
 ### 5. The owner's list (also on the Waiting-on sheet)
 
