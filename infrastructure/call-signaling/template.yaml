@@ -63,6 +63,28 @@ Resources:
               NoncurrentDays: 2
             AbortIncompleteMultipartUpload:
               DaysAfterInitiation: 1
+          # Owner 14 Dec 2026: "delete everywhere means delete thier shit. its gone". When a member deletes a file the
+          # Auth API removes every stored copy at once (media-purge.mjs). These rules are the backstop for SYNC's own
+          # deletes and any purge still pending: a copy left behind by a delete goes after a day. Live files are never
+          # touched, and the nightly backups keep 35 days (docs/BACKUPS.md).
+          - Id: PurgeDeletedMemberPhotos
+            Status: Enabled
+            Prefix: users/
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
+            ExpiredObjectDeleteMarker: true
+          - Id: PurgeDeletedMessageMedia
+            Status: Enabled
+            Prefix: messages/
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
+            ExpiredObjectDeleteMarker: true
+          - Id: PurgeDeletedEpkMedia
+            Status: Enabled
+            Prefix: epk/
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
+            ExpiredObjectDeleteMarker: true
       CorsConfiguration:
         CorsRules:
           - AllowedHeaders: ['content-type']
