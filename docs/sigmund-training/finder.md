@@ -952,10 +952,11 @@ Queue row SIGMUND-PLANNER. The managing session proposed this in chat on 14 Dec 
      - Unsubscribes and "Yes, keep me posted" choices stay in force all year.
    - Every other holiday goes in the closet the same way when its dates end.
    - Next year, the plan for that date (point 2) starts from what is in the closet, at least 6 weeks ahead. The year is updated, and nothing comes out before the owner's yes.
-   - Asked on 14 Dec: when a holiday look goes in the closet, what happens to a member's EPK that picked it by name? It could move back to its earlier look, or stay as the member chose. EPKs on Seasonal already move on by themselves.
+   - **A member's EPK that picked a holiday look by name goes back to default** (owner 14 Dec, asked what happens to such an EPK: "goes back to default"). From the day after the holiday it shows the default look, Techno (the look the code falls back to). EPKs on Seasonal already move on by themselves.
    - Until it is built, the managing session puts the Christmas pieces away by hand on 27 Dec.
 8. **Checks** (`test-sigmund-planner.cjs`):
    - after a holiday's last day, none of its pages is on the site or in the sitemap, and its pieces are kept in the closet;
+   - after a holiday's last day, an EPK that picked that holiday's look by name shows the default look (Techno);
    - every calendar date comes from `epk-seasons.js` or the owner's own list;
    - every date has a look;
    - a date 6 weeks away or nearer always has a plan;
@@ -995,7 +996,10 @@ Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San 
      - at most one DanzStak email per outlet a day;
      - with the brake;
      - never to Germany, Austria, Switzerland or Liechtenstein by email.
-   - **The send rule stays as it is until the owner changes it:** nothing goes to outlets until he says yes to the exact release, sender and list (14 Dec). The managing session asked him on 14 Dec whether that yes is still needed every day, or once per release with newly verified outlets added by Sigmund on his own. This point is finished when he answers.
+   - **The owner's yes, once per release** (owner 14 Dec, asked whether Sigmund should bring every release and every day's outlet list for a yes, or send an approved release on his own: "Or, once you approve a release, may he send it on his own to newly checked outlets that fit"):
+     - each new release still waits for his yes to the exact release, sender and list, as today;
+     - after that yes, Sigmund sends that release on his own, with no further yes, to outlets verified later that fit it (genre, region, language);
+     - every send rule above still holds, and the suppression list is checked right before each send.
 5. **Then monitor those outlets** (owner: "and then monitor those outlets").
    - Every outlet a release went to is read for it: PRESS-PICKUP (its feeds and its own site search, at +3 and +7 days), and SIGMUND-GOOD-NEWS's daily search for "DanzStak" and each release's headline once the Brave key is in.
    - The web rule holds: robots.txt, never past a 403 or 429, the bot's own user agent.
@@ -1025,7 +1029,7 @@ Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San 
    - a find is never in the directory before it passes;
    - a failed find stays out, with its reason;
    - the verify runs go on until nothing is held and stop before 2 a.m.;
-   - no release goes to an outlet without the owner's yes (the rule as it stands);
+   - no release goes to an outlet before the owner's yes to that release; after it, only outlets verified later that fit it get it, each once;
    - a mention counts only when the page itself names DanzStak;
    - nothing goes to Germany, Austria, Switzerland or Liechtenstein;
    - no address appears in any log or report;
