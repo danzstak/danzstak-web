@@ -377,6 +377,8 @@ const fs = require("node:fs");
   assert.match(source, /stations: radioBrowser\(/, "the station directory is built with the other sources");
   assert.match(source, /BatchGetItemCommand, ScanCommand, GetObjectCommand/, "the scan command is wired for the verify pass");
   assert.match(source, /verify: report\.verify\.rows/, "the function's log line counts the verify pass");
+  assert.match(source, /search: ai\.braveSearch\(\{ apiKey: braveKey \}\) \|\| null,/, "no key, no search adapter: the run says NO_SEARCH_KEY");
+  assert.ok(!/search: async \(\) => \[\]/.test(source), "never an empty stand-in that makes every search look like it found nothing");
 
   console.log("test-sigmund-finder-lambda: all checks passed");
 })().catch(error => { console.error(error); process.exit(1); });

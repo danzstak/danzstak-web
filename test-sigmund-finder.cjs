@@ -314,6 +314,21 @@ const fs = require("node:fs");
   const noSupp = makeStore();
   const noSuppOut = await S.createSigmundFinder({ ...deps(noSupp), suppressed: async () => { throw new Error("down"); }, dryRun: false }).run();
   assert.equal(noSuppOut.stopped, "NO_SUPPRESSION_LIST", "without the suppression list nothing is checked");
+  // No search key (14 Dec 2026): no web search is made or counted, no lane's place moves and no search learns that it finds
+  // nothing; the station directory still runs and the run log says NO_SEARCH_KEY, not DONE.
+  for (const noKey of [null, {}]) {
+    const keyless = makeStore({ brainValue: stationBrain });
+    searched.length = 0; asked.length = 0;
+    const keylessOut = await S.createSigmundFinder({ ...stationDeps, store: keyless, search: noKey, dryRun: false }).run();
+    assert.equal(keylessOut.stopped, "NO_SEARCH_KEY");
+    assert.equal(keylessOut.searches, 0, "no search is counted");
+    assert.equal(searched.length, 0);
+    assert.equal(keylessOut.stations, 2, "the station lookups need no search key");
+    assert.equal(keyless.day[0].brave, 0, "no search is charged to the day");
+    assert.deepEqual(Object.keys(keyless.cursors), [S.STATION_CURSOR], "only the lookups' place moves; no lane skips searches it never made");
+    assert.equal(keyless.runs.length, 1);
+    assert.equal(keyless.runs[0].report.stopped, "NO_SEARCH_KEY", "the run log says why");
+  }
 
   // The day's cap ends a run cleanly; the time limit leaves room to write the run log.
   const capped = makeStore({ dayUsed: { brave: 400, usd: 0 } });
@@ -402,6 +417,13 @@ const fs = require("node:fs");
   const vDryOut = await S.createSigmundFinder(deps(vDry)).run();
   assert.equal(vDryOut.verify.rows, 3);
   assert.deepEqual(vDry.writes, []);
+
+  // The verify pass needs no search key either.
+  const vKeyless = verifyStore();
+  const vKeylessOut = await S.createSigmundFinder({ ...deps(vKeyless), search: null, dryRun: false }).run();
+  assert.equal(vKeylessOut.stopped, "NO_SEARCH_KEY");
+  assert.equal(vKeylessOut.verify.rows, 3, "rows are still read on their own sites");
+  assert.equal(vKeylessOut.searches, 0);
 
   // The cap: 40 rows a run. A run stopped early starts the next one right after the last row it handled.
   const many = Array.from({ length: 45 }, (_, i) => ({ venueKey: `radio:r${String(i).padStart(2, "0")}.facebook.com`, kind: "radio", website: `https://r${i}.facebook.com/` }));

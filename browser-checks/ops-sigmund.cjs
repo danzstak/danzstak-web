@@ -47,7 +47,7 @@ async function open(browser, { width, lang, scheme }) {
     const reply = (data, status = 200) => route.fulfill({ status, headers: cors, body: JSON.stringify(data) });
     if (address.hostname === "api.danzstak.com") {
       if (address.pathname === "/ops/sigmund") {
-        if (request.method() === "GET") return reply({ enabled, switchedAt: "", lastRun: { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "" }, today: { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } }, tasks });
+        if (request.method() === "GET") return reply({ enabled, switchedAt: "", lastRun: { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: lang === "it" ? "NO_SEARCH_KEY" : "" }, today: { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } }, tasks });
         const body = JSON.parse(request.postData() || "{}");
         posts.push(body);
         if (body.action === "ask") return /\bsend\b/i.test(body.text) ? reply({ rule: "send", words: "Sigmund never sends anything. He finds places and checks them; sending waits for your yes." }) : /gather assets/i.test(body.text) ? reply({ card: GATHER, cost: cost(GATHER), by: "reader", go: true }) : reply({ card: CARD, cost: cost(CARD), by: "reader" });
@@ -96,6 +96,8 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       assert.equal(await page.$eval("#opsAds", panel => panel.hidden), true, `${label}: other panels stay shut`);
       assert.match(await page.$eval("#opsSigState", line => line.textContent), it ? /^Spento\./ : /^Switched off\./);
       assert.match(await page.$eval("#opsSigLast", line => line.textContent), it ? /giro di prova .*40 ricerche, 12 trovati, 7 verificati, US\$0,61/ : /practice run .*40 searches, 12 found, 7 checked, US\$0\.61/);
+      // A run that stopped for a reason says it (the Italian fixture stopped with no search key); a finished run adds nothing.
+      assert.match(await page.$eval("#opsSigLast", line => line.textContent), it ? /US\$0,61\. Non ha potuto cercare: manca la chiave di ricerca\.$/ : /US\$0\.61\.$/);
       assert.match(await page.$eval("#opsSigToday", line => line.textContent), it ? /120 di 400 ricerche, US\$0,90 di US\$3,00/ : /120 of 400 searches, US\$0\.90 of US\$3\.00/);
       assert.match(await page.$eval("#opsSigTaskCount", line => line.textContent), it ? /^3 compiti$/ : /^3 tasks$/);
       assert.match(await page.$eval("#opsSigList", list => list.textContent), it ? /In corso[\s\S]*In pausa[\s\S]*Fatto/ : /Running[\s\S]*Paused[\s\S]*Done/);

@@ -501,7 +501,9 @@ async function buildFromAws(env) {
   });
   return {
     store,
-    search: ai.braveSearch({ apiKey: braveKey }) || { search: async () => [] },
+    // No key: no search adapter, and the run says NO_SEARCH_KEY (sigmund-finder.mjs). An empty stand-in made every search
+    // look like one that found nothing.
+    search: ai.braveSearch({ apiKey: braveKey }) || null,
     stations: radioBrowser({ host: env.RADIO_BROWSER_HOST || STATION_SERVER }),
     // The site pass's map leads: OpenStreetMap always; Google only while GOOGLE_PLACES_ON (google-keep.mjs; off since
     // 14 Dec 2026), with DanzStak's Places key (none: Google is skipped).

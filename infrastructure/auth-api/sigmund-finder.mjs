@@ -681,6 +681,11 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
     const budget = createBudget({ dayUsed, endMs, clock, runCaps: { ...RUN_CAPS, places: MAP_CAPS.places, osm: MAP_CAPS.osm }, dayCaps: { ...DAY_CAPS, places: MAP_CAPS.placesDay } });
     const supp = suppressed ? await suppressed().catch(() => null) : new Set();
     if (!supp) return finish("NO_SUPPRESSION_LIST");
+    // No search key (14 Dec 2026: the key was missing and every search came back empty, which counted searches never
+    // made, moved the lanes' cursors past them and taught each search that it finds nothing). Without one he makes no web
+    // search at all: the station directory, map leads, the link crawl and the verify pass still run, and the run says
+    // NO_SEARCH_KEY instead of DONE.
+    const canSearch = Boolean(search && typeof search.search === "function");
     const visited = new Set(), lanesDone = {}, checkedKeys = new Set();
     let stationsDone = 0;
     const recheck = code => new Date(clock() + (RECHECK_DAYS[code] || 30) * DAY_MS).toISOString();
@@ -882,7 +887,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       if (!ROW_KEY.test(key) || siteKeys.has(key) || !VERIFY_KINDS.includes(entry?.kind) || (was && !notOwnSite(hostOf(was)))) { tally(task, "skipped"); return ""; }
       const regions = [].concat(entry.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/));
       const held = coldEmailBlocked("", entry.country, ...regions) || DACH_PLACE.test(String(entry.locality || ""));
-      const queries = held ? [] : siteQueries(entry);
+      const queries = held || !canSearch ? [] : siteQueries(entry);
       if (!held && queries.length && Math.min(room, budget.room("brave")) < queries.length) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
       siteKeys.add(key);
       report.site.rows += 1;
@@ -987,7 +992,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         let next = Math.min(task.progress.query, list.length);
         // Nothing (left) to search for this card: the task is used up.
         if (next >= list.length) { task.turn = true; task.exhausted = true; continue; }
-        while (taskSearches > 0 && next < list.length && !full(task)) {
+        while (canSearch && taskSearches > 0 && next < list.length && !full(task)) {
           if (!budget.take("brave")) { stopped = budget.timeUp() ? "TIME" : "CAP"; break; }
           const item = list[next];
           next += 1; taskSearches -= 1; report.searches += 1; task.turn = true; tally(task, "searched");
@@ -1061,7 +1066,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         if (restsNow(searchLessons[searchLessonKey(item.lane, item.city, item.template)], clock())) { report.lessons.searchesResting += 1; return true; }
         return false;
       };
-      const plan = stopped === "DONE" ? runPlan(brain, { braveTotal: Math.max(0, RUN_CAPS.brave - budget.used.brave), stationTotal: stations?.search ? RUN_CAPS.stations : 0, rests: lessons ? rests : null }) : [];
+      const plan = stopped === "DONE" ? runPlan(brain, { braveTotal: canSearch ? Math.max(0, RUN_CAPS.brave - budget.used.brave) : 0, stationTotal: stations?.search ? RUN_CAPS.stations : 0, rests: lessons ? rests : null }) : [];
       const usedCities = new Map();
       outer: for (const item of plan) {
         const lane = LANES.find(entry => entry.lane === item.lane);
@@ -1146,6 +1151,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       stopped = "ERROR";
       log("Finder run stopped", error?.name || "Error");
     }
+    if (!canSearch && stopped === "DONE") stopped = "NO_SEARCH_KEY";
     report.usd = Math.round(budget.runUsd() * 1000) / 1000;
     for (const [lane, n] of Object.entries(lanesDone)) if (!dryRun) await store.saveCursor(lane, Number(brain.lanes?.[lane]?.cursor || 0) + n).catch(() => {});
     if (stationsDone && !dryRun) await store.saveCursor(STATION_CURSOR, Number(brain.lanes?.radio?.stationCursor || 0) + stationsDone).catch(() => {});
