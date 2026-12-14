@@ -1022,6 +1022,10 @@ Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San 
 6. **Report back every mention** (owner: "and report back any mentions from the publications").
    - A mention is a page on the publication's own site that names DanzStak or one of its products (Part 13, point 4, for which terms count).
    - Each one is recorded with the outlet, country, language, link, date and how it was found. It shows on Admin → Sigmund → Good news and goes in the morning message to the owner.
+   - **It is also posted to the Mix** (owner 14 Dec: "when sigmund finds a acticle or newletter that is published they get posted to the mix"). Every article or newsletter he finds published goes into the Mix the same day, once its own page is checked to name DanzStak or one of its products. He doesn't wait for the owner. One that names a member act but not DanzStak goes in only if that act has "Announce on DanzStak" on (the same choice as scene news).
+     - How it shows (Claude's proposal, not built): an "In the press" card in the Mix's one-in-five slot rotation, alongside the Bazaar item, the EPK and the members' newsletters. It carries the outlet's name and country, the headline as the outlet wrote it, the date, and "Read it on <outlet>", which opens the outlet's own page in a new tab. No article text or pictures are copied, only the headline and the link. Each article goes in once, newest first, kept 30 days like the newsletters.
+     - The owner can take one off the Mix from Admin → Sigmund → Good news (Take it off Mix).
+     - Until the card is built, the articles he finds are listed in the morning message; nothing is posted by hand.
    - Instagram, Threads and Facebook are never read automatically. What the owner forwards goes in by hand (Add a pickup).
 7. **The morning systems check: every product** (owner: "and also run through every product in the morening run a systems check").
    - This is DAILY-PRODUCTS, Sigmund's morning fax the room, at 6:47 a.m.: every product run through signed in, and the booking club side with no account. Each product is green or red, with the failing step.
@@ -1047,6 +1051,7 @@ Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San 
    - the verify runs go on until nothing is held and stop before 2 a.m.;
    - no release goes to an outlet before the owner's yes to that release; after it, only outlets verified later that fit it get it, each once;
    - a mention counts only when the page itself names DanzStak;
+   - a found article or newsletter goes into the Mix once, only after its page names DanzStak, and one about a member act only with "Announce on DanzStak" on;
    - nothing goes to Germany, Austria, Switzerland or Liechtenstein;
    - no address appears in any log or report;
    - times show in San Francisco time.
