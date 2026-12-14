@@ -938,7 +938,24 @@ Queue row SIGMUND-PLANNER. The managing session proposed this in chat on 14 Dec 
 6. **Until it is built,** the managing session plans by hand:
    - **New Year's 2027 first** (the New Year's Eve look runs 27 Dec to 6 Jan): its look and words go to the owner this week;
    - **then Valentine's** (the look runs 10 to 15 Feb).
-7. **Checks** (`test-sigmund-planner.cjs`):
+7. **The closet** (owner 14 Dec: "after christmas store all the interacions and cards in the closet till next year samew with the rest of the holiday looks").
+   - When a holiday's dates end (its `to` date in `epk-seasons.js`; Christmas ends on 26 Dec), everything made for it goes in the closet until next year:
+     - its cards and card pages (for Christmas: `christmas.html`, its card picture, the mailer card);
+     - the interactions with them;
+     - its posts and share cards;
+     - its look.
+   - The managing session's reading of "interactions", for the owner to correct: what people did with the cards (taps, replies, opens where measured, as counts) and the pieces people used, such as the advent card's doors.
+   - In the closet means:
+     - off the site and out of the sitemap;
+     - nothing sent;
+     - kept whole for next year: the files, the words and their translations, and what worked.
+     - Unsubscribes and "Yes, keep me posted" choices stay in force all year.
+   - Every other holiday goes in the closet the same way when its dates end.
+   - Next year, the plan for that date (point 2) starts from what is in the closet, at least 6 weeks ahead. The year is updated, and nothing comes out before the owner's yes.
+   - Asked on 14 Dec: when a holiday look goes in the closet, what happens to a member's EPK that picked it by name? It could move back to its earlier look, or stay as the member chose. EPKs on Seasonal already move on by themselves.
+   - Until it is built, the managing session puts the Christmas pieces away by hand on 27 Dec.
+8. **Checks** (`test-sigmund-planner.cjs`):
+   - after a holiday's last day, none of its pages is on the site or in the sitemap, and its pieces are kept in the closet;
    - every calendar date comes from `epk-seasons.js` or the owner's own list;
    - every date has a look;
    - a date 6 weeks away or nearer always has a plan;
