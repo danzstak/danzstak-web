@@ -1068,12 +1068,12 @@
       : entry.action === "cancel_code" ? t("Cancelled a {product} code {tail}", { product: t(CODE_KINDS[entry.product]?.[0] || entry.product), tail: entry.note || "" })
       : entry.action === "redeem_code" ? t("{name} used a {product} code {tail}", { name, product: t(CODE_KINDS[entry.product]?.[0] || entry.product), tail: entry.note || "" })
       : /^ad_(make|edit|on|off)$/.test(entry.action) ? (window.danzstakOpsAds?.logWords(entry.action) || entry.action)
-      : /^sigmund_(task_(start|pause|resume|cancel)|on|off)$/.test(entry.action) ? (window.danzstakOpsSigmund?.logWords(entry.action) || entry.action)
+      : /^sigmund_(task_(start|pause|resume|cancel)|on|off|connector_(on|off))$/.test(entry.action) ? (window.danzstakOpsSigmund?.logWords(entry.action, entry.note) || entry.action)
       : entry.action === "pause" ? t("Paused {name}", { name }) : entry.action === "resume" ? t("Resumed {name}", { name }) : entry.action === "signout" ? t("Signed out {name} everywhere", { name }) : entry.action;
     const reason = REASONS.find(([key]) => key === entry.reason)?.[1] || REPORT_REASONS[entry.reason];
     const when = entry.at ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(entry.at)) : "";
     const item = el("li", "ops-log__item");
-    item.append(el("span", "ops-log__what", what), el("span", "ops-log__meta", [when, entry.by ? t("by {name}", { name: entry.by }) : "", reason ? t(reason) : "", entry.note].filter(Boolean).join(" · ")));
+    item.append(el("span", "ops-log__what", what), el("span", "ops-log__meta", [when, entry.by ? t("by {name}", { name: entry.by }) : "", reason ? t(reason) : "", /^sigmund_connector_/.test(entry.action) ? "" : entry.note].filter(Boolean).join(" · ")));
     return item;
   }
   // Gift codes (F24): make a batch, see it once, copy or share the links; every code's state; cancel an unused one.

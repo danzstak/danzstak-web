@@ -26,6 +26,8 @@
 // are saved with the address held), or look for places to stay. Such an ask gets the rule and no card. The model can
 // add a rule, never take one away.
 
+import { CONNECTOR_NAMES, canSwitch, connectorKey, connectorStates, isConnector } from "./sigmund-connectors.mjs";
+
 export const SETTINGS_ID = "ops#sigmund"; // the finder's cursors and last run (sigmund-finder-lambda.mjs SETTINGS_ID)
 export const DAY_PREFIX = "sigmund#day#"; // the finder's spend for a day (sigmund-finder-lambda.mjs DAY_PREFIX)
 export const TASKS_ID = "sigmund#tasks";
@@ -197,6 +199,15 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
   async function readSwitch() {
     return (await db.send(new GetItemCommand({ TableName: memoryTable, Key: { pk: S(SWITCH_KEY.pk), sk: S(SWITCH_KEY.sk) }, ConsistentRead: true }))).Item || null;
   }
+  // His connectors' switches (finder.md Part 8), one GetItem each in his own table: { name → { on, at } } for those set.
+  async function readConnectors() {
+    const items = await Promise.all(CONNECTOR_NAMES.map(async name => {
+      const key = connectorKey(name);
+      const item = (await db.send(new GetItemCommand({ TableName: memoryTable, Key: { pk: S(key.pk), sk: S(key.sk) }, ConsistentRead: true }))).Item;
+      return item ? [name, { on: item.on?.BOOL, at: item.at?.S || "" }] : null;
+    }));
+    return Object.fromEntries(items.filter(Boolean));
+  }
   async function readTasks() {
     const item = await readItem(TASKS_ID);
     let tasks = [];
@@ -219,12 +230,13 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
   } });
 
   async function status() {
-    const [settings, day, { tasks }, finderSwitch] = await Promise.all([readItem(SETTINGS_ID), readItem(DAY_PREFIX + iso().slice(0, 10)), readTasks(), readSwitch()]);
+    const [settings, day, { tasks }, finderSwitch, connectors] = await Promise.all([readItem(SETTINGS_ID), readItem(DAY_PREFIX + iso().slice(0, 10)), readTasks(), readSwitch(), readConnectors()]);
     let lastRun = null;
     try { lastRun = settings?.lastRun?.S ? JSON.parse(settings.lastRun.S) : null; } catch { lastRun = null; }
     return {
       enabled: finderSwitch?.finderEnabled?.BOOL === true,
       switchedAt: finderSwitch?.at?.S || "",
+      connectors: connectorStates(connectors),
       lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || "") },
       today: { searches: Number(day?.brave?.N || 0), usd: Number(day?.usd?.N || 0), caps: DAY_CAPS },
       tasks: [...tasks].reverse().sort((a, b) => String(b.at).localeCompare(String(a.at))), // newest first
@@ -360,6 +372,24 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
           throw error;
         }
         return reply(200, { enabled: body.on, switchedAt: at });
+      }
+      // One connector's switch (finder.md Part 8): only a listed connector that isn't locked, on or off; the admin log
+      // keeps who and when. A switch holds no key.
+      if (action === "connector") {
+        const name = String(body.name || "");
+        if (!isConnector(name) || typeof body.on !== "boolean") return reply(400, { error: "Bad request." });
+        if (!canSwitch(name)) return reply(409, { error: "This one stays off." });
+        const at = iso(), key = connectorKey(name);
+        try {
+          await db.send(new TransactWriteItemsCommand({ TransactItems: [
+            { Put: { TableName: memoryTable, Item: { pk: S(key.pk), sk: S(key.sk), on: { BOOL: body.on }, at: S(at), by: S("owner") } } },
+            logLine({ requestId, action: body.on ? "sigmund_connector_on" : "sigmund_connector_off", note: name, product: "", by: session.userId, at })
+          ] }));
+        } catch (error) {
+          if ((error?.CancellationReasons || [])[1]?.Code === "ConditionalCheckFailed") return reply(409, { error: "Already done." });
+          throw error;
+        }
+        return reply(200, { connector: { name, on: body.on, at, locked: false } });
       }
       return reply(400, { error: "Bad request." });
     } catch (error) {

@@ -1,0 +1,35 @@
+// Sigmund's connectors (docs/sigmund-training/finder.md Part 8; owner 14 Dec 2026: "store the switches so sigmund can
+// travel in and out of the site give sigmund connectors"). Every outside service the finder goes out to has a switch,
+// stored in his own table (DANZSTAK-Sigmund, settings / connector#<name>) and set only by the owner from Admin → Sigmund
+// → Connectors (sigmund-tasks.mjs). Before he goes out to a service he reads its switch; off, he doesn't go, and the run
+// says CONNECTOR_OFF:<name>. A switch holds on or off, when and who ("owner"), never a key: the keys stay in Secrets
+// Manager. A switch never written is the connector's start value: the services he used before the switches existed start
+// on; a connector that is locked (Google Places, off in code while Google's terms bar it, google-keep.mjs) can't be
+// switched on here. The inbox, the press reply store and Chrome join this list when they are built (finder.md Part 8);
+// a connector isn't listed before it works.
+// No imports: the Auth API (sigmund-tasks.mjs) and the finder (sigmund-finder-lambda.mjs) both read it.
+
+export const CONNECTORS = Object.freeze([
+  Object.freeze({ name: "web", start: true }),
+  Object.freeze({ name: "web-search", start: true }),
+  Object.freeze({ name: "judge", start: true }),
+  Object.freeze({ name: "radio-browser", start: true }),
+  Object.freeze({ name: "openstreetmap", start: true }),
+  Object.freeze({ name: "google-places", start: false, locked: true })
+]);
+export const CONNECTOR_NAMES = Object.freeze(CONNECTORS.map(connector => connector.name));
+export const CONNECTOR_PK = "settings";
+export const connectorKey = name => ({ pk: CONNECTOR_PK, sk: `connector#${name}` });
+export const isConnector = name => CONNECTOR_NAMES.includes(name);
+export const canSwitch = name => CONNECTORS.some(connector => connector.name === name && !connector.locked);
+
+// Each connector's state from the stored switches ({ name → { on, at } }, missing: the start value). A locked connector
+// is off whatever was stored.
+export function connectorStates(stored = {}) {
+  return CONNECTORS.map(({ name, start, locked = false }) => {
+    const saved = stored?.[name];
+    const on = locked ? false : typeof saved?.on === "boolean" ? saved.on : start;
+    return { name, on, at: typeof saved?.at === "string" ? saved.at : "", locked };
+  });
+}
+export const connectorsOff = states => states.filter(state => !state.on).map(state => state.name);
