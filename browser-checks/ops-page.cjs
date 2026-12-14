@@ -624,8 +624,11 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         assert.equal(await page.locator("#opsOutletList .ops-outlet").count(), 1, "search reads genres");
         await page.fill("#opsOutletSearch", "");
         await centreTap(page, "#opsOutletList .ops-outlet:first-child .ops-wait__actions button:nth-child(2)");
-        await page.waitForFunction(() => (window.__recheck = document.querySelectorAll("#opsOutletList .ops-outlet").length) === 2);
-        assert.ok(calls.outlets.some(body => body.action === "recheck" && body.outlet.website === "https://noisemag.example/"));
+        // The list already shows two outlets before the tap, so wait for the request itself, not the list.
+        const rechecked = () => (calls.outlets || []).some(body => body.action === "recheck" && body.outlet?.website === "https://noisemag.example/");
+        for (const until = Date.now() + 5000; !rechecked() && Date.now() < until;) await page.waitForTimeout(50);
+        assert.ok(rechecked(), "Re-check sends that outlet");
+        await page.waitForFunction(() => document.querySelectorAll("#opsOutletList .ops-outlet").length === 2);
         // Add by name: the list stays on this device, goes out 10 at a time, and shows what was kept and why the rest weren't.
         await page.fill("#opsPasteGenre", "techno");
         await centreTap(page, "#opsPasteKinds .ops-pill:nth-child(2)");
