@@ -392,6 +392,7 @@ On 13 Dec, 1,034 rows had no website and no verdict: 943 clubs, 61 promoters, 28
   3. **That it is the place's own site:** the domain starts or ends with the name, or the page's title or site name carries it.
   - A parked or hijacked page is never kept. Neither is a home page that moved to another site.
 - **Map leads** (owner 13 Dec: "hyou also have access to googleopen maps"; `sigmund-maps.mjs`). Before its five searches, a place is looked up on two maps. What a map says is only a lead: a site it names is read and kept only if its own home page passes the same three tests. Nothing a map says (name, address, phone, status, country, position) is written to the row.
+  - **Off since 14 Dec 2026** (owner: "you choose"; `GOOGLE_PLACES_ON` in `google-keep.mjs`): the finder reads no Places secret and asks only OpenStreetMap. What follows is how it worked while on.
   - **Google Places**, once a place, with DanzStak's own Places key (Secrets Manager `danzstak/places/google-key`, never a plain setting).
     - A row keyed `google-<place id>` (1,032 rows from members' map searches) is one Place Details call.
     - Any other row is first an ids-only Text Search on its name and address, then Place Details for the first place. That place counts only if it has the row's name and the row's street, postcode or town (`mapMatches`); otherwise it is a mismatch and gives no lead.

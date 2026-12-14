@@ -185,6 +185,8 @@ assert.match(api, /\["la", "Los Angeles, California, United States"\]/, "common 
 const dedupeStart = api.indexOf("function normalizedVenueText");
 const dedupeEnd = api.indexOf("const tourDirections", dedupeStart);
 const dedupeContext = vm.createContext({});
+// The merge keeps track of what Google gave (google-keep.mjs), so its helpers load first, as plain functions.
+vm.runInContext(fs.readFileSync("infrastructure/auth-api/google-keep.mjs", "utf8").replace(/^export /gm, ""), dedupeContext);
 vm.runInContext(api.slice(dedupeStart, dedupeEnd), dedupeContext);
 const deduplicateVenues = vm.runInContext("deduplicateVenues", dedupeContext);
 const deduped = deduplicateVenues([

@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const api = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
 assert.match(api, /const googlePlacesSecretName = process\.env\.GOOGLE_PLACES_SECRET_NAME \|\| "danzstak\/places\/google-key";/);
-assert.match(api, /async function googlePlacesSearch[^{]*\{\s*const apiKey = await googlePlacesKey\(\);\s*if \(!apiKey\) return \{ skipped: true, places: \[\] \};/, "no key: Google is skipped, the search still works");
+assert.match(api, /async function googlePlacesSearch[^{]*\{\s*if \(!GOOGLE_PLACES_ON\) return \{ skipped: true, places: \[\] \};\s*const apiKey = await googlePlacesKey\(\);\s*if \(!apiKey\) return \{ skipped: true, places: \[\] \};/, "off (google-keep.mjs) or no key: Google is skipped, the search still works");
 assert.match(api, /googlePlacesKeyCache = \{ value: String\(value \|\| ""\)\.trim\(\), at: Date\.now\(\) \}/, "the key is read at most every 10 minutes");
 assert.match(deploy, /\$placesPolicyName = "DanzStakGooglePlacesKeyRead"/);
 assert.match(deploy, /Action = @\("secretsmanager:GetSecretValue"\); Resource = "arn:aws:secretsmanager:us-west-1:\$\(\$identity\.Account\):secret:danzstak\/places\/google-key-\*"/, "only that one secret");

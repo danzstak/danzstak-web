@@ -345,7 +345,7 @@ const fs = require("node:fs");
     0: [[{ kind: { S: "club" }, name: { S: "Le Sucre" }, locality: { S: "Lyon, France" } }], [{ kind: { S: "club" }, name: { S: "Bar" }, locality: { S: "Lyon" } }]],
     1: [[{ kind: { S: "promoter" }, name: { S: "The Night Crew" }, locality: { S: "Leeds" } }]],
     2: [[]],
-    3: [[{ kind: { S: "club" }, name: { S: "Nowhere Club" } }]]
+    3: [[{ kind: { S: "club" }, name: { S: "Nowhere Club" } }, { kind: { S: "club" }, name: { S: "Rumble Room" }, locality: { S: "Springfield, USA" }, rejectedWhy: { S: "google-terms-hold" } }, { kind: { S: "club" }, name: { S: "Wrong Room" }, locality: { S: "Springfield" }, rejectedWhy: { S: "wrong-type" } }]]
   };
   const placeDb = { send: async command => {
     assert.equal(command.name, "ScanCommand");
@@ -360,9 +360,11 @@ const fs = require("node:fs");
   assert.equal(await placeStore.knownPlace("promoter night crew leeds"), true);
   assert.equal(await placeStore.knownPlace("club bar lyon"), false, "a short name is never a match");
   assert.equal(await placeStore.knownPlace("club nowhere club lyon"), false);
+  assert.equal(await placeStore.knownPlace("club rumble room springfield"), false, "a row held because Google gave it never blocks the club found again on its own site");
+  assert.equal(await placeStore.knownPlace("club wrong room springfield"), true, "any other rejected row still keeps its place out");
   assert.equal(placeScans.length, 5, "one read of the directory a run, every page of every segment");
   assert.deepEqual([...new Set(placeScans.map(input => input.Segment))].sort(), [0, 1, 2, 3]);
-  assert.ok(placeScans.every(input => input.TableName === "DIR" && input.TotalSegments === 4 && input.ProjectionExpression === "#k, #n, #l"), "three fields, nothing else");
+  assert.ok(placeScans.every(input => input.TableName === "DIR" && input.TotalSegments === 4 && input.ProjectionExpression === "#k, #n, #l, #rw"), "four fields, nothing else");
   const brokenStore = L.createFinderStore({ db: { send: async () => { throw new Error("throttled"); } }, s3: {}, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "B", contacts: "C" }, clock: () => NOW });
   assert.equal(await brokenStore.knownPlace("club le sucre lyon"), false, "a failed read lets the run go on without the check");
 

@@ -488,6 +488,7 @@ jobs:
             '.\browser-checks\profile-picture-links.cjs'
             '.\browser-checks\profile-showcase-fit.cjs'
             '.\browser-checks\profile-kit.cjs'
+            '.\browser-checks\profile-tabs-fit.cjs'
             '.\browser-checks\profile-actions-kit.cjs'
             '.\browser-checks\follow.cjs'
             '.\browser-checks\post-link-landing.cjs'

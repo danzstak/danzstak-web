@@ -1574,7 +1574,7 @@ async function configureProfileShop(profile = {}) {
     if (!data.shop) { renderProfileShowcase(null, profile); return; }
     profileShop = data.shop;
     shopManagementLink.setAttribute("aria-label", "Manage my shop"); shopManagementLink.title = "Manage my shop";
-    const moreTab = tabs.querySelector('[data-profile-tab="More"]'); if (moreTab) { moreTab.hidden = false; moreTab.textContent = "Shop"; }
+    const moreTab = tabs.querySelector('[data-profile-tab="More"]'); if (moreTab) { moreTab.hidden = false; moreTab.textContent = profileTranslate("Shop"); }
     // Owner 2026-11-19 (two screenshots): his own profile had a shop button, a member's shop profile seen by a visitor did
     // not. Visitors get the same shop icon in the action row; it opens that member's Shop tab (the owner's opens Manage shop).
     if (profile.isOwner !== true && viewingOtherProfile) {
