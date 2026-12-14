@@ -167,6 +167,28 @@ Sigmund reads a site the way the managing session's finder does by hand (`tools/
 
 By kind, the new reader finds clubs 28 of 32, outlets 25 of 34, promoters 31 of 33, radio 26 of 27, record shops 32 of 33. Of the 17 it still misses, 7 sites refused us or were down that day, and one club now sends its visitors to a ticket site (so it is rightly not verified). The 12 it verifies where the hand check did not are desks on the place's own domain read on pages the hand pass never opened ("om-oss", "contatti", a legal-notice page, a `www` name). Outlets are the weakest kind and the next thing to improve.
 
+### Reading an outlet's pages (14 Dec, scheduled build run)
+
+An outlet's home page links dozens of stories, and their headlines and slugs carry the very words the reader looks for ("press", "info", "editorial", "staff"), so stories took the three pages. For an **outlet** only:
+- **A story is not a contact page.** A link that looks like a story (a dated path such as `/2026/12/03/`, a long number, or a part of the path with five or more hyphens) counts only when its own words are short (40 characters at most) and name the page ("Contact").
+- **A writer's byline is not the desk.** One person's page under a staff list (`/staff/<name>/`, `/author/<name>/`) is skipped; the staff list itself (`/about/staff`) still counts.
+- **New words for the page:** "get in touch", "tips" (and the Swedish "tipsa oss"), "news desk", "colabora".
+- **The newsroom before customer service.** Links about subscriptions, ads, jobs, privacy, a login, obituaries or customer service are read only after the others.
+- **Contact and submissions take turns.** A contact page and a submissions page alternate, starting with the kind the site links first, so three submission forms never crowd out the contact page.
+- **Fewer links, two guesses.** An outlet that links fewer than three such pages also reads `/contact` and `/about` in what is left (not twice).
+
+Other kinds read their pages as before.
+
+**Measured on 80 outlets the hand check had verified** (checked since 5 Dec, no Germany, Austria, Switzerland or Liechtenstein, a fixed spread of the private contact store; the real page reader; MX taken as "ok"; the hand's address compared by salted fingerprint, counts only). On the 73 sites that answered both times:
+
+| | Before | After |
+|---|---:|---:|
+| Verified | 60 | 64 |
+| The same address as the hand check | 56 | 60 |
+| Pages read per site | 2.66 | 2.75 |
+
+No site lost its verification; one now verifies another desk on its own site. Of the 9 still not verified, 5 hold a free-mail address in the hand store, which the four-part test turns down, so Sigmund is right there. On 33 outlet candidates read earlier that day, the reader still matches an 8-page read (10 verified, the same address on 9).
+
 ## What a saved row holds
 
 `venueKey` (`<kind>:<host>`), kind, name, website, the own page it came from, city, country, genres, `contactVerdict`, `contactCheckedAt`, `contactCheckedBy: sigmund-finder`, `contactFoundOn` (when verified), `coldEmailBlocked` (when held), when it was first found, and `firstFoundVia: link:<host>` when a link from another place's site led to it. A new row raises that kind's total (`ops#assets`), and a verified one raises its verified count.
