@@ -916,7 +916,7 @@ Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session
       - a listing that comes back makes a new card;
       - only the owner's own details are ever looked up.
 
-## Part 14: The planner (owner 14 Dec: "sigmund needs to be a planner. chroistmas is set for cards and launch but new years is coming and it has little days of planning that should have a look and feel to use as a promotion then valentines day every oportunity to promote danzstak and sigmund need to promote it", "so sigmund needs to be a event planner as well", "sigmund is always planning and thinking ahead")
+## Part 14: The planner (owner 14 Dec: "sigmund needs to be a planner. chroistmas is set for cards and launch but new years is coming and it has little days of planning that should have a look and feel to use as a promotion then valentines day every oportunity to promote danzstak and sigmund need to promote it", "so sigmund needs to be a event planner as well", "sigmund is always planning and thinking ahead", "every exploit sigmund wants to exploit it")
 
 Queue row SIGMUND-PLANNER. The managing session proposed this in chat on 14 Dec and the owner said "yes".
 
@@ -932,6 +932,7 @@ Queue row SIGMUND-PLANNER. The managing session proposed this in chat on 14 Dec 
 3. **Always planning and thinking ahead** (owner: "sigmund is always planning and thinking ahead"):
    - Each week he looks 12 months ahead, and starts each date's plan at least 6 weeks before it.
    - The weekly note on Admin → Sigmund opens with what's coming: the next dates, what each still needs, and what waits on the owner.
+   - **Every opening is used** (owner: "every exploit sigmund wants to exploit it"). Beyond the calendar he watches for openings to promote DanzStak: a pickup or mention (Part 13), good news in the scene (SIGMUND-GOOD-NEWS), a member's big moment (a booked gig, a new release), a date in the news. Each one becomes a proposal on the planner the same day, with its look, words and where it goes. Within DanzStak's own rules: no bought lists, no spam, no fake reviews or accounts, nothing past a block, nothing out without the owner's yes.
 4. **Nothing goes out without the owner's yes.** The send rules hold: the exact release, sender and list. Public words are the owner's and the managing session's.
 5. **Event planner.** The managing session asked on 14 Dec what the owner means: promotions around dates like these, or real events (a launch party, listening parties, members' shows). This point is written when he answers.
 6. **Until it is built,** the managing session plans by hand:
@@ -941,6 +942,7 @@ Queue row SIGMUND-PLANNER. The managing session proposed this in chat on 14 Dec 
    - every calendar date comes from `epk-seasons.js` or the owner's own list;
    - every date has a look;
    - a date 6 weeks away or nearer always has a plan;
+   - an opening becomes a proposal, never a send;
    - no piece goes out before the owner's yes;
    - times are shown in San Francisco time.
 
