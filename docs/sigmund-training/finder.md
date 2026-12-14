@@ -10,7 +10,7 @@ This file is the finder's spec. It continues spec 53 Part 1b ("Sigmund finds the
 
 ## What the finder does
 
-Four runs a night, at 2, 3, 4 and 5 am Pacific (owner, 14 Dec: "turn him on for 2-6am", "to gather assets"). Each run:
+Four runs a night, at 2, 3, 4 and 5 am Pacific (owner, 14 Dec: "turn him on for 2-6am", "to gather assets"). Part 15 changes this into the daily routine: gather from 2 to 6 a.m., verify, then only verified finds go into the database. Each run today:
 1. It reads the kill switch, the brain, the day's spend and the suppression list. If any one is missing, it stops before any search and writes why in the run log.
 2. It makes up to 60 web searches, split by lane, from the brain's search templates and city list. The radio lane also makes up to 6 station-directory lookups (see Sources).
 3. For each result, it opens the place's **own** site, never a listing, a social profile or a paid list.
@@ -945,6 +945,74 @@ Queue row SIGMUND-PLANNER. The managing session proposed this in chat on 14 Dec 
    - an opening becomes a proposal, never a send;
    - no piece goes out before the owner's yes;
    - times are shown in San Francisco time.
+
+## Part 15: The daily routine (owner 14 Dec: "sigmund should night stalk from 2-6 the spend how ever long it takes to verify and put the data into the dbase. then sigmund should make all press release for products or the platform go out to the outlets and then monitor those outlets. this should be a daily routine of sigmund.", "and report back any mentions from the publications", "and also run through every product in the morening run a systems check"; earlier the same day: "sigmiund night stalker needs to run from 2-6 gathering data then verify that data and then insert the verified data into the dbase", "this shoulde be a daily task")
+
+Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San Francisco time.
+
+1. **Night stalk, 2 to 6 a.m.: gather.**
+   - He finds places and reads their own sites: the searches, the station lookups and the link crawl (steps 2, 3 and 7 of "What the finder does").
+   - Today a run starts at 2, 3, 4 and 5 a.m. and each stops after 15 minutes, so most of the window goes unused. The schedule becomes a run every 15 minutes from 2:00 to 5:45 a.m., so he works the whole window.
+   - The day's caps still hold (searches, fetches, spend). When the day's searches are spent, the rest of the window reads links and sites already found.
+   - The rule's cron is UTC, so it moves with daylight saving, as the template notes.
+   - **What he gathers is held, not put in the database.** Today each place judged OK is saved to the directory straight away, with its contact verdict, even when the contact isn't verified. That stops: a find is held (place facts in his own table, a desk address only in the private contact store) until step 2 passes it.
+2. **Then verify, for as long as it takes.**
+   - From 6 a.m. he checks every find of the night:
+     - the place on its own site that day: it is what it says it is, it is open, and it is not a listing or a person;
+     - the desk contact by the four-part test: a role address on the place's own site that day, its domain takes mail, it is not suppressed, and it is not a person's or a free-mail address.
+   - One run lasts 15 minutes at most (the Lambda limit), so he runs again and again until nothing is left held. He stops before the next night's 2 a.m.
+   - After the night's finds, the verify pass on older unchecked rows (step 8 today) uses the time left.
+3. **Then put the verified data into the database.**
+   - Only what passed goes into the directory (`DANZSTAK-VenueDirectory`), with its verdict, source page and date. A verified desk address goes only into the private contact store. The Admin counts (`ops#assets`, `ops#day`) go up.
+   - What failed stays out, with its reason, and is looked at again after its `recheckAfter`.
+   - The standing rules hold:
+     - never a blind bulk write;
+     - never a verdict over an existing one;
+     - never `contactEmail` on rows;
+     - nothing in Germany, Austria, Switzerland or Liechtenstein (the lawyer's hold);
+     - no lodging.
+4. **Then the press releases go out to the outlets** (owner: "sigmund should make all press release for products or the platform go out to the outlets").
+   - Every press release about a DanzStak product or the platform goes out through Sigmund. That covers the product of the week, the company release and breaking news (SIGMUND-NEWS-DESK writes them).
+   - It goes to the verified outlets that match it by genre, region and language, using SIGNAL-WIRE's send pipeline with Sigmund running it:
+     - at each outlet's local morning;
+     - at most one DanzStak email per outlet a day;
+     - with the brake;
+     - never to Germany, Austria, Switzerland or Liechtenstein by email.
+   - **The send rule stays as it is until the owner changes it:** nothing goes to outlets until he says yes to the exact release, sender and list (14 Dec). The managing session asked him on 14 Dec whether that yes is still needed every day, or once per release with newly verified outlets added by Sigmund on his own. This point is finished when he answers.
+5. **Then monitor those outlets** (owner: "and then monitor those outlets").
+   - Every outlet a release went to is read for it: PRESS-PICKUP (its feeds and its own site search, at +3 and +7 days), and SIGMUND-GOOD-NEWS's daily search for "DanzStak" and each release's headline once the Brave key is in.
+   - The web rule holds: robots.txt, never past a 403 or 429, the bot's own user agent.
+6. **Report back every mention** (owner: "and report back any mentions from the publications").
+   - A mention is a page on the publication's own site that names DanzStak or one of its products (Part 13, point 4, for which terms count).
+   - Each one is recorded with the outlet, country, language, link, date and how it was found. It shows on Admin → Sigmund → Good news and goes in the morning message to the owner.
+   - Instagram, Threads and Facebook are never read automatically. What the owner forwards goes in by hand (Add a pickup).
+7. **The morning systems check: every product** (owner: "and also run through every product in the morening run a systems check").
+   - This is DAILY-PRODUCTS, Sigmund's morning fax the room, at 6:47 a.m.: every product run through signed in, and the booking club side with no account. Each product is green or red, with the failing step.
+   - Its result opens the morning message, ahead of the mentions.
+8. **Admin → Sigmund shows the day**, one line per step:
+   - night stalk: runs and finds;
+   - verify: checked, passed, failed and still held;
+   - database: added, by kind;
+   - press: releases sent and waiting on the owner;
+   - monitor: outlets read;
+   - mentions;
+   - the products check.
+   A step that didn't run raises the alarm.
+9. **Until it is built**, the managing session does it by hand:
+   - the finder runs at 2 to 5 a.m. as today;
+   - the Day Verifier pass checks his rows;
+   - press sends wait for the owner's yes;
+   - the morning system and welfare check reports the products and the mentions.
+10. **Checks** (`test-sigmund-daily.cjs`):
+   - the schedule covers 2:00 to 6:00 a.m. San Francisco time in winter and in summer;
+   - a find is never in the directory before it passes;
+   - a failed find stays out, with its reason;
+   - the verify runs go on until nothing is held and stop before 2 a.m.;
+   - no release goes to an outlet without the owner's yes (the rule as it stands);
+   - a mention counts only when the page itself names DanzStak;
+   - nothing goes to Germany, Austria, Switzerland or Liechtenstein;
+   - no address appears in any log or report;
+   - times show in San Francisco time.
 
 ## Switching it on (owner only, when he says go)
 
