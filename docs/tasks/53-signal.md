@@ -589,14 +589,10 @@ This part adds the pieces that are new, and marks the ones that clash with rules
    - no local TV or radio station groups;
    - no wire partner.
    The partner feed and the widget are The Signal's own, offered straight to the sites that want them.
-6. **Finding syndication-friendly and niche outlets** (Claude and Sigmund, no code).
-   - **Search phrases** for Sigmund's outlet lane, added to his brain in the private bucket, never in the repo. Examples: "submit a press release" music; "press releases" "music news" submit; "editorial guidelines" indie music; and the same in it, fr and es.
-   - **Who already runs wire releases:**
-     - No paid tool and no outside service (owner 14 Dec 2026: "Don't use any of those services": no Ahrefs, SEMrush or the like). Claude searches the open web for music and entertainment sites that carry wire releases in their own "press releases" section.
-     - Each site is read on its own pages: does it run outside releases, and does it have a partner form or a role address?
-     - It is kept as an outlet with `role: syndication` and its source and date.
-   - **Mastheads:** a site's contact, about or masthead page gives its desks and beats, and role addresses only. A named editor's address is flagged, not stored, until the lawyer says yes (the standing rule).
-   - **Newsletters:** a music or culture newsletter found by ordinary search is kept by name, address and the beats on its own about page. Platform leaderboards are not mined. A writer's personal address is never stored; it is held like any named person's.
+6. **Collecting outlets stays as it is** (owner 14 Dec 2026: "Keep collecting outlets the way it's doing right now").
+   - Sigmund's outlet lane, the hand hunts and the open-data passes go on unchanged, and every outlet is still read on its own site.
+   - When a site found that way runs outside releases in its own press-release section, or offers a partner feed, it also gets `role: syndication`.
+   - A named editor's address stays flagged, not stored, until the lawyer says yes.
 7. **Rules that stay:**
    - no bought, licensed or members-only list, and no PR database, media database or paid SEO tool, is used for anything (owner 14 Dec 2026: "Don't use any of those services");
    - one invitation each, opt-in, one-click unsubscribe, the brake;
