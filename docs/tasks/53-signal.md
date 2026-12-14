@@ -489,9 +489,7 @@ The monthly issue (spec 58) stays as the package. The site publishes every day t
        - no paid editorial;
      - how to reach the desk.
    - The `NewsMediaOrganization` data that `signal.mjs` already writes gains schema.org's `masthead`, `publishingPrinciples`, `correctionsPolicy`, `actionableFeedbackPolicy` and `ownershipFundingInfo`. Each points to a real section of the About page, and no property points to a page that doesn't exist.
-4. **Listed where publicists look.** PR databases (Presscloud, Muck Rack, Cision and the like) keep outlet profiles, and outlets can usually claim theirs.
-   - Whether The Signal signs up, and under which account, is the owner's call (open question 10).
-   - Claude does not sign up, pay or agree to any terms for him.
+4. **No PR databases** (owner 14 Dec 2026: "Don't use any of those services"). The Signal is not signed up for, listed on or claimed in Presscloud, Muck Rack, Cision or any other PR or media database. Publicists find it through Pitch The Signal, Google and the outlets that carry it.
 5. **Not copied.**
    - IndieWire: its name, logo, look and section names.
    - Presscloud: its words, page code and data. Its journalist counts and traffic estimates are not ours to show.
@@ -586,21 +584,21 @@ This part adds the pieces that are new, and marks the ones that clash with rules
    - No script runs on the host page, no cookies are set, and there is no tracking beyond a load count.
    - Light and dark, at least 280px wide. A copy-the-code box sits on Pitch The Signal (Part 11) and on the feeds page (Part 10, point 9).
 4. **Pickup grades.** PRESS-PICKUP adds **syndicated**: a partner page that carries the canonical link. It is counted apart from **publisher** (an editor ran it) and **mirror**. Pickup is still measured, never promised.
-5. **Aggregators and big networks.** The owner submits The Signal once to each service, with Claude writing the steps:
-   - Apple News, Bing News (PubHub), NewsNow, Feedly, Flipboard (already in Part 10, point 9);
-   - added here: Yahoo News, and LexisNexis as a content provider.
-
-   Big networks need a business agreement, not code. That includes local TV and radio station groups' websites, LexisNexis and wire partners. The owner's plan says some station sites take outside release feeds. That is **not yet checked**: Claude checks how a feed gets onto those sites before anyone writes to a station group, and the owner decides (open question 14).
+5. **No outside networks** (owner 14 Dec 2026: "Don't use any of those services"). Nothing is added to Part 10, point 9. That means:
+   - no Yahoo or LexisNexis;
+   - no local TV or radio station groups;
+   - no wire partner.
+   The partner feed and the widget are The Signal's own, offered straight to the sites that want them.
 6. **Finding syndication-friendly and niche outlets** (Claude and Sigmund, no code).
    - **Search phrases** for Sigmund's outlet lane, added to his brain in the private bucket, never in the repo. Examples: "submit a press release" music; "press releases" "music news" submit; "editorial guidelines" indie music; and the same in it, fr and es.
    - **Who already runs wire releases:**
-     - Before any paid tool (open question 13), Claude searches the open web for music and entertainment sites that carry wire releases in their own "press releases" section.
+     - No paid tool and no outside service (owner 14 Dec 2026: "Don't use any of those services": no Ahrefs, SEMrush or the like). Claude searches the open web for music and entertainment sites that carry wire releases in their own "press releases" section.
      - Each site is read on its own pages: does it run outside releases, and does it have a partner form or a role address?
      - It is kept as an outlet with `role: syndication` and its source and date.
    - **Mastheads:** a site's contact, about or masthead page gives its desks and beats, and role addresses only. A named editor's address is flagged, not stored, until the lawyer says yes (the standing rule).
-   - **Newsletters (Substack and the like):** a music or culture publication is kept by name, address and the beats on its own about page. A writer's personal address is never stored; it is held like any named person's.
+   - **Newsletters:** a music or culture newsletter found by ordinary search is kept by name, address and the beats on its own about page. Platform leaderboards are not mined. A writer's personal address is never stored; it is held like any named person's.
 7. **Rules that stay:**
-   - no bought, licensed or members-only list goes into DanzStak (open question 12);
+   - no bought, licensed or members-only list, and no PR database, media database or paid SEO tool, is used for anything (owner 14 Dec 2026: "Don't use any of those services");
    - one invitation each, opt-in, one-click unsubscribe, the brake;
    - never Germany or Austria by email until the lawyer says yes;
    - no person's address in a feed, widget, report or log.
@@ -633,11 +631,11 @@ A small separate page in Music HQ → Signal: radio promoters the owner or staff
 7. **The pressroom (Part 9):** The Signal's own picks on a free daily wire to joined outlets (yes, and how many a day), and who besides the owner may check and pick on the desk.
 8. **Desks (Part 11):** is the list right? The new desks are Festivals, Clubs & Nightlife, Business and Tools. Recommended: yes, as listed.
 9. **Masthead (Part 11):** whose names go on the About page as editors, if any? Until the owner says, it reads "The Signal desk".
-10. **PR databases (Part 11):** should The Signal be listed or claimed on Presscloud, Muck Rack, Cision and the like, and under whose account? Any cost or terms are the owner's call.
+10. **PR databases (Part 11): answered, no** (owner 14 Dec 2026: "Don't use any of those services"). The Signal is not listed or claimed on Presscloud, Muck Rack, Cision or the like.
 11. **Outlet pages (Part 11):** public outlet pages, yes or no? If yes, is the "List us" tick off until the outlet ticks it? Recommended: yes, and off until ticked, the same opt-in as the rest of The Signal.
-12. **A licensed media database (Part 12):** Muck Rack, Prowly, Propel, Cision, Meltwater, JustReachOut, Press Hunt and the like are lists of named journalists' addresses. Using one clashes with three of the owner's rules: no paid or members-only lists; nothing goes to a bought list; a named person's address waits for the lawyer. Their licences also usually forbid copying the list out. Recommended: keep the rule. If the owner buys one anyway, use it only inside that tool, for DanzStak's own releases, with his yes on each send, and never copy it into DanzStak.
-13. **A paid SEO tool (Part 12):** should DanzStak buy Ahrefs or SEMrush to list the sites that link to other wires? Recommended: the free open-web search first, then decide.
-14. **Big networks (Part 12):** should DanzStak pursue local TV and radio station groups, LexisNexis or a wire partner? Each needs a business agreement and would be the owner's. Claude first checks how a feed gets onto station sites.
+12. **A licensed media database (Part 12): answered, no** (owner 14 Dec 2026: "Don't use any of those services"). No Muck Rack, Prowly, Propel, Cision, Meltwater, JustReachOut, Press Hunt or the like, not even inside its own tool.
+13. **A paid SEO tool (Part 12): answered, no** (owner 14 Dec 2026: "Don't use any of those services"). No Ahrefs, SEMrush or the like; the open-web search only.
+14. **Big networks (Part 12): answered, no** (owner 14 Dec 2026: "Don't use any of those services"). No local TV or radio station groups, LexisNexis, Yahoo or wire partner.
 
 ## Owner additions (9 Dec 2026, about 02:30-02:55 PST, from the chat session that wrote Terms 8C)
 
