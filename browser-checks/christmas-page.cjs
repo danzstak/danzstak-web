@@ -44,7 +44,7 @@ async function open(browser, width, locale, status, query = "") {
       const where = `${width}px ${locale}`;
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${where}: nothing sideways`);
       assert.equal(await page.locator("h1").textContent(), italian ? "Buon Natale" : "Merry Christmas", `${where}: title`);
-      assert.match(await page.locator("#xmasPlaces").textContent(), italian ? /219 posti su 250/ : /219 of 250 places left/, `${where}: places left`);
+      assert.match(await page.locator("#xmasPlaces").textContent(), italian ? /^Ci sono ancora posti liberi\.$/ : /^Places are still open\.$/, `${where}: places left`);
       assert.equal(await page.evaluate(() => !!document.querySelector("img.xmas-logo")?.naturalWidth), true, `${where}: logo loads`);
       const go = page.locator(".xmas-go");
       await go.scrollIntoViewIfNeeded();
