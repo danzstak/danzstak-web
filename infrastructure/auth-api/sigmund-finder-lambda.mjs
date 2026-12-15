@@ -46,6 +46,14 @@ const N = value => ({ N: String(value) });
 export const isFinderEvent = event => Boolean(event) && !event.requestContext && ((event.source === "aws.events" && event["detail-type"] === "Scheduled Event") || event.source === "danzstak.manual");
 export const dryRunFrom = value => String(value ?? "1").trim() !== "0";
 
+// A bot check (a captcha or "checking your browser" page) answers 200, but it is a refusal like a 403: Sigmund leaves it
+// alone and never reads it as a page with no desk on it. Measured 15 Dec: a host's captcha page (169 bytes, a refresh to
+// /.well-known/sgcaptcha/) came out "none-on-site" for a promoter the Day Verifier had verified, and a verdict is never
+// written over. Only small pages count (a real page can mention a firewall); a page that merely loads Cloudflare's
+// background script (/cdn-cgi/challenge-platform/) is an ordinary page.
+const BOT_CHECK = /\/\.well-known\/sgcaptcha\/|_cf_chl_opt|<title>\s*Just a moment\.\.\.\s*<\/title>|_Incapsula_Resource|sucuri_cloudproxy_js|Sucuri WebSite Firewall - Access Denied|<title>\s*DDoS-Guard\s*<\/title>|gokuProps|awswaf\.com/i;
+export const botCheckPage = body => String(body || "").length < 60000 && BOT_CHECK.test(String(body || ""));
+
 // A raw page reader for the finder: https and public addresses only (the same SSRF guard as the AI EPK), robots.txt
 // obeyed for DanzStakSigmund and *, at most 3 redirects, a size cap and a timeout. It keeps the HTML, because the
 // contact reader needs mailto: links and the contact page's link.
@@ -86,6 +94,7 @@ export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs
     if (!allowed(robots.get(safe.origin), safe.pathname)) return { ok: false, reason: "robots" };
     const page = await get(safe.href, "text/html,text/plain");
     if (!page || !page.body) return { ok: false, reason: [401, 403, 429, 503].includes(page?.status) ? "refused" : "unreachable" };
+    if (botCheckPage(page.body)) return { ok: false, reason: "refused" };
     return { ok: true, url: page.url, body: page.body };
   };
 }
