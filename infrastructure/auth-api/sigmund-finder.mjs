@@ -108,8 +108,8 @@ export const FREE_MAIL = Object.freeze(["gmail.com", "googlemail.com", "yahoo.co
 const SUFFIX = "(?:[._+-][a-z0-9]+|\\d+)?$";
 const words = list => new RegExp(`^(?:${list})${SUFFIX}`, "i");
 const DESK = {
-  outlet: words("news|newsroom|newsdesk|editor|editors|editorial|edit|redac\\w*|redak\\w*|redaz\\w*|submissions?|submit|pitch(?:es)?|tips?|stories|press|pr|reviews?|music|musicdirector|md|promos?|promotions?|features|listings|arts|culture|letters|calendar|events?|desk|playlists?|demos?|programming|pd|productions?|program\\w*|prog|eventos|contactus|contactos|prensa|presse|stampa|imprensa|pressoffice|editorinchief|tipsa|local|localnews|president|infos|books"),
-  club: words("booking|bookings|book|promos?|promotions?|events?|eventi|eventos|productions?|program\\w*|concerti|concerts?|live|gigs?|programming|programmazione|programmation|programacion|talent|music|musica|musique|artists?"),
+  outlet: words("news|newsroom|newsdesk|editor|editors|editorial|edit|redac\\w*|redak\\w*|redaz\\w*|submissions?|submit|pitch(?:es)?|tips?|stories|press|pr|reviews?|music|musicdirector|md|promos?|promotions?|promozion[ei]|promocion|promocja|promocao|promotie|features|listings|arts|culture|letters|calendar|events?|desk|playlists?|demos?|programming|pd|productions?|program\\w*|prog|eventos|contactus|contactos|prensa|presse|stampa|imprensa|pressoffice|editorinchief|tipsa|local|localnews|president|infos|books"),
+  club: words("booking|bookings|book|promos?|promotions?|promozion[ei]|promocion|promocja|promocao|promotie|events?|eventi|eventos|productions?|program\\w*|concerti|concerts?|live|gigs?|programming|programmazione|programmation|programacion|talent|music|musica|musique|artists?"),
   record_shop: words("events?|eventos|instore|in-?stores?|info|infos|hello|contact|contactus|shop|store|records|mail|music")
 };
 DESK.radio = DESK.outlet;
