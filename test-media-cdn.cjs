@@ -43,7 +43,7 @@ const { generateKeyPairSync, createVerify } = require("node:crypto");
   const api = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8"), template = fs.readFileSync("infrastructure/call-signaling/template.yaml", "utf8");
   assert.match(api, /if \(!Object\.keys\(responseHeaders\)\.length\) \{ const cdn = mediaCdn\.url\(key\); if \(cdn\) return cdn; \}/, "Auth API viewing URLs use the CDN; downloads stay on S3");
   assert.match(api, /await mediaCdn\.ready\(\)\.catch\(\(\) => false\);/);
-  assert.match(api, /command instanceof DeleteObjectCommand && command\.input\?\.Key\) mediaCdnInvalidate/, "every media delete drops the CDN copy");
+  assert.match(api, /command instanceof DeleteObjectCommand && command\.input\?\.Key\) \{\s*mediaCdnInvalidate/, "every media delete drops the CDN copy");
   assert.match(template, /if\(method==='GET'\)\{const cdn=mediaCdn\.url\(key\);if\(cdn\)return cdn;\}/, "call-signaling viewing URLs use the CDN");
   assert.match(template, /OriginAccessControlId: !GetAtt MediaOriginAccessControl\.Id/, "bucket stays private (Origin Access Control)");
   assert.match(template, /TrustedKeyGroups: \[!Ref MediaKeyGroup\]/, "only DanzStak-signed URLs are served");

@@ -285,5 +285,6 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-sig__con-name{display:block;font-weight:600;overflow-wrap:anywhere}
 .ds .ops-sig__con .ops-sig__line{display:block;margin-top:2px}
 .ds .ops-sig__con-state.is-on{color:var(--ds-ink);font-weight:600}
+.ds .ops-sig__con-ask{font-style:italic;color:var(--ds-ink)}
 .ds .ops-sig__con .ds-btn{flex:none;min-height:44px}
 .ds .ops-sig__connectors .ops-give__status:empty{min-height:0;margin:0}

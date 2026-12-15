@@ -8,8 +8,8 @@
     "build": "npm run css && npm run icons"
   },
   "devDependencies": {
-    "@tailwindcss/cli": "4.1.11",
-    "tailwindcss": "4.1.11",
+    "@tailwindcss/cli": "4.1.18",
+    "tailwindcss": "4.1.18",
     "@phosphor-icons/core": "2.1.1"
   }
 }
