@@ -7,7 +7,8 @@ AWSTemplateFormatVersion: '2010-09-09'
 # Two layers:
 #   DanzStakDeployAccess    what the role may do through the DANZSTAK-Call-Signaling stack (change sets, artifacts and
 #                           the stack's own resources, most of them only when CloudFormation makes the call);
-#   DanzStakDeployAppAccess what aws-deploy-auth-api.ps1 needs: the app tables, the three Lambdas, the Auth HTTP API,
+#   DanzStakDeployAppAccess what aws-deploy-auth-api.ps1 needs: the app tables, the three Lambdas, the payments
+#                           function's code (not its settings), the Auth HTTP API,
 #                           and DanzStak* managed policies on the two app roles (two policies: one would pass IAM's
 #                           6,144-character limit).
 #   DanzStakDeployBoundary the ceiling (permissions boundary), with explicit Denies that win over any Allow: no users or
@@ -217,6 +218,14 @@ Resources:
               - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:DANZSTAK-Auth-API'
               - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:DANZSTAK-Call-Signaling'
               - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:DANZSTAK-Expired-Story-Cleanup'
+          # The payments function runs the same Auth API code (Stripe webhooks, booking-credit and contact-unlock checkout,
+          # booking-email sends). Code only: the role can read it and upload code, never change its settings (Stripe keys,
+          # the live switch), which stay a CloudShell job.
+          - Sid: PaymentsFunctionCode
+            Effect: Allow
+            Action: ['lambda:GetFunction', 'lambda:GetFunctionConfiguration', 'lambda:UpdateFunctionCode']
+            Resource:
+              - !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:DANZSTAK-TourManager-Stripe-Test'
           - Sid: AuthHttpApi
             Effect: Allow
             Action: ['apigateway:GET', 'apigateway:POST', 'apigateway:PATCH', 'apigateway:PUT', 'apigateway:DELETE']

@@ -63,6 +63,22 @@ A change that would replace or remove a table, the media bucket, the push key or
 
 **The Auth API's settings (its environment variables) never change from GitHub.** Lambda keeps them encrypted, and the deploy role is not allowed to decrypt them, because it must never see a secret value. So a GitHub run prints `SKIP  Auth API environment` and leaves every setting exactly as it is. Policies, routes and code still deploy. To change a setting, run `pwsh ./aws-deploy-auth-api.ps1` in CloudShell.
 
+### Payments function
+
+The payments function (`DANZSTAK-TourManager-Stripe-Test`) runs the same code as the Auth API. API Gateway sends it both Stripe webhooks, booking-credit and contact-unlock checkout, and booking-email sends. **Every Auth API deploy uploads the same code to it**, so it can't fall behind again: on 14 Dec 2026 it still ran 11 Dec code, and that week's booking-email changes weren't reaching venues. The run prints `Payments function DANZSTAK-TourManager-Stripe-Test runs the same code as the Auth API.` once both match.
+
+**Its settings never change from GitHub either.** That covers its Stripe keys, the live switch and its memory. On 21 Dec it switches to live together with the Auth API, as a settings change made outside GitHub (`docs/tasks/61-stripe-live.md`, section 4).
+
+Once, after the PR that added this is merged, the deploy role needs the right to upload code to it (it can't touch its settings). Until then a GitHub run prints `SKIP  Payments function code` as a warning, and the Auth API still deploys. Run this to give the role that right:
+
+**CloudShell:**
+
+```bash
+cd ~ && rm -rf danzstak-web && git clone --depth 1 https://github.com/danzstak/danzstak-web.git && cd danzstak-web && aws cloudformation deploy --region us-west-1 --stack-name DanzStak-GitHub-Deploy --template-file infrastructure/github-deploy/bootstrap.yaml --capabilities CAPABILITY_NAMED_IAM
+```
+
+It ends with `Successfully created/updated stack - DanzStak-GitHub-Deploy`. The only change is one new statement, `PaymentsFunctionCode`: read the payments function and upload its code.
+
 ## Approving a run on your phone
 
 1. Install the **GitHub** app (App Store or Google Play) and sign in.
