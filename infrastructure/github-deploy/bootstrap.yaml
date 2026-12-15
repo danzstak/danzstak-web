@@ -303,5 +303,5 @@ Resources:
                 token.actions.githubusercontent.com:sub: repo:danzstak@346346934/danzstak-web@1429660534:environment:production
 Outputs:
   DeployRoleArn:
-    Description: 'GitHub deploy.yml assumes this role (the account id comes from the repository variable AWS_ACCOUNT_ID).'
+    Description: 'GitHub deploy.yml assumes this role (the account id comes from the production environment secret AWS_ACCOUNT_ID).'
     Value: !GetAtt DeployRole.Arn
