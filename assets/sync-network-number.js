@@ -4,7 +4,13 @@
   const status = document.getElementById("syncNetworkNumberStatus");
   const buy = document.getElementById("buySyncNetworkNumber");
   if (!status || !buy) return;
-  let loading = false, wantsNumber = new URLSearchParams(location.search).get("ds") === "1";
+  let loading = false, wantsNumber = new URLSearchParams(location.search).get("ds") === "1", testMode = false;
+  // STRIPE-LIVE: the "Test Mode" words show only while the server says checkout runs in Stripe test mode.
+  const section = status.closest(".sync-network-number");
+  function showTestMode(value) {
+    testMode = value === true;
+    section?.querySelectorAll(".sync-network-number-test-tag, .sync-network-number-test-note").forEach(node => { node.hidden = !testMode; });
+  }
 
   async function request(path, options = {}) {
     const controller = new AbortController();
@@ -21,8 +27,9 @@
 
   function render(data) {
     const active = data?.entitled === true && /^DS-[1-9][0-9]{2}-[0-9]{4}$/.test(String(data.alias || ""));
+    showTestMode(data?.testMode);
     status.dataset.state = active ? "active" : "";
-    status.textContent = active ? `Your private SYNC alias is ${data.alias}.` : data?.checkoutAvailable === false ? "DS number Test Mode checkout is not available on this build." : "No DS number is assigned to this account yet.";
+    status.textContent = active ? `Your private SYNC alias is ${data.alias}.` : data?.checkoutAvailable === false ? "DS number checkout isn't open right now." : "No DS number is assigned to this account yet.";
     buy.hidden = active || data?.checkoutAvailable === false;
     buy.disabled = false;
     // Arrived from the "No phone number? Get a DS number" notification: show the button.
@@ -48,7 +55,7 @@
     if (window.danzstakConfirmPurchase && !(await window.danzstakConfirmPurchase({ kind: "network", priceCents: 300 }))) return;
     buy.disabled = true;
     status.dataset.state = "";
-    status.textContent = "Opening secure Stripe Test Mode checkout…";
+    status.textContent = testMode ? "Opening secure Stripe Test Mode checkout…" : "Opening secure Stripe Checkout…";
     try {
       const data = await request("/sync-network-number/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
       if (data.entitled && data.alias) return render(data);

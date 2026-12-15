@@ -5,6 +5,7 @@
 // signature-verified Stripe webhook. Named tickets (default) carry one legal name each and are non-transferable.
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { FEE_PERCENT, SMALL_ORDER_FEE_CENTS, SMALL_ORDER_LIMIT_CENTS, buyerFees } from "./fees.mjs";
+import { sellerPayoutKey, sellerReady, stripeKeyEnvironment } from "./payouts.mjs";
 export const FEE_LINE_NAME = "DanzStak fee";
 
 const ID = /^[a-f0-9-]{36}$/i;
@@ -91,9 +92,12 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
       attendees = Array.isArray(request.attendees) ? request.attendees.map(cleanName) : [];
       if (attendees.length !== quantity || attendees.some(name => !name)) return json(400, { error: "Enter the legal name for every ticket. Named tickets are non-transferable and names are checked at the door." }, headers);
     }
-    // Risk control: only Stripe-verified promoters can sell.
-    const seller = await get({ pk: S(`SELLER#${ev.organizerId?.S}`), sk: S("PAYOUTS") });
-    if (seller?.status?.S !== "active") return json(409, { error: "This promoter hasn't finished payout verification with Stripe yet, so tickets can't be sold here yet." }, headers);
+    let environment;
+    try { environment = stripeKeyEnvironment(await stripeKey()); }
+    catch (error) { return json(error.status || 502, { error: error.status === 503 ? error.message : "Checkout is unavailable right now." }, headers); }
+    // Risk control: only Stripe-verified promoters can sell; verified in testing isn't verified for real money (STRIPE-LIVE).
+    const seller = await get(sellerPayoutKey(ev.organizerId?.S || "", environment));
+    if (!sellerReady(seller, environment)) return json(409, { error: "This promoter hasn't finished payout verification with Stripe yet, so tickets can't be sold here yet." }, headers);
     const capacity = num(tier, "capacity"), sold = num(tier, "sold"), reserved = num(tier, "reserved"), price = num(tier, "priceCents");
     if (capacity - sold - reserved < quantity) return json(409, { error: "Not enough tickets left." }, headers);
     const email = await emailForUser(userId);
@@ -102,12 +106,14 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     try {
       await db.send(new TransactWriteItemsCommand({ TransactItems: [
         { Update: { TableName: tableName, Key: tierKey(eventId, tierId), UpdateExpression: "SET reserved = if_not_exists(reserved, :z) + :q", ConditionExpression: "(attribute_not_exists(sold) OR sold = :sold) AND (attribute_not_exists(reserved) OR reserved <= :max) AND #s = :onsale", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":z": N(0), ":q": N(quantity), ":sold": N(sold), ":max": N(capacity - sold - quantity), ":onsale": S("on_sale") } } },
-        { Put: { TableName: tableName, Item: { ...orderKey(orderId), entityType: S("ticket_order"), orderId: S(orderId), eventId: S(eventId), tierId: S(tierId), buyerId: S(userId), organizerId: S(ev.organizerId?.S || ""), quantity: N(quantity), unitCents: N(price), subtotalCents: N(subtotal), feeCents: N(fee), totalCents: N(subtotal + fee), payoutCents: N(subtotal), currency: S("usd"), named: { BOOL: named }, attendees: { L: attendees.map(S) }, buyerLanguage: S(String(event?.headers?.["accept-language"] || event?.headers?.["Accept-Language"] || "").slice(0, 200)), status: S("pending"), releaseAfter: S(releaseAfter({ startsAt: ev.startsAt?.S, endsAt: ev.endsAt?.S })), createdAt: S(at), updatedAt: S(at) }, ConditionExpression: "attribute_not_exists(pk)" } }
+        { Put: { TableName: tableName, Item: { ...orderKey(orderId), entityType: S("ticket_order"), environment: S(environment), orderId: S(orderId), eventId: S(eventId), tierId: S(tierId), buyerId: S(userId), organizerId: S(ev.organizerId?.S || ""), quantity: N(quantity), unitCents: N(price), subtotalCents: N(subtotal), feeCents: N(fee), totalCents: N(subtotal + fee), payoutCents: N(subtotal), currency: S("usd"), named: { BOOL: named }, attendees: { L: attendees.map(S) }, buyerLanguage: S(String(event?.headers?.["accept-language"] || event?.headers?.["Accept-Language"] || "").slice(0, 200)), status: S("pending"), releaseAfter: S(releaseAfter({ startsAt: ev.startsAt?.S, endsAt: ev.endsAt?.S })), createdAt: S(at), updatedAt: S(at) }, ConditionExpression: "attribute_not_exists(pk)" } }
       ] }));
     } catch { return json(409, { error: "Those tickets were just taken. Try again." }, headers); }
     try {
       const session = await stripe("POST", "/v1/checkout/sessions", {
         mode: "payment", client_reference_id: orderId, customer_email: email, expires_at: expires,
+        // Stripe turns Managed Payments on by default, and it refuses transfer_group: DanzStak pays the promoter later itself.
+        managed_payments: { enabled: false },
         line_items: { 0: { quantity, price_data: { currency: "usd", unit_amount: price, product_data: { name: `${ev.title?.S || "Event"} — ${tier.name?.S || "Ticket"}`.slice(0, 250), tax_code: "txcd_10000000" } } }, ...(fee ? { 1: { quantity: 1, price_data: { currency: "usd", unit_amount: fee, product_data: { name: FEE_LINE_NAME, tax_code: "txcd_10000000" } } } } : {}) },
         payment_intent_data: { transfer_group: `ORDER_${orderId}`, metadata: { danzstak_order: orderId, danzstak_event: eventId } },
         metadata: { danzstak_order: orderId, danzstak_kind: "event_tickets" },
@@ -137,6 +143,8 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     if (!ID.test(String(orderId || ""))) return;
     const order = await get(orderKey(orderId));
     if (!order || order.status?.S !== "pending") return; // idempotent: already fulfilled or released
+    // STRIPE-LIVE: a test payment never fulfils a live order, and a live payment never a test one (no environment = test).
+    if ((session.livemode === true ? "live" : "test") !== (order.environment?.S || "test")) return;
     // Task 12: Stripe must have collected exactly the ticket price plus the buyer fee recorded at checkout.
     const subtotal = num(order, "subtotalCents");
     if (session.payment_status !== "paid" || num(order, "feeCents") !== feeCents(subtotal) || Number(session.amount_total) !== subtotal + feeCents(subtotal) || session.currency !== "usd") return;

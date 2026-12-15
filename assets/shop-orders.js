@@ -1,5 +1,6 @@
 "use strict";
-// Bazaar checkout, part 1 (queue row PAYOUT; server: infrastructure/auth-api/shop-orders.mjs). Stripe Test Mode only.
+// Bazaar checkout, part 1 (queue row PAYOUT; server: infrastructure/auth-api/shop-orders.mjs). The test-card note shows
+// only while the server says the marketplace is in Stripe test mode (STRIPE-LIVE).
 // Three places, one module: the Buy button on an item (product.html), Sales in My shop (store.html), and the buyer's
 // Your orders (orders.html). The money is held by DanzStak: the seller marks the parcel shipped, the buyer taps
 // "It arrived", and the release (part 2) pays the seller. Nothing here moves money to a seller.
@@ -33,9 +34,16 @@
     const note = document.querySelector(".checkout-note");
     const status = el("p", "shop-buy__status"); status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
     button.after(status);
-    if (note) { note.textContent = ""; note.append(el("span", "", t("Test mode: no real money is taken yet. Pay with card 4242 4242 4242 4242, any future date and any CVC.")), document.createElement("br"), el("span", "", t("The seller gets your money only after you say it arrived, or 21 days after it ships."))); }
     let product = null;
+    const paintNote = () => {
+      if (!note) return;
+      note.textContent = "";
+      if (product?.testMode === true) note.append(el("span", "", t("Test mode: no real money is taken yet. Pay with card 4242 4242 4242 4242, any future date and any CVC.")), document.createElement("br"));
+      note.append(el("span", "", t("The seller gets your money only after you say it arrived, or 21 days after it ships.")));
+    };
+    paintNote();
     const paint = () => {
+      paintNote();
       button.classList.add("shop-buy");
       button.disabled = !product?.available;
       button.textContent = product?.available ? t("Buy now") : t("Sold out");

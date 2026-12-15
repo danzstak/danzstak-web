@@ -45,8 +45,9 @@ const vm = require("node:vm");
   for (const page of ["booking.html", "booking-selections.html"]) { const html = read(page); for (const file of ["assets/booking-buy-credits.js", "assets/booking-buy-credits.css", "assets/ds-sheet.js", "assets/ds-icon.js", "assets/fees.js", "assets/purchase-terms.js"]) assert.ok(html.includes(file), `${page} loads ${file}`); }
   assert.ok(read(".github/workflows/review.yml").includes("booking-buy-credits.cjs"), "the browser check runs in CI");
   assert.doesNotMatch(selections, /"Unlock booking contact · \$0\.75"|"Buy 1 credit · \$1\.50"/, "no fee-less button prices remain");
-  assert.match(read("sync/index.html"), /Get a DS number · \$4\.18 incl\. fees · Test Mode/);
-  assert.match(read("messages.html"), /Get a DS number · \$4\.18 incl\. fees · Test Mode/, "$3 + 18c + $1 = $4.18");
+  // STRIPE-LIVE: "· Test Mode" sits in a hidden tag the card shows only while the server says test mode.
+  assert.match(read("sync/index.html"), /Get a DS number · \$4\.18 incl\. fees<span class="sync-network-number-test-tag" hidden> · Test Mode<\/span>/);
+  assert.match(read("messages.html"), /Get a DS number · \$4\.18 incl\. fees<span class="sync-network-number-test-tag" hidden> · Test Mode<\/span>/, "$3 + 18c + $1 = $4.18");
   assert.equal(300 + server.buyerFees(300), 418);
   const terms = read("assets/purchase-terms.js");
   assert.match(terms, /Price \$\{money\(subtotalCents\)\} · DanzStak fee \$\{money\(feeCents\)\}/, "purchase dialog breaks out the fee before payment");

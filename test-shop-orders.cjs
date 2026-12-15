@@ -82,6 +82,7 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
   assert.equal(sent.get("shipping_options[0][shipping_rate_data][fixed_amount][amount]"), "500", "shipping is the seller's own amount, no fee on it");
   assert.equal(sent.get("metadata[danzstak_kind]"), "shop_order");
   assert.equal(sent.get("payment_intent_data[transfer_group]"), `ORDER_${first.orderId}`, "separate charges and transfers: the money stays with DanzStak");
+  assert.equal(sent.get("managed_payments[enabled]"), "false", "Stripe's Managed Payments refuses transfer_group, so it is off for Bazaar checkout");
   assert.ok(!sent.has("payment_intent_data[transfer_data][destination]") && !sent.has("payment_intent_data[application_fee_amount]"), "nothing goes to the seller at checkout");
   assert.ok(sent.get("shipping_address_collection[allowed_countries][0]"), "Stripe asks for the address to ship to");
   assert.equal(db.get({ pk: S(`SHOP#${seller}`), sk: S(`PRODUCT#${product}`) }).inventory.N, "1", "one held for the checkout");
