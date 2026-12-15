@@ -1,11 +1,12 @@
 // DanzStak ticket checkout (approved plan: claude/stripe-connect-plan.md). Sandbox only until the owner approves live.
 // Buyers pay the ticket price plus DanzStak's fee (task 12: 6% + $1 under $30, its own receipt line) to DanzStak's
 // Stripe account; the ticket money is held (ledger status "held") and is
-// released to the promoter only by a later release job, 3 days after the event. Tickets are issued only from a
+// released to the promoter only by the hourly release job (ticket-release.mjs), 3 days after the event. Tickets are issued only from a
 // signature-verified Stripe webhook. Named tickets (default) carry one legal name each and are non-transferable.
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { FEE_PERCENT, SMALL_ORDER_FEE_CENTS, SMALL_ORDER_LIMIT_CENTS, buyerFees } from "./fees.mjs";
 import { sellerPayoutKey, sellerReady, stripeKeyEnvironment } from "./payouts.mjs";
+import { ticketPaymentKey, ticketReleaseKey, validPaymentIntent } from "./ticket-release.mjs";
 export const FEE_LINE_NAME = "DanzStak fee";
 
 const ID = /^[a-f0-9-]{36}$/i;
@@ -44,7 +45,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, renderQr, otherStripeEvents = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, renderQr, otherStripeEvents = async () => false, ticketDispute = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
@@ -154,6 +155,10 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     await db.send(new TransactWriteItemsCommand({ TransactItems: [
       { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :held, paymentIntent = :pi, amountTotal = :amt, paidAt = :at, updatedAt = :at, ticketCodes = :codes", ConditionExpression: "#s = :pending", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":held": S("held"), ":pending": S("pending"), ":pi": S(session.payment_intent || ""), ":amt": N(session.amount_total), ":at": S(at), ":codes": { L: tickets.map(t => S(t.code)) } } } },
       { Update: { TableName: tableName, Key: tierKey(order.eventId.S, order.tierId.S), UpdateExpression: "SET reserved = reserved - :q, sold = if_not_exists(sold, :z) + :q", ConditionExpression: "reserved >= :q", ExpressionAttributeValues: { ":q": N(quantity), ":z": N(0) } } },
+      // Ticket payouts (ticket-release.mjs): the held money is queued for its release date (3 days after the event ends),
+      // and the payment is linked to the order so a card dispute can freeze it.
+      ...(order.releaseAfter?.S ? [{ Put: { TableName: tableName, Item: { ...ticketReleaseKey(order.releaseAfter.S, orderId), orderId: S(orderId) } } }] : []),
+      ...(validPaymentIntent(session.payment_intent) ? [{ Put: { TableName: tableName, Item: { ...ticketPaymentKey(session.payment_intent), orderId: S(orderId) } } }] : []),
       ...tickets.map(t => ({ Put: { TableName: tableName, Item: { pk: S(`EVENT#${order.eventId.S}`), sk: S(`TICKET#${t.code}`), entityType: S("ticket"), code: S(t.code), orderId: S(orderId), tierName: S(tier?.name?.S || "Ticket"), attendee: S(t.name), named: { BOOL: named }, status: S("valid"), issuedAt: S(at) }, ConditionExpression: "attribute_not_exists(pk)" } }))
     ] }));
     try {
@@ -168,6 +173,8 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     if (!verifyStripeSignature(raw, signature, await getWebhookSecret(), Math.floor(clock() / 1000))) return json(400, { error: "Invalid signature" });
     let payload; try { payload = JSON.parse(raw); } catch { return json(400, { error: "Invalid payload" }); }
     const object = payload?.data?.object || {};
+    // A card dispute on a ticket order freezes its payout (ticket-release.mjs); any other dispute goes on to Bazaar.
+    if (/^charge\.dispute\./.test(String(payload?.type || "")) && await ticketDispute(payload)) return json(200, { received: true });
     // Bazaar orders (shop-orders.mjs) arrive on the same signed endpoint; the signature was checked above.
     if (object?.metadata?.danzstak_kind !== "event_tickets") return json(200, (await otherStripeEvents(payload)) ? { received: true } : { received: true, ignored: true });
     if (payload.type === "checkout.session.completed" || payload.type === "checkout.session.async_payment_succeeded") await fulfil(object);
