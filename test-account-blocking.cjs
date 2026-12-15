@@ -55,7 +55,7 @@ for (const language of expectedLanguages) {
 }
 
 assert.match(feed, /assets\/feed-enhancements\.css\?v=537/);
-assert.match(feed, /assets\/i18n\.js\?v=451/);
+assert.match(feed, /assets\/i18n\.js\?v=452/);
 assert.match(feed, /assets\/feed-enhancements\.js\?v=616/);
 
 console.log("Account-blocking checks passed: atomic ownership, discovery/contact denial, feed/media filtering, Settings recovery, privacy, localization, and mobile controls.");
