@@ -145,49 +145,49 @@ try {
         Sid = "PostRecords"
         Effect = "Allow"
         Action = @("dynamodb:Scan", "dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Posts"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Posts"
       },
       @{
         Sid = "FriendAudienceChecks"
         Effect = "Allow"
         Action = @("dynamodb:BatchGetItem", "dynamodb:GetItem", "dynamodb:ConditionCheckItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Friends"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Friends"
       },
       @{
         Sid = "ResolveAccountEmail"
         Effect = "Allow"
         Action = @("cognito-idp:ListUsers")
-        Resource = "arn:aws:cognito-idp:us-east-1:635288116224:userpool/us-east-1_qA4B46ilc"
+        Resource = "arn:aws:cognito-idp:us-east-1:$($identity.Account):userpool/us-east-1_qA4B46ilc"
       },
       @{
         Sid = "DurableGroups"
         Effect = "Allow"
         Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Scan")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-GroupMembers"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-GroupMembers"
       },
       @{
         Sid = "ProfileVideoSettings"
         Effect = "Allow"
         Action = @("dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:ConditionCheckItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DanzStak-UserSettings"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DanzStak-UserSettings"
       },
       @{
         Sid = "AccountSessionDevices"
         Effect = "Allow"
         Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:UpdateItem", "dynamodb:Query")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/$SessionDevicesTable"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/$SessionDevicesTable"
       },
       @{
         Sid = "PostDailies"
         Effect = "Allow"
         Action = @("dynamodb:PutItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Stories"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Stories"
       },
       @{
         Sid = "DeletePostStoryReferences"
         Effect = "Allow"
         Action = @("dynamodb:Scan", "dynamodb:DeleteItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Stories"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Stories"
       },
       @{
         Sid = "DeleteReplacedProfileVideo"
@@ -199,19 +199,19 @@ try {
         Sid = "SupportTickets"
         Effect = "Allow"
         Action = @("dynamodb:PutItem", "dynamodb:UpdateItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-SupportTickets"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-SupportTickets"
       },
       @{
         Sid = "SupportMailNotification"
         Effect = "Allow"
         Action = @("ses:SendEmail")
         Resource = @(
-          "arn:aws:ses:us-west-1:635288116224:identity/danzstak.com",
-          "arn:aws:ses:us-west-1:635288116224:configuration-set/DanzStakTourManager",
-          "arn:aws:ses:us-east-1:635288116224:identity/danzstak.com",
-          "arn:aws:ses:us-east-1:635288116224:identity/support@danzstak.com",
-          "arn:aws:ses:us-east-1:635288116224:identity/signal.danzstak.com",
-          "arn:aws:ses:us-east-1:635288116224:configuration-set/DanzStakTourManager"
+          "arn:aws:ses:us-west-1:$($identity.Account):identity/danzstak.com",
+          "arn:aws:ses:us-west-1:$($identity.Account):configuration-set/DanzStakTourManager",
+          "arn:aws:ses:us-east-1:$($identity.Account):identity/danzstak.com",
+          "arn:aws:ses:us-east-1:$($identity.Account):identity/support@danzstak.com",
+          "arn:aws:ses:us-east-1:$($identity.Account):identity/signal.danzstak.com",
+          "arn:aws:ses:us-east-1:$($identity.Account):configuration-set/DanzStakTourManager"
         )
       },
       @{
@@ -227,19 +227,19 @@ try {
         # booking-email send checks the suppression list and opt-out token inside its transaction (L1, 2026-11-19).
         # BatchGetItem: venue freshness signals are read 100 at a time for every club search (denied until 2026-11-30).
         Action = @("dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:DeleteItem", "dynamodb:TransactWriteItems", "dynamodb:ConditionCheckItem", "dynamodb:UpdateItem", "dynamodb:Scan")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Tours"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Tours"
       },
       @{
         Sid = "DanzStakStripeSecrets"
         Effect = "Allow"
         Action = @("secretsmanager:GetSecretValue")
         Resource = @(
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/secret-key-*",
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/webhook-secret-*",
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/sync-network-webhook-secret-*",
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/live-secret-key-*",
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/live-webhook-secret-*",
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/live-sync-network-webhook-secret-*"
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/secret-key-*",
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/webhook-secret-*",
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/sync-network-webhook-secret-*",
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/live-secret-key-*",
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/live-webhook-secret-*",
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/live-sync-network-webhook-secret-*"
         )
       },
       @{
@@ -247,13 +247,13 @@ try {
         Effect = "Allow"
         # UpdateItem: the club database keeps every club a search finds (owner 2026-11-16).
         Action = @("dynamodb:Scan", "dynamodb:GetItem", "dynamodb:UpdateItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-VenueDirectory"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-VenueDirectory"
       },
       @{
         Sid = "MemberReviews"
         Effect = "Allow"
         Action = @("dynamodb:BatchGetItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:TransactWriteItems")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Reviews"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Reviews"
       },
       @{
         Sid = "MarketplaceCatalog"
@@ -868,51 +868,51 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Obsolete native authentication API permission could not be removed." }
   } }
   if ($permission -notmatch "AllowTourRouteFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowTourRouteFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourRouteFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/POST/tour/route" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourRouteFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/POST/tour/route" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Tour route API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowVenueSearchFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowVenueSearchFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowVenueSearchFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/POST/venues/search" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowVenueSearchFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/POST/venues/search" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Venue search API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowManualVenueFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowManualVenueFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowManualVenueFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/POST/tour/manual-venue" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowManualVenueFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/POST/tour/manual-venue" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Manual venue API invoke permission failed." }
   } }
   if ($permission -notmatch "api-club-directory-contacts") { Invoke-Change "Allow API Gateway to invoke the Auth API (api-club-directory-contacts)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id api-club-directory-contacts --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/club-directory/contacts" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id api-club-directory-contacts --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/club-directory/contacts" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Trusted contacts API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowRecordStoresFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowRecordStoresFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowRecordStoresFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/POST/record-stores/search" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowRecordStoresFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/POST/record-stores/search" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Record store API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowRecordStoreWorkspaceFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowRecordStoreWorkspaceFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowRecordStoreWorkspaceFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/record-store-workspace" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowRecordStoreWorkspaceFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/record-store-workspace" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Record-store workspace API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowAlbumsFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowAlbumsFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowAlbumsFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/albums*" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowAlbumsFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/albums*" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Albums API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowEpkFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowEpkFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowEpkFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/epk*" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowEpkFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/epk*" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "EPK API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowTourPlansFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowTourPlansFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourPlansFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/tours*" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourPlansFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/tours*" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Tour plans API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowBookingPipelineFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowBookingPipelineFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowBookingPipelineFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/booking-pipeline" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowBookingPipelineFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/booking-pipeline" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Booking pipeline API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowReviewsFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowReviewsFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowReviewsFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/review*" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowReviewsFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/review*" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Reviews API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowTourManagerBillingFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowTourManagerBillingFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourManagerBillingFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/tour-manager/*" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourManagerBillingFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/tour-manager/*" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Tour Manager billing API invoke permission failed." }
   } }
   # Owner 2026-11-26 (two phones: "Live translation isn't available right now"): the /call-translate routes were created,
