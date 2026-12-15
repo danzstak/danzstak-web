@@ -68,6 +68,7 @@ import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createShopOrders, saleNotice, saleNoticeFields } from "./shop-orders.mjs";
 import { createShopRelease } from "./shop-release.mjs";
+import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
@@ -659,10 +660,14 @@ const ticketOrders = createTicketOrders({
   emailForUser: userId => accountForSub(userId),
   sendTicketEmail,
   renderQr: value => QRCode.toBuffer(value, { type: "png", width: 400, margin: 2, errorCorrectionLevel: "M" }),
-  otherStripeEvents: payload => shopOrders.stripeEvent(payload)
+  otherStripeEvents: payload => shopOrders.stripeEvent(payload),
+  ticketDispute: payload => ticketRelease.dispute(payload)
 });
 // Bazaar payouts (PAYOUT part 2a): run by the hourly schedule, never by a web request.
 const shopRelease = createShopRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey });
+// Ticket payouts (task 01; STRIPE-LIVE): promoters are paid from the held ticket money 3 days after the event, by the same
+// hourly schedule, never by a web request.
+const ticketRelease = createTicketRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey });
 // Bazaar checkout (PAYOUT part 1): its Stripe events arrive on the ticket webhook, which checks the signature first.
 const shopOrders = createShopOrders({
   db,
@@ -8105,7 +8110,7 @@ async function removePersonalPhone(event) {
 // The hourly schedule (EventBridge rule DANZSTAK-Account-Eraser, set up once in CloudShell) erases the accounts whose
 // seven days are over. It reaches the function directly, never through the HTTP API, so no web request can start it.
 const isEraserSchedule = event => event?.source === "aws.events" && event?.["detail-type"] === "Scheduled Event" && !event?.requestContext;
-// The hourly schedule: the account eraser first (it carries on next hour), then Bazaar payouts, then once a day the tight
+// The hourly schedule: the account eraser first (it carries on next hour), then Bazaar and ticket payouts, then once a day the tight
 // database count (read only; from 11:00 UTC), then press pickup in the time left. The function's 30 s timeout leaves a
 // margin.
 async function hourly() {
@@ -8114,6 +8119,9 @@ async function hourly() {
   let payouts = null;
   try { payouts = await shopRelease.releaseDue({ deadline: start + 18000 }); }
   catch (error) { console.error("Shop payouts failed", { errorName: error?.name || "Error" }); }
+  let ticketPayouts = null;
+  try { ticketPayouts = await ticketRelease.releaseDue({ deadline: start + 19000 }); }
+  catch (error) { console.error("Ticket payouts failed", { errorName: error?.name || "Error" }); }
   let tight = null;
   if (Date.now() < start + 19000) {
     try { tight = await tightStore().daily({ deadline: start + 25000 }); }
@@ -8122,7 +8130,7 @@ async function hourly() {
   let pickup = null;
   try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  return { erase, payouts, tight, pickup };
+  return { erase, payouts, ticketPayouts, tight, pickup };
 }
 export const handler = async event => isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
