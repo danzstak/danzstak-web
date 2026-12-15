@@ -102,6 +102,13 @@ const fs = require("node:fs");
   for (const local of ["prensa", "presse", "editorinchief", "tipsa", "production", "programdirector", "contactus", "eventos"]) assert.equal(cls(`${local}@mag.example`, "mag.example", "outlet"), "role", local);
   for (const local of ["prenumeration", "newsletter", "prayer", "mailorder", "abonnement"]) assert.equal(cls(`${local}@mag.example`, "mag.example", "outlet"), "not-desk", local);
   assert.equal(cls("priya@mag.example", "mag.example", "outlet"), "maybe-person", "pr@ is a desk, priya@ is a person");
+  // Promotion desks in other languages (measured 15 Dec: a Polish station's promocja@ was a desk to the Day Verifier and a
+  // person to Sigmund). Named words, never "promo" plus anything: promod@ stays a person.
+  for (const local of ["promocja", "promozione", "promozioni", "promocion", "promocao", "promotie"]) {
+    assert.equal(cls(`${local}@radio.example`, "radio.example", "radio"), "role", local);
+    assert.equal(cls(`${local}@club.example`), "role", `${local} (club)`);
+  }
+  assert.equal(cls("promod@radio.example", "radio.example", "radio"), "maybe-person", "a first name that starts with promo is a person");
 
   // The four-part test.
   const verdict = (emails, extra = {}) => S.contactVerdict({ emails, siteHost: "club.example", kind: "club", foundOn: "https://club.example/contact", ...extra });

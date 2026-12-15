@@ -110,7 +110,14 @@ const fs = require("node:fs");
     "https://busy.example/robots.txt": { status: 404, type: "text/plain", body: "" },
     "https://busy.example/": { status: 503, type: "text/html", body: "" },
     "https://big.example/robots.txt": { status: 404, type: "text/plain", body: "" },
-    "https://big.example/": { status: 200, type: "text/html", body: "<script>" + "x".repeat(900000) + "</script><footer>info@big.example</footer>" }
+    "https://big.example/": { status: 200, type: "text/html", body: "<script>" + "x".repeat(900000) + "</script><footer>info@big.example</footer>" },
+    // Bot checks that answer 200 (seen 15 Dec: a host's captcha page read as a page with no desk).
+    "https://captcha.example/robots.txt": { status: 404, type: "text/plain", body: "" },
+    "https://captcha.example/": { status: 200, type: "text/html", body: '<html><head><link rel="icon" href="data:;"><meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/?r=%2F"></meta></head></html>' },
+    "https://wall.example/robots.txt": { status: 404, type: "text/plain", body: "" },
+    "https://wall.example/": { status: 200, type: "text/html", body: "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body><script>window._cf_chl_opt={cvId:'3'}</script></body></html>" },
+    "https://cfsite.example/robots.txt": { status: 404, type: "text/plain", body: "" },
+    "https://cfsite.example/": { status: 200, type: "text/html", body: '<html><body><a href="mailto:booking@cfsite.example">Book</a><script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script></body></html>' }
   };
   const fetched = [];
   const fetcher = async (url, options) => {
@@ -127,6 +134,10 @@ const fs = require("node:fs");
   assert.equal((await read("https://blocked.example/")).reason, "refused", "a 403 is left alone");
   assert.equal((await read("https://busy.example/")).reason, "refused", "a 503 (a bot wall or rate limit) is left alone too");
   assert.match((await read("https://big.example/")).body, /info@big\.example/, "a big shop page is read to its footer");
+  assert.equal((await read("https://captcha.example/")).reason, "refused", "a captcha page is a refusal, never a page with no desk");
+  assert.equal((await read("https://wall.example/")).reason, "refused", "a 'Just a moment...' check is left alone too");
+  assert.equal((await read("https://cfsite.example/")).ok, true, "a page that only loads Cloudflare's background script is an ordinary page");
+  assert.equal(L.botCheckPage("<title>Just a moment...</title>" + "x".repeat(70000)), false, "only a small page counts as a bot check");
   assert.equal((await read("http://club.example/")).reason, "not_public", "https only");
   assert.equal((await L.finderPageReader({ fetcher, resolver: privateResolver })("https://club.example/")).reason, "not_public", "never a private address");
   assert.equal((await read("https://moved.example/")).url, "https://club.example/", "a redirect is followed and reported, so the core can refuse an off-site one");
