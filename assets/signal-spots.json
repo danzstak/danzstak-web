@@ -62,12 +62,12 @@
         "pt": { "name": "Pergunte ao Sigmund", "copy": "Respostas com fontes reais: booking, lançamentos, edição, licenças.", "go": "Pergunte" } } },
     { "id": "places", "link": "https://danzstak.com/?src=signal", "places": true, "price": { "kb": "Sign-up limit", "amount": "Free" },
       "words": {
-        "en": { "tag": "Doors open", "name": "{n} places left", "copy": "DanzStak is letting in its first 250 members. Pivot off those platforms.", "go": "Claim your place", "price": "Free to join" },
-        "it": { "tag": "Porte aperte", "name": "{n} posti liberi", "copy": "DanzStak fa entrare i suoi primi 250 membri. Lascia quelle piattaforme.", "go": "Prendi il tuo posto", "price": "Iscrizione gratuita" },
-        "fr": { "tag": "Portes ouvertes", "name": "Plus que {n} places", "copy": "DanzStak accueille ses 250 premiers membres. Quittez ces plateformes.", "go": "Prendre votre place", "price": "Inscription gratuite" },
-        "es": { "tag": "Puertas abiertas", "name": "Quedan {n} plazas", "copy": "DanzStak abre a sus primeros 250 miembros. Deja esas plataformas.", "go": "Reserva tu plaza", "price": "Registro gratis" },
-        "de": { "tag": "Türen offen", "name": "Noch {n} Plätze", "copy": "DanzStak lässt seine ersten 250 Mitglieder rein. Raus aus diesen Plattformen.", "go": "Platz sichern", "price": "Kostenlos beitreten" },
-        "pt": { "tag": "Portas abertas", "name": "Restam {n} vagas", "copy": "O DanzStak abre para os primeiros 250 membros. Saia dessas plataformas.", "go": "Garanta sua vaga", "price": "Cadastro grátis" } } }
+        "en": { "tag": "Doors open", "name": "Places still open", "copy": "DanzStak is letting in its first members. Pivot off those platforms.", "go": "Claim your place", "price": "Free to join" },
+        "it": { "tag": "Porte aperte", "name": "Posti ancora liberi", "copy": "DanzStak fa entrare i suoi primi membri. Lascia quelle piattaforme.", "go": "Prendi il tuo posto", "price": "Iscrizione gratuita" },
+        "fr": { "tag": "Portes ouvertes", "name": "Places encore libres", "copy": "DanzStak accueille ses premiers membres. Quittez ces plateformes.", "go": "Prendre votre place", "price": "Inscription gratuite" },
+        "es": { "tag": "Puertas abiertas", "name": "Quedan plazas", "copy": "DanzStak abre a sus primeros miembros. Deja esas plataformas.", "go": "Reserva tu plaza", "price": "Registro gratis" },
+        "de": { "tag": "Türen offen", "name": "Noch Plätze frei", "copy": "DanzStak lässt seine ersten Mitglieder rein. Raus aus diesen Plattformen.", "go": "Platz sichern", "price": "Kostenlos beitreten" },
+        "pt": { "tag": "Portas abertas", "name": "Ainda há vagas", "copy": "O DanzStak abre para os primeiros membros. Saia dessas plataformas.", "go": "Garanta sua vaga", "price": "Cadastro grátis" } } }
   ],
   "distribution": { "send": "$31.74", "pack5": "$104.94", "pack15": "$263.94" }
 }
