@@ -113,6 +113,8 @@ Each item keeps the standing rules in section 4. One queue row = one PR, or one 
 
 **D. 18–22 Dec:** fixes from the sweeps, G4 final sweep, G5 screenshots. **23 Dec:** G7 doors open.
 
+**Stripe goes live Mon 21 Dec (owner 14 Dec: "3 days before doors i want the stripe to go to live and test with a real crdit card"):** the switch at 10:00 a.m. San Francisco time, then the owner's real-card test. Plan: `docs/tasks/61-stripe-live.md`, queue row STRIPE-LIVE.
+
 ### 3. What does not fit, and the cut I recommend
 
 Block B is more than one week of work at the pace so far, and two days were lost with the builder off. These are on the old week-3 list and are **not** needed for a tester to sign up, post, call, build an EPK and pitch a club:
@@ -606,7 +608,7 @@ Work through these in order. Each gate must pass before the next one starts.
   - single email, Starter/Club/Tour packs, AI EPK, AI redesign, AI profile, AI shop;
   - Tour Itinerary, contact unlock, translation packs, shop items, event tickets;
   - buyer pop-up with the all-in price, webhook entitlement, refunds under Terms 8A, unopened-pitch credit return.
-  - Record each result in `docs/tasks/40-launch-check.md`. Live keys stay off until the owner approves.
+  - Record each result in `docs/tasks/40-launch-check.md`. Live keys stay off until the owner approves. **Owner 14 Dec: live on Mon 21 Dec, then a real-card test** (`docs/tasks/61-stripe-live.md`).
 - **G7. Doors open for 25 test accounts.**
   - Invite-only sign-up capped at **25 new accounts**: a server-side counter plus invite links from Menu → Invite friends.
   - Account 26 sees a friendly "Testing is full — join the waitlist" with an email field.
@@ -621,6 +623,7 @@ Target: **doors open (G7) on Wednesday 23 December 2026**, with two days of marg
 - **Week 3, 4–10 Dec:** DIR directory import + Radio/Record shops pages (task 09 build plan, before F15g), F15d Mix slots, F15g town plan, F15h News and reviews, F15i scene news, F11–F20, F22, F24 gift codes, F25 dashboards.
 - **Week 4, 11–17 Dec:** G2 two full sweeps with grades; G3 clean-up; G6 every product in Stripe test mode (including redeeming each gift code).
 - **Week 5, 18–22 Dec:** fixes from the sweeps; G4 final sweep; every screen and product graded A; G5 screenshots.
+- **21 Dec:** Stripe goes live at 10:00 a.m. San Francisco time, then the owner's real-card test (owner 14 Dec; `docs/tasks/61-stripe-live.md`).
 - **23 Dec:** G7 doors open for 25 accounts; the owner sends invites and the 40 gift codes.
 - **F23 Then/Now** comes after doors open unless every other item is done early.
 - **Owner jobs before doors open:** the Auth API and call-signaling deploys (CloudShell, numbered steps), fixing the Stripe test keys. Gift codes: 10 of each of the four kinds (decided 2026-11-19).

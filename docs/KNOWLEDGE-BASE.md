@@ -127,7 +127,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | Doors open | Thursday 24 December 2026 (Christmas Eve) | 2026-12-11 (owner: "launch date coming christmas eve"; was Wed 23 Dec) |
 | Sign-up limit | 250 accounts, anyone with the link, then a waitlist; started 29 Nov (was 25, invite-only) | 2026-11-29 |
 | Grade needed | A in every category; doors never open below A | 2026-11-19 |
-| Payments at launch | Stripe Test Mode only until the owner approves live keys | 2026-11-19 |
+| Payments at launch | Stripe goes live on Monday 21 December 2026, three days before doors, then the owner tests with his own real card (owner: "3 days before doors i want the stripe to go to live and test with a real crdit card"); test mode until then. Plan: `docs/tasks/61-stripe-live.md` | 2026-12-14 (was: test mode until the owner approves live keys, 2026-11-19) |
 | Gift codes for launch | 10 each of AI EPK, AI Shop Manager, SYNC Translation, AI profile (40) | 2026-11-19 |
 
 ## Changed (old values, so nobody brings them back)
