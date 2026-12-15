@@ -13,7 +13,8 @@
       const response = await fetch(`${API}/marketplace/bazaar/${encodeURIComponent(productId)}`, { credentials:"include", cache:"no-store", signal:controller.signal });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw Object.assign(new Error(data.error || "The product could not be loaded."), { status: response.status });
-      const product = data.product;
+      // testMode comes from the server (STRIPE-LIVE): the test-card note shows only while it is true.
+      const product = { ...data.product, testMode: data.testMode === true };
       byId("productTitle").textContent = product.title;
       byId("productDescription").textContent = product.description || "No description was provided.";
       const fees = window.DanzStakFees;

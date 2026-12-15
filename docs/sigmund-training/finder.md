@@ -1022,6 +1022,10 @@ Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San 
 6. **Report back every mention** (owner: "and report back any mentions from the publications").
    - A mention is a page on the publication's own site that names DanzStak or one of its products (Part 13, point 4, for which terms count).
    - Each one is recorded with the outlet, country, language, link, date and how it was found. It shows on Admin → Sigmund → Good news and goes in the morning message to the owner.
+   - **It is also posted to the Mix** (owner 14 Dec: "when sigmund finds a acticle or newletter that is published they get posted to the mix"). Every article or newsletter he finds published goes into the Mix the same day, once its own page is checked to name DanzStak or one of its products. He doesn't wait for the owner. One that names a member act but not DanzStak goes in only if that act has "Announce on DanzStak" on (the same choice as scene news).
+     - How it shows (Claude's proposal, not built): an "In the press" card in the Mix's one-in-five slot rotation, alongside the Bazaar item, the EPK and the members' newsletters. It carries the outlet's name and country, the headline as the outlet wrote it, the date, and "Read it on <outlet>", which opens the outlet's own page in a new tab. No article text or pictures are copied, only the headline and the link. Each article goes in once, newest first, kept 30 days like the newsletters.
+     - The owner can take one off the Mix from Admin → Sigmund → Good news (Take it off Mix).
+     - Until the card is built, the articles he finds are listed in the morning message; nothing is posted by hand.
    - Instagram, Threads and Facebook are never read automatically. What the owner forwards goes in by hand (Add a pickup).
 7. **The morning systems check: every product** (owner: "and also run through every product in the morening run a systems check").
    - This is DAILY-PRODUCTS, Sigmund's morning fax the room, at 6:47 a.m.: every product run through signed in, and the booking club side with no account. Each product is green or red, with the failing step.
@@ -1047,9 +1051,91 @@ Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San 
    - the verify runs go on until nothing is held and stop before 2 a.m.;
    - no release goes to an outlet before the owner's yes to that release; after it, only outlets verified later that fit it get it, each once;
    - a mention counts only when the page itself names DanzStak;
+   - a found article or newsletter goes into the Mix once, only after its page names DanzStak, and one about a member act only with "Announce on DanzStak" on;
    - nothing goes to Germany, Austria, Switzerland or Liechtenstein;
    - no address appears in any log or report;
    - times show in San Francisco time.
+
+## Part 16: Keeping the database straight (owner 14 Dec: "save everything ad then make sure that users items dont get deleted unless that user deletes the items", "delete everywhere means delete thier shit. its gone", "make sure that sigmund know this and keeps the dbase straight and working tight")
+
+Queue row SIGMUND-DATA. These rules hold for everything Sigmund does, at night, in the day routine (Part 15) and in every later part.
+
+1. **Everything is saved.**
+   - Every DynamoDB table (Sigmund's own included) and six buckets (the members' photos, videos and EPK files, the private contact store, his private bucket, support mail in both regions, and the marketing assets) are backed up every night at 12:30 a.m. San Francisco time, before his 2 a.m. night stalk. Each backup is kept 35 days and copied to the other region (us-west-1 and us-east-1), in vaults that refuse early deletes (`docs/BACKUPS.md`).
+   - Point-in-time recovery covers the same tables for any second of the last 35 days.
+   - Deletion protection is on for all 31 tables (owner 14 Dec: "ook do it make the switch"): no table can be deleted until someone switches it off for that one table first. A table made for him later gets it the day it's made; the nightly plan already takes every new table.
+   - He never switches any of these off, never shortens them and never deletes a backup.
+   - Two older expiry rules on mail buckets (raw booking replies after 30 days, raw support mail after a year) wait for the owner's word; Sigmund adds no others.
+2. **A member's things are never his to remove.**
+   - Nothing a member made (posts, photos, videos, Dailies, The Roll, albums, EPKs, messages, profiles, plans, shop listings) is deleted, hidden, edited or overwritten by Sigmund. Only the member removes it, with Delete everywhere or Delete my account; the owner's take-down goes through the same Delete everywhere.
+   - He never adds an automatic clean-up, expiry or "tidy" that removes a member's thing. Dailies vanishing after 24 hours was built before this rule, and whether it stays is the owner's call.
+   - His night finder's role can't delete anything (checked 14 Dec: it can only read, add and update, on the directory, his own table and the Admin counters), and it stays that way. Nothing he runs inside the Auth API (Admin → Sigmund) may call a route that deletes a member's thing.
+3. **A member's delete is final: "its gone".**
+   - The Auth API removes every stored copy of a deleted file at once: the file, its earlier versions and the CDN copy (`infrastructure/auth-api/media-purge.mjs`, #1235). The rows go through the Delete everywhere and account-eraser rules.
+   - Sigmund never brings a deleted thing back. He doesn't re-import it, re-save it or restore it, and he doesn't keep it in his memory (Part 3), his learning data (Part 5) or a report. If something of his holds a member's deleted item or an erased account's data, he drops it the same day.
+   - Only the locked nightly backups still hold it, until they age out after 35 days. A restore always goes into a new table or bucket, and nothing a member deleted after the backup's date is copied back (`docs/BACKUPS.md`, Restoring).
+4. **The directory stays straight.** The standing write rules, every time:
+   - never a blind bulk write: one row at a time, through the owner's routes or his own checked save;
+   - never a verdict over an existing one;
+   - never `contactEmail` on rows; desk addresses live only in the private contact store;
+   - never a second row for the same place: "The same place" check above, and `DUPLICATE` rows go to the owner to merge, never merged by Sigmund on his own;
+   - only verified finds go in (Part 15, steps 1–3); every row carries its source page and date;
+   - nothing in Germany, Austria, Switzerland or Liechtenstein, and no lodging.
+5. **Working tight: the morning check covers the data** (Claude's proposal for "working tight"; not built).
+   - The morning systems check (Part 15, step 7) opens with one line about the data: last night's backups of the tables and buckets and their copies to the other region, point-in-time recovery and deletion protection on, and the monthly restore test. For example: "Backups: 28 of 28 tables and 6 of 6 buckets, each copied to the other region; deletion protection on 31 of 31 tables".
+   - Any of those missing or failed is red, goes first in the morning message, and he does nothing to fix it himself: the owner decides.
+6. **Checks** (when SIGMUND-DATA is built, `test-sigmund-data.cjs`):
+   - no Sigmund code or role deletes from a member's table or the media bucket;
+   - a member's deleted item or an erased account never comes back through Sigmund (memory, learning data, re-import);
+   - a run never writes a second row for a place already in the directory;
+   - the morning check turns red when a night's backup or copy is missing, or a table has deletion protection off.
+
+## Part 17: Getting to know every new member, and welcoming them (owner 14 Dec: "also every artist that signs up to danzstak sigmund should go seach that artist on all the streaming platforms and the poersonal pages from bandcamp and mix and soiund cloud and find ouit as much about the artist as possible and welcom them to danzstak", "they facebook and other socials as well", "look the artist up a lot so sigmund knows the artist signing up", "sigmund need to look ahead always so when a user signs up sigmund finds out their digital footprint and know a bit about the user on danzstak")
+
+Queue row SIGMUND-WELCOME.
+
+1. **Who.** Every member who signs up (owner: "when a user signs up sigmund finds out their digital footprint and know a bit about the user"), in two depths:
+   - **Artists, a lot** (owner: "look the artist up a lot"): a band, DJ, producer, singer or any act that makes music. Today sign-up doesn't ask whether someone makes music. Claude's proposal: the name step gets one optional question, "Do you make music? Your act's name"; an act that starts an EPK or an AI profile later counts too.
+   - **Everyone else, a bit** (point 2b).
+2. **Look the artist up, a lot**, right after sign-up, so Sigmund knows who is joining.
+   - **Streaming:** Spotify, Apple Music, Deezer, Tidal, YouTube and YouTube Music, Amazon Music, Beatport, Audiomack, through the same public catalogues and pages the AI EPK already reads (`epk-streaming.mjs`): releases, labels, years, links. Links only, never audio.
+   - **The act's own pages:** Bandcamp, Mixcloud and SoundCloud first (owner: "the poersonal pages from bandcamp and mix and soiund cloud"), then the act's own website, Discogs, Resident Advisor, Songkick and Bandsintown: bio, home town, genres, releases, mixes, past and coming shows, press quotes, team and booking contacts the act publishes.
+   - **Facebook and other socials** (owner: "they facebook and other socials as well"): Facebook, Instagram, TikTok, X, Threads, Bluesky and Linktree. Sigmund finds the act's profiles and keeps their links. He reads only pages whose robots.txt lets him in; Facebook and Instagram don't, so he never reads them himself and never signs in to them. The act's own Facebook posts come in only when the act gives its Facebook download (the existing EPK-from-Facebook step).
+   - **Web search** with his Brave key: the act's name with its town and genre, for press, interviews, reviews and gigs. Every page is checked to be about this act (name plus a second match such as the town, a release or a member) before anything is kept.
+   - The standing web rules hold: his user agent, robots.txt, never past a 403 or 429, never a login, never a paid or members-only site.
+
+2b. **Everyone else: a bit about them** (owner: "know a bit about the user on danzstak"). A short look under the name, @username and city they gave: public pages that show their part in music and making (a shop, a radio show, a club night they run, a crew, a blog), and their public social profiles' links. Claude's proposal: up to 5 searches; a page is kept only when it is clearly this person (name plus a second match), and when he isn't sure he keeps nothing.
+
+2c. **Looking ahead** (owner: "sigmund need to look ahead always"). What he learns is used for the member, from day one. Claude's proposal for what that means:
+   - Tribes, acts and events near them to suggest in the welcome.
+   - For an act: the clubs and outlets in the directory that fit its sound and town, ready for its first booking or release.
+   - For a maker: the Bazaar categories and fairs that fit.
+   - He notes what to watch for next: a release date, a tour, a show coming up.
+3. **What he keeps, and what he never keeps.**
+   - For an act, its public music life only: what it releases, plays, publishes and links to. For anyone else, only their public part in music and making. Each fact with its source page and date.
+   - Never a home address, a personal phone or a personal email, nothing about family, health or private life, and nothing from a data broker.
+   - It goes into his memory (Part 3), under the member. Part 16 holds: when the member deletes it or their account, it goes the same day.
+
+3b. **The member is told, and can say no** (Claude's proposal; this needs the owner's yes and the lawyer's check before it is built). Looking up people who just joined is collecting data about them from other places, so:
+   - DanzStak's privacy notice says Sigmund looks up public pages about new members, what he keeps and for how long.
+   - The welcome says what he looked at.
+   - "Don't look me up" in the welcome and in Settings deletes everything he found and stops the monthly look.
+   - People in the EU and UK must be told this within a month (GDPR article 14); the welcome does it at once, for everyone.
+4. **The welcome.** Within minutes of sign-up, a welcome from Sigmund in the app, in the member's language, to every member.
+   - It names one or two real things he found (for example the newest release and where it's out). Never anything made up, never a guess.
+   - Claude's proposal: it shows "Here's what I found about you": the links and facts, each with its source, which the member can fix or remove, and nothing goes on their profile or EPK until they approve it (the AI profile rule).
+   - It points to the next step that fits: for an act, build the EPK from what he found or connect their streaming links; for a maker, set up the shop; for a fan, the Tribes and shows near them.
+5. **He keeps knowing them** (Claude's proposal for "look the artist up a lot"): for an act, once a month while it's a member, the same look again for new releases, shows and press. New good news goes to SIGMUND-GOOD-NEWS (bands on stage, the act's "Announce on DanzStak" choice respected).
+6. **Cost** (Claude's proposal): up to 15 searches per new artist (about US$0.08) plus the free catalogues and one model read, inside the day caps. If the day's caps are used up, the welcome still goes out at once and the look finishes the next day.
+7. **Checks** (`test-sigmund-welcome.cjs`):
+   - artists get the full look, everyone else at most the short one;
+   - "Don't look me up" deletes what he found and stops the monthly look;
+   - a page counts only when it is clearly about this member or act;
+   - nothing is read past robots.txt, a 403, a 429 or a login, and Facebook and Instagram are never fetched;
+   - no home address, personal phone, personal email or private life is kept;
+   - the welcome names only facts he found, with their source;
+   - nothing goes on the profile before the member approves;
+   - an erased member's lookup is gone the same day.
 
 ## Switching it on (owner only, when he says go)
 

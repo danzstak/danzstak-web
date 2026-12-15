@@ -334,7 +334,8 @@ export function createMarketplace({ db, commands, authenticate, corsHeaders, tab
     if (!PRODUCT_ID.test(productId)) return response(400, { error: "Valid product required." }, headers);
     const result = await db.send(new GetItemCommand({ TableName: tableName, Key: bazaarKey(productId), ConsistentRead: true }));
     if (!result.Item) return response(404, { error: "This product is no longer available." }, headers);
-    return response(200, { product: bazaarProductView(result.Item) }, headers);
+    // STRIPE-LIVE: the item page shows the test-card note only while the marketplace runs in test mode.
+    return response(200, { product: bazaarProductView(result.Item), testMode: env.MARKETPLACE_PAYOUTS_LIVE !== "approved" }, headers);
   }
 
   async function readShop(event, requestedOwner = "") {

@@ -185,9 +185,12 @@ function fakeDb() {
   assert.equal(createdForm.get("line_items[1][price_data][product_data][tax_code]"), "txcd_10000000");
   assert.equal(createdForm.get("metadata[product]"), "danzstak_ai_epk");
   assert.match(createdForm.get("success_url"), /epk\.html\?ai-epk=paid$/);
-  // Live keys never sell the AI EPK until the owner approves.
-  const live = billingModule.createTourManagerBilling({ db, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", env: { ...env, STRIPE_SECRET_KEY: "sk_live_example", TOUR_MANAGER_LIVE_PAYMENTS: "true" }, fetcher: stripeFetch, clock: () => now, aiEpkReady: service.checkoutReady });
+  // Live keys never sell the AI EPK until the owner turns live payments on (TOUR_MANAGER_LIVE_PAYMENTS=true, STRIPE-LIVE);
+  // no Checkout session is even asked for. With it on, test-stripe-live.cjs covers the live sale.
+  createdForm = null;
+  const live = billingModule.createTourManagerBilling({ db, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", env: { ...env, STRIPE_SECRET_KEY: "sk_live_example", TOUR_MANAGER_LIVE_PAYMENTS: "false" }, fetcher: stripeFetch, clock: () => now, aiEpkReady: service.checkoutReady });
   assert.equal((await live(event("POST", "/tour-manager/ai-epk/checkout", {}))).statusCode, 503);
+  assert.equal(createdForm, null);
   // Nothing is charged when the AI isn't configured.
   const closedBilling = billingModule.createTourManagerBilling({ db, commands, authenticate: async () => userId, corsHeaders, tableName: "Tours", env, fetcher: stripeFetch, clock: () => now });
   assert.equal((await closedBilling(event("POST", "/tour-manager/ai-epk/checkout", {}))).statusCode, 503);
