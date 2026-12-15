@@ -64,17 +64,18 @@ jobs:
 
       - name: Check the deploy settings
         env:
-          AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+          # A secret of the production environment, so the logs show *** and never the number (owner, 14 Dec 2026).
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
         run: |
           if ! [[ "$AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]; then
-            echo "::error::Set the repository variable AWS_ACCOUNT_ID (Settings -> Secrets and variables -> Actions -> Variables). See docs/DEPLOY.md."
+            echo "::error::Add the secret AWS_ACCOUNT_ID to the production environment (Settings -> Environments -> production -> Environment secrets). See docs/DEPLOY.md."
             exit 1
           fi
 
       - name: Sign in to AWS (OIDC, no keys)
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/DanzStak-GitHub-Deploy
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/DanzStak-GitHub-Deploy
           role-session-name: danzstak-deploy-${{ github.run_id }}
           role-duration-seconds: 3600
           aws-region: us-west-1

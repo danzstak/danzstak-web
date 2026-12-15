@@ -49,9 +49,9 @@ These pages work best in a phone browser in desktop mode, or on a computer at gi
 1. **Approve each deploy:** github.com/danzstak/danzstak-web → **Settings** → **Environments** → **New environment** (or open `production` if it's already there) → name it `production` → **Configure environment**:
    - tick **Required reviewers**, add yourself, **Save protection rules**;
    - under **Deployment branches and tags**, choose **Selected branches and tags** → **Add deployment branch or tag rule** → `main` → **Add rule**.
-2. **Account number:** **Settings** → **Secrets and variables** → **Actions** → the **Variables** tab (not Secrets) → **New repository variable** → name `AWS_ACCOUNT_ID`, value the 12-digit number from step 2 → **Add variable**.
+2. **Account number:** **Settings** → **Environments** → **production** → **Environment secrets** → **Add environment secret** → name `AWS_ACCOUNT_ID`, value the 12-digit number from step 2 → **Add secret**.
 
-It's a variable, not a secret, on purpose: the account number on its own grants nothing, and no AWS key exists to store.
+It's a secret of the `production` environment (owner, 14 Dec 2026), so a deploy log, which anyone can read, shows `***` where the number would be, and only a run you approved can read it. It's the only secret the deploy uses: no AWS key exists to store. Until 14 Dec it was a repository variable, which printed the number in every deploy log.
 
 ## How a deploy works from now on
 
