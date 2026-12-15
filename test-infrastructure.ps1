@@ -118,7 +118,7 @@ $policyStart = $authDeploy.IndexOf("  @{`n    Version = `"2012-10-17`"".Replace(
 if ($policyStart -lt 0) { $policyStart = $authDeploy.IndexOf("  @{`r`n    Version = `"2012-10-17`"") }
 $policyEnd = $authDeploy.IndexOf('| ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $Policy', $policyStart)
 if ($policyStart -lt 0 -or $policyEnd -lt 0) { throw 'Auth API access policy could not be found in the deploy script' }
-$policyBuilder = [scriptblock]::Create('$identity = @{ Account = "635288116224" }; $SessionDevicesTable = "DANZSTAK-SessionDevices"; $MarketplaceTable = "DANZSTAK-Marketplace"; $PhoneVerificationTable = "DANZSTAK-PhoneVerifications"; $PhoneVerificationSecret = "danzstak/phone-verification-secret"; $PhoneNotifyConfigurationId = "notify-0"; ' + $authDeploy.Substring($policyStart, $policyEnd - $policyStart) + ' | ConvertTo-Json -Depth 10 -Compress')
+$policyBuilder = [scriptblock]::Create('$identity = @{ Account = "000000000000" }; $SessionDevicesTable = "DANZSTAK-SessionDevices"; $MarketplaceTable = "DANZSTAK-Marketplace"; $PhoneVerificationTable = "DANZSTAK-PhoneVerifications"; $PhoneVerificationSecret = "danzstak/phone-verification-secret"; $PhoneNotifyConfigurationId = "notify-0"; ' + $authDeploy.Substring($policyStart, $policyEnd - $policyStart) + ' | ConvertTo-Json -Depth 10 -Compress')
 $policyChars = ((& $policyBuilder) -replace '\s', '').Length
 if ($policyChars -gt 5800) { throw "Auth API access policy is $policyChars characters; a managed policy allows 6,144. Split it before it fails in deploy." }
 $nodeAuthCheck = & node --check $authApiPath 2>&1
@@ -184,8 +184,8 @@ foreach ($retiredLimit in @('TableName:process.env.PRESENCE_TABLE,FilterExpressi
 foreach ($logoutPresenceBehavior in @('const presenceTable = "DANZSTAK-Presence"', 'const userId = await getAuthenticatedUser(event);', 'TableName: presenceTable', 'Presence cleanup failed during logout')) {
   if (-not $authApi.Contains($logoutPresenceBehavior)) { throw "Logout does not authoritatively clear presence: $logoutPresenceBehavior" }
 }
-if (-not $engagementTemplate.Contains('Resource: arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Presence')) { throw 'Auth API lacks permission to clear presence during logout' }
-if (-not $engagementTemplate.Contains('Resource: arn:aws:dynamodb:us-west-1:635288116224:table/DanzStak-UserSettings')) { throw 'Auth API lacks permission to enforce muted post notifications' }
+if (-not $engagementTemplate.Contains('Resource: !Sub ''arn:aws:dynamodb:us-west-1:${AWS::AccountId}:table/DANZSTAK-Presence''')) { throw 'Auth API lacks permission to clear presence during logout' }
+if (-not $engagementTemplate.Contains('Resource: !Sub ''arn:aws:dynamodb:us-west-1:${AWS::AccountId}:table/DanzStak-UserSettings''')) { throw 'Auth API lacks permission to enforce muted post notifications' }
 foreach ($sessionDeviceControl in @('SessionDevicesTable:', 'TableName: DANZSTAK-SessionDevices', 'PointInTimeRecoveryEnabled: true', 'TimeToLiveSpecification: {AttributeName: expiresAt, Enabled: true}', "RouteKey: 'GET /auth/sessions'", "RouteKey: 'DELETE /auth/sessions/{deviceId}'", "RouteKey: 'POST /auth/sessions/revoke-others'", "RouteKey: 'GET /auth/reauth'")) {
   if (-not $engagementTemplate.Contains($sessionDeviceControl)) { throw "Account session-device infrastructure is missing: $sessionDeviceControl" }
 }

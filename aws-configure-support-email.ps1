@@ -9,7 +9,8 @@ $PSNativeCommandUseErrorActionPreference = $false
 $Domain = "danzstak.com"
 $SupportAddress = "support@$Domain"
 $HostedZoneId = "Z0864481MZJ0HPSLQPR9"
-$AccountId = "635288116224"
+$AccountId = aws sts get-caller-identity --query Account --output text
+if ($LASTEXITCODE -ne 0 -or $AccountId -notmatch '^\d{12}$') { throw "AWS identity could not be verified. Nothing was changed." }
 $Bucket = "danzstak-support-mail-$AccountId-$Region"
 $RuleSet = "DanzStakSupportMail"
 $Rule = "SupportAddress"
