@@ -1,0 +1,47 @@
+{
+ "release": "2026-12-24",
+ "answers": [
+  {
+   "host": "beastiemania.com",
+   "outlet": "Beastiemania.com",
+   "answer": "no",
+   "answeredAt": null
+  },
+  {
+   "host": "bust.com",
+   "outlet": "BUST",
+   "answer": "no",
+   "answeredAt": null
+  },
+  {
+   "host": "butlereagle.com",
+   "outlet": "Butler Eagle",
+   "answer": "no",
+   "answeredAt": null
+  },
+  {
+   "host": "clintonherald.com",
+   "outlet": "Clinton Herald",
+   "answer": "no",
+   "answeredAt": null
+  },
+  {
+   "host": "kedm.org",
+   "outlet": "KEDM 90.3 (The Boot)",
+   "answer": "no",
+   "answeredAt": null
+  },
+  {
+   "host": "lawrencecountypress.com",
+   "outlet": "Lawrence County Press",
+   "answer": "no",
+   "answeredAt": null
+  },
+  {
+   "host": "ukvibe.org",
+   "outlet": "UK Vibe",
+   "answer": "no",
+   "answeredAt": null
+  }
+ ]
+}
