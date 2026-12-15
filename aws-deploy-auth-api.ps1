@@ -728,6 +728,37 @@ try {
     throw "Auth API deployment status is $($configuration.LastUpdateStatus)."
   }
 
+  # The payments function runs this same code (handler index.handler): it serves both Stripe webhooks, booking-credit and
+  # contact-unlock checkout and booking-email sends. Every deploy uploads the same bundle to it, so it never falls behind
+  # again (it ran 11 Dec code until 15 Dec). Code only: its settings (Stripe keys, the live switch, memory) stay exactly as
+  # they are and change only from CloudShell. test-deploy-payments-function.cjs checks this block.
+  $PaymentsFunctionName = "DANZSTAK-TourManager-Stripe-Test"
+  $previousErrorPreference = $ErrorActionPreference
+  $ErrorActionPreference = "SilentlyContinue"
+  $paymentsJson = aws lambda get-function-configuration --region $Region --function-name $PaymentsFunctionName --output json 2>$null
+  $paymentsReadExit = $LASTEXITCODE
+  $ErrorActionPreference = $previousErrorPreference
+  if ($paymentsReadExit -ne 0) {
+    Write-Host "::warning::SKIP  Payments function code: this account can't reach $PaymentsFunctionName yet, so it keeps its current code. Update the deploy role (docs/DEPLOY.md, Payments function) or run this script from CloudShell."
+  } else {
+    $paymentsConfiguration = $paymentsJson | ConvertFrom-Json
+    if ($paymentsConfiguration.Handler -ne "index.handler") { throw "Payments function handler is $($paymentsConfiguration.Handler), not index.handler, so its code was left alone." }
+    Invoke-Change "Upload the same code to the payments function $PaymentsFunctionName (code only, settings unchanged)" {
+      aws lambda update-function-code `
+        --region $Region `
+        --function-name $PaymentsFunctionName `
+        --zip-file "fileb://$Bundle" `
+        --output json | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "Payments function code deployment failed." }
+      aws lambda wait function-updated --region $Region --function-name $PaymentsFunctionName
+      if ($LASTEXITCODE -ne 0) { throw "Payments function did not finish updating." }
+      $paymentsAfter = aws lambda get-function-configuration --region $Region --function-name $PaymentsFunctionName --output json | ConvertFrom-Json
+      if ($LASTEXITCODE -ne 0 -or $paymentsAfter.LastUpdateStatus -ne "Successful") { throw "Payments function deployment status is $($paymentsAfter.LastUpdateStatus)." }
+      if ($paymentsAfter.CodeSha256 -ne $configuration.CodeSha256) { throw "Payments function code differs from the Auth API code after the upload." }
+      Write-Host "Payments function $PaymentsFunctionName runs the same code as the Auth API."
+    }
+  }
+
   $sesTopicName = "DANZSTAK-TourManager-SES-Events"
   if (-not $DryRun) {
     $sesTopicArn = aws sns create-topic --region $Region --name $sesTopicName --query TopicArn --output text

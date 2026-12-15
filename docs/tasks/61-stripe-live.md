@@ -63,7 +63,7 @@ Claude can't see the live account: the Stripe connector in this session only rea
 ## 4. The switch, Monday 21 December (Claude, through the AWS connector)
 
 **Morning check, 9:20 a.m.** All must be green, or there is no switch and the owner is told what is red:
-the step 1 PR deployed; the step 2 pass clean in `40-launch-check.md`; the owner's step 3 done; the full suite green on main; the smoke checks pass.
+the step 1 PR deployed; **both Lambdas run the same code** (the same `CodeSha256`; every Auth API deploy also updates the payments function, `docs/DEPLOY.md`); the step 2 pass clean in `40-launch-check.md`; the owner's step 3 done; the full suite green on main; the smoke checks pass.
 
 **The switch, 10:00 a.m.**, both Lambdas, settings only (no code):
 
