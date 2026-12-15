@@ -8,7 +8,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
-const script = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
+// Windows runners check files out with CRLF line endings: read both files with plain \n.
+const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+const script = read("aws-deploy-auth-api.ps1");
 const name = "DANZSTAK-TourManager-Stripe-Test";
 
 // 1. The script names the payments function once and uploads the same bundle to it, inside Invoke-Change (dry runs plan it).
@@ -35,17 +37,17 @@ assert.match(block, /\$paymentsAfter\.LastUpdateStatus -ne "Successful"/, "a fai
 assert.match(block, /\$paymentsAfter\.CodeSha256 -ne \$configuration\.CodeSha256/, "both functions must end with the same code");
 
 // 4. A role that can't reach it yet says so and goes on: the Auth API deploy is never blocked by it.
-const read = script.indexOf("$paymentsJson = aws lambda get-function-configuration --region $Region --function-name $PaymentsFunctionName");
-assert.ok(read > 0 && read < change, "the script reads the payments function before changing it");
-const quiet = script.lastIndexOf('$ErrorActionPreference = "SilentlyContinue"', read);
-assert.ok(quiet > 0 && script.slice(quiet, read).split("\n").length <= 2, "a denied read doesn't throw (errors are quiet just for the read)");
-const skip = script.slice(read, change);
+const readAt = script.indexOf("$paymentsJson = aws lambda get-function-configuration --region $Region --function-name $PaymentsFunctionName");
+assert.ok(readAt > 0 && readAt < change, "the script reads the payments function before changing it");
+const quiet = script.lastIndexOf('$ErrorActionPreference = "SilentlyContinue"', readAt);
+assert.ok(quiet > 0 && script.slice(quiet, readAt).split("\n").length <= 2, "a denied read doesn't throw (errors are quiet just for the read)");
+const skip = script.slice(readAt, change);
 assert.match(skip, /^[^\n]*2>\$null\n\s*\$paymentsReadExit = \$LASTEXITCODE\n\s*\$ErrorActionPreference = \$previousErrorPreference/, "the read's exit code is kept and errors throw again right after");
 assert.match(skip, /::warning::SKIP {2}Payments function code/, "a denied read is a visible warning, and the code stays as it is");
 assert.match(skip, /\.Handler -ne "index\.handler"[^\n]*throw/, "a payments function with another handler is left alone");
 
 // 5. The deploy role may read it and upload code, and nothing more.
-const boundary = fs.readFileSync("infrastructure/github-deploy/bootstrap.yaml", "utf8");
+const boundary = read("infrastructure/github-deploy/bootstrap.yaml");
 const statement = boundary.match(/- Sid: PaymentsFunctionCode\n\s+Effect: Allow\n\s+Action: \[([^\]]+)\]\n\s+Resource:\n((?:\s+- !Sub [^\n]+\n)+)/);
 assert.ok(statement, "bootstrap.yaml has the PaymentsFunctionCode statement");
 assert.deepEqual(statement[1].split(",").map(action => action.trim().replace(/'/g, "")).sort(), ["lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:UpdateFunctionCode"], "code only: read and upload, no settings");
