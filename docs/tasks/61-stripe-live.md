@@ -22,6 +22,9 @@ Times below are San Francisco time. Proposals that are Claude's, not the owner's
 
 - The site still says "Test Mode" / "no real money" in places: `messages.html` (DS number card), `assets/sync-network-number.js`, `assets/shop-orders.js` (the 4242 test-card note), and five answers in `assets/help-content.en.js` (plus their it/fr/es copies).
 - Translation packs and the Tour Itinerary have no checkout yet, so they are not part of this.
+- The old phone-number activation checkout is retired (no price, the site doesn't call it), so it isn't on the live list.
+- **Ticket money has no payout job.** Ticket orders are held until three days after the event, but only Bazaar has a job that pays sellers (`shop-release.mjs`). Without one, promoters would never be paid. Spec `01-ticket-release-job.md`; built as its own PR stacked on the step 1 PR, needed before tickets take real money. If it isn't deployed by 20 Dec, tickets stay off on the 21st and the owner is told.
+- **Every seller and promoter does "Get paid" again on live.** A payout account made in testing means nothing for real money: the step 1 PR keeps test accounts as they are and gives live accounts their own record.
 
 ## 1. Code, ready by Thursday 17 December (Claude Code)
 
@@ -96,6 +99,8 @@ For each one Claude checks: Stripe shows it paid in live mode; the webhook reach
 **Bazaar item and ticket (Claude's proposal):** a member can't buy their own item, so these need a second account with "Get paid" done on live: that account lists a $1.00 item and a $1.00 ticket, and the owner buys each ($2.06 each with the fee). The seller's payout then follows the normal hold. If no second live seller exists on the 21st, these two wait and the owner is told.
 
 **Refunds:** after the checks, each purchase is refunded, on the owner's yes to the exact amounts (his standing rule: charges and refunds need a named amount). Claude checks that each refund takes back what it gave. Stripe keeps its own processing fee on each, so a little of the $15.93 doesn't come back.
+
+After the switch, `docs/KNOWLEDGE-BASE.md` product rows that say "Yes (Test Mode)" are updated in the same PR as the help wording.
 
 ## 6. If something fails
 
