@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=13">
+  <link rel="stylesheet" href="assets/ops.css?v=14">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
-  <script src="assets/ops-sigmund.js?v=6" defer></script>
+  <script src="assets/ops-sigmund.js?v=7" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops.js?v=20" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
@@ -184,6 +184,7 @@
           <p id="opsSigLast" class="ops-sig__line"></p>
           <p id="opsSigToday" class="ops-sig__line"></p>
           <p id="opsSigInbox" class="ops-sig__line" hidden></p>
+          <p id="opsSigWatch" class="ops-sig__line" hidden></p>
           <button type="button" id="opsSigSwitch" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
           <button type="button" id="opsSigRun" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
           <p id="opsSigSwitchStatus" class="ops-give__status" aria-live="polite"></p>
@@ -195,6 +196,11 @@
           <p id="opsSigConNote" class="ops-sig__note">Every service Sigmund goes out to has its own switch. Off, he doesn't go. Keys stay in AWS, never here.</p>
           <ul id="opsSigConList" class="ops-sig__conlist"></ul>
           <p id="opsSigConStatus" class="ops-give__status" aria-live="polite"></p>
+        </div>
+        <!-- The watch's newest mentions (finder.md Part 13, point 4): each links to the page on the site it was found on. -->
+        <div id="opsSigMentions" class="ops-codes__make ops-sig__mentions" hidden>
+          <h2 id="opsSigMentionTitle" class="ops-section__title">New mentions</h2>
+          <ul id="opsSigMentionList" class="ops-sig__mentionlist"></ul>
         </div>
         <form id="opsSigAskForm" class="ops-codes__make ops-sig__ask" novalidate>
           <h2 id="opsSigAskTitle" class="ops-section__title">Ask Sigmund</h2>

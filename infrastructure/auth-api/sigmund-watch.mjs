@@ -9,7 +9,9 @@
 // the owner says, like the hunts. Platforms (social sites, streaming, listing sites) are never watched: they aren't sites
 // DanzStak touched, and Facebook and Instagram are never fetched.
 
-import { coldEmailBlocked, isPlatform } from "./sigmund-finder.mjs";
+import { createHash } from "node:crypto";
+import { baseDomain, coldEmailBlocked, hostOf, isPlatform, plainText } from "./sigmund-finder.mjs";
+import { feedItems, searchUrl } from "./press-pickup.mjs";
 
 // The kinds of touch (Part 13 point 2), in the order they show on Admin → Sigmund.
 export const TOUCH_KINDS = Object.freeze(["read", "sent", "replied", "published", "pitched", "directory"]);
@@ -114,28 +116,187 @@ export function matchTerm(text, ownerNames = []) {
   return product ? product.name : "DanzStak";
 }
 
-const pathOf = (link, host) => {
+const pageOf = (link, host) => {
   try {
     const url = new URL(link);
     const own = bare(url.hostname);
-    if (url.protocol !== "https:" || (own !== host && !own.endsWith(`.${host}`))) return "";
-    return `${url.pathname}${url.search}`.slice(0, 300) || "/";
-  } catch { return ""; }
+    if (url.protocol !== "https:" || (own !== host && !own.endsWith(`.${host}`))) return null;
+    const path = `${url.pathname}${url.search}`.slice(0, 300) || "/";
+    return { path, page: `https://${own}${path}` };
+  } catch { return null; }
 };
 // The mentions among a site's own items ({ title, link, at, text }, as press-pickup.mjs's feedItems gives them): on the
-// site's own https pages, one per path. The row keeps no quote from the page: the text is read for the term and dropped.
+// site's own https pages, one per page (path is the page's path, page its whole https address on the site). The row keeps no quote from the page: the text is read for the term and dropped.
 export function findMentions(items, host, { ownerNames = [], now = Date.now() } = {}) {
   const site = cleanSiteHost(host);
   if (!site) return [];
   const seen = new Set();
   const rows = [];
   for (const item of Array.isArray(items) ? items : []) {
-    const path = pathOf(item?.link, site);
-    if (!path || seen.has(path)) continue;
+    const own = pageOf(item?.link, site);
+    if (!own || seen.has(own.page)) continue;
     const term = matchTerm(`${item?.title || ""} ${item?.text || ""}`, ownerNames);
     if (!term) continue;
-    seen.add(path);
-    rows.push({ host: site, path, title: String(item?.title || "").replace(/\s+/g, " ").trim().slice(0, TITLE_MAX), term, foundAt: new Date(now).toISOString() });
+    seen.add(own.page);
+    rows.push({ host: site, path: own.path, page: own.page, title: String(item?.title || "").replace(/\s+/g, " ").trim().slice(0, TITLE_MAX), term, foundAt: new Date(now).toISOString() });
   }
   return rows;
+}
+
+// ---- Part 2: the watch step (SIGMUND-WATCH) ----------------------------------------------------------------------------
+// The touched-hosts snapshot and the owner's names list, both in the private contacts bucket (never in the repo or a log).
+export const TOUCHED_KEY = "contacts/touched-hosts.json";
+export const OWNER_NAMES_KEY = "contacts/owner-names.json";
+// One run's share of the watch. Claude's choice, not the owner's: 60 sites and 240 requests a run (4 runs a night, so
+// up to 1,680 sites a week), 6 sites read at once, and 4 minutes of the run's 15, taken before the hunt so the weekly
+// read never waits on it. Past that, the run says how many sites are behind a week.
+export const WATCH_CAPS = Object.freeze({ sites: 60, requests: 240, at: 6, ms: 4 * 60000 });
+export const RECENT_MENTIONS = 20;          // the newest mentions Admin shows
+export const PAGE_RULES = Object.freeze({ timeoutMs: 15000, maxBytes: 2000000 }); // PRESS-PICKUP's reader: 15 s and 2 MB a page
+export const WATCH_STATES = Object.freeze(["read", "blocked", "down", "moved"]);
+const FEED_TYPE = /application\/(?:rss|atom)\+xml/i;
+
+// A mention's key in his memory: 16 hex characters of a hash of the page's address, so a page is kept once.
+export const pathFingerprint = page => createHash("sha256").update(String(page || "")).digest("hex").slice(0, 16);
+
+const onSite = (url, host) => {
+  const own = hostOf(url);
+  return Boolean(own) && (own === host || own.endsWith(`.${host}`) || baseDomain(own) === baseDomain(host));
+};
+// The site's own feed, from the home page's <link rel="alternate" type="application/rss+xml"> (or Atom), on the same
+// site and https only; "" when the page names none.
+export function feedLink(html, pageUrl, host) {
+  for (const [tag] of String(html || "").matchAll(/<link\b[^>]*>/gi)) {
+    if (!/\brel=["']?alternate\b/i.test(tag) || !FEED_TYPE.test(tag)) continue;
+    const href = (tag.match(/\bhref=["']([^"']+)["']/i) || [])[1];
+    if (!href) continue;
+    try {
+      const url = new URL(href.replace(/&amp;/g, "&"), pageUrl || `https://${host}/`);
+      if (url.protocol === "https:" && onSite(url.href, host)) return url.href;
+    } catch { /* not a link */ }
+  }
+  return "";
+}
+// WordPress or Blogger, from the home page's own generator line, so its site search can be read.
+export function sitePlatform(html) {
+  const generator = (String(html || "").match(/<meta\b[^>]*name=["']generator["'][^>]*>/i) || [""])[0];
+  return /wordpress/i.test(generator) ? "wordpress" : /blogger/i.test(generator) ? "blogger" : "";
+}
+// The site the home page ended on, when it is another one (the site moved); "" when it stayed home.
+export function movedTo(pageUrl, host) {
+  const end = cleanSiteHost(hostOf(pageUrl));
+  return end && baseDomain(end) !== baseDomain(host) ? end : "";
+}
+const titleOf = html => plainText((String(html || "").match(/<title\b[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
+
+// One site's read: the home page, then its own feed (the one the page names, else /feed/), then its site search for
+// DanzStak where it is WordPress or Blogger: at most MAX_REQUESTS_PER_SITE requests, each taken from the run's budget
+// (take() → false when it is used up). fetchPage(url, { feed }) is the finder's page reader (robots.txt, public https
+// only, the bot checks). A refusal on any request ends the site's read and rests it; a robots.txt no on the feed or
+// the search only skips that request. Returns { state, requests, mentions, movedTo, reason, cut }: cut is true when
+// the budget ran out part way.
+export async function readSite(host, { fetchPage, take = () => true, ownerNames = [], now = Date.now() } = {}) {
+  let requests = 0, cut = false;
+  const ask = async (url, feed = false) => {
+    if (requests >= MAX_REQUESTS_PER_SITE || !take()) { cut = true; return null; }
+    requests += 1;
+    return fetchPage(url, { feed }).catch(() => null);
+  };
+  const home = await ask(`https://${host}/`);
+  if (!home && cut) return { state: "", requests, mentions: [], cut };
+  const first = readOutcome(home, now);
+  if (first.state !== "read") return { state: first.state, requests, mentions: [], reason: home?.reason === "robots" ? "robots" : first.state === "blocked" ? "refused" : "down", cut };
+  const moved = movedTo(home.url, host);
+  if (moved) return { state: "moved", movedTo: moved, requests, mentions: [], cut };
+  const items = [{ title: titleOf(home.body), link: home.url || `https://${host}/`, text: plainText(home.body).slice(0, 200000) }];
+  const refusedNow = page => page && !page.ok && (page.reason === "refused" || [401, 403, 429, 503].includes(Number(page.status)));
+  const feed = await ask(feedLink(home.body, home.url, host) || `https://${host}/feed/`, true);
+  if (refusedNow(feed)) return { state: "blocked", reason: "refused", requests, mentions: [], cut };
+  let platform = "";
+  if (feed?.ok) { const read = feedItems(feed.body); platform = read.platform; items.push(...read.items); }
+  const search = searchUrl(platform || sitePlatform(home.body), host);
+  if (search) {
+    const found = await ask(search, true);
+    if (refusedNow(found)) return { state: "blocked", reason: "refused", requests, mentions: [], cut };
+    if (found?.ok) items.push(...feedItems(found.body).items);
+  }
+  return { state: "read", requests, mentions: findMentions(items, host, { ownerNames, now }), cut };
+}
+
+// The watch step, run by the finder after the inbox while the `watch` and `web` connectors are on. Everything it touches
+// is passed in:
+//   fetchPage(url, { feed }) → { ok, url, body } | { ok: false, reason, status } (finderPageReader with PAGE_RULES)
+//   store: touchedList() → the snapshot (touchedSites' shape), ownerNames() → [names], siteReads(hosts) → Map host →
+//     { lastReadAt, restUntil, mentions }, saveWatchedSite(site), siteAnswered(host, outcome), keepMention(row) → "new" |
+//     "known" | "" (refused by his memory's guard), saveWatchSummary(summary, fresh)
+// A dry run reads and counts, and writes nothing. Returns counts only (Admin and the run log): never a page or a person.
+export function createWatchStep({ fetchPage, store, clock = Date.now, caps = WATCH_CAPS, log = () => {} }) {
+  return async function run({ dryRun = true, endMs = Infinity } = {}) {
+    const report = { stopped: "", listed: 0, skipped: {}, names: 0, picked: 0, read: 0, blocked: 0, down: 0, moved: 0, behind: 0, requests: 0, mentions: 0, newMentions: 0, readThisWeek: 0 };
+    const snapshot = await store.touchedList().catch(() => null);
+    if (!snapshot || typeof snapshot !== "object") return { ...report, stopped: "NO_TOUCHED_LIST" };
+    const { sites, skipped } = touchedSites(snapshot);
+    report.listed = sites.size;
+    report.skipped = skipped;
+    if (!sites.size) return { ...report, stopped: "NO_TOUCHED_LIST" };
+    const names = await store.ownerNames().catch(() => []);
+    const ownerNames = (Array.isArray(names) ? names : []).map(String).filter(name => name.trim().length >= 3);
+    report.names = ownerNames.length;
+    const reads = await store.siteReads([...sites.keys()]).catch(() => null);
+    if (!(reads instanceof Map)) return { ...report, stopped: "NO_SITE_READS" };
+    const startMs = clock(), stopAt = Math.min(endMs, startMs + caps.ms);
+    const { pick, behind } = watchPick(sites.keys(), reads, startMs, Math.min(caps.sites, Math.floor(caps.requests / MAX_REQUESTS_PER_SITE)));
+    report.picked = pick.length;
+    report.behind = behind;
+    let requests = 0, capHit = false, timeUp = false;
+    const take = () => {
+      if (clock() >= stopAt) { timeUp = true; return false; }
+      if (requests >= caps.requests) { capHit = true; return false; }
+      requests += 1;
+      return true;
+    };
+    const queue = [...pick], readNow = new Set(), fresh = [];
+    let waiting = 0; // picked sites the budget ran out on before their home page
+    const one = async host => {
+      const result = await readSite(host, { fetchPage, take, ownerNames, now: clock() }).catch(() => ({ state: "down", requests: 0, mentions: [] }));
+      if (!result.state) { waiting += 1; return; } // the budget ran out before the home page: the site waits for the next run
+      report[result.state] += 1;
+      readNow.add(host);
+      report.mentions += result.mentions.length;
+      let added = 0;
+      for (const row of result.mentions) {
+        if (dryRun) continue;
+        const kept = await store.keepMention(row).catch(error => { log("Mention not kept", error?.name || "Error"); return ""; });
+        if (kept === "new") { added += 1; fresh.push(row); }
+      }
+      report.newMentions += dryRun ? 0 : added;
+      if (dryRun) return;
+      const site = sites.get(host), before = reads.get(host) || {};
+      await store.saveWatchedSite({ host, kinds: site.kinds, firstAt: site.firstAt, lastAt: site.lastAt, lastReadAt: new Date(clock()).toISOString(), state: result.state, movedTo: result.movedTo || "", mentions: (Number(before.mentions) || 0) + added })
+        .catch(error => log("Watched site not kept", error?.name || "Error"));
+      if (result.state === "blocked" || result.state === "down") await store.siteAnswered(host, result.state === "down" ? "down" : result.reason === "robots" ? "robots" : "refused").catch(() => null);
+    };
+    const worker = async () => {
+      while (queue.length && !timeUp && !capHit) {
+        if (clock() >= stopAt) { timeUp = true; break; }
+        await one(queue.shift());
+      }
+    };
+    await Promise.all(Array.from({ length: Math.max(1, caps.at) }, worker));
+    report.requests = requests;
+    const weekAgo = clock() - WATCH_EVERY_DAYS * 86400000;
+    for (const host of sites.keys()) {
+      const last = readNow.has(host) && !dryRun ? clock() : Date.parse(reads.get(host)?.lastReadAt || "");
+      if (Number.isFinite(last) && last > weekAgo) report.readThisWeek += 1;
+    }
+    // TIME or CAP only when picked sites were left unread; a site cut part way by the last request still counts as read.
+    const left = queue.length + waiting;
+    report.stopped = left && timeUp ? "TIME" : left && capHit ? "CAP" : "DONE";
+    if (!dryRun) {
+      const at = new Date(clock()).toISOString();
+      await store.saveWatchSummary({ at, listed: report.listed, readThisWeek: report.readThisWeek, behind: report.behind, read: report.read, blocked: report.blocked, down: report.down, moved: report.moved, newMentions: report.newMentions, stopped: report.stopped }, fresh)
+        .catch(error => log("Watch summary not kept", error?.name || "Error"));
+    }
+    return report;
+  };
 }

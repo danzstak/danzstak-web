@@ -78,4 +78,9 @@ assert.equal(tables.filter(name => name === "DANZSTAK-Sigmund").length, 1, "the 
 const statement = sid => (t.split(`Sid: ${sid}`)[1] || "").split("- Sid:")[0];
 assert.match(statement("OwnOpsRecords"), /Action: \['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem'\]/, "the sessions grants stay as they are until 3b");
 for (const sid of ["DirectoryCandidates", "VerdictOnUncheckedRows", "SiteOnRowsWithoutOne"]) assert.match(statement(sid), /table\/DANZSTAK-VenueDirectory'/);
+// The watch (finder.md Part 13) reads two more snapshots, read only: the touched hosts and the owner's names list.
+const snapshots = statement("ContactSnapshots");
+assert.match(snapshots, /Action: \['s3:GetObject'\]/);
+for (const key of ["contacts/touched-hosts.json", "contacts/owner-names.json"]) assert.ok(snapshots.includes(`\${ContactsBucket}/${key}'`), key);
+assert.ok(!/(touched-hosts|owner-names)\.json/.test(t.split("Sid: ContactSnapshots")[0] + (t.split("Sid: ContactSnapshots")[1] || "").split("- Sid:").slice(1).join("- Sid:")), "and nothing else may touch them");
 console.log("test-sigmund-finder-template: all checks passed");

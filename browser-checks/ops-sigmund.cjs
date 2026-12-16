@@ -41,7 +41,7 @@ async function open(browser, { width, lang, scheme }) {
   await context.addInitScript(code => { try { localStorage.setItem("danzstak_language", code); } catch {} }, lang);
   const page = await context.newPage(), errors = [], posts = [];
   let enabled = false, tasks = TASKS.map(task => ({ ...task })), made = 7;
-  let connectors = [["web", true, ""], ["web-search", false, "2026-12-14T10:00:00Z"], ["judge", true, ""], ["radio-browser", true, ""], ["openstreetmap", true, ""], ["google-places", false, ""], ["inbox", false, ""]].map(([name, on, at]) => ({ name, on, at, locked: name === "google-places" }));
+  let connectors = [["web", true, ""], ["web-search", false, "2026-12-14T10:00:00Z"], ["judge", true, ""], ["radio-browser", true, ""], ["openstreetmap", true, ""], ["google-places", false, ""], ["inbox", false, ""], ["watch", false, ""]].map(([name, on, at]) => ({ name, on, at, locked: name === "google-places" }));
   page.on("pageerror", error => errors.push(error.message));
   await context.route("**/*", async route => {
     const request = route.request(), address = new URL(request.url());
@@ -49,7 +49,7 @@ async function open(browser, { width, lang, scheme }) {
     const reply = (data, status = 200) => route.fulfill({ status, headers: cors, body: JSON.stringify(data) });
     if (address.hostname === "api.danzstak.com") {
       if (address.pathname === "/ops/sigmund") {
-        if (request.method() === "GET") return reply({ enabled, switchedAt: "", connectors, lastRun: { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: lang === "it" ? "NO_SEARCH_KEY" : "", inbox: { stopped: lang === "it" ? "NO_INBOX_KEY" : "DONE", read: 9, suppressed: 2, flagged: 3, answers: { interested: 2, unsubscribe: 2 }, places: [{ place: "magazine.example", answer: "interested" }, { place: "radio.example", answer: "new-desk" }] } }, today: { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } }, tasks });
+        if (request.method() === "GET") return reply({ enabled, switchedAt: "", connectors, lastRun: { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: lang === "it" ? "NO_SEARCH_KEY" : "", inbox: { stopped: lang === "it" ? "NO_INBOX_KEY" : "DONE", read: 9, suppressed: 2, flagged: 3, answers: { interested: 2, unsubscribe: 2 }, places: [{ place: "magazine.example", answer: "interested" }, { place: "radio.example", answer: "new-desk" }] }, watch: { stopped: lang === "it" ? "NO_SITE_READS" : "DONE", listed: 300, picked: 40, read: 38, blocked: 2, down: 1, moved: 0, behind: 5, mentions: 3, newMentions: 2, readThisWeek: 120 } }, mentions: [{ host: "zine.example", page: "https://news.zine.example/2026/12/danzstak-opens/", title: "Indie week: DanzStak opens its doors and the title of this review runs on long enough to wrap on a phone", term: "DanzStak", foundAt: "2026-12-15T10:00:00.000Z" }, { host: "radio.example", page: "https://radio.example/shows/pivot", title: "", term: "DanzStak", foundAt: "2026-12-14T18:30:00.000Z" }], today: { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } }, tasks });
         const body = JSON.parse(request.postData() || "{}");
         posts.push(body);
         if (body.action === "ask") return /\bsend\b/i.test(body.text) ? reply({ rule: "send", words: "Sigmund never sends anything. He finds places and checks them; sending waits for your yes." }) : /gather assets/i.test(body.text) ? reply({ card: GATHER, cost: cost(GATHER), by: "reader", go: true }) : reply({ card: CARD, cost: cost(CARD), by: "reader" });
@@ -113,6 +113,21 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       const inboxLine = await page.$eval("#opsSigInbox", line => line.hidden ? "" : line.textContent);
       assert.match(inboxLine, it ? /^Posta \(prova\): 9 risposte lette, 2 da togliere dalla lista d'invio, 3 per te\. Non ha potuto leggere la posta: la chiave non è ancora salvata\. Per te: magazine\.example \(interessato\), radio\.example \(nuovo contatto\)\.$/ : /^Inbox \(practice\): 9 replies read, 2 to take off the mailing list, 3 for you\. For you: magazine\.example \(interested\), radio\.example \(new contact\)\.$/, `${label}: the inbox line`);
       assert.ok(!/@/.test(inboxLine), `${label}: no address on the inbox line`);
+      // The watch's part of the last run (finder.md Part 13): sites read and found, who turned him away, why it stopped short.
+      const watchLine = await page.$eval("#opsSigWatch", line => line.hidden ? "" : line.textContent);
+      assert.match(watchLine, it ? /^Controllo dei siti \(prova\): 38 siti letti, 3 menzioni trovate, nulla salvato\. 2 l'hanno respinto, 1 non hanno risposto, 0 si sono spostati\. Il controllo non è partito: non ha potuto leggere i suoi appunti sui siti\.$/ : /^Site watch \(practice\): 38 sites read, 3 mentions found, nothing kept\. 2 turned him away, 1 didn't answer, 0 moved\.$/, `${label}: the watch line`);
+      // The newest mentions: each a link to its own page (subdomain kept), its own title or else the site, San Francisco time.
+      await page.waitForSelector("#opsSigMentions:not([hidden]) .ops-sig__mention");
+      assert.equal(await page.$eval("#opsSigMentionTitle", title => title.textContent), it ? "Nuove menzioni" : "New mentions");
+      const mentionRows = await page.$$eval("#opsSigMentionList .ops-sig__mention", rows => rows.map(row => { const link = row.querySelector("a"); return [link.textContent, link.href, link.target, link.rel, row.querySelector(".ops-sig__line").textContent]; }));
+      assert.equal(mentionRows.length, 2);
+      assert.deepEqual(mentionRows[0].slice(1, 4), ["https://news.zine.example/2026/12/danzstak-opens/", "_blank", "noopener noreferrer"], `${label}: the link opens the page it was found on`);
+      assert.match(mentionRows[0][4], it ? /^zine\.example · 15 dic, 02:00 GMT-8$/ : /^zine\.example · Dec 15, 2:00\sAM PST$/, `${label}: the time is San Francisco time`);
+      assert.equal(mentionRows[1][0], "radio.example", `${label}: a page with no title shows its site`);
+      const mentionFit = await page.$$eval("#opsSigMentionList .ops-sig__mention", rows => rows.every(row => { const link = row.querySelector("a").getBoundingClientRect(), box = row.getBoundingClientRect(); return link.height >= 44 && link.right <= box.right + 1 && link.left >= box.left - 1; }));
+      assert.ok(mentionFit, `${label}: each link is a 44px target inside its row, a long title wraps`);
+      if ((width === 320 || width === 390) && scheme === "light") await (await page.$("#opsSigMentions")).screenshot({ path: path.join(output, `mentions-${width}-${lang}.png`) });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${label}: no sideways scroll`);
       if (width === 390 && scheme === "light") await (await page.$("#opsSigmund .ops-sig__status")).screenshot({ path: path.join(output, `status-390-${lang}.png`) });
       assert.match(await page.$eval("#opsSigTaskCount", line => line.textContent), it ? /^3 compiti$/ : /^3 tasks$/);
       assert.match(await page.$eval("#opsSigList", list => list.textContent), it ? /In corso[\s\S]*In pausa[\s\S]*Fatto/ : /Running[\s\S]*Paused[\s\S]*Done/);
@@ -163,7 +178,7 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await page.waitForSelector("#opsSigConnectors:not([hidden]) .ops-sig__con");
       assert.equal(await page.$eval("#opsSigConTitle", title => title.textContent), it ? "Connettori" : "Connectors");
       const conRows = await page.$$eval("#opsSigConList .ops-sig__con", rows => rows.map(row => [row.querySelector(".ops-sig__con-name").textContent, row.querySelector(".ops-sig__con-state").textContent, Boolean(row.querySelector("button"))]));
-      assert.equal(conRows.length, 7, `${label}: one row a connector`);
+      assert.equal(conRows.length, 8, `${label}: one row a connector`);
       assert.deepEqual(conRows[0], [it ? "Siti web" : "Websites", it ? "Acceso dall'inizio" : "On from the start", true]);
       assert.equal(conRows[1][0], it ? "Ricerca web" : "Web search");
       assert.match(conRows[1][1], it ? /^Spento dal 14 dic, 02:00 GMT-8$/ : /^Off since Dec 14, 2:00\sAM PST$/, `${label}: the time is San Francisco time`);
@@ -173,7 +188,10 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       // The inbox starts off, with Sigmund's ask on its card (finder.md Part 8, point 1), and an Allow.
       assert.deepEqual(conRows[6], [it ? "Risposte nella posta" : "Inbox replies", it ? "Spento" : "Off", true], `${label}: the inbox starts off`);
       assert.match(await page.$eval("#opsSigConList .ops-sig__con:nth-child(7) .ops-sig__con-ask", line => line.textContent), it ? /^Posso leggere le risposte ai comunicati stampa/ : /^May I read the replies to DanzStak's press releases and other releases\?/, `${label}: his ask on the inbox card`);
-      assert.equal(await page.$$eval("#opsSigConList .ops-sig__con-ask", asks => asks.length), 1, `${label}: only the inbox asks`);
+      // The watch starts off too, with its own ask (finder.md Part 13, point 7).
+      assert.deepEqual(conRows[7], [it ? "Controllo dei siti" : "Site watch", it ? "Spento" : "Off", true], `${label}: the watch starts off`);
+      assert.match(await page.$eval("#opsSigConList .ops-sig__con:nth-child(8) .ops-sig__con-ask", line => line.textContent), it ? /^Posso rileggere ogni notte i siti/ : /^May I re-read the sites DanzStak has touched each night/, `${label}: his ask on the watch card`);
+      assert.equal(await page.$$eval("#opsSigConList .ops-sig__con-ask", asks => asks.length), 2, `${label}: only the inbox and the watch ask`);
       const allow = "#opsSigConList .ops-sig__con:nth-child(2) button";
       assert.equal(await page.$eval(allow, button => button.textContent), it ? "Consenti" : "Allow");
       if ((width === 320 || width === 390) && scheme === "light") await (await page.$("#opsSigConnectors")).screenshot({ path: path.join(output, `connectors-${width}-${lang}.png`) });
