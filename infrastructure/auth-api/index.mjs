@@ -73,6 +73,7 @@ import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
+import { createCampaignResults, isCampaignRecord } from "./campaign-results.mjs";
 import { createPressPickup, pickupPartition, BOT_AGENT } from "./press-pickup.mjs";
 import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_KEY } from "./member-dashboard.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
@@ -1920,23 +1921,59 @@ const memberDash = createMemberDashboard({
   log: (message, name) => console.warn(message, name)
 });
 
+// The owner group's accounts (Admin), read from Cognito. Hoisted: ops and campaign results both use it.
+async function listOwnerSubs() {
+  const subs = []; let token;
+  do {
+    const result = await cognito.send(new ListUsersInGroupCommand({ UserPoolId: userPoolId, GroupName: OPS_GROUP, Limit: 60, ...(token ? { NextToken: token } : {}) }));
+    for (const user of result.Users || []) { const sub = user.Attributes?.find(attribute => attribute.Name === "sub")?.Value; if (sub) subs.push(sub); }
+    token = result.NextToken;
+  } while (token);
+  return subs;
+}
+
+// Campaign results (CAMPAIGN-RESULTS): every DanzStak email campaign's sends, broken down for Admin → Watch, and the
+// SES open, click, delivery, bounce and complaint events of the DanzStakCampaigns configuration set.
+// The directory fields a breakdown uses, kept 10 minutes in a warm function (2,000 outlets are 200 rounds of 10 reads).
+const campaignOutletCache = new Map();
+const campaignResults = createCampaignResults({
+  readIndex: () => pickupQuery("campaigns"),
+  readPartition: partition => pickupQuery(partition),
+  async readOutlets(hosts) {
+    const found = {}, now = Date.now();
+    await mapLimit(hosts.slice(0, 20000), 10, async host => {
+      const cached = campaignOutletCache.get(host);
+      if (cached && cached.at > now - 600000) { if (cached.item) found[host] = cached.item; return; }
+      const result = await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: `outlet:${host}` } }, ProjectionExpression: "regions, outletStatus, outletKind, zine" }));
+      campaignOutletCache.set(host, { at: now, item: result.Item || null });
+      if (result.Item) found[host] = result.Item;
+    });
+    return found;
+  },
+  async readSend(campaign, send) { return (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: campaign }, tourId: { S: send } }, ProjectionExpression: "userId, messageId" }))).Item || null; },
+  apply: params => db.send(new UpdateItemCommand({ TableName: toursTable, ...params })),
+  // DanzStak's own newsletters (sent from the owner group's accounts): their counters only, never a reader.
+  async readNewsletters() {
+    const jobs = [];
+    for (const sub of (await listOwnerSubs()).slice(0, 10)) {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: NEWS_PARTITION(sub) } }, ScanIndexForward: false, Limit: 20 }));
+      for (const job of (page.Items || []).map(newsJob)) if (job && job.sent > 0) jobs.push({ id: job.id, subject: String(job.subject || "").slice(0, 120), sentAt: job.createdAt || "", sent: job.sent, bounced: job.bounced, complained: job.complained, opens: job.opens, unsubs: job.unsubs, tapped: Object.values(job.taps || {}).reduce((sum, value) => sum + value, 0) });
+    }
+    return jobs.sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))).slice(0, 30);
+  },
+  log: (message, name) => console.warn(message, name)
+});
+
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   pressResults,
+  campaignResults,
   makeCodes: opsCodes.makeCodes, listCodes: opsCodes.listCodes, cancelCode: opsCodes.cancelCode, readAlarms: opsAlarms,
   readWaitlist: opsWaitlist.readWaitlist, letIn: opsWaitlist.letIn, removeFromWaitlist: opsWaitlist.removeFromWaitlist,
   listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
   restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
   removeAccount: entry => removeAccountNow(entry),
-  async ownerSubs() {
-    const subs = []; let token;
-    do {
-      const result = await cognito.send(new ListUsersInGroupCommand({ UserPoolId: userPoolId, GroupName: OPS_GROUP, Limit: 60, ...(token ? { NextToken: token } : {}) }));
-      for (const user of result.Users || []) { const sub = user.Attributes?.find(attribute => attribute.Name === "sub")?.Value; if (sub) subs.push(sub); }
-      token = result.NextToken;
-    } while (token);
-    return subs;
-  },
+  ownerSubs: listOwnerSubs,
   corsHeaders, allowedOrigins, sha256,
   async getDay(id) {
     const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: id } } }));
@@ -8141,10 +8178,13 @@ async function routeRequest(event) {
 
   try {
     if (Array.isArray(event?.Records) && event.Records.some(record => record?.EventSource === "aws:sns")) {
-      // Newsletter mail events go to the newsletter (bounces, complaints, the next batch); the rest are booking mail.
-      const news = event.Records.filter(isNewsletterRecord), rest = event.Records.filter(record => !isNewsletterRecord(record));
+      // Campaign mail events (the DanzStakCampaigns set) go to campaign results; newsletter mail events to the newsletter
+      // (bounces, complaints, the next batch); the rest are booking mail.
+      const campaign = event.Records.filter(isCampaignRecord), others = event.Records.filter(record => !isCampaignRecord(record));
+      if (campaign.length) await campaignResults.events(campaign).catch(error => console.error("Campaign events not handled", { errorName: error?.name || "Error" }));
+      const news = others.filter(isNewsletterRecord), rest = others.filter(record => !isNewsletterRecord(record));
       if (news.length) await newsletter.events(news).catch(error => console.error("Newsletter events not handled", { errorName: error?.name || "Error" }));
-      return rest.length ? await tourManagerBilling({ ...event, Records: rest }) : { processed: news.length };
+      return rest.length ? await tourManagerBilling({ ...event, Records: rest }) : { processed: campaign.length + news.length };
     }
     // A paused account can't post, message or sell (spec 49 part 2). Only those writes read the pause record.
     if (blockedWhenPaused(method, path)) {

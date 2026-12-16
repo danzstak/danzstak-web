@@ -410,7 +410,7 @@ const fs = require("node:fs");
   const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   const html = read("ops.html"), page = read("assets/ops-sigmund.js"), ops = read("assets/ops.js");
   for (const id of ["opsTabSigmund", "opsSigmund", "opsSigAsk", "opsSigAskForm", "opsSigCard", "opsSigSwitch", "opsSigList", "opsSigTaskCount", "opsSigCost", "opsSigStart"]) assert.ok(html.includes(`id="${id}"`), `ops.html has #${id}`);
-  assert.match(html, /<script src="assets\/ops-sigmund\.js\?v=\d+" defer><\/script>\s*(?:<script src="assets\/ops-press\.js[^"]*" defer><\/script>\s*)?<script src="assets\/ops\.js/, "the Sigmund script loads before ops.js");
+  assert.match(html, /<script src="assets\/ops-sigmund\.js\?v=\d+" defer><\/script>\s*(?:<script src="assets\/ops-press\.js[^"]*" defer><\/script>\s*)?(?:<script src="assets\/ops-campaigns\.js[^"]*" defer><\/script>\s*)?<script src="assets\/ops\.js/, "the Sigmund script loads before ops.js");
   assert.match(html, /<textarea id="opsSigAsk"[^>]*maxlength="500"/, "the ask box takes 500 characters, as the server does");
   assert.match(ops, /if \(name === "sigmund"\) window\.danzstakOpsSigmund\?\.open\(askReauth(?:, \{ openTaskList: \(task, title\) => openList\("", title, task\) \})?\)/);
   assert.match(ops, /location\.hash === "#sigmund"/);

@@ -436,6 +436,7 @@
       ...(data.assets ? [assetsSection(data.assets)] : []),
       ...(data.tight ? [tightSection(data.tight)] : []),
       ...(window.danzstakOpsPress ? [window.danzstakOpsPress.section()] : []),
+      ...(window.danzstakOpsCampaigns ? [window.danzstakOpsCampaigns.section()] : []),
       el("h2", "ds-sr-only", t("Health")), healthStrip(data.health),
       section(t("Doors"), [
         tile({ label: t("Places taken"), value: data.doors?.taken ?? null, sub: data.doors?.cap ? t("of {n}", { n: number(data.doors.cap) }) : "" }),

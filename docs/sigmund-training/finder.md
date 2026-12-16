@@ -1063,6 +1063,16 @@ Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San 
    - no address appears in any log or report;
    - times show in San Francisco time.
 
+### Reading what works (owner 16 Dec: "Sigmund needs to be able to correlate the variations in the data and pick and choose which types of releases get the most interaction", "Correlations of variables", then "yes turn on tracking, all newsletter, do your idea for 1. 2. 3.")
+
+Every DanzStak campaign is measured on Admin → Watch → Campaign results (spec 63). When Sigmund drafts the next release,
+he reads "What Sigmund sees so far" first: which kind, version, audience, hour and weekday got the most interaction
+(clicks, replies, Yes, published) against the rest, only for groups of 30 or more delivered sends, and only as a clear
+lesson at z ≥ 1.96 (Claude's numbers). With no clear winner he proposes two versions side by side. Clicks are the firm
+measure; opens are a guide. Every campaign he sends goes on the `DanzStakCampaigns` set with the two tags and a row
+written before the send (spec 63, "the sender's rules"). It is a suggestion: the send still waits for the owner's yes to
+the exact release, sender and list. **Not built yet:** his planner reading these lessons by itself, and a nightly note.
+
 ## Part 16: Keeping the database straight (owner 14 Dec: "save everything ad then make sure that users items dont get deleted unless that user deletes the items", "delete everywhere means delete thier shit. its gone", "make sure that sigmund know this and keeps the dbase straight and working tight")
 
 Queue row SIGMUND-DATA. These rules hold for everything Sigmund does, at night, in the day routine (Part 15) and in every later part.

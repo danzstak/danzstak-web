@@ -260,6 +260,23 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-press__why{font-size:13px;line-height:18px;overflow-wrap:anywhere}
 .ds .ops-press__piece{display:inline-flex;align-items:center;min-height:44px;color:var(--ds-link,var(--ds-ink));font-weight:700;text-decoration:underline}
 @media (prefers-color-scheme:dark){.ds .ops-press__grade--good{background:#14532d;color:#dcfce7}.ds .ops-press__grade--not_good{background:#7f1d1d;color:#fee2e2}}
+/* Campaign results (CAMPAIGN-RESULTS): the cards reuse the press panel's; the sheet adds pills to pick a variable, the
+   lessons Sigmund reads, and one row per group with an interaction bar. Phone first: rows wrap, nothing scrolls sideways. */
+.ds .ops-camp__open{justify-self:start;min-height:44px}
+.ds .ops-camp__pills{display:flex;flex-wrap:wrap;gap:8px}
+.ds .ops-camp__by,.ds .ops-camp__cross{display:grid;gap:6px;min-width:0}
+.ds .ops-camp__lessons{display:grid;gap:6px;min-width:0}
+.ds .ops-camp__lessons-title{margin:0;font-size:15px;line-height:20px}
+.ds .ops-camp__lesson-list{margin:0;padding-left:18px;display:grid;gap:4px}
+.ds .ops-camp__lesson{font-size:13px;line-height:18px;overflow-wrap:anywhere;color:var(--ds-muted)}
+.ds .ops-camp__lesson--clear{color:var(--ds-ink);font-weight:600}
+.ds .ops-camp__next{margin:0;font-size:13px;line-height:18px;overflow-wrap:anywhere}
+.ds .ops-camp__rows{margin:0;padding:0;list-style:none}
+.ds .ops-camp__row{display:grid;gap:4px;min-width:0;padding:10px 0;border-top:1px solid var(--ds-hairline)}
+.ds .ops-camp__rates{overflow-wrap:anywhere}
+.ds .ops-camp__bar{display:block;height:6px;border-radius:999px;background:var(--ds-hairline);overflow:hidden}
+.ds .ops-camp__bar-fill{display:block;height:100%;background:var(--ds-accent,#FF5A1F);border-radius:inherit}
+.ds .ops-camp__small{font-style:italic}
 /* Admin → Sigmund: the finder's switch, the ask box, the task card and the tasks. */
 .ds .ops-sig__line{margin:4px 0 0;font-size:14px;color:var(--ds-muted);overflow-wrap:anywhere}
 .ds .ops-sig__state{font-weight:600;color:var(--ds-ink)}
