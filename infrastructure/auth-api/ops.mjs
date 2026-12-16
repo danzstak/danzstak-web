@@ -169,6 +169,7 @@ export function createOps({
   makeCodes = async () => { throw new Error("not wired"); }, listCodes = async () => [], cancelCode = async () => { throw new Error("not wired"); },
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   pressResults = null,
+  campaignResults = null,
   readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
   readAssetTotals = async () => null, listAssets = async () => [], listTaskAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
   readTight = async () => null, recountTight = async () => null, fillCountries = async () => { throw new Error("not wired"); }, markDoubles = async () => { throw new Error("not wired"); }, moveOutAddresses = async () => { throw new Error("not wired"); },
@@ -253,7 +254,7 @@ export function createOps({
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets", "/ops/press", "/ops/tight"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets", "/ops/press", "/ops/campaigns", "/ops/tight"]);
   const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report", "/ops/tight"]);
   const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
@@ -278,6 +279,20 @@ export function createOps({
         const found = await pressResults.release(id);
         return found ? reply(200, found) : reply(404, { error: "No such release." });
       } catch (error) { log("Press results could not be read", error?.name || "Error"); return reply(503, { error: "Couldn't load. Try again." }); }
+    }
+
+    // Campaign results (CAMPAIGN-RESULTS): GET lists every campaign with its counts; ?id=<campaign or all> adds the
+    // breakdowns, Sigmund's lessons and, with &cross=a,b, two variables crossed. Counts only, never an address.
+    if (path === "/ops/campaigns") {
+      if (!campaignResults) return reply(503, { error: "Campaign results aren't switched on." });
+      const id = String(event.queryStringParameters?.id || "").trim().toLowerCase();
+      const cross = String(event.queryStringParameters?.cross || "").slice(0, 40);
+      if (id && id !== "all" && !/^[a-z0-9-]{4,70}$/.test(id)) return reply(400, { error: "Choose a campaign." });
+      try {
+        if (!id) return reply(200, await campaignResults.list());
+        const found = await campaignResults.campaign(id, cross);
+        return found ? reply(200, found) : reply(404, { error: "No such campaign." });
+      } catch (error) { log("Campaign results could not be read", error?.name || "Error"); return reply(503, { error: "Couldn't load. Try again." }); }
     }
 
     // One kind of the directory as a plain list (public business listings only), read when the owner opens a tile.

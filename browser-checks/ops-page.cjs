@@ -108,6 +108,31 @@ async function stopped(locator) {
   }));
 }
 
+// Campaign results (CAMPAIGN-RESULTS): two campaigns, all of them together, one newsletter, a breakdown with a clear lesson.
+const CAMPAIGN_TOTALS = (sends, delivered, clicked, extra = {}) => ({ sends, delivered, bounced: sends - delivered, complained: 0, opened: clicked === null ? null : clicked * 2, clicked, replied: 3, yes: 2, published: 1, interacted: 6, rates: { delivered: Math.round(delivered / sends * 1000) / 10, bounced: Math.round((sends - delivered) / sends * 1000) / 10, complained: 0, opened: clicked === null ? null : 40, clicked: clicked === null ? null : 20, replied: 5, yes: 3.3, published: 1.7, interacted: 10 }, ...extra });
+const CAMPAIGNS = {
+  campaigns: [
+    { id: "press-2027-01-holiday", title: "Holiday release", kind: "press", tracked: true, firstSentAt: "2027-01-05T17:00:00Z", lastSentAt: "2027-01-05T19:00:00Z", ...CAMPAIGN_TOTALS(120, 110, 22) },
+    { id: "press-2026-12-24", title: "DanzStak launch", kind: "press", tracked: false, firstSentAt: "2026-12-11T23:00:00Z", lastSentAt: "2026-12-15T20:00:00Z", ...CAMPAIGN_TOTALS(729, 700, null) }
+  ],
+  all: { id: "all", title: "", kind: "", tracked: false, firstSentAt: "2026-12-11T23:00:00Z", lastSentAt: "2027-01-05T19:00:00Z", ...CAMPAIGN_TOTALS(849, 810, null) },
+  newsletters: [{ id: "n1", subject: "December news", sentAt: "2026-12-10T19:00:00Z", sent: 120, bounced: 1, complained: 0, opens: 40, unsubs: 2, tapped: 9 }],
+  minGroup: 30
+};
+const CAMPAIGN_BREAKDOWN = {
+  summary: CAMPAIGNS.campaigns[0],
+  breakdowns: {
+    version: [{ value: "v1", ...CAMPAIGN_TOTALS(60, 58, 16) }, { value: "v2", ...CAMPAIGN_TOTALS(55, 48, 5) }, { value: "v3", ...CAMPAIGN_TOTALS(5, 4, 1) }],
+    language: [{ value: "it", ...CAMPAIGN_TOTALS(70, 66, 14) }, { value: "", ...CAMPAIGN_TOTALS(50, 44, 8) }],
+    kind: [], region: [], audience: [], wave: [], hour: [], weekday: []
+  },
+  cross: null,
+  lessons: [{ about: "interaction", dimension: "version", value: "v1", rate: 27.6, rest: 11.5, size: 58, z: 2.3, clear: true }, { about: "interaction", dimension: "language", value: "it", rate: 21.2, rest: 18.2, size: 66, z: 0.4, clear: false }],
+  next: { version: "v1", enough: true, delivered: 110, minGroup: 30, waitsForOwner: true },
+  minGroup: 30
+};
+const CAMPAIGN_CROSS = { ...CAMPAIGN_BREAKDOWN, cross: { first: "version", second: "language", cells: [{ version: "v1", language: "it", ...CAMPAIGN_TOTALS(40, 39, 12) }, { version: "v2", language: "", ...CAMPAIGN_TOTALS(30, 26, 3) }] } };
+
 async function centreTap(page, selector) {
   const target = page.locator(selector).first();
   await target.scrollIntoViewIfNeeded();
@@ -122,7 +147,7 @@ async function centreTap(page, selector) {
 async function open(browser, { width, height, lang, scheme, who, file = "ops.html", touch = width < 900 }) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: lang, colorScheme: scheme, serviceWorkers: "block" });
   await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
-  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [], actions: [], reports: [], waits: [], codes: [], press: [], fills: [] };
+  const page = await context.newPage(), errors = [], calls = { summary: 0, gifts: [], actions: [], reports: [], waits: [], codes: [], press: [], campaigns: [], fills: [] };
   page.on("pageerror", error => errors.push(error.message));
   await page.route("**/*", route => {
     const url = new URL(route.request().url());
@@ -173,6 +198,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ outlet: { name: body.outlet.name } }) });
       }
       if (url.pathname === "/ops/press" && who === "owner") { const release = url.searchParams.get("release"); calls.press.push(release || "list"); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(release ? { summary: PRESS.releases[0], outlets: PRESS_OUTLETS } : PRESS) }); }
+      if (url.pathname === "/ops/campaigns" && who === "owner") { const id = url.searchParams.get("id"), cross = url.searchParams.get("cross"); calls.campaigns.push(`${id || "list"}${cross ? `:${cross}` : ""}`); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(!id ? CAMPAIGNS : cross ? CAMPAIGN_CROSS : CAMPAIGN_BREAKDOWN) }); }
       if (url.pathname === "/ops/me") return route.fulfill(who ? { status: 200, headers: cors, body: JSON.stringify({ owner: who === "owner" }) } : { status: 401, headers: cors, body: "{}" });
       if (file !== "ops.html") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
       return route.fulfill({ status: 401, headers: cors, body: '{"error":"Authentication required."}' });
@@ -198,7 +224,7 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.waitForSelector(".ops-health .ops-chip", { timeout: 15000 });
         await page.evaluate(() => document.fonts?.ready);
         assert.equal(await page.locator("#opsTitle").textContent(), italian ? "Amministrazione" : "Admin");
-        assert.equal(await page.locator(".ops-section").count(), 11, "Our assets, Tight database, Press releases, Doors, Visitors, Where people come from, People, Content, SYNC, Money, Reports");
+        assert.equal(await page.locator(".ops-section").count(), 12, "Our assets, Tight database, Press releases, Campaign results, Doors, Visitors, Where people come from, People, Content, SYNC, Money, Reports");
         // GROWTH part 3: sign-ups and waitlist joins by source, most first, 7 and 30 days, inside the screen.
         const sources = await page.evaluate(() => {
           const rows = [...document.querySelectorAll(".ops-sources__table tbody tr")].map(row => [...row.children].map(cell => cell.textContent.trim()));
@@ -372,6 +398,50 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
           assert.ok(!sheet.text.includes("@"), "no email address in the sheet");
           await page.keyboard.press("Escape");
           assert.ok(await page.locator("#opsPress").isHidden(), "Esc closes the outlets");
+          await page.evaluate(() => window.scrollTo(0, 0));
+        }
+        // Campaign results (CAMPAIGN-RESULTS): All campaigns first, a card per campaign with its rates, the newsletters as
+        // counters; a tap opens the breakdown with Sigmund's lessons, a variable to group by and one to cross with.
+        await page.waitForSelector(".ops-camp__card", { timeout: 5000 });
+        const camp = await page.evaluate(() => {
+          const view = document.documentElement.clientWidth, cards = [...document.querySelectorAll(".ops-camp__card")];
+          return { title: document.querySelector("#ops-campaign-results").textContent, titles: cards.map(card => card.querySelector(".ops-press__title").textContent), meta: cards.map(card => card.querySelector(".ops-press__meta")?.textContent || ""), stats: [...cards[1].querySelectorAll(".ops-press__stat-value")].map(node => node.textContent), inside: cards.every(card => { const box = card.getBoundingClientRect(); return box.left >= 0 && box.right <= view + 0.5 && card.scrollWidth <= card.clientWidth + 1; }), text: document.querySelector(".ops-camp").textContent };
+        });
+        assert.equal(camp.title, label("Campaign results", "Risultati delle campagne"));
+        assert.deepEqual(camp.titles, [label("All campaigns", "Tutte le campagne"), "Holiday release", "DanzStak launch", label("DanzStak's own newsletters", "Le newsletter di DanzStak")]);
+        assert.match(camp.meta[1], italian ? /^Comunicato stampa · Inviata il 5 gen · Aperture e clic tracciati$/ : /^Press release · Sent Jan 5 · Opens and clicks tracked$/, "San Francisco date, tracked");
+        assert.match(camp.meta[2], italian ? /Aperture e clic non tracciati/ : /Opens and clicks not tracked on this one/);
+        assert.equal(camp.stats[0], "120");
+        assert.ok(camp.inside, "every campaign card fits the screen");
+        assert.ok(!camp.text.includes("@"), "no email address");
+        if (width === 320 || width === 390 || width === 1280) {
+          await centreTap(page, ".ops-camp__card:nth-child(2) .ops-camp__open");
+          await page.waitForSelector("#opsCampaigns:not([hidden]) .ops-camp__row", { timeout: 5000 });
+          assert.ok(calls.campaigns.includes("press-2027-01-holiday"), "the campaign's breakdown is asked for");
+          assert.equal(await page.locator("#opsCampaignsTitle").textContent(), "Holiday release");
+          assert.equal(await page.locator("#opsCampaigns .ops-camp__row").count(), 3, "one row per version");
+          assert.match(await page.locator(".ops-camp__lesson--clear").textContent(), italian ? /^Versione v1: 27,6% di interazioni, 11,5% per gli altri \(58 consegnati\)\./ : /^Version v1: 27\.6% interacted, 11\.5% for the rest \(58 delivered\)\./);
+          assert.equal(await page.locator(".ops-camp__lesson").count(), 2);
+          assert.match(await page.locator(".ops-camp__next").textContent(), italian ? /Versione v1.*il tuo sì/ : /Version v1\. Every send still waits for your yes\./, "a suggestion that waits for the owner");
+          assert.match(await page.locator("#opsCampaigns .ops-camp__row").last().textContent(), italian ? /Gruppo piccolo/ : /Small group, under 30 delivered/);
+          await centreTap(page, '#opsCampaignsByPills [data-key="language"]');
+          await page.waitForFunction(() => document.querySelectorAll("#opsCampaigns .ops-camp__row").length === 2);
+          assert.match(await page.locator("#opsCampaigns .ops-camp__row").first().textContent(), italian ? /^italiano/i : /^Italian/, "a language code shown as its name");
+          assert.match(await page.locator("#opsCampaigns .ops-camp__row").last().textContent(), italian ? /^Non noto/ : /^Not known/);
+          await centreTap(page, '#opsCampaignsCrossPills [data-key="version"]');
+          await page.waitForFunction(() => document.querySelectorAll("#opsCampaigns .ops-camp__row").length === 2 && document.querySelector("#opsCampaigns .ops-camp__row").textContent.includes(" · "));
+          assert.ok(calls.campaigns.includes("press-2027-01-holiday:language,version"), "two variables crossed");
+          const sheet = await page.evaluate(() => {
+            const view = document.documentElement.clientWidth, box = document.querySelector("#opsCampaigns .ops-give__sheet").getBoundingClientRect();
+            const small = [...document.querySelectorAll("#opsCampaigns button")].filter(node => { const r = node.getBoundingClientRect(); return r.width && (r.height < 44 || r.width < 44); }).map(node => node.className);
+            return { inside: box.left >= 0 && box.right <= view + 0.5, wide: document.querySelector("#opsCampaigns .ops-give__sheet").scrollWidth <= document.querySelector("#opsCampaigns .ops-give__sheet").clientWidth + 1, small, text: document.querySelector("#opsCampaigns").textContent };
+          });
+          assert.ok(sheet.inside && sheet.wide, "the breakdown sits inside the screen");
+          assert.deepEqual(sheet.small, [], "every button in the breakdown is 44px or more");
+          assert.ok(!sheet.text.includes("@"), "no email address in the breakdown");
+          if (width < 900) await page.screenshot({ path: path.join(output, `campaigns-${italian ? "it" : "en"}-${scheme}-${width}.png`) });
+          await page.keyboard.press("Escape");
+          assert.ok(await page.locator("#opsCampaigns").isHidden(), "Esc closes the breakdown");
           await page.evaluate(() => window.scrollTo(0, 0));
         }
         const before = calls.summary;
