@@ -74,7 +74,7 @@ import { createSigmundTasks } from "./sigmund-tasks.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
 import { createCampaignResults, isCampaignRecord } from "./campaign-results.mjs";
-import { createPressPickup, pickupPartition, BOT_AGENT } from "./press-pickup.mjs";
+import { createPressPickup, pickupPartition, BOT_AGENT, watchPickups } from "./press-pickup.mjs";
 import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_KEY } from "./member-dashboard.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
@@ -1855,6 +1855,8 @@ const pressPickup = () => pressPickupInstance ||= createPressPickup({
     sends: id => pickupQuery(`press-${id}`),
     async progress(id) { return new Map((await pickupQuery(pickupPartition(id))).map(item => [item.tourId.S, { check1At: item.check1At?.S || "", check2At: item.check2At?.S || "" }])); },
     async publishedHosts(id) { return new Set((await pickupQuery(`press-${id}-published`)).map(item => item.tourId.S)); },
+    // Sigmund's pickups (SIGMUND-WATCH part 3b): the list his watch keeps on ops#sigmund, read whole once a pass.
+    async watchPickups() { return watchPickups((await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: "ops#sigmund" } }, ProjectionExpression: "watch" }))).Item?.watch?.S); },
     async outlet(host) { return (await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: `outlet:${host}` } }, ProjectionExpression: "signalGrade, feedUrls, platform, lastPostAt" }))).Item || null; },
     async markChecked(id, host, check, at) { await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: pickupPartition(id) }, tourId: { S: host } }, UpdateExpression: `SET check${check === 2 ? 2 : 1}At = :at`, ExpressionAttributeValues: { ":at": { S: at } } })); },
     async saveOutlet(host, fields) {

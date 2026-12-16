@@ -407,7 +407,7 @@ const fs = require("node:fs");
     ] }) } });
   status = await call("GET");
   data = json(status);
-  assert.deepEqual(data.lastRun.watch, { stopped: "DONE", listed: 0, picked: 0, read: 3, blocked: 0, down: 0, moved: 0, behind: 0, mentions: 0, newMentions: 1, readThisWeek: 0 }, "counts only, never a page or an address");
+  assert.deepEqual(data.lastRun.watch, { stopped: "DONE", listed: 0, picked: 0, read: 3, blocked: 0, down: 0, moved: 0, behind: 0, mentions: 0, newMentions: 1, pickups: 0, readThisWeek: 0 }, "counts only, never a page or an address");
   assert.deepEqual(data.mentions, [{ host: "zine.example", page: "https://news.zine.example/a", title: "DanzStak  b opens /b", term: "DanzStak", foundAt: "2026-12-15T10:00:00.000Z" }].map(row => ({ ...row, title: row.title.replace(/\s+/g, " ") })), "only a page on its own site, https, with no markup");
   noAddress(status);
   assert.equal(data.tasks[0].card.places[0], `Town ${S.TASK_LIMITS.kept - 1}`, "newest first");
