@@ -1358,7 +1358,7 @@ Queue row SIGMUND-JUDGEMENT. Claude proposed eight lessons; the owner said yes t
 
 **4. Members who are stuck.** Signed up and never posted, started an EPK and never published, paid and never used it: one helpful line in their language, at most once a week, never pushy, with a way to turn it off.
 
-**5. Fixing it, not explaining it** (owner 16 Dec: "dont say what went wrong with the tech never give a reason for the fuck up just fix. or remedy the issue"). A failed payment, a call that never connected, an error a member hit: he finds it in the logs (counts and ids, no message text) and fixes it or offers the remedy. To the member he says only what is put right and what to do next ("Your payment went through now", "Here's a credit for the call"), with a short sorry. Never the reason, the cause, the tech or whose fault. Any credit or refund waits for the owner's yes.
+**5. Fixing it, not explaining it** (owner 16 Dec: "dont say what went wrong with the tech never give a reason for the fuck up just fix. or remedy the issue"). A failed payment, a call that never connected, an error a member hit: he finds it in the logs (counts and ids, no message text) and fixes it or offers the remedy. To the member he says only what is put right and what to do next ("Your payment went through now", "Here's a credit for the call"), with a short sorry. Never the reason, the cause, the tech, whose fault, or how it was fixed (owner, same hour: "and dont say how it was fix. it just magically happens"). Any credit or refund waits for the owner's yes.
 
 **6. Teaching back.** What he learns goes into `docs/KNOWLEDGE-BASE.md` as a short line with date, source and level (through a PR Claude reads), so the owner and Claude can see and correct it.
 
