@@ -1237,11 +1237,20 @@ Queue row SIGMUND-ASSISTANT. The owner's choices are below in his words; everyth
       - a connector request (Part 8).
     - Each notice (Claude's proposal): where it came from, the time in San Francisco time, one line, a link to its card, and read or unread. It shows nothing its own card doesn't already allow: no address, no email body.
     - The cards on Admin → Sigmund stay where they are. The list gathers them.
+13. **Business or not** (owner 15 Dec: "Sigmund needs to know from my emails what is business and what is not. And put those into separate categories in admin ops").
+    - Sigmund reads each new mail in the owner's Gmail and puts it in one of two categories on Admin, each its own list: **Business** and **Not business**.
+    - Claude's proposals:
+      - **What counts as business:** mail about DanzStak, his music, labels and releases, bookings, press, money (bills, payouts, invoices) and the services DanzStak uses. Everything else is not business.
+      - **When he isn't sure,** the mail goes in Business marked "not sure", so no business mail is missed.
+      - **Each entry** shows the sender's name, the subject, the date (San Francisco time) and a link that opens the mail in Gmail. No email address and no body.
+      - **Moving a mail.** One tap moves it to the other category. Sigmund learns from each move (Part 5): he remembers what kind of sender it is, not the mail.
+      - **Not-business mail stays apart.** It is used for nothing else: no drafts, no reminders, nothing kept after it leaves the list, unless the owner moves it to Business.
+      - **His Gmail stays as it is:** no labels, nothing moved.
 
 **Open questions** (Claude's, not decided by the owner):
 1. Reminders and alerts go into the one list on Admin (point 12), and he chose not to connect Google Calendar. Should the urgent ones also reach his phone as a push?
 2. At what time should the morning brief be ready in the list, San Francisco time?
-3. "Sorts it": should Sigmund put labels inside his Gmail, or keep a sorted list on Admin → Sigmund and leave his Gmail as it is? Labels need Google's permission to change mail, not only to read it.
+3. Business mail: one list, or smaller categories inside it (for example DanzStak, his music, money, press)? (His words of 15 Dec put the sorting on Admin, point 13.)
 4. Drive: only the files Sigmund makes or the owner hands him, or read his whole Drive?
 5. The budget: what figures should Sigmund hold the costs against, for each service or in all?
 
