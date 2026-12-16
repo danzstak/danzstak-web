@@ -2,7 +2,7 @@
 
 Owner, 14 Dec 2026: "The nightly AWS Backup plan doesn't exist yet; the newest on-demand backup is from 12 Dec, make a plan", then "make sure you have good back ups". Then the rules for members' things:
 
-- **"save everything"**, and **"make sure that users items dont get deleted unless that user deletes the items"**: nothing a member made is removed by DanzStak on its own (the one exception today is Dailies, which vanish after 24 hours by design; that is the owner's call).
+- **"save everything"**, and **"make sure that users items dont get deleted unless that user deletes the items"**: nothing a member made is removed by DanzStak on its own. The one exception is Dailies, which vanish after 24 hours by design. Owner 15 Dec, asked whether to keep Dailies: **"no after 24 hours."** A Daily and its picture or video go 24 hours after posting (the scheduled Stories cleanup, the table's time-to-live, and the `stories/` rule as a backstop); only the nightly backups still hold one, locked, until they age out after 35 days, and a restore never brings it back (see Restoring).
 - **"delete everywhere means delete thier shit. its gone"**: when a member deletes something, every stored copy goes at once: the live file, its old versions in the bucket and the CDN copy (`infrastructure/auth-api/media-purge.mjs`). Only the nightly backups still hold it, locked, until they age out after 35 days, and a restore never brings it back (see Restoring).
 
 Stack `DANZSTAK-Backups`, from `infrastructure/backup/template.yaml`, checked by `test-backup-template.cjs`. Created on 14 Dec 2026 by the managing session.
@@ -14,7 +14,7 @@ Stack `DANZSTAK-Backups`, from `infrastructure/backup/template.yaml`, checked by
 | Point-in-time recovery | 28 DynamoDB tables (all but the three call tables) | any second in the last 35 days | us-west-1 |
 | **Nightly backup** (new) | the same 28 tables, and any table added later | one copy a night, kept 35 days | vault `danzstak-backups`, us-west-1 |
 | **Nightly bucket backup** (new) | the four buckets in us-west-1: members' photos, videos and EPK files (the media bucket), the private contact store, Sigmund's private bucket, and support mail | one copy a night, kept 35 days | vault `danzstak-backups`, us-west-1 |
-| **Nightly bucket backup, us-east-1** (new) | the two buckets in us-east-1: support mail received there, and marketing assets | one copy a night, kept 35 days | vault `danzstak-backups`, us-east-1 |
+| **Nightly bucket backup, us-east-1** (new) | the three buckets in us-east-1: support mail received there, marketing assets, and raw booking-reply emails (added 15 Dec) | one copy a night, kept 35 days | vault `danzstak-backups`, us-east-1 |
 | **Nightly copy** (new) | each nightly backup, tables and buckets, copied to the other region | kept 35 days | us-west-1's go to us-east-1; us-east-1's go to us-west-1 |
 | On-demand "baseline" backups | 27 tables, taken 12 Dec 2026 (San Francisco time) | until someone deletes them | DynamoDB backups, us-west-1 |
 
@@ -26,15 +26,31 @@ Stack `DANZSTAK-Backups`, from `infrastructure/backup/template.yaml`, checked by
 - **Deletion protection:** switched on for all 31 DynamoDB tables in us-west-1 on 14 Dec 2026 (owner: "ook do it make the switch"). A table can't be deleted, by hand or by a stack, until someone switches it off for that one table first; reads, writes and backups work as before. A new table needs it switched on when it's made.
 - **Left out on purpose:** `DANZSTAK-CallSignals`, `DANZSTAK-Presence` and `DanzStak-CallInvites` hold rings and presence for a few minutes; a backup of them would be stale before it finished.
 
+## Raw booking-reply emails
+
+Owner 15 Dec 2026, asked "Booking replies: keep the raw emails and back them up?": **"yes"**. The emails venues, shops and stations send to `<token>@reply.danzstak.com` are kept as they arrived, in the private booking-reply bucket (us-east-1, under `incoming/`):
+
+- The 30-day expiry rule is gone (changed 15 Dec, about 5:25 p.m. San Francisco time); the two kept from 15 Nov were saved the day they were due to go.
+- Versioning is on, which the nightly backups need. A copy that is deleted keeps its old version for one day, then it goes (rule `PurgeDeletedBookingReplies`), the same as members' media.
+- The bucket is in the us-east-1 backup plan, copied each night to us-west-1, kept 35 days.
+- `scripts/configure-booking-replies.sh` and `aws-configure-booking-replies.ps1` set the same rules, so a rebuild keeps the emails too.
+
+## Nothing in storage can be made public
+
+Owner 15 Dec 2026, asked "do you want one account-wide setting so nothing in storage can ever be made public?": **"yes"**. On 15 Dec (about 5:22 p.m. San Francisco time) the account's S3 Block Public Access was switched on: no bucket or file anywhere in the account can be given a public policy or a public ACL from now on (`BlockPublicAcls`, `IgnorePublicAcls`, `BlockPublicPolicy`). Every bucket was checked first: all but one were already private.
+
+- **The one public picture.** The marketing-assets bucket (us-east-1) holds one picture, `christmas-2026.jpg`, which the owner made public himself on 28 Nov. The fourth switch, `RestrictPublicBuckets`, would make it private and break any link to it, so it is left off until the owner says the picture can go private or has moved. Then: `aws s3control put-public-access-block --account-id <account> --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true`.
+- The site itself is served by Amplify and the media through CloudFront; neither needs a public bucket.
+
 ## Not covered yet (waiting on the owner)
 
-- **Older expiry rules on two mail buckets.** Raw booking-reply emails expire after 30 days and raw support mail after a year, by rules older than 14 Dec, left as they are until the owner says.
+- **Raw support mail** still expires after a year, by a rule older than 14 Dec, left as it is until the owner says.
 - **Alerts by email** when a nightly backup fails: not set up. The maintenance sweep and the morning systems check report it instead (below).
 
 ## Checks
 
 - The maintenance sweep (the managing session's daily scheduled check) reads AWS Backup's jobs in both regions: each of the 28 tables and each bucket in the two plans needs a completed backup and a completed copy from the night before. A missing or failed one goes to the owner. It also checks that deletion protection is still on for every table.
-- When SIGMUND-DAILY's morning systems check is built (`docs/sigmund-training/finder.md` Part 15), it should carry the same line, for example "Backups: 28 of 28 tables and 6 of 6 buckets last night, each copied to the other region" (Claude's proposal, not built).
+- When SIGMUND-DAILY's morning systems check is built (`docs/sigmund-training/finder.md` Part 15), it should carry the same line, for example "Backups: 28 of 28 tables and 7 of 7 buckets last night, each copied to the other region" (Claude's proposal, not built).
 - `test-backup-template.cjs` keeps the template honest: the time, the 35 days, the copy, the three tables left out, the bucket selection, the vault rule, the restore test, and no account number or bucket name.
 
 ## Restoring

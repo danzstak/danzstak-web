@@ -42,7 +42,9 @@ try {
   if ($LASTEXITCODE -ne 0) { aws s3api create-bucket --region $Region --bucket $Bucket | Out-Null; Assert-Success "Booking reply bucket creation failed." }
   aws s3api put-public-access-block --bucket $Bucket --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
   aws s3api put-bucket-encryption --bucket $Bucket --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
-  aws s3api put-bucket-lifecycle-configuration --bucket $Bucket --lifecycle-configuration '{"Rules":[{"ID":"ExpireRawBookingReplies","Status":"Enabled","Filter":{"Prefix":"incoming/"},"Expiration":{"Days":30}}]}'
+  # Owner 15 Dec 2026: keep the raw booking-reply emails and back them up ("yes"). Kept (no expiry), versioned for the nightly backups.
+  aws s3api put-bucket-versioning --bucket $Bucket --versioning-configuration Status=Enabled
+  aws s3api put-bucket-lifecycle-configuration --bucket $Bucket --lifecycle-configuration '{"Rules":[{"ID":"PurgeDeletedBookingReplies","Status":"Enabled","Filter":{"Prefix":"incoming/"},"NoncurrentVersionExpiration":{"NoncurrentDays":1},"Expiration":{"ExpiredObjectDeleteMarker":true},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":1}}]}'
   @{
     Version = "2012-10-17"
     Statement = @(
