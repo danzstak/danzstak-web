@@ -1022,7 +1022,7 @@ Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San 
 6. **Report back every mention** (owner: "and report back any mentions from the publications").
    - A mention is a page on the publication's own site that names DanzStak or one of its products (Part 13, point 4, for which terms count).
    - Each one is recorded with the outlet, country, language, link, date and how it was found. It shows on Admin → Sigmund → Good news and goes in the morning message to the owner.
-   - **It is also posted to the Mix** (owner 14 Dec: "when sigmund finds a acticle or newletter that is published they get posted to the mix"). Every article or newsletter he finds published goes into the Mix the same day, once its own page is checked to name DanzStak or one of its products. He doesn't wait for the owner. One that names a member act but not DanzStak goes in only if that act has "Announce on DanzStak" on (the same choice as scene news).
+   - **Good news is also posted to the Mix** (owner 14 Dec: "when sigmund finds a acticle or newletter that is published they get posted to the mix"; owner 15 Dec, asked whether Sigmund should post only good-news articles about us or every article he finds: "only good news"). An article or newsletter he finds published goes into the Mix the same day only when it is good news: its own page names DanzStak or one of its products and speaks well of it, or reports it plainly (a launch, a feature, a listing, a favourable review). Anything else is never posted: a critical or mocking piece, a complaint, a bad review, a correction, a piece about a problem, and any piece he isn't sure about. Those go to the owner in the morning message and on Admin → Sigmund → Good news, marked "Not posted: not good news", and the owner decides. He doesn't wait for the owner to post good news. One that names a member act but not DanzStak goes in only if it is good news for that act and the act has "Announce on DanzStak" on (the same choice as scene news).
      - How it shows (Claude's proposal, not built): an "In the press" card in the Mix's one-in-five slot rotation, alongside the Bazaar item, the EPK and the members' newsletters. It carries the outlet's name and country, the headline as the outlet wrote it, the date, and "Read it on <outlet>", which opens the outlet's own page in a new tab. No article text or pictures are copied, only the headline and the link. Each article goes in once, newest first, kept 30 days like the newsletters.
      - The owner can take one off the Mix from Admin → Sigmund → Good news (Take it off Mix).
      - Until the card is built, the articles he finds are listed in the morning message; nothing is posted by hand.
@@ -1051,7 +1051,7 @@ Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San 
    - the verify runs go on until nothing is held and stop before 2 a.m.;
    - no release goes to an outlet before the owner's yes to that release; after it, only outlets verified later that fit it get it, each once;
    - a mention counts only when the page itself names DanzStak;
-   - a found article or newsletter goes into the Mix once, only after its page names DanzStak, and one about a member act only with "Announce on DanzStak" on;
+   - a found article or newsletter goes into the Mix once, only when it is good news and its page names DanzStak (owner 15 Dec: "only good news"); anything critical, or that he isn't sure is good news, goes to the owner and is never posted; one about a member act only with "Announce on DanzStak" on;
    - nothing goes to Germany, Austria, Switzerland or Liechtenstein;
    - no address appears in any log or report;
    - times show in San Francisco time.
@@ -1116,7 +1116,7 @@ Queue row SIGMUND-WELCOME.
    - Never a home address, a personal phone or a personal email, nothing about family, health or private life, and nothing from a data broker.
    - It goes into his memory (Part 3), under the member. Part 16 holds: when the member deletes it or their account, it goes the same day.
 
-3b. **The member is told, and can say no** (Claude's proposal; this needs the owner's yes and the lawyer's check before it is built). Looking up people who just joined is collecting data about them from other places, so:
+3b. **The member is told, and can say no** (Claude's proposal. Owner 15 Dec, asked whether to keep the "Don't look me up" plan for the lawyer: "yes". It stays in the plan and goes to the lawyer; nothing here is built before the lawyer's check). Looking up people who just joined is collecting data about them from other places, so:
    - DanzStak's privacy notice says Sigmund looks up public pages about new members, what he keeps and for how long.
    - The welcome says what he looked at.
    - "Don't look me up" in the welcome and in Settings deletes everything he found and stops the monthly look.
