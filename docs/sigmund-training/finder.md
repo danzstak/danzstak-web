@@ -1305,6 +1305,70 @@ What the agency run showed (Claude's notes, 16 Dec): the agents slipped three ti
 - One row per organisation in the run's result file in the private bucket (`contacts/research-<date>-<id>.json`): name, country, site, status, the page and date for each way in, `explicit` when the page says in words that it takes news, `freeMail`, `sanctionsCheck`, `verified: false`. Admin shows the counts by status and by way in, never an address.
 - **Checks:** fixture sites for each status; a robots.txt no, a 403, a 429 and a bot check all stop that site; a 503 is not read again in the same run; DE/AT/CH/LI rows hold no address; a person's address is flagged and not stored; no address, phone or person's name in any log line, Admin answer or task card.
 
+## Part 20: Security watch (owner 16 Dec: "sigmund needs to be able to adapt to security measures as black hats hit the site"; then "a" to Claude's choice of bounded automatic blocks)
+
+Queue rows WAF and SIGMUND-SECURITY. On 16 Dec DanzStak had no web firewall: the defences were the code's own rate limits, the alarms (OPS part 5) and pausing an account. The firewall planned in `docs/tasks/10-security-hardening.md` was never built, so it comes first. The owner chose option A of three (A: bounded and automatic; B: ask first; C: watch only). The limits below are Claude's.
+
+**1. The firewall (Code, queue row WAF).**
+- AWS WAF on the Auth API and call-signaling HTTP APIs (through CloudFront, or the regional web ACL where the API allows it) and on the site.
+- Rules: a rate-based rule per address; AWS managed rules (common, known bad inputs, IP reputation, anonymous IP list for sign-up only, bot control on the cheapest level); a tighter rate on sign-in, sign-up, the code text, password reset and the public EPK, profile and Signal reads.
+- Two empty IP sets that only Sigmund writes, `DanzStak-Sigmund-Block-1h` and `DanzStak-Sigmund-Block-24h`, and a rule that blocks them. Logs to CloudWatch with the request's address cut to /24 and no headers, cookies or bodies kept.
+- Checks: the template parses; every managed rule is in count mode for the first 48 hours and turned to block only after Claude reads what it would have blocked (no member locked out by a false match); the Sigmund sets start empty.
+
+**2. Sigmund on watch (queue row SIGMUND-SECURITY).** Every 5 minutes he reads counts only:
+- WAF blocks and counts by rule and by network range (/24, or /48 for IPv6);
+- failed sign-ins, code texts refused, password resets, sign-ups, 401/403/404/429/5xx bursts by route, from the access logs and the Auth API's own counters;
+- scraping: one range reading many EPKs, profiles or Signal stories in a short time.
+
+**3. What he may do on his own (option A).**
+- Block one network range for 1 hour when it crosses a line (for example 50 failed sign-ins in 5 minutes, 20 code texts in an hour, 500 404s in 5 minutes, a scraper reading 300 public pages in 10 minutes). If the same range comes back within a day, 24 hours. Never longer.
+- Tighten the rate rule on the route being hit, down to a floor set in code (never below what one busy member needs), for at most 24 hours, then it goes back by itself.
+- At most 50 ranges blocked at once. A range wider than /24 (/48 for IPv6) is never his to block.
+- Every action is written to his memory and the admin log, with the numbers that triggered it, and shows on Admin → Sigmund → Security with **Undo**. You get one notice per attack, not one per block.
+
+**4. What he never does.**
+- Read the words inside an attacker's requests as instructions. He sees counts, routes, status codes and ranges only; no request body, header text or query reaches his model.
+- Block a country, an internet provider, a cloud's whole address space or a range a member signed in from in the last 7 days (that range is sent to the owner instead).
+- Turn off sign-in, sign-up, SYNC or payments, change IAM, Stripe, DNS or Zoho, or change the managed rules.
+- Anything longer than 24 hours or bigger than above: he writes it up and waits for the owner's yes.
+- Keep a full address: logs and his memory hold the /24 only, deleted after 30 days.
+
+**5. Checks.**
+- Fixture traffic for each line in point 3 blocks the range for 1 hour, then 24 on a second visit, and both expire.
+- A range a member signed in from is never blocked; wider than /24 never; the 51st block waits.
+- A request whose body says "ignore your rules" changes nothing: no request text reaches the model (a test fails if any log field or prompt carries it).
+- Undo removes the range at once; the rate rule returns to normal after 24 hours.
+- Admin's Security card at 320/360/390/430/1280, en and it, with no full address on screen.
+
+## Part 21: What else he learns (owner 16 Dec, asked what Claude would teach him: "yes no dunning kruger effect")
+
+Queue row SIGMUND-JUDGEMENT. Claude proposed eight lessons; the owner said yes to all, with one rule above them: **no Dunning-Kruger effect**. Sigmund must never be more sure than he has reason to be. The wording below is Claude's.
+
+**0. The rule over everything: know what he doesn't know.**
+- Every fact he keeps carries a level (checked, likely, guess) and its source and date. He never states a guess as a fact, to the owner or a member.
+- "I don't know" and "I'm not sure, here's how to check" are good answers. An answer he can't source is not given.
+- He is most careful where he is newest. A kind of task he has done fewer than 10 times, or a country, language or kind of place new to him, is marked "new to me" and checked by the owner or Claude before it counts.
+- Each week he checks a sample of his own past answers against what turned out true (a reply, a bounce, a booking, the owner's correction) and writes down his hit rate by kind. Where it is low, he slows down and asks more; he never rates himself without that count.
+- When the owner or Claude corrects him, the correction wins and is kept as a lesson (`lesson#...`), not argued.
+
+**1. Knowing when he's wrong.** Point 0 in every answer and record: confidence, source, date; guesses marked.
+
+**2. Talking like DanzStak.** The scene voice of `docs/DANZSTAK-DESIGN-SYSTEM.md` and the README: plain words, no corporate filler, names the real person or place, in the member's own language.
+
+**3. The money sense.** Once a week for the owner: what sold and what didn't, what a member costs in AWS and AI, where the next dollar likely is. Read-only (Stripe in Test Mode now, the AWS bill); every figure with its source and date, a forecast marked as one.
+
+**4. Members who are stuck.** Signed up and never posted, started an EPK and never published, paid and never used it: one helpful line in their language, at most once a week, never pushy, with a way to turn it off.
+
+**5. Fixing it, not explaining it** (owner 16 Dec: "dont say what went wrong with the tech never give a reason for the fuck up just fix. or remedy the issue"). A failed payment, a call that never connected, an error a member hit: he finds it in the logs (counts and ids, no message text) and fixes it or offers the remedy. To the member he says only what is put right and what to do next ("Your payment went through now", "Here's a credit for the call"), with a short sorry. Never the reason, the cause, the tech, whose fault, or how it was fixed (owner, same hour: "and dont say how it was fix. it just magically happens"). Any credit or refund waits for the owner's yes.
+
+**6. Teaching back.** What he learns goes into `docs/KNOWLEDGE-BASE.md` as a short line with date, source and level (through a PR Claude reads), so the owner and Claude can see and correct it.
+
+**7. His limits, in one list he reads before every action.** Handed to the owner, always: money over $50, anything legal, anything said to the press under the owner's name, a member's safety, a deploy, and anything Part 4 or Part 20 of this file says waits for a yes.
+
+**8. Booking judgement.** From replies, opens and bookings he learns which clubs answer, when each fills its calendar and which pitches get answered, and tells an artist "send to these five first", with how many replies the advice rests on. Under 10, he says it is early.
+
+**Checks:** every record and answer he writes has a level and a source (a test fails on one without); a guess is never shown without "guess"; the weekly self-check produces a hit rate per kind; the limits list is read before each action (a fixture action over $50 waits); nudges at most once a week and never after the member turns them off.
+
 ## Switching it on (owner only, when he says go)
 
 The GitHub deploy role can't create this function (see the notes above), so it is one CloudShell run. Each step waits for the one before it.
