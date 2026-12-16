@@ -257,7 +257,7 @@ const crypto = require("node:crypto");
   const sns = index.slice(index.indexOf('record?.EventSource === "aws:sns"'), index.indexOf("A paused account can't post"));
   assert.ok(sns.indexOf("campaignResults.events") > 0 && sns.indexOf("campaignResults.events") < sns.indexOf("newsletter.events") && sns.indexOf("newsletter.events") < sns.indexOf("tourManagerBilling"), "campaign events first, then newsletter, then booking mail");
   assert.match(sns, /others = event\.Records\.filter\(record => !isCampaignRecord\(record\)\)/, "a campaign event never reaches booking mail");
-  assert.match(index, /campaignResults,\n/, "ops gets campaign results");
+  assert.match(index, /campaignResults,\r?\n/, "ops gets campaign results");
 
   // Deploy route, smoke check, page words, page loaded and cached.
   assert.ok(fs.readFileSync("aws-deploy-auth-api.ps1", "utf8").includes('"GET /ops/campaigns"'));
