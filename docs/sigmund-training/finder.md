@@ -612,10 +612,17 @@ The connectors at the start:
 
 **Chrome (owner 14 Dec: "chrome as well", "sigmund needs to be able to fillout forms in chrome", "and remember what its filling out").** A Chrome of his own, run on the server (a function of its own beside the finder, called by him). It is never the owner's Chrome and never holds the owner's sign-ins.
 - **Reading:** a page whose contents show only with JavaScript (the plain reader sees an empty page) is read in Chrome. The web rules are the same: robots.txt, never past a 403 or 429, his user agent, never a login.
-- **Filling out forms:** an outlet's submission or contact form, filled with DanzStak's own words and DanzStak's own contact details, from a release the owner said yes to (release, sender and list, as for every send).
-  - Never a CAPTCHA solved or got around, never a form behind a login, never a form that asks for money or an account, never a place in Germany, Austria, Switzerland or Liechtenstein.
-  - One form per outlet per release.
-  - **Whether he presses Send waits for the owner.** Today spec 53 says form-only outlets get a pre-filled pitch to copy and "DanzStak never submits forms for them". Until the owner changes that, Chrome fills nothing that sends.
+- **Which forms (owner 15 Dec: "sigmund needs to be able to fill out webforms as well", "so it needs to be able to open websites and fill out forms").** Asked which forms he should fill, the owner picked all four:
+  - **outlet submission forms:** magazines, blogs and radio that take news only through a form on their site, not by email;
+  - **club booking forms:** venues and promoters whose site has a booking or contact form instead of an email address;
+  - **data broker removals:** the removal forms for the owner's own listings on people-search sites (Part 13, point 6);
+  - **other site forms:** newsletter sign-ups, directory listings for DanzStak, and similar.
+- **Who presses Submit (owner 15 Dec).** Asked "When Sigmund has filled a form, who presses Submit?", the owner picked **"Your yes to the list"**: "Same as email sends: you say yes to the exact release and list, then he submits those forms himself. CAPTCHAs and logins come to you."
+  - So a form goes only to a place on a list the owner said yes to, with the release he said yes to. For a data broker removal, his tap on **Remove** on that listing's card (Part 13, point 6) is the yes.
+  - The form carries DanzStak's own words and DanzStak's own contact details.
+  - Never a CAPTCHA solved or got around, and never a form behind a login: those come to the owner as the form's link with what can be filled in already. Never a form that asks for money, and never a place in Germany, Austria, Switzerland or Liechtenstein.
+  - One form per place per release.
+  - **Open questions (Claude's, not decided by the owner):** (1) a club booking form carries whose pitch: DanzStak's own invitation, or a member's pitch, which would also need that member's yes as the Booking Agent's Send does? (2) A form that makes an account (some directory listings) counts as a login and comes to the owner: confirm. (3) Spec 53's rule for **members'** Signal sends (form-only outlets get a pre-filled pitch to copy, and DanzStak never submits forms for them) is unchanged until the owner says otherwise.
 - **He remembers what he fills out:** for each form, its date, the outlet's key, the form's page, which release, each field's label and which of DanzStak's own words went in, whether it was sent, and the page's short answer ("Thanks, we got it"). Kept in his table (`form#<host>` / `<date>`), so he never fills the same form twice for a release, and shown in Admin → Sigmund. Never the outlet's own data, a person's name or an address.
 - **Built after the inbox:** Chrome needs a browser packaged for AWS Lambda (a container image of its own), and its own checks.
 
