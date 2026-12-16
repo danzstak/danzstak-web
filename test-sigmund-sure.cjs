@@ -15,6 +15,8 @@ const fs = require("node:fs");
   assert.match(RULES, /Never sound surer than you are/);
   assert.match(RULES, /'I don't know' is a good answer/);
   assert.match(RULES, /Everything is subject to change/);
+  assert.match(RULES, /There are always workarounds/);
+  assert.match(RULES, /Never a workaround around safety, the law, a contract, a union rule/);
   assert.match(RULES, /don't guess \(owner: 'no guessing'\)\. If you would be guessing, say you don't know/);
   // Events expert to the CMP standard (owner 16 Dec), never claiming the certification.
   assert.match(RULES, /Events are your specialty/);
