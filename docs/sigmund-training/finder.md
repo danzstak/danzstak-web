@@ -816,6 +816,17 @@ Queue row SIGMUND-WORKBENCH. It needs the `workbench` and `reasoning` connectors
      - (b) **A container in DanzStak's own AWS account** (Fargate), started for each job and stopped after. Everything stays in DanzStak's account, but DanzStak builds and maintains the harness and the image.
 3. **The languages he writes:**
    - **People's languages:** English, Italian, French and Spanish on every screen, email and draft a member reads (the language sweep stays at zero English). Releases go out in each outlet's language from stored translations that were reviewed, never machine-translated at send without review (SIGNAL-WIRE).
+   - **Every language** (owner 15 Dec: "Sigmund must be multi lingual"). Asked what to add, he chose all four (the quoted words are the options Claude offered):
+     - **Reads every language:** "He reads sites, feeds, forms and replies in any language and understands them: desks, mentions, answers to releases."
+     - **Members in their own:** "Every member hears from him in their own language, beyond the four (German, Portuguese, Czech and any other)."
+     - **Writes in any language:** "Releases, newsletters, forms and emails in each place's own language, every one checked before it goes out."
+     - **Talks with you in any:** "You can ask him things on Admin in any language, and he answers in it."
+     - Claude's proposals:
+       - **Writing to members.** His messages to a member (the welcome, his notices) are written in the member's language by the `reasoning` connector. DanzStak's own screens stay in the four languages until the owner says otherwise (open question below).
+       - **Checking a translation.** A second model reads the translation back against the original: no fact added or lost, and names, titles, venues and links exactly as written (the SIGNAL-WIRE rule). A copy that fails goes to the owner, never out.
+       - **Knowing the language.** He tells a page's or a reply's language from the page itself (its lang tag, then the text). His desk words, watch terms and kinds of reply work in every language, not from a fixed list.
+       - **No new rules.** What he keeps, and the send rules, are the same in every language.
+     - Open question: should DanzStak's own screens (menus, buttons, Help) go beyond English, Italian, French and Spanish too, and which language first?
    - **Code:** the languages DanzStak is written in:
      - JavaScript (Node `.mjs` for the Auth API and his finder; browser scripts for the pages);
      - HTML and CSS (Tailwind for the UI kit);
