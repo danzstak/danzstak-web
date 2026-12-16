@@ -160,6 +160,25 @@ export function inboxSummary(inbox) {
   const places = (Array.isArray(inbox?.places) ? inbox.places : []).filter(item => PLACE_HOST.test(String(item?.place || "")) && ANSWER_NAME.test(String(item?.answer || ""))).slice(0, 20).map(item => ({ place: String(item.place), answer: String(item.answer) }));
   return { stopped: /^[A-Za-z_:-]{1,40}$/.test(String(inbox?.stopped || "")) ? String(inbox.stopped) : "", read: whole(inbox?.read), suppressed: whole(inbox?.suppressed), flagged: whole(inbox?.flagged), answers, places };
 }
+// The watch's part of the last run (sigmund-watch.mjs, through sigmund-finder.mjs): counts only.
+const WATCH_COUNTS = ["listed", "picked", "read", "blocked", "down", "moved", "behind", "mentions", "newMentions", "readThisWeek"];
+export function watchSummary(watch) {
+  const whole = value => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.floor(Number(value)) : 0);
+  return { stopped: /^[A-Za-z_:-]{1,40}$/.test(String(watch?.stopped || "")) ? String(watch.stopped) : "", ...Object.fromEntries(WATCH_COUNTS.map(name => [name, whole(watch?.[name])])) };
+}
+// The newest mentions the watch kept (settings `watch`, written on real runs only): the site, its own https page, the
+// page's own title, the term that matched and when. Anything else, or a page off its site, never reaches Admin.
+export function recentMentions(text) {
+  let saved = null;
+  try { saved = JSON.parse(String(text || "")); } catch { saved = null; }
+  const plain = (value, max) => String(value || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  return (Array.isArray(saved?.recent) ? saved.recent : []).filter(row => {
+    if (!PLACE_HOST.test(String(row?.host || ""))) return false;
+    let page = null;
+    try { page = new URL(String(row.page || "")); } catch { return false; }
+    return page.protocol === "https:" && (page.hostname === row.host || page.hostname.endsWith(`.${row.host}`)) && !Number.isNaN(Date.parse(String(row.foundAt || "")));
+  }).slice(0, 20).map(row => ({ host: row.host, page: new URL(row.page).href, title: plain(row.title, 120), term: plain(row.term, 80), foundAt: new Date(Date.parse(row.foundAt)).toISOString() }));
+}
 // What a card costs before Start: searches, model calls, pages read, about how many US$, and how many finder runs.
 export function taskCost(card) {
   if (card.job === "check") return { searches: 0, calls: 0, pages: card.count, usd: 0, runs: Math.ceil(card.count / TASK_RUN.verify) };
@@ -246,7 +265,8 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
       enabled: finderSwitch?.finderEnabled?.BOOL === true,
       switchedAt: finderSwitch?.at?.S || "",
       connectors: connectorStates(connectors),
-      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}) },
+      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}), ...(lastRun.watch ? { watch: watchSummary(lastRun.watch) } : {}) },
+      mentions: recentMentions(settings?.watch?.S),
       today: { searches: Number(day?.brave?.N || 0), usd: Number(day?.usd?.N || 0), caps: DAY_CAPS },
       tasks: [...tasks].reverse().sort((a, b) => String(b.at).localeCompare(String(a.at))), // newest first
       limits: TASK_LIMITS

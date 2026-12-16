@@ -275,5 +275,41 @@ class QueryCommand extends Command {}
   assert.ok(!/Scan|Delete/.test(source.replace(/^\s*\/\/.*$/gm, "")), "no scan and no delete");
   assert.ok(!/client-ses|SendEmail|SendRawEmail|nodemailer|smtp|console\.log/i.test(source));
 
+  // ===== The watch's rows (SIGMUND-WATCH part 2): a site as he last read it, and a mention kept once =====
+  {
+    const W = await import("./infrastructure/auth-api/sigmund-watch.mjs");
+    assert.deepEqual(M.keys.siteNow("https://www.Zine.example/x"), { pk: "site#zine.example", sk: "now" }, "a host, never a page or www");
+    const fp = W.pathFingerprint("https://news.zine.example/a");
+    assert.deepEqual(M.keys.mention("zine.example", fp), { pk: "mention#zine.example", sk: `path#${fp}` });
+    refused(() => M.keys.mention("zine.example", "../x"));
+    refused(() => M.keys.siteNow("Not A Host"), "not a host");
+    const site = M.siteNowItem({ host: "zine.example", kinds: ["sent", "read"], firstAt: "2026-12-01T00:00:00Z", lastAt: "2026-12-10T00:00:00Z", lastReadAt: NOW, state: "moved", movedTo: "https://newzine.example/", mentions: 2 });
+    assert.deepEqual(site, { pk: "site#zine.example", sk: "now", host: "zine.example", kinds: ["sent", "read"], firstAt: "2026-12-01T00:00:00.000Z", lastAt: "2026-12-10T00:00:00.000Z", lastReadAt: "2026-12-13T03:00:00.000Z", state: "moved", movedTo: "newzine.example", mentions: 2 });
+    assert.ok(M.guardItem(site), "a watched site passes the guard");
+    refused(() => M.siteNowItem({ host: "zine.example", lastReadAt: NOW, state: "hacked" }), "unknown watch state");
+    refused(() => M.siteNowItem({ host: "zine.example", lastReadAt: NOW, state: "read", kinds: ["Sent Mail"] }), "bad touch kinds");
+    refused(() => M.siteNowItem({ host: "zine.example", lastReadAt: NOW, state: "moved", movedTo: "editor@newzine.example" }), "moved to something that is not a host");
+    const row = { host: "zine.example", page: "https://news.zine.example/a", title: "DanzStak  opens\nits doors", term: "DanzStak", foundAt: NOW };
+    const mention = M.mentionItem({ ...row, fp });
+    assert.deepEqual(mention, { pk: "mention#zine.example", sk: `path#${fp}`, host: "zine.example", page: "https://news.zine.example/a", title: "DanzStak opens its doors", term: "DanzStak", foundAt: "2026-12-13T03:00:00.000Z" });
+    assert.ok(M.guardItem(mention), "a mention passes the guard: no quote, no address");
+    refused(() => M.mentionItem({ ...row, fp, page: "https://other.example/a" }), "a page that is not the site's own");
+    refused(() => M.mentionItem({ ...row, fp, page: "http://zine.example/a" }), "a page that is not the site's own");
+    assert.equal(M.mentionItem({ ...row, fp, title: "x".repeat(300) }).title.length, 120);
+
+    // keepMention: "new" the first time, "known" after; a title the guard refuses is dropped, the mention kept without it.
+    const items = new Map(), id = key => `${key.pk}|${key.sk}`, puts = [];
+    const store = { async get(key) { return items.get(id(key)) || null; }, async getMany() { return []; }, async put(item) { puts.push(item); items.set(id(item), item); }, async query() { return []; } };
+    const memory = M.createSigmundMemory({ store, clock: () => NOW });
+    assert.equal(await memory.keepMention(row), "new");
+    assert.equal(await memory.keepMention(row), "known", "a page is kept once");
+    assert.equal(puts.length, 1);
+    assert.equal(await memory.keepMention({ ...row, page: "https://zine.example/b", title: "Call DanzStak on +1 415 555 0100" }), "new");
+    assert.equal(puts.at(-1).title, "", "a phone number in a title is never kept; the mention is");
+    await memory.watchedSite({ host: "zine.example", kinds: ["sent"], lastReadAt: NOW, state: "read", mentions: 2 });
+    assert.equal(puts.at(-1).pk, "site#zine.example");
+    for (const item of puts) assert.ok(M.guardItem(item), "every write passes the guard");
+  }
+
   console.log("test-sigmund-memory-table: all checks passed");
 })().catch(error => { console.error(error); process.exit(1); });
