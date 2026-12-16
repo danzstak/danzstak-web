@@ -204,10 +204,13 @@ const { spawnSync } = require("node:child_process");
   assert.match(page, /default-src 'self'/); assert.ok(!/<script[^>]+src="https?:/.test(page), "no third-party script");
   const advertise = fs.readFileSync("assets/advertise.js", "utf8");
   for (const code of ["it", "fr", "es", "de"]) assert.ok(new RegExp(`\\b${code}: \\{ stamp:`).test(advertise), `advertise page reads in ${code}`);
+  // No member count in print (owner 2026-12-15): the page shows no number of members and asks the server for none.
+  assert.ok(!/advReach|signup\/status|\breach:|members so far|membri finora|membres pour|miembros por|Mitglieder/.test(advertise + page), "advertise page shows no member count");
+  assert.ok(!/fetch\(/.test(advertise) && /connect-src 'self';/.test(page), "advertise page fetches nothing");
   const keys = [...page.matchAll(/data-t="(\w+)"/g)].map(match => match[1]);
   for (const code of ["it", "fr", "es", "de"]) {
     const block = advertise.slice(advertise.indexOf(`${code}: { stamp:`));
-    for (const word of new Set(keys)) assert.ok(new RegExp(`\\b${word}: "`).test(block.slice(0, block.indexOf("reach:") + 200)), `advertise.html "${word}" is translated in ${code}`);
+    for (const word of new Set(keys)) assert.ok(new RegExp(`\\b${word}: "`).test(block.slice(0, block.indexOf("allIn:") + 120)), `advertise.html "${word}" is translated in ${code}`);
   }
 
   // --- The reader's box: nothing about the reader leaves the page; every word translated.
