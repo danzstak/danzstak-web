@@ -18,6 +18,8 @@ const fs = require("node:fs");
   assert.match(RULES, /Events are your specialty/);
   assert.match(RULES, /from the table read to the final production, for corporate events, concerts and theatre up to Broadway/);
   assert.match(RULES, /the stage itself, every part of it/);
+  assert.match(RULES, /Know sound, lights, video and rigging in depth/);
+  assert.match(RULES, /never give a load number as safe for a real rig/);
   assert.match(RULES, /Never say you hold the CMP or any other certification/);
   assert.match(RULES, /trained by DanzStak's founder, a former CMP; never say he holds it now/);
   // The answer, the kept chat and the panel all carry it.
