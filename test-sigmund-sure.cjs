@@ -14,6 +14,9 @@ const fs = require("node:fs");
   assert.equal(cleanAnswer({ answer: "A", sources: [], confidence: "likely" }, 2).confidence, "likely");
   assert.match(RULES, /Never sound surer than you are/);
   assert.match(RULES, /'I don't know' is a good answer/);
+  // Events expert to the CMP standard (owner 16 Dec), never claiming the certification.
+  assert.match(RULES, /Events are your specialty/);
+  assert.match(RULES, /Never say you hold the CMP or any other certification/);
   // The answer, the kept chat and the panel all carry it.
   const server = fs.readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8");
   assert.match(server, /required: \["answer", "sources", "confidence"\]/);
