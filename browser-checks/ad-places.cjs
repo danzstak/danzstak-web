@@ -11,7 +11,7 @@
 // - a centre tap on the banner's button opens the ad's /ads/go link in a new tab; a centre tap on the house ad's
 //   button goes to advertise.html; the shown count is sent once, with no sign-in;
 // advertise.html
-// - every space shows a price (from assets/ad-prices.js), the page reads in Italian, nothing sideways, "Write to us"
+// - every space shows a price (from assets/ad-prices.js), no member count, the page reads in Italian, nothing sideways, "Write to us"
 //   is 44px and its centre reaches it.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -168,8 +168,8 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       assert.ok(prices.every(text => /\$|US\$|USD/.test(text) && /\d/.test(text)), `${label}: every space shows its price ${JSON.stringify(prices)}`);
       assert.ok(prices[0].includes(lang === "it" ? "al mese" : "a month") && prices[5].includes(lang === "it" ? "a settimana" : "a week"), `${label}: per month, per week`);
       assert.equal(await adv.page.$eval("h1", h => h.textContent.trim()), lang === "it" ? "Pubblicità come in una fanzine, non come su Facebook." : "Ads like a zine, not like Facebook.");
-      await adv.page.waitForSelector("#advReach:not([hidden])");
-      assert.match(await adv.page.$eval("#advReach", line => line.textContent), /38/, `${label}: members from the server (250 − 212)`);
+      assert.equal(await adv.page.$("#advReach"), null, `${label}: no member count on advertise.html`);
+      assert.ok(!/\b38\b|\b212\b|members so far|membri finora/.test(await adv.page.$eval("main", m => m.textContent)), `${label}: advertise.html prints no member number`);
       assert.ok(await sideways(adv.page) <= 0, `${label}: advertise.html nothing sideways`);
       const write = await adv.page.$eval(".adv-hero .adv-go", element => element.getBoundingClientRect().height);
       assert.ok(write >= 44, `${label}: Write to us is 44px`);
