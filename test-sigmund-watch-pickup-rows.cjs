@@ -49,6 +49,10 @@ const fs = require("node:fs");
   assert.equal(W.queuePickups([], Array.from({ length: 80 }, (_, n) => mk(`s${n}.example`, `2026-12-18T00:${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}Z`))).length, 50);
   assert.equal(W.queuePickups([], [mk("a.example", "2026-12-19T00:00:00Z"), mk("a.example", "2026-12-18T00:00:00Z", "2027-02-01")]).length, 2, "the same site for two releases is two pickups");
   assert.deepEqual(W.queuePickups(null, [{ host: "x.example" }]), [], "a row without its release or page is dropped");
+  const front = { ...mk("d.example", "2026-12-19T00:00:00Z"), page: "https://d.example/" }, article = { ...mk("d.example", "2026-12-18T00:00:00Z"), page: "https://d.example/news/launch/" };
+  assert.deepEqual(W.queuePickups([article], [front]).map(row => row.page), ["https://d.example/news/launch/"], "the article wins over the front page that lists its headline, even found earlier");
+  assert.deepEqual(W.queuePickups([], [front, article]).map(row => row.page), ["https://d.example/news/launch/"]);
+  assert.deepEqual(W.queuePickups([front], []).map(row => row.page), ["https://d.example/"], "a front page alone still counts");
 
   // --- The watch step hands the kept pickups, new and known, to the summary; a refused mention and a dry run hand none.
   const feed = `<rss><channel><generator>https://wordpress.org/?v=6</generator>${[
@@ -57,7 +61,7 @@ const fs = require("node:fs");
     [headline, "https://zine.example/news/again/", "DanzStak"]
   ].map(([title, link, text]) => `<item><title>${title}</title><link>${link}</link><pubDate>Fri, 18 Dec 2026 09:00:00 GMT</pubDate><description>${text}</description></item>`).join("")}</channel></rss>`;
   const pages = new Map([
-    ["https://zine.example/", { ok: true, url: "https://zine.example/", body: `<html><head><title>Zine</title><link rel="alternate" type="application/rss+xml" href="https://zine.example/news/feed/"></head><body>Welcome</body></html>` }],
+    ["https://zine.example/", { ok: true, url: "https://zine.example/", body: `<html><head><title>Zine</title><link rel="alternate" type="application/rss+xml" href="https://zine.example/news/feed/"></head><body>Welcome. Latest: ${headline}</body></html>` }],
     ["https://zine.example/news/feed/", { ok: true, url: "https://zine.example/news/feed/", body: feed }]
   ]);
   const fetchPage = async url => pages.get(url) || { ok: false, reason: "not-found", status: 404 };
@@ -76,18 +80,19 @@ const fs = require("node:fs");
   };
   let store = makeStore({ "https://zine.example/news/again/": "known" });
   let report = await W.createWatchStep({ fetchPage, store, clock: () => NOW })({ dryRun: false });
-  assert.equal(report.pickups, 2, "two of the three mentions carry the headline");
+  assert.equal(report.pickups, 3, "the front page listing the headline and two of the three feed items carry it");
   assert.equal(store.calls.length, 1);
-  assert.equal(store.calls[0].summary.pickups, 2, "Admin's summary counts them");
-  assert.deepEqual(store.calls[0].picks.map(row => row.page).sort(), ["https://zine.example/news/again/", "https://zine.example/news/launch/"], "a known mention's pickup is queued again: the press row is written once");
-  assert.ok(store.calls[0].picks.every(row => row.release === "2026-12-24" && row.publishedAt === "2026-12-18T09:00:00.000Z" && row.foundAt === nowIso));
+  assert.equal(store.calls[0].summary.pickups, 3, "Admin's summary counts them");
+  assert.deepEqual(store.calls[0].picks.map(row => row.page).sort(), ["https://zine.example/", "https://zine.example/news/again/", "https://zine.example/news/launch/"], "a known mention's pickup is queued again: the press row is written once");
+  assert.notEqual(W.queuePickups([], store.calls[0].picks)[0].page, "https://zine.example/", "on the record the site's article stands, not its front page");
+  assert.ok(store.calls[0].picks.every(row => row.release === "2026-12-24" && row.foundAt === nowIso && row.publishedAt === (row.page === "https://zine.example/" ? nowIso : "2026-12-18T09:00:00.000Z")), "a dated page keeps its own date; the undated front page is dated by the day found");
   assert.ok(!JSON.stringify(store.calls[0].picks).includes("Christmas Eve"), "no page text travels");
-  store = makeStore({ "https://zine.example/news/launch/": "", "https://zine.example/news/again/": "" });
+  store = makeStore({ "https://zine.example/": "", "https://zine.example/news/launch/": "", "https://zine.example/news/again/": "" });
   report = await W.createWatchStep({ fetchPage, store, clock: () => NOW })({ dryRun: false });
   assert.deepEqual(store.calls[0].picks, [], "a mention his memory refused is no pickup");
   store = makeStore({});
   report = await W.createWatchStep({ fetchPage, store, clock: () => NOW })({ dryRun: true });
-  assert.equal(report.pickups, 2, "a practice run counts them");
+  assert.equal(report.pickups, 3, "a practice run counts them");
   assert.deepEqual(store.calls, [], "and writes nothing");
 
   // --- Reading the record back (the Auth API): the site's own https page, a known release, real dates; the rest dropped.

@@ -363,11 +363,17 @@ export function pickupQueueRow(row) {
   if (!Number.isFinite(publishedAt) || !Number.isFinite(foundAt)) return null;
   return { host, page: String(row.page), title: String(row.title || "").slice(0, TITLE_MAX), release: String(row.pickup.release), publishedAt: new Date(publishedAt).toISOString(), foundAt: new Date(foundAt).toISOString() };
 }
-// The record's list after a run: this run's pickups first, then the ones before, one a site for each release (the newest
-// find wins), newest first, cut to WATCH_QUEUE.
+// The record's list after a run: this run's pickups and the ones before, one a site for each release, newest first, cut
+// to WATCH_QUEUE. For one site and release the article itself wins over the site's front page that only lists its
+// headline, then the newest find.
+const frontPage = page => { try { const url = new URL(page); return url.pathname === "/" && !url.search; } catch { return true; } };
 export function queuePickups(before = [], fresh = [], cap = WATCH_QUEUE) {
   const rows = [...(Array.isArray(fresh) ? fresh : []), ...(Array.isArray(before) ? before : [])].filter(row => row?.host && row?.release && row?.page);
-  rows.sort((a, b) => String(b.foundAt || "").localeCompare(String(a.foundAt || "")));
-  const seen = new Set();
-  return rows.filter(row => { const key = `${row.release} ${row.host}`; if (seen.has(key)) return false; seen.add(key); return true; }).slice(0, cap);
+  const best = new Map();
+  for (const row of rows) {
+    const key = `${row.release} ${row.host}`, held = best.get(key);
+    const better = !held || (frontPage(held.page) && !frontPage(row.page)) || (frontPage(held.page) === frontPage(row.page) && String(row.foundAt || "") > String(held.foundAt || ""));
+    if (better) best.set(key, row);
+  }
+  return [...best.values()].sort((a, b) => String(b.foundAt || "").localeCompare(String(a.foundAt || ""))).slice(0, cap);
 }
