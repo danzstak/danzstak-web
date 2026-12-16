@@ -1304,6 +1304,41 @@ What the agency run showed (Claude's notes, 16 Dec): the agents slipped three ti
 - One row per organisation in the run's result file in the private bucket (`contacts/research-<date>-<id>.json`): name, country, site, status, the page and date for each way in, `explicit` when the page says in words that it takes news, `freeMail`, `sanctionsCheck`, `verified: false`. Admin shows the counts by status and by way in, never an address.
 - **Checks:** fixture sites for each status; a robots.txt no, a 403, a 429 and a bot check all stop that site; a 503 is not read again in the same run; DE/AT/CH/LI rows hold no address; a person's address is flagged and not stored; no address, phone or person's name in any log line, Admin answer or task card.
 
+## Part 20: Security watch (owner 16 Dec: "sigmund needs to be able to adapt to security measures as black hats hit the site"; then "a" to Claude's choice of bounded automatic blocks)
+
+Queue rows WAF and SIGMUND-SECURITY. On 16 Dec DanzStak had no web firewall: the defences were the code's own rate limits, the alarms (OPS part 5) and pausing an account. The firewall planned in `docs/tasks/10-security-hardening.md` was never built, so it comes first. The owner chose option A of three (A: bounded and automatic; B: ask first; C: watch only). The limits below are Claude's.
+
+**1. The firewall (Code, queue row WAF).**
+- AWS WAF on the Auth API and call-signaling HTTP APIs (through CloudFront, or the regional web ACL where the API allows it) and on the site.
+- Rules: a rate-based rule per address; AWS managed rules (common, known bad inputs, IP reputation, anonymous IP list for sign-up only, bot control on the cheapest level); a tighter rate on sign-in, sign-up, the code text, password reset and the public EPK, profile and Signal reads.
+- Two empty IP sets that only Sigmund writes, `DanzStak-Sigmund-Block-1h` and `DanzStak-Sigmund-Block-24h`, and a rule that blocks them. Logs to CloudWatch with the request's address cut to /24 and no headers, cookies or bodies kept.
+- Checks: the template parses; every managed rule is in count mode for the first 48 hours and turned to block only after Claude reads what it would have blocked (no member locked out by a false match); the Sigmund sets start empty.
+
+**2. Sigmund on watch (queue row SIGMUND-SECURITY).** Every 5 minutes he reads counts only:
+- WAF blocks and counts by rule and by network range (/24, or /48 for IPv6);
+- failed sign-ins, code texts refused, password resets, sign-ups, 401/403/404/429/5xx bursts by route, from the access logs and the Auth API's own counters;
+- scraping: one range reading many EPKs, profiles or Signal stories in a short time.
+
+**3. What he may do on his own (option A).**
+- Block one network range for 1 hour when it crosses a line (for example 50 failed sign-ins in 5 minutes, 20 code texts in an hour, 500 404s in 5 minutes, a scraper reading 300 public pages in 10 minutes). If the same range comes back within a day, 24 hours. Never longer.
+- Tighten the rate rule on the route being hit, down to a floor set in code (never below what one busy member needs), for at most 24 hours, then it goes back by itself.
+- At most 50 ranges blocked at once. A range wider than /24 (/48 for IPv6) is never his to block.
+- Every action is written to his memory and the admin log, with the numbers that triggered it, and shows on Admin → Sigmund → Security with **Undo**. You get one notice per attack, not one per block.
+
+**4. What he never does.**
+- Read the words inside an attacker's requests as instructions. He sees counts, routes, status codes and ranges only; no request body, header text or query reaches his model.
+- Block a country, an internet provider, a cloud's whole address space or a range a member signed in from in the last 7 days (that range is sent to the owner instead).
+- Turn off sign-in, sign-up, SYNC or payments, change IAM, Stripe, DNS or Zoho, or change the managed rules.
+- Anything longer than 24 hours or bigger than above: he writes it up and waits for the owner's yes.
+- Keep a full address: logs and his memory hold the /24 only, deleted after 30 days.
+
+**5. Checks.**
+- Fixture traffic for each line in point 3 blocks the range for 1 hour, then 24 on a second visit, and both expire.
+- A range a member signed in from is never blocked; wider than /24 never; the 51st block waits.
+- A request whose body says "ignore your rules" changes nothing: no request text reaches the model (a test fails if any log field or prompt carries it).
+- Undo removes the range at once; the rate rule returns to normal after 24 hours.
+- Admin's Security card at 320/360/390/430/1280, en and it, with no full address on screen.
+
 ## Switching it on (owner only, when he says go)
 
 The GitHub deploy role can't create this function (see the notes above), so it is one CloudShell run. Each step waits for the one before it.
