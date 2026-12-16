@@ -17,6 +17,7 @@ import { samePlaceKey } from "./place-key.mjs";
 import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-connectors.mjs";
 import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
 import { INBOX_SECRET, createInboxStep, zohoReader } from "./sigmund-inbox.mjs";
+import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep } from "./sigmund-watch.mjs";
 
 // ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
 // for Admin → Sigmund. The switch, the ledger and the run log are in his own table (Part 3b): settings / switch,
@@ -56,10 +57,12 @@ export const botCheckPage = body => String(body || "").length < 60000 && BOT_CHE
 
 // A raw page reader for the finder: https and public addresses only (the same SSRF guard as the AI EPK), robots.txt
 // obeyed for DanzStakSigmund and *, at most 3 redirects, a size cap and a timeout. It keeps the HTML, because the
-// contact reader needs mailto: links and the contact page's link.
+// contact reader needs mailto: links and the contact page's link. fetchPage(url, { feed: true }) reads a feed instead
+// (RSS, Atom or other XML; the watch, sigmund-watch.mjs), under the same rules.
+const PAGE_TYPES = /text\/html|text\/plain|application\/xhtml/i, FEED_TYPES = /xml|rss|atom|text\/plain/i;
 export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs = 8000, maxBytes = 3000000, userAgent = "DanzStakSigmund/1.0 (+https://danzstak.com)" } = {}) {
   const robots = new Map();
-  async function get(url, accept) {
+  async function get(url, accept, types = PAGE_TYPES) {
     let current = await safePublicUrl(url, resolver);
     for (let hop = 0; current && hop < 4; hop += 1) {
       const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -67,7 +70,7 @@ export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs
         const response = await fetcher(current.href, { redirect: "manual", signal: controller.signal, headers: { accept, "user-agent": userAgent } });
         if (response.status >= 300 && response.status < 400) { current = await safePublicUrl(new URL(response.headers.get("location") || "", current).href, resolver); continue; }
         if (!response.ok) return { status: response.status };
-        if (!/text\/html|text\/plain|application\/xhtml/i.test(String(response.headers.get("content-type") || ""))) return { status: 415 };
+        if (!types.test(String(response.headers.get("content-type") || ""))) return { status: 415 };
         const body = (await response.text()).slice(0, maxBytes);
         return { status: response.status, url: current.href, body };
       } catch { return null; } finally { clearTimeout(timer); }
@@ -87,12 +90,12 @@ export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs
     }
     return ok;
   };
-  return async function fetchPage(url) {
+  return async function fetchPage(url, { feed = false } = {}) {
     const safe = await safePublicUrl(url, resolver);
     if (!safe) return { ok: false, reason: "not_public" };
     if (!robots.has(safe.origin)) { const page = await get(`${safe.origin}/robots.txt`, "text/plain"); robots.set(safe.origin, page?.body || ""); }
     if (!allowed(robots.get(safe.origin), safe.pathname)) return { ok: false, reason: "robots" };
-    const page = await get(safe.href, "text/html,text/plain");
+    const page = feed ? await get(safe.href, "application/rss+xml,application/atom+xml,application/xml,text/xml", FEED_TYPES) : await get(safe.href, "text/html,text/plain");
     if (!page || !page.body) return { ok: false, reason: [401, 403, 429, 503].includes(page?.status) ? "refused" : "unreachable" };
     if (botCheckPage(page.body)) return { ok: false, reason: "refused" };
     return { ok: true, url: page.url, body: page.body };
@@ -401,6 +404,47 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     },
     replySeen: fp => memory.replySeen(fp),
     keepReply: reply => guarded(() => memory.keepReply(reply)),
+    // The watch (sigmund-watch.mjs; finder.md Part 13). The touched-hosts snapshot the managing session writes (missing:
+    // the step says NO_TOUCHED_LIST), and the owner's names list (missing: only DanzStak is watched).
+    touchedList: () => readJson(buckets.contacts, TOUCHED_KEY),
+    async ownerNames() {
+      try {
+        const list = await readJson(buckets.contacts, OWNER_NAMES_KEY), names = Array.isArray(list) ? list : list?.names;
+        return Array.isArray(names) ? names.map(name => String(name || "").trim()).filter(name => name.length >= 3 && name.length <= 80).slice(0, 200) : [];
+      } catch { return []; }
+    },
+    // When each site was last read (site#<host> / now) and whether it rests (lesson#site / <host>): one read of each, in
+    // batches of 100, eight at a time.
+    async siteReads(hosts) {
+      const wanted = [];
+      for (const host of hosts) { try { wanted.push(memoryKeys.siteNow(host), memoryKeys.lessonSite(host)); } catch (error) { if (!(error instanceof MemoryRefused)) throw error; } }
+      const slices = [];
+      for (let start = 0; start < wanted.length; start += 800) slices.push(wanted.slice(start, start + 800));
+      const found = [];
+      for (let start = 0; start < slices.length; start += 8) found.push(...(await Promise.all(slices.slice(start, start + 8).map(slice => memoryStore.getMany(slice)))).flat());
+      const reads = new Map();
+      for (const item of found) {
+        const host = item?.pk === "lesson#site" ? item.sk : String(item?.pk || "").startsWith("site#") ? item.pk.slice(5) : "";
+        if (!host) continue;
+        const read = reads.get(host) || {};
+        if (item.pk === "lesson#site") read.restUntil = item.restUntil || "";
+        else { read.lastReadAt = item.lastReadAt || ""; read.mentions = Number(item.mentions) || 0; }
+        reads.set(host, read);
+      }
+      return reads;
+    },
+    saveWatchedSite: site => guarded(() => memory.watchedSite(site)),
+    async keepMention(row) { try { return await memory.keepMention(row); } catch (error) { if (error instanceof MemoryRefused) return ""; throw error; } },
+    // The week's watch for Admin → Sigmund, on ops#sigmund: counts, and the newest mentions (host, page, title, term,
+    // date), newest first. No address, person or page text.
+    async saveWatchSummary(summary, fresh = []) {
+      let before = [];
+      try { before = JSON.parse((await getSettings()).watch?.S || "{}").recent || []; } catch { before = []; }
+      const recent = [...fresh.map(({ host, page, title, term, foundAt }) => ({ host, page, title, term, foundAt })), ...(Array.isArray(before) ? before : [])]
+        .filter((row, at, all) => row?.page && all.findIndex(other => other?.page === row.page) === at)
+        .sort((a, b) => String(b.foundAt).localeCompare(String(a.foundAt))).slice(0, RECENT_MENTIONS);
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET watch = :w", ExpressionAttributeValues: { ":w": S(JSON.stringify({ ...summary, recent })) } }));
+    },
     async saveCursor(lane, n) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET #c = :n", ExpressionAttributeNames: { "#c": `cursor_${lane}` }, ExpressionAttributeValues: { ":n": N(n) } }));
     },
@@ -508,11 +552,13 @@ export function createFinderHandler(deps) {
       const parts = await built.inbox().catch(() => null);
       inbox = createInboxStep({ reader: parts?.reader || null, suppress: parts?.suppress, knownHost: host => built.store.exists(host), store: built.store, clock, log });
     }
+    // The watch (finder.md Part 13): built only while its switch and the web's are on.
+    const watch = on("watch") && on("web") && typeof built.watchPage === "function" ? createWatchStep({ fetchPage: built.watchPage, store: built.store, clock, log }) : null;
     const finder = createSigmundFinder({
       search: on("web-search") && judging ? built.search : null,
       stations: on("radio-browser") && judging ? built.stations || null : null,
       maps: { google: on("google-places") ? built.maps?.google || null : null, osm: on("openstreetmap") ? built.maps?.osm || null : null },
-      fetchPage: built.fetchPage, connectors, inbox,
+      fetchPage: built.fetchPage, connectors, inbox, watch,
       judge: createJudge({ haiku: built.haiku, sonnet: built.sonnet, brain: await built.store.brain().catch(() => null) }),
       mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock,
       dryRun: dryRunFrom(env.DRY_RUN), log
@@ -520,7 +566,7 @@ export function createFinderHandler(deps) {
     const left = typeof context.getRemainingTimeInMillis === "function" ? context.getRemainingTimeInMillis() : 900000;
     const report = await finder.run({ stopByMs: clock() + left - 30000 });
     // Counts only: never an address, a page or a key.
-    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd, inbox: report.inbox && { stopped: report.inbox.stopped, read: report.inbox.read || 0, suppressed: report.inbox.suppressed || 0, flagged: report.inbox.flagged || 0 } });
+    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd, inbox: report.inbox && { stopped: report.inbox.stopped, read: report.inbox.read || 0, suppressed: report.inbox.suppressed || 0, flagged: report.inbox.flagged || 0 }, watch: report.watch && { stopped: report.watch.stopped, picked: report.watch.picked || 0, read: report.watch.read || 0, blocked: report.watch.blocked || 0, newMentions: report.watch.newMentions || 0 } });
     return { ok: true, stopped: report.stopped, dryRun: report.dryRun };
   };
 }
@@ -558,6 +604,8 @@ async function buildFromAws(env) {
     // 14 Dec 2026), with DanzStak's Places key (none: Google is skipped).
     maps: { google: GOOGLE_PLACES_ON ? googlePlaces({ apiKey: placesKey }) : null, osm: openStreetMap({ host: env.OVERPASS_HOST || OVERPASS_HOST }) },
     fetchPage: finderPageReader(),
+    // The watch's own reader (PRESS-PICKUP's rules: 15 s and 2 MB a page), with its own robots.txt memory.
+    watchPage: finderPageReader(PAGE_RULES),
     haiku: ai.bedrockLlm({ client: new BedrockRuntimeClient({ region: env.AI_BEDROCK_REGION || region, maxAttempts: 1 }), Command: ConverseCommand, extractModel: ai.BEDROCK_MODELS.haiku }),
     sonnet: ai.anthropicLlm({ apiKey: anthropicKey, writeModel: env.JUDGE_SONNET_MODEL || "claude-sonnet-5-5" }),
     mx: mxCheck(),

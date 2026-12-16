@@ -395,5 +395,57 @@ const fs = require("node:fs");
   assert.match(source, /search: ai\.braveSearch\(\{ apiKey: braveKey \}\) \|\| null,/, "no key, no search adapter: the run says NO_SEARCH_KEY");
   assert.ok(!/search: async \(\) => \[\]/.test(source), "never an empty stand-in that makes every search look like it found nothing");
 
+  // ===== The watch (SIGMUND-WATCH part 2): the reader's feed mode and the store =====
+  {
+    const feedSite = {
+      "https://zine.example/feed/": { status: 200, type: "application/rss+xml; charset=UTF-8", body: "<rss><channel><item><title>x</title></item></channel></rss>" },
+      "https://zine.example/": { status: 200, type: "text/html", body: "<html><title>Zine</title></html>" }
+    };
+    const accepts = [];
+    const feedFetcher = async (url, options) => {
+      accepts.push([url, options.headers.accept]);
+      const page = feedSite[url] || { status: 404, type: "text/plain", body: "" };
+      return { status: page.status, ok: page.status >= 200 && page.status < 300, headers: { get: name => name === "location" ? page.location : page.type }, text: async () => page.body };
+    };
+    const reader = L.finderPageReader({ fetcher: feedFetcher, resolver: publicResolver });
+    const feed = await reader("https://zine.example/feed/", { feed: true });
+    assert.equal(feed.ok, true, "a feed is read in feed mode");
+    assert.match(accepts.find(([url]) => url === "https://zine.example/feed/")[1], /xml/, "and asked for as XML");
+    assert.equal((await reader("https://zine.example/feed/")).ok, false, "a page read never takes a feed");
+    assert.equal((await reader("https://zine.example/", { feed: true })).ok, false, "a feed read never takes a web page");
+    assert.equal((await reader("https://zine.example/")).ok, true, "pages read as before");
+
+    const restUntil = new Date(NOW + 30 * 86400000).toISOString();
+    const watchAws = makeAws({
+      items: { "ops#sigmund": { watch: { S: JSON.stringify({ recent: [{ host: "old.example", page: "https://old.example/p", title: "Old", term: "DanzStak", foundAt: "2026-12-01T00:00:00.000Z" }] }) } } },
+      memory: {
+        "site#a.example|now": { pk: { S: "site#a.example" }, sk: { S: "now" }, lastReadAt: { S: "2026-12-10T00:00:00.000Z" }, mentions: { N: "2" } },
+        "lesson#site|b.example": { pk: { S: "lesson#site" }, sk: { S: "b.example" }, restUntil: { S: restUntil } }
+      },
+      objects: { "contacts/touched-hosts.json": JSON.stringify({ sent: ["a.example", "b.example"] }), "contacts/owner-names.json": JSON.stringify({ names: ["Zi", " The Example Band ", "x".repeat(90)] }) }
+    });
+    const watchStore = L.createFinderStore({ db: watchAws.db, s3: watchAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW });
+    assert.deepEqual(await watchStore.touchedList(), { sent: ["a.example", "b.example"] });
+    assert.deepEqual(await watchStore.ownerNames(), ["The Example Band"], "names of 3 to 80 characters only");
+    const bare = L.createFinderStore({ db: makeAws().db, s3: makeAws().s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW });
+    assert.deepEqual(await bare.ownerNames(), [], "no names list yet: only DanzStak is watched");
+    const reads = await watchStore.siteReads(["a.example", "b.example", "c.example", "Not A Host"]);
+    assert.deepEqual(reads.get("a.example"), { lastReadAt: "2026-12-10T00:00:00.000Z", mentions: 2 });
+    assert.deepEqual(reads.get("b.example"), { restUntil }, "a site resting after a refusal");
+    assert.equal(reads.has("c.example"), false, "never read");
+    assert.ok(watchAws.sent.some(command => command.name === "BatchGetItemCommand"), "read in batches, not one by one");
+
+    assert.equal(await watchStore.keepMention({ host: "zine.example", page: "https://news.zine.example/a", title: "DanzStak", term: "DanzStak", foundAt: NOW }), "new");
+    assert.equal(await watchStore.keepMention({ host: "zine.example", page: "https://news.zine.example/a", title: "DanzStak", term: "DanzStak", foundAt: NOW }), "known");
+    assert.equal(await watchStore.keepMention({ host: "zine.example", page: "https://other.example/a", title: "x", term: "DanzStak", foundAt: NOW }), "", "a page off the site is refused, never thrown");
+
+    await watchStore.saveWatchSummary({ at: new Date(NOW).toISOString(), read: 1, newMentions: 1, stopped: "DONE" }, [{ host: "new.example", page: "https://new.example/x", title: "New", term: "DanzStak", foundAt: "2026-12-15T00:00:00.000Z", quote: "never kept" }]);
+    const update = watchAws.sent.filter(command => command.name === "UpdateItemCommand" && /SET watch = :w/.test(command.input.UpdateExpression)).at(-1);
+    const summary = JSON.parse(update.input.ExpressionAttributeValues[":w"].S);
+    assert.deepEqual(summary.recent.map(row => row.page), ["https://new.example/x", "https://old.example/p"], "newest first, the earlier ones kept");
+    assert.ok(summary.recent.every(row => Object.keys(row).sort().join() === "foundAt,host,page,term,title"), "only the row's own fields");
+    assert.equal(summary.read, 1);
+  }
+
   console.log("test-sigmund-finder-lambda: all checks passed");
 })().catch(error => { console.error(error); process.exit(1); });

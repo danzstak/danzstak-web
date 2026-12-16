@@ -912,6 +912,17 @@ Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session
 
 8. **What the owner sees on Admin → Sigmund**, in San Francisco time: the touched sites (how many, read this week, changed); new mentions; names and brands finds; your data (cards waiting for Remove, and asked, removed, back). Each card links to its page.
 
+   **Built so far (SIGMUND-WATCH part 2, 16 Dec):**
+   - **The step.** The watch runs in each finder run after the inbox, before the brain and the hunt, while the `watch` and `web` switches are on.
+   - **Its limits are Claude's choice, not the owner's:** 4 minutes, 75 sites, 300 requests and 6 sites at once a run. At 4 runs a night that is about 2,100 sites a week. A list longer than that can't all be read in a week, and Admin says how many sites are over a week unread.
+   - **The first list (owner 16 Dec: "The list of sites would be the emails that was sent out for the outleta press release"):** the 2,087 outlets the launch release went to, 11–15 Dec, written by the managing session on 16 Dec as `contacts/touched-hosts.json` (hosts and send dates only, kind `sent`; San Francisco time). None is in DE, AT, CH or LI. The watch reads it once this PR is merged and the finder update is on.
+   - **What Admin shows:** the last run's counts (read, turned him away, didn't answer, moved, over a week unread) and the newest mentions (up to 20), each linking to its own page.
+   - **A practice run** reads and counts, and keeps nothing.
+   - **Not built yet:**
+     - pickups into PRESS-PICKUP's rows;
+     - desk-change flags;
+     - mentions across the whole web.
+
 9. **Build order**, one PR each:
    1. SIGMUND-WATCH: the touched-sites list, the nightly watch and mentions on touched sites (reusing PRESS-PICKUP's reader).
    2. SIGMUND-BRAND: reserved usernames and the lookalike check (the names list first).
