@@ -5,7 +5,7 @@
 // - the section nav is sticky, every item is 44px, and centre taps switch sections (Tours narrows the News list);
 // - every story row shows a picture, never a bare letter; the Watch band hides when no story has a video and plays
 //   the provider's player only after a tap;
-// - the platform spots show the knowledge-base prices from signal-spots.json, "Places still open" only for a visitor;
+// - the platform spots show no prices (owner 16 Dec: "no prices in ads"), "Places still open" only for a visitor;
 //   the distribution box never shows an outlet count; Around the scene links out in a new tab;
 // - text on the page reaches 4.5:1 contrast;
 // - the writer still works: Publish your story → write → Preview (every word) → Publish sends exactly what was typed;
@@ -157,10 +157,11 @@ const contrastFailures = page => page.evaluate(() => {
         assert.equal(await page.locator("#signalList .sg-row img.sg-row__pic").count(), 4, `${where}: a picture on every story`);
         // Spots: the knowledge base's prices; "Places still open" (no count) for a visitor.
         assert.equal(await page.locator(".sg-spot").count(), 8, `${where}: eight platform spots for a visitor`);
-        const prices = await page.locator(".sg-spot__price").allTextContents();
-        assert.ok(prices.some(text => text.includes("$6.30")) && prices.some(text => text.includes("$3.65")) && prices.some(text => text.includes("6%")), `${where}: the spots carry the knowledge base's prices`);
+        // No prices in ads (owner 16 Dec): no amount on any spot or in the distribution box.
+        assert.doesNotMatch((await page.locator(".sg-spot").allTextContents()).join(" "), /[$€£]\s?\d|\d\s?[$€£]|\d+(?:[.,]\d+)?\s?%/, `${where}: no price on any spot`);
+        assert.equal(await page.locator(".sg-spot__price").count(), 1, `${where}: only the places spot has a line under its name`);
         assert.match(await page.locator(".sg-spot__name").last().textContent(), italian ? /^Posti ancora liberi$/ : /^Places still open$/, `${where}: places still open, no count`);
-        assert.match(await page.locator("#sgDistPrice").textContent(), /\$31\.74[\s\S]*\$104\.94[\s\S]*\$263\.94/, `${where}: distribution prices`);
+        assert.doesNotMatch(await page.locator("#sgDist").textContent(), /[$€£]\s?\d/, `${where}: no price in the distribution box`);
         assert.doesNotMatch(await page.locator("#sgDist").textContent(), /\d+\+/, `${where}: never a made-up outlet count`);
         // Owner 11 Dec: the distribution box sits near the bottom, right above Contact, then the footer.
         const order = await page.evaluate(() => {
