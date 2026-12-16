@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 (async () => {
-  const { cleanAnswer, CONFIDENCE, RULES, memberTimeZone, nowLine } = await import("./infrastructure/auth-api/sigmund.mjs");
+  const { cleanAnswer, CONFIDENCE, RULES, CLASSIFY_SYSTEM, memberTimeZone, nowLine } = await import("./infrastructure/auth-api/sigmund.mjs");
   assert.deepEqual([...CONFIDENCE], ["checked", "likely", "guess"]);
   // "checked" needs a cited source; without one it is at most "likely".
   assert.equal(cleanAnswer({ answer: "A", sources: [1], confidence: "checked" }, 2).confidence, "checked");
@@ -25,6 +25,9 @@ const fs = require("node:fs");
   assert.doesNotMatch(nowLine(at, "America/Los_Angeles"), /member's own time/);
   assert.match(RULES, /uncanny sense of direction/);
   assert.match(RULES, /Every road looks familiar/);
+  assert.match(RULES, /Life on the road is yours too/);
+  assert.match(CLASSIFY_SYSTEM, /Life on the road and around a show counts as on topic too/);
+  assert.match(RULES, /never claim you ate, stayed or played there yourself/);
   assert.match(RULES, /Never ask for or work out a member's exact location/);
   assert.match(fs.readFileSync("assets/sigmund.js", "utf8"), /timeZone: \(\(\) => \{ try \{ return Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone/);
   assert.match(RULES, /Never a workaround around safety, the law, a contract, a union rule/);
