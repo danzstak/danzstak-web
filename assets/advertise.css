@@ -14,7 +14,6 @@ a{color:inherit}
 .adv-hero{padding:28px 0 8px}
 .adv-hero h1{margin:0;font:900 clamp(34px,8.5vw,64px)/.95 Archivo,"Arial Narrow",Arial,sans-serif;font-stretch:115%;letter-spacing:-.02em;text-transform:uppercase;overflow-wrap:break-word}
 .adv-lede{max-width:60ch;margin:16px 0 0;font-size:clamp(17px,2.4vw,20px)}
-.adv-reach{margin:12px 0 0;font:700 13px/1.4 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;color:var(--accent)}
 .adv-go{display:inline-flex;align-items:center;min-height:44px;margin-top:20px;padding:0 20px;background:var(--go-bg);color:var(--go-ink);font:700 13px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
 .adv-go:focus-visible,.adv-links a:focus-visible,.adv-home:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .adv-sec{margin-top:36px;padding-top:18px;border-top:1px solid var(--rule)}
