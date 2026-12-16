@@ -396,6 +396,20 @@ const fs = require("node:fs");
   assert.deepEqual(data.lastRun, { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "" }, "only the counts, never anything else on the record");
   assert.deepEqual(data.today, { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } });
   noAddress(status);
+  assert.deepEqual(data.mentions, [], "no watch yet: no mentions");
+  // The watch's part (SIGMUND-WATCH): counts only on the last run, and the newest mentions, each on its own site's https page.
+  sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, lastRun: { S: JSON.stringify({ at: "2026-12-13T09:51:00Z", dryRun: false, searches: 1, saved: 0, verified: 0, usd: 0, stopped: "", watch: { stopped: "DONE", read: 3, newMentions: 1, behind: -4, page: "https://x.example/", email: "x@y.example" } }) },
+    watch: { S: JSON.stringify({ read: 3, recent: [
+      { host: "zine.example", page: "https://news.zine.example/a", title: "DanzStak <b>opens</b>", term: "DanzStak", foundAt: "2026-12-15T10:00:00Z", quote: "never" },
+      { host: "zine.example", page: "https://evil.example/a", title: "Off site", term: "DanzStak", foundAt: "2026-12-15T10:00:00Z" },
+      { host: "zine.example", page: "javascript:alert(1)", title: "Script", term: "DanzStak", foundAt: "2026-12-15T10:00:00Z" },
+      { host: "desk@zine.example", page: "https://zine.example/b", title: "Address", term: "DanzStak", foundAt: "2026-12-15T10:00:00Z" }
+    ] }) } });
+  status = await call("GET");
+  data = json(status);
+  assert.deepEqual(data.lastRun.watch, { stopped: "DONE", listed: 0, picked: 0, read: 3, blocked: 0, down: 0, moved: 0, behind: 0, mentions: 0, newMentions: 1, readThisWeek: 0 }, "counts only, never a page or an address");
+  assert.deepEqual(data.mentions, [{ host: "zine.example", page: "https://news.zine.example/a", title: "DanzStak  b opens /b", term: "DanzStak", foundAt: "2026-12-15T10:00:00.000Z" }].map(row => ({ ...row, title: row.title.replace(/\s+/g, " ") })), "only a page on its own site, https, with no markup");
+  noAddress(status);
   assert.equal(data.tasks[0].card.places[0], `Town ${S.TASK_LIMITS.kept - 1}`, "newest first");
 
   // --- A failure answers plainly and logs only the error's name.
