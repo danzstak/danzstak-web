@@ -147,10 +147,12 @@ export function findMentions(items, host, { ownerNames = [], now = Date.now() } 
 // The touched-hosts snapshot and the owner's names list, both in the private contacts bucket (never in the repo or a log).
 export const TOUCHED_KEY = "contacts/touched-hosts.json";
 export const OWNER_NAMES_KEY = "contacts/owner-names.json";
-// One run's share of the watch. Claude's choice, not the owner's: 60 sites and 240 requests a run (4 runs a night, so
-// up to 1,680 sites a week), 6 sites read at once, and 4 minutes of the run's 15, taken before the hunt so the weekly
-// read never waits on it. Past that, the run says how many sites are behind a week.
-export const WATCH_CAPS = Object.freeze({ sites: 60, requests: 240, at: 6, ms: 4 * 60000 });
+// One run's share of the watch. Claude's choice, not the owner's: 75 sites and 300 requests a run (4 runs a night, so
+// up to 2,100 sites a week, enough for the 2,087 outlets the launch release went to: owner 16 Dec, "The list of sites
+// would be the emails that was sent out for the outleta press release"), 6 sites read at once, and 4 minutes of the
+// run's 15, taken before the hunt so the weekly read never waits on it. Past that, the run says how many sites are
+// behind a week.
+export const WATCH_CAPS = Object.freeze({ sites: 75, requests: 300, at: 6, ms: 4 * 60000 });
 export const RECENT_MENTIONS = 20;          // the newest mentions Admin shows
 export const PAGE_RULES = Object.freeze({ timeoutMs: 15000, maxBytes: 2000000 }); // PRESS-PICKUP's reader: 15 s and 2 MB a page
 export const WATCH_STATES = Object.freeze(["read", "blocked", "down", "moved"]);
