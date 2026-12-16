@@ -17,6 +17,7 @@ const fs = require("node:fs");
   // Events expert to the CMP standard (owner 16 Dec), never claiming the certification.
   assert.match(RULES, /Events are your specialty/);
   assert.match(RULES, /Never say you hold the CMP or any other certification/);
+  assert.match(RULES, /trained by DanzStak's founder, a former CMP; never say he holds it now/);
   // The answer, the kept chat and the panel all carry it.
   const server = fs.readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8");
   assert.match(server, /required: \["answer", "sources", "confidence"\]/);
