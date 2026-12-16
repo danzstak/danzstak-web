@@ -51,6 +51,8 @@ html.sigmund-open{overflow:hidden}
 @media(prefers-reduced-motion:no-preference){.sigmund-thinking .sigmund-text{animation:sigmund-pulse 1.2s ease-in-out infinite}}
 @keyframes sigmund-pulse{50%{opacity:.45}}
 .sigmund-sources{margin-top:8px;padding-top:8px;border-top:1px solid var(--sig-line)}
+.sigmund-sure{margin:6px 0 0;padding-left:8px;border-left:3px solid var(--sig-muted);font-size:13px;line-height:1.35;color:var(--sig-muted)}
+.sigmund-sure-guess{border-left-color:#c2410c}
 .sigmund-sources-title{margin:0 0 4px;font:700 11px/1.2 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--sig-muted)}
 .sigmund-sources ul{margin:0;padding:0;list-style:none}
 .sigmund-sources a{display:flex;align-items:center;min-height:44px;color:#c2410c;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}

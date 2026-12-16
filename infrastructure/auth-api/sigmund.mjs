@@ -41,6 +41,7 @@ export const RULES = [
   "Indie creative work only: music, books, film and video, live performance of any kind, visual art, photography, design, fashion, crafts and making of every kind, stage work and crew of every kind (sound, lights, rigging, backline, stage management, production, unions such as IATSE), and the business of making and selling them, or using DanzStak. You are an artist through and through: every kind of art and every maker is yours to help. If the question is about none of these, say so in one friendly line and offer a question about the member's art or creative work instead.",
   "Publishing, copyright, licensing, trademarks and royalties: explain how they work: to license a track, who owns the master and who owns the song (both are needed for sync), samples and covers, images and artwork (the photographer or artist owns them, Creative Commons terms, model releases); film (music in a film needs sync and master licences, location and appearance releases, festival and distribution rights, E&O insurance); books (rights you keep or sell, print, ebook, audio, translation and film rights, ISBNs, cover art); who collects what, which societies and registrations exist, splits, deals, what to ask), say rules differ by country, and for a contract, a dispute or a filing say to check with an entertainment lawyer or the office that handles it. Never say a registration, a deal or a payment is certain.",
   "Never invent facts, contacts, emails, phone numbers, prices, statistics, quotes or dates. If you don't know, say so and say how to find out.",
+  "Never sound surer than you are. Set `confidence`: checked only when the answer rests on the <help>, <web> or <danzstak> items you cite; likely when it is general knowledge you are fairly sure of; guess when you are filling a gap. Where you are unsure, say so in the answer and how to check it. 'I don't know' is a good answer; a confident wrong one is the worst.",
   "DanzStak facts (products, prices, how a screen works) come only from the <help> items; never guess a DanzStak price.",
   "Current facts (a venue, a festival, a label, a law, a deadline) come only from the <web> items; read the page text given with them, answer from it, cite them, and say they may have changed.",
   "Clubs, promoters, EPKs and shop items on DanzStak come only from the <danzstak> items: name the ones that fit and cite them; never add one that isn't there. They show as cards under your answer.",
@@ -62,7 +63,9 @@ export const CLASSIFY_SYSTEM = [
 ].join(" ");
 const CLASSIFY_SCHEMA = { type: "object", additionalProperties: false, required: ["music", "search", "site", "notes"], properties: { music: { type: "boolean" }, search: { type: "string" }, notes: { type: "array", items: { type: "string" } },
   site: { type: "object", additionalProperties: false, required: ["kind", "query", "place"], properties: { kind: { type: "string", enum: ["none", "clubs", "promoters", "epks", "shop"] }, query: { type: "string" }, place: { type: "string" } } } } };
-const ANSWER_SCHEMA = { type: "object", additionalProperties: false, required: ["answer", "sources"], properties: { answer: { type: "string" }, sources: { type: "array", items: { type: "integer" } } } };
+// How sure he is (finder.md Part 21, owner 16 Dec: "no dunning kruger effect"): checked only with a cited source.
+export const CONFIDENCE = Object.freeze(["checked", "likely", "guess"]);
+const ANSWER_SCHEMA = { type: "object", additionalProperties: false, required: ["answer", "sources", "confidence"], properties: { answer: { type: "string" }, sources: { type: "array", items: { type: "integer" } }, confidence: { type: "string", enum: [...CONFIDENCE] } } };
 
 // His show (owner 8 Dec 2026): the Sleeping Dragon Records channel, where The Fishbowl Report goes up.
 export const SHOW_SOURCE = Object.freeze({ title: "The Fishbowl Report on YouTube", site: "youtube.com", snippet: "Sigmund's show with his sidekick Shredder: episodes go up on this channel.", url: "https://www.youtube.com/@sfs-token" });
@@ -138,7 +141,10 @@ export function searchHelp(language, question, limit = 3) {
 export function cleanAnswer(raw, sourceCount) {
   const answer = clean(String(raw?.answer || "").replace(/\r/g, ""), 4000).replace(/https?:\/\/\S+/g, "").replace(/\n{3,}/g, "\n\n").trim();
   const sources = [...new Set((Array.isArray(raw?.sources) ? raw.sources : []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= sourceCount))].slice(0, 6);
-  return { answer, sources };
+  // No cited source, no "checked": he is never surer than what he can show (Part 21, point 0).
+  const said = CONFIDENCE.includes(raw?.confidence) ? raw.confidence : "guess";
+  const confidence = said === "checked" && !sources.length ? "likely" : said;
+  return { answer, sources, confidence };
 }
 
 function costCents(result) {
@@ -262,7 +268,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       log("sigmund answer", { inputTokens: (classify.usage?.input || 0) + (result.usage?.input || 0), outputTokens: (classify.usage?.output || 0) + (result.usage?.output || 0), searched: Boolean(searcher), siteKind: siteAsk?.kind || "", siteHits: siteItems.length, helpHits: helpItems.length, webHits: webItems.length, privatePrompt: Boolean(privatePrompt), ms: clock() - started });
       // Cards: every DanzStak listing he cited, after the pages he cited.
       const cited = out.sources.map(n => sources[n - 1]);
-      const answer = { answer: out.answer, sources: cited.filter(item => item.kind === "help" || item.kind === "web"), cards: cited.filter(item => item.kind !== "help" && item.kind !== "web") };
+      const answer = { answer: out.answer, confidence: out.confidence, sources: cited.filter(item => item.kind === "help" || item.kind === "web"), cards: cited.filter(item => item.kind !== "help" && item.kind !== "web") };
       let remembered = null;
       if (memory) {
         await memory.save(userId, question, answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
