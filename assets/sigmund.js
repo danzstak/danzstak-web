@@ -9,7 +9,7 @@
   const API = "https://api.danzstak.com";
   const EN = {
     ask: "Ask Sigmund", title: "Sigmund", role: "Your guide to doing it indie", close: "Close", send: "Send",
-     note: "Sigmund can be wrong. Check prices, dates and deals.", thinking: "Sigmund is thinking…", sources: "Sources", onDanzStak: "On DanzStak",
+     note: "Sigmund can be wrong. Check prices, dates and deals.", thinking: "Sigmund is thinking…", sources: "Sources", onDanzStak: "On DanzStak", sure: { likely: "Likely, from what I know. Not checked against a source.", guess: "A guess. Check it before you rely on it." },
     kinds: { club: "Club", promoter: "Promoter", epk: "EPK", shop: "For sale" },
     left: n => (n === 1 ? "1 question left today" : `${n} questions left today`),
     soon: "Sigmund is coming soon.", down: "Sigmund isn't available right now. Try again later.", offline: "No connection. Try again when you're online.",
@@ -19,7 +19,7 @@
   const WORDS = {
     it: {
       ask: "Chiedi a Sigmund", title: "Sigmund", role: "La tua guida per fare da indipendente", close: "Chiudi", send: "Invia",
-       note: "Sigmund può sbagliare. Controlla prezzi, date e accordi.", thinking: "Sigmund sta pensando…", sources: "Fonti", onDanzStak: "Su DanzStak",
+       note: "Sigmund può sbagliare. Controlla prezzi, date e accordi.", thinking: "Sigmund sta pensando…", sources: "Fonti", onDanzStak: "Su DanzStak", sure: { likely: "Probabile, da ciò che so. Non verificato con una fonte.", guess: "È un'ipotesi. Controllala prima di fidarti." },
       kinds: { club: "Locale", promoter: "Promoter", epk: "EPK", shop: "In vendita" },
       left: n => (n === 1 ? "1 domanda rimasta oggi" : `${n} domande rimaste oggi`),
       soon: "Sigmund arriva presto.", down: "Sigmund non è disponibile ora. Riprova più tardi.", offline: "Nessuna connessione. Riprova quando sei online.",
@@ -28,7 +28,7 @@
     },
     fr: {
       ask: "Demande à Sigmund", title: "Sigmund", role: "Ton guide pour tout faire en indé", close: "Fermer", send: "Envoyer",
-       note: "Sigmund peut se tromper. Vérifie les prix, les dates et les accords.", thinking: "Sigmund réfléchit…", sources: "Sources", onDanzStak: "Sur DanzStak",
+       note: "Sigmund peut se tromper. Vérifie les prix, les dates et les accords.", thinking: "Sigmund réfléchit…", sources: "Sources", onDanzStak: "Sur DanzStak", sure: { likely: "Probable, d'après ce que je sais. Pas vérifié avec une source.", guess: "C'est une supposition. Vérifie avant de t'y fier." },
       kinds: { club: "Club", promoter: "Promoteur", epk: "EPK", shop: "À vendre" },
       left: n => (n === 1 ? "1 question restante aujourd'hui" : `${n} questions restantes aujourd'hui`),
       soon: "Sigmund arrive bientôt.", down: "Sigmund n'est pas disponible pour le moment. Réessaie plus tard.", offline: "Pas de connexion. Réessaie une fois en ligne.",
@@ -37,7 +37,7 @@
     },
     es: {
       ask: "Pregunta a Sigmund", title: "Sigmund", role: "Tu guía para hacerlo independiente", close: "Cerrar", send: "Enviar",
-       note: "Sigmund puede equivocarse. Comprueba precios, fechas y acuerdos.", thinking: "Sigmund está pensando…", sources: "Fuentes", onDanzStak: "En DanzStak",
+       note: "Sigmund puede equivocarse. Comprueba precios, fechas y acuerdos.", thinking: "Sigmund está pensando…", sources: "Fuentes", onDanzStak: "En DanzStak", sure: { likely: "Probable, por lo que sé. Sin comprobar con una fuente.", guess: "Es una suposición. Compruébalo antes de fiarte." },
       kinds: { club: "Sala", promoter: "Promotor", epk: "EPK", shop: "En venta" },
       left: n => (n === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${n} preguntas hoy`),
       soon: "Sigmund llega pronto.", down: "Sigmund no está disponible ahora. Inténtalo más tarde.", offline: "Sin conexión. Inténtalo cuando tengas conexión.",
@@ -97,9 +97,11 @@
     box.append(rows);
     return box;
   }
-  function bubble(role, text, sources, cards) {
+  function bubble(role, text, sources, cards, confidence) {
     const item = el("li", `sigmund-msg sigmund-msg-${role}`);
     item.append(el("p", "sigmund-text", text));
+    // How sure he is (no Dunning-Kruger): a likely answer or a guess says so under the words.
+    if (role === "sigmund" && (confidence === "likely" || confidence === "guess")) item.append(el("p", `sigmund-sure sigmund-sure-${confidence}`, say().sure[confidence]));
     if (cards?.length) item.append(cardList(cards));
     if (sources?.length) {
       const box = el("div", "sigmund-sources");
@@ -130,7 +132,7 @@
       const row = el("li", "sigmund-join-row"); row.append(join); list.append(row);
       input.disabled = true; sendButton.disabled = true; return;
     }
-    for (const turn of history) bubble(turn.role, turn.text, turn.sources, turn.cards);
+    for (const turn of history) bubble(turn.role, turn.text, turn.sources, turn.cards, turn.confidence);
     const off = state && (!state.enabled || !state.available);
     input.disabled = Boolean(off); sendButton.disabled = Boolean(off);
     setStatus(off ? (state.enabled ? words.down : words.soon) : state?.asksLeftToday != null ? words.left(state.asksLeftToday) : "");
@@ -182,7 +184,7 @@
     else if (code === 200) {
       state = data;
       // Part 3: his memory of this member's chats, on any device.
-      if (data.memory && !history.length) for (const turn of Array.isArray(data.history) ? data.history : []) if (turn?.text) history.push({ role: turn.role === "sigmund" ? "sigmund" : "member", text: turn.text, sources: turn.sources || [], cards: turn.cards || [] });
+      if (data.memory && !history.length) for (const turn of Array.isArray(data.history) ? data.history : []) if (turn?.text) history.push({ role: turn.role === "sigmund" ? "sigmund" : "member", text: turn.text, confidence: turn.confidence || "", sources: turn.sources || [], cards: turn.cards || [] });
     }
     else state = { enabled: true, available: false };
     renderStart();
@@ -196,12 +198,12 @@
     bubble("member", question);
     const thinking = bubble("sigmund", words.thinking); thinking.classList.add("sigmund-thinking"); thinking.setAttribute("aria-busy", "true");
     setStatus("");
-    const { status: code, data } = await call("/sigmund/chat", { method: "POST", body: JSON.stringify({ question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language() }) });
+    const { status: code, data } = await call("/sigmund/chat", { method: "POST", body: JSON.stringify({ question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language(), timeZone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })() }) });
     thinking.remove();
     busy = false; sendButton.disabled = false;
     if (code === 200 && data.answer) {
-      history.push({ role: "member", text: question }, { role: "sigmund", text: data.answer, sources: data.sources || [], cards: data.cards || [] });
-      bubble("sigmund", data.answer, data.sources, data.cards);
+      history.push({ role: "member", text: question }, { role: "sigmund", text: data.answer, confidence: data.confidence || "", sources: data.sources || [], cards: data.cards || [] });
+      bubble("sigmund", data.answer, data.sources, data.cards, data.confidence);
       if (state) { state.asksLeftToday = data.asksLeftToday; if (Array.isArray(data.notes)) state.notes = data.notes; }
       setStatus(Number.isFinite(data.asksLeftToday) ? words.left(data.asksLeftToday) : "");
     } else {
