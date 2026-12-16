@@ -77,9 +77,38 @@ export function searchUrl(platform, host) {
   return "";
 }
 
+// Sigmund's pickups (SIGMUND-WATCH part 3b; owner 16 Dec 2026: "Match the headline", and a site the release wasn't sent
+// to counts; finder.md Part 13 point 2). The finder's watch keeps each page whose headline matched a release
+// (sigmund-watch.mjs pickupFor) on his settings record, ops#sigmund `watch` → `pickups`, newest first. Each hourly pass
+// writes the ones not yet published as that release's published rows, found by "sigmund-watch". Only the site, the page's
+// own https address, its own title, the release and the two dates are read: never page text, a person or an address.
+export const WATCH_FOUND_BY = "sigmund-watch";
+export const WATCH_QUEUE = 50;
+const plainTitle = value => String(value || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+export function watchPickups(text, releases = PRESS_RELEASES) {
+  let saved = null;
+  try { saved = JSON.parse(String(text || "")); } catch { return []; }
+  const ids = new Set((Array.isArray(releases) ? releases : []).map(release => String(release?.id || "")).filter(Boolean));
+  const seen = new Set(), rows = [];
+  for (const row of Array.isArray(saved?.pickups) ? saved.pickups.slice(0, WATCH_QUEUE) : []) {
+    const host = cleanHost(String(row?.host || "").replace(/^www\./, ""));
+    let page = null;
+    try { page = new URL(String(row?.page || "")); } catch { continue; }
+    const own = page.hostname.toLowerCase().replace(/^www\./, "");
+    if (!host || page.protocol !== "https:" || (own !== host && !own.endsWith(`.${host}`))) continue;
+    const release = String(row?.release || ""), publishedAt = Date.parse(row?.publishedAt || ""), foundAt = Date.parse(row?.foundAt || "");
+    if (!ids.has(release) || !Number.isFinite(publishedAt) || !Number.isFinite(foundAt)) continue;
+    if (seen.has(`${release} ${host}`)) continue; // one published row a site for each release: the newest find wins
+    seen.add(`${release} ${host}`);
+    rows.push({ release, host, url: page.href.slice(0, 600), title: plainTitle(row?.title), publishedAt: new Date(publishedAt).toISOString(), foundAt: new Date(foundAt).toISOString() });
+  }
+  return rows;
+}
+
 // store: sends(id), progress(id) → Map host→{check1At,check2At}, publishedHosts(id) → Set, outlet(host) → item,
 // markChecked(id, host, check, at), saveOutlet(host, fields), setGrade(host, grade, why), writePublished(id, host, row),
-// writeSummary(id, fields). readFeed(url) → { xml } | { reason } (public pages only, robots.txt, same site).
+// writeSummary(id, fields), and optionally watchPickups() → watchPickups' rows (Sigmund's pickups). readFeed(url) →
+// { xml } | { reason } (public pages only, robots.txt, same site).
 export function createPressPickup({ store, readFeed, releases = PRESS_RELEASES, clock = Date.now, log = () => {} }) {
   async function checkOutlet(release, send, host, check) {
     let requests = 0;
@@ -106,12 +135,26 @@ export function createPressPickup({ store, readFeed, releases = PRESS_RELEASES, 
     return Boolean(hit);
   }
 
-  // One slice: every release, its outlets due, 8 at a time until the deadline. Returns counts only.
+  // One slice: Sigmund's pickups first, then every release's outlets due, 8 at a time until the deadline. Returns counts
+  // only (watch: Sigmund's pickups written now).
   async function run({ deadline = clock() + 14000 } = {}) {
-    const now = clock(), result = { checked: 0, found: 0, left: 0 };
+    const now = clock(), result = { checked: 0, found: 0, left: 0, watch: 0 };
+    const watched = typeof store.watchPickups === "function" ? await store.watchPickups().catch(error => { log("Sigmund's pickups not read", error?.name || "Error"); return []; }) : [];
     for (const release of releases) {
       if (clock() >= deadline) break;
       const [sends, progress, published] = await Promise.all([store.sends(release.id), store.progress(release.id), store.publishedHosts(release.id)]);
+      // A page Sigmund matched to this release, on a site not yet published, sent the release or not.
+      let fromWatch = 0;
+      for (const pick of Array.isArray(watched) ? watched : []) {
+        if (pick?.release !== String(release.id) || published.has(pick.host)) continue;
+        try {
+          await store.writePublished(release.id, pick.host, { url: pick.url, title: pick.title, publishedAt: pick.publishedAt, foundAt: pick.foundAt, foundBy: WATCH_FOUND_BY });
+          await store.setGrade(pick.host, "publisher", `Published ${pick.publishedAt.slice(0, 10)}`);
+          published.add(pick.host);
+          fromWatch += 1;
+        } catch (error) { log("Sigmund's pickup not written", error?.name || "Error"); }
+      }
+      result.watch += fromWatch;
       const due = [];
       for (const send of sends || []) {
         const host = cleanHost(s(send, "tourId"));
@@ -130,7 +173,7 @@ export function createPressPickup({ store, readFeed, releases = PRESS_RELEASES, 
       await Promise.all(Array.from({ length: Math.min(CONCURRENCY, due.length) }, worker));
       const left = due.length - checked;
       result.checked += checked; result.found += found; result.left += left;
-      if (due.length) {
+      if (due.length || fromWatch) {
         const pubCount = published.size + found, sent = (sends || []).length;
         await store.writeSummary(release.id, { pickupRunAt: new Date(clock()).toISOString(), pickupChecked: checked, pickupLeft: left, published: pubCount, pickupPct: sent ? Math.round(pubCount / sent * 1000) / 10 : 0 }).catch(error => log("Pickup summary not written", error?.name || "Error"));
       }

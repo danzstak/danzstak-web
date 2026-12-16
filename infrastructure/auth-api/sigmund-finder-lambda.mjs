@@ -17,7 +17,7 @@ import { samePlaceKey } from "./place-key.mjs";
 import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-connectors.mjs";
 import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
 import { INBOX_SECRET, createInboxStep, zohoReader } from "./sigmund-inbox.mjs";
-import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep } from "./sigmund-watch.mjs";
+import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep, queuePickups } from "./sigmund-watch.mjs";
 
 // ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
 // for Admin → Sigmund. The switch, the ledger and the run log are in his own table (Part 3b): settings / switch,
@@ -436,14 +436,15 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     saveWatchedSite: site => guarded(() => memory.watchedSite(site)),
     async keepMention(row) { try { return await memory.keepMention(row); } catch (error) { if (error instanceof MemoryRefused) return ""; throw error; } },
     // The week's watch for Admin → Sigmund, on ops#sigmund: counts, and the newest mentions (host, page, title, term,
-    // date), newest first. No address, person or page text.
-    async saveWatchSummary(summary, fresh = []) {
-      let before = [];
-      try { before = JSON.parse((await getSettings()).watch?.S || "{}").recent || []; } catch { before = []; }
+    // date), newest first. No address, person or page text. Also the pickups the Auth API's hourly pass writes into the
+    // press rows (Part 3b, sigmund-watch.mjs queuePickups): this run's first, then the ones before.
+    async saveWatchSummary(summary, fresh = [], pickups = []) {
+      let before = [], queued = [];
+      try { const saved = JSON.parse((await getSettings()).watch?.S || "{}"); before = saved.recent || []; queued = saved.pickups || []; } catch { before = []; queued = []; }
       const recent = [...fresh.map(({ host, page, title, term, foundAt }) => ({ host, page, title, term, foundAt })), ...(Array.isArray(before) ? before : [])]
         .filter((row, at, all) => row?.page && all.findIndex(other => other?.page === row.page) === at)
         .sort((a, b) => String(b.foundAt).localeCompare(String(a.foundAt))).slice(0, RECENT_MENTIONS);
-      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET watch = :w", ExpressionAttributeValues: { ":w": S(JSON.stringify({ ...summary, recent })) } }));
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET watch = :w", ExpressionAttributeValues: { ":w": S(JSON.stringify({ ...summary, recent, pickups: queuePickups(queued, pickups) })) } }));
     },
     async saveCursor(lane, n) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET #c = :n", ExpressionAttributeNames: { "#c": `cursor_${lane}` }, ExpressionAttributeValues: { ":n": N(n) } }));
@@ -566,7 +567,7 @@ export function createFinderHandler(deps) {
     const left = typeof context.getRemainingTimeInMillis === "function" ? context.getRemainingTimeInMillis() : 900000;
     const report = await finder.run({ stopByMs: clock() + left - 30000 });
     // Counts only: never an address, a page or a key.
-    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd, inbox: report.inbox && { stopped: report.inbox.stopped, read: report.inbox.read || 0, suppressed: report.inbox.suppressed || 0, flagged: report.inbox.flagged || 0 }, watch: report.watch && { stopped: report.watch.stopped, picked: report.watch.picked || 0, read: report.watch.read || 0, blocked: report.watch.blocked || 0, newMentions: report.watch.newMentions || 0 } });
+    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd, inbox: report.inbox && { stopped: report.inbox.stopped, read: report.inbox.read || 0, suppressed: report.inbox.suppressed || 0, flagged: report.inbox.flagged || 0 }, watch: report.watch && { stopped: report.watch.stopped, picked: report.watch.picked || 0, read: report.watch.read || 0, blocked: report.watch.blocked || 0, newMentions: report.watch.newMentions || 0, pickups: report.watch.pickups || 0 } });
     return { ok: true, stopped: report.stopped, dryRun: report.dryRun };
   };
 }

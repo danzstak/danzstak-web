@@ -11,7 +11,7 @@
 
 import { createHash } from "node:crypto";
 import { baseDomain, coldEmailBlocked, hostOf, isPlatform, plainText } from "./sigmund-finder.mjs";
-import { feedItems, searchUrl } from "./press-pickup.mjs";
+import { WATCH_QUEUE, feedItems, searchUrl } from "./press-pickup.mjs";
 import { PRESS_RELEASES } from "./press-results.mjs";
 
 // The kinds of touch (Part 13 point 2), in the order they show on Admin → Sigmund.
@@ -128,7 +128,9 @@ const pageOf = (link, host) => {
 };
 // The mentions among a site's own items ({ title, link, at, text }, as press-pickup.mjs's feedItems gives them): on the
 // site's own https pages, one per page (path is the page's path, page its whole https address on the site). The row keeps no quote from the page: the text is read for the term and dropped.
-export function findMentions(items, host, { ownerNames = [], now = Date.now() } = {}) {
+// While the text is read, a mention whose page carries a release's headline also gets pickup: { release, publishedAt }
+// (Part 3, pickupFor); a mention that matches no release has none.
+export function findMentions(items, host, { ownerNames = [], now = Date.now(), releases = PRESS_RELEASES } = {}) {
   const site = cleanSiteHost(host);
   if (!site) return [];
   const seen = new Set();
@@ -139,7 +141,8 @@ export function findMentions(items, host, { ownerNames = [], now = Date.now() } 
     const term = matchTerm(`${item?.title || ""} ${item?.text || ""}`, ownerNames);
     if (!term) continue;
     seen.add(own.page);
-    rows.push({ host: site, path: own.path, page: own.page, title: String(item?.title || "").replace(/\s+/g, " ").trim().slice(0, TITLE_MAX), term, foundAt: new Date(now).toISOString() });
+    const pickup = pickupFor(item, releases, { foundAt: now });
+    rows.push({ host: site, path: own.path, page: own.page, title: String(item?.title || "").replace(/\s+/g, " ").trim().slice(0, TITLE_MAX), term, foundAt: new Date(now).toISOString(), ...(pickup ? { pickup: { release: pickup.release, publishedAt: pickup.publishedAt } } : {}) });
   }
   return rows;
 }
@@ -231,11 +234,12 @@ export async function readSite(host, { fetchPage, take = () => true, ownerNames 
 //   fetchPage(url, { feed }) → { ok, url, body } | { ok: false, reason, status } (finderPageReader with PAGE_RULES)
 //   store: touchedList() → the snapshot (touchedSites' shape), ownerNames() → [names], siteReads(hosts) → Map host →
 //     { lastReadAt, restUntil, mentions }, saveWatchedSite(site), siteAnswered(host, outcome), keepMention(row) → "new" |
-//     "known" | "" (refused by his memory's guard), saveWatchSummary(summary, fresh)
+//     "known" | "" (refused by his memory's guard), saveWatchSummary(summary, fresh, pickups): pickups are the kept
+//     mentions that are a release's pickup (pickupQueueRow), new or known, for the Auth API's hourly pass (Part 3b)
 // A dry run reads and counts, and writes nothing. Returns counts only (Admin and the run log): never a page or a person.
 export function createWatchStep({ fetchPage, store, clock = Date.now, caps = WATCH_CAPS, log = () => {} }) {
   return async function run({ dryRun = true, endMs = Infinity } = {}) {
-    const report = { stopped: "", listed: 0, skipped: {}, names: 0, picked: 0, read: 0, blocked: 0, down: 0, moved: 0, behind: 0, requests: 0, mentions: 0, newMentions: 0, readThisWeek: 0 };
+    const report = { stopped: "", listed: 0, skipped: {}, names: 0, picked: 0, read: 0, blocked: 0, down: 0, moved: 0, behind: 0, requests: 0, mentions: 0, newMentions: 0, pickups: 0, readThisWeek: 0 };
     const snapshot = await store.touchedList().catch(() => null);
     if (!snapshot || typeof snapshot !== "object") return { ...report, stopped: "NO_TOUCHED_LIST" };
     const { sites, skipped } = touchedSites(snapshot);
@@ -258,7 +262,7 @@ export function createWatchStep({ fetchPage, store, clock = Date.now, caps = WAT
       requests += 1;
       return true;
     };
-    const queue = [...pick], readNow = new Set(), fresh = [];
+    const queue = [...pick], readNow = new Set(), fresh = [], picks = [];
     let waiting = 0; // picked sites the budget ran out on before their home page
     const one = async host => {
       const result = await readSite(host, { fetchPage, take, ownerNames, now: clock() }).catch(() => ({ state: "down", requests: 0, mentions: [] }));
@@ -266,11 +270,14 @@ export function createWatchStep({ fetchPage, store, clock = Date.now, caps = WAT
       report[result.state] += 1;
       readNow.add(host);
       report.mentions += result.mentions.length;
+      report.pickups += result.mentions.filter(row => row.pickup).length;
       let added = 0;
       for (const row of result.mentions) {
         if (dryRun) continue;
         const kept = await store.keepMention(row).catch(error => { log("Mention not kept", error?.name || "Error"); return ""; });
         if (kept === "new") { added += 1; fresh.push(row); }
+        const queued = kept ? pickupQueueRow(row) : null;
+        if (queued) picks.push(queued);
       }
       report.newMentions += dryRun ? 0 : added;
       if (dryRun) return;
@@ -297,7 +304,7 @@ export function createWatchStep({ fetchPage, store, clock = Date.now, caps = WAT
     report.stopped = left && timeUp ? "TIME" : left && capHit ? "CAP" : "DONE";
     if (!dryRun) {
       const at = new Date(clock()).toISOString();
-      await store.saveWatchSummary({ at, listed: report.listed, readThisWeek: report.readThisWeek, behind: report.behind, read: report.read, blocked: report.blocked, down: report.down, moved: report.moved, newMentions: report.newMentions, stopped: report.stopped }, fresh)
+      await store.saveWatchSummary({ at, listed: report.listed, readThisWeek: report.readThisWeek, behind: report.behind, read: report.read, blocked: report.blocked, down: report.down, moved: report.moved, newMentions: report.newMentions, pickups: report.pickups, stopped: report.stopped }, fresh, picks)
         .catch(error => log("Watch summary not kept", error?.name || "Error"));
     }
     return report;
@@ -342,4 +349,25 @@ export function pickupFor(item, releases = PRESS_RELEASES, { foundAt = Date.now(
     if (headline && (!best || out > best.out)) best = { out, release: String(release.id), headline };
   }
   return best ? { release: best.release, headline: best.headline, publishedAt: new Date(when).toISOString(), dated: Number.isFinite(own) } : null;
+}
+
+// ---- Part 3b: Sigmund's pickups, queued for the press pickup pass -----------------------------------------------------
+// The finder's role can't write the press rows (DANZSTAK-Tours), and the Auth API reads only his settings record, so a
+// pickup travels on that record: ops#sigmund `watch` → `pickups`, newest first, at most WATCH_QUEUE, one a site for each
+// release. press-pickup.mjs watchPickups reads it back and writes the release's published rows each hour; a row already
+// there is left as it is, so a pickup queued twice is written once.
+export function pickupQueueRow(row) {
+  const host = cleanSiteHost(row?.host);
+  if (!host || !row?.pickup?.release || !row?.page) return null;
+  const publishedAt = Date.parse(row.pickup.publishedAt || ""), foundAt = Date.parse(row.foundAt || "");
+  if (!Number.isFinite(publishedAt) || !Number.isFinite(foundAt)) return null;
+  return { host, page: String(row.page), title: String(row.title || "").slice(0, TITLE_MAX), release: String(row.pickup.release), publishedAt: new Date(publishedAt).toISOString(), foundAt: new Date(foundAt).toISOString() };
+}
+// The record's list after a run: this run's pickups first, then the ones before, one a site for each release (the newest
+// find wins), newest first, cut to WATCH_QUEUE.
+export function queuePickups(before = [], fresh = [], cap = WATCH_QUEUE) {
+  const rows = [...(Array.isArray(fresh) ? fresh : []), ...(Array.isArray(before) ? before : [])].filter(row => row?.host && row?.release && row?.page);
+  rows.sort((a, b) => String(b.foundAt || "").localeCompare(String(a.foundAt || "")));
+  const seen = new Set();
+  return rows.filter(row => { const key = `${row.release} ${row.host}`; if (seen.has(key)) return false; seen.add(key); return true; }).slice(0, cap);
 }
