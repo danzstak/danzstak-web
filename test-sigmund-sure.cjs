@@ -16,6 +16,7 @@ const fs = require("node:fs");
   assert.match(RULES, /'I don't know' is a good answer/);
   // Events expert to the CMP standard (owner 16 Dec), never claiming the certification.
   assert.match(RULES, /Events are your specialty/);
+  assert.match(RULES, /from the table read to the final production, for corporate events, concerts and theatre up to Broadway/);
   assert.match(RULES, /Never say you hold the CMP or any other certification/);
   assert.match(RULES, /trained by DanzStak's founder, a former CMP; never say he holds it now/);
   // The answer, the kept chat and the panel all carry it.
