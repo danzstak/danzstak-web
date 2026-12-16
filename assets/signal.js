@@ -366,6 +366,9 @@
       else { face.append(el("span", "", say("issueWord")), el("br"), el("span", "", two(entry.number))); face.append(el("span", "sg-dot", ".")); }
       link.append(face, el("span", "sg-iss__l", monthName(entry.month)));
       shelf.append(link);
+      // The back issue as a downloadable zine (owner 16 Dec): signal.html?pdf=<n>.
+      const pdf = el("a", "sg-iss__pdf", "PDF"); pdf.href = `/signal.html?pdf=${Number(entry.number)}`; pdf.setAttribute("aria-label", `${say("issueWord")} ${two(entry.number)} PDF`);
+      shelf.append(pdf);
     }
   }
 
