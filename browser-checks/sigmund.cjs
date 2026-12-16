@@ -16,7 +16,7 @@ const base = "https://review.danzstak.test";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const output = path.resolve("docs/screenshots/sigmund");
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
-const ANSWER = { answer: "Send a short, personal email to the booker with your EPK link, two shows you've played and the dates you want.\n\nFollow up once after a week.", sources: [{ title: "How do I pitch a club?", url: "https://danzstak.com/help.html#booking-pitch", kind: "help" }, { title: "Club Example: booking", url: "https://club.example/booking", kind: "web" }],
+const ANSWER = { confidence: "checked", answer: "Send a short, personal email to the booker with your EPK link, two shows you've played and the dates you want.\n\nFollow up once after a week.", sources: [{ title: "How do I pitch a club?", url: "https://danzstak.com/help.html#booking-pitch", kind: "help" }, { title: "Club Example: booking", url: "https://club.example/booking", kind: "web" }],
   cards: [{ kind: "club", title: "Proven Hall With A Very Long Name That Must Not Spill Out Of The Card", subtitle: "San Francisco", url: "https://proven.example/" }, { kind: "shop", title: "Latch-On 12 inch vinyl", subtitle: "Eroticon · $25.00", url: "https://danzstak.com/product.html?id=11111111-1111-4111-8111-111111111111", picture: "https://review.danzstak.test/assets/sigmund-face.jpg" }], asksLeftToday: 29 };
 
 async function centreTap(page, selector) {
@@ -107,8 +107,9 @@ async function open(browser, { file, width, lang, signedOut = false, memory = nu
         await box.fill(italian ? "Come propongo la band a un club?" : "How do I pitch a club?");
         await centreTap(page, ".sigmund-send");
         await page.waitForSelector(".sigmund-sources a");
-        assert.equal(asked.length, 1); assert.equal(asked[0].language, italian ? "it" : "en");
+        assert.equal(asked.length, 1); assert.equal(asked[0].language, italian ? "it" : "en"); assert.ok(typeof asked[0].timeZone === "string" && asked[0].timeZone.length > 0, `${where}: the phone's time zone goes with the question`);
         assert.equal(await page.locator(".sigmund-sources a").count(), 2);
+        assert.equal(await page.locator(".sigmund-sure").count(), 0, `${where}: a checked answer carries no unsure line`);
         assert.equal(await page.locator(".sigmund-sources a").first().getAttribute("href"), "https://danzstak.com/help.html#booking-pitch");
         assert.match(await page.locator(".sigmund-status").textContent(), italian ? /29 domande/ : /29 questions left today/);
         // Part 2: the DanzStak listings he named, as cards: 44px+, inside the panel, DanzStak's own pages open here.
@@ -154,12 +155,14 @@ async function open(browser, { file, width, lang, signedOut = false, memory = nu
     // Part 3, his memory: the kept chat comes back, the notebook shows the notes, one is forgotten, then everything (two taps).
     for (const lang of ["en-US", "it-IT"]) for (const width of [320, 390, 430]) {
       const italian = lang === "it-IT", where = `memory ${width} ${lang}`;
-      const memory = { forgets: [], history: [{ role: "member", text: "How do royalties work?" }, { role: "sigmund", text: "Royalties come from copies and plays.", sources: [{ kind: "web", title: "Guide", url: "https://pro.example/guide" }] }], notes: [{ id: "aaaaaaaaaaaa", text: "Plays bass in Night Shift" }, { id: "bbbbbbbbbbbb", text: "Working on a debut EP with a very long note that has to wrap inside the row" }] };
+      const memory = { forgets: [], history: [{ role: "member", text: "How do royalties work?" }, { role: "sigmund", confidence: "guess", text: "Royalties come from copies and plays.", sources: [{ kind: "web", title: "Guide", url: "https://pro.example/guide" }] }], notes: [{ id: "aaaaaaaaaaaa", text: "Plays bass in Night Shift" }, { id: "bbbbbbbbbbbb", text: "Working on a debut EP with a very long note that has to wrap inside the row" }] };
       const { context, page, errors } = await open(browser, { file: "epk.html", width, lang, memory });
       await centreTap(page, ".sigmund-button"); await page.waitForSelector(".sigmund-panel[open]");
       await page.waitForFunction(() => document.querySelector(".sigmund-panel").getAnimations().length === 0);
       await page.waitForFunction(() => document.querySelectorAll(".sigmund-msg").length === 2);
       assert.match(await page.locator(".sigmund-msg").first().textContent(), /royalties/, `${where}: the kept chat is back`);
+      // No Dunning-Kruger (Part 21): a guess says so under his words, in the member's language.
+      assert.match(await page.locator(".sigmund-msg-sigmund .sigmund-sure-guess").textContent(), /guess|ipotesi|supposition|suposición/i, `${where}: a guess is marked as one`);
       await centreTap(page, ".sigmund-memory-button");
       await page.waitForSelector(".sigmund-memory");
       assert.equal(await page.locator(".sigmund-memory-title").textContent(), italian ? "Cosa ricorda Sigmund" : "What Sigmund remembers");
