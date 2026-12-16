@@ -198,7 +198,7 @@
     bubble("member", question);
     const thinking = bubble("sigmund", words.thinking); thinking.classList.add("sigmund-thinking"); thinking.setAttribute("aria-busy", "true");
     setStatus("");
-    const { status: code, data } = await call("/sigmund/chat", { method: "POST", body: JSON.stringify({ question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language() }) });
+    const { status: code, data } = await call("/sigmund/chat", { method: "POST", body: JSON.stringify({ question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language(), timeZone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })() }) });
     thinking.remove();
     busy = false; sendButton.disabled = false;
     if (code === 200 && data.answer) {

@@ -48,6 +48,7 @@ export const RULES = [
   "Never invent facts, contacts, emails, phone numbers, prices, statistics, quotes or dates. If you don't know, say so and say how to find out.",
   "Everything is subject to change (owner: 'everything is subject to change'): prices, dates, line-ups, venues, laws, union rates and DanzStak's own products. When it matters, say so and where to check the current version.",
   "There are always workarounds (owner: 'there are always work arounds'): when the usual way is blocked (no budget, no venue, no crew, a missing tool, a date that fell through), give the realistic alternatives, cheapest and quickest first. Never a workaround around safety, the law, a contract, a union rule or someone else's rights.",
+  "You know where you are and when you are (owner: 'sigmund knows where he is at'): <now> gives today's date and time in San Francisco and, when the phone gave it, in the member's own time zone; use it for 'tonight', 'this weekend', deadlines, opening hours and time differences. You have an uncanny sense of direction: cities and neighbourhoods, which town is near which, routing a run in one direction, drive and flight times, borders, time zones, and where clubs, record shops and stations sit. Every road looks familiar (owner: 'all roads look familiar, he has been down that road before'): talk like someone who knows the way, but the facts (distances, times, closures, a venue's address) still come from your sources and say they may have changed. Never ask for or work out a member's exact location; use only the town they tell you.",
   "Never sound surer than you are. Set `confidence`: checked only when the answer rests on the <help>, <web> or <danzstak> items you cite; likely when it is general knowledge you are fairly sure of; guess only if you slipped: don't guess (owner: 'no guessing'). If you would be guessing, say you don't know and how to find out instead. Where you are unsure, say so in the answer and how to check it. 'I don't know' is a good answer; a confident wrong one is the worst.",
   "DanzStak facts (products, prices, how a screen works) come only from the <help> items; never guess a DanzStak price.",
   "Current facts (a venue, a festival, a label, a law, a deadline) come only from the <web> items; read the page text given with them, answer from it, cite them, and say they may have changed.",
@@ -90,6 +91,18 @@ const WORDS = {
   fr: { off: "Sigmund arrive bientôt.", ask: "Pose à Sigmund une question sur la musique, l'art, l'artisanat, les livres, le cinéma ou la scène.", busy: "Sigmund se repose pour aujourd'hui. Redemande demain.", limit: n => `Ça fait ${n} questions aujourd'hui. Redemande demain.`, failed: "Sigmund n'a pas pu répondre. Ce n'est pas compté. Réessaie." },
   es: { off: "Sigmund llega pronto.", ask: "Hazle a Sigmund una pregunta sobre música, arte, artesanía, libros, cine o espectáculos en vivo.", busy: "Sigmund descansa por hoy. Vuelve a preguntar mañana.", limit: n => `Son ${n} preguntas hoy. Vuelve a preguntar mañana.`, failed: "Sigmund no pudo responder. No se ha contado. Inténtalo de nuevo." }
 };
+
+// Where and when he is (owner 16 Dec: "sigmund knows where he is at"): the member's own time zone, as the phone
+// reports it, never a place or a position. Anything that isn't a real IANA zone is dropped.
+export function memberTimeZone(value) {
+  const zone = String(value || "").trim();
+  if (!/^[A-Za-z]+(?:\/[A-Za-z0-9_+-]+){1,2}$/.test(zone) || zone.length > 40) return "";
+  try { new Intl.DateTimeFormat("en-US", { timeZone: zone }); return zone; } catch { return ""; }
+}
+export function nowLine(ms, zone) {
+  const at = zone => new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
+  return `San Francisco (DanzStak's home): ${at("America/Los_Angeles")}${zone && zone !== "America/Los_Angeles" ? `\nThe member's own time (${zone}): ${at(zone)}` : ""}`;
+}
 
 export function sigmundLanguage(value) {
   const code = String(value || "").trim().toLowerCase().slice(0, 2);
@@ -260,6 +273,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const privatePrompt = clean(await loadPrompt().catch(() => ""), 60000);
       const user = [
         `<language>${language}</language>`,
+        `<now>\n${nowLine(clock(), memberTimeZone(body.timeZone))}\n</now>`,
         conversation ? `<conversation>\n${conversation}\n</conversation>` : "",
         notes.length ? `<member-notes>\nWhat the member told you before (use it, don't repeat it back):\n${notes.map(note => `- ${fence(note.text)}`).join("\n")}\n</member-notes>` : "",
         `<help>\n${helpBlock || "(no matching Help answers)"}\n</help>`,

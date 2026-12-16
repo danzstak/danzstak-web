@@ -107,7 +107,7 @@ async function open(browser, { file, width, lang, signedOut = false, memory = nu
         await box.fill(italian ? "Come propongo la band a un club?" : "How do I pitch a club?");
         await centreTap(page, ".sigmund-send");
         await page.waitForSelector(".sigmund-sources a");
-        assert.equal(asked.length, 1); assert.equal(asked[0].language, italian ? "it" : "en");
+        assert.equal(asked.length, 1); assert.equal(asked[0].language, italian ? "it" : "en"); assert.ok(typeof asked[0].timeZone === "string" && asked[0].timeZone.length > 0, `${where}: the phone's time zone goes with the question`);
         assert.equal(await page.locator(".sigmund-sources a").count(), 2);
         assert.equal(await page.locator(".sigmund-sure").count(), 0, `${where}: a checked answer carries no unsure line`);
         assert.equal(await page.locator(".sigmund-sources a").first().getAttribute("href"), "https://danzstak.com/help.html#booking-pitch");
