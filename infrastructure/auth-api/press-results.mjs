@@ -12,7 +12,15 @@
 export const PRESS_RELEASES = Object.freeze([
   Object.freeze({ id: "2026-12-24", title: "DanzStak launch", distributedBy: "The Signal", distributedOn: "2026-12-11", releaseDate: "2026-12-24",
     // The FOR IMMEDIATE RELEASE waves (12 Dec) went out as a press release under this headline; the held wave is the Signal send.
-    pressTitle: "DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands" })
+    pressTitle: "DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands",
+    // Every headline it really went out under (data/press/launch-2026-12-24-sent.json "titles": v1, v2, and v3, which v4
+    // and v5 kept). The watch counts a page as this release's pickup only by one of these (sigmund-watch.mjs pickupFor).
+    // A translation is added here only once it is checked against what was sent, never guessed.
+    headlines: Object.freeze([
+      "DanzStak, the Premier Social Network for Art, Opens Its Doors on Christmas Eve",
+      "New Music Social Network DanzStak Opens Dec. 24 for Artists Leaving Billionaire-Owned Platforms",
+      "DanzStak Debuts Tour Booking Network and Press Wire Built for Independent Bands"
+    ]) })
 ]);
 export const PRESS_DAYS = 14;
 export const GOOD_GRADES = Object.freeze(["publisher", "verified"]);

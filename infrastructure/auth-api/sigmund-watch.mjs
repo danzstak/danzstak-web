@@ -12,6 +12,7 @@
 import { createHash } from "node:crypto";
 import { baseDomain, coldEmailBlocked, hostOf, isPlatform, plainText } from "./sigmund-finder.mjs";
 import { feedItems, searchUrl } from "./press-pickup.mjs";
+import { PRESS_RELEASES } from "./press-results.mjs";
 
 // The kinds of touch (Part 13 point 2), in the order they show on Admin → Sigmund.
 export const TOUCH_KINDS = Object.freeze(["read", "sent", "replied", "published", "pitched", "directory"]);
@@ -301,4 +302,44 @@ export function createWatchStep({ fetchPage, store, clock = Date.now, caps = WAT
     }
     return report;
   };
+}
+
+// ---- Part 3: which release a mention is a pickup for (owner 16 Dec 2026, "Match the headline") -------------------------
+// finder.md Part 13 point 2: a mention counts as a pickup for the release whose headline, or a translation of it, is in
+// the article, within 30 days of that release going out. A site the release wasn't sent to counts too. A page that
+// matches no release stays a mention. The headlines are the ones each release really went out under
+// (press-results.mjs PRESS_RELEASES: pressTitle and headlines); nothing here guesses a translation.
+//
+// Claude's readings, not the owner's words (on the report for him to confirm): "going out" is the release's first send
+// (distributedOn), with a day's grace before it for time zones, as PRESS-PICKUP's findHit has. A page with no date of its
+// own is dated by the day Sigmund found it: a headline exists only from its release's send, so such a page can't be
+// older than that send, and it counts only if found inside the 30 days.
+export const PICKUP_DAYS = 30;
+const PICKUP_MIN_WORDS = 5; // a headline shorter than this is too plain to tell one release from any other page
+// Lower case, accents and punctuation gone, one space between words: the headline as a page prints it, in a title, a
+// quote or the body, matches; a shortened or reworded headline doesn't.
+export const headlineText = value => String(value || "").normalize("NFKD").replace(/\p{M}+/gu, "").toLowerCase()
+  .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// A release's headlines, each once, in the shape headlineText gives; too-short ones are left out.
+export function releaseHeadlines(release) {
+  const all = [release?.pressTitle, ...(Array.isArray(release?.headlines) ? release.headlines : [])].map(headlineText);
+  return [...new Set(all)].filter(text => text.split(" ").length >= PICKUP_MIN_WORDS);
+}
+// The release a page is a pickup for: { release, headline, publishedAt, dated } or null. item is a page or feed item
+// ({ title, text, at }, as feedItems or readSite gives it); foundAt is when Sigmund read it. When two releases share a
+// headline, the one that went out last before the page wins.
+export function pickupFor(item, releases = PRESS_RELEASES, { foundAt = Date.now() } = {}) {
+  const text = ` ${headlineText(`${item?.title || ""} ${item?.text || ""}`)} `;
+  if (!text.trim()) return null;
+  const own = Date.parse(item?.at || "");
+  const when = Number.isFinite(own) ? own : new Date(foundAt).getTime();
+  if (!Number.isFinite(when)) return null;
+  let best = null;
+  for (const release of Array.isArray(releases) ? releases : []) {
+    const out = Date.parse(`${release?.distributedOn || ""}T00:00:00Z`);
+    if (!Number.isFinite(out) || when < out - DAY || when > out + PICKUP_DAYS * DAY) continue;
+    const headline = releaseHeadlines(release).find(words => text.includes(` ${words} `));
+    if (headline && (!best || out > best.out)) best = { out, release: String(release.id), headline };
+  }
+  return best ? { release: best.release, headline: best.headline, publishedAt: new Date(when).toISOString(), dated: Number.isFinite(own) } : null;
 }
