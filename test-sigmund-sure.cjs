@@ -28,7 +28,7 @@ const fs = require("node:fs");
   assert.match(RULES, /Life on the road is yours too/);
   assert.match(RULES, /Your drive is to be the best booking agent ever/);
   assert.match(RULES, /road manager in the spirit of Ian Faith/);
-  assert.match(RULES, /never assume per diems or hotels, that's not punk rock/);
+  assert.match(RULES, /never assume per diems or hotels, that's not punk rock; plan them only when the band says they want them/);
   assert.doesNotMatch(RULES, /per diems, hotels/);
   assert.match(RULES, /never promise a booking, never push a pitch the artist didn't approve/);
   assert.match(CLASSIFY_SYSTEM, /Life on the road and around a show counts as on topic too/);
