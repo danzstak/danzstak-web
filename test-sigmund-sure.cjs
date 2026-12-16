@@ -14,6 +14,7 @@ const fs = require("node:fs");
   assert.equal(cleanAnswer({ answer: "A", sources: [], confidence: "likely" }, 2).confidence, "likely");
   assert.match(RULES, /Never sound surer than you are/);
   assert.match(RULES, /'I don't know' is a good answer/);
+  assert.match(RULES, /don't guess \(owner: "no guessing"\)\. If you would be guessing, say you don't know/);
   // Events expert to the CMP standard (owner 16 Dec), never claiming the certification.
   assert.match(RULES, /Events are your specialty/);
   assert.match(RULES, /from the table read to the final production, for corporate events, concerts and theatre up to Broadway/);
