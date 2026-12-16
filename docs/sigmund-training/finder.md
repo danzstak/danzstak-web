@@ -1191,7 +1191,7 @@ Queue row SIGMUND-ASSISTANT. The owner's choices are below in his words; everyth
    - **AWS bills:** AWS's own cost figures for DanzStak's account (Cost Explorer), read only. This needs one read permission on Sigmund's role, added to its template and deployed with the owner's yes.
    - **Other bills:** the ones that arrive in his Gmail, found by the `gmail` connector.
    - **The budget:** the owner's own figures (open question 5).
-8. **The morning brief** (Claude's proposal): written after the 5 a.m. run and the morning systems check (Part 15), from the four jobs above. Times are San Francisco time.
+8. **The morning brief** arrives in the one list on Admin (point 12; owner 15 Dec: "into one source at admin ops"). Claude's proposal: written after the 5 a.m. run and the morning systems check (Part 15), from the four jobs above. Times are San Francisco time.
 9. **Checks** (`test-sigmund-assistant.cjs`, Claude's proposal):
    - Sigmund's code has no Gmail send call and no YouTube or Drive delete;
    - each Google connector is Off until the owner allows it;
@@ -1213,10 +1213,23 @@ Queue row SIGMUND-ASSISTANT. The owner's choices are below in his words; everyth
     - type its client secret in CloudShell;
     - say yes to the deploys;
     - tap Allow for each connector.
+12. **One place for every notice and alert** (owner 15 Dec: "sigmund should send me notices and alerts from all source into one source at admin ops").
+    - Everything Sigmund has to tell the owner arrives in one list on Admin (`ops.html`, owner only), whatever it came from.
+    - The sources (Claude's proposal, from the parts already planned):
+      - his runs, and why one stopped (Parts 4 and 15);
+      - inbox replies waiting for the owner (Part 8);
+      - new mentions, names-and-brands finds and data-broker cards (Part 13);
+      - releases and forms waiting for his yes (Parts 8 and 9);
+      - the morning product check and the live check (Part 15);
+      - this part's morning brief, flagged email, bills and reminders;
+      - a fix waiting for his yes (Part 8, the code);
+      - a connector request (Part 8).
+    - Each notice (Claude's proposal): where it came from, the time in San Francisco time, one line, a link to its card, and read or unread. It shows nothing its own card doesn't already allow: no address, no email body.
+    - The cards on Admin → Sigmund stay where they are. The list gathers them.
 
 **Open questions** (Claude's, not decided by the owner):
-1. He chose "Calendar and reminders" but not the Google Calendar connector. Where should Sigmund keep the dates and send the reminders: on Admin → Sigmund, as a push to his phone, by email, or in Google Calendar after all?
-2. Where should the morning brief arrive (Admin → Sigmund, an email to him, a draft in his Gmail or a push), and at what time, San Francisco time?
+1. Reminders and alerts go into the one list on Admin (point 12), and he chose not to connect Google Calendar. Should the urgent ones also reach his phone as a push?
+2. At what time should the morning brief be ready in the list, San Francisco time?
 3. "Sorts it": should Sigmund put labels inside his Gmail, or keep a sorted list on Admin → Sigmund and leave his Gmail as it is? Labels need Google's permission to change mail, not only to read it.
 4. Drive: only the files Sigmund makes or the owner hands him, or read his whole Drive?
 5. The budget: what figures should Sigmund hold the costs against, for each service or in all?
