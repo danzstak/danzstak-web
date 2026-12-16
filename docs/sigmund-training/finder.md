@@ -906,6 +906,7 @@ Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session
    - its own site search where it has one (WordPress, Blogger), for the watch terms (point 4);
    - the same reader and fetch rules as PRESS-PICKUP: public https pages only, 15 s and 2 MB a page, at most 4 requests per site a run.
    What he notes: a site that closed, moved or changed its desk (flagged for the four-part test, never rewritten by him); a release pickup (it goes to PRESS-PICKUP's rows); and a mention (point 4).
+   **Which release a pickup counts for** (owner 16 Dec: "yes" to "should a site the release wasn't sent to count as a pickup?", then chose "Match the headline"): a site counts even when the release wasn't sent to it. A mention counts for the release whose headline, or a translation of it, appears in the article, within 30 days of that release going out. If it matches no release, it is a mention, not a pickup.
 
 4. **Mentions (SIGMUND-WATCH).** A page on a touched site that names:
    - **DanzStak** or one of its products (the names in `docs/KNOWLEDGE-BASE.md`). Product names that are common words (Pivot, Tribes, Bazaar, SYNC, The Roll) count only on a page that also names DanzStak;
@@ -1281,6 +1282,27 @@ Queue row SIGMUND-ASSISTANT. The owner's choices are below in his words; everyth
 3. Business mail: one list, or smaller categories inside it (for example DanzStak, his music, money, press)? (His words of 15 Dec put the sorting on Admin, point 13.)
 4. Drive: only the files Sigmund makes or the owner hands him, or read his whole Drive?
 5. The budget: what figures should Sigmund hold the costs against, for each service or in all?
+
+## Part 19: Research (owner 16 Dec: "Sigmund should know how to do research"; then "yes" to Claude's method)
+
+Queue row SIGMUND-RESEARCH. How it came about: on 16 Dec the owner sent Wikipedia's "List of news agencies" ("Find the contacts and how to do a news submission in them"). Claude ran it with three agents: 204 agencies, kept as `contacts/news-agencies-2026-12-16.json` in the private bucket. The owner then said "Sigmund should know how to do research". Claude proposed the method below from that run, and the owner said "yes" (16 Dec). The wording of the method is Claude's.
+
+1. **Write the ask down first:** the owner's exact words and what he wants back, before any reading.
+2. **Start from what the owner gives** (a list, a link, a question) and go to each organisation's own website. Search is only for finding the site. Never a copied listing site or a paid list (Part 1), never Facebook or Instagram.
+3. **Read politely:** robots.txt, the user agent "DanzStakSigmund/1.0 (+https://danzstak.com)", stop at a 403, a 429 or a bot check. A site that is down is marked and tried again on a later run, not straight away.
+4. **For each one, record** what he found, the page it was on, the date, and a status: found, refused, no public way, down.
+5. **Keep organisation addresses only.** A named person's address is flagged, never stored, until the lawyer's OK. No address for DE, AT, CH or LI. An organisation in a country under sanctions is flagged for a check before any contact.
+6. **Report** what he couldn't reach and why, and any rule he slipped on.
+7. **Admin shows counts.** Addresses go only to the private bucket (`contacts/`), never the repo, logs or chat.
+8. **Nothing is sent**, no form submitted and nothing saved to the directory without the owner's yes.
+
+What the agency run showed (Claude's notes, 16 Dec): the agents slipped three times (a second page after a 429; retries after 503s; one site read without its robots.txt when its certificate failed our client), so points 3 and 6 are written to catch the same slips; the biggest agencies refused automated reads; many agencies sell paid release services instead of taking email; addresses read by a summariser need checking before any use.
+
+**Build (Claude's proposal; after the rows ahead of it in the queue):**
+- A new task kind, **research**, on the Admin → Sigmund task cards (Part 4): the owner's words become a card that shows the list or link, what comes back and the caps; nothing runs until he taps Start.
+- The finder's own reader does the reading (the same fetch rules as point 3), at most 4 requests per site and the run caps of Part 1.
+- One row per organisation in the run's result file in the private bucket (`contacts/research-<date>-<id>.json`): name, country, site, status, the page and date for each way in, `explicit` when the page says in words that it takes news, `freeMail`, `sanctionsCheck`, `verified: false`. Admin shows the counts by status and by way in, never an address.
+- **Checks:** fixture sites for each status; a robots.txt no, a 403, a 429 and a bot check all stop that site; a 503 is not read again in the same run; DE/AT/CH/LI rows hold no address; a person's address is flagged and not stored; no address, phone or person's name in any log line, Admin answer or task card.
 
 ## Switching it on (owner only, when he says go)
 
