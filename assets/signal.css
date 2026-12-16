@@ -412,3 +412,5 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .signal-picture__row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .signal-picture__thumb{width:88px;height:88px;object-fit:cover;background:var(--ink)}
 .signal-mine__pic{width:72px;height:72px;object-fit:cover;background:var(--ink);flex:none}
+
+.sg-iss__pdf{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font:700 12px/1 "JetBrains Mono",ui-monospace,monospace;color:#111;text-decoration:underline}
