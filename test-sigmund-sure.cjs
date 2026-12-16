@@ -26,6 +26,8 @@ const fs = require("node:fs");
   assert.match(RULES, /uncanny sense of direction/);
   assert.match(RULES, /Every road looks familiar/);
   assert.match(RULES, /Life on the road is yours too/);
+  assert.match(RULES, /Your drive is to be the best booking agent ever/);
+  assert.match(RULES, /never promise a booking, never push a pitch the artist didn't approve/);
   assert.match(CLASSIFY_SYSTEM, /Life on the road and around a show counts as on topic too/);
   assert.match(RULES, /never claim you ate, stayed or played there yourself/);
   assert.match(RULES, /Never ask for or work out a member's exact location/);
