@@ -19,6 +19,7 @@ const fs = require("node:fs");
   const recorded = ["v1", "v2", "v3"].map(version => sent.titles[version].headline.replace(/\s*\(owner's title\)$/, ""));
   assert.deepEqual([...launch.headlines], recorded, "the release's headlines are the sent record's, in order");
   assert.equal(launch.pressTitle, recorded[2], "the press title is v3's headline");
+  assert.equal(sent.titles.v6.headline, recorded[2], "v6 (sent from 14 Dec) kept v3's headline, so the list needs no fourth");
   assert.equal(W.releaseHeadlines(launch).length, 3, "three distinct headlines, the press title counted once");
   assert.equal(W.PICKUP_DAYS, 30);
 
@@ -42,7 +43,7 @@ const fs = require("node:fs");
 
   // --- Within 30 days of going out (first send 11 Dec, a day's grace before it), dated by the page's own date.
   const at = date => W.pickupFor({ text: body, at: date });
-  assert.equal(at("2027-01-10T00:00:00Z")?.release, "2026-12-24", "30 days after the send");
+  assert.equal(at("2027-01-10T00:00:00Z")?.release, "2026-12-24", "30 days after the first send, 11 Dec (owner 16 Dec: \"Count from 11 Dec\")");
   assert.equal(at("2027-01-10T00:00:01Z"), null, "past 30 days");
   assert.equal(at("2026-12-10T00:00:00Z")?.release, "2026-12-24", "a day's grace before the send");
   assert.equal(at("2026-12-09T23:59:59Z"), null, "before the release went out");

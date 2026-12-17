@@ -342,10 +342,11 @@ export function createWatchStep({ fetchPage, store, clock = Date.now, caps = WAT
 // matches no release stays a mention. The headlines are the ones each release really went out under
 // (press-results.mjs PRESS_RELEASES: pressTitle and headlines); nothing here guesses a translation.
 //
-// Claude's readings, not the owner's words (on the report for him to confirm): "going out" is the release's first send
-// (distributedOn), with a day's grace before it for time zones, as PRESS-PICKUP's findHit has. A page with no date of its
-// own is dated by the day Sigmund found it: a headline exists only from its release's send, so such a page can't be
-// older than that send, and it counts only if found inside the 30 days.
+// The owner's answers (16 Dec 2026, to the report's questions 5 and 6): the 30 days count from the release's first send
+// ("Count from 11 Dec": distributedOn, 11 Dec for the launch, not its release date of 24 Dec), and a page with no date of
+// its own is dated by the day Sigmund found it ("6. yes"): a headline exists only from its release's send, so such a page
+// can't be older than that send, and it counts only if found inside the 30 days.
+// Claude's reading, not the owner's words: a day's grace before the first send for time zones, as PRESS-PICKUP's findHit has.
 export const PICKUP_DAYS = 30;
 const PICKUP_MIN_WORDS = 5; // a headline shorter than this is too plain to tell one release from any other page
 // Lower case, accents and punctuation gone, one space between words: the headline as a page prints it, in a title, a
@@ -405,14 +406,16 @@ export function queuePickups(before = [], fresh = [], cap = WATCH_QUEUE) {
 
 // ---- Part 4: desk-change flags (finder.md Part 13 point 3: "a site that closed, moved or changed its desk (flagged for
 // the four-part test, never rewritten by him)") -------------------------------------------------------------------------
-// Claude's reading of what counts, not the owner's words (on the report for him to confirm):
+// The owner's answer (16 Dec 2026, "8. yes to both"): moved, closed and a changed desk are the three flags, and a flagged
+// contact sits out of sends until it is checked again. Claude's reading of the reasons, not the owner's words:
 //   moved   the home page ends on another site (why "home");
 //   closed  the home page didn't answer on this read and the one before (why "down-twice"), or it reads as parked or for
 //           sale (why "parked", the finder's own PARKED test);
 //   desk    the page his verified desk was read on is gone (404 or 410, why "gone"), ends on another site ("moved"), or
 //           no longer shows any address at the site's own domain ("no-address").
 // A flag is only a flag: he never rewrites a row, a verdict or an address; the four-part test is run again by hand (the
-// managing session's day pass) and a verdict is never written over another one. A read that can't tell (turned away, a
+// managing session's day pass) and a verdict is never written over another one. Until then the site sits out of every
+// send: the managing session leaves out each host whose site#<host> note holds a flag, not only the newest 20 on ops#sigmund. A read that can't tell (turned away, a
 // first time down, the desk page cut by the budget) keeps the flag it had. Only a yes-or-no leaves deskCheck: no address
 // is returned, kept or logged.
 export const CHANGE_KINDS = Object.freeze(["moved", "closed", "desk"]);
