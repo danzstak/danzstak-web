@@ -123,6 +123,40 @@ const path = require("node:path");
   assert.match(lambdaSrc, /const brandWatch = on\("brand-watch"\) && on\("web"\) && typeof built\.brandPage === "function" \? createBrandStep\(/, "built only with its switch and the web's on");
   assert.match(lambdaSrc, /brandPage: finderPageReader\(\{ timeoutMs: 30000, maxBytes: 3000000 \}\)/, "the same reader rules (robots.txt, public https, refusals)");
 
+  // --- The day's check is kept apart from the last run (17 Dec 2026): it runs once a day, at 2 a.m., and the 3, 4 and
+  // 5 a.m. runs find it NOT_DUE, which on its own would hide the morning's check from Admin. Only a run that really
+  // looked keeps it, with its time and counts only; a switched-off finder keeps nothing.
+  {
+    const F = await import("./infrastructure/auth-api/sigmund-finder.mjs");
+    const brain = { cities: [{ name: "Paris", country: "France", cc: "FR" }], lanes: { club: { queries: ["techno club {city}"] } } };
+    const finderRun = async (brandWatch, { enabled = true, dryRun = false } = {}) => {
+      const kept = { lastRuns: [], brandRuns: [] };
+      const fake = {
+        enabled: async () => enabled, brain: async () => brain, dayUsage: async () => ({ brave: 0, usd: 0 }), addDayUsage: async () => {},
+        seen: async () => null, markSeen: async () => {}, exists: async () => false, saveRow: async () => true, saveContact: async () => {},
+        bump: async () => {}, saveCursor: async () => {}, writeRun: async () => {}, saveLastRun: async summary => { kept.lastRuns.push(summary); },
+        saveBrandRun: async summary => { kept.brandRuns.push(summary); }
+      };
+      await F.createSigmundFinder({ search: { search: async () => [] }, fetchPage: async () => null, judge: async () => ({ code: "NONE" }), mx: async () => "ok", suppressed: async () => new Set(), store: fake, connectors: { off: [] }, brandWatch, clock: () => NOW, dryRun }).run();
+      return kept;
+    };
+    const looked = await finderRun(async () => ({ stopped: "DONE", lookups: 9, answered: 9, hosts: 41, finds: 2, newFinds: 1, extra: "never" }));
+    assert.deepEqual(looked.brandRuns, [{ at: new Date(NOW).toISOString(), dryRun: false, stopped: "DONE", lookups: 9, answered: 9, hosts: 41, finds: 2, newFinds: 1 }], "the run that looked keeps the day's check");
+    assert.deepEqual(looked.lastRuns[0].brand, { stopped: "DONE", lookups: 9, answered: 9, hosts: 41, finds: 2, newFinds: 1 }, "and the last run still carries it");
+    const later = await finderRun(async () => ({ stopped: "NOT_DUE", lookups: 0, answered: 0, hosts: 0, finds: 0, newFinds: 0 }));
+    assert.deepEqual(later.brandRuns, [], "a later run of the night (not due) never overwrites the day's check");
+    assert.equal(later.lastRuns[0].brand.stopped, "NOT_DUE");
+    const practice = await finderRun(async () => ({ stopped: "NO_ANSWER", lookups: 9, answered: 0, hosts: 0, finds: 0, newFinds: 0 }), { dryRun: true });
+    assert.deepEqual(practice.brandRuns.map(run => [run.dryRun, run.stopped]), [[true, "NO_ANSWER"]], "a practice run says so, and a day crt.sh didn't answer shows too");
+    const failed = await finderRun(async () => { throw new Error("boom"); });
+    assert.deepEqual(failed.brandRuns.map(run => run.stopped), ["BRAND_ERROR"], "a failed check shows as failed");
+    const switchedOff = await finderRun(async () => ({ stopped: "DONE", lookups: 9 }), { enabled: false });
+    assert.deepEqual([switchedOff.brandRuns, switchedOff.lastRuns], [[], []], "a switched-off finder keeps nothing");
+    const none = await finderRun(null);
+    assert.deepEqual(none.brandRuns, [], "no check this run (switched off): nothing kept");
+    assert.match(lambdaSrc, /async saveBrandRun\(summary\) \{\s+await db\.send\(new UpdateItemCommand\(\{ TableName: tables\.ops, Key: \{ sessionId: S\(SETTINGS_ID\) \}, UpdateExpression: "SET brandRun = :r", ExpressionAttributeValues: \{ ":r": S\(JSON\.stringify\(summary\)\) \} \}\)\);/, "one attribute on Sigmund's own record");
+  }
+
   // The reader's JSON mode: robots.txt obeyed, a refusal is a refusal.
   const L = await import("./infrastructure/auth-api/sigmund-finder-lambda.mjs");
   const calls = [];

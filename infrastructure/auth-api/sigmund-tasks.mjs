@@ -175,6 +175,16 @@ export function brandSummary(brand) {
   return { stopped: /^[A-Za-z_:-]{1,40}$/.test(String(brand?.stopped || "")) ? String(brand.stopped) : "", lookups: whole(brand?.lookups), finds: whole(brand?.finds), newFinds: whole(brand?.newFinds),
     ...(brand?.answered === undefined ? {} : { answered: whole(brand.answered), hosts: whole(brand.hosts) }) };
 }
+// The day's lookalike check (settings `brandRun`, written by sigmund-finder.mjs): the counts of the run that really
+// looked, kept apart because the night's later runs find the check not due (NOT_DUE) and would hide it from Admin. Its
+// time must parse; counts only, as brandSummary keeps them.
+export function brandRunSummary(text) {
+  let saved = null;
+  try { saved = JSON.parse(String(text || "")); } catch { saved = null; }
+  if (!saved || typeof saved !== "object" || Array.isArray(saved) || Number.isNaN(Date.parse(String(saved.at || "")))) return null;
+  const brand = brandSummary(saved);
+  return brand.stopped && brand.stopped !== "NOT_DUE" ? { at: new Date(Date.parse(saved.at)).toISOString(), dryRun: saved.dryRun === true, ...brand } : null;
+}
 // The lookalike finds (settings `brandFinds`, newest first, sigmund-brand.mjs; finder.md Part 13 point 5): a host that
 // carries DanzStak or one of the owner's names, the day its first certificate was logged, the day he found it, and which
 // kind matched ("danzstak" or "name", never the name itself). Anything else never reaches Admin. At most BRAND_SHOWN.
@@ -292,6 +302,7 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
       lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}), ...(lastRun.watch ? { watch: watchSummary(lastRun.watch) } : {}), ...(lastRun.brand ? { brand: brandSummary(lastRun.brand) } : {}) },
       mentions: recentMentions(settings?.watch?.S),
       lookalikes: lookalikeFinds(settings?.brandFinds?.S),
+      brandRun: brandRunSummary(settings?.brandRun?.S),
       today: { searches: Number(day?.brave?.N || 0), usd: Number(day?.usd?.N || 0), caps: DAY_CAPS },
       tasks: [...tasks].reverse().sort((a, b) => String(b.at).localeCompare(String(a.at))), // newest first
       limits: TASK_LIMITS
