@@ -19,7 +19,7 @@ export const INVITE_SITE = "https://api.danzstak.com";
 export const INVITE_DAYS = 30;
 export const INVITE_FROM = "invites@signal.danzstak.com";
 export const INVITE_FROM_NAME = "The Signal by DanzStak";
-export const INVITE_REPLY_TO = "support@danzstak.com";
+export const INVITE_REPLY_TO = "press@danzstak.com";
 export const POSTAL_ADDRESS = "DanzStak LLC, 2063 Main St. #237, Oakley, CA 94561, USA";
 // Prior consent is needed for business email there, so no invite goes out (spec 53 Part 2, compliance).
 export const NO_EMAIL_TLDS = new Set(["de", "at"]);
