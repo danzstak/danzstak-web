@@ -173,6 +173,8 @@ const fs = require("node:fs");
   assert.match(index, /TOUR_MANAGER#GLOBAL_SUPPRESSION/);
   assert.match(index, /List-Unsubscribe-Post: List-Unsubscribe=One-Click/);
   assert.match(index, /Reply-To: \$\{INVITE_REPLY_TO\}/);
+  // Owner 17 Dec: "Switch invites to press": outlets reply to the press desk.
+  assert.match(fs.readFileSync("infrastructure/auth-api/signal-invite.mjs", "utf8"), /INVITE_REPLY_TO = "press@danzstak\.com"/);
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
   assert.ok(deploy.includes('"GET /signal-invite/{kind}/{token}", "POST /signal-invite/{kind}/{token}"'));
   assert.match(deploy, /identity\/signal\.danzstak\.com"/);
