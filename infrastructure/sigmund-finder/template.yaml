@@ -200,9 +200,8 @@ Resources:
     Type: AWS::Events::Rule
     Properties:
       Name: DANZSTAK-Sigmund-Finder
-      # Owner, 14 Dec 2026: "turn him on for 2-6am", "to gather assets"; 17 Dec, after a 6 am run was added to the live
-      # rule: "Keep 6am run". 10:00-14:00 UTC is 2-6 am Pacific in winter (3-7 am from March to November: a rule's cron
-      # is UTC). Five runs a night, 300 searches at most, stay inside the day's caps (400 searches, US$3).
+      # Owner, 14 Dec 2026: "turn him on for 2-6am"; 17 Dec: "between 2am-9am sigmud is busy". 10:00-14:00 UTC is 2-6 am Pacific in winter
+      # (3-7 am from March to November: a rule's cron is UTC). Five runs a night stay inside the day's caps.
       Description: 2, 3, 4, 5 and 6 am Pacific. Created DISABLED; the owner enables it.
       ScheduleExpression: cron(0 10-14 ? * * *)
       State: DISABLED

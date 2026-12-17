@@ -85,6 +85,14 @@ Not in scope: guessing addresses (`booking@` + domain), reading Instagram or Fac
 
 **Open PRs (30 Nov):** #817 a Buy credits bar at the top of the Booking Agent and the booking dashboard (owner 30 Nov); #807 Delete my account part 1 (**draft, do not merge** until the eraser exists).
 
+**Daily routine (owner 17 Dec: "4 things every morning. night stalk, verify, insert, system check", "all before 9am so between 2am-9am sigmud is busy", "then after the systems check start send out press releases and cards", "this is a daily routine").** Every day, San Francisco time:
+1. **Night stalk, 2-6 a.m.:** Sigmund's finder runs at 2, 3, 4, 5 and 6 a.m. (rule `DANZSTAK-Sigmund-Finder`, `cron(0 10-14 ? * * *)` UTC, so 3-7 a.m. from March to November; five runs inside the day's search cap).
+2. **Verify, 6-7 a.m.:** every find is checked on its own site (address on the site, MX, not personal or free mail, not a listing, not closed, not a duplicate). Unverified stays a candidate and is never mailed.
+3. **Insert, by 7:15 a.m.:** only verified rows go into DANZSTAK-VenueDirectory and the `ops#assets` totals.
+4. **System check, 7:15 a.m.:** products, the sign-up funnel (landing loads → Sign Up taps → returns → new accounts), email standing, press pickups, good news, GitHub (only broken code or intrusion). One report to the owner before 9 a.m., the night's four steps first; a step that didn't run is red at the top.
+5. **Then the sends:** the day's cards and any press release the owner said yes to for that day, only after the check, and none when the check finds email red (sending paused, a new complaint, bounces over 5%, reputation under review). The 24 Dec launch release goes at 9:00 a.m. that day, after that morning's check.
+Until Code builds it (queue row SIGMUND-NIGHT-SHIFT), the managing session runs steps 2-5 by hand from the scheduled task "Daily routine: night shift report, system check, then sends", which schedules the next day's run itself.
+
 **Christmas card (private, not in the repo):** 200 sent on 29 Nov (0 bounces, 0 complaints, 2 unsubscribes). Daily at 10:12 AM Pacific: 300 on 30 Nov, 400 on 1 Dec, 612 a day 2–13 Dec, with the brake (5% bounces or 1 complaint per 1,000 stops it). The owner gets a daily counts table and a day-by-day comparison. After 13 Dec: a follow-up card (a partridge in a pear tree on a record's centre label; the owner writes the words). Needs the AWS connector signed in each morning.
 
 **The scheduled builder task was turned off on 26 Nov at 20:57 UTC.** Nothing was built on 27 and 28 Nov. Planning sessions don't turn it back on; the owner does.
