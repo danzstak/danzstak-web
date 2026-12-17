@@ -532,6 +532,10 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     async saveLastRun(summary) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET lastRun = :r", ExpressionAttributeValues: { ":r": S(JSON.stringify(summary)) } }));
     },
+    // The day's lookalike check, apart from the last run (a later run of the night finds it not due), counts only.
+    async saveBrandRun(summary) {
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET brandRun = :r", ExpressionAttributeValues: { ":r": S(JSON.stringify(summary)) } }));
+    },
     // A verdict on an existing row, only where there is none: the write is refused if another check got there first.
     async saveVerdict(key, fields) {
       const names = { "#vk": "venueKey" }, values = {}, sets = [];

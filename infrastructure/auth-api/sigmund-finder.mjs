@@ -671,7 +671,7 @@ export function mergeTaskUpdates(tasks, updates, at) {
 //   store: enabled(), brain(), dayUsage(), addDayUsage(), seen(host), markSeen(host, code, recheckAfter, { kind, via }), exists(host),
 //          saveRow(row) → true when new, bump(kind, verified), saveContact(key, contact), saveCursor(lane, n), writeRun(id, report)
 //          and, for the owner's tasks (optional): tasks() → { version, tasks }, taskRows(limit, { from, kinds, places, unchecked })
-//          → { rows, next }, saveTasks(apply) → true when kept, saveLastRun(summary)
+//          → { rows, next }, saveTasks(apply) → true when kept, saveLastRun(summary), saveBrandRun(summary)
 //          and, for places saved with no website (optional): siteRows(limit) → { rows, next }, taskSiteRows(limit, { from,
 //          kinds, places }) → { rows, next }, saveSite(key, fields, was) → true when written, markSiteTried(key, fields, was),
 //          saveSiteFrom(key)
@@ -685,6 +685,8 @@ export function mergeTaskUpdates(tasks, updates, at) {
 //     `web-search` connectors are on and there is a search key
 //   brandWatch (optional): ({ take, dryRun, endMs }) → the day's lookalike-address check (sigmund-brand.mjs
 //     createBrandStep); run after the web search, from the run's fetch budget, only while `brand-watch` and `web` are on
+//     A run that really looked (anything but NOT_DUE) also keeps its counts apart (saveBrandRun), so the later runs
+//     of the night, which find it not due, never hide the day's check from Admin.
 // Returns the run log: counts only, never an address or page text.
 export function createSigmundFinder({ search, stations = null, maps = null, fetchPage, judge, mx, suppressed, store, connectors = {}, inbox = null, watch = null, webMentions = null, brandWatch = null, clock = Date.now, dryRun = true, log = () => {} }) {
   // The owner's connector switches (finder.md Part 8; sigmund-connectors.mjs): `off` names the ones switched off, and
@@ -713,14 +715,21 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       await store.writeRun(`${RUN_PREFIX}${at}`, report).catch(error => log("Run log not kept", error?.name || "Error"));
       // The last run, in counts, for Admin → Sigmund (sigmund-tasks.mjs reads it). A switched-off finder leaves the last
       // real run on show.
+      const brandCounts = report.brand ? { stopped: report.brand.stopped, lookups: report.brand.lookups || 0, answered: report.brand.answered || 0, hosts: report.brand.hosts || 0, finds: report.brand.finds || 0, newFinds: report.brand.newFinds || 0 } : null;
       if (stopped !== "OFF" && typeof store.saveLastRun === "function") {
         const box = report.inbox, watched = report.watch;
         await store.saveLastRun({ at, dryRun: report.dryRun, searches: report.searches, saved: total(report.saved), verified: total(report.verified) + total(report.verify.verified), usd: report.usd, stopped, tasks: report.tasks.length,
           ...(box ? { inbox: { stopped: box.stopped, read: box.read || 0, suppressed: box.suppressed || 0, flagged: box.flagged || 0, answers: box.answers || {}, places: box.places || [] } } : {}),
           ...(watched ? { watch: { stopped: watched.stopped, listed: watched.listed || 0, picked: watched.picked || 0, read: watched.read || 0, blocked: watched.blocked || 0, down: watched.down || 0, moved: watched.moved || 0, behind: watched.behind || 0, mentions: watched.mentions || 0, newMentions: watched.newMentions || 0, pickups: watched.pickups || 0, readThisWeek: watched.readThisWeek || 0, changed: watched.changed || 0, newChanges: watched.newChanges || 0 } } : {}),
           ...(report.web ? { web: { stopped: report.web.stopped, searches: report.web.searches || 0, pages: report.web.pages || 0, newMentions: report.web.newMentions || 0, sites: report.web.sites || 0 } } : {}),
-          ...(report.brand ? { brand: { stopped: report.brand.stopped, lookups: report.brand.lookups || 0, answered: report.brand.answered || 0, hosts: report.brand.hosts || 0, finds: report.brand.finds || 0, newFinds: report.brand.newFinds || 0 } } : {}) })
+          ...(brandCounts ? { brand: brandCounts } : {}) })
           .catch(error => log("Last run not kept", error?.name || "Error"));
+      }
+      // The day's lookalike check, kept apart from the last run: it runs once a day (2 a.m. Pacific), and the 3, 4 and
+      // 5 a.m. runs find it NOT_DUE, which on its own would hide the morning's check from Admin (owner's morning view).
+      // Only a run that really looked keeps it; counts only.
+      if (stopped !== "OFF" && brandCounts && brandCounts.stopped && brandCounts.stopped !== "NOT_DUE" && typeof store.saveBrandRun === "function") {
+        await store.saveBrandRun({ at, dryRun: report.dryRun, ...brandCounts }).catch(error => log("Brand run not kept", error?.name || "Error"));
       }
       return report;
     };

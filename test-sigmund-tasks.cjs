@@ -156,6 +156,7 @@ const fs = require("node:fs");
   let data = json(status);
   assert.equal(data.enabled, false, "the finder starts switched off");
   assert.equal(data.lastRun, null);
+  assert.equal(data.brandRun, null, "no lookalike check yet");
   assert.deepEqual(data.today, { searches: 0, usd: 0, caps: { brave: 400, usd: 3 } });
   assert.deepEqual(data.tasks, []);
 
@@ -414,6 +415,7 @@ const fs = require("node:fs");
   // The lookalike check's part (SIGMUND-BRAND part 2): counts only on the last run, and each find as its host, the day of
   // its first certificate, the day found and which kind it carries; never the name, and a bad row never reaches Admin.
   sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, lastRun: { S: JSON.stringify({ at: "2026-12-17T10:20:00Z", dryRun: false, searches: 1, saved: 0, verified: 0, usd: 0, stopped: "", brand: { stopped: "NO_ANSWER", lookups: 2, finds: 3, newFinds: 1, name: "Someone", hosts: ["x.example"] } }) },
+    brandRun: { S: JSON.stringify({ at: "2026-12-17T10:00:37Z", dryRun: false, stopped: "DONE", lookups: 9, answered: 9, hosts: 41, finds: 2, newFinds: 1, name: "Someone", list: ["x.example"] }) },
     brandFinds: { S: JSON.stringify([
       { host: "danzstak-login.example", seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00Z", kind: "danzstak", name: "never" },
       { host: "shop.example", seenAt: "", foundAt: "2026-12-16T10:20:00Z", kind: "other" },
@@ -425,6 +427,7 @@ const fs = require("node:fs");
   status = await call("GET");
   data = json(status);
   assert.deepEqual(data.lastRun.brand, { stopped: "NO_ANSWER", lookups: 2, finds: 3, newFinds: 1 }, "counts only, never a name or a host");
+  assert.deepEqual(data.brandRun, { at: "2026-12-17T10:00:37.000Z", dryRun: false, stopped: "DONE", lookups: 9, finds: 2, newFinds: 1, answered: 9, hosts: 41 }, "the day's check apart from the last run: its time and counts, never a name or a host");
   assert.deepEqual(data.lookalikes, [
     { host: "danzstak-login.example", seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00.000Z", kind: "danzstak" },
     { host: "shop.example", seenAt: "", foundAt: "2026-12-16T10:20:00.000Z", kind: "name" }
@@ -443,6 +446,16 @@ const fs = require("node:fs");
   assert.deepEqual(S.brandSummary({ stopped: "DONE", lookups: 9, answered: 0, hosts: ["x.example"], finds: 0, newFinds: 0 }), { stopped: "DONE", lookups: 9, finds: 0, newFinds: 0, answered: 0, hosts: 0 }, "a list of hosts never passes as a count");
   assert.deepEqual(S.brandSummary({ stopped: "DONE", lookups: 9, answered: "7", hosts: [41] }), { stopped: "DONE", lookups: 9, finds: 0, newFinds: 0, answered: 7, hosts: 0 }, "a one-item list never passes as a count");
   assert.equal("answered" in S.brandSummary({ stopped: "DONE", lookups: 9, finds: 0, newFinds: 0 }), false, "an older run has no answered count, so Admin never shows 0 answered");
+  // The day's check (settings `brandRun`, 17 Dec 2026): the 3, 4 and 5 a.m. runs find it not due, so Admin shows the run
+  // that looked. Only a run that looked, with a time that parses; a practice run only when it says so.
+  assert.deepEqual(S.brandRunSummary(JSON.stringify({ at: "2026-12-18T10:00:37Z", dryRun: true, stopped: "NO_ANSWER", lookups: 9, answered: 0, hosts: 0 })), { at: "2026-12-18T10:00:37.000Z", dryRun: true, stopped: "NO_ANSWER", lookups: 9, finds: 0, newFinds: 0, answered: 0, hosts: 0 });
+  assert.equal(S.brandRunSummary(JSON.stringify({ at: "2026-12-18T10:00:37Z", dryRun: "yes", stopped: "DONE", lookups: 1 })).dryRun, false, "only true is a practice run");
+  assert.equal(S.brandRunSummary(JSON.stringify({ at: "2026-12-18T11:00:37Z", stopped: "NOT_DUE" })), null, "a run that didn't look is never the day's check");
+  assert.equal(S.brandRunSummary(JSON.stringify({ stopped: "DONE", lookups: 9 })), null, "no time, not shown");
+  assert.equal(S.brandRunSummary(JSON.stringify({ at: "soon", stopped: "DONE" })), null);
+  assert.equal(S.brandRunSummary(JSON.stringify([{ at: "2026-12-18T10:00:37Z", stopped: "DONE" }])), null);
+  assert.equal(S.brandRunSummary("not json"), null);
+  assert.equal(S.brandRunSummary(""), null);
   assert.equal(data.tasks[0].card.places[0], `Town ${S.TASK_LIMITS.kept - 1}`, "newest first");
 
   // --- A failure answers plainly and logs only the error's name.
