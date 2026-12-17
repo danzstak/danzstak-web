@@ -11,7 +11,9 @@ const path = require("node:path");
   const DAY = 86400000;
   const NOW = Date.parse("2026-12-17T10:00:00Z");
 
-  // --- The week's searches: DanzStak first, then the owner's own names, quoted, no repeats, at most 6.
+  // --- The week's searches: DanzStak first, then the owner's own names, quoted, no repeats, at most 9 (owner 16 Dec:
+  // "Raise it to 9").
+  assert.equal(W.WEB_CAPS.searches, 9, "the owner's number: 9 searches a week");
   assert.deepEqual(W.webQueries([]), ['"DanzStak"'], "until the owner gives his names, only DanzStak");
   assert.deepEqual(W.webQueries(["Sleeping Dragon Records", "danzstak", 'Say "Hi"', "Zi", ""]), ['"DanzStak"', '"Sleeping Dragon Records"', '"Say Hi"']);
   assert.equal(W.webQueries(Array.from({ length: 20 }, (_, i) => `Name ${i}`)).length, W.WEB_CAPS.searches);

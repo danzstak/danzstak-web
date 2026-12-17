@@ -477,9 +477,10 @@ export function mergeChanges(before = [], now = [], cleared = [], cap = CHANGES_
 // itself is read on its own site (the watch's reader: robots.txt, public https, 15 s and 2 MB) and kept only when its
 // own text names a term. The snippet is never kept or used. Every search and page read is taken from the run's budget
 // (60 searches a run, 400 and US$3 a day), so the weekly search never goes past the finder's caps.
-// Its limits are Claude's choice, not the owner's: 6 searches, 20 results each, 20 pages and 2 minutes, once a week.
+// 9 searches a week is the owner's (16 Dec 2026, "Raise it to 9"), so DanzStak and each of his names gets one. The rest
+// is Claude's choice, not the owner's: 20 results each, 20 pages and 2 minutes, once a week.
 export const WEB_EVERY_DAYS = 7;
-export const WEB_CAPS = Object.freeze({ searches: 6, results: 20, pages: 20, ms: 2 * 60000 });
+export const WEB_CAPS = Object.freeze({ searches: 9, results: 20, pages: 20, ms: 2 * 60000 });
 export const MENTIONED_KEPT = 500;          // the most "mentioned us" sites kept for the touched list, newest first
 
 const quoted = name => `"${String(name).replace(/"/g, "").replace(/\s+/g, " ").trim()}"`;
