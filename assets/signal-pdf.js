@@ -134,6 +134,8 @@
     if (!row || !button || !note) return;
     button.textContent = wanted ? say("backButton", { n: wanted }) : say("button");
     row.hidden = false;
+    // The button lives under Contact at the foot of the page (owner 17 Dec); a back issue's ?pdf= link scrolls down to it.
+    if (wanted) requestAnimationFrame(() => row.scrollIntoView({ block: "center" }));
     button.addEventListener("click", () => download(button, note, wanted));
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
