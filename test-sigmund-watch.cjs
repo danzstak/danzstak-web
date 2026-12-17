@@ -305,7 +305,7 @@ const fs = require("node:fs");
     assert.equal(watchCalls, 1);
     assert.equal(lastArgs.dryRun, true, "a practice run is a practice watch");
     assert.ok(Number.isFinite(lastArgs.endMs), "the watch knows when the run must end");
-    assert.deepEqual(on.store.lastRuns[0].watch, { stopped: "DONE", listed: 84, picked: 3, read: 1, blocked: 1, down: 1, moved: 0, behind: 0, mentions: 2, newMentions: 1, pickups: 1, readThisWeek: 84 }, "Admin gets the counts, nothing else");
+    assert.deepEqual(on.store.lastRuns[0].watch, { stopped: "DONE", listed: 84, picked: 3, read: 1, blocked: 1, down: 1, moved: 0, behind: 0, mentions: 2, newMentions: 1, pickups: 1, readThisWeek: 84, changed: 0, newChanges: 0 }, "Admin gets the counts, nothing else");
     const noWeb = await coreRun({ connectors: { off: ["web"] }, watch: watchStep });
     assert.equal(watchCalls, 1, "the watch reads websites: with Websites off it doesn't run");
     assert.equal(noWeb.report.stopped, "CONNECTOR_OFF:web");

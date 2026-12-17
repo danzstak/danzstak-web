@@ -417,9 +417,12 @@ const fs = require("node:fs");
 
     const restUntil = new Date(NOW + 30 * 86400000).toISOString();
     const watchAws = makeAws({
-      items: { "ops#sigmund": { watch: { S: JSON.stringify({ recent: [{ host: "old.example", page: "https://old.example/p", title: "Old", term: "DanzStak", foundAt: "2026-12-01T00:00:00.000Z" }] }) } } },
+      items: { "ops#sigmund": { watch: { S: JSON.stringify({ recent: [{ host: "old.example", page: "https://old.example/p", title: "Old", term: "DanzStak", foundAt: "2026-12-01T00:00:00.000Z" }], changes: [{ host: "old2.example", change: "closed", why: "parked", at: "2026-12-01T00:00:00.000Z" }, { host: "keep.example", change: "moved", why: "home", at: "2026-12-02T00:00:00.000Z" }] }) } } },
       memory: {
         "site#a.example|now": { pk: { S: "site#a.example" }, sk: { S: "now" }, lastReadAt: { S: "2026-12-10T00:00:00.000Z" }, mentions: { N: "2" } },
+        // Part 4: the own page each verified desk was read on (place#<host> / now) comes with the site's read.
+        "place#a.example|now": { pk: { S: "place#a.example" }, sk: { S: "now" }, contactVerdict: { S: "verified" }, readOn: { S: "https://a.example/contact/" } },
+        "place#b.example|now": { pk: { S: "place#b.example" }, sk: { S: "now" }, contactVerdict: { S: "maybe-person" }, readOn: { S: "https://b.example/about/" } },
         "lesson#site|b.example": { pk: { S: "lesson#site" }, sk: { S: "b.example" }, restUntil: { S: restUntil } }
       },
       objects: { "contacts/touched-hosts.json": JSON.stringify({ sent: ["a.example", "b.example"] }), "contacts/owner-names.json": JSON.stringify({ names: ["Zi", " The Example Band ", "x".repeat(90)] }) }
@@ -430,8 +433,8 @@ const fs = require("node:fs");
     const bare = L.createFinderStore({ db: makeAws().db, s3: makeAws().s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW });
     assert.deepEqual(await bare.ownerNames(), [], "no names list yet: only DanzStak is watched");
     const reads = await watchStore.siteReads(["a.example", "b.example", "c.example", "Not A Host"]);
-    assert.deepEqual(reads.get("a.example"), { lastReadAt: "2026-12-10T00:00:00.000Z", mentions: 2 });
-    assert.deepEqual(reads.get("b.example"), { restUntil }, "a site resting after a refusal");
+    assert.deepEqual(reads.get("a.example"), { lastReadAt: "2026-12-10T00:00:00.000Z", mentions: 2, state: "", change: "", changeWhy: "", changedAt: "", deskPage: "https://a.example/contact/" });
+    assert.deepEqual(reads.get("b.example"), { restUntil, deskPage: "" }, "a site resting after a refusal; a desk that isn't verified is not checked");
     assert.equal(reads.has("c.example"), false, "never read");
     assert.ok(watchAws.sent.some(command => command.name === "BatchGetItemCommand"), "read in batches, not one by one");
 
@@ -445,6 +448,11 @@ const fs = require("node:fs");
     assert.deepEqual(summary.recent.map(row => row.page), ["https://new.example/x", "https://old.example/p"], "newest first, the earlier ones kept");
     assert.ok(summary.recent.every(row => Object.keys(row).sort().join() === "foundAt,host,page,term,title"), "only the row's own fields");
     assert.equal(summary.read, 1);
+    assert.deepEqual(summary.changes.map(row => row.host), ["keep.example", "old2.example"], "the flagged sites before are kept, newest first");
+    await watchStore.saveWatchSummary({ at: new Date(NOW).toISOString(), read: 2, changed: 1, newChanges: 1, stopped: "DONE" }, [], [], { changes: [{ host: "c.example", change: "desk", why: "gone", at: new Date(NOW).toISOString(), email: "desk@c.example" }], cleared: ["old2.example"] });
+    const flagged = JSON.parse(watchAws.sent.filter(command => command.name === "UpdateItemCommand" && /SET watch = :w/.test(command.input.UpdateExpression)).at(-1).input.ExpressionAttributeValues[":w"].S);
+    assert.deepEqual(flagged.changes, [{ host: "c.example", change: "desk", why: "gone", at: new Date(NOW).toISOString() }, { host: "keep.example", change: "moved", why: "home", at: "2026-12-02T00:00:00.000Z" }], "this run's flags first, a cleared one dropped, no other field");
+    assert.equal(flagged.changed, 1);
   }
 
   console.log("test-sigmund-finder-lambda: all checks passed");

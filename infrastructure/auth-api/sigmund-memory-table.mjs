@@ -291,15 +291,19 @@ export function replyItem({ fp, at, place = "", answer, did = [], dach = false, 
 
 // ---- Rest ---------------------------------------------------------------------------------------------------------
 // site#<host> / now: the kinds of touch, first and last dates, the last read, how it went (read, blocked, down, moved),
-// the site it moved to, and how many mentions he has kept there. No address, person or page text.
+// the site it moved to, how many mentions he has kept there, and its desk-change flag (Part 13 point 3: moved, closed or
+// desk, a reason word and the day first seen; sigmund-watch.mjs siteChange). No address, person or page text.
 const WATCH_STATE = /^(?:read|blocked|down|moved)$/, TOUCH_KIND = /^[a-z]{1,20}$/;
-export function siteNowItem({ host, kinds = [], firstAt = "", lastAt = "", lastReadAt, state, movedTo = "", mentions = 0 }) {
+const SITE_CHANGE = { moved: ["home"], closed: ["down-twice", "parked"], desk: ["gone", "moved", "no-address"] };
+export function siteNowItem({ host, kinds = [], firstAt = "", lastAt = "", lastReadAt, state, movedTo = "", mentions = 0, change = "", changeWhy = "", changedAt = "" }) {
   if (!WATCH_STATE.test(String(state || ""))) throw new MemoryRefused("unknown watch state");
   const list = (Array.isArray(kinds) ? kinds : []).map(String);
   if (list.length > 10 || list.some(kind => !TOUCH_KIND.test(kind))) throw new MemoryRefused("bad touch kinds");
   const moved = movedTo ? hostOf(movedTo) : "";
   if (movedTo && !moved) throw new MemoryRefused("moved to something that is not a host");
-  return { ...keys.siteNow(host), host: hostOf(host), kinds: list, firstAt: firstAt ? iso(firstAt) : "", lastAt: lastAt ? iso(lastAt) : "", lastReadAt: iso(lastReadAt), state, movedTo: moved, mentions: count(mentions) };
+  if (change && !(Object.hasOwn(SITE_CHANGE, change) && SITE_CHANGE[change].includes(changeWhy))) throw new MemoryRefused("unknown site change");
+  return { ...keys.siteNow(host), host: hostOf(host), kinds: list, firstAt: firstAt ? iso(firstAt) : "", lastAt: lastAt ? iso(lastAt) : "", lastReadAt: iso(lastReadAt), state, movedTo: moved, mentions: count(mentions),
+    change: change || "", changeWhy: change ? changeWhy : "", changedAt: change ? iso(changedAt || lastReadAt) : "" };
 }
 // mention#<host> / path#<fp>: the page (the site's own https address), its own title cut to 120 characters, which term
 // matched and when he found it. No quote from the page.

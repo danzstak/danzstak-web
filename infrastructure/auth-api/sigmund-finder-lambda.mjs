@@ -17,7 +17,7 @@ import { samePlaceKey } from "./place-key.mjs";
 import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-connectors.mjs";
 import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
 import { INBOX_SECRET, createInboxStep, zohoReader } from "./sigmund-inbox.mjs";
-import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep, queuePickups } from "./sigmund-watch.mjs";
+import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep, mergeChanges, queuePickups } from "./sigmund-watch.mjs";
 
 // ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
 // for Admin → Sigmund. The switch, the ledger and the run log are in his own table (Part 3b): settings / switch,
@@ -96,7 +96,7 @@ export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs
     if (!robots.has(safe.origin)) { const page = await get(`${safe.origin}/robots.txt`, "text/plain"); robots.set(safe.origin, page?.body || ""); }
     if (!allowed(robots.get(safe.origin), safe.pathname)) return { ok: false, reason: "robots" };
     const page = feed ? await get(safe.href, "application/rss+xml,application/atom+xml,application/xml,text/xml", FEED_TYPES) : await get(safe.href, "text/html,text/plain");
-    if (!page || !page.body) return { ok: false, reason: [401, 403, 429, 503].includes(page?.status) ? "refused" : "unreachable" };
+    if (!page || !page.body) return { ok: false, reason: [401, 403, 429, 503].includes(page?.status) ? "refused" : "unreachable", status: Number(page?.status) || 0 };
     if (botCheckPage(page.body)) return { ok: false, reason: "refused" };
     return { ok: true, url: page.url, body: page.body };
   };
@@ -413,22 +413,25 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
         return Array.isArray(names) ? names.map(name => String(name || "").trim()).filter(name => name.length >= 3 && name.length <= 80).slice(0, 200) : [];
       } catch { return []; }
     },
-    // When each site was last read (site#<host> / now) and whether it rests (lesson#site / <host>): one read of each, in
-    // batches of 100, eight at a time.
+    // When each site was last read, how it went and its change flag (site#<host> / now), whether it rests (lesson#site /
+    // <host>), and the own page its verified desk was read on (place#<host> / now, Part 4's desk check): one read of each,
+    // in batches of 100, eight at a time.
     async siteReads(hosts) {
       const wanted = [];
-      for (const host of hosts) { try { wanted.push(memoryKeys.siteNow(host), memoryKeys.lessonSite(host)); } catch (error) { if (!(error instanceof MemoryRefused)) throw error; } }
+      for (const host of hosts) { try { wanted.push(memoryKeys.siteNow(host), memoryKeys.lessonSite(host), memoryKeys.placeNow(host)); } catch (error) { if (!(error instanceof MemoryRefused)) throw error; } }
       const slices = [];
       for (let start = 0; start < wanted.length; start += 800) slices.push(wanted.slice(start, start + 800));
       const found = [];
       for (let start = 0; start < slices.length; start += 8) found.push(...(await Promise.all(slices.slice(start, start + 8).map(slice => memoryStore.getMany(slice)))).flat());
       const reads = new Map();
       for (const item of found) {
-        const host = item?.pk === "lesson#site" ? item.sk : String(item?.pk || "").startsWith("site#") ? item.pk.slice(5) : "";
+        const pk = String(item?.pk || "");
+        const host = pk === "lesson#site" ? item.sk : pk.startsWith("site#") ? pk.slice(5) : pk.startsWith("place#") && item.sk === "now" ? pk.slice(6) : "";
         if (!host) continue;
         const read = reads.get(host) || {};
-        if (item.pk === "lesson#site") read.restUntil = item.restUntil || "";
-        else { read.lastReadAt = item.lastReadAt || ""; read.mentions = Number(item.mentions) || 0; }
+        if (pk === "lesson#site") read.restUntil = item.restUntil || "";
+        else if (pk.startsWith("place#")) read.deskPage = item.contactVerdict === "verified" ? String(item.readOn || "") : "";
+        else Object.assign(read, { lastReadAt: item.lastReadAt || "", mentions: Number(item.mentions) || 0, state: item.state || "", change: item.change || "", changeWhy: item.changeWhy || "", changedAt: item.changedAt || "" });
         reads.set(host, read);
       }
       return reads;
@@ -437,14 +440,15 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     async keepMention(row) { try { return await memory.keepMention(row); } catch (error) { if (error instanceof MemoryRefused) return ""; throw error; } },
     // The week's watch for Admin → Sigmund, on ops#sigmund: counts, and the newest mentions (host, page, title, term,
     // date), newest first. No address, person or page text. Also the pickups the Auth API's hourly pass writes into the
-    // press rows (Part 3b, sigmund-watch.mjs queuePickups): this run's first, then the ones before.
-    async saveWatchSummary(summary, fresh = [], pickups = []) {
-      let before = [], queued = [];
-      try { const saved = JSON.parse((await getSettings()).watch?.S || "{}"); before = saved.recent || []; queued = saved.pickups || []; } catch { before = []; queued = []; }
+    // press rows (Part 3b, sigmund-watch.mjs queuePickups): this run's first, then the ones before. And the flagged sites
+    // for the day pass's four-part test (Part 4, mergeChanges): host, change, reason, date; a read that cleared one drops it.
+    async saveWatchSummary(summary, fresh = [], pickups = [], { changes = [], cleared = [] } = {}) {
+      let before = [], queued = [], flagged = [];
+      try { const saved = JSON.parse((await getSettings()).watch?.S || "{}"); before = saved.recent || []; queued = saved.pickups || []; flagged = saved.changes || []; } catch { before = []; queued = []; flagged = []; }
       const recent = [...fresh.map(({ host, page, title, term, foundAt }) => ({ host, page, title, term, foundAt })), ...(Array.isArray(before) ? before : [])]
         .filter((row, at, all) => row?.page && all.findIndex(other => other?.page === row.page) === at)
         .sort((a, b) => String(b.foundAt).localeCompare(String(a.foundAt))).slice(0, RECENT_MENTIONS);
-      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET watch = :w", ExpressionAttributeValues: { ":w": S(JSON.stringify({ ...summary, recent, pickups: queuePickups(queued, pickups) })) } }));
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET watch = :w", ExpressionAttributeValues: { ":w": S(JSON.stringify({ ...summary, recent, pickups: queuePickups(queued, pickups), changes: mergeChanges(flagged, changes, cleared) })) } }));
     },
     async saveCursor(lane, n) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET #c = :n", ExpressionAttributeNames: { "#c": `cursor_${lane}` }, ExpressionAttributeValues: { ":n": N(n) } }));

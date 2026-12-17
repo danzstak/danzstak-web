@@ -158,7 +158,7 @@ const fs = require("node:fs");
 
   // --- Wiring: the finder keeps the list on ops#sigmund with the week's watch; the Auth API reads it in the hourly pass.
   const lambda = fs.readFileSync("infrastructure/auth-api/sigmund-finder-lambda.mjs", "utf8");
-  assert.match(lambda, /async saveWatchSummary\(summary, fresh = \[\], pickups = \[\]\)/);
+  assert.match(lambda, /async saveWatchSummary\(summary, fresh = \[\], pickups = \[\][,)]/);
   assert.match(lambda, /pickups: queuePickups\(queued, pickups\)/, "the finder merges this run's pickups into the record's list");
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
   assert.match(index, /async watchPickups\(\) \{ return watchPickups\(\(await db\.send\(new GetItemCommand\(\{ TableName: tableName, Key: \{ sessionId: \{ S: "ops#sigmund" \} \}, ProjectionExpression: "watch" \}\)\)\)\.Item\?\.watch\?\.S\); \}/, "the hourly pass reads only the watch field of Sigmund's settings record");
