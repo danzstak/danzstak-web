@@ -17,7 +17,7 @@ import { samePlaceKey } from "./place-key.mjs";
 import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-connectors.mjs";
 import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
 import { INBOX_SECRET, createInboxStep, zohoReader } from "./sigmund-inbox.mjs";
-import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep, mergeChanges, queuePickups } from "./sigmund-watch.mjs";
+import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep, createWebMentionStep, mergeChanges, mergeMentioned, queuePickups } from "./sigmund-watch.mjs";
 
 // ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
 // for Admin → Sigmund. The switch, the ledger and the run log are in his own table (Part 3b): settings / switch,
@@ -406,7 +406,14 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     keepReply: reply => guarded(() => memory.keepReply(reply)),
     // The watch (sigmund-watch.mjs; finder.md Part 13). The touched-hosts snapshot the managing session writes (missing:
     // the step says NO_TOUCHED_LIST), and the owner's names list (missing: only DanzStak is watched).
-    touchedList: () => readJson(buckets.contacts, TOUCHED_KEY),
+    // The sites the weekly web search found (Part 5, "mentioned us") join it from his settings record.
+    async touchedList() {
+      const snapshot = await readJson(buckets.contacts, TOUCHED_KEY);
+      if (!snapshot || typeof snapshot !== "object") return snapshot;
+      let mentioned = [];
+      try { mentioned = JSON.parse((await getSettings()).watchMentioned?.S || "[]"); } catch { mentioned = []; }
+      return { ...snapshot, mentioned: Array.isArray(mentioned) ? mentioned : [] };
+    },
     async ownerNames() {
       try {
         const list = await readJson(buckets.contacts, OWNER_NAMES_KEY), names = Array.isArray(list) ? list : list?.names;
@@ -449,6 +456,21 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
         .filter((row, at, all) => row?.page && all.findIndex(other => other?.page === row.page) === at)
         .sort((a, b) => String(b.foundAt).localeCompare(String(a.foundAt))).slice(0, RECENT_MENTIONS);
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET watch = :w", ExpressionAttributeValues: { ":w": S(JSON.stringify({ ...summary, recent, pickups: queuePickups(queued, pickups), changes: mergeChanges(flagged, changes, cleared) })) } }));
+    },
+    // The weekly web search (Part 5): when it last ran, and what it kept. Read fresh, not from the run's first read, so the
+    // watch summary this run already wrote isn't lost: the new mentions join the list Admin shows, the pickups join the
+    // Auth API's queue, and the sites found join the touched list (watchMentioned, host and first day only).
+    async webSearchedAt() { return String((await getSettings()).watchWebAt?.S || ""); },
+    async saveWebMentions({ at, fresh = [], pickups = [], mentioned = [] }) {
+      const item = (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) } }))).Item || {};
+      let saved = {}, sites = [];
+      try { saved = JSON.parse(item.watch?.S || "{}") || {}; } catch { saved = {}; }
+      try { sites = JSON.parse(item.watchMentioned?.S || "[]"); } catch { sites = []; }
+      const recent = [...fresh.map(({ host, page, title, term, foundAt }) => ({ host, page, title, term, foundAt })), ...(Array.isArray(saved.recent) ? saved.recent : [])]
+        .filter((row, index, all) => row?.page && all.findIndex(other => other?.page === row.page) === index)
+        .sort((a, b) => String(b.foundAt).localeCompare(String(a.foundAt))).slice(0, RECENT_MENTIONS);
+      const watch = { ...saved, recent, pickups: queuePickups(Array.isArray(saved.pickups) ? saved.pickups : [], pickups) };
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET watch = :w, watchWebAt = :a, watchMentioned = :m", ExpressionAttributeValues: { ":w": S(JSON.stringify(watch)), ":a": S(at), ":m": S(JSON.stringify(mergeMentioned(sites, mentioned))) } }));
     },
     async saveCursor(lane, n) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET #c = :n", ExpressionAttributeNames: { "#c": `cursor_${lane}` }, ExpressionAttributeValues: { ":n": N(n) } }));
@@ -559,11 +581,13 @@ export function createFinderHandler(deps) {
     }
     // The watch (finder.md Part 13): built only while its switch and the web's are on.
     const watch = on("watch") && on("web") && typeof built.watchPage === "function" ? createWatchStep({ fetchPage: built.watchPage, store: built.store, clock, log }) : null;
+    // The week's web search for mentions (Part 13 point 4): built only while the watch, the web and web search are on.
+    const webMentions = watch && on("web-search") ? createWebMentionStep({ fetchPage: built.watchPage, store: built.store, clock, log }) : null;
     const finder = createSigmundFinder({
       search: on("web-search") && judging ? built.search : null,
       stations: on("radio-browser") && judging ? built.stations || null : null,
       maps: { google: on("google-places") ? built.maps?.google || null : null, osm: on("openstreetmap") ? built.maps?.osm || null : null },
-      fetchPage: built.fetchPage, connectors, inbox, watch,
+      fetchPage: built.fetchPage, connectors, inbox, watch, webMentions,
       judge: createJudge({ haiku: built.haiku, sonnet: built.sonnet, brain: await built.store.brain().catch(() => null) }),
       mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock,
       dryRun: dryRunFrom(env.DRY_RUN), log
