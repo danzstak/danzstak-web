@@ -54,6 +54,11 @@ const fs = require("node:fs");
   assert.deepEqual(everywhere.slice(0, 5).map(item => [item.lane, item.where]), [["club", "Berlin"], ["outlet", "Berlin"], ["radio", "Berlin"], ["record_shop", "Berlin"], ["crew", "Berlin"]], "everywhere follows the lanes in the brain's town order, Berlin and Paris first");
   assert.ok(everywhere.filter(item => item.where === "Berlin").every(item => item.held), "Berlin: found places are held");
   assert.ok(everywhere.filter(item => item.where !== "Berlin").every(item => !item.held));
+  // A card stored with places ["everywhere"] (17 Dec) runs as everywhere: the brain's towns, never "music magazine everywhere".
+  const stored = S.taskQueries(brain, card({ job: "find", kinds: ["outlet"], places: ["everywhere"], genres: [], count: 5 }));
+  assert.deepEqual(stored.map(item => item.query), ["music magazine Berlin", "music magazine Paris", "music magazine Lisbon", "music magazine Milan", "music blog Berlin"], "5 searches over the brain's towns, as priced");
+  assert.ok(stored.every(item => !/everywhere/i.test(item.query)));
+  assert.equal(S.openTasks([{ id: "aaaaaaaaaaaa", at: "2026-12-17T21:09:30.009Z", status: "waiting", card: { job: "find", kinds: ["outlet"], places: ["everywhere"], genres: [], count: 5 } }])[0].card.places.length, 0, "the finder reads a stored card the same way");
   const bigBrain = { cities: Array.from({ length: 300 }, (_, i) => ({ name: `Town${i}`, country: "Spain" })), lanes: brain.lanes };
   assert.equal(S.taskQueries(bigBrain, gather).length, 50, "never more searches than the card was priced at");
   assert.equal(S.taskQueries(bigBrain, card({ job: "find", kinds: T.TASK_KINDS, places: Array.from({ length: 20 }, (_, i) => `Town${i}`), genres: ["a", "b", "c", "d", "e"], count: 500 })).length <= T.TASK_LIMITS.searches, true);
