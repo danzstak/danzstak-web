@@ -714,6 +714,22 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await centreTap(page, "#opsPasteStop");
         assert.ok(await page.locator("#opsPasteRun").isHidden());
         assert.equal(await page.evaluate(() => localStorage.getItem("danzstak_outlet_paste")), null, "Clear leaves nothing on the device");
+        // Upload files: two at once (a .txt and a .csv with a header row and a second column) land in the box together,
+        // repeats once; a list over 500 goes out as a first paste of 500 and the rest waits as the next paste.
+        const callsBefore = calls.outlets.length;
+        await page.setInputFiles("#opsPasteFile", [
+          { name: "papers.txt", mimeType: "text/plain", buffer: Buffer.from("\uFEFFLe Monde\nLibération\nLe Monde\n") },
+          { name: "channels.csv", mimeType: "text/csv", buffer: Buffer.from('name,country\n"Euronews, Lyon",FR\nFrance 24,FR\n') }
+        ]);
+        await page.waitForFunction(() => /4/.test(document.querySelector("#opsPasteStatus")?.textContent || ""));
+        assert.equal(await page.locator("#opsPasteNames").inputValue(), "Le Monde\nLibération\nEuronews, Lyon\nFrance 24", "both files' names, header and repeats left out");
+        assert.equal(calls.outlets.length, callsBefore, "picking files sends nothing");
+        await page.fill("#opsPasteNames", Array.from({ length: 503 }, (_, index) => `Nobody ${index}`).join("\n"));
+        await centreTap(page, "#opsPasteGo");
+        await page.waitForFunction(() => /503 .*503|503\D+503/.test(document.querySelector("#opsPasteProgress")?.textContent || "") && /(Done|Fatto)\./.test(document.querySelector("#opsPasteProgress")?.textContent || ""), null, { timeout: 60000 });
+        const bigPastes = calls.outlets.slice(callsBefore).filter(body => body.action === "paste");
+        assert.deepEqual(bigPastes.map(body => body.count), [500, 3], "over 500: one paste of 500, then the rest");
+        await centreTap(page, "#opsPasteStop");
         const outletLayout = await page.evaluate(() => { const view = document.documentElement.clientWidth; return { overflow: document.documentElement.scrollWidth - view, targets: [...document.querySelectorAll("#opsOutlets button, #opsOutlets .ops-pill span, #opsOutlets input:not([type=radio])")].filter(node => node.offsetParent && !node.closest(".ops-outlet__filter")).filter(node => { const box = node.getBoundingClientRect(); return box.height < 44 || box.right > view + 0.5; }).map(node => node.id || node.textContent) }; });
         assert.ok(outletLayout.overflow <= 0, "nothing overflows sideways on Outlets");
         assert.deepEqual(outletLayout.targets, [], "every Outlets target is 44px and inside the screen");
