@@ -166,6 +166,23 @@ export function watchSummary(watch) {
   const whole = value => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.floor(Number(value)) : 0);
   return { stopped: /^[A-Za-z_:-]{1,40}$/.test(String(watch?.stopped || "")) ? String(watch.stopped) : "", ...Object.fromEntries(WATCH_COUNTS.map(name => [name, whole(watch?.[name])])) };
 }
+// The lookalike check's part of the last run (sigmund-brand.mjs, through sigmund-finder.mjs): counts only.
+export function brandSummary(brand) {
+  const whole = value => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.floor(Number(value)) : 0);
+  return { stopped: /^[A-Za-z_:-]{1,40}$/.test(String(brand?.stopped || "")) ? String(brand.stopped) : "", lookups: whole(brand?.lookups), finds: whole(brand?.finds), newFinds: whole(brand?.newFinds) };
+}
+// The lookalike finds (settings `brandFinds`, newest first, sigmund-brand.mjs; finder.md Part 13 point 5): a host that
+// carries DanzStak or one of the owner's names, the day its first certificate was logged, the day he found it, and which
+// kind matched ("danzstak" or "name", never the name itself). Anything else never reaches Admin. At most BRAND_SHOWN.
+export const BRAND_SHOWN = 50;
+const DAY_TEXT = /^\d{4}-\d{2}-\d{2}/;
+export function lookalikeFinds(text) {
+  let saved = null;
+  try { saved = JSON.parse(String(text || "")); } catch { saved = null; }
+  return (Array.isArray(saved) ? saved : []).filter(row => PLACE_HOST.test(String(row?.host || "")) && String(row.host).length <= 253
+    && !Number.isNaN(Date.parse(String(row.foundAt || ""))) && (!row.seenAt || (DAY_TEXT.test(String(row.seenAt)) && !Number.isNaN(Date.parse(String(row.seenAt))))))
+    .slice(0, BRAND_SHOWN).map(row => ({ host: String(row.host), seenAt: row.seenAt ? String(row.seenAt).slice(0, 10) : "", foundAt: new Date(Date.parse(row.foundAt)).toISOString(), kind: row.kind === "danzstak" ? "danzstak" : "name" }));
+}
 // The newest mentions the watch kept (settings `watch`, written on real runs only): the site, its own https page, the
 // page's own title, the term that matched and when. Anything else, or a page off its site, never reaches Admin.
 export function recentMentions(text) {
@@ -265,8 +282,9 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
       enabled: finderSwitch?.finderEnabled?.BOOL === true,
       switchedAt: finderSwitch?.at?.S || "",
       connectors: connectorStates(connectors),
-      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}), ...(lastRun.watch ? { watch: watchSummary(lastRun.watch) } : {}) },
+      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}), ...(lastRun.watch ? { watch: watchSummary(lastRun.watch) } : {}), ...(lastRun.brand ? { brand: brandSummary(lastRun.brand) } : {}) },
       mentions: recentMentions(settings?.watch?.S),
+      lookalikes: lookalikeFinds(settings?.brandFinds?.S),
       today: { searches: Number(day?.brave?.N || 0), usd: Number(day?.usd?.N || 0), caps: DAY_CAPS },
       tasks: [...tasks].reverse().sort((a, b) => String(b.at).localeCompare(String(a.at))), // newest first
       limits: TASK_LIMITS

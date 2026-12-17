@@ -397,6 +397,7 @@ const fs = require("node:fs");
   assert.deepEqual(data.today, { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } });
   noAddress(status);
   assert.deepEqual(data.mentions, [], "no watch yet: no mentions");
+  assert.deepEqual(data.lookalikes, [], "no lookalike check yet: no finds");
   // The watch's part (SIGMUND-WATCH): counts only on the last run, and the newest mentions, each on its own site's https page.
   sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, lastRun: { S: JSON.stringify({ at: "2026-12-13T09:51:00Z", dryRun: false, searches: 1, saved: 0, verified: 0, usd: 0, stopped: "", watch: { stopped: "DONE", read: 3, newMentions: 1, behind: -4, page: "https://x.example/", email: "x@y.example" } }) },
     watch: { S: JSON.stringify({ read: 3, recent: [
@@ -410,6 +411,27 @@ const fs = require("node:fs");
   assert.deepEqual(data.lastRun.watch, { stopped: "DONE", listed: 0, picked: 0, read: 3, blocked: 0, down: 0, moved: 0, behind: 0, mentions: 0, newMentions: 1, pickups: 0, readThisWeek: 0, changed: 0, newChanges: 0 }, "counts only, never a page or an address");
   assert.deepEqual(data.mentions, [{ host: "zine.example", page: "https://news.zine.example/a", title: "DanzStak  b opens /b", term: "DanzStak", foundAt: "2026-12-15T10:00:00.000Z" }].map(row => ({ ...row, title: row.title.replace(/\s+/g, " ") })), "only a page on its own site, https, with no markup");
   noAddress(status);
+  // The lookalike check's part (SIGMUND-BRAND part 2): counts only on the last run, and each find as its host, the day of
+  // its first certificate, the day found and which kind it carries; never the name, and a bad row never reaches Admin.
+  sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, lastRun: { S: JSON.stringify({ at: "2026-12-17T10:20:00Z", dryRun: false, searches: 1, saved: 0, verified: 0, usd: 0, stopped: "", brand: { stopped: "NO_ANSWER", lookups: 2, finds: 3, newFinds: 1, name: "Someone", hosts: ["x.example"] } }) },
+    brandFinds: { S: JSON.stringify([
+      { host: "danzstak-login.example", seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00Z", kind: "danzstak", name: "never" },
+      { host: "shop.example", seenAt: "", foundAt: "2026-12-16T10:20:00Z", kind: "other" },
+      { host: "bad host.example", seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00Z", kind: "name" },
+      { host: "x@y.example", seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00Z", kind: "name" },
+      { host: "soon.example", seenAt: "soon", foundAt: "2026-12-17T10:20:00Z", kind: "name" },
+      { host: "nofound.example", seenAt: "2026-12-10", kind: "name" }
+    ]) } });
+  status = await call("GET");
+  data = json(status);
+  assert.deepEqual(data.lastRun.brand, { stopped: "NO_ANSWER", lookups: 2, finds: 3, newFinds: 1 }, "counts only, never a name or a host");
+  assert.deepEqual(data.lookalikes, [
+    { host: "danzstak-login.example", seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00.000Z", kind: "danzstak" },
+    { host: "shop.example", seenAt: "", foundAt: "2026-12-16T10:20:00.000Z", kind: "name" }
+  ], "a host, two days and a kind; nothing else");
+  noAddress(status);
+  assert.equal(S.lookalikeFinds(JSON.stringify(Array.from({ length: 60 }, (_, i) => ({ host: `d${i}.example`, seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00Z", kind: "name" })))).length, S.BRAND_SHOWN, "at most BRAND_SHOWN reach Admin");
+  assert.deepEqual(S.lookalikeFinds("not json"), []);
   assert.equal(data.tasks[0].card.places[0], `Town ${S.TASK_LIMITS.kept - 1}`, "newest first");
 
   // --- A failure answers plainly and logs only the error's name.
@@ -430,7 +452,9 @@ const fs = require("node:fs");
   assert.match(ops, /location\.hash === "#sigmund"/);
   assert.match(ops, /sigmund_\(task_\(start\|pause\|resume\|cancel\)\|on\|off\|connector_\(on\|off\)\)/, "the admin log names Sigmund's actions, his connectors' too");
   assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(page), "the page never writes HTML from text");
-  assert.deepEqual([...new Set([...page.matchAll(/https:\/\/([a-z0-9.-]+)/g)].map(match => match[1]))], ["api.danzstak.com"], "the page talks only to DanzStak");
+  assert.deepEqual([...new Set([...page.matchAll(/https:\/\/([a-z0-9.-]+)/g)].map(match => match[1]))], ["api.danzstak.com", "crt.sh"], "the page talks only to DanzStak; crt.sh is only a link the owner opens");
+  assert.equal([...page.matchAll(/https:\/\/crt\.sh/g)].length, 1, "crt.sh once");
+  assert.match(page, /link\.href = `https:\/\/crt\.sh\/\?q=\$\{encodeURIComponent\(find\.host\)\}`; link\.target = "_blank"; link\.rel = "noopener noreferrer";/, "crt.sh only as the link to a find's certificate, opened apart; the find's own address is never a link");
   // Every word the page shows has Italian, French and Spanish.
   const vm = require("node:vm");
   const words = vm.runInNewContext(`(${page.slice(page.indexOf("const WORDS = ") + 14, page.indexOf(";\n  const JOBS"))})`);
