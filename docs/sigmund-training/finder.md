@@ -919,6 +919,8 @@ Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session
    A mention is kept as a `mention` row: the host, the page's path, its own title (at most 120 characters), which term matched, and the date found. No quote from the page, no address. Admin → Sigmund shows the new mentions; each one links to its page.
    **Mentions on sites DanzStak never touched** need web search: once the Brave key is in Secrets Manager, a weekly search of the watch terms. A site found that way joins the touched list as "mentioned us".
 
+   *Built as the weekly web search (SIGMUND-WATCH part 5, `createWebMentionStep` in `sigmund-watch.mjs`):* once a week, in a finder run, while the `watch`, `web` and `web-search` switches are on and the Brave key is in, he searches "DanzStak" and each of the owner's own names (his list in the private bucket; until he gives it, only DanzStak), each in quotes. Product names aren't searched alone: most are common words and count only beside DanzStak. A result is only a pointer: each page is read on its own site with the watch's reader (robots.txt, public https only, 15 s and 2 MB) and kept as a `mention` row only when its own text names a term; the result's snippet is never kept or used. DanzStak's own pages, platforms, DACH sites and sites resting after a refusal are skipped; a refusal rests the site like any other. A page that is a release's pickup joins the Auth API's pickup queue like the watch's own. Each site kept joins the touched list as `mentioned` (host and first day only, on `ops#sigmund` `watchMentioned`, newest 500), so the nightly watch reads it from then on. Every search and page read comes out of the run's budget, so the run's 60 searches and the day's 400 and US$3 still hold. *Its limits are Claude's choice, for the owner to confirm:* 6 searches of 20 results, 20 pages and 2 minutes, once every 7 days. A practice run searches and reads, and keeps nothing. It runs once the finder is deployed (the owner's yes) and the `watch` connector is on.
+
 5. **His names and brands (SIGMUND-BRAND).**
    - **The names list.** The owner gives it; nothing is added that he didn't name. Kept as `contacts/owner-names.json` in the private contacts bucket, written by the managing session from his words, never in the repo or a log. On 14 Dec the managing session asked for it; until he answers, only **DanzStak** is on it. Names found in the repo, waiting for his yes: Eroticon / DJ Eroticon, CyborPunx, Sleeping Dragon Records, SFScoop, and his own name.
    - **On DanzStak itself:** each name on the list becomes a reserved username, and so does the same name with dots, dashes or underscores. Nobody else can sign up as it; an account that already holds it keeps it. Checked on the server (sign-up and the change-username route). No reserved list exists in the code today.
@@ -950,13 +952,13 @@ Queue rows SIGMUND-WATCH, SIGMUND-BRAND and SIGMUND-MYDATA. The managing session
    - **The first list (owner 16 Dec: "The list of sites would be the emails that was sent out for the outleta press release"):** the 2,087 outlets the launch release went to, 11–15 Dec, written by the managing session on 16 Dec as `contacts/touched-hosts.json` (hosts and send dates only, kind `sent`; San Francisco time). None is in DE, AT, CH or LI. The watch reads it once this PR is merged and the finder update is on.
    - **What Admin shows:** the last run's counts (read, turned him away, didn't answer, moved, over a week unread) and the newest mentions (up to 20), each linking to its own page.
    - **A practice run** reads and counts, and keeps nothing.
-   - **Not built yet:** mentions across the whole web (pickups into PRESS-PICKUP's rows came in part 3b, the desk-change flags in part 4).
+   - **Built since:** pickups into PRESS-PICKUP's rows (part 3b), the desk-change flags (part 4) and the weekly web search for mentions across the whole web (part 5).
 
 9. **Build order**, one PR each:
    1. SIGMUND-WATCH: the touched-sites list, the nightly watch and mentions on touched sites (reusing PRESS-PICKUP's reader).
    2. SIGMUND-BRAND: reserved usernames and the lookalike check (the names list first).
    3. SIGMUND-MYDATA: the broker checks and the Remove cards (after the owner saves `danzstak/sigmund/owner-data`).
-   Mentions across the whole web come once the Brave key is in Secrets Manager.
+   Mentions across the whole web: built as SIGMUND-WATCH part 5 (the weekly web search, point 4).
 
 10. **Checks:**
     - `test-sigmund-watch.cjs`:

@@ -428,7 +428,8 @@ const fs = require("node:fs");
       objects: { "contacts/touched-hosts.json": JSON.stringify({ sent: ["a.example", "b.example"] }), "contacts/owner-names.json": JSON.stringify({ names: ["Zi", " The Example Band ", "x".repeat(90)] }) }
     });
     const watchStore = L.createFinderStore({ db: watchAws.db, s3: watchAws.s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW });
-    assert.deepEqual(await watchStore.touchedList(), { sent: ["a.example", "b.example"] });
+    // Part 5: the sites the weekly web search found ("mentioned us") join the list from his settings record; none yet.
+    assert.deepEqual(await watchStore.touchedList(), { sent: ["a.example", "b.example"], mentioned: [] });
     assert.deepEqual(await watchStore.ownerNames(), ["The Example Band"], "names of 3 to 80 characters only");
     const bare = L.createFinderStore({ db: makeAws().db, s3: makeAws().s3, commands, tables: { ops: "OPS", directory: "DIR" }, buckets: { brain: "BRAIN", contacts: "CONTACTS" }, clock: () => NOW });
     assert.deepEqual(await bare.ownerNames(), [], "no names list yet: only DanzStak is watched");
@@ -453,6 +454,19 @@ const fs = require("node:fs");
     const flagged = JSON.parse(watchAws.sent.filter(command => command.name === "UpdateItemCommand" && /SET watch = :w/.test(command.input.UpdateExpression)).at(-1).input.ExpressionAttributeValues[":w"].S);
     assert.deepEqual(flagged.changes, [{ host: "c.example", change: "desk", why: "gone", at: new Date(NOW).toISOString() }, { host: "keep.example", change: "moved", why: "home", at: "2026-12-02T00:00:00.000Z" }], "this run's flags first, a cleared one dropped, no other field");
     assert.equal(flagged.changed, 1);
+
+    // Part 5: the weekly web search. Never run yet; then what it kept joins the summary read fresh from the record (the
+    // flagged sites and the earlier mentions stay), the day is kept, and the sites found are kept as host and day only.
+    assert.equal(await watchStore.webSearchedAt(), "");
+    await watchStore.saveWebMentions({ at: new Date(NOW).toISOString(), fresh: [{ host: "far.example", page: "https://far.example/news/1", title: "Far", term: "DanzStak", foundAt: "2026-12-16T00:00:00.000Z", quote: "never kept" }], pickups: [], mentioned: [{ host: "far.example", at: "2026-12-16T00:00:00.000Z", email: "x@far.example" }, { host: "facebook.com", at: "2026-12-16T00:00:00.000Z" }] });
+    const web = watchAws.sent.filter(command => command.name === "UpdateItemCommand" && /watchWebAt = :a/.test(command.input.UpdateExpression)).at(-1);
+    assert.ok(web, "one update keeps the summary, the day and the sites");
+    const webSummary = JSON.parse(web.input.ExpressionAttributeValues[":w"].S);
+    assert.deepEqual(webSummary.recent.map(row => row.page), ["https://far.example/news/1", "https://old.example/p"]);
+    assert.ok(webSummary.recent.every(row => !("quote" in row)), "no quote from the page");
+    assert.deepEqual(webSummary.changes.map(row => row.host), ["old2.example", "keep.example"], "the record's own flagged sites stay as they are");
+    assert.equal(web.input.ExpressionAttributeValues[":a"].S, new Date(NOW).toISOString());
+    assert.deepEqual(JSON.parse(web.input.ExpressionAttributeValues[":m"].S), [{ host: "far.example", at: "2026-12-16T00:00:00.000Z" }], "host and day only; a platform never joins");
   }
 
   console.log("test-sigmund-finder-lambda: all checks passed");

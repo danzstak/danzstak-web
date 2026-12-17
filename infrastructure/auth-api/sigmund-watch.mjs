@@ -15,7 +15,9 @@ import { WATCH_QUEUE, feedItems, searchUrl } from "./press-pickup.mjs";
 import { PRESS_RELEASES } from "./press-results.mjs";
 
 // The kinds of touch (Part 13 point 2), in the order they show on Admin → Sigmund.
-export const TOUCH_KINDS = Object.freeze(["read", "sent", "replied", "published", "pitched", "directory"]);
+// "mentioned": a site DanzStak never touched where the weekly web search found a page naming a watch term (Part 5); it
+// joins the list so the nightly watch reads it like any other.
+export const TOUCH_KINDS = Object.freeze(["read", "sent", "replied", "published", "pitched", "directory", "mentioned"]);
 export const WATCH_EVERY_DAYS = 7;          // every site is read at least once a week
 export const RUNS_PER_NIGHT = 4;            // the finder's 2, 3, 4 and 5 a.m. Pacific starts
 export const MAX_REQUESTS_PER_SITE = 4;     // home page, feed, site search, one more (PRESS-PICKUP's reader rules)
@@ -465,4 +467,135 @@ export function mergeChanges(before = [], now = [], cleared = [], cap = CHANGES_
     if (!gone.has(host)) out.push({ host, change: row.change, why: row.why, at: new Date(at).toISOString() });
   }
   return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, cap);
+}
+
+// ---- Part 5: mentions across the whole web (SIGMUND-WATCH) -----------------------------------------------------------
+// finder.md Part 13 point 4: "Mentions on sites DanzStak never touched need web search: once the Brave key is in Secrets
+// Manager, a weekly search of the watch terms. A site found that way joins the touched list as 'mentioned us'."
+// The terms searched are DanzStak and the owner's own names (his list in the private bucket); product names aren't
+// searched alone, as most are common words and count only beside DanzStak. A search result is only a pointer: the page
+// itself is read on its own site (the watch's reader: robots.txt, public https, 15 s and 2 MB) and kept only when its
+// own text names a term. The snippet is never kept or used. Every search and page read is taken from the run's budget
+// (60 searches a run, 400 and US$3 a day), so the weekly search never goes past the finder's caps.
+// Its limits are Claude's choice, not the owner's: 6 searches, 20 results each, 20 pages and 2 minutes, once a week.
+export const WEB_EVERY_DAYS = 7;
+export const WEB_CAPS = Object.freeze({ searches: 6, results: 20, pages: 20, ms: 2 * 60000 });
+export const MENTIONED_KEPT = 500;          // the most "mentioned us" sites kept for the touched list, newest first
+
+const quoted = name => `"${String(name).replace(/"/g, "").replace(/\s+/g, " ").trim()}"`;
+// The week's searches: "DanzStak" first, then each of the owner's names, quoted, without repeats, at most cap.
+export function webQueries(ownerNames = [], cap = WEB_CAPS.searches) {
+  const out = [], seen = new Set();
+  for (const name of ["DanzStak", ...(Array.isArray(ownerNames) ? ownerNames : [])]) {
+    const clean = String(name || "").replace(/"/g, "").replace(/\s+/g, " ").trim();
+    if (clean.length < 3 || seen.has(clean.toLowerCase())) continue;
+    seen.add(clean.toLowerCase());
+    out.push(quoted(clean));
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+// Whether the week's search is due: never done, or done WEB_EVERY_DAYS or more ago.
+export function webDue(lastAt, now = Date.now()) {
+  const last = Date.parse(lastAt || "");
+  return !(Number.isFinite(last) && now - last < WEB_EVERY_DAYS * DAY);
+}
+// The pages to read from a search's results: the site's own https page, not DanzStak's own, not a platform, not in
+// DACH, not a site that rests after refusing us, each page once. Returns [{ host, url }].
+export function webPointers(results, { seen = new Set(), resting = () => false } = {}) {
+  const out = [];
+  for (const item of Array.isArray(results) ? results : []) {
+    let url;
+    try { url = new URL(String(item?.url || "")); } catch { continue; }
+    if (url.protocol !== "https:") continue;
+    const host = cleanSiteHost(url.hostname);
+    if (skipReason(host) || resting(host)) continue;
+    url.hash = "";
+    const page = url.href;
+    if (seen.has(page)) continue;
+    seen.add(page);
+    out.push({ host, url: page });
+  }
+  return out;
+}
+// The kept "mentioned us" sites: this run's first, then the ones before, one row a host (its first day found), newest
+// first, at most cap. Rows that aren't a bare host and a date are dropped.
+export function mergeMentioned(before = [], now = [], cap = MENTIONED_KEPT) {
+  const rows = new Map();
+  for (const row of [...(Array.isArray(before) ? before : []), ...(Array.isArray(now) ? now : [])]) {
+    const host = cleanSiteHost(row?.host), at = iso(row?.at);
+    if (!host || !at || skipReason(host)) continue;
+    const had = rows.get(host);
+    if (!had || at < had.at) rows.set(host, { host, at });
+  }
+  return [...rows.values()].sort((a, b) => b.at.localeCompare(a.at) || (a.host < b.host ? -1 : 1)).slice(0, cap);
+}
+
+// The weekly web search, run by the finder after its budget is made, while the `watch`, `web` and `web-search`
+// connectors are on and it has a search key:
+//   search.search(query, count) → [{ url, title, snippet }] (Brave; pointers only)
+//   fetchPage(url) → { ok, url, body } | { ok: false, reason, status } (the watch's reader, PAGE_RULES)
+//   store: webSearchedAt() → ISO or "", ownerNames() → [names], siteReads(hosts) → Map host → { restUntil },
+//     keepMention(row) → "new" | "known" | "", siteAnswered(host, outcome), saveWebMentions({ at, fresh, pickups,
+//     mentioned }): the day searched, this run's new mentions and pickups for Admin and the Auth API's pickup pass, and
+//     the sites that join the touched list.
+//   take(kind) → false when the run's budget ("brave" or "fetches") is used up.
+// A dry run searches and reads, and keeps nothing (not even the day, so the next live run searches again). Returns counts
+// only: never a page, a query or a person.
+export function createWebMentionStep({ fetchPage, store, clock = Date.now, caps = WEB_CAPS, log = () => {} }) {
+  return async function run({ search, take = () => true, dryRun = true, endMs = Infinity } = {}) {
+    const report = { stopped: "", searches: 0, results: 0, pages: 0, blocked: 0, mentions: 0, newMentions: 0, pickups: 0, sites: 0 };
+    if (!search || typeof search.search !== "function") return { ...report, stopped: "NO_SEARCH" };
+    const last = await store.webSearchedAt().catch(() => null);
+    if (last === null) return { ...report, stopped: "NO_SITE_READS" };
+    if (!webDue(last, clock())) return { ...report, stopped: "NOT_DUE" };
+    const names = await store.ownerNames().catch(() => []);
+    const ownerNames = (Array.isArray(names) ? names : []).map(String).filter(name => name.trim().length >= 3);
+    const stopAt = Math.min(endMs, clock() + caps.ms);
+    const pointers = [], seen = new Set();
+    let stopped = "DONE";
+    for (const query of webQueries(ownerNames, caps.searches)) {
+      if (clock() >= stopAt) { stopped = "TIME"; break; }
+      if (!take("brave")) { stopped = "CAP"; break; }
+      report.searches += 1;
+      const found = await search.search(query, caps.results).catch(error => { log("Web mention search failed", error?.name || "Error"); return []; });
+      report.results += Array.isArray(found) ? found.length : 0;
+      pointers.push(...webPointers(found, { seen }));
+    }
+    const reads = pointers.length ? await store.siteReads([...new Set(pointers.map(p => p.host))]).catch(() => new Map()) : new Map();
+    const fresh = [], picks = [], mentioned = [], resting = new Set();
+    for (const { host, url } of pointers) {
+      if (report.pages >= caps.pages) break;
+      if (resting.has(host) || Date.parse(reads.get(host)?.restUntil || "") > clock()) continue;
+      if (clock() >= stopAt) { stopped = "TIME"; break; }
+      if (!take("fetches")) { stopped = "CAP"; break; }
+      report.pages += 1;
+      const page = await fetchPage(url).catch(() => null);
+      const outcome = readOutcome(page, clock());
+      if (outcome.state === "blocked") {
+        report.blocked += 1; resting.add(host);
+        if (!dryRun) await store.siteAnswered(host, page?.reason === "robots" ? "robots" : "refused").catch(() => null);
+        continue;
+      }
+      if (outcome.state !== "read" || hostOf(page.url) && baseDomain(cleanSiteHost(hostOf(page.url))) !== baseDomain(host)) continue;
+      const rows = findMentions([{ title: titleOf(page.body), link: page.url || url, text: plainText(page.body).slice(0, 200000) }], host, { ownerNames, now: clock() });
+      report.mentions += rows.length;
+      report.pickups += rows.filter(row => row.pickup).length;
+      for (const row of rows) {
+        if (dryRun) continue;
+        const kept = await store.keepMention(row).catch(error => { log("Mention not kept", error?.name || "Error"); return ""; });
+        if (kept === "new") { report.newMentions += 1; fresh.push(row); }
+        const queued = kept ? pickupQueueRow(row) : null;
+        if (queued) picks.push(queued);
+        if (kept) mentioned.push({ host, at: row.foundAt });
+      }
+    }
+    report.sites = new Set(mentioned.map(row => row.host)).size;
+    report.stopped = stopped;
+    if (!dryRun) {
+      await store.saveWebMentions({ at: new Date(clock()).toISOString(), fresh, pickups: picks, mentioned })
+        .catch(error => log("Web mentions not kept", error?.name || "Error"));
+    }
+    return report;
+  };
 }

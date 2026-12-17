@@ -14,16 +14,17 @@ const fs = require("node:fs");
   const DAY = 86400000;
 
   // --- A host comes into the list from each kind of touch.
-  assert.deepEqual(W.TOUCH_KINDS, ["read", "sent", "replied", "published", "pitched", "directory"]);
+  assert.deepEqual(W.TOUCH_KINDS, ["read", "sent", "replied", "published", "pitched", "directory", "mentioned"]);
   const { sites, skipped } = W.touchedSites({
     read: ["www.Radio-One.example", { host: "zine.example", at: "2026-12-01T00:00:00Z" }],
     sent: [{ host: "zine.example", at: "2026-12-14T02:00:00Z" }, "blog.example"],
     replied: ["blog.example"],
     published: [{ host: "paper.example", at: "2026-12-15T10:00:00Z" }],
     pitched: ["club.example"],
-    directory: ["shop.example", "club.example"]
+    directory: ["shop.example", "club.example"],
+    mentioned: [{ host: "found.example", at: "2026-12-16T10:00:00Z" }]
   });
-  assert.deepEqual([...sites.keys()].sort(), ["blog.example", "club.example", "paper.example", "radio-one.example", "shop.example", "zine.example"]);
+  assert.deepEqual([...sites.keys()].sort(), ["blog.example", "club.example", "found.example", "paper.example", "radio-one.example", "shop.example", "zine.example"]);
   for (const kind of W.TOUCH_KINDS) assert.ok([...sites.values()].some(site => site.kinds.includes(kind)), `a site comes in from "${kind}"`);
   const zine = sites.get("zine.example");
   assert.deepEqual(zine.kinds, ["read", "sent"], "kinds keep one order and no repeats");
