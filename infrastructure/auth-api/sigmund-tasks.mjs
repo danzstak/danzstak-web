@@ -189,12 +189,15 @@ export function lookalikeFinds(text) {
 }
 // The newest mentions the watch kept (settings `watch`, written on real runs only): the site, its own https page, the
 // page's own title, the term that matched and when. Anything else, or a page off its site, never reaches Admin.
+// GitHub is never a mention (owner 17 Dec 2026: "only reports from broken code or intrustion into the repo"), so a row
+// stored before the finder learned that never reaches Admin (sigmund-watch.mjs skipReason "github").
+const GITHUB_HOST = /(^|\.)(github\.com|github\.io|githubusercontent\.com)$/;
 export function recentMentions(text) {
   let saved = null;
   try { saved = JSON.parse(String(text || "")); } catch { saved = null; }
   const plain = (value, max) => String(value || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
   return (Array.isArray(saved?.recent) ? saved.recent : []).filter(row => {
-    if (!PLACE_HOST.test(String(row?.host || ""))) return false;
+    if (!PLACE_HOST.test(String(row?.host || "")) || GITHUB_HOST.test(String(row.host).toLowerCase())) return false;
     let page = null;
     try { page = new URL(String(row.page || "")); } catch { return false; }
     return page.protocol === "https:" && (page.hostname === row.host || page.hostname.endsWith(`.${row.host}`)) && !Number.isNaN(Date.parse(String(row.foundAt || "")));

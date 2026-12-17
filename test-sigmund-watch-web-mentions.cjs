@@ -34,9 +34,20 @@ const path = require("node:path");
     { url: "https://www.facebook.com/danzstak" },
     { url: "https://magazin.example.de/artikel" },
     { url: "https://rest.example/a" },
+    { url: "https://github.com/danzstak/danzstak-web/issues/30" },
+    { url: "https://www.github.com/someone/notes" },
+    { url: "https://gist.github.com/someone/1" },
+    { url: "https://raw.githubusercontent.com/danzstak/danzstak-web/main/README.md" },
+    { url: "https://danzstak.github.io/" },
     { url: "not a link" }
   ], { seen, resting: host => host === "rest.example" });
   assert.deepEqual(pointers, [{ host: "far.example", url: "https://far.example/news/danzstak-launch" }]);
+  // GitHub is never a mention source (owner 17 Dec: only broken code or intrusion from GitHub, and those come from the
+  // sweep): its pages are never read, it never joins the mentioned sites, and the watch never reads it.
+  for (const host of ["github.com", "gist.github.com", "danzstak.github.io", "raw.githubusercontent.com"]) assert.equal(W.skipReason(host), "github", host);
+  assert.equal(W.skipReason("githubfan.example"), "", "only GitHub's own hosts");
+  assert.deepEqual(W.mergeMentioned([{ host: "github.com", at: "2026-12-17T10:02:25Z" }], [{ host: "far.example", at: "2026-12-17T10:02:25Z" }]), [{ host: "far.example", at: "2026-12-17T10:02:25.000Z" }], "a stored GitHub row is dropped on the next merge");
+  assert.equal(W.touchedSites({ mentioned: ["github.com", "far.example"] }).skipped.github, 1);
 
   // --- The "mentioned us" sites: one row a host with its first day, newest first, bare hosts only, capped.
   assert.deepEqual(W.mergeMentioned([{ host: "a.example", at: "2026-12-01T00:00:00Z" }], [{ host: "a.example", at: "2026-12-10T00:00:00Z" }, { host: "b.example", at: "2026-12-09T00:00:00Z", email: "x@b.example" }, { host: "x@c.example", at: "2026-12-09T00:00:00Z" }, { host: "youtube.com", at: "2026-12-09T00:00:00Z" }]),
