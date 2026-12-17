@@ -10,7 +10,7 @@
 // DanzStak touched, and Facebook and Instagram are never fetched.
 
 import { createHash } from "node:crypto";
-import { baseDomain, coldEmailBlocked, hostOf, isPlatform, plainText } from "./sigmund-finder.mjs";
+import { baseDomain, coldEmailBlocked, hostOf, isPlatform, plainText, preJudge } from "./sigmund-finder.mjs";
 import { WATCH_QUEUE, feedItems, searchUrl } from "./press-pickup.mjs";
 import { PRESS_RELEASES } from "./press-results.mjs";
 
@@ -199,9 +199,13 @@ const titleOf = html => plainText((String(html || "").match(/<title\b[^>]*>([\s\
 // DanzStak where it is WordPress or Blogger: at most MAX_REQUESTS_PER_SITE requests, each taken from the run's budget
 // (take() → false when it is used up). fetchPage(url, { feed }) is the finder's page reader (robots.txt, public https
 // only, the bot checks). A refusal on any request ends the site's read and rests it; a robots.txt no on the feed or
-// the search only skips that request. Returns { state, requests, mentions, movedTo, reason, cut }: cut is true when
-// the budget ran out part way.
-export async function readSite(host, { fetchPage, take = () => true, ownerNames = [], now = Date.now() } = {}) {
+// the search only skips that request. Returns { state, requests, mentions, movedTo, reason, cut, parked, desk }: cut is
+// true when the budget ran out part way. Part 4 (desk-change flags): parked is true when the home page reads as parked or
+// for sale; deskPage is the site's own page its verified desk was read on (his place#<host> note), and desk is what that
+// page says now (deskCheck: "" still there, "gone", "moved", "no-address", null when it couldn't be told, undefined when
+// there is no verified desk). The desk page is the site's fourth request, after the search; it is the home page's own
+// answer when the desk was read on the home page.
+export async function readSite(host, { fetchPage, take = () => true, ownerNames = [], now = Date.now(), deskPage = "" } = {}) {
   let requests = 0, cut = false;
   const ask = async (url, feed = false) => {
     if (requests >= MAX_REQUESTS_PER_SITE || !take()) { cut = true; return null; }
@@ -215,6 +219,7 @@ export async function readSite(host, { fetchPage, take = () => true, ownerNames 
   const moved = movedTo(home.url, host);
   if (moved) return { state: "moved", movedTo: moved, requests, mentions: [], cut };
   const items = [{ title: titleOf(home.body), link: home.url || `https://${host}/`, text: plainText(home.body).slice(0, 200000) }];
+  const parked = preJudge({ host, html: home.body, nowMs: now }) === "PARKED";
   const refusedNow = page => page && !page.ok && (page.reason === "refused" || [401, 403, 429, 503].includes(Number(page.status)));
   const feed = await ask(feedLink(home.body, home.url, host) || `https://${host}/feed/`, true);
   if (refusedNow(feed)) return { state: "blocked", reason: "refused", requests, mentions: [], cut };
@@ -226,7 +231,15 @@ export async function readSite(host, { fetchPage, take = () => true, ownerNames 
     if (refusedNow(found)) return { state: "blocked", reason: "refused", requests, mentions: [], cut };
     if (found?.ok) items.push(...feedItems(found.body).items);
   }
-  return { state: "read", requests, mentions: findMentions(items, host, { ownerNames, now }), cut };
+  const deskUrl = ownDeskPage(deskPage, host);
+  let desk;
+  if (deskUrl && samePage(deskUrl, home.url || `https://${host}/`)) desk = deskCheck(home, host);
+  else if (deskUrl) {
+    const page = await ask(deskUrl);
+    if (refusedNow(page)) return { state: "blocked", reason: "refused", requests, mentions: [], cut };
+    desk = deskCheck(page, host);
+  }
+  return { state: "read", requests, mentions: findMentions(items, host, { ownerNames, now }), cut, parked, desk };
 }
 
 // The watch step, run by the finder after the inbox while the `watch` and `web` connectors are on. Everything it touches
@@ -235,11 +248,14 @@ export async function readSite(host, { fetchPage, take = () => true, ownerNames 
 //   store: touchedList() → the snapshot (touchedSites' shape), ownerNames() → [names], siteReads(hosts) → Map host →
 //     { lastReadAt, restUntil, mentions }, saveWatchedSite(site), siteAnswered(host, outcome), keepMention(row) → "new" |
 //     "known" | "" (refused by his memory's guard), saveWatchSummary(summary, fresh, pickups): pickups are the kept
-//     mentions that are a release's pickup (pickupQueueRow), new or known, for the Auth API's hourly pass (Part 3b)
+//     mentions that are a release's pickup (pickupQueueRow), new or known, for the Auth API's hourly pass (Part 3b);
+//     changes is { changes, cleared }: this run's flagged sites and the ones a read cleared (Part 4, mergeChanges).
+//   siteReads also gives each site's last state, its change and the day it was first seen, and deskPage: the own page
+//     its verified desk was read on, from his place#<host> note ("" when it has no verified desk).
 // A dry run reads and counts, and writes nothing. Returns counts only (Admin and the run log): never a page or a person.
 export function createWatchStep({ fetchPage, store, clock = Date.now, caps = WATCH_CAPS, log = () => {} }) {
   return async function run({ dryRun = true, endMs = Infinity } = {}) {
-    const report = { stopped: "", listed: 0, skipped: {}, names: 0, picked: 0, read: 0, blocked: 0, down: 0, moved: 0, behind: 0, requests: 0, mentions: 0, newMentions: 0, pickups: 0, readThisWeek: 0 };
+    const report = { stopped: "", listed: 0, skipped: {}, names: 0, picked: 0, read: 0, blocked: 0, down: 0, moved: 0, behind: 0, requests: 0, mentions: 0, newMentions: 0, pickups: 0, readThisWeek: 0, changed: 0, newChanges: 0 };
     const snapshot = await store.touchedList().catch(() => null);
     if (!snapshot || typeof snapshot !== "object") return { ...report, stopped: "NO_TOUCHED_LIST" };
     const { sites, skipped } = touchedSites(snapshot);
@@ -262,13 +278,16 @@ export function createWatchStep({ fetchPage, store, clock = Date.now, caps = WAT
       requests += 1;
       return true;
     };
-    const queue = [...pick], readNow = new Set(), fresh = [], picks = [];
+    const queue = [...pick], readNow = new Set(), fresh = [], picks = [], changes = [], cleared = [];
     let waiting = 0; // picked sites the budget ran out on before their home page
     const one = async host => {
-      const result = await readSite(host, { fetchPage, take, ownerNames, now: clock() }).catch(() => ({ state: "down", requests: 0, mentions: [] }));
+      const before = reads.get(host) || {};
+      const result = await readSite(host, { fetchPage, take, ownerNames, now: clock(), deskPage: before.deskPage || "" }).catch(() => ({ state: "down", requests: 0, mentions: [] }));
       if (!result.state) { waiting += 1; return; } // the budget ran out before the home page: the site waits for the next run
       report[result.state] += 1;
       readNow.add(host);
+      const change = siteChange(result, before);
+      if (change.change) { report.changed += 1; if (change.change !== before.change) report.newChanges += 1; }
       report.mentions += result.mentions.length;
       report.pickups += result.mentions.filter(row => row.pickup).length;
       let added = 0;
@@ -281,9 +300,13 @@ export function createWatchStep({ fetchPage, store, clock = Date.now, caps = WAT
       }
       report.newMentions += dryRun ? 0 : added;
       if (dryRun) return;
-      const site = sites.get(host), before = reads.get(host) || {};
-      await store.saveWatchedSite({ host, kinds: site.kinds, firstAt: site.firstAt, lastAt: site.lastAt, lastReadAt: new Date(clock()).toISOString(), state: result.state, movedTo: result.movedTo || "", mentions: (Number(before.mentions) || 0) + added })
+      const site = sites.get(host), readAt = new Date(clock()).toISOString();
+      // A change keeps the day it was first seen while it lasts; a read that shows none clears it.
+      const changedAt = change.change ? (change.change === before.change && before.changedAt ? before.changedAt : readAt) : "";
+      await store.saveWatchedSite({ host, kinds: site.kinds, firstAt: site.firstAt, lastAt: site.lastAt, lastReadAt: readAt, state: result.state, movedTo: result.movedTo || "", mentions: (Number(before.mentions) || 0) + added, change: change.change, changeWhy: change.why, changedAt })
         .catch(error => log("Watched site not kept", error?.name || "Error"));
+      if (change.change) changes.push({ host, change: change.change, why: change.why, at: changedAt });
+      else if (before.change) cleared.push(host);
       if (result.state === "blocked" || result.state === "down") await store.siteAnswered(host, result.state === "down" ? "down" : result.reason === "robots" ? "robots" : "refused").catch(() => null);
     };
     const worker = async () => {
@@ -304,7 +327,7 @@ export function createWatchStep({ fetchPage, store, clock = Date.now, caps = WAT
     report.stopped = left && timeUp ? "TIME" : left && capHit ? "CAP" : "DONE";
     if (!dryRun) {
       const at = new Date(clock()).toISOString();
-      await store.saveWatchSummary({ at, listed: report.listed, readThisWeek: report.readThisWeek, behind: report.behind, read: report.read, blocked: report.blocked, down: report.down, moved: report.moved, newMentions: report.newMentions, pickups: report.pickups, stopped: report.stopped }, fresh, picks)
+      await store.saveWatchSummary({ at, listed: report.listed, readThisWeek: report.readThisWeek, behind: report.behind, read: report.read, blocked: report.blocked, down: report.down, moved: report.moved, newMentions: report.newMentions, pickups: report.pickups, changed: report.changed, newChanges: report.newChanges, stopped: report.stopped }, fresh, picks, { changes, cleared })
         .catch(error => log("Watch summary not kept", error?.name || "Error"));
     }
     return report;
@@ -376,4 +399,70 @@ export function queuePickups(before = [], fresh = [], cap = WATCH_QUEUE) {
     if (better) best.set(key, row);
   }
   return [...best.values()].sort((a, b) => String(b.foundAt || "").localeCompare(String(a.foundAt || ""))).slice(0, cap);
+}
+
+// ---- Part 4: desk-change flags (finder.md Part 13 point 3: "a site that closed, moved or changed its desk (flagged for
+// the four-part test, never rewritten by him)") -------------------------------------------------------------------------
+// Claude's reading of what counts, not the owner's words (on the report for him to confirm):
+//   moved   the home page ends on another site (why "home");
+//   closed  the home page didn't answer on this read and the one before (why "down-twice"), or it reads as parked or for
+//           sale (why "parked", the finder's own PARKED test);
+//   desk    the page his verified desk was read on is gone (404 or 410, why "gone"), ends on another site ("moved"), or
+//           no longer shows any address at the site's own domain ("no-address").
+// A flag is only a flag: he never rewrites a row, a verdict or an address; the four-part test is run again by hand (the
+// managing session's day pass) and a verdict is never written over another one. A read that can't tell (turned away, a
+// first time down, the desk page cut by the budget) keeps the flag it had. Only a yes-or-no leaves deskCheck: no address
+// is returned, kept or logged.
+export const CHANGE_KINDS = Object.freeze(["moved", "closed", "desk"]);
+export const CHANGE_WHY = Object.freeze({ moved: Object.freeze(["home"]), closed: Object.freeze(["down-twice", "parked"]), desk: Object.freeze(["gone", "moved", "no-address"]) });
+export const CHANGES_SHOWN = 20;           // the newest flagged sites kept on ops#sigmund for the day pass
+const ADDRESS_DOMAIN = /[a-z0-9._%+-]+@((?:[a-z0-9-]+\.)+[a-z]{2,})/gi;
+// Addresses a page hides from readers (Cloudflare's email protection, "name [at] site"): the page can't say "none".
+const HIDDEN_ADDRESS = /data-cfemail|email-protection|[[({]\s*at\s*[\])}]/i;
+
+// The site's own https page, or "".
+export function ownDeskPage(page, host) {
+  try {
+    const url = new URL(String(page || ""));
+    return url.protocol === "https:" && onSite(url.href, host) ? url.href : "";
+  } catch { return ""; }
+}
+const pageKey = value => { try { const url = new URL(value); return `${url.hostname.toLowerCase().replace(/^www\./, "")}${url.pathname.replace(/\/+$/, "")}${url.search}`; } catch { return ""; } };
+const samePage = (a, b) => Boolean(pageKey(a)) && pageKey(a) === pageKey(b);
+
+// What the desk page says now: "" an address at the site's own domain is still on it; "gone", "moved" or "no-address";
+// null when it can't be told (no answer, turned away, the page hides its addresses).
+export function deskCheck(page, host) {
+  if (!page) return null;
+  if (!page.ok) return [404, 410].includes(Number(page.status)) ? "gone" : null;
+  if (movedTo(page.url, host)) return "moved";
+  const body = String(page.body || "");
+  for (const match of body.matchAll(ADDRESS_DOMAIN)) if (baseDomain(match[1].toLowerCase()) === baseDomain(host)) return "";
+  return HIDDEN_ADDRESS.test(body) ? null : "no-address";
+}
+
+// This read's change, from readSite's result and the site's note before it ({ state, change, changeWhy }).
+export function siteChange(result, before = {}) {
+  const none = { change: "", why: "" };
+  const kept = CHANGE_KINDS.includes(before.change) && CHANGE_WHY[before.change].includes(before.changeWhy) ? { change: before.change, why: before.changeWhy } : none;
+  if (result?.state === "moved") return { change: "moved", why: "home" };
+  if (result?.state === "down") return before.state === "down" ? { change: "closed", why: "down-twice" } : kept;
+  if (result?.state !== "read") return kept;
+  if (result.parked) return { change: "closed", why: "parked" };
+  if (result.desk) return { change: "desk", why: result.desk };
+  if (result.desk === null && kept.change === "desk") return kept;
+  return none;
+}
+
+// The flagged sites on ops#sigmund: this run's first, then the ones before that no read has cleared; one a site, newest
+// first, at most CHANGES_SHOWN. Each row is a bare host, a known change and reason, and a date: nothing else is kept.
+export function mergeChanges(before = [], now = [], cleared = [], cap = CHANGES_SHOWN) {
+  const gone = new Set((Array.isArray(cleared) ? cleared : []).map(cleanSiteHost)), seen = new Set(), out = [];
+  for (const row of [...(Array.isArray(now) ? now : []), ...(Array.isArray(before) ? before : [])]) {
+    const host = cleanSiteHost(row?.host), at = Date.parse(row?.at || "");
+    if (!host || seen.has(host) || !CHANGE_KINDS.includes(row?.change) || !CHANGE_WHY[row.change].includes(row?.why) || !Number.isFinite(at)) continue;
+    seen.add(host);
+    if (!gone.has(host)) out.push({ host, change: row.change, why: row.why, at: new Date(at).toISOString() });
+  }
+  return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, cap);
 }

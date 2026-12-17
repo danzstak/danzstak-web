@@ -284,7 +284,7 @@ class QueryCommand extends Command {}
     refused(() => M.keys.mention("zine.example", "../x"));
     refused(() => M.keys.siteNow("Not A Host"), "not a host");
     const site = M.siteNowItem({ host: "zine.example", kinds: ["sent", "read"], firstAt: "2026-12-01T00:00:00Z", lastAt: "2026-12-10T00:00:00Z", lastReadAt: NOW, state: "moved", movedTo: "https://newzine.example/", mentions: 2 });
-    assert.deepEqual(site, { pk: "site#zine.example", sk: "now", host: "zine.example", kinds: ["sent", "read"], firstAt: "2026-12-01T00:00:00.000Z", lastAt: "2026-12-10T00:00:00.000Z", lastReadAt: "2026-12-13T03:00:00.000Z", state: "moved", movedTo: "newzine.example", mentions: 2 });
+    assert.deepEqual(site, { pk: "site#zine.example", sk: "now", host: "zine.example", kinds: ["sent", "read"], firstAt: "2026-12-01T00:00:00.000Z", lastAt: "2026-12-10T00:00:00.000Z", lastReadAt: "2026-12-13T03:00:00.000Z", state: "moved", movedTo: "newzine.example", mentions: 2, change: "", changeWhy: "", changedAt: "" });
     assert.ok(M.guardItem(site), "a watched site passes the guard");
     refused(() => M.siteNowItem({ host: "zine.example", lastReadAt: NOW, state: "hacked" }), "unknown watch state");
     refused(() => M.siteNowItem({ host: "zine.example", lastReadAt: NOW, state: "read", kinds: ["Sent Mail"] }), "bad touch kinds");

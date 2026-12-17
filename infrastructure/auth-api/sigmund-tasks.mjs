@@ -161,7 +161,7 @@ export function inboxSummary(inbox) {
   return { stopped: /^[A-Za-z_:-]{1,40}$/.test(String(inbox?.stopped || "")) ? String(inbox.stopped) : "", read: whole(inbox?.read), suppressed: whole(inbox?.suppressed), flagged: whole(inbox?.flagged), answers, places };
 }
 // The watch's part of the last run (sigmund-watch.mjs, through sigmund-finder.mjs): counts only.
-const WATCH_COUNTS = ["listed", "picked", "read", "blocked", "down", "moved", "behind", "mentions", "newMentions", "pickups", "readThisWeek"];
+const WATCH_COUNTS = ["listed", "picked", "read", "blocked", "down", "moved", "behind", "mentions", "newMentions", "pickups", "readThisWeek", "changed", "newChanges"];
 export function watchSummary(watch) {
   const whole = value => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.floor(Number(value)) : 0);
   return { stopped: /^[A-Za-z_:-]{1,40}$/.test(String(watch?.stopped || "")) ? String(watch.stopped) : "", ...Object.fromEntries(WATCH_COUNTS.map(name => [name, whole(watch?.[name])])) };
