@@ -200,10 +200,10 @@ Resources:
     Type: AWS::Events::Rule
     Properties:
       Name: DANZSTAK-Sigmund-Finder
-      # Owner, 14 Dec 2026: "turn him on for 2-6am", "to gather assets". 10:00-13:00 UTC is 2-5 am Pacific in winter
-      # (3-6 am from March to November: a rule's cron is UTC). Four runs a night stay inside the day's caps.
-      Description: 2, 3, 4 and 5 am Pacific. Created DISABLED; the owner enables it.
-      ScheduleExpression: cron(0 10-13 ? * * *)
+      # Owner, 14 Dec 2026: "turn him on for 2-6am"; 17 Dec: "between 2am-9am sigmud is busy". 10:00-14:00 UTC is 2-6 am Pacific in winter
+      # (3-7 am from March to November: a rule's cron is UTC). Five runs a night stay inside the day's caps.
+      Description: 2, 3, 4, 5 and 6 am Pacific. Created DISABLED; the owner enables it.
+      ScheduleExpression: cron(0 10-14 ? * * *)
       State: DISABLED
       Targets:
         - Arn: !GetAtt FinderFunction.Arn
