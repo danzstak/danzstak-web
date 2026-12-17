@@ -15,7 +15,7 @@ const fs = require("node:fs");
   const NOW = Date.parse("2026-12-14T11:00:00Z");
 
   // --- The list: the services the finder went out to before the switches existed start on; Google Places is locked off.
-  assert.deepEqual(C.CONNECTOR_NAMES, ["web", "web-search", "judge", "radio-browser", "openstreetmap", "google-places", "inbox", "watch"]);
+  assert.deepEqual(C.CONNECTOR_NAMES, ["web", "web-search", "judge", "radio-browser", "openstreetmap", "google-places", "inbox", "watch", "brand-watch"]);
   assert.ok(Object.isFrozen(C.CONNECTORS) && C.CONNECTORS.every(Object.isFrozen), "nothing changes the list at run time");
   assert.deepEqual(C.connectorKey("web-search"), { pk: "settings", sk: "connector#web-search" });
   assert.equal(C.isConnector("judge"), true);
@@ -25,14 +25,14 @@ const fs = require("node:fs");
   assert.equal(C.canSwitch("inbox"), true, "the inbox waits for the owner's tap, and he may give it");
   assert.equal(C.canSwitch("nope"), false);
   const starts = C.connectorStates();
-  assert.deepEqual(starts.map(state => [state.name, state.on, state.locked]), [["web", true, false], ["web-search", true, false], ["judge", true, false], ["radio-browser", true, false], ["openstreetmap", true, false], ["google-places", false, true], ["inbox", false, false], ["watch", false, false]]);
+  assert.deepEqual(starts.map(state => [state.name, state.on, state.locked]), [["web", true, false], ["web-search", true, false], ["judge", true, false], ["radio-browser", true, false], ["openstreetmap", true, false], ["google-places", false, true], ["inbox", false, false], ["watch", false, false], ["brand-watch", false, false]]);
   assert.ok(starts.every(state => state.at === ""), "a switch never written has no time");
   const set = C.connectorStates({ "web-search": { on: false, at: "2026-12-14T10:00:00.000Z" }, "google-places": { on: true, at: "2026-12-14T10:00:00.000Z" }, judge: { on: "yes" } });
   assert.deepEqual(set.find(state => state.name === "web-search"), { name: "web-search", on: false, at: "2026-12-14T10:00:00.000Z", locked: false });
   assert.equal(set.find(state => state.name === "google-places").on, false, "a locked connector is off whatever was stored");
   assert.equal(set.find(state => state.name === "judge").on, true, "a switch that isn't true or false is its start value");
-  assert.deepEqual(C.connectorsOff(set), ["web-search", "google-places", "inbox", "watch"]);
-  assert.deepEqual(C.connectorsOff(C.connectorStates(null)), ["google-places", "inbox", "watch"], "the inbox starts off: it reads the owner's mailbox; so does the watch (finder.md Part 13, point 7)");
+  assert.deepEqual(C.connectorsOff(set), ["web-search", "google-places", "inbox", "watch", "brand-watch"]);
+  assert.deepEqual(C.connectorsOff(C.connectorStates(null)), ["google-places", "inbox", "watch", "brand-watch"], "the inbox starts off: it reads the owner's mailbox; so do the watch (finder.md Part 13, point 7) and the lookalike check (point 5)");
   assert.equal(C.canSwitch("watch"), true, "the watch waits for the owner's tap, and he may give it");
   assert.equal(C.connectorStates({ inbox: { on: true, at: "2026-12-14T10:00:00.000Z" } }).find(state => state.name === "inbox").on, true, "on once the owner allows it");
 
@@ -176,10 +176,11 @@ const fs = require("node:fs");
   assert.match(js, /box\.stopped === "CONNECTOR_OFF:inbox"/, "and stays hidden while the inbox is switched off");
   // While the inbox is off, its card carries Sigmund's ask (finder.md Part 8, point 1).
   const asks = Function(`return ${js.match(/const CONNECTOR_ASK = (\{.*?\});/)[1]}`)();
-  assert.deepEqual(Object.keys(asks), ["inbox", "watch"]);
+  assert.deepEqual(Object.keys(asks), ["inbox", "watch", "brand-watch"]);
   assert.match(asks.inbox, /^May I read the replies to DanzStak's press releases and other releases\?/, "his ask, in the plan's words");
   assert.equal(count(asks.inbox), 4, "the ask in every language");
   assert.equal(count(asks.watch), 4, "the watch's ask in every language");
+  assert.equal(count(asks["brand-watch"]), 4, "the lookalike check's ask in every language");
   assert.match(js, /!connector\.on && !connector\.locked && CONNECTOR_ASK\[connector\.name\]/, "shown only while the connector is off");
   assert.match(js, /action: "connector"/, "the page posts the connector action");
   assert.ok(!/apiKey|secret|danzstak\/ai\//i.test(C.CONNECTORS.map(connector => JSON.stringify(connector)).join("")), "a switch holds no key");

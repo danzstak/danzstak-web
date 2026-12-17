@@ -17,6 +17,7 @@ import { samePlaceKey } from "./place-key.mjs";
 import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-connectors.mjs";
 import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
 import { INBOX_SECRET, createInboxStep, zohoReader } from "./sigmund-inbox.mjs";
+import { createBrandStep } from "./sigmund-brand.mjs";
 import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep, createWebMentionStep, mergeChanges, mergeMentioned, queuePickups } from "./sigmund-watch.mjs";
 
 // ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
@@ -58,8 +59,9 @@ export const botCheckPage = body => String(body || "").length < 60000 && BOT_CHE
 // A raw page reader for the finder: https and public addresses only (the same SSRF guard as the AI EPK), robots.txt
 // obeyed for DanzStakSigmund and *, at most 3 redirects, a size cap and a timeout. It keeps the HTML, because the
 // contact reader needs mailto: links and the contact page's link. fetchPage(url, { feed: true }) reads a feed instead
-// (RSS, Atom or other XML; the watch, sigmund-watch.mjs), under the same rules.
-const PAGE_TYPES = /text\/html|text\/plain|application\/xhtml/i, FEED_TYPES = /xml|rss|atom|text\/plain/i;
+// (RSS, Atom or other XML; the watch, sigmund-watch.mjs), and fetchPage(url, { json: true }) a JSON answer (crt.sh, the
+// lookalike check, sigmund-brand.mjs), under the same rules.
+const PAGE_TYPES = /text\/html|text\/plain|application\/xhtml/i, FEED_TYPES = /xml|rss|atom|text\/plain/i, JSON_TYPES = /json/i;
 export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs = 8000, maxBytes = 3000000, userAgent = "DanzStakSigmund/1.0 (+https://danzstak.com)" } = {}) {
   const robots = new Map();
   async function get(url, accept, types = PAGE_TYPES) {
@@ -90,14 +92,14 @@ export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs
     }
     return ok;
   };
-  return async function fetchPage(url, { feed = false } = {}) {
+  return async function fetchPage(url, { feed = false, json = false } = {}) {
     const safe = await safePublicUrl(url, resolver);
     if (!safe) return { ok: false, reason: "not_public" };
     if (!robots.has(safe.origin)) { const page = await get(`${safe.origin}/robots.txt`, "text/plain"); robots.set(safe.origin, page?.body || ""); }
     if (!allowed(robots.get(safe.origin), safe.pathname)) return { ok: false, reason: "robots" };
-    const page = feed ? await get(safe.href, "application/rss+xml,application/atom+xml,application/xml,text/xml", FEED_TYPES) : await get(safe.href, "text/html,text/plain");
+    const page = json ? await get(safe.href, "application/json", JSON_TYPES) : feed ? await get(safe.href, "application/rss+xml,application/atom+xml,application/xml,text/xml", FEED_TYPES) : await get(safe.href, "text/html,text/plain");
     if (!page || !page.body) return { ok: false, reason: [401, 403, 429, 503].includes(page?.status) ? "refused" : "unreachable", status: Number(page?.status) || 0 };
-    if (botCheckPage(page.body)) return { ok: false, reason: "refused" };
+    if (!json && botCheckPage(page.body)) return { ok: false, reason: "refused" };
     return { ok: true, url: page.url, body: page.body };
   };
 }
@@ -472,6 +474,15 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
       const watch = { ...saved, recent, pickups: queuePickups(Array.isArray(saved.pickups) ? saved.pickups : [], pickups) };
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET watch = :w, watchWebAt = :a, watchMentioned = :m", ExpressionAttributeValues: { ":w": S(JSON.stringify(watch)), ":a": S(at), ":m": S(JSON.stringify(mergeMentioned(sites, mentioned))) } }));
     },
+    // The day's lookalike check (SIGMUND-BRAND part 1): when it last answered, and the hosts kept (host, the day its
+    // first certificate was logged, the day he found it, and "danzstak" or "name": never the name itself).
+    async brandCheckedAt() { return String((await getSettings()).brandAt?.S || ""); },
+    async brandFinds() {
+      try { const rows = JSON.parse((await getSettings()).brandFinds?.S || "[]"); return Array.isArray(rows) ? rows : []; } catch { return []; }
+    },
+    async saveBrandFinds({ at, finds = [] }) {
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET brandAt = :a, brandFinds = :f", ExpressionAttributeValues: { ":a": S(at), ":f": S(JSON.stringify(finds)) } }));
+    },
     async saveCursor(lane, n) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET #c = :n", ExpressionAttributeNames: { "#c": `cursor_${lane}` }, ExpressionAttributeValues: { ":n": N(n) } }));
     },
@@ -583,11 +594,13 @@ export function createFinderHandler(deps) {
     const watch = on("watch") && on("web") && typeof built.watchPage === "function" ? createWatchStep({ fetchPage: built.watchPage, store: built.store, clock, log }) : null;
     // The week's web search for mentions (Part 13 point 4): built only while the watch, the web and web search are on.
     const webMentions = watch && on("web-search") ? createWebMentionStep({ fetchPage: built.watchPage, store: built.store, clock, log }) : null;
+    // The day's lookalike-address check (Part 13 point 5): built only while `brand-watch` and the web are on.
+    const brandWatch = on("brand-watch") && on("web") && typeof built.brandPage === "function" ? createBrandStep({ fetchJson: url => built.brandPage(url, { json: true }), store: built.store, clock, log }) : null;
     const finder = createSigmundFinder({
       search: on("web-search") && judging ? built.search : null,
       stations: on("radio-browser") && judging ? built.stations || null : null,
       maps: { google: on("google-places") ? built.maps?.google || null : null, osm: on("openstreetmap") ? built.maps?.osm || null : null },
-      fetchPage: built.fetchPage, connectors, inbox, watch, webMentions,
+      fetchPage: built.fetchPage, connectors, inbox, watch, webMentions, brandWatch,
       judge: createJudge({ haiku: built.haiku, sonnet: built.sonnet, brain: await built.store.brain().catch(() => null) }),
       mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock,
       dryRun: dryRunFrom(env.DRY_RUN), log
@@ -595,7 +608,7 @@ export function createFinderHandler(deps) {
     const left = typeof context.getRemainingTimeInMillis === "function" ? context.getRemainingTimeInMillis() : 900000;
     const report = await finder.run({ stopByMs: clock() + left - 30000 });
     // Counts only: never an address, a page or a key.
-    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd, inbox: report.inbox && { stopped: report.inbox.stopped, read: report.inbox.read || 0, suppressed: report.inbox.suppressed || 0, flagged: report.inbox.flagged || 0 }, watch: report.watch && { stopped: report.watch.stopped, picked: report.watch.picked || 0, read: report.watch.read || 0, blocked: report.watch.blocked || 0, newMentions: report.watch.newMentions || 0, pickups: report.watch.pickups || 0 } });
+    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd, inbox: report.inbox && { stopped: report.inbox.stopped, read: report.inbox.read || 0, suppressed: report.inbox.suppressed || 0, flagged: report.inbox.flagged || 0 }, watch: report.watch && { stopped: report.watch.stopped, picked: report.watch.picked || 0, read: report.watch.read || 0, blocked: report.watch.blocked || 0, newMentions: report.watch.newMentions || 0, pickups: report.watch.pickups || 0 }, brand: report.brand && { stopped: report.brand.stopped, lookups: report.brand.lookups || 0, finds: report.brand.finds || 0, newFinds: report.brand.newFinds || 0 } });
     return { ok: true, stopped: report.stopped, dryRun: report.dryRun };
   };
 }
@@ -635,6 +648,8 @@ async function buildFromAws(env) {
     fetchPage: finderPageReader(),
     // The watch's own reader (PRESS-PICKUP's rules: 15 s and 2 MB a page), with its own robots.txt memory.
     watchPage: finderPageReader(PAGE_RULES),
+    // The lookalike check's reader for crt.sh's JSON answers: slow (30 s), same robots.txt and refusal rules.
+    brandPage: finderPageReader({ timeoutMs: 30000, maxBytes: 3000000 }),
     haiku: ai.bedrockLlm({ client: new BedrockRuntimeClient({ region: env.AI_BEDROCK_REGION || region, maxAttempts: 1 }), Command: ConverseCommand, extractModel: ai.BEDROCK_MODELS.haiku }),
     sonnet: ai.anthropicLlm({ apiKey: anthropicKey, writeModel: env.JUDGE_SONNET_MODEL || "claude-sonnet-5-5" }),
     mx: mxCheck(),
