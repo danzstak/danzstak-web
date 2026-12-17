@@ -13,7 +13,7 @@
 8. The featured music is an authorized external embed/player only; DANZSTAK never hosts audio-only music files.
 
 ## Completion requirements
-- Use a separate implementation branch and PR. Do not modify `codex-instructions`.
+- Use a separate implementation branch and PR. Do not modify the instructions branch.
 - Provide screenshots at 360px, 390px and desktop, test results, and verified staging PWA URL/commit SHA.
 - Seed scripts must be idempotent and removable, with demo data excluded from real-user metrics.
 - Verify no regressions in auth, feed persistence, navigation, videos or existing SFScoop posts.
