@@ -7,7 +7,9 @@
 // on; a connector that is locked (Google Places, off in code while Google's terms bar it, google-keep.mjs) can't be
 // switched on here. The inbox (sigmund-inbox.mjs) starts off: it reads the owner's mailbox, so it waits for his own tap.
 // The watch (sigmund-watch.mjs, finder.md Part 13) starts off too: it re-reads every site DanzStak has touched, about
-// 240 more page reads a run, so it waits for his tap; it needs `web` on as well. The press reply store and Chrome join
+// 240 more page reads a run, so it waits for his tap; it needs `web` on as well. The lookalike check (`brand-watch`,
+// sigmund-brand.mjs, Part 13 point 5) starts off as well: it looks his own names up in crt.sh's public certificate logs
+// once a day, so it waits for his tap; it needs `web` on too. The press reply store and Chrome join
 // this list when they are built (finder.md Part 8); a connector isn't listed before it works.
 // No imports: the Auth API (sigmund-tasks.mjs) and the finder (sigmund-finder-lambda.mjs) both read it.
 
@@ -19,7 +21,8 @@ export const CONNECTORS = Object.freeze([
   Object.freeze({ name: "openstreetmap", start: true }),
   Object.freeze({ name: "google-places", start: false, locked: true }),
   Object.freeze({ name: "inbox", start: false }),
-  Object.freeze({ name: "watch", start: false })
+  Object.freeze({ name: "watch", start: false }),
+  Object.freeze({ name: "brand-watch", start: false })
 ]);
 export const CONNECTOR_NAMES = Object.freeze(CONNECTORS.map(connector => connector.name));
 export const CONNECTOR_PK = "settings";

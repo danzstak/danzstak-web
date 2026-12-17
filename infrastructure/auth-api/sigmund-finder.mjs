@@ -683,8 +683,10 @@ export function mergeTaskUpdates(tasks, updates, at) {
 //   webMentions (optional): ({ search, take, dryRun, endMs }) → the week's web search for mentions (sigmund-watch.mjs
 //     createWebMentionStep); run once the run's budget is made, from that budget, only while the `watch`, `web` and
 //     `web-search` connectors are on and there is a search key
+//   brandWatch (optional): ({ take, dryRun, endMs }) → the day's lookalike-address check (sigmund-brand.mjs
+//     createBrandStep); run after the web search, from the run's fetch budget, only while `brand-watch` and `web` are on
 // Returns the run log: counts only, never an address or page text.
-export function createSigmundFinder({ search, stations = null, maps = null, fetchPage, judge, mx, suppressed, store, connectors = {}, inbox = null, watch = null, webMentions = null, clock = Date.now, dryRun = true, log = () => {} }) {
+export function createSigmundFinder({ search, stations = null, maps = null, fetchPage, judge, mx, suppressed, store, connectors = {}, inbox = null, watch = null, webMentions = null, brandWatch = null, clock = Date.now, dryRun = true, log = () => {} }) {
   // The owner's connector switches (finder.md Part 8; sigmund-connectors.mjs): `off` names the ones switched off, and
   // `unread` says they couldn't be read. A service that is off is never called: search and stations need the judge too
   // (what they find is judged), and the map leads each have their own switch. Off `web`, or switches unread: no run.
@@ -696,13 +698,14 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
   if (off.has("inbox")) inbox = null;
   if (off.has("watch") || off.has("web")) watch = null;
   if (off.has("watch") || off.has("web") || off.has("web-search")) webMentions = null;
+  if (off.has("brand-watch") || off.has("web")) brandWatch = null;
   async function run({ stopByMs } = {}) {
     const startMs = clock(), at = new Date(startMs).toISOString();
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
     const report = { at, dryRun: Boolean(dryRun), stopped: "", connectorsOff: [...off].sort(), searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0 },
       verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } },
       site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } },
-      lessons: { searchesResting: 0, citiesResting: 0, searchesKept: 0, searchesNowResting: 0, citiesNowResting: 0, sitesResting: 0, sitesNoted: 0, ownerSaid: 0 }, tasks: [], inbox: null, watch: null, web: null }; // site.rows: places handled
+      lessons: { searchesResting: 0, citiesResting: 0, searchesKept: 0, searchesNowResting: 0, citiesNowResting: 0, sitesResting: 0, sitesNoted: 0, ownerSaid: 0 }, tasks: [], inbox: null, watch: null, web: null, brand: null }; // site.rows: places handled
     const bump = (group, key) => { report[group][key] = (report[group][key] || 0) + 1; };
     const total = group => Object.values(group || {}).reduce((sum, n) => sum + (Number(n) || 0), 0);
     const finish = async stopped => {
@@ -715,7 +718,8 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         await store.saveLastRun({ at, dryRun: report.dryRun, searches: report.searches, saved: total(report.saved), verified: total(report.verified) + total(report.verify.verified), usd: report.usd, stopped, tasks: report.tasks.length,
           ...(box ? { inbox: { stopped: box.stopped, read: box.read || 0, suppressed: box.suppressed || 0, flagged: box.flagged || 0, answers: box.answers || {}, places: box.places || [] } } : {}),
           ...(watched ? { watch: { stopped: watched.stopped, listed: watched.listed || 0, picked: watched.picked || 0, read: watched.read || 0, blocked: watched.blocked || 0, down: watched.down || 0, moved: watched.moved || 0, behind: watched.behind || 0, mentions: watched.mentions || 0, newMentions: watched.newMentions || 0, pickups: watched.pickups || 0, readThisWeek: watched.readThisWeek || 0, changed: watched.changed || 0, newChanges: watched.newChanges || 0 } } : {}),
-          ...(report.web ? { web: { stopped: report.web.stopped, searches: report.web.searches || 0, pages: report.web.pages || 0, newMentions: report.web.newMentions || 0, sites: report.web.sites || 0 } } : {}) })
+          ...(report.web ? { web: { stopped: report.web.stopped, searches: report.web.searches || 0, pages: report.web.pages || 0, newMentions: report.web.newMentions || 0, sites: report.web.sites || 0 } } : {}),
+          ...(report.brand ? { brand: { stopped: report.brand.stopped, lookups: report.brand.lookups || 0, finds: report.brand.finds || 0, newFinds: report.brand.newFinds || 0 } } : {}) })
           .catch(error => log("Last run not kept", error?.name || "Error"));
       }
       return report;
@@ -754,6 +758,12 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       report.web = await webMentions({ search, take: kind => budget.take(kind), dryRun: Boolean(dryRun), endMs }).catch(error => { log("Web mention step failed", error?.name || "Error"); return { stopped: "WEB_ERROR" }; });
       report.searches += Number(report.web.searches) || 0;
       report.fetches += Number(report.web.pages) || 0;
+    }
+    // The day's lookalike-address check (Part 13 point 5, SIGMUND-BRAND): crt.sh's public certificate logs, its lookups
+    // from this run's fetch budget. A failure there never stops the hunt.
+    if (typeof brandWatch === "function") {
+      report.brand = await brandWatch({ take: kind => budget.take(kind), dryRun: Boolean(dryRun), endMs }).catch(error => { log("Brand check failed", error?.name || "Error"); return { stopped: "BRAND_ERROR" }; });
+      report.fetches += Number(report.brand.lookups) || 0;
     }
     const visited = new Set(), lanesDone = {}, checkedKeys = new Set();
     let stationsDone = 0;
