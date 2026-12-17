@@ -145,6 +145,12 @@ const fs = require("node:fs");
   assert.equal((await check("Closed Zine")).status, "no_submissions", "\"no unsolicited submissions\" is skipped");
   assert.equal((await check("Sleepy Blog")).status, "inactive", "nothing posted in 6 months");
   assert.equal((await check("Cooking News")).status, "not_music");
+  // News outlets (owner 17 Dec: "they are news it can be any type of news") skip the music-or-arts test, with or without
+  // a genre; the other tests still hold.
+  const news = await S.checkOutletName("Cooking News", { genre: "", kind: "news" }, { search, read: readSite, now });
+  assert.deepEqual([news.status, news.outlet.outletKind, news.outlet.genres], ["kept", "news", []], "a news outlet of any beat is kept");
+  assert.equal((await S.checkOutletName("Closed Zine", { kind: "news" }, { search, read: readSite, now })).status, "no_submissions", "news still has to take submissions");
+  assert.equal((await S.checkOutletName("Sleepy Blog", { kind: "news" }, { search, read: readSite, now })).status, "inactive", "and still be active");
   assert.equal((await check("Nowhere FM")).status, "not_found", "an encyclopaedia page is never the outlet's site");
   assert.equal((await check("Unknown Thing")).status, "not_found");
   assert.equal((await S.checkOutletName("Rivetto", { genre: "jazz", kind: "blog" }, { search, read: readSite, now })).outlet.genres.length, 0, "a genre the site never names isn't kept");
@@ -166,7 +172,9 @@ const fs = require("node:fs");
   assert.equal((await post(member, { action: "names", genre: "techno", kind: "magazine", names: ["Rivetto"] })).statusCode, 403);
   assert.equal((await post(owner, { action: "paste", genre: "techno", kind: "podcast", count: 3 })).statusCode, 400, "the four kinds only");
   assert.equal((await post(owner, { action: "paste", genre: "techno", kind: "magazine", count: 501 })).statusCode, 400, "500 names at most");
-  for (let paste = 1; paste <= 20; paste += 1) assert.equal((await post(owner, { action: "paste", genre: "techno", kind: "magazine", count: 5 })).statusCode, 200);
+  assert.equal((await post(owner, { action: "paste", genre: "", kind: "news", count: 5 })).statusCode, 200, "a genre is optional; news is a kind");
+  assert.equal((await post(owner, { action: "paste", genre: "x", kind: "news", count: 5 })).statusCode, 400, "a one-letter genre is a typo");
+  for (let paste = 2; paste <= 20; paste += 1) assert.equal((await post(owner, { action: "paste", genre: "techno", kind: "magazine", count: 5 })).statusCode, 200);
   assert.equal((await post(owner, { action: "paste", genre: "techno", kind: "magazine", count: 5 })).statusCode, 429, "a 21st paste in a day is refused");
   const before = saved.length;
   const names = json(await post(owner, { action: "names", genre: "techno", kind: "magazine", names: ["Rivetto", "Closed Zine", "Nowhere FM", "x", "a", "b", "c", "d", "e", "f", "g", "h"] }));
