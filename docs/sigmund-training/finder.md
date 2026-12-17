@@ -10,7 +10,7 @@ This file is the finder's spec. It continues spec 53 Part 1b ("Sigmund finds the
 
 ## What the finder does
 
-Five runs a night, at 2, 3, 4, 5 and 6 am Pacific (owner, 14 Dec: "turn him on for 2-6am", "to gather assets"; 17 Dec, after a 6 am run was added to the live rule: "Keep 6am run"). Part 15 changes this into the daily routine: gather from 2 to 6 a.m., verify, then only verified finds go into the database. Each run today:
+Five runs a night, at 2, 3, 4, 5 and 6 am Pacific (owner, 14 Dec: "turn him on for 2-6am", "to gather assets"; 17 Dec: "between 2am-9am sigmud is busy", then "Keep 6am run"). Part 15 changes this into the daily routine: gather from 2 to 6 a.m., verify, then only verified finds go into the database. Each run today:
 1. It reads the kill switch, the brain, the day's spend and the suppression list. If any one is missing, it stops before any search and writes why in the run log.
 2. It makes up to 60 web searches, split by lane, from the brain's search templates and city list. The radio lane also makes up to 6 station-directory lookups (see Sources).
 3. For each result, it opens the place's **own** site, never a listing, a social profile or a paid list.
