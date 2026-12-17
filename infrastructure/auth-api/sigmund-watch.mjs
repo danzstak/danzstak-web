@@ -25,6 +25,10 @@ export const BLOCKED_REST_DAYS = 90;        // a site that refuses us or whose r
 export const TITLE_MAX = 120;
 const DAY = 86400000;
 const OWN_HOSTS = /(^|\.)danzstak\.com$/;
+// GitHub is never a mention source (owner 17 Dec 2026: "i dont need all mentions of danzstak from report from github in the
+// morning breif. only reports from broken code or intrustion into the repo"): the first web search counted 18 of
+// DanzStak's own issues and PRs as mentions. Broken code and intrusion come from the managing session's sweep, not here.
+const GITHUB_HOSTS = /(^|\.)(github\.com|github\.io|githubusercontent\.com)$/;
 
 const bare = host => String(host || "").trim().toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
 // A bare host or nothing: no scheme, path, port, address or person. "@" anywhere means it isn't a host.
@@ -40,6 +44,7 @@ const iso = value => { const time = Date.parse(value || ""); return Number.isFin
 export function skipReason(host, country = "") {
   if (!host) return "not-a-host";
   if (OWN_HOSTS.test(host)) return "own";
+  if (GITHUB_HOSTS.test(host)) return "github";
   if (isPlatform(host)) return "platform";
   if (coldEmailBlocked(host, country)) return "dach";
   return "";
@@ -504,8 +509,8 @@ export function webDue(lastAt, now = Date.now()) {
   const last = Date.parse(lastAt || "");
   return !(Number.isFinite(last) && now - last < WEB_EVERY_DAYS * DAY);
 }
-// The pages to read from a search's results: the site's own https page, not DanzStak's own, not a platform, not in
-// DACH, not a site that rests after refusing us, each page once. Returns [{ host, url }].
+// The pages to read from a search's results: the site's own https page, not DanzStak's own, not GitHub, not a platform,
+// not in DACH, not a site that rests after refusing us, each page once. Returns [{ host, url }].
 export function webPointers(results, { seen = new Set(), resting = () => false } = {}) {
   const out = [];
   for (const item of Array.isArray(results) ? results : []) {

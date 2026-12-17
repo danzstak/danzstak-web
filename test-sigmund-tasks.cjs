@@ -432,6 +432,11 @@ const fs = require("node:fs");
   noAddress(status);
   assert.equal(S.lookalikeFinds(JSON.stringify(Array.from({ length: 60 }, (_, i) => ({ host: `d${i}.example`, seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00Z", kind: "name" })))).length, S.BRAND_SHOWN, "at most BRAND_SHOWN reach Admin");
   assert.deepEqual(S.lookalikeFinds("not json"), []);
+  // GitHub is never a mention (owner 17 Dec): stored GitHub rows never reach Admin.
+  assert.deepEqual(S.recentMentions(JSON.stringify({ recent: [
+    { host: "github.com", page: "https://github.com/danzstak/danzstak-web/issues/30", title: "An issue", term: "SYNC", foundAt: "2026-12-17T10:02:25Z" },
+    { host: "zine.example", page: "https://zine.example/a", title: "DanzStak opens", term: "DanzStak", foundAt: "2026-12-17T10:02:25Z" }
+  ] })).map(row => row.host), ["zine.example"]);
   // answered and hosts (17 Dec 2026): counts that tell "nothing out there" from "crt.sh didn't say"; only from runs that
   // kept them, and hosts is a count, never a list of addresses.
   assert.deepEqual(S.brandSummary({ stopped: "DONE", lookups: 9, answered: 9, hosts: 41, finds: 0, newFinds: 0 }), { stopped: "DONE", lookups: 9, finds: 0, newFinds: 0, answered: 9, hosts: 41 });
