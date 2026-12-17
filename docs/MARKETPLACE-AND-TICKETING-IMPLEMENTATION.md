@@ -1,6 +1,6 @@
 # DanzStak shops and event tickets
 
-Status: **IN DEVELOPMENT ON `codex/marketplace-ticketing`; NOT DEPLOYED; LIVE PAYMENTS DISABLED.**
+Status: **IN DEVELOPMENT ON `marketplace-ticketing`; NOT DEPLOYED; LIVE PAYMENTS DISABLED.**
 
 ## Product placement
 
