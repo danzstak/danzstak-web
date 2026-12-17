@@ -432,6 +432,12 @@ const fs = require("node:fs");
   noAddress(status);
   assert.equal(S.lookalikeFinds(JSON.stringify(Array.from({ length: 60 }, (_, i) => ({ host: `d${i}.example`, seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00Z", kind: "name" })))).length, S.BRAND_SHOWN, "at most BRAND_SHOWN reach Admin");
   assert.deepEqual(S.lookalikeFinds("not json"), []);
+  // answered and hosts (17 Dec 2026): counts that tell "nothing out there" from "crt.sh didn't say"; only from runs that
+  // kept them, and hosts is a count, never a list of addresses.
+  assert.deepEqual(S.brandSummary({ stopped: "DONE", lookups: 9, answered: 9, hosts: 41, finds: 0, newFinds: 0 }), { stopped: "DONE", lookups: 9, finds: 0, newFinds: 0, answered: 9, hosts: 41 });
+  assert.deepEqual(S.brandSummary({ stopped: "DONE", lookups: 9, answered: 0, hosts: ["x.example"], finds: 0, newFinds: 0 }), { stopped: "DONE", lookups: 9, finds: 0, newFinds: 0, answered: 0, hosts: 0 }, "a list of hosts never passes as a count");
+  assert.deepEqual(S.brandSummary({ stopped: "DONE", lookups: 9, answered: "7", hosts: [41] }), { stopped: "DONE", lookups: 9, finds: 0, newFinds: 0, answered: 7, hosts: 0 }, "a one-item list never passes as a count");
+  assert.equal("answered" in S.brandSummary({ stopped: "DONE", lookups: 9, finds: 0, newFinds: 0 }), false, "an older run has no answered count, so Admin never shows 0 answered");
   assert.equal(data.tasks[0].card.places[0], `Town ${S.TASK_LIMITS.kept - 1}`, "newest first");
 
   // --- A failure answers plainly and logs only the error's name.
