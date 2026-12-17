@@ -724,11 +724,14 @@ async function open(browser, { width, height, lang, scheme, who, file = "ops.htm
         await page.waitForFunction(() => /4/.test(document.querySelector("#opsPasteStatus")?.textContent || ""));
         assert.equal(await page.locator("#opsPasteNames").inputValue(), "Le Monde\nLibération\nEuronews, Lyon\nFrance 24", "both files' names, header and repeats left out");
         assert.equal(calls.outlets.length, callsBefore, "picking files sends nothing");
+        await page.fill("#opsPasteGenre", "");
+        await centreTap(page, "#opsPasteKinds .ops-pill:nth-child(5)");
         await page.fill("#opsPasteNames", Array.from({ length: 503 }, (_, index) => `Nobody ${index}`).join("\n"));
         await centreTap(page, "#opsPasteGo");
         await page.waitForFunction(() => /503 .*503|503\D+503/.test(document.querySelector("#opsPasteProgress")?.textContent || "") && /(Done|Fatto)\./.test(document.querySelector("#opsPasteProgress")?.textContent || ""), null, { timeout: 60000 });
         const bigPastes = calls.outlets.slice(callsBefore).filter(body => body.action === "paste");
         assert.deepEqual(bigPastes.map(body => body.count), [500, 3], "over 500: one paste of 500, then the rest");
+        assert.deepEqual([bigPastes[0].kind, bigPastes[0].genre], ["news", ""], "News outlet with no genre goes through");
         await centreTap(page, "#opsPasteStop");
         const outletLayout = await page.evaluate(() => { const view = document.documentElement.clientWidth; return { overflow: document.documentElement.scrollWidth - view, targets: [...document.querySelectorAll("#opsOutlets button, #opsOutlets .ops-pill span, #opsOutlets input:not([type=radio])")].filter(node => node.offsetParent && !node.closest(".ops-outlet__filter")).filter(node => { const box = node.getBoundingClientRect(); return box.height < 44 || box.right > view + 0.5; }).map(node => node.id || node.textContent) }; });
         assert.ok(outletLayout.overflow <= 0, "nothing overflows sideways on Outlets");

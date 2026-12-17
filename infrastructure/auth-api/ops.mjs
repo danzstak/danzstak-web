@@ -394,7 +394,7 @@ export function createOps({
       // owner's own list on screen. Only what each outlet's own site says is saved.
       if (action === "paste" || action === "names") {
         const genre = String(input.genre || "").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 40), kind = PASTE_KINDS.includes(input.kind) ? input.kind : "";
-        if (!kind || genre.length < 2) return reply(400, { error: "Pick a genre and a kind." });
+        if (!kind || genre.length === 1) return reply(400, { error: "Pick a kind." }); // a genre is optional (owner 17 Dec: news outlets don't need one)
         if (action === "paste") {
           const count = Number(input.count);
           if (!Number.isInteger(count) || count < 1 || count > PASTE_MAX_NAMES) return reply(400, { error: "Paste 1 to 500 names, one per line." });
