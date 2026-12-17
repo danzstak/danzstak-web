@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=15">
+  <link rel="stylesheet" href="assets/ops.css?v=16">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
-  <script src="assets/ops-sigmund.js?v=8" defer></script>
+  <script src="assets/ops-sigmund.js?v=9" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
   <script src="assets/ops.js?v=21" defer></script>
@@ -186,6 +186,7 @@
           <p id="opsSigToday" class="ops-sig__line"></p>
           <p id="opsSigInbox" class="ops-sig__line" hidden></p>
           <p id="opsSigWatch" class="ops-sig__line" hidden></p>
+          <p id="opsSigBrandLine" class="ops-sig__line" hidden></p>
           <button type="button" id="opsSigSwitch" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
           <button type="button" id="opsSigRun" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
           <p id="opsSigSwitchStatus" class="ops-give__status" aria-live="polite"></p>
@@ -202,6 +203,13 @@
         <div id="opsSigMentions" class="ops-codes__make ops-sig__mentions" hidden>
           <h2 id="opsSigMentionTitle" class="ops-section__title">New mentions</h2>
           <ul id="opsSigMentionList" class="ops-sig__mentionlist"></ul>
+        </div>
+        <!-- Names and brands (finder.md Part 13 point 5, SIGMUND-BRAND part 2): web addresses carrying DanzStak or the owner's
+             names, from the public certificate logs. Each links to its certificate on crt.sh, never to the address itself. -->
+        <div id="opsSigBrand" class="ops-codes__make ops-sig__mentions" hidden>
+          <h2 id="opsSigBrandTitle" class="ops-section__title">Names and brands</h2>
+          <p id="opsSigBrandNote" class="ops-sig__note">Web addresses that carry DanzStak or your names, from the public certificate logs. Your own sites show up here too, until you can mark them as yours. Open the certificate, not the address.</p>
+          <ul id="opsSigBrandList" class="ops-sig__mentionlist"></ul>
         </div>
         <form id="opsSigAskForm" class="ops-codes__make ops-sig__ask" novalidate>
           <h2 id="opsSigAskTitle" class="ops-section__title">Ask Sigmund</h2>

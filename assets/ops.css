@@ -310,3 +310,4 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-sig__mention:first-child{border-top:0}
 .ds .ops-sig__mention-link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ds-ink);overflow-wrap:anywhere}
 .ds .ops-sig__mention .ops-sig__line{display:block;margin-top:0}
+.ds .ops-sig__brand-host{display:block;font-weight:600;color:var(--ds-ink);overflow-wrap:anywhere}
