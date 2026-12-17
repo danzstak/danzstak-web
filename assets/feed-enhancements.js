@@ -986,6 +986,9 @@ function renderWorkspace(name) {
         window.danzstakRenderSharedPost?.(article, post);
         window.danzstakRenderMediaTags?.(article, post);
         target.appendChild(article);
+        // Owner 12 Dec ("UNISON throughout"): a Tribe post works and looks like a Mix post: the same saved reactions,
+        // comments, share, save and delete, with the kit's drawn icons (it kept a ♡ and a 💬 that only changed locally).
+        addReactionButton(article); addShareButton(article); addSaveButton(article); addPostDeleteButton(article); describePostControls(article); fillOwnAuthor(article);
       }
     }
 
@@ -1163,7 +1166,11 @@ function renderWorkspace(name) {
           mediaTools.querySelectorAll('input[type="file"]').forEach(fileInput => { fileInput.value = ""; });
         };
         const addMediaPicker = (label, accept, kind) => {
-          const button = document.createElement("button"); button.type = "button"; button.className = "secondary"; button.textContent = label;
+          // Owner 12 Dec ("UNISON throughout"): as in Mix's composer, a drawn icon with its word, 44px, no grey box.
+          const button = document.createElement("button"); button.type = "button"; button.className = "tribe-composer-shortcut";
+          const word = document.createElement("span"); word.className = "tribe-composer-word"; word.textContent = label;
+          if (window.danzstakPostIcon) button.append(window.danzstakPostIcon(kind === "image" ? "image" : "video"));
+          button.append(word);
           const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = accept; fileInput.hidden = true; if (kind === "image") fileInput.dataset.trimScreenshots = "";
           button.addEventListener("click", () => fileInput.click());
           fileInput.addEventListener("change", () => {
@@ -1182,8 +1189,8 @@ function renderWorkspace(name) {
         };
         addMediaPicker("Photo", "image/jpeg,image/png,image/webp,image/gif", "image");
         addMediaPicker("Video", "video/mp4,video/webm,video/quicktime", "video");
-        const certify = document.createElement("label"); const checkbox = document.createElement("input"); checkbox.type = "checkbox"; certify.append(checkbox, document.createTextNode(" This is my original content."));
-        const publish = document.createElement("button"); publish.type = "button"; publish.className = "primary"; publish.textContent = "Post";
+        const certify = document.createElement("label"); certify.className = "tribe-composer-certify"; const checkbox = document.createElement("input"); checkbox.type = "checkbox"; certify.append(checkbox, document.createTextNode(" This is my original content."));
+        const publish = document.createElement("button"); publish.type = "button"; publish.className = "primary tribe-composer-post"; publish.textContent = "Post";
         const status = document.createElement("p"); status.className = "muted"; status.setAttribute("role", "status");
         publish.addEventListener("click", async () => {
           const content = input.value.trim(); if (!content && !selectedMedia) return input.focus(); if (!checkbox.checked) { status.textContent = "Confirm that this is your original content."; return checkbox.focus(); }
@@ -2924,14 +2931,16 @@ if (composerActions && publishButton) {
       const like = document.createElement("button");
       like.type = "button";
       like.className = "likeBtn";
-      like.textContent = "♡";
+      // Owner 12 Dec ("you find a funky button change it"): the kit's drawn icons, as in Mix, not ♡ and 💬 text.
+      const drawn = name => { const span = document.createElement("span"); span.className = "reaction-icon"; span.setAttribute("aria-hidden", "true"); if (window.danzstakPostIcon) span.append(window.danzstakPostIcon(name)); return span; };
+      like.append(drawn("thumbs-up"));
       like.setAttribute("aria-label", "Like post");
       like.setAttribute("aria-pressed", "false");
       like.title = "Like post";
       const comment = document.createElement("button");
       comment.type = "button";
       comment.className = "commentBtn";
-      comment.textContent = "💬";
+      comment.append(drawn("message-circle"));
       comment.setAttribute("aria-label", "Comment on post");
       comment.title = "Comment on post";
       actions.append(like, comment);
