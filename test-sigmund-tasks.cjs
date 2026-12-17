@@ -75,6 +75,15 @@ const fs = require("node:fs");
   assert.ok(card.genres.every(genre => !/[<>]/.test(genre)), "no markup in a genre");
   assert.equal(S.normalizeCard({ places: Array.from({ length: 40 }, (_, i) => `City ${i}`) }).places.length, S.TASK_LIMITS.places);
   assert.equal(S.normalizeCard({ places: ["x".repeat(200)] }).places[0].length, S.TASK_LIMITS.place);
+  // A word for everywhere is not a place (17 Dec: the model's card had places ["everywhere"], and the task searched
+  // "music magazine everywhere" 3 times and was used up). No places means everywhere, by the finder's lanes and towns.
+  for (const word of ["everywhere", "Everywhere.", "worldwide", "the world", "the whole world", "all over the world", "around the world", "Global", "internationally", "anywhere", "every country", "all cities", "every where"]) assert.equal(S.isEverywhere(word), true, `"${word}" means everywhere`);
+  for (const place of ["Lisbon", "Paris", "World's End", "Globe Theatre", "Everywhere Records"]) assert.equal(S.isEverywhere(place), false, `"${place}" is a place`);
+  assert.deepEqual(S.normalizeCard({ places: ["everywhere", "Paris", "worldwide", "Everywhere."] }).places, ["Paris"]);
+  const everywhereCard = S.normalizeCard({ job: "find", kinds: ["outlet"], places: ["everywhere"], genres: [], count: 5 });
+  assert.deepEqual(everywhereCard.places, [], "the 17 Dec card: no places");
+  assert.equal(S.taskCost(everywhereCard).searches, 5, "priced as everywhere (one search for each place asked for), not as one town named \"everywhere\" (3)");
+  assert.deepEqual(S.readAsk("find 20 radio stations worldwide").places, [], "the plain reader keeps no place for \"worldwide\" either");
 
   // --- Cost: the finder's own prices; a check costs nothing but runs.
   assert.deepEqual(S.taskCost({ job: "find", kinds: ["club"], places: ["Lisbon"], genres: ["techno"], count: 50 }), { searches: 3, calls: 15, pages: 0, usd: 0.05, runs: 1 });
@@ -189,6 +198,10 @@ const fs = require("node:fs");
   assert.deepEqual(data.card.places, ["Lisbon"], "an address the model left in a place is dropped");
   assert.deepEqual(data.card.genres, ["techno"], "the reader fills what the model left empty");
   assert.equal(data.card.count, 50);
+  model = { async complete() { return { json: { job: "find", kinds: ["outlet"], places: ["everywhere"], genres: [], count: 5, rule: "none" } }; } };
+  data = json(await call("POST", { body: { action: "ask", text: "go find news outlets to add to the dbase" } }));
+  assert.deepEqual(data.card, { job: "find", kinds: ["outlet"], places: [], genres: [], count: 5 }, "\"everywhere\" from the model is no place");
+  assert.equal(data.cost.searches, 5);
   model = { async complete() { return { json: { job: "find", kinds: ["club"], places: ["Lisbon"], genres: [], count: 10, rule: "send" } }; } };
   data = json(await call("POST", { body: { action: "ask", text: "clubs in Lisbon, write to each" } }));
   assert.equal(data.rule, "send", "the model can add a rule");
