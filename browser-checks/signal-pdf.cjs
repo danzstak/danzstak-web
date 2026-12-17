@@ -72,6 +72,7 @@ async function centreTap(page, selector) {
         await button.waitFor({ state: "visible" });
         // Under Contact at the foot of the page, never at the top (owner 17 Dec).
         assert.ok(await page.evaluate(() => !!document.querySelector("#contact #sgPdf") && !document.querySelector("body > #sgPdfRow")), `${where}: the button sits in Contact, not at the top`);
+        assert.equal(await page.evaluate(() => document.querySelector("#contact a[href^='mailto:']").getAttribute("href")), "mailto:press@danzstak.com", `${where}: Contact gives press@ (owner 17 Dec)`);
         assert.equal((await button.textContent()).trim(), italian ? "Scarica questo numero (PDF)" : "Download this issue (PDF)", `${where}: the button in the reader's language`);
         const box = await button.boundingBox();
         assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= width + 1, `${where}: 44px and on screen`);
