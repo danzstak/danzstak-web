@@ -12,7 +12,7 @@ Produce the first phone-accessible DANZSTAK PWA preview implementing the approve
 6. Existing SFScoop posts and current user data are preserved; do not alter their privacy settings.
 
 ## Required Claude procedure
-- Read `instructions/00-mobile-first.md`, `00b-pwa-release-review.md`, `00c-design-direction-80-20.md`, `00d-user-content-ownership.md`, `01-video-playback.md`, `pages/13-flashes/README.md` (public name Dailies), `pages/14-rough-cut/README.md`, and `pages/01-home-feed/README.md` from **codex-instructions**.
+- Read `instructions/00-mobile-first.md`, `00b-pwa-release-review.md`, `00c-design-direction-80-20.md`, `00d-user-content-ownership.md`, `01-video-playback.md`, `pages/13-flashes/README.md` (public name Dailies), `pages/14-rough-cut/README.md`, and `pages/01-home-feed/README.md` from the instructions branch.
 - Audit actual frontend/backend stack before modifying files. Do not assume React.
 - Work on a separate implementation branch and open a PR linked to the milestone issue.
 - Test at 360px, 390px and desktop; test expiration boundary, carousel position, autoplay/audio isolation, provenance and permissions. Provide screenshots and exact results.
