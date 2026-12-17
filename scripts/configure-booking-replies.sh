@@ -43,13 +43,15 @@ cat > "$TMP/policy.json" <<JSON
 {"Version":"2012-10-17","Statement":[
  {"Effect":"Allow","Action":["logs:CreateLogGroup","logs:CreateLogStream","logs:PutLogEvents"],"Resource":"arn:aws:logs:$REGION:$ACCOUNT:*"},
  {"Effect":"Allow","Action":"s3:GetObject","Resource":"arn:aws:s3:::$BUCKET/incoming/*"},
- {"Effect":"Allow","Action":["dynamodb:GetItem","dynamodb:TransactWriteItems"],"Resource":"arn:aws:dynamodb:$APP_REGION:$ACCOUNT:table/DANZSTAK-Tours"}]}
+ {"Effect":"Allow","Action":["dynamodb:GetItem","dynamodb:TransactWriteItems","dynamodb:UpdateItem"],"Resource":"arn:aws:dynamodb:$APP_REGION:$ACCOUNT:table/DANZSTAK-Tours"},
+ {"Effect":"Allow","Action":["dynamodb:PutItem"],"Resource":"arn:aws:dynamodb:$APP_REGION:$ACCOUNT:table/DANZSTAK-EngagementNotifications"}]}
 JSON
 aws iam put-role-policy --role-name "$ROLE" --policy-name DanzStakBookingInbound --policy-document "file://$TMP/policy.json"
 
 echo "4/6 Lambda"
-cp "$SRC/index.mjs" "$SRC/mime.mjs" "$SRC/package.json" "$SRC/package-lock.json" "$TMP/"
-(cd "$TMP" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null && zip -qr bundle.zip index.mjs mime.mjs package.json node_modules)
+# Every module the handler imports (booking replies, the bell notice, press replies), same as the PowerShell script.
+cp "$SRC"/*.mjs "$SRC/package.json" "$SRC/package-lock.json" "$TMP/"
+(cd "$TMP" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null && zip -qr bundle.zip ./*.mjs package.json node_modules)
 if aws lambda get-function --region "$REGION" --function-name "$FN" >/dev/null 2>&1; then
   aws lambda update-function-code --region "$REGION" --function-name "$FN" --zip-file "fileb://$TMP/bundle.zip" --query LastUpdateStatus --output text
 else
