@@ -719,7 +719,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
           ...(box ? { inbox: { stopped: box.stopped, read: box.read || 0, suppressed: box.suppressed || 0, flagged: box.flagged || 0, answers: box.answers || {}, places: box.places || [] } } : {}),
           ...(watched ? { watch: { stopped: watched.stopped, listed: watched.listed || 0, picked: watched.picked || 0, read: watched.read || 0, blocked: watched.blocked || 0, down: watched.down || 0, moved: watched.moved || 0, behind: watched.behind || 0, mentions: watched.mentions || 0, newMentions: watched.newMentions || 0, pickups: watched.pickups || 0, readThisWeek: watched.readThisWeek || 0, changed: watched.changed || 0, newChanges: watched.newChanges || 0 } } : {}),
           ...(report.web ? { web: { stopped: report.web.stopped, searches: report.web.searches || 0, pages: report.web.pages || 0, newMentions: report.web.newMentions || 0, sites: report.web.sites || 0 } } : {}),
-          ...(report.brand ? { brand: { stopped: report.brand.stopped, lookups: report.brand.lookups || 0, finds: report.brand.finds || 0, newFinds: report.brand.newFinds || 0 } } : {}) })
+          ...(report.brand ? { brand: { stopped: report.brand.stopped, lookups: report.brand.lookups || 0, answered: report.brand.answered || 0, hosts: report.brand.hosts || 0, finds: report.brand.finds || 0, newFinds: report.brand.newFinds || 0 } } : {}) })
           .catch(error => log("Last run not kept", error?.name || "Error"));
       }
       return report;

@@ -166,10 +166,14 @@ export function watchSummary(watch) {
   const whole = value => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.floor(Number(value)) : 0);
   return { stopped: /^[A-Za-z_:-]{1,40}$/.test(String(watch?.stopped || "")) ? String(watch.stopped) : "", ...Object.fromEntries(WATCH_COUNTS.map(name => [name, whole(watch?.[name])])) };
 }
-// The lookalike check's part of the last run (sigmund-brand.mjs, through sigmund-finder.mjs): counts only.
+// The lookalike check's part of the last run (sigmund-brand.mjs, through sigmund-finder.mjs): counts only. `answered`
+// (lookups crt.sh answered) and `hosts` (addresses those answers listed, before the lookalike test) tell "nothing out
+// there" from "crt.sh didn't say"; they come only from runs that kept them (finder code from 17 Dec 2026 on), so an
+// older run never reads as "0 answered".
 export function brandSummary(brand) {
-  const whole = value => (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.floor(Number(value)) : 0);
-  return { stopped: /^[A-Za-z_:-]{1,40}$/.test(String(brand?.stopped || "")) ? String(brand.stopped) : "", lookups: whole(brand?.lookups), finds: whole(brand?.finds), newFinds: whole(brand?.newFinds) };
+  const whole = value => (typeof value !== "object" && Number.isFinite(Number(value)) && Number(value) > 0 ? Math.floor(Number(value)) : 0);
+  return { stopped: /^[A-Za-z_:-]{1,40}$/.test(String(brand?.stopped || "")) ? String(brand.stopped) : "", lookups: whole(brand?.lookups), finds: whole(brand?.finds), newFinds: whole(brand?.newFinds),
+    ...(brand?.answered === undefined ? {} : { answered: whole(brand.answered), hosts: whole(brand.hosts) }) };
 }
 // The lookalike finds (settings `brandFinds`, newest first, sigmund-brand.mjs; finder.md Part 13 point 5): a host that
 // carries DanzStak or one of the owner's names, the day its first certificate was logged, the day he found it, and which
