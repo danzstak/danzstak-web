@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   DANZSTAK-Sigmund-Finder (docs/sigmund-training/finder.md). Sigmund finds clubs, outlets, radio, record shops and crews
-  on their own websites four times a night, 2, 3, 4 and 5 am Pacific. Created switched off: the schedule is DISABLED, the function starts in a dry run,
+  on their own websites five times a night, 2, 3, 4, 5 and 6 am Pacific. Created switched off: the schedule is DISABLED, the function starts in a dry run,
   and the kill switch (finderEnabled, in DANZSTAK-Sigmund) is off until the owner turns it on. The role can't send mail:
   its one SES permission puts an address that asked to be removed on the suppression list (the inbox, Part 8).
   Also Sigmund's own memory table, DANZSTAK-Sigmund (Part 3), kept if the stack is ever deleted or replaced.
@@ -200,10 +200,11 @@ Resources:
     Type: AWS::Events::Rule
     Properties:
       Name: DANZSTAK-Sigmund-Finder
-      # Owner, 14 Dec 2026: "turn him on for 2-6am", "to gather assets". 10:00-13:00 UTC is 2-5 am Pacific in winter
-      # (3-6 am from March to November: a rule's cron is UTC). Four runs a night stay inside the day's caps.
-      Description: 2, 3, 4 and 5 am Pacific. Created DISABLED; the owner enables it.
-      ScheduleExpression: cron(0 10-13 ? * * *)
+      # Owner, 14 Dec 2026: "turn him on for 2-6am", "to gather assets"; 17 Dec, after a 6 am run was added to the live
+      # rule: "Keep 6am run". 10:00-14:00 UTC is 2-6 am Pacific in winter (3-7 am from March to November: a rule's cron
+      # is UTC). Five runs a night, 300 searches at most, stay inside the day's caps (400 searches, US$3).
+      Description: 2, 3, 4, 5 and 6 am Pacific. Created DISABLED; the owner enables it.
+      ScheduleExpression: cron(0 10-14 ? * * *)
       State: DISABLED
       Targets:
         - Arn: !GetAtt FinderFunction.Arn

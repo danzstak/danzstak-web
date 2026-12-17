@@ -5,7 +5,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const t = fs.readFileSync("infrastructure/sigmund-finder/template.yaml", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
-assert.match(t, /ScheduleExpression: cron\(0 10-13 \? \* \* \*\)/, "four runs a night, 2-5 am Pacific (owner 14 Dec)");
+assert.match(t, /ScheduleExpression: cron\(0 10-14 \? \* \* \*\)/, "five runs a night, 2-6 am Pacific (owner 14 Dec; the 6 am run kept 17 Dec)");
 assert.match(t, /State: DISABLED/, "the schedule is created switched off");
 assert.ok(!/State: ENABLED/.test(t));
 assert.match(t, /ReservedConcurrentExecutions: 1/, "one run at a time");

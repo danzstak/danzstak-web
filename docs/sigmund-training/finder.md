@@ -10,7 +10,7 @@ This file is the finder's spec. It continues spec 53 Part 1b ("Sigmund finds the
 
 ## What the finder does
 
-Four runs a night, at 2, 3, 4 and 5 am Pacific (owner, 14 Dec: "turn him on for 2-6am", "to gather assets"). Part 15 changes this into the daily routine: gather from 2 to 6 a.m., verify, then only verified finds go into the database. Each run today:
+Five runs a night, at 2, 3, 4, 5 and 6 am Pacific (owner, 14 Dec: "turn him on for 2-6am", "to gather assets"; 17 Dec, after a 6 am run was added to the live rule: "Keep 6am run"). Part 15 changes this into the daily routine: gather from 2 to 6 a.m., verify, then only verified finds go into the database. Each run today:
 1. It reads the kill switch, the brain, the day's spend and the suppression list. If any one is missing, it stops before any search and writes why in the run log.
 2. It makes up to 60 web searches, split by lane, from the brain's search templates and city list. The radio lane also makes up to 6 station-directory lookups (see Sources).
 3. For each result, it opens the place's **own** site, never a listing, a social profile or a paid list.
@@ -30,7 +30,7 @@ Nothing the finder does sends anything to anyone.
 | Lambda and adapters | `infrastructure/auth-api/sigmund-finder-lambda.mjs`, tested by `test-sigmund-finder-lambda.cjs` | part 2 |
 | Template | `infrastructure/sigmund-finder/template.yaml`, tested by `test-sigmund-finder-template.cjs` | part 2 |
 | Lambda | `DANZSTAK-Sigmund-Finder`: Node 22, 900 s, reserved concurrency 1 | part 2 |
-| Schedule | EventBridge rule, `cron(0 10-13 ? * * *)`: 10:00-13:00 UTC, 2-5 am Pacific in winter and 3-6 am from March to November (a rule's cron is UTC). Four runs a night, 240 searches at most, inside the day's 400. Was `rate(3 hours)` until 14 Dec. **Created DISABLED** | part 2 |
+| Schedule | EventBridge rule, `cron(0 10-14 ? * * *)`: 10:00-14:00 UTC, 2-6 am Pacific in winter and 3-7 am from March to November (a rule's cron is UTC). Five runs a night, 300 searches at most, inside the day's 400. Four runs (`10-13`) from 14 to 17 Dec. Was `rate(3 hours)` until 14 Dec. **Created DISABLED** | part 2 |
 | Kill switch | `finderEnabled` on `settings` / `switch` in his own table DANZSTAK-Sigmund (missing = off). Until part 3b it was on the `ops#sigmund` record in DANZSTAK-Sessions, which turns nothing on any more. | parts 2, 3b |
 | Brain | private bucket `danzstak-sigmund-private`, prefix `finder/` (cities, lanes, search templates, each lane's cursor). Never in this repo. Without it, the run stops with `NO_BRAIN`. | part 3 |
 | Ledger | one item per host, `place#<host>` / `now` in DANZSTAK-Sigmund, with the judge's code, `recheckAfter`, the lane's kind and how he found it, and a `log#<time>` line for each look (kept 2 years). Until part 3b it was `sigmund#seen:<host>` in DANZSTAK-Sessions. Kept apart from the directory table, so directory scans and totals never see it. | parts 2, 3b |
