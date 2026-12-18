@@ -1416,6 +1416,19 @@ The rules every way keeps: the four-part test, never Germany or Austria (nor Swi
 | 4. Roundup pitches | `web-search`, `web`, `judge`, `outreach-mail`, `inbox` | as above |
 
 
+## Part 23: Standing on his own (owner 18 Dec: "sigmund should have its own tools", "and not have to draw on mcp or api", then "yes" to lower cost, never breaking, and depending on no one)
+
+Sigmund's tools are his own code. Where he still calls an outside service, he has a fallback, so a service going down never stops him, and each service moves in-house once doing it ourselves costs less.
+
+| Piece | Today | Fallback when it fails | Moves in-house when |
+|---|---|---|---|
+| Directory, page reader, checks, memory, The Stage, SYNC | His own | n/a | Already his own |
+| Web search (finding new pages) | Brave | Skip finding new pages for the run and keep verifying and re-checking the places he has; Admin says search was down | Never: building our own index of the whole web isn't realistic |
+| Pictures | Stability AI or FLUX through Hugging Face | The other one; if both fail, the page says try again later and nothing is charged | He makes about 3,000 pictures a month (a GPU in DanzStak's AWS then costs less than per-picture fees), using FLUX Schnell (Apache 2.0) or another model whose license allows commercial use |
+| His brain (reading, writing, judging) | Claude | A second Claude model (Bedrock if the Anthropic API fails, or the other way round); if both fail, he stops the run cleanly, keeps what he found, and picks up next run | Only if an open model on our own GPU passes the same 50-question eval Sigmund's connector must pass (45 of 50); until then Claude stays |
+
+Every outside call goes through one place in his code, so a service can be swapped without touching his tools. Admin → Sigmund shows, for each outside service, whether it answered on the last run and the month's cost so far.
+
 ## Switching it on (owner only, when he says go)
 
 The GitHub deploy role can't create this function (see the notes above), so it is one CloudShell run. Each step waits for the one before it.
