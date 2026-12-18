@@ -1,0 +1,175 @@
+"use strict";
+// Admin → Sigmund → Pictures (SIGMUND-ART; infrastructure/auth-api/sigmund-art.mjs). At 320/360/390/430 (touch) and
+// 1280, English and Italian, with the API answered by fixtures:
+// - the card shows with the Sigmund tab: its state, the day and month spend against the caps, both forms;
+// - a brief that breaks a rule shows the rule in the page's language and nothing else; a good brief sends make with the
+//   brief, the size and a request id, and the new picture shows "Made with AI";
+// - with no model chosen, the card says Make waits for the owner and the Make button is off;
+// - a photo chosen from this device is cut to the size on the canvas (720×1280 for a story) and Save sends a JPEG, the
+//   size and the mark; no AI;
+// - Delete takes two taps: one sends nothing, the second sends delete for that picture;
+// - Saved media (owner 18 Dec 2026) sits right after Connectors, closed on load; a centre tap opens it and the open
+//   state is kept; Upload takes a picture through the site's signed upload (POST /stories, a PUT) and sends upload with
+//   its key and name; a PDF shows as a link that opens it;
+// - every control is 44px and its centre reaches it, nothing overflows sideways, no page errors.
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+const base = "https://review.danzstak.test";
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2" };
+const output = path.resolve("docs/screenshots/sigmund-art");
+const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
+const SIZES = { post: [1024, 1024], story: [720, 1280], print: [1024, 1280], flyer: [1024, 1280], card: [1216, 640] };
+const picture = (ref, fields) => ({ ref, size: "post", width: 1024, height: 1024, at: "2026-12-18T19:00:00.000Z", url: `${base}/assets/danzstak-logo.png`, ...fields });
+
+async function open(browser, { width, lang, model = "test-model" }) {
+  const touch = width < 900;
+  const context = await browser.newContext({ viewport: { width, height: touch ? 780 : 900 }, locale: lang === "it" ? "it-IT" : "en-US", hasTouch: touch, isMobile: touch, serviceWorkers: "block" });
+  await context.addInitScript(code => { try { localStorage.setItem("danzstak_language", code); } catch {} }, lang);
+  const page = await context.newPage(), errors = [], posts = [];
+  let made = [picture("2026-12-18T19:00:00.000Z#00000000000000a1", { kind: "made", brief: "A neon dancefloor at night", model, ai: true, label: "Made with AI" }), picture("2026-12-18T17:00:00.000Z#00000000000000c1", { kind: "upload", name: "Rider.pdf", contentType: "application/pdf", ai: false, url: `${base}/privacy.html` })];
+  let mine = [picture("2026-12-18T18:00:00.000Z#00000000000000b1", { kind: "photo", ai: false })];
+  page.on("pageerror", error => errors.push(error.message));
+  await context.route("**/*", async route => {
+    const request = route.request(), address = new URL(request.url());
+    const cors = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "content-type": "application/json" };
+    const reply = (data, status = 200) => route.fulfill({ status, headers: cors, body: JSON.stringify(data) });
+    if (address.hostname === "api.danzstak.com") {
+      if (address.pathname === "/sigmund/art") {
+        if (request.method() === "GET") return reply({ on: true, sizes: SIZES, pictures: mine, made, model, caps: { dayCents: 100, monthCents: 1000 }, spend: { day: "2026-12-18", month: "2026-12", dayCents: 12, monthCents: 240 }, label: "Made with AI" });
+        const body = JSON.parse(request.postData() || "{}");
+        posts.push(body);
+        if (body.action === "make") {
+          if (/Taylor Swift/.test(body.brief)) return reply({ rule: "person", words: "Sigmund never draws a real person or anyone's likeness." }, 422);
+          const item = picture(`2026-12-18T20:00:00.000Z#00000000000000a${made.length + 1}`, { kind: "made", brief: body.brief, model, ai: true, label: "Made with AI" });
+          made = [item, ...made];
+          return reply({ picture: item });
+        }
+        if (body.action === "photo") { const item = picture(`2026-12-18T20:00:00.000Z#00000000000000b${mine.length + 1}`, { kind: "photo", size: body.size, ai: false }); mine = [item, ...mine]; return reply({ picture: item }); }
+        if (body.action === "upload") { const item = picture(`2026-12-18T20:00:00.000Z#00000000000000c${made.length + 1}`, { kind: "upload", name: body.name, contentType: "image/png", ai: false }); made = [item, ...made]; return reply({ picture: item }); }
+        if (body.action === "delete") { made = made.filter(item => item.ref !== body.ref); mine = mine.filter(item => item.ref !== body.ref); return reply({ deleted: body.ref }); }
+        return reply({ error: "Bad request." }, 400);
+      }
+      if (address.pathname === "/stories" && request.method() === "POST") { const body = JSON.parse(request.postData() || "{}"); posts.push({ action: "ticket", ...body }); return reply({ uploadUrl: "https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com/epk/put", mediaKey: `epk/${"a".repeat(24)}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`, mediaType: "image" }); }
+      if (address.pathname === "/ops/sigmund") return reply({ enabled: false, switchedAt: "", connectors: [], tasks: [], today: { searches: 0, usd: 0 }, caps: { brave: 400, usd: 3 } });
+      if (address.pathname === "/ops/me") return reply({ owner: true });
+      return reply({ authenticated: false, error: "Authentication required." }, 401);
+    }
+    if (address.hostname === "danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com") {
+      const allow = { "access-control-allow-origin": "*", "access-control-allow-methods": "PUT", "access-control-allow-headers": "content-type" };
+      if (request.method() === "PUT") posts.push({ action: "put", type: request.headers()["content-type"] });
+      return route.fulfill({ status: 200, headers: allow, body: "" });
+    }
+    if (address.origin !== base) return route.abort();
+    const local = path.join(process.cwd(), decodeURIComponent(address.pathname === "/" ? "/index.html" : address.pathname));
+    if (!local.startsWith(process.cwd()) || !fs.existsSync(local) || fs.statSync(local).isDirectory()) return route.fulfill({ status: 404, body: "" });
+    return route.fulfill({ status: 200, contentType: types[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
+  });
+  await page.goto(`${base}/ops.html#sigmund`, { waitUntil: "domcontentloaded" });
+  return { context, page, errors, posts };
+}
+
+async function centreTap(page, selector, touch) {
+  const box = await page.$eval(selector, element => { element.scrollIntoView({ block: "center" }); const r = element.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const hit = await page.evaluate(({ x, y, selector }) => { const target = document.elementFromPoint(x, y); return Boolean(target && target.closest(selector)); }, { ...box, selector });
+  assert.ok(hit, `${selector}: its centre reaches it`);
+  if (touch) await page.touchscreen.tap(box.x, box.y); else await page.mouse.click(box.x, box.y);
+}
+const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && !posts.some(test); tries += 1) await page.waitForTimeout(100); return posts.find(test); };
+
+(async () => {
+  fs.mkdirSync(output, { recursive: true });
+  const browser = await launch();
+  try {
+    for (const width of [320, 360, 390, 430, 1280]) for (const lang of ["en", "it"]) {
+      const label = `${width}px ${lang}`, touch = width < 900, it = lang === "it";
+      const { context, page, errors, posts } = await open(browser, { width, lang });
+      await page.waitForSelector("#opsSigMedia:not([hidden])");
+      assert.deepEqual(await page.$eval("#opsSigMediaToggle", toggle => [toggle.getAttribute("aria-expanded"), document.getElementById("opsSigMediaBody").hidden]), ["false", true], `${label}: Saved media is closed on load`);
+      assert.equal(await page.$eval("#opsSigMediaSummary", node => node.textContent), it ? "3 salvati" : "3 saved");
+      assert.ok(await page.evaluate(() => { const order = [...document.querySelectorAll("#opsSigmund > *")].map(node => node.id); return order.indexOf("opsSigMedia") === order.indexOf("opsSigConnectors") + 1; }), `${label}: right after Connectors`);
+      assert.ok(await page.$eval("#opsSigArt", card => card.parentElement.id === "opsSigMediaBody"), `${label}: the Pictures card is in the Saved media folder (owner 18 Dec: "folders for connectors logs and saved Media")`);
+      assert.ok(await page.$eval("#opsSigMediaToggle", toggle => toggle.getBoundingClientRect().height >= 44), `${label}: the folder's row is 44px`);
+      await centreTap(page, "#opsSigMediaToggle", touch);
+      assert.equal(await page.$eval("#opsSigMediaBody", body => body.hidden), false, `${label}: a centre tap opens it`);
+      assert.equal(await page.evaluate(() => localStorage.getItem("danzstak_ops_media_open")), "1", `${label}: the open state is kept`);
+      await page.waitForSelector("#opsSigMedia:not([hidden]) .ops-sig__art-item");
+      // A PDF is a link that opens it.
+      assert.deepEqual(await page.$eval("#opsSigArtList .ops-sig__art-item:nth-child(2) a", link => [link.target, link.rel, link.textContent.includes("PDF")]), ["_blank", "noopener noreferrer", true], `${label}: the PDF opens`);
+      assert.equal(await page.$eval("#opsSigArtTitle", node => node.textContent), it ? "Immagini" : "Pictures");
+      assert.equal(await page.$eval("#opsSigArtState", node => node.textContent), it ? "Accese." : "On.");
+      assert.match(await page.$eval("#opsSigArtSpend", node => node.textContent), it ? /^Oggi US\$0,12 su US\$1,00 · questo mese US\$2,40 su US\$10,00\.$/ : /^Today US\$0\.12 of US\$1\.00 · this month US\$2\.40 of US\$10\.00\.$/);
+      assert.equal(await page.$$eval("#opsSigArtSize option", options => options.length), 5, `${label}: five sizes`);
+      // The AI picture carries its label; the member's own photo doesn't.
+      const labels = await page.$$eval("#opsSigArtList .ops-sig__art-item", rows => rows.map(row => row.querySelector(".ops-sig__art-label")?.textContent || ""));
+      assert.deepEqual(labels, [it ? "Fatta con l'IA" : "Made with AI", "", ""], `${label}: Made with AI on the AI picture only`);
+      // Every control is 44px; nothing overflows sideways.
+      const small = await page.$$eval("#opsSigArt button, #opsSigArt select, #opsSigArt textarea, #opsSigArt input[type=text], #opsSigArt input[type=file], #opsSigArt input[type=range], #opsSigArt .ops-product, #opsSigMedia button, #opsSigMedia input:not([type=checkbox]), #opsSigMedia a", nodes => nodes.filter(node => node.getClientRects().length && node.getBoundingClientRect().height < 44).map(node => node.id || node.className));
+      assert.deepEqual(small, [], `${label}: every control is 44px`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${label}: no sideways scroll`);
+      if ((width === 320 || width === 390 || width === 1280)) { await (await page.$("#opsSigMedia")).screenshot({ path: path.join(output, `media-${width}-${lang}.png`) }); }
+      if ((width === 320 || width === 390 || width === 1280)) await (await page.$("#opsSigArt")).screenshot({ path: path.join(output, `card-${width}-${lang}.png`) });
+
+      // A brief that names a real person: the rule, in the page's language.
+      await page.fill("#opsSigArtBrief", "A poster with Taylor Swift on stage");
+      await centreTap(page, "#opsSigArtMakeGo", touch);
+      await page.waitForFunction(() => /Sigmund/.test(document.getElementById("opsSigArtMakeStatus").textContent));
+      assert.equal(await page.$eval("#opsSigArtMakeStatus", node => node.textContent), it ? "Sigmund non disegna mai una persona reale né le sembianze di qualcuno." : "Sigmund never draws a real person or anyone's likeness.");
+      // A good brief: make with the brief, the size and a request id; the new picture leads the list, marked.
+      await page.fill("#opsSigArtBrief", "A neon dancefloor at dawn");
+      await page.selectOption("#opsSigArtSize", "flyer");
+      await centreTap(page, "#opsSigArtMakeGo", touch);
+      const make = await settle(page, posts, body => body.action === "make" && body.brief === "A neon dancefloor at dawn");
+      assert.ok(make && make.size === "flyer" && /^[A-Za-z0-9_-]{8,64}$/.test(make.requestId), `${label}: make sends the brief, the size and a request id`);
+      await page.waitForFunction(() => document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 4);
+      assert.match(await page.$eval("#opsSigArtList .ops-sig__art-item:first-child", row => row.textContent), it ? /Fatta con l'IA.*A neon dancefloor at dawn/ : /Made with AI.*A neon dancefloor at dawn/);
+
+      // A photo from this device: cut to a story on the canvas, Save sends a JPEG of that size and the mark.
+      await page.setInputFiles("#opsSigArtFile", path.resolve("assets/danzstak-logo.png"));
+      await page.selectOption("#opsSigArtPhotoSize", "story");
+      await page.fill("#opsSigArtWords", "New Year");
+      await page.waitForFunction(() => { const canvas = document.getElementById("opsSigArtCanvas"); return !canvas.hidden && canvas.width === 720 && canvas.height === 1280; });
+      assert.ok(await page.evaluate(() => document.getElementById("opsSigArtCanvas").getBoundingClientRect().right <= window.innerWidth + 1), `${label}: the preview fits`);
+      await centreTap(page, "#opsSigArtPhotoGo", touch);
+      const photo = await settle(page, posts, body => body.action === "photo");
+      assert.ok(photo, `${label}: Save sends the photo`);
+      assert.equal(photo.size, "story"); assert.equal(photo.mark, true);
+      const bytes = Buffer.from(photo.image, "base64");
+      assert.deepEqual([...bytes.subarray(0, 3)], [0xff, 0xd8, 0xff], `${label}: a JPEG`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${label}: no sideways scroll with the preview`);
+      if (width === 390) await (await page.$("#opsSigArtPhoto")).screenshot({ path: path.join(output, `photo-390-${lang}.png`) });
+
+      // Upload a picture: the site's signed upload, then upload with its key and name.
+      await page.setInputFiles("#opsSigMediaFile", path.resolve("assets/danzstak-logo.png"));
+      const registered = await settle(page, posts, body => body.action === "upload");
+      assert.ok(registered && /^epk\/a{24}\//.test(registered.key) && registered.name === "danzstak-logo.png", `${label}: upload sends the key and the name`);
+      assert.ok(posts.some(body => body.action === "ticket" && body.purpose === "epk" && body.contentType === "image/png") && posts.some(body => body.action === "put" && body.type === "image/png"), `${label}: through the site's signed upload`);
+      await page.waitForFunction(() => document.getElementById("opsSigMediaStatus").textContent.length > 0 && document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 6);
+      assert.equal(await page.$eval("#opsSigMediaStatus", node => node.textContent), it ? "Caricato." : "Uploaded.");
+      // Delete: one tap arms it and sends nothing; the second sends delete for that picture.
+      const first = "#opsSigArtList .ops-sig__art-item:first-child .ds-btn";
+      const before = posts.length;
+      await centreTap(page, first, touch);
+      assert.equal(await page.$eval(first, button => button.textContent), it ? "Tocca di nuovo per eliminare" : "Tap again to delete");
+      assert.equal(posts.length, before, `${label}: one tap sends nothing`);
+      await centreTap(page, first, touch);
+      const removed = await settle(page, posts, body => body.action === "delete");
+      assert.ok(removed && removed.made === true, `${label}: the second tap deletes that item`);
+      await page.waitForFunction(() => document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 5);
+      assert.deepEqual(errors, [], `${label}: no page errors`);
+      await context.close();
+    }
+    // No model chosen: Make waits for the owner and its button is off.
+    for (const lang of ["en", "it"]) {
+      const { context, page, errors } = await open(browser, { width: 390, lang, model: "" });
+      await page.waitForSelector("#opsSigMedia:not([hidden]) .ops-sig__art-item", { state: "attached" });
+      assert.equal(await page.$eval("#opsSigArtState", node => node.textContent), lang === "it" ? "Creare immagini aspetta che tu scelga un modello per le immagini." : "Making pictures waits for you to choose a picture model.");
+      assert.equal(await page.$eval("#opsSigArtMakeGo", button => button.disabled), true);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+  } finally { await browser.close(); }
+  console.log("Admin → Sigmund → Pictures: 320–1280, en+it: card, rules, make, Made with AI, photo framing, two-tap delete, model held.");
+})().catch(error => { console.error(error); process.exit(1); });

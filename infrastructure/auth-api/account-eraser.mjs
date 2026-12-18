@@ -16,6 +16,8 @@ export const DELETION_PARTITION = "ACCOUNT_DELETION";
 export const ERASED_PARTITION = "ACCOUNT_ERASED";
 const MEMBER = /^[a-f0-9-]{36}$/;
 const sha256 = value => createHash("sha256").update(value).digest("hex");
+// A member's media folders, each <folder>/<mediaPrefix>/; sigmund/art holds their own photo edits (sigmund-art.mjs).
+export const MEDIA_FOLDERS = Object.freeze(["users", "stories", "messages", "epk", "sigmund/art"]);
 export const mediaPrefix = email => sha256(String(email || "").trim().toLowerCase()).slice(0, 24);
 export const conversationId = (a, b) => sha256([a, b].sort().join("|"));
 const S = value => ({ S: String(value) });
@@ -187,7 +189,7 @@ export function createAccountEraser(deps) {
         for (const token of [s(row, "unsubToken"), s(row, "confirmToken")].filter(Boolean)) await store.del(tours, { userId: S("fan-token"), tourId: S(token) });
         await store.del(tours, { userId: row.userId, tourId: row.tourId }); m.count("fanOf");
       }
-      for (const partition of [`epkv#${m.userId}`, `ALBUMS#${m.userId}`, `call-translate#${m.userId}`, `news#${m.userId}`, `medash#${m.userId}`]) if (!(await wipe(partition))) return false;
+      for (const partition of [`epkv#${m.userId}`, `ALBUMS#${m.userId}`, `call-translate#${m.userId}`, `news#${m.userId}`, `medash#${m.userId}`, `sigmund-art#${m.userId}`]) if (!(await wipe(partition))) return false;
       for (const partition of ["news-gate", "news-waiting"]) for (const row of await store.query(tours, { pk: ["userId", partition], sk: ["tourId", m.userId] })) { if (!more()) return false; await store.del(tours, { userId: row.userId, tourId: row.tourId }); }
       // Public copies of the member's EPKs and share cards.
       for (const partition of ["epk-public", "epk-private-share", "epk-outreach-share", "epk-share-card", "news-mix", "signal"]) {
@@ -300,7 +302,7 @@ export function createAccountEraser(deps) {
     }],
     // 13. Every photo, video and file under the member's folders, every version, and the CDN's copies.
     ["media", async m => {
-      const result = await deps.eraseMedia(["users", "stories", "messages", "epk"].map(folder => `${folder}/${mediaPrefix(m.email)}/`));
+      const result = await deps.eraseMedia(MEDIA_FOLDERS.map(folder => `${folder}/${mediaPrefix(m.email)}/`));
       m.count("mediaObjects", result?.objects || 0);
       return result?.done !== false;
     }],

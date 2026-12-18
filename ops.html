@@ -15,10 +15,11 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=19">
+  <link rel="stylesheet" href="assets/ops.css?v=20">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
-  <script src="assets/ops-sigmund.js?v=15" defer></script>
+  <script src="assets/ops-sigmund-art.js?v=1" defer></script>
+  <script src="assets/ops-sigmund.js?v=16" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
   <script src="assets/ops.js?v=23" defer></script>
@@ -226,6 +227,47 @@
             <p id="opsSigConNote" class="ops-sig__note">Every service Sigmund goes out to has its own switch. Off, he doesn't go. Keys stay in AWS, never here.</p>
             <ul id="opsSigConList" class="ops-sig__conlist"></ul>
             <p id="opsSigConStatus" class="ops-give__status" aria-live="polite"></p>
+          </div>
+        </div>
+        <!-- Saved media (owner 18 Dec 2026: "folders for connectors logs and saved Media sigmund needs an upload button. To
+             view documents and images for flyers and such"): closed on load like Connectors. Upload pictures and PDFs;
+             Sigmund's pictures, uploads and framed photos, each to view or delete everywhere. assets/ops-sigmund-art.js. -->
+        <div id="opsSigMedia" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigMediaToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigMediaBody"><span class="ops-sig__fold-text"><span id="opsSigMediaTitle" class="ops-sig__fold-name">Saved media</span><span id="opsSigMediaSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigMediaBody" class="ops-sig__fold-body" hidden>
+            <p id="opsSigMediaNote" class="ops-sig__note">Pictures and documents for flyers and such. Only you see them.</p>
+            <label class="ops-give__field"><span id="opsSigMediaFileLabel" class="ops-give__label">Upload a picture or a PDF (up to 20 MB)</span><input id="opsSigMediaFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
+            <p id="opsSigMediaStatus" class="ops-give__status" aria-live="polite"></p>
+            <ul id="opsSigArtList" class="ops-sig__art-list"></ul>
+          <!-- Pictures (SIGMUND-ART, sigmund-art.mjs; owner 17 Dec 2026): behind the `art` connector. Make pictures for
+               DanzStak's own work from a brief (AI, marked "Made with AI", nothing posted), and frame your own photos on
+               this device with no AI. assets/ops-sigmund-art.js fills it. -->
+          <div id="opsSigArt" class="ops-codes__make ops-sig__art" hidden>
+            <h2 id="opsSigArtTitle" class="ops-section__title">Pictures</h2>
+            <p id="opsSigArtState" class="ops-sig__line" aria-live="polite"></p>
+            <p id="opsSigArtSpend" class="ops-sig__line"></p>
+            <form id="opsSigArtMake" class="ops-sig__art-form" novalidate>
+              <h3 id="opsSigArtMakeTitle" class="ops-give__label">Make a picture</h3>
+              <label class="ops-give__field"><span id="opsSigArtBriefLabel" class="ops-give__label">What should it show?</span><textarea id="opsSigArtBrief" rows="3" maxlength="500" autocomplete="off"></textarea></label>
+              <label class="ops-give__field"><span id="opsSigArtSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtSize" class="ops-ad__select"></select></label>
+              <p id="opsSigArtRules" class="ops-sig__note">Never a real person, another company's logo or character, or an artist's style. DanzStak's mark is added by the page. Every picture is marked Made with AI and waits here for you.</p>
+              <p id="opsSigArtMakeStatus" class="ops-give__status" aria-live="polite"></p>
+              <button type="submit" id="opsSigArtMakeGo" class="ds-btn ds-btn--go ops-give__send">Make it</button>
+            </form>
+            <form id="opsSigArtPhoto" class="ops-sig__art-form" novalidate>
+              <h3 id="opsSigArtPhotoTitle" class="ops-give__label">Frame a photo</h3>
+              <p id="opsSigArtPhotoNote" class="ops-sig__note">Your own photo, cut to size on this device. No AI.</p>
+              <label class="ops-give__field"><span id="opsSigArtFileLabel" class="ops-give__label">Photo</span><input id="opsSigArtFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              <label class="ops-give__field"><span id="opsSigArtPhotoSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtPhotoSize" class="ops-ad__select"></select></label>
+              <label class="ops-give__field"><span id="opsSigArtZoomLabel" class="ops-give__label">Zoom</span><input id="opsSigArtZoom" type="range" min="1" max="3" step="0.05" value="1"></label>
+              <label class="ops-give__field"><span id="opsSigArtWordsLabel" class="ops-give__label">Words (optional)</span><input id="opsSigArtWords" type="text" maxlength="80" autocomplete="off"></label>
+              <label class="ops-product"><input id="opsSigArtFrame" type="checkbox"><span class="ops-product__text"><span id="opsSigArtFrameLabel" class="ops-product__name">Frame</span></span></label>
+              <label class="ops-product"><input id="opsSigArtMark" type="checkbox" checked><span class="ops-product__text"><span id="opsSigArtMarkLabel" class="ops-product__name">DanzStak mark</span></span></label>
+              <canvas id="opsSigArtCanvas" class="ops-sig__art-canvas" width="1024" height="1024" hidden></canvas>
+              <p id="opsSigArtPhotoStatus" class="ops-give__status" aria-live="polite"></p>
+              <button type="submit" id="opsSigArtPhotoGo" class="ds-btn ds-btn--go ops-give__send">Save</button>
+            </form>
+          </div>
           </div>
         </div>
         <!-- Logs (owner 18 Dec: "the logs need a folder"): mentions, names and brands, the night shift and the security check
