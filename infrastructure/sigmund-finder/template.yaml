@@ -4,7 +4,8 @@ Description: >-
   on their own websites five times a night, 2, 3, 4, 5 and 6 am Pacific. Created switched off: the schedule is DISABLED, the function starts in a dry run,
   and the kill switch (finderEnabled, in DANZSTAK-Sigmund) is off until the owner turns it on. The role can't send mail:
   its one SES permission puts an address that asked to be removed on the suppression list (the inbox, Part 8).
-  Also Sigmund's own memory table, DANZSTAK-Sigmund (Part 3), kept if the stack is ever deleted or replaced.
+  Also Sigmund's own memory table, DANZSTAK-Sigmund (Part 3), kept if the stack is ever deleted or replaced, and the
+  morning security check (SIGMUND-SECURITY): his read-only audit role DANZSTAK-Sigmund-Audit and its 7:20 am rule.
 
 Parameters:
   CodeBucket:
@@ -22,6 +23,15 @@ Parameters:
     Default: '1'
     AllowedValues: ['1', '0']
     Description: '1 = dry run (writes only the run log and the day''s spend). Only the owner sets 0.'
+  UserPoolId:
+    Type: String
+    Default: us-east-1_qA4B46ilc
+    Description: DanzStak's member pool (us-east-1). The security check reads only who is in danzstak-owner.
+  SecurityState:
+    Type: String
+    Default: ENABLED
+    AllowedValues: [ENABLED, DISABLED]
+    Description: The morning security check's rule. Each part still waits for its connector's switch.
 
 Resources:
   # Sigmund's own memory (finder.md Part 3): what he saw, decided and was told, the ties between places, his lessons,
@@ -166,12 +176,120 @@ Resources:
                 Condition:
                   StringEquals:
                     aws:RequestedRegion: us-east-1
+              # The morning security check (SIGMUND-SECURITY, finder.md Part 8): he takes his read-only audit role
+              # below for the AWS part, and reads the owner's two read-only keys, each only while its switch is on.
+              # (The role's name, not a reference: the audit role trusts this one, so a reference here would loop.)
+              - Sid: TakeAuditRole
+                Effect: Allow
+                Action: ['sts:AssumeRole']
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/DANZSTAK-Sigmund-Audit'
+              - Sid: WatchKeys
+                Effect: Allow
+                Action: ['secretsmanager:GetSecretValue']
+                Resource:
+                  - !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:danzstak/github/sigmund-watch-*'
+                  - !Sub 'arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:danzstak/stripe/sigmund-read-*'
               - Sid: HaikuJudge
                 Effect: Allow
                 Action: ['bedrock:InvokeModel']
                 Resource:
                   - !Sub 'arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0'
                   - 'arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0'
+
+  # The morning security check's AWS part (finder.md Part 8, connectors aws-audit and backups; owner 17 Dec: "After
+  # system check in the morning Sigmund should run a security check and then save"). Taken only by the finder's own
+  # role, for 15 minutes at a time. Read only: names, dates, states and counts. Its one write is the day's report, under
+  # reports/ in his private bucket. It never reads a secret's value: GetSecretValue is denied outright.
+  AuditRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: DANZSTAK-Sigmund-Audit
+      Description: Sigmund's morning security check. Read only; its one write is reports/ in his private bucket.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !GetAtt FinderRole.Arn }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: DanzStakSigmundAudit
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: NeverSecretValues
+                Effect: Deny
+                Action: ['secretsmanager:GetSecretValue', 'secretsmanager:BatchGetSecretValue']
+                Resource: '*'
+              # New users, access keys and roles; a changed policy on the watched roles.
+              - Sid: Iam
+                Effect: Allow
+                Action: ['iam:ListUsers', 'iam:ListAccessKeys', 'iam:ListRoles', 'iam:GetRole', 'iam:ListRolePolicies', 'iam:ListAttachedRolePolicies', 'iam:GetRolePolicy', 'iam:GetPolicy', 'iam:GetPolicyVersion']
+                Resource: '*'
+              # Root and console sign-ins, IAM changes, and the trail still logging.
+              - Sid: Trail
+                Effect: Allow
+                Action: ['cloudtrail:LookupEvents', 'cloudtrail:DescribeTrails', 'cloudtrail:GetTrailStatus']
+                Resource: '*'
+              # The account's and each bucket's Block Public Access, and whether a bucket's policy makes it public.
+              - Sid: PublicAccess
+                Effect: Allow
+                Action: ['s3:GetAccountPublicAccessBlock', 's3:ListAllMyBuckets', 's3:GetBucketPolicyStatus', 's3:GetBucketPublicAccessBlock']
+                Resource: '*'
+              # Secret names and dates only.
+              - Sid: SecretNames
+                Effect: Allow
+                Action: ['secretsmanager:ListSecrets']
+                Resource: '*'
+              # Who is in danzstak-owner (kept as hashes, never shown).
+              - Sid: OwnerGroup
+                Effect: Allow
+                Action: ['cognito-idp:ListUsersInGroup']
+                Resource: !Sub 'arn:aws:cognito-idp:us-east-1:${AWS::AccountId}:userpool/${UserPoolId}'
+              # The API's 401 and 403 counts, and a key's shape in the last day's function logs (counts by log group).
+              - Sid: LogQueries
+                Effect: Allow
+                Action: ['logs:StartQuery']
+                Resource:
+                  - !Sub 'arn:aws:logs:*:${AWS::AccountId}:log-group:/aws/lambda/*'
+                  - !Sub 'arn:aws:logs:*:${AWS::AccountId}:log-group:/aws/apigateway/DANZSTAK-Auth-HTTP-API*'
+              - Sid: LogResults
+                Effect: Allow
+                Action: ['logs:GetQueryResults', 'logs:DescribeLogGroups']
+                Resource: '*'
+              # The admin log's lines (action, by, account), to find one not by the owner.
+              - Sid: AdminLog
+                Effect: Allow
+                Action: ['dynamodb:Query']
+                Resource: !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/DANZSTAK-Tours'
+                Condition:
+                  ForAllValues:StringEquals:
+                    dynamodb:LeadingKeys: ['ops-log']
+              # Mail: SES identities and their DKIM state.
+              - Sid: Mail
+                Effect: Allow
+                Action: ['ses:ListEmailIdentities', 'ses:GetEmailIdentity']
+                Resource: '*'
+              # Open ports: security groups open to the internet.
+              - Sid: Ports
+                Effect: Allow
+                Action: ['ec2:DescribeSecurityGroups']
+                Resource: '*'
+              # Token visibility: a function setting shaped like a key (its name is reported, never the value).
+              - Sid: FunctionSettings
+                Effect: Allow
+                Action: ['lambda:ListFunctions', 'lambda:GetFunctionConfiguration']
+                Resource: '*'
+              # Last night's backup and copy jobs.
+              - Sid: Backups
+                Effect: Allow
+                Action: ['backup:ListBackupJobs', 'backup:ListCopyJobs']
+                Resource: '*'
+              # The save: the day's report, its one write.
+              - Sid: TheReport
+                Effect: Allow
+                Action: ['s3:PutObject']
+                Resource: !Sub 'arn:aws:s3:::${CodeBucket}/reports/*'
 
   FinderFunction:
     Type: AWS::Lambda::Function
@@ -195,6 +313,8 @@ Resources:
           OPS_TABLE: DANZSTAK-Sessions
           DIRECTORY_TABLE: DANZSTAK-VenueDirectory
           MEMORY_TABLE: !Ref SigmundTable
+          AUDIT_ROLE_ARN: !GetAtt AuditRole.Arn
+          USER_POOL_ID: !Ref UserPoolId
 
   FinderSchedule:
     Type: AWS::Events::Rule
@@ -216,3 +336,25 @@ Resources:
       Action: lambda:InvokeFunction
       Principal: events.amazonaws.com
       SourceArn: !GetAtt FinderSchedule.Arn
+
+  # Daily routine step 5 (owner 17 Dec): the security check right after the system check, then the save, before 9 a.m.
+  # 15:20 UTC is 7:20 a.m. Pacific in winter (8:20 from March to November: a rule's cron is UTC).
+  SecuritySchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: DANZSTAK-Sigmund-Security
+      Description: Sigmund's morning security check and the save, 7:20 a.m. Pacific.
+      ScheduleExpression: cron(20 15 ? * * *)
+      State: !Ref SecurityState
+      Targets:
+        - Arn: !GetAtt FinderFunction.Arn
+          Id: DanzStakSigmundSecurity
+          Input: '{"source":"danzstak.security-check"}'
+
+  SecuritySchedulePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref FinderFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt SecuritySchedule.Arn

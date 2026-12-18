@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=16">
+  <link rel="stylesheet" href="assets/ops.css?v=17">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
-  <script src="assets/ops-sigmund.js?v=11" defer></script>
+  <script src="assets/ops-sigmund.js?v=12" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
   <script src="assets/ops.js?v=22" defer></script>
@@ -211,6 +211,13 @@
           <h2 id="opsSigBrandTitle" class="ops-section__title">Names and brands</h2>
           <p id="opsSigBrandNote" class="ops-sig__note">Web addresses that carry DanzStak or your names, from the public certificate logs. Your own sites show up here too, until you can mark them as yours. Open the certificate, not the address.</p>
           <ul id="opsSigBrandList" class="ops-sig__mentionlist"></ul>
+        </div>
+        <!-- The morning security check (SIGMUND-SECURITY; CLAUDE.md daily routine steps 5 and 6): the day's counts and the
+             lines to look at, red first. Read only. Never a key's value, an address or a member's data. -->
+        <div id="opsSigSecurity" class="ops-codes__make ops-sig__mentions" hidden>
+          <h2 id="opsSigSecurityTitle" class="ops-section__title">Security check</h2>
+          <p id="opsSigSecurityLine" class="ops-sig__line"></p>
+          <ul id="opsSigSecurityList" class="ops-sig__mentionlist"></ul>
         </div>
         <form id="opsSigAskForm" class="ops-codes__make ops-sig__ask" novalidate>
           <h2 id="opsSigAskTitle" class="ops-section__title">Ask Sigmund</h2>
