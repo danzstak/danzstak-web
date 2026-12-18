@@ -11,7 +11,7 @@
 export const SIGNUP_CAP = 250;
 export const WAITLIST_MAX = 20000;
 export const SEAT_COUNTER_ID = "signup-seats";
-const seatId = (sha256, sub) => sha256(`seat:${sub}`);
+export const seatId = (sha256, sub) => sha256(`seat:${sub}`);
 
 // usePass(ticket) (spec 49 part 4, the owner's "Let in" on the waitlist): the one-time code from the let-in email,
 // carried from Sign Up through the sign-in, lets that person take a place even when every place is taken. It answers
@@ -57,7 +57,8 @@ export function createSignupCap({ getItem, putItem, addOne, removeOne, listAccou
         await addOne(SEAT_COUNTER_ID, Number.MAX_SAFE_INTEGER);
         pass = true;
       }
-      try { await putItem(seatId(sha256, sub), { type: "member_seat", since: new Date(now()).toISOString() }); }
+      // A place given past the limit by a pass says so, so the founding gift (founding-gift.mjs) leaves it out.
+      try { await putItem(seatId(sha256, sub), { type: "member_seat", since: new Date(now()).toISOString(), ...(pass ? { via: "pass" } : {}) }); }
       catch (error) { await removeOne(SEAT_COUNTER_ID).catch(() => {}); throw error; }
       cached = null;
       return pass ? { ok: true, existing: false, pass: true } : { ok: true, existing: false };

@@ -37,7 +37,8 @@ import { MAIL_CONTACT_PARTITION, mailLanguage, mailPage, mailAction } from "./ma
 import { createCardCredit } from "./card-credit.mjs";
 import { createAccountDeletion, CONFIRM_WORD as deleteConfirmWord } from "./account-deletion.mjs";
 import { createAccountEraser, dynamoStore, eraseMediaPrefixes } from "./account-eraser.mjs";
-import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage } from "./signup-cap.mjs";
+import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage, seatId as signupSeatId } from "./signup-cap.mjs";
+import { createFoundingGift, isFoundingInvoke, FOUNDING_PARTITION, FOUNDING_NOTICE_PRODUCT, foundingTourId, foundingNoticeId } from "./founding-gift.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { pitchFooter } from "./made-with.mjs";
 import { bookingEmailHtml, bookingEpkPreview } from "./pitch-email.mjs";
@@ -1513,6 +1514,55 @@ const giftRedeem = createGiftRedeem({
   log: (message, name, tail) => console.error(message, { errorName: name, ...(tail ? { codeEnd: tail } : {}) })
 });
 
+// The founding member gift (founding-gift.mjs): an AI EPK and an AI profile for every account in the first places.
+const foundingKey = accountId => ({ userId: { S: FOUNDING_PARTITION }, tourId: { S: foundingTourId(accountId) } });
+const foundingGift = createFoundingGift({
+  tableName: toursTable, giftPlan, creditItems: opsCreditItems,
+  transact: items => db.send(new TransactWriteItemsCommand({ TransactItems: items })),
+  noticeFor: async (accountId, at) => giftNotice({ tableName: engagementNotificationsTable, email: await accountForSub(accountId), product: FOUNDING_NOTICE_PRODUCT, quantity: 1, requestId: foundingNoticeId(accountId), at }),
+  async givenIds() {
+    const ids = new Set(); let start;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: FOUNDING_PARTITION } }, ProjectionExpression: "accountId", ...(start ? { ExclusiveStartKey: start } : {}) }));
+      for (const item of page.Items || []) if (item.accountId?.S) ids.add(item.accountId.S);
+      start = page.LastEvaluatedKey;
+    } while (start);
+    return ids;
+  },
+  // Every account that finished signing up (confirmed) and is enabled; the directory answers 60 at a time.
+  async listAccounts() {
+    const accounts = []; let token;
+    for (let page = 0; page < 100; page++) {
+      const result = await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Limit: 60, ...(token ? { PaginationToken: token } : {}) }));
+      for (const user of result.Users || []) {
+        const id = user.Attributes?.find(attribute => attribute.Name === "sub")?.Value || "";
+        accounts.push({ id, active: user.Enabled !== false && ["CONFIRMED", "EXTERNAL_PROVIDER"].includes(user.UserStatus) });
+      }
+      token = result.PaginationToken;
+      if (!token) break;
+    }
+    return accounts;
+  },
+  async passSeat(accountId) {
+    const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: signupSeatId(sha256, accountId) } }, ConsistentRead: true }));
+    return found.Item?.via?.S === "pass";
+  },
+  async getMarker(accountId) {
+    const found = await db.send(new GetItemCommand({ TableName: toursTable, Key: foundingKey(accountId), ConsistentRead: true }));
+    return found.Item ? { closedAt: found.Item.closedAt?.S || "" } : null;
+  },
+  async epkBuildsLeft(accountId) {
+    const found = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: accountId }, tourId: { S: "AI_EPK#CREDITS" } }, ConsistentRead: true }));
+    return Number(found.Item?.builds?.N || 0);
+  },
+  async closeCard(accountId, at) {
+    await db.send(new UpdateItemCommand({ TableName: toursTable, Key: foundingKey(accountId), UpdateExpression: "SET closedAt = :at", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeValues: { ":at": { S: at } } }));
+  },
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders, allowedOrigins,
+  log: (message, detail) => console.error(message, detail)
+});
+
 // NEWS part 1: fan email lists (fan-list.mjs). One list per artist account, joined from a published EPK or the profile.
 const fanEmailKey = async email => createHmac("sha256", await phoneVerificationSecret()).update(`fan-email:${email}`).digest("hex");
 const fanRecord = item => item ? { artistId: item.userId.S.slice(5), emailKey: item.tourId.S, email: item.email?.S || "", status: item.status?.S || "pending", language: item.language?.S || "en", act: item.act?.S || "", unsubToken: item.unsubToken?.S || "", confirmToken: item.confirmToken?.S || "", memberId: item.memberId?.S || "", createdAt: item.createdAt?.S || "", confirmedAt: item.confirmedAt?.S || "" } : null;
@@ -2005,6 +2055,7 @@ const ops = createOps({
   listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
   restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
   removeAccount: entry => removeAccountNow(entry),
+  foundingBackfill: ({ by }) => foundingGift.backfill({ by, deadline: Date.now() + 22000 }),
   ownerSubs: listOwnerSubs,
   corsHeaders, allowedOrigins, sha256,
   async getDay(id) {
@@ -2439,6 +2490,8 @@ async function completeLogin(event) {
   const seat = await signupCap.claim(user.sub, pending.passCode?.S || "");
   if (!seat.ok) { ops.metric({ signupsRefused: 1 }); return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]); }
   if (seat.existing === false) { await ops.bump({ signups: 1 }); if (pending.source?.S) await ops.source("signup", pending.source.S); }
+  // A new place under the limit brings the founding member gift (never a place given past it by a waitlist pass).
+  await foundingGift.onSignup(user.sub, seat);
   await ops.active(user.sub);
 
   let acceptedLegal = null;
@@ -8202,7 +8255,8 @@ async function hourly() {
   return { erase, payouts, ticketPayouts, tight, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
-export const handler = async event => pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+// Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).
+export const handler = async event => isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;
@@ -8286,6 +8340,7 @@ async function routeRequest(event) {
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }
+    if (path === "/founding") { const foundingResponse = await foundingGift.handle(event, method, path); if (foundingResponse) return foundingResponse; }
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path === "/card-credit" || path === "/card-credit/claim") return await cardCreditRoute(event, method, path);
