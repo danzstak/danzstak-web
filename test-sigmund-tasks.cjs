@@ -347,13 +347,14 @@ const fs = require("node:fs");
   assert.equal((await call("POST", { body: { action: "connector", name: "web", on: false, requestId: rid() } })).statusCode, 403, "only the owner");
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
   assert.ok(!memory.has("settings|connector#web"));
-  // The Auth API may read and write that one item in his table, and nothing else there (aws-deploy-auth-api.ps1).
+  // The Auth API may read and write that one item in his table and the outreach partition (SIGMUND-BACKLINKS), and
+  // nothing else there (aws-deploy-auth-api.ps1).
   const deployScript = require("node:fs").readFileSync("aws-deploy-auth-api.ps1", "utf8").replace(/\r\n/g, "\n");
   const grant = (deployScript.split('Sid = "SigmundSwitch"')[1] || "").split("\n      }")[0];
-  assert.match(grant, /Action = @\("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:TransactWriteItems"\)/, "read the switch, write it whole in the logged transaction");
+  assert.match(grant, /Action = @\("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query", "dynamodb:TransactWriteItems"\)/, "read the switch, write it whole in the logged transaction; the outreach drafts and counts");
   assert.match(grant, /Resource = "arn:aws:dynamodb:us-west-1:\$\(\$identity\.Account\):table\/DANZSTAK-Sigmund"\n/);
-  assert.match(grant, /Condition = @\{ "ForAllValues:StringEquals" = @\{ "dynamodb:LeadingKeys" = @\("settings"\) \} \}/, "only the settings item");
-  assert.ok(!/UpdateItem|DeleteItem|Scan|Query|BatchGetItem/.test(grant), "no other way into his memory");
+  assert.match(grant, /Condition = @\{ "ForAllValues:StringEquals" = @\{ "dynamodb:LeadingKeys" = @\("settings", "outreach"\) \} \}/, "only the settings and outreach partitions");
+  assert.ok(!/DeleteItem|Scan|BatchGetItem|BatchWriteItem/.test(grant), "no other way into his memory");
 
   // --- Run now (finder.md Part 4): one run at once, the manual event, only while he is switched on, at most once in 15
   // minutes, with a fresh sign-in and an admin-log line. The finder keeps its own run and day caps.
