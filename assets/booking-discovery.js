@@ -61,7 +61,7 @@
       select.dataset.venueKey = identity;
       select.addEventListener("click", () => {
         if (typeof window.danzstakToggleBookingVenue !== "function") {
-          status.textContent = "Venue selection is unavailable. Refresh the Booking Agent and try again.";
+          status.textContent = "Venue selection is unavailable. Refresh The Stage and try again.";
           return;
         }
         window.danzstakToggleBookingVenue(venue);
