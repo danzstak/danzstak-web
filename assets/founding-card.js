@@ -11,7 +11,7 @@
   function build() {
     const row = el("div", "mix-founding-row"); row.dataset.foundingCard = "";
     const box = el("section", "mix-founding"); box.setAttribute("aria-labelledby", "mixFoundingTitle");
-    const title = el("h2", "mix-founding__title", say("Founding member gift")); title.id = "mixFoundingTitle";
+    const title = el("h2", "mix-founding__title", say("A gift for you")); title.id = "mixFoundingTitle";
     const go = el("a", "mix-founding__go", say("Build my AI EPK")); go.href = "epk.html";
     const close = el("button", "mix-founding__close"); close.type = "button"; close.setAttribute("aria-label", say("Close the founding member gift"));
     const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -22,7 +22,10 @@
       try { sessionStorage.setItem("danzstak_founding_closed", "1"); } catch { /* private mode */ }
       fetch(`${API}/founding`, { method: "POST", credentials: "include", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify({ close: true }) }).catch(() => {});
     });
-    box.append(el("span", "mix-founding__kicker", "DanzStak"), title, el("p", "mix-founding__text", say("A free AI EPK and AI profile are waiting for you.")), go, close);
+    // The present (owner 2026-12-18: "an image like present wrapped with music instruments on it",
+    // then "there you go christmas"); decorative.
+    const art = el("img", "mix-founding__art"); art.src = "assets/founding-gift.svg"; art.alt = ""; art.width = 128; art.height = 128; art.decoding = "async";
+    box.append(art, el("span", "mix-founding__kicker", "DanzStak"), title, el("p", "mix-founding__text", say("A free AI EPK and AI profile are waiting for you.")), go, close);
     row.append(box);
     return row;
   }
