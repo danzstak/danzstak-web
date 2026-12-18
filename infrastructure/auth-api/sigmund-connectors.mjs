@@ -9,8 +9,11 @@
 // The watch (sigmund-watch.mjs, finder.md Part 13) starts off too: it re-reads every site DanzStak has touched, about
 // 240 more page reads a run, so it waits for his tap; it needs `web` on as well. The lookalike check (`brand-watch`,
 // sigmund-brand.mjs, Part 13 point 5) starts off as well: it looks his own names up in crt.sh's public certificate logs
-// once a day, so it waits for his tap; it needs `web` on too. The press reply store and Chrome join
-// this list when they are built (finder.md Part 8); a connector isn't listed before it works.
+// once a day, so it waits for his tap; it needs `web` on too. The morning security check's five (SIGMUND-SECURITY,
+// sigmund-security.mjs; owner 17 Dec: "Sigmund is gonna need those connecters"): `aws-audit` (his read-only audit role),
+// `backups` (last night's backup jobs and the save to reports/), `github-watch` and `stripe-read` (read-only keys the
+// owner pastes into Secrets Manager himself) start off until his tap; `dns` (public DNS) starts on. The press reply
+// store and Chrome join this list when they are built (finder.md Part 8); a connector isn't listed before it works.
 // No imports: the Auth API (sigmund-tasks.mjs) and the finder (sigmund-finder-lambda.mjs) both read it.
 
 export const CONNECTORS = Object.freeze([
@@ -22,7 +25,12 @@ export const CONNECTORS = Object.freeze([
   Object.freeze({ name: "google-places", start: false, locked: true }),
   Object.freeze({ name: "inbox", start: false }),
   Object.freeze({ name: "watch", start: false }),
-  Object.freeze({ name: "brand-watch", start: false })
+  Object.freeze({ name: "brand-watch", start: false }),
+  Object.freeze({ name: "aws-audit", start: false }),
+  Object.freeze({ name: "backups", start: false }),
+  Object.freeze({ name: "github-watch", start: false }),
+  Object.freeze({ name: "dns", start: true }),
+  Object.freeze({ name: "stripe-read", start: false })
 ]);
 export const CONNECTOR_NAMES = Object.freeze(CONNECTORS.map(connector => connector.name));
 export const CONNECTOR_PK = "settings";

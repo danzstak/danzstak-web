@@ -312,4 +312,7 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-sig__mention:first-child{border-top:0}
 .ds .ops-sig__mention-link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ds-ink);overflow-wrap:anywhere}
 .ds .ops-sig__mention .ops-sig__line{display:block;margin-top:0}
+.ds .ops-sig__sec-head{display:block;font-weight:600;overflow-wrap:anywhere}
+.ds .ops-sig__sec--red .ops-sig__sec-head{color:var(--ds-danger)}
+.ds .ops-sig__sec .ops-sig__line{overflow-wrap:anywhere}
 .ds .ops-sig__brand-host{display:block;font-weight:600;color:var(--ds-ink);overflow-wrap:anywhere}
