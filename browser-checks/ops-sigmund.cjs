@@ -59,6 +59,8 @@ async function open(browser, { width, lang, scheme }) {
         if (body.action === "connector") {
           const connector = connectors.find(item => item.name === body.name);
           if (!connector || connector.locked) return reply({ error: "This one stays off." }, 409);
+          // A stale sign-in (owner 18 Dec: "Tap again does nothing"): the inbox's switch asks for a fresh one.
+          if (body.name === "inbox") return reply({ error: "Sign in again to do this.", reauthenticationRequired: true }, 403);
           Object.assign(connector, { on: body.on, at: "2026-12-14T12:00:00Z" });
           return reply({ connector });
         }
@@ -304,6 +306,17 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       assert.ok(conPost && conPost.name === "web-search" && conPost.on === true && /^[A-Za-z0-9_-]{8,64}$/.test(conPost.requestId), `${label}: the second tap allows web search`);
       await page.waitForFunction(() => /^(?:On since|Acceso dal)/.test(document.querySelector("#opsSigConList .ops-sig__con:nth-child(2) .ops-sig__con-state")?.textContent || ""));
       assert.match(await page.$eval(allow, button => button.textContent), it ? /^Revoca$/ : /^Take back$/);
+      // A stale sign-in: "Sign in again" shows under the row that was tapped, on the screen, with its link.
+      const inbox = "#opsSigConList .ops-sig__con:nth-child(7)";
+      await centreTap(page, `${inbox} button`, touch);
+      await centreTap(page, `${inbox} button`, touch);
+      await page.waitForFunction(selector => document.querySelector(`${selector} .ops-sig__con-status a.ops-reauth`), inbox);
+      const reauth = await page.$eval(`${inbox} .ops-sig__con-status`, line => { const box = line.getBoundingClientRect(), link = line.querySelector("a").getBoundingClientRect(); return { text: line.textContent, href: line.querySelector("a").getAttribute("href"), seen: box.top >= 0 && box.bottom <= innerHeight, link: link.height }; });
+      assert.match(reauth.text, it ? /Accedi di nuovo/ : /Sign in again/, `${label}: the stale sign-in is named under the inbox row`);
+      assert.match(reauth.href, /\/auth\/reauth\?next=ops$/, `${label}: the link signs in again and comes back`);
+      assert.ok(reauth.seen, `${label}: "Sign in again" is on the screen, next to the button that was tapped`);
+      assert.ok(reauth.link >= 44, `${label}: the sign-in link is big enough to tap (${reauth.link}px)`);
+      assert.equal(await page.$$eval("#opsSigConList .ops-sig__con-status", lines => lines.filter(line => line.textContent).length), 1, `${label}: only the tapped row speaks`);
 
       // A rule: the words, no card.
       await page.fill("#opsSigAsk", "Send the release to clubs in Lisbon");

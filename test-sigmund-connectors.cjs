@@ -147,9 +147,14 @@ const fs = require("node:fs");
 
   // --- Admin → Sigmund: the Connectors block, its words in every language, and no key on the page.
   const html = fs.readFileSync("ops.html", "utf8");
-  for (const id of ["opsSigConnectors", "opsSigConTitle", "opsSigConNote", "opsSigConList", "opsSigConStatus"]) assert.match(html, new RegExp(`id="${id}"`), id);
+  for (const id of ["opsSigConnectors", "opsSigConTitle", "opsSigConNote", "opsSigConList"]) assert.match(html, new RegExp(`id="${id}"`), id);
+  // Owner 18 Dec, "Tap again does nothing": a switch's answer (a refusal, "Sign in again") shows under the row that
+  // was tapped, not in one line at the foot of the list, off the screen.
+  assert.doesNotMatch(html, /id="opsSigConStatus"/, "no shared status line under the whole list");
   assert.match(html, /id="opsSigConnectors"[^>]*hidden/, "hidden until the status says what to show");
   const js = fs.readFileSync("assets/ops-sigmund.js", "utf8");
+  assert.match(js, /el\("p", "ops-give__status ops-sig__con-status", ""\)/, "each connector row has its own status line");
+  assert.doesNotMatch(js, /opsSigConStatus/, "no switch writes to a line at the foot of the list");
   const count = text => js.split(JSON.stringify(text)).length - 1; // how often a line is written, as a key or a value
   const wordsLine = js.match(/const CONNECTOR_WORDS = (\{.*\});/);
   assert.ok(wordsLine, "the page names each connector");

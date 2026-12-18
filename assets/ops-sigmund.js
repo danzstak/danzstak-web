@@ -332,7 +332,7 @@
       button.setAttribute("aria-label", `${t(connector.on ? "Take back" : "Allow")}: ${connectorName(connector.name)}`);
       button.addEventListener("click", () => {
         if (busy) return;
-        const on = !connector.on, status = byId("opsSigConStatus");
+        const on = !connector.on;
         arm(`connector-${connector.name}`, button, on ? "Tap again to allow" : "Tap again to take back", async () => {
           busy = true; button.disabled = true; status.textContent = "";
           try { if (await post({ action: "connector", name: connector.name, on, requestId: requestId() }, status)) await load(); }
@@ -340,7 +340,11 @@
           finally { busy = false; button.disabled = false; }
         });
       });
-      item.append(button);
+      // The answer shows under the row that was tapped, never at the foot of the list (owner 18 Dec: "Tap again does
+      // nothing": a stale sign-in's "Sign in again" landed below every connector, off the screen).
+      const status = el("p", "ops-give__status ops-sig__con-status", "");
+      status.setAttribute("aria-live", "polite");
+      item.append(button, status);
     }
     return item;
   }
