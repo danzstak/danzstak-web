@@ -56,6 +56,10 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | SYNC calls | Free | Free | Free | Yes | 2026-11-17 |
 | Newsletters | Fan email list, write and send (templates, pictures, tracks, video, one button), one a day | Free | Free | Yes | 2026-12-08 |
 | AI newsletter | Sigmund writes one newsletter, as many new versions as wanted (3 every 24 hours) until it is sent; **free for an account that owns an AI EPK** (owner 9 Dec 2026) | $5.00 | **$6.30** | Yes (Test Mode) | 2026-12-09 |
+| Sigmund credits, 50 | For the Sigmund connector's heavier tools: a question past the free 10 a day 1 credit, EPK review 3, press release or promo plan 5, royalty check 10. Bought only on danzstak.com, never inside another AI app. Pitches still use booking emails. (owner 18 Dec 2026: "yes" to Claude's plan; charging starts only after Sigmund is listed and usage is seen) | $5.00 | **$6.30** | No (planned) | 2026-12-18 |
+| Sigmund credits, 150 | Same | $12.00 | **$13.72** | No (planned) | 2026-12-18 |
+| Sigmund credits, 500 | Same | $35.00 | **$37.10** | No (planned) | 2026-12-18 |
+| Sigmund connector, free part | Signed out: ask Sigmund, find clubs and outlets, plan a run, within a daily limit. Signed in: 10 questions a day, the member's own EPK, pitches and replies (spec 64) | Free | Free | No (planned) | 2026-12-18 |
 
 Booking-email rules that go with the prices:
 - Emails in a pack stay on the account and are sent whenever the artist wants. Bigger packs are cheaper per email ($1.50, $1.40, $1.25).
