@@ -294,10 +294,13 @@ try {
         Sid = "SigmundSwitch"
         Effect = "Allow"
         # Admin -> Sigmund: the finder's kill switch, settings / switch in his own table (docs/sigmund-training/finder.md
-        # Part 3b), read and written whole in the same transaction as its admin-log line. Only that item.
-        Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:TransactWriteItems")
+        # Part 3b), read and written whole in the same transaction as its admin-log line. SIGMUND-BACKLINKS
+        # (sigmund-outreach.mjs): the "outreach" partition too, its drafts, asked markers, day counts and unsubscribe
+        # links (deploy run 159: the unsubscribe page answered 500, AccessDenied on GetItem). One statement, not two:
+        # DanzStakAuthApiAccess is near its 6,144-character quota. Only those two partitions.
+        Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query", "dynamodb:TransactWriteItems")
         Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Sigmund"
-        Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("settings") } }
+        Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("settings", "outreach") } }
       },
       @{
         Sid = "SigmundRunNow"
