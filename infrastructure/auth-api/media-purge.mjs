@@ -4,7 +4,8 @@
 // purgeKeyVersions removes every stored version and delete marker of exactly that file, at once. Only the members' own
 // folders are touched (the same four the account eraser may clear); anything else is left alone. A failure throws, so
 // the caller keeps the delete pending and tries again.
-export const MEMBER_MEDIA_PREFIXES = Object.freeze(["users/", "stories/", "messages/", "epk/"]);
+// sigmund/art/: Sigmund's pictures and members' framed photos (SIGMUND-ART, sigmund-art.mjs).
+export const MEMBER_MEDIA_PREFIXES = Object.freeze(["users/", "stories/", "messages/", "epk/", "sigmund/art/"]);
 
 export function purgeableMediaKey(key) {
   return typeof key === "string" && key.length <= 1024 && !key.includes("..") && !key.endsWith("/")

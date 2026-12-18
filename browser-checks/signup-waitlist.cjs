@@ -68,7 +68,8 @@ async function open(browser, { width, height, lang = "en-US", placesOpen, query 
             assert.ok(await page.locator("#signupBtn").isVisible() && await page.locator("#legalConsent").isVisible(), "Sign Up and the agreement show");
             // That places are still open (no count: owner 2026-12-15, "no numbers in print"), right above Sign Up (owner 2026-12-03: "do what it takes to get users").
             await page.waitForSelector("#signupPlaces:not([hidden])", { timeout: 8000 });
-            assert.equal((await page.locator("#signupPlaces").textContent()).trim(), "Places are still open. Sign up free.");
+            // FOUNDING-GIFT (owner 2026-12-17): while places are open the line offers the founding member gift; no count, no price.
+            assert.equal((await page.locator("#signupPlaces").textContent()).trim(), "Founding members get a free AI EPK and AI profile. Sign up free.");
             const [p, b] = [await page.locator("#signupPlaces").boundingBox(), await page.locator("#signupBtn").boundingBox()];
             assert.ok(p.y + p.height <= b.y + 1, "the count sits above Sign Up");
             // GROWTH part 3: the visit's ?src= goes along with Sign Up, so the server counts the new account under it.

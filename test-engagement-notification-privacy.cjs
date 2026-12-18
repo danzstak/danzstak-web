@@ -29,6 +29,8 @@ const context = vm.createContext({
   ListUsersCommand,
   giftNoticeFields: () => ({}),
   saleNoticeFields: () => ({}),
+  referralNoticeFields: () => ({}),
+  bookedNoticeFields: () => ({}),
   userPoolId: 'pool',
   console: { warn() {} },
   JSON, Set, Map

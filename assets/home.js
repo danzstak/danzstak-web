@@ -29,6 +29,18 @@ const visitSource = (() => {
   try { const kept = sessionStorage.getItem("danzstak_src") || ""; return /^[a-z0-9-]{1,24}$/.test(kept) ? kept : ""; } catch { return ""; }
 })();
 const withSource = href => { if (!visitSource || !href) return href; const url = new URL(href, location.href); url.searchParams.set("src", visitSource); return url.href; };
+// REFERRAL (owner 2026-12-17): a friend's invite code from ?ref= is kept for this visit (like ?src=) and fills the Invite
+// code field; a code can also be typed there. It goes with Sign Up and the server checks it (6 letters and digits, no
+// 0, O, 1 or I).
+const cleanInviteCode = value => { const code = String(value || "").trim().toUpperCase().replace(/[\s-]/g, ""); return /^[A-HJ-NP-Z2-9]{6}$/.test(code) ? code : ""; };
+const visitInvite = (() => {
+  const code = cleanInviteCode(new URLSearchParams(location.search).get("ref"));
+  if (code) { try { sessionStorage.setItem("danzstak_ref", code); } catch { /* kept for this page only */ } return code; }
+  try { return cleanInviteCode(sessionStorage.getItem("danzstak_ref")); } catch { return ""; }
+})();
+const inviteCodeField = document.getElementById("inviteCode");
+if (inviteCodeField && visitInvite && !inviteCodeField.value) inviteCodeField.value = visitInvite;
+const withInvite = href => { const code = cleanInviteCode(inviteCodeField?.value); if (!code || !href) return href; const url = new URL(href, location.href); url.searchParams.set("ref", code); return url.href; };
 
 signupBtn.addEventListener("click", async () => {
   if (!legalAgreement.checked) {
@@ -38,6 +50,12 @@ signupBtn.addEventListener("click", async () => {
     return;
   }
 
+  if (inviteCodeField && inviteCodeField.value.trim() && !cleanInviteCode(inviteCodeField.value)) {
+    status.textContent = window.danzstakTranslate?.("That invite code doesn't look right. Check it, or leave it empty.") || "That invite code doesn't look right. Check it, or leave it empty.";
+    status.hidden = false;
+    inviteCodeField.focus();
+    return;
+  }
   signupBtn.disabled = true;
   status.textContent = "Saving your agreement securely...";
   status.hidden = false;
@@ -51,7 +69,7 @@ signupBtn.addEventListener("click", async () => {
     if (!response.ok) throw new Error("Agreement could not be saved");
     try { localStorage.setItem("danzstak_legal_acceptance", JSON.stringify({ version: legalVersion, acceptedAt: new Date().toISOString() })); }
     catch { /* The server cookie carries the confirmed agreement. */ }
-    window.location.assign(withSource(signupBtn.dataset.signupUrl));
+    window.location.assign(withInvite(withSource(signupBtn.dataset.signupUrl)));
   } catch {
     status.textContent = "Your agreement could not be saved. Please try again.";
     signupBtn.disabled = false;
@@ -136,12 +154,13 @@ async function checkPlaces(params) {
     const response = await homeFetch("/signup/status" + visitQuery("landing"), { method: "GET", cache: "no-store" }, 6000);
     const places = response.ok ? await response.json() : null;
     if (places?.open === false) { showWaitlist(); return; }
-    // Say places are still open while there are some (owner 2026-12-03: "do what it takes to get users"); no count
-    // (owner 2026-12-15: "no numbers in print").
+    // While places are open, the line above Sign Up offers the founding member gift (FOUNDING-GIFT, owner 2026-12-17:
+    // "nobody gonna join unless you offer something real"); no count and no price (owner 2026-12-15: "no numbers in
+    // print"). When every place is taken, the waitlist line shows instead.
     const left = Number(places?.left), shown = document.getElementById("signupPlaces");
     if (shown && Number.isInteger(left) && left > 0 && left <= 250 && !signupBtn.hidden) {
       const say = value => window.danzstakTranslate?.(value) || value;
-      shown.textContent = say(left === 1 ? "Last place left. Sign up free." : "Places are still open. Sign up free.");
+      shown.textContent = say("Founding members get a free AI EPK and AI profile. Sign up free.");
       shown.hidden = false;
     }
   } catch { /* Unknown: leave Sign Up as it is; the server checks again. */ }

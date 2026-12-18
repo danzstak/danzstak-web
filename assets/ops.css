@@ -305,11 +305,42 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-sig__con .ops-sig__line{display:block;margin-top:2px}
 .ds .ops-sig__con-state.is-on{color:var(--ds-ink);font-weight:600}
 .ds .ops-sig__con-ask{font-style:italic;color:var(--ds-ink)}
+/* CONNECTORS-FOLDER (owner 17 Dec: "put all the connecters in a folder"): one row, closed on load, a tap opens it. */
+.ds .ops-sig__fold-head{margin:0}
+.ds .ops-sig__fold{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.ds .ops-sig__fold:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}
+.ds .ops-sig__fold-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ds .ops-sig__fold-sum{font:400 14px/20px var(--ds-font);color:var(--ds-muted);overflow-wrap:anywhere}
+.ds .ops-sig__fold-wait{font:600 14px/20px var(--ds-font);color:#b45309;overflow-wrap:anywhere}
+.ds .ops-sig__fold-red{font:600 14px/20px var(--ds-font);color:#b91c1c;overflow-wrap:anywhere}
+.ds .ops-sig__fold-chev{flex:none;width:10px;height:10px;margin:0 6px 4px 0;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform var(--ds-motion-press,.15s)}
+.ds .ops-sig__fold[aria-expanded="true"] .ops-sig__fold-chev{margin-bottom:-4px;transform:rotate(-135deg)}
+@media (prefers-color-scheme:dark){.ds .ops-sig__fold-wait{color:#fbbf24}.ds .ops-sig__fold-red{color:#f87171}}
+@media (prefers-reduced-motion:reduce){.ds .ops-sig__fold-chev{transition:none}}
 .ds .ops-sig__con .ds-btn{flex:none;min-height:44px}
 .ds .ops-sig__connectors .ops-give__status:empty{min-height:0;margin:0}
+.ds .ops-sig__con-status{flex:1 0 100%;margin:0}
+.ds .ops-sig__con-status:empty{display:none}
 .ds .ops-sig__mentionlist{list-style:none;margin:var(--ds-space-12) 0 0;padding:0}
 .ds .ops-sig__mention{padding:10px 0;border-top:1px solid var(--ds-hairline);min-width:0}
 .ds .ops-sig__mention:first-child{border-top:0}
 .ds .ops-sig__mention-link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ds-ink);overflow-wrap:anywhere}
 .ds .ops-sig__mention .ops-sig__line{display:block;margin-top:0}
+.ds .ops-sig__sec-head{display:block;font-weight:600;overflow-wrap:anywhere}
+.ds .ops-sig__sec--red .ops-sig__sec-head{color:var(--ds-danger)}
+.ds .ops-sig__sec .ops-sig__line{overflow-wrap:anywhere}
 .ds .ops-sig__brand-host{display:block;font-weight:600;color:var(--ds-ink);overflow-wrap:anywhere}
+.ds .ops-sig__art-form{margin-top:var(--ds-space-16);padding-top:var(--ds-space-12);border-top:1px solid var(--ds-hairline)}
+.ds .ops-sig__art-form textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--ds-hairline);border-radius:12px;background:var(--ds-surface);color:var(--ds-ink);font:inherit}
+.ds .ops-sig__art-form input[type="range"]{width:100%;min-height:44px}
+.ds .ops-sig__art-form input[type="file"]{width:100%;min-height:44px;font:inherit;color:var(--ds-ink)}
+.ds .ops-sig__art-canvas{display:block;width:100%;max-width:420px;height:auto;margin-top:var(--ds-space-12);border-radius:12px;border:1px solid var(--ds-hairline)}
+.ds .ops-sig__art-list{list-style:none;margin:var(--ds-space-16) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:var(--ds-space-12)}
+.ds .ops-sig__art-item{min-width:0}
+.ds .ops-sig__art-item img{display:block;width:100%;height:auto;border-radius:10px;background:var(--ds-hairline)}
+.ds .ops-sig__art-item .ops-sig__line{display:block;font-size:13px}
+.ds .ops-sig__art-label{display:block;margin-top:4px;font:400 11px/16px var(--ds-font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ds-ink)}
+.ds .ops-sig__art-item .ds-btn{margin-top:6px;min-height:44px;width:100%}
+.ds .ops-sig__art-view{display:block;color:inherit;text-decoration:none;min-height:44px}
+.ds .ops-sig__art-doc{display:flex;align-items:center;justify-content:center;aspect-ratio:4/5;border-radius:10px;background:var(--ds-hairline);font:600 18px/1 var(--ds-font-mono);color:var(--ds-ink)}
+.ds .ops-sig__art-open{display:block;margin-top:4px;font-weight:600;text-decoration:underline}

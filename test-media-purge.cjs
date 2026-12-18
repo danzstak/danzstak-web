@@ -48,7 +48,8 @@ function bucketWith(entries, { pageSize = 1000, failDelete = false } = {}) {
   const photo = "users/0123456789abcdef01234567/11111111-2222-4333-8444-555555555555.jpg";
 
   // Only the members' own four folders, only whole file names.
-  assert.deepEqual([...MEMBER_MEDIA_PREFIXES], ["users/", "stories/", "messages/", "epk/"]);
+  assert.deepEqual([...MEMBER_MEDIA_PREFIXES], ["users/", "stories/", "messages/", "epk/", "sigmund/art/"]);
+  assert.equal(purgeableMediaKey("sigmund/art/danzstak/0000000000000001.png"), true, "Sigmund's pictures are purged on delete too");
   for (const key of [photo, "epk/abc/x.pdf", "messages/abc/y.mp4", "stories/abc/z.webm"]) assert.equal(purgeableMediaKey(key), true, key);
   for (const key of ["deploy-artifacts/site.zip", "signal/a.jpg", "users/", "users/abc/", "users/../deploy-artifacts/x", "", null, undefined, 7]) assert.equal(purgeableMediaKey(key), false, String(key));
 
@@ -116,10 +117,10 @@ function bucketWith(entries, { pageSize = 1000, failDelete = false } = {}) {
   assert.ok(deletes.length >= 8, "the Auth API's media deletes all name the media bucket: " + deletes.length);
   assert.equal((api.match(/new DeleteObjectCommand\(/g) || []).length, deletes.length, "no media delete names another bucket");
 
-  // The IAM the Auth API already has (DanzStakAccountEraser) allows listing and removing versions in these four folders.
+  // The IAM the Auth API already has (DanzStakAccountEraser) allows listing and removing versions in these folders.
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
-  assert.match(deploy, /Action = @\("s3:ListBucketVersions"\); Resource = "arn:aws:s3:::\$eraserBucket"; Condition = @\{ StringLike = @\{ "s3:prefix" = @\("users\/\*", "stories\/\*", "messages\/\*", "epk\/\*"\) \} \}/);
-  assert.match(deploy, /Action = @\("s3:DeleteObject", "s3:DeleteObjectVersion"\); Resource = @\("arn:aws:s3:::\$eraserBucket\/users\/\*", "arn:aws:s3:::\$eraserBucket\/stories\/\*", "arn:aws:s3:::\$eraserBucket\/messages\/\*", "arn:aws:s3:::\$eraserBucket\/epk\/\*"\)/);
+  assert.match(deploy, /Action = @\("s3:ListBucketVersions"\); Resource = "arn:aws:s3:::\$eraserBucket"; Condition = @\{ StringLike = @\{ "s3:prefix" = @\("users\/\*", "stories\/\*", "messages\/\*", "epk\/\*", "sigmund\/art\/\*"\) \} \}/);
+  assert.match(deploy, /Action = @\("s3:DeleteObject", "s3:DeleteObjectVersion"\); Resource = @\("arn:aws:s3:::\$eraserBucket\/users\/\*", "arn:aws:s3:::\$eraserBucket\/stories\/\*", "arn:aws:s3:::\$eraserBucket\/messages\/\*", "arn:aws:s3:::\$eraserBucket\/epk\/\*", "arn:aws:s3:::\$eraserBucket\/sigmund\/art\/\*"\)/);
 
   // The bucket's backstop: SYNC's own deletes (messages for everyone, Dailies, SYNC profile media) and any purge still
   // pending lose their old copies after one day. No rule here expires a live file; stories/ keeps its own 2-day rule.

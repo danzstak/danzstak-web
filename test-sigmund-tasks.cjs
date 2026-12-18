@@ -409,6 +409,14 @@ const fs = require("node:fs");
   data = json(status);
   assert.deepEqual(data.lastRun, { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "" }, "only the counts, never anything else on the record");
   assert.deepEqual(data.today, { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } });
+  // The night shift: a run's finds and the ones held back show with the run; the night's record shows as its steps.
+  sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, lastRun: { S: JSON.stringify({ at: "2026-12-13T12:00:00Z", dryRun: false, searches: 40, saved: 2, verified: 2, found: 5, held: 3, usd: 0.4, stopped: "DONE" }) },
+    nightShift: { S: JSON.stringify({ night: "2026-12-13", runs: [{ at: "2026-12-13T10:00:01.000Z", stopped: "DONE", dryRun: false, found: 5, verified: 2, held: 3, added: 2, byKind: { club: 2 } }] }) } });
+  data = json(await call("GET"));
+  assert.equal(data.lastRun.found, 5);
+  assert.equal(data.lastRun.held, 3);
+  assert.equal(typeof data.night?.night, "string", "the night shows on Admin → Sigmund");
+  assert.deepEqual(data.night.lines.map(line => line.step), ["stalk", "verify", "insert"]);
   noAddress(status);
   assert.deepEqual(data.mentions, [], "no watch yet: no mentions");
   assert.deepEqual(data.lookalikes, [], "no lookalike check yet: no finds");

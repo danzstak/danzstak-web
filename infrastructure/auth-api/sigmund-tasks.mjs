@@ -26,6 +26,7 @@
 // are saved with the address held), or look for places to stay. Such an ask gets the rule and no card. The model can
 // add a rule, never take one away.
 
+import { nightLines, parseNight } from "./sigmund-night.mjs";
 import { CONNECTOR_NAMES, canSwitch, connectorKey, connectorStates, isConnector } from "./sigmund-connectors.mjs";
 
 export const SETTINGS_ID = "ops#sigmund"; // the finder's cursors and last run (sigmund-finder-lambda.mjs SETTINGS_ID)
@@ -202,6 +203,27 @@ export function lookalikeFinds(text) {
     && !Number.isNaN(Date.parse(String(row.foundAt || ""))) && (!row.seenAt || (DAY_TEXT.test(String(row.seenAt)) && !Number.isNaN(Date.parse(String(row.seenAt))))))
     .slice(0, BRAND_SHOWN).map(row => ({ host: String(row.host), seenAt: row.seenAt ? String(row.seenAt).slice(0, 10) : "", foundAt: new Date(Date.parse(row.foundAt)).toISOString(), kind: row.kind === "danzstak" ? "danzstak" : "name" }));
 }
+// The morning security check (settings `securityLast`, written by sigmund-security-aws.mjs; queue row SIGMUND-SECURITY,
+// CLAUDE.md daily routine steps 5 and 6): the day, its counts, whether the report was saved, and its lines, red first.
+// A line's names are things (a role, a bucket, a function and its setting's name, a port), never a value; a line that
+// isn't shaped like one, or a name with an @ in it, never reaches Admin. Owner only, like the rest of Admin → Sigmund.
+export const SECURITY_SHOWN = 60;
+const SECURITY_WORD = /^[a-z][a-z-]{1,30}$/, SECURITY_NOTE = /^[A-Z_]{2,30}$/, SECURITY_STATES = ["red", "amber", "green"];
+export function securitySummary(text) {
+  let saved = null;
+  try { saved = JSON.parse(String(text || "")); } catch { saved = null; }
+  if (!saved || typeof saved !== "object" || Array.isArray(saved) || !/^\d{4}-\d{2}-\d{2}$/.test(String(saved.date || "")) || Number.isNaN(Date.parse(String(saved.at || "")))) return null;
+  const whole = value => (Number.isInteger(Number(value)) && Number(value) >= 0 ? Number(value) : 0);
+  const plain = value => String(value || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+  const lines = (Array.isArray(saved.lines) ? saved.lines : []).filter(row => SECURITY_WORD.test(String(row?.area || "")) && SECURITY_WORD.test(String(row?.check || "")) && SECURITY_STATES.includes(row?.state)).slice(0, SECURITY_SHOWN).map(row => ({
+    area: row.area, check: row.check, state: row.state,
+    note: SECURITY_NOTE.test(String(row.note || "")) ? row.note : "",
+    count: row.count === undefined ? null : whole(row.count),
+    names: (Array.isArray(row.names) ? row.names : []).map(plain).filter(name => name && !name.includes("@")).slice(0, 20),
+    connector: SECURITY_WORD.test(String(row.connector || "")) ? row.connector : ""
+  }));
+  return { date: saved.date, at: new Date(Date.parse(saved.at)).toISOString(), red: whole(saved.red), amber: whole(saved.amber), green: whole(saved.green), saved: saved.saved === true, lines };
+}
 // The newest mentions the watch kept (settings `watch`, written on real runs only): the site, its own https page, the
 // page's own title, the term that matched and when. Anything else, or a page off its site, never reaches Admin.
 // GitHub is never a mention (owner 17 Dec 2026: "only reports from broken code or intrustion into the repo"), so a row
@@ -304,10 +326,13 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
       enabled: finderSwitch?.finderEnabled?.BOOL === true,
       switchedAt: finderSwitch?.at?.S || "",
       connectors: connectorStates(connectors),
-      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}), ...(lastRun.watch ? { watch: watchSummary(lastRun.watch) } : {}), ...(lastRun.brand ? { brand: brandSummary(lastRun.brand) } : {}) },
+      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, ...("held" in lastRun ? { found: Number(lastRun.found) || 0, held: Number(lastRun.held) || 0 } : {}), usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}), ...(lastRun.watch ? { watch: watchSummary(lastRun.watch) } : {}), ...(lastRun.brand ? { brand: brandSummary(lastRun.brand) } : {}) },
       mentions: recentMentions(settings?.watch?.S),
       lookalikes: lookalikeFinds(settings?.brandFinds?.S),
       brandRun: brandRunSummary(settings?.brandRun?.S),
+      security: securitySummary(settings?.securityLast?.S),
+      // The night shift (sigmund-night.mjs): last night's runs, verify and database, with a red line for a missed run.
+      night: nightLines(parseNight(settings?.nightShift?.S), clock()),
       today: { searches: Number(day?.brave?.N || 0), usd: Number(day?.usd?.N || 0), caps: DAY_CAPS },
       tasks: [...tasks].reverse().sort((a, b) => String(b.at).localeCompare(String(a.at))), // newest first
       limits: TASK_LIMITS

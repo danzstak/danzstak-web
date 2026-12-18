@@ -29,7 +29,7 @@ import {
   ListUsersInGroupCommand,
   AdminDeleteUserCommand
 } from "@aws-sdk/client-cognito-identity-provider";
-import { S3Client, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { S3Client, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, CopyObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
 import { cleanMediaCrop } from "./media-crop.mjs";
 import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage, publicPostData } from "./post-share-preview.mjs";
@@ -37,7 +37,10 @@ import { MAIL_CONTACT_PARTITION, mailLanguage, mailPage, mailAction } from "./ma
 import { createCardCredit } from "./card-credit.mjs";
 import { createAccountDeletion, CONFIRM_WORD as deleteConfirmWord } from "./account-deletion.mjs";
 import { createAccountEraser, dynamoStore, eraseMediaPrefixes } from "./account-eraser.mjs";
-import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage } from "./signup-cap.mjs";
+import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage, seatId as signupSeatId } from "./signup-cap.mjs";
+import { createFoundingGift, isFoundingInvoke, FOUNDING_PARTITION, FOUNDING_NOTICE_PRODUCT, foundingTourId, foundingNoticeId } from "./founding-gift.mjs";
+import { createReferral, cleanCode as cleanReferralCode, REF_SOURCE, referralNoticeFields } from "./referral.mjs";
+import { createBookedNews, bookedNoticeFields } from "./booked-news.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { pitchFooter } from "./made-with.mjs";
 import { bookingEmailHtml, bookingEpkPreview } from "./pitch-email.mjs";
@@ -71,6 +74,7 @@ import { createShopRelease } from "./shop-release.mjs";
 import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
+import { createSigmundArt } from "./sigmund-art.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
 import { createPressReplies } from "./press-replies.mjs";
@@ -349,7 +353,7 @@ async function personalPhoneService() {
 
 // AI EPK builder (task 08): Claude through the Anthropic API, key in Secrets Manager danzstak/ai/anthropic-key
 // (JSON {"apiKey": ...}, read through the managed policy DanzStakAnthropicKeyRead). Brave Search from the existing
-// BRAVE_SEARCH_API_KEY setting, or the optional secret danzstak/ai/brave-search-key. Fail-closed: without the
+// optional secret danzstak/ai/brave-search-key (braveSearchKey below). Fail-closed: without the
 // Anthropic key the builder says "AI builder coming soon" and nothing can be charged.
 // Google Places key (owner 2026-12-01: "i will pay for google places"): from Secrets Manager danzstak/places/google-key
 // (JSON {"apiKey": ...}, read through DanzStakGooglePlacesKeyRead), else the GOOGLE_PLACES_API_KEY setting. Read once per
@@ -368,6 +372,18 @@ async function googlePlacesKey() {
 }
 const anthropicSecretName = process.env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key";
 const braveSecretName = process.env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key";
+// Brave Search (the AI builders' web research, the promoter and venue search): the key is read from Secrets Manager
+// danzstak/ai/brave-search-key (JSON {"apiKey": ...}, through DanzStakBraveKeyRead), the way the Places key is. A
+// BRAVE_SEARCH_API_KEY setting, if one is set, wins. Read once per 10 minutes; without a key, web search is skipped.
+let braveKeyCache = { value: "", at: 0 };
+async function braveSearchKey() {
+  const fromSetting = String(globalThis.process?.env?.BRAVE_SEARCH_API_KEY || "").trim();
+  if (fromSetting) return fromSetting;
+  if (Date.now() - braveKeyCache.at < 10 * 60 * 1000) return braveKeyCache.value;
+  const value = await optionalAiSecret(braveSecretName, ["apiKey", "BRAVE_SEARCH_API_KEY", "key", "value"]);
+  braveKeyCache = { value: String(value || "").trim(), at: Date.now() };
+  return braveKeyCache.value;
+}
 let aiEpkPromise = null, aiEpkLoadedAt = 0, aiProfile = null, aiShop = null, aiLlmClient = null, hometownLook = null, sigmundSearch = null, sigmund = null;
 async function aiShopHandler() { await aiEpkHandler(); return aiShop; }
 async function aiProfileHandler() { await aiEpkHandler(); return aiProfile; }
@@ -473,7 +489,7 @@ function aiEpkHandler() {
   aiEpkPromise = (async () => {
     const [anthropicKey, braveKey] = await Promise.all([
       optionalAiSecret(anthropicSecretName, ["apiKey", "ANTHROPIC_API_KEY", "key", "value"]),
-      String(process.env.BRAVE_SEARCH_API_KEY || "").trim() || optionalAiSecret(braveSecretName, ["apiKey", "BRAVE_SEARCH_API_KEY", "key", "value"])
+      braveSearchKey()
     ]);
     const llm = aiProviders(anthropicKey);
     aiLlmClient = llm;
@@ -1065,7 +1081,7 @@ function safeReturnPath(value) {
   return /^\/messages\.html\?invite=[A-Za-z0-9_-]{43}$/.test(path) ? path : "";
 }
 
-async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "", acceptLanguage = "", passCode = "", source = "") {
+async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "", acceptLanguage = "", passCode = "", source = "", referral = "") {
   const state = randomValue();
   const verifier = randomValue();
   const nonce = randomValue();
@@ -1086,6 +1102,8 @@ async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "
   if (mode === "reauth") pendingItem.reauthentication = { BOOL: true };
   if (mode === "signup" && validPassCode(passCode)) pendingItem.passCode = { S: passCode };
   if (mode === "signup") pendingItem.source = { S: sourceTag(source) }; // GROWTH part 3: counted once, only if the account is new
+  // REFERRAL: an invite code from ?ref= or typed at sign-up. Kept only if it looks like one; checked at the callback.
+  if (mode === "signup" && cleanReferralCode(referral)) pendingItem.referral = { S: cleanReferralCode(referral) };
 
   await db.send(new PutItemCommand({
     TableName: tableName,
@@ -1511,6 +1529,123 @@ const giftRedeem = createGiftRedeem({
   },
   balances: userId => opsAdmin().balances(userId),
   log: (message, name, tail) => console.error(message, { errorName: name, ...(tail ? { codeEnd: tail } : {}) })
+});
+
+// The founding member gift (founding-gift.mjs): an AI EPK and an AI profile for every account in the first places.
+const foundingKey = accountId => ({ userId: { S: FOUNDING_PARTITION }, tourId: { S: foundingTourId(accountId) } });
+const foundingGift = createFoundingGift({
+  tableName: toursTable, giftPlan, creditItems: opsCreditItems,
+  transact: items => db.send(new TransactWriteItemsCommand({ TransactItems: items })),
+  noticeFor: async (accountId, at) => giftNotice({ tableName: engagementNotificationsTable, email: await accountForSub(accountId), product: FOUNDING_NOTICE_PRODUCT, quantity: 1, requestId: foundingNoticeId(accountId), at }),
+  async givenIds() {
+    const ids = new Set(); let start;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: FOUNDING_PARTITION } }, ProjectionExpression: "accountId", ...(start ? { ExclusiveStartKey: start } : {}) }));
+      for (const item of page.Items || []) if (item.accountId?.S) ids.add(item.accountId.S);
+      start = page.LastEvaluatedKey;
+    } while (start);
+    return ids;
+  },
+  // Every account that finished signing up (confirmed) and is enabled; the directory answers 60 at a time.
+  async listAccounts() {
+    const accounts = []; let token;
+    for (let page = 0; page < 100; page++) {
+      const result = await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Limit: 60, ...(token ? { PaginationToken: token } : {}) }));
+      for (const user of result.Users || []) {
+        const id = user.Attributes?.find(attribute => attribute.Name === "sub")?.Value || "";
+        accounts.push({ id, active: user.Enabled !== false && ["CONFIRMED", "EXTERNAL_PROVIDER"].includes(user.UserStatus) });
+      }
+      token = result.PaginationToken;
+      if (!token) break;
+    }
+    return accounts;
+  },
+  async passSeat(accountId) {
+    const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: signupSeatId(sha256, accountId) } }, ConsistentRead: true }));
+    return found.Item?.via?.S === "pass";
+  },
+  async getMarker(accountId) {
+    const found = await db.send(new GetItemCommand({ TableName: toursTable, Key: foundingKey(accountId), ConsistentRead: true }));
+    return found.Item ? { closedAt: found.Item.closedAt?.S || "" } : null;
+  },
+  async epkBuildsLeft(accountId) {
+    const found = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: accountId }, tourId: { S: "AI_EPK#CREDITS" } }, ConsistentRead: true }));
+    return Number(found.Item?.builds?.N || 0);
+  },
+  async closeCard(accountId, at) {
+    await db.send(new UpdateItemCommand({ TableName: toursTable, Key: foundingKey(accountId), UpdateExpression: "SET closedAt = :at", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeValues: { ":at": { S: at } } }));
+  },
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders, allowedOrigins,
+  log: (message, detail) => console.error(message, detail)
+});
+
+// REFERRAL (referral.mjs): every member's invite code, who brought whom, and the credits at a friend's 75% profile.
+async function referralAccount(accountId) {
+  if (!/^[a-f0-9-]{36}$/.test(String(accountId || ""))) return null;
+  const user = await opsUserBy(`sub = "${accountId}"`);
+  if (!user) return null;
+  return { user, email: opsAttr(user, "email").trim().toLowerCase(), active: user.Enabled !== false && ["CONFIRMED", "EXTERNAL_PROVIDER"].includes(user.UserStatus) };
+}
+const referral = createReferral({
+  tableName: toursTable, giftPlan, creditItems: opsCreditItems, randomBytes, noticeTable: engagementNotificationsTable,
+  transact: items => db.send(new TransactWriteItemsCommand({ TransactItems: items })),
+  getItem: async key => (await db.send(new GetItemCommand({ TableName: toursTable, Key: key, ConsistentRead: true }))).Item || null,
+  queryItems: async partition => (await queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: partition } }, ConsistentRead: true })),
+  account: referralAccount,
+  // The values GET /profiles answers with (call-signaling), read from the same records, so 75% here is 75% on the page.
+  async readProfile(accountId, known) {
+    const found = known?.user ? known : await referralAccount(accountId);
+    if (!found?.email) return null;
+    const item = (await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: found.email } }, ConsistentRead: true }))).Item || {};
+    const text = field => String(item[field]?.S || "");
+    return {
+      picture: text("profileAvatarKey") || opsAttr(found.user, "picture"), cover: text("profileCoverKey"),
+      name: text("profileName") || opsAttr(found.user, "name") || opsAttr(found.user, "preferred_username") || "DanzStak member",
+      handle: text("profileHandle") || opsAttr(found.user, "preferred_username") || "danzstak-member",
+      bio: text("profileBio"), location: text("profileLocation"), story: text("profileStory"), website: text("profileWebsite")
+    };
+  },
+  paused: async accountId => Boolean(await accountRestriction(accountId)),
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders, allowedOrigins,
+  log: (message, detail) => console.error(message, detail)
+});
+
+// The member's published EPK: the act, genres and town, and its photo and logo (never a draft). The Signal and booked news.
+async function signalEpkOf(userId) {
+  const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", FilterExpression: "ownerId = :o", ExpressionAttributeValues: { ":p": { S: epkPublicPartition }, ":o": { S: userId } }, ProjectionExpression: "tourId, #plan, updatedAt", ExpressionAttributeNames: { "#plan": "plan" } }));
+  const item = (page.Items || []).sort((a, b) => String(b.updatedAt?.S || "").localeCompare(String(a.updatedAt?.S || "")))[0];
+  if (!item) return null;
+  let kit = null; try { kit = JSON.parse(item.plan?.S || "null"); } catch { kit = null; }
+  const entry = epkIndexEntry(item.tourId?.S || "", kit, item.updatedAt?.S);
+  return entry ? { epkId: entry.publicId, act: entry.name, genres: entry.genres, hometown: entry.hometown, photoKey: entry.photoKey, logoKey: entry.logoKey } : null;
+}
+// LAUNCH-KIT part 4: a first booking is news, only with the artist's yes (booked-news.mjs). The booking is read from the
+// member's saved workspace here, never from the page, so only a Confirmed booking can be announced.
+async function bookedNewsBookings(userId) {
+  const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }))).Item;
+  let venues = []; try { venues = item?.plan?.S ? JSON.parse(item.plan.S).venues || [] : []; } catch { venues = []; }
+  return venues.filter(venue => venue && typeof venue === "object").map(venue => {
+    const booking = venue.booking || {}, status = legacyBookingStatuses.get(booking.stage) || booking.status || booking.stage;
+    return { id: pipelineVenueId(venue), name: String(venue.name || ""), address: String(venue.address || ""), status: String(status || ""), showDate: String(booking.showDate || "") };
+  });
+}
+const bookedNews = createBookedNews({
+  tableName: toursTable, postsTable, noticeTable: engagementNotificationsTable,
+  transact: items => db.send(new TransactWriteItemsCommand({ TransactItems: items })),
+  getItem: async (table, key) => (await db.send(new GetItemCommand({ TableName: table, Key: key, ConsistentRead: true }))).Item || null,
+  readBookings: userId => bookedNewsBookings(userId),
+  epkOf: userId => signalEpkOf(userId),
+  nameOf: userId => newsActName(userId),
+  async officialAccount() { const id = await danzstakNewsAccount(); const found = id ? await referralAccount(id) : null; return found?.email ? { id, email: found.email } : null; },
+  async owners() { const subs = await listOwnerSubs(); const found = await Promise.all(subs.map(sub => referralAccount(sub).catch(() => null))); return found.map(account => account?.email).filter(Boolean); },
+  isOwner: userId => ops.isOwner(userId),
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders: origin => corsHeaders(origin), allowedOrigins,
+  paused: async userId => Boolean(await accountRestriction(userId)),
+  newId: () => randomUUID(),
+  log: (message, name) => console.warn(message, name)
 });
 
 // NEWS part 1: fan email lists (fan-list.mjs). One list per artist account, joined from a published EPK or the profile.
@@ -2005,6 +2140,8 @@ const ops = createOps({
   listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
   restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
   removeAccount: entry => removeAccountNow(entry),
+  foundingBackfill: ({ by }) => foundingGift.backfill({ by, deadline: Date.now() + 22000 }),
+  broughtBy: () => referral.broughtBy(),
   ownerSubs: listOwnerSubs,
   corsHeaders, allowedOrigins, sha256,
   async getDay(id) {
@@ -2091,6 +2228,27 @@ const sigmundTasks = createSigmundTasks({
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
   corsHeaders, allowedOrigins, llm: async () => { await aiEpkHandler(); return aiLlmClient; }, runFinder: startSigmundFinder,
   randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
+});
+
+// SIGMUND-ART (sigmund-art.mjs): pictures behind Sigmund's `art` connector, saved in the media bucket under sigmund/art/.
+// A member's photo goes in their own folder (the same prefix as their other media).
+// No model is wired: the one the queue row names reached its end of life on Bedrock, and the owner chooses the next.
+const sigmundArt = createSigmundArt({
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand, TransactWriteItemsCommand },
+  tableName, toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
+  corsHeaders, allowedOrigins,
+  mediaPrefixOf: userId => mediaOwnerPrefixForUser(userId),
+  putObject: ({ key, body, contentType }) => s3.send(new PutObjectCommand({ Bucket: mediaBucket, Key: key, Body: body, ContentType: contentType, CacheControl: "private, max-age=31536000, immutable" })),
+  deleteObject: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
+  signedUrl: key => signedMediaUrl(key, 3600),
+  // Saved media: an upload made with the site's signed upload (POST /stories) is checked, then copied under sigmund/art/.
+  async headObject(key) {
+    try { const head = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key })); return { bytes: Number(head.ContentLength || 0), contentType: head.ContentType || "" }; }
+    catch (error) { if (error?.name === "NotFound" || error?.$metadata?.httpStatusCode === 404) return null; throw error; }
+  },
+  copyObject: ({ from, to, contentType }) => s3.send(new CopyObjectCommand({ Bucket: mediaBucket, Key: to, CopySource: `${mediaBucket}/${from.split("/").map(encodeURIComponent).join("/")}`, ContentType: contentType, MetadataDirective: "REPLACE", CacheControl: "private, max-age=31536000, immutable" })),
+  randomId: () => randomBytes(8).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
 });
 
 // POST /waitlist { email }: one record per address, kept only to write once when places open.
@@ -2276,7 +2434,7 @@ async function startSignup(event) {
   const passCode = String(event.queryStringParameters?.pass || "");
   const passed = validPassCode(passCode) && await waitlistPassValid(passCode);
   if (!passed && !(await signupCap.status({ fresh: true })).open) return redirect(siteUrl + "/?signup=full");
-  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event), passed ? passCode : "", event.queryStringParameters?.src);
+  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event), passed ? passCode : "", event.queryStringParameters?.src, event.queryStringParameters?.ref);
 }
 
 // COMPLETE SECURE LOGIN
@@ -2438,7 +2596,11 @@ async function completeLogin(event) {
   // A new account takes one of the places; when none is left the sign-in ends on the waitlist screen.
   const seat = await signupCap.claim(user.sub, pending.passCode?.S || "");
   if (!seat.ok) { ops.metric({ signupsRefused: 1 }); return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]); }
-  if (seat.existing === false) { await ops.bump({ signups: 1 }); if (pending.source?.S) await ops.source("signup", pending.source.S); }
+  // REFERRAL: a new account keeps who brought it (once, never yourself); a sign-up with a code counts as source "ref".
+  const brought = seat.existing === false && pending.referral?.S ? await referral.attach(user.sub, pending.referral.S, seat) : "none";
+  if (seat.existing === false) { await ops.bump({ signups: 1 }); if (brought === "attached") await ops.source("signup", REF_SOURCE); else if (pending.source?.S) await ops.source("signup", pending.source.S); }
+  // A new place under the limit brings the founding member gift (never a place given past it by a waitlist pass).
+  await foundingGift.onSignup(user.sub, seat);
   await ops.active(user.sub);
 
   let acceptedLegal = null;
@@ -3833,7 +3995,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -4842,7 +5004,7 @@ async function googlePlacesSearch(point, queries, radiusMiles = 30) {
 // Promoters and party crews (owner 2026-11-16): web search in English and the city's language.
 const promoterCache = new Map();
 async function webPromoterResearch(point, genre = "") {
-  const apiKey = String(globalThis.process?.env?.BRAVE_SEARCH_API_KEY || "").trim();
+  const apiKey = await braveSearchKey();
   if (!apiKey) return { skipped: true, promoters: [] };
   const queries = promoterQueries(point, genre), cacheKey = `${queries.map(item => item.query).join("|")}`.toLowerCase();
   const cached = promoterCache.get(cacheKey);
@@ -4873,7 +5035,7 @@ async function webPromoterResearch(point, genre = "") {
 }
 
 async function webVenueResearch(point, genre = "") {
-  const apiKey = String(globalThis.process?.env?.BRAVE_SEARCH_API_KEY || "").trim();
+  const apiKey = await braveSearchKey();
   if (!apiKey) return { skipped: true, leads: [] };
   const queryTerms = venueDiscoveryQueries(point, genre).slice(0, 2);
   const leads = [];
@@ -6391,14 +6553,7 @@ const signalService = () => signalInstance ||= createSignal({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
   // The member's published EPK: the act, genres and town, and its photo and logo (never a draft).
-  epkOf: async userId => {
-    const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", FilterExpression: "ownerId = :o", ExpressionAttributeValues: { ":p": { S: epkPublicPartition }, ":o": { S: userId } }, ProjectionExpression: "tourId, #plan, updatedAt", ExpressionAttributeNames: { "#plan": "plan" } }));
-    const item = (page.Items || []).sort((a, b) => String(b.updatedAt?.S || "").localeCompare(String(a.updatedAt?.S || "")))[0];
-    if (!item) return null;
-    let kit = null; try { kit = JSON.parse(item.plan?.S || "null"); } catch { kit = null; }
-    const entry = epkIndexEntry(item.tourId?.S || "", kit, item.updatedAt?.S);
-    return entry ? { epkId: entry.publicId, act: entry.name, genres: entry.genres, hometown: entry.hometown, photoKey: entry.photoKey, logoKey: entry.logoKey } : null;
-  },
+  epkOf: userId => signalEpkOf(userId),
   paused: async userId => Boolean(await accountRestriction(userId)),
   readMedia: async key => {
     const object = await s3.send(new GetObjectCommand({ Bucket: mediaBucket, Key: key }));
@@ -7805,7 +7960,9 @@ async function bookingWorkspace(event, method) {
   // A newly confirmed or played show is the strongest sign the club is alive (shared, no member identity).
   const booked = venues.filter(venue => ["confirmed", "played"].includes(stageOf(venue.booking.status)) && !["confirmed", "played"].includes(stageOf(savedStatus.get(pipelineVenueId(venue)) || "")));
   await Promise.all(booked.map(venue => recordVenueSignal(venue.venueKey, "booked")));
-  return reply(200, { revision, estimate, statuses });
+  // LAUNCH-KIT: a booking that reached Confirmed with this save; the page then asks "Tell DanzStak you're booked?" once.
+  const newlyConfirmed = booked.filter(venue => venue.booking.status === "Confirmed").map(venue => pipelineVenueId(venue));
+  return reply(200, { revision, estimate, statuses, newlyConfirmed });
 }
 
 async function bookingIdentity(event) {
@@ -8202,7 +8359,8 @@ async function hourly() {
   return { erase, payouts, ticketPayouts, tight, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
-export const handler = async event => pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+// Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).
+export const handler = async event => isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;
@@ -8284,8 +8442,12 @@ async function routeRequest(event) {
 
     if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
+    if (path === "/sigmund/art") { const artResponse = await sigmundArt.handle(event, method, path); if (artResponse) return artResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }
+    if (path === "/founding") { const foundingResponse = await foundingGift.handle(event, method, path); if (foundingResponse) return foundingResponse; }
+    if (path === "/booked-news" || path === "/booked-news/draft") { const bookedResponse = await bookedNews.handle(event, method, path); if (bookedResponse) return bookedResponse; }
+    if (path === "/referral" || path === "/referral/check" || path === "/referral/welcome") { const referralResponse = await referral.handle(event, method, path); if (referralResponse) return referralResponse; }
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path === "/card-credit" || path === "/card-credit/claim") return await cardCreditRoute(event, method, path);

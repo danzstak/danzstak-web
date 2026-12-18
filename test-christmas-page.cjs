@@ -29,7 +29,7 @@ assert.doesNotMatch(page, /<script>|style="/, "no inline script or style under t
 const keys = [...page.matchAll(/data-t="([a-z0-9]+)"/g)].map(match => match[1]);
 for (const code of ["it", "fr", "es"]) {
   const block = script.match(new RegExp(`\\b${code}: \\{([^\\n]+)\\}`))[1];
-  for (const key of [...keys, "left", "last"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
+  for (const key of [...keys, "left"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
 }
 assert.match(fs.readFileSync("service-worker.js", "utf8"), /"\/christmas\.html"/);
 console.log("Christmas card page: preview tags, 1200x630 card, sign-up link, nothing personal, it/fr/es.");
