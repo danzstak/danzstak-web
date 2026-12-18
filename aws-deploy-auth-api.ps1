@@ -471,6 +471,29 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Google Places key policy could not be attached to the Auth API role." }
   } }
 
+  # Brave Search (the AI builders' web research, the promoter and venue search): the key lives in Secrets Manager
+  # danzstak/ai/brave-search-key (JSON {"apiKey": ...}); this managed policy lets the Auth API read that one secret.
+  $bravePolicyName = "DanzStakBraveKeyRead"
+  $bravePolicyArn = "arn:aws:iam::$($identity.Account):policy/$bravePolicyName"
+  $bravePolicy = Join-Path $TempRoot "danzstak-brave-key-policy.json"
+  @{
+    Version = "2012-10-17"
+    Statement = @(@{ Sid = "BraveSearchKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/ai/brave-search-key-*" })
+  } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $bravePolicy -Encoding ascii
+  aws iam get-policy --policy-arn $bravePolicyArn --output json 2>$null | Out-Null
+  $bravePolicyExists = $LASTEXITCODE -eq 0
+  $global:LASTEXITCODE = 0
+  if (-not $bravePolicyExists) { Invoke-Change "Create managed policy $bravePolicyName (read danzstak/ai/brave-search-key)" {
+    aws iam create-policy --policy-name $bravePolicyName --policy-document "file://$bravePolicy" --output json | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Brave Search key policy could not be created." }
+  } }
+  $braveAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
+  if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
+  if ($braveAttached -notcontains $bravePolicyArn) { Invoke-Change "Attach $bravePolicyName to the Auth API role" {
+    aws iam attach-role-policy --role-name $RoleName --policy-arn $bravePolicyArn
+    if ($LASTEXITCODE -ne 0) { throw "Brave Search key policy could not be attached to the Auth API role." }
+  } }
+
   # Ask Sigmund (spec 51): his instructions are DanzStak's own and never in the public repository. They live in the private
   # bucket danzstak-sigmund-private under sigmund/; this managed policy lets the Auth API read only those objects.
   $sigmundPolicyName = "DanzStakSigmundPromptRead"

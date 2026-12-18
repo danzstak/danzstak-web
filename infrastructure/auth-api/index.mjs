@@ -350,7 +350,7 @@ async function personalPhoneService() {
 
 // AI EPK builder (task 08): Claude through the Anthropic API, key in Secrets Manager danzstak/ai/anthropic-key
 // (JSON {"apiKey": ...}, read through the managed policy DanzStakAnthropicKeyRead). Brave Search from the existing
-// BRAVE_SEARCH_API_KEY setting, or the optional secret danzstak/ai/brave-search-key. Fail-closed: without the
+// optional secret danzstak/ai/brave-search-key (braveSearchKey below). Fail-closed: without the
 // Anthropic key the builder says "AI builder coming soon" and nothing can be charged.
 // Google Places key (owner 2026-12-01: "i will pay for google places"): from Secrets Manager danzstak/places/google-key
 // (JSON {"apiKey": ...}, read through DanzStakGooglePlacesKeyRead), else the GOOGLE_PLACES_API_KEY setting. Read once per
@@ -369,6 +369,18 @@ async function googlePlacesKey() {
 }
 const anthropicSecretName = process.env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key";
 const braveSecretName = process.env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key";
+// Brave Search (the AI builders' web research, the promoter and venue search): the key is read from Secrets Manager
+// danzstak/ai/brave-search-key (JSON {"apiKey": ...}, through DanzStakBraveKeyRead), the way the Places key is. A
+// BRAVE_SEARCH_API_KEY setting, if one is set, wins. Read once per 10 minutes; without a key, web search is skipped.
+let braveKeyCache = { value: "", at: 0 };
+async function braveSearchKey() {
+  const fromSetting = String(globalThis.process?.env?.BRAVE_SEARCH_API_KEY || "").trim();
+  if (fromSetting) return fromSetting;
+  if (Date.now() - braveKeyCache.at < 10 * 60 * 1000) return braveKeyCache.value;
+  const value = await optionalAiSecret(braveSecretName, ["apiKey", "BRAVE_SEARCH_API_KEY", "key", "value"]);
+  braveKeyCache = { value: String(value || "").trim(), at: Date.now() };
+  return braveKeyCache.value;
+}
 let aiEpkPromise = null, aiEpkLoadedAt = 0, aiProfile = null, aiShop = null, aiLlmClient = null, hometownLook = null, sigmundSearch = null, sigmund = null;
 async function aiShopHandler() { await aiEpkHandler(); return aiShop; }
 async function aiProfileHandler() { await aiEpkHandler(); return aiProfile; }
@@ -474,7 +486,7 @@ function aiEpkHandler() {
   aiEpkPromise = (async () => {
     const [anthropicKey, braveKey] = await Promise.all([
       optionalAiSecret(anthropicSecretName, ["apiKey", "ANTHROPIC_API_KEY", "key", "value"]),
-      String(process.env.BRAVE_SEARCH_API_KEY || "").trim() || optionalAiSecret(braveSecretName, ["apiKey", "BRAVE_SEARCH_API_KEY", "key", "value"])
+      braveSearchKey()
     ]);
     const llm = aiProviders(anthropicKey);
     aiLlmClient = llm;
@@ -4895,7 +4907,7 @@ async function googlePlacesSearch(point, queries, radiusMiles = 30) {
 // Promoters and party crews (owner 2026-11-16): web search in English and the city's language.
 const promoterCache = new Map();
 async function webPromoterResearch(point, genre = "") {
-  const apiKey = String(globalThis.process?.env?.BRAVE_SEARCH_API_KEY || "").trim();
+  const apiKey = await braveSearchKey();
   if (!apiKey) return { skipped: true, promoters: [] };
   const queries = promoterQueries(point, genre), cacheKey = `${queries.map(item => item.query).join("|")}`.toLowerCase();
   const cached = promoterCache.get(cacheKey);
@@ -4926,7 +4938,7 @@ async function webPromoterResearch(point, genre = "") {
 }
 
 async function webVenueResearch(point, genre = "") {
-  const apiKey = String(globalThis.process?.env?.BRAVE_SEARCH_API_KEY || "").trim();
+  const apiKey = await braveSearchKey();
   if (!apiKey) return { skipped: true, leads: [] };
   const queryTerms = venueDiscoveryQueries(point, genre).slice(0, 2);
   const leads = [];
