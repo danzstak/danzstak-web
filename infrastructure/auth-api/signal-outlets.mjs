@@ -260,7 +260,8 @@ export async function checkOutletName(name, { genre = "", kind = "magazine" } = 
   const found = await read(site);
   if (!found?.readable) return { status: "not_found" };
   if (found.refuses) return { status: "no_submissions" };
-  if (!found.music && kind !== "news") return { status: "not_music" };
+  // Every outlet is kept, music or not (owner 18 Dec: "keep all outlets the signal is not just a music news outlet but a
+  // new outlet"); the other tests still hold.
   if (!found.activeAt || now - found.activeAt > ACTIVE_DAYS * 86400000) return { status: "inactive" };
   if (found.channel === "none") return { status: "no_submissions" };
   const genreWord = text(genre, 40).toLowerCase();
