@@ -7,6 +7,7 @@ import { lookup } from "node:dns/promises";
 import { fetchPublicPage } from "./promoter-contact.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { robotsAllows, decodeHtml } from "./ai-epk.mjs";
+import { storyLink } from "./sigmund-finder.mjs";
 
 export const OUTLET_KINDS = Object.freeze(["magazine", "blog", "regional", "radio_station", "radio_show", "podcast", "news"]);
 export const OUTLET_CHANNELS = Object.freeze(["email", "form_only", "paid_platform", "none"]);
@@ -56,7 +57,11 @@ export function outletLinks(html, base) {
     let url; try { url = new URL(decodeHtml(match[1]), base); } catch { continue; }
     if (PAID_PLATFORMS.some(host => bare(url.hostname) === host || bare(url.hostname).endsWith(`.${host}`))) { if (!paid && url.protocol === "https:") paid = url.href; continue; }
     if (url.protocol !== "https:" || bare(url.hostname) !== bare(home.hostname) || url.href === base) continue;
-    const label = `${url.pathname} ${match[2].replace(/<[^>]+>/g, " ")}`.toLowerCase();
+    // A news site's home page links its stories, and a headline's slug ("diplomatic-contacts", lrt.lt 17 Dec) once took
+    // the contact page's place, so a story was saved as the submission link. A link that looks like a story counts only
+    // when its own short words name the page: the finder's rule (storyLink, 14 Dec).
+    const words = match[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const label = (storyLink(url.pathname) ? (words.length <= 40 ? words : "") : `${url.pathname} ${words}`).toLowerCase();
     if (!submit && SUBMIT_WORDS.test(label)) submit = url.href;
     else if (!contact && CONTACT_WORDS.test(label)) contact = url.href;
   }
