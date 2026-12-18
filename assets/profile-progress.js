@@ -57,7 +57,7 @@
     let profile = null; try { profile = await ownProfile(); } catch { return; }
     if (!profile || profile.isOwner === false) return;
     const state = progress(profile);
-    if (state.landInMix) return;
+    if (state.landInMix) { mountInvite(); return; }
     const started = Date.now();
     (function place() {
       // Under the tabs, above what they show (owner 2026-12-02 checks: above the tabs it pushed them off a small screen).
@@ -66,6 +66,48 @@
       document.querySelector(".profile-progress")?.remove();
       anchor.insertAdjacentElement("afterend", card(state));
       if (params.get("finish") === "1") { try { const url = new URL(location.href); url.searchParams.delete("finish"); history.replaceState(history.state, "", url.pathname + url.search + url.hash); } catch {} }
+    })();
+  }
+  // ---- LAUNCH-KIT: welcome steps end on inviting (owner 17 Dec) ----
+  // Past 75%, one card on your own profile: "Bring the people who come to your shows", Share my invite link (the phone's
+  // share sheet, or the link copied) and Not now. Either answer is kept on the account (POST /referral/welcome), so it is
+  // asked once and never again, on any device.
+  let inviteMounting = false;
+  async function mountInvite() {
+    if (inviteMounting || document.querySelector(".profile-invite")) return;
+    inviteMounting = true;
+    let data = null;
+    try { const response = await fetch(`${api}/referral`, { credentials: "include", cache: "no-store" }); if (response.ok) data = await response.json(); } catch {}
+    inviteMounting = false;
+    if (!data || data.welcomed || !/^https:\/\/danzstak\.com\/\?ref=[A-HJ-NP-Z2-9]{6}$/.test(String(data.link || ""))) return;
+    const box = document.createElement("section"); box.className = "profile-invite"; box.setAttribute("aria-labelledby", "profileInviteTitle");
+    const title = document.createElement("h2"); title.id = "profileInviteTitle"; title.textContent = say("Bring the people who come to your shows");
+    const note = document.createElement("p"); note.className = "profile-invite__note"; note.textContent = say("Your invite link is ready. Send it to the people who come to your shows.");
+    const status = document.createElement("p"); status.className = "profile-invite__status"; status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
+    const actions = document.createElement("div"); actions.className = "profile-invite__actions";
+    const share = document.createElement("button"); share.type = "button"; share.className = "profile-invite__share"; share.dataset.iconLayout = "label"; share.textContent = say("Share my invite link");
+    const later = document.createElement("button"); later.type = "button"; later.className = "profile-invite__later"; later.dataset.iconLayout = "label"; later.textContent = say("Not now");
+    const answer = async value => {
+      try { await fetch(`${api}/referral/welcome`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answer: value }) }); } catch {}
+      setTimeout(() => box.remove(), value === "shared" ? 1200 : 0);
+    };
+    share.addEventListener("click", async () => {
+      status.textContent = "";
+      if (navigator.share) {
+        try { await navigator.share({ title: "DanzStak", text: say("Join me on DanzStak. My invite code: {code}").replace("{code}", data.code), url: data.link }); answer("shared"); }
+        catch (error) { if (error?.name !== "AbortError") { try { await navigator.clipboard.writeText(data.link); status.textContent = say("Link copied."); answer("shared"); } catch {} } }
+        return;
+      }
+      try { await navigator.clipboard.writeText(data.link); status.textContent = say("Link copied."); answer("shared"); } catch { status.textContent = data.link; }
+    });
+    later.addEventListener("click", () => answer("later"));
+    actions.append(share, later);
+    box.append(title, note, actions, status);
+    const started = Date.now();
+    (function place() {
+      const anchor = document.querySelector(".profile-tabs") || document.querySelector(".profile-actions");
+      if (!anchor) { if (Date.now() - started < 10000) setTimeout(place, 200); return; }
+      if (!document.querySelector(".profile-invite")) anchor.insertAdjacentElement("afterend", box);
     })();
   }
   window.danzstakProfileProgress = { progress, landing, PARTS, LAND_IN_MIX_AT, askReferralCheck };

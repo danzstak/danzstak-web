@@ -12,6 +12,14 @@
     es: { "Invite friends": "Invitar amigos", "Bring 1 friend, get 1 booking email credit. Bring 3, get 5 in all.": "Trae 1 amigo y recibe 1 crédito de correo de contratación. Trae 3 y recibe 5 en total.", "Your invite code": "Tu código de invitación", "Copy link": "Copiar enlace", "Share": "Compartir", "Link copied.": "Enlace copiado.", "Select and copy the link above.": "Selecciona y copia el enlace de arriba.", "Your device could not open the share sheet. Copy the link instead.": "Tu dispositivo no pudo abrir el menú para compartir. Copia el enlace.", "Join me on DanzStak. My invite code: {code}": "Únete a mí en DanzStak. Mi código de invitación: {code}", "0 of 3 friends · 1 credit at your first friend": "0 de 3 amigos · 1 crédito con el primer amigo", "{n} of 3 friends · 4 more credits at 3": "{n} de 3 amigos · 4 créditos más con 3", "{n} friends · all 5 credits earned": "{n} amigos · los 5 créditos ganados", "A friend counts once their profile is 75% done.": "Un amigo cuenta cuando su perfil está completo al 75 %.", "Friends who joined with your code": "Amigos que se unieron con tu código", "Loading…": "Cargando…", "Couldn't load. Try again.": "No se pudo cargar. Inténtalo de nuevo.", "Try again": "Reintentar", "Close": "Cerrar", "Sign in to see your invite code.": "Inicia sesión para ver tu código de invitación." },
     de: { "Invite friends": "Freunde einladen", "Bring 1 friend, get 1 booking email credit. Bring 3, get 5 in all.": "Bring 1 Freund mit und erhalte 1 Booking-E-Mail-Guthaben. Bring 3 mit und erhalte insgesamt 5.", "Your invite code": "Dein Einladungscode", "Copy link": "Link kopieren", "Share": "Teilen", "Link copied.": "Link kopiert.", "Select and copy the link above.": "Wähle den Link oben aus und kopiere ihn.", "Your device could not open the share sheet. Copy the link instead.": "Dein Gerät konnte das Teilen-Menü nicht öffnen. Kopiere stattdessen den Link.", "Join me on DanzStak. My invite code: {code}": "Komm zu mir auf DanzStak. Mein Einladungscode: {code}", "0 of 3 friends · 1 credit at your first friend": "0 von 3 Freunden · 1 Guthaben beim ersten Freund", "{n} of 3 friends · 4 more credits at 3": "{n} von 3 Freunden · 4 weitere Guthaben bei 3", "{n} friends · all 5 credits earned": "{n} Freunde · alle 5 Guthaben verdient", "A friend counts once their profile is 75% done.": "Ein Freund zählt, sobald sein Profil zu 75 % fertig ist.", "Friends who joined with your code": "Freunde, die mit deinem Code beigetreten sind", "Loading…": "Wird geladen…", "Couldn't load. Try again.": "Laden fehlgeschlagen. Versuche es erneut.", "Try again": "Erneut versuchen", "Close": "Schließen", "Sign in to see your invite code.": "Melde dich an, um deinen Einladungscode zu sehen." }
   };
+  // LAUNCH-KIT words: the title is the queue row's; the rest is Claude's (owner's OK in the PR).
+  const CARD_WORDS = {
+    it: { "Share that you're on DanzStak": "Fai sapere che sei su DanzStak", "Tall fits Instagram and TikTok. Wide fits Facebook and X.": "Verticale per Instagram e TikTok. Orizzontale per Facebook e X.", "Share tall picture": "Condividi immagine verticale", "Share wide picture": "Condividi immagine orizzontale", "Making your picture…": "Preparo la tua immagine…", "Picture saved. Link copied.": "Immagine salvata. Link copiato.", "Couldn't make the picture. Try again.": "Non è stato possibile creare l'immagine. Riprova." },
+    fr: { "Share that you're on DanzStak": "Dis que tu es sur DanzStak", "Tall fits Instagram and TikTok. Wide fits Facebook and X.": "Vertical pour Instagram et TikTok. Horizontal pour Facebook et X.", "Share tall picture": "Partager l'image verticale", "Share wide picture": "Partager l'image horizontale", "Making your picture…": "Création de ton image…", "Picture saved. Link copied.": "Image enregistrée. Lien copié.", "Couldn't make the picture. Try again.": "Impossible de créer l'image. Réessaie." },
+    es: { "Share that you're on DanzStak": "Cuenta que estás en DanzStak", "Tall fits Instagram and TikTok. Wide fits Facebook and X.": "Vertical para Instagram y TikTok. Horizontal para Facebook y X.", "Share tall picture": "Compartir imagen vertical", "Share wide picture": "Compartir imagen horizontal", "Making your picture…": "Creando tu imagen…", "Picture saved. Link copied.": "Imagen guardada. Enlace copiado.", "Couldn't make the picture. Try again.": "No se pudo crear la imagen. Inténtalo de nuevo." },
+    de: { "Share that you're on DanzStak": "Zeig, dass du auf DanzStak bist", "Tall fits Instagram and TikTok. Wide fits Facebook and X.": "Hochformat für Instagram und TikTok. Querformat für Facebook und X.", "Share tall picture": "Hochformat-Bild teilen", "Share wide picture": "Querformat-Bild teilen", "Making your picture…": "Dein Bild wird erstellt…", "Picture saved. Link copied.": "Bild gespeichert. Link kopiert.", "Couldn't make the picture. Try again.": "Das Bild konnte nicht erstellt werden. Versuch es noch mal." }
+  };
+  for (const [code, list] of Object.entries(CARD_WORDS)) Object.assign(WORDS[code], list);
   function language() {
     let saved = "";
     try { saved = localStorage.getItem("danzstak_language") || ""; } catch {}
@@ -48,6 +56,42 @@
     return true;
   }
 
+  // LAUNCH-KIT part 2: "Share that you're on DanzStak", a picture made on the phone (pivot-card.js) in two sizes, with
+  // the member's photo, name and @username from their own profile (GET /profiles) and their invite link.
+  let ownProfile = null;
+  async function profile() {
+    if (ownProfile) return ownProfile;
+    const response = await fetch(`${api}/profiles`, { credentials: "include", cache: "no-store" });
+    if (!response.ok) throw new Error("profile");
+    const data = await response.json().catch(() => null), p = data?.profile || data || {};
+    ownProfile = { name: String(p.name || ""), handle: String(p.handle || ""), photo: String(p.picture || "") };
+    return ownProfile;
+  }
+  function cardSection(state) {
+    const box = el("div", "referral__card");
+    if (!window.danzstakPivotCard) return box;
+    const title = el("h3", "referral__card-title", t("Share that you're on DanzStak"));
+    const hint = el("p", "referral__note", t("Tall fits Instagram and TikTok. Wide fits Facebook and X."));
+    const row = el("div", "referral__actions");
+    const line = el("p", "referral__status referral__card-status"); line.setAttribute("role", "status"); line.setAttribute("aria-live", "polite");
+    const make = (size, label, icon) => {
+      const button = el("button", `referral__btn referral__card-${size}`, t(label)); button.type = "button"; withIcon(button, icon);
+      button.addEventListener("click", async () => {
+        line.textContent = t("Making your picture…"); button.disabled = true;
+        try {
+          const me = await profile();
+          const result = await window.danzstakPivotCard.share({ size, ...me, link: state.link, language: language() });
+          line.textContent = result === "saved" ? t("Picture saved. Link copied.") : "";
+        } catch { line.textContent = t("Couldn't make the picture. Try again."); }
+        finally { button.disabled = false; }
+      });
+      return button;
+    };
+    row.append(make("tall", "Share tall picture", "share"), make("wide", "Share wide picture", "share"));
+    box.append(title, hint, row, line);
+    return box;
+  }
+
   function body(state, panel) {
     const frag = document.createDocumentFragment();
     frag.append(el("p", "referral__lead", t("Bring 1 friend, get 1 booking email credit. Bring 3, get 5 in all.")));
@@ -82,7 +126,7 @@
     bar.setAttribute("aria-label", t("Friends who joined with your code"));
     const fill = el("span"); fill.style.width = `${Math.round(Math.min(3, Number(state.friends) || 0) / 3 * 100)}%`; bar.append(fill);
     progress.append(bar, el("p", "referral__count", progressLine(state)));
-    frag.append(codeBox, actions, status, progress, el("p", "referral__note", t("A friend counts once their profile is 75% done.")));
+    frag.append(codeBox, actions, status, progress, el("p", "referral__note", t("A friend counts once their profile is 75% done.")), cardSection(state));
     panel.append(frag);
   }
 

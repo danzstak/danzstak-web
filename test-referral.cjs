@@ -225,6 +225,8 @@ function fakeDb() {
   const panelWords = [...panel.matchAll(/\bt\("([^"]+)"/g)].map(found => found[1]);
   assert.ok(panelWords.length >= 12);
   const words = Function(`return ${panel.match(/const WORDS = (\{[\s\S]*?\n  \});/)[1]}`)();
+  const cardBlock = panel.match(/const CARD_WORDS = (\{[\s\S]*?\n  \});/); // LAUNCH-KIT's card words sit in their own block
+  if (cardBlock) for (const [code, list] of Object.entries(Function(`return ${cardBlock[1]}`)())) Object.assign(words[code], list);
   for (const language of ["it", "fr", "es", "de"]) for (const word of new Set(panelWords)) assert.ok(words[language][word], `${language}: "${word}"`);
   const i18n = read("assets/i18n.js");
   const keys = JSON.parse(i18n.match(/const referralKeys=(\[[^\]]*\]);/)[1]);

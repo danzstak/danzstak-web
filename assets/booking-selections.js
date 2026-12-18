@@ -1037,6 +1037,8 @@
     try {
       const data = await accountRequest("POST", { venues, artist: artist(), tour: tour(), revision });
       revision = data.revision;
+      // LAUNCH-KIT: a booking this save confirmed asks once, "Tell DanzStak you're booked?" (booked-news.js).
+      if (Array.isArray(data.newlyConfirmed) && data.newlyConfirmed.length) window.danzstakBookedNews?.ask(data.newlyConfirmed, venues);
       serverEstimate = data.estimate || null;
       // The server moves cards forward from real events (sent pitch, venue reply); show what it saved.
       if (data.statuses && typeof data.statuses === "object") {
