@@ -8,8 +8,10 @@
 //    AI_LABEL in its record and its caption. Nothing is posted or sent: a picture waits on Admin for the owner.
 //    A cost cap a day and a month (COST_CAPS, San Francisco days), reserved before the model is asked and given back if
 //    it fails. The model the queue row names, Amazon Nova Canvas v1, reached its end of life on Bedrock before this was
-//    built (GetFoundationModel, 18 Dec 2026), and no other Amazon text-to-image model is offered there; so ART_MODEL is
-//    empty and Make answers MODEL_HELD until the owner chooses one. `paint` is the one place a model plugs in.
+//    built (GetFoundationModel, 18 Dec 2026), and no other Amazon text-to-image model is offered there. The owner chose
+//    Stability AI's own API (18 Dec 2026: "Stability AI direct"): Stable Image Core, with DanzStak's key in Secrets
+//    Manager (danzstak/stability/sigmund-art, JSON {"apiKey": ...}); `stabilityCore` builds `paint`. Without the key, Make
+//    answers KEY_MISSING and nothing is charged; with no `paint`, MODEL_HELD.
 // 2. Edit photos (any signed-in member, the owner too): crop, frame, words and the DanzStak mark are done in the browser
 //    on a canvas, with no AI (the deploy installs with --ignore-scripts, so a native image library can't be packaged).
 //    The server checks the JPEG and its size and keeps it in the member's own folder, sigmund/art/<their media prefix>/,
@@ -29,7 +31,9 @@ export const ART_CONNECTOR = "art";
 export const MEMORY_TABLE = "DANZSTAK-Sigmund";
 export const AI_LABEL = "Made with AI";
 // The model, once the owner chooses one (see above). Empty: Make is held.
-export const ART_MODEL = "";
+export const ART_MODEL = "stability-api/stable-image-core";
+export const STABILITY_CORE_URL = "https://api.stability.ai/v2beta/stable-image/generate/core";
+export const STABILITY_SECRET = "danzstak/stability/sigmund-art";
 // Sizes, every side a multiple of 16: posts, stories, the 8x10, flyers and link cards.
 export const SIZES = Object.freeze({
   post: Object.freeze([1024, 1024]),
@@ -38,10 +42,39 @@ export const SIZES = Object.freeze({
   flyer: Object.freeze([1024, 1280]),
   card: Object.freeze([1216, 640])
 });
-// Claude's numbers, for the owner's OK: about US$0.04 a picture up to 1024x1024 and US$0.06 above, reserved at that;
-// at most US$1 a day and US$10 a month.
+// Claude's numbers, for the owner's OK: Stable Image Core is priced by the picture, whatever its shape; US$0.04 is
+// reserved for each (to be checked against the first Stability bill); at most US$1 a day and US$10 a month.
 export const COST_CAPS = Object.freeze({ dayCents: 100, monthCents: 1000 });
-export const priceCents = ([width, height]) => width * height <= 1024 * 1024 ? 4 : 6;
+export const priceCents = () => 4;
+// Stable Image Core takes a shape, not pixels: the nearest of its aspect ratios for each size.
+export const ASPECTS = Object.freeze({ "1024x1024": "1:1", "720x1280": "9:16", "1024x1280": "4:5", "1216x640": "16:9" });
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+
+// `paint` for Stable Image Core on Stability AI's own API: one POST, the brief and the rules as its negative prompt, a
+// PNG back. No key: a NO_KEY error (nothing charged). A filtered, failed or non-PNG answer throws, so the reserve is
+// given back. The key is never logged; the error carries only the status.
+export function stabilityCore({ apiKey, fetchImpl = globalThis.fetch, timeoutMs = 25000 }) {
+  return async function paint({ brief, negative, width, height }) {
+    const aspect = ASPECTS[`${width}x${height}`];
+    if (!aspect) throw new Error("No such size");
+    const key = String(await apiKey() || "").trim();
+    if (!key) throw Object.assign(new Error("No key"), { code: "NO_KEY" });
+    const form = new FormData();
+    form.append("prompt", brief);
+    form.append("negative_prompt", negative);
+    form.append("aspect_ratio", aspect);
+    form.append("output_format", "png");
+    const response = await fetchImpl(STABILITY_CORE_URL, {
+      method: "POST", headers: { authorization: `Bearer ${key}`, accept: "image/*" }, body: form, signal: AbortSignal.timeout(timeoutMs)
+    });
+    if (!response.ok) throw Object.assign(new Error("Stability refused"), { status: response.status });
+    const finish = String(response.headers.get("finish-reason") || "SUCCESS").toUpperCase();
+    if (finish !== "SUCCESS") throw new Error("Filtered");
+    const png = Buffer.from(await response.arrayBuffer());
+    if (!png.subarray(0, 4).equals(PNG_MAGIC)) throw new Error("No picture");
+    return png;
+  };
+}
 export const BRIEF_MAX = 500;
 export const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
 export const LIST_MAX = 60;
@@ -215,7 +248,8 @@ export function createSigmundArt({ db, commands, tableName, toursTable, memoryTa
           if (!Buffer.isBuffer(png) || !png.length) throw new Error("No picture");
         } catch (error) {
           await giveBack(held, cents);
-          log("Sigmund art: the model made no picture", error?.name || "Error");
+          if (error?.code === "NO_KEY") return reply(503, { error: "The picture key isn't in yet.", held: "KEY_MISSING" });
+          log("Sigmund art: the model made no picture", error?.status ? `HTTP ${error.status}` : (error?.message || error?.name || "Error"));
           return reply(502, { error: "No picture this time. Nothing was charged." });
         }
         const id = randomId(), key = `${DANZSTAK_FOLDER}${id}.png`, ref = `${at}#${id}`;

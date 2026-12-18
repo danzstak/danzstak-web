@@ -494,6 +494,30 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Brave Search key policy could not be attached to the Auth API role." }
   } }
 
+  # SIGMUND-ART (owner 18 Dec 2026: "Stability AI direct"): Sigmund's pictures come from Stability AI's own API. The key
+  # lives in Secrets Manager danzstak/stability/sigmund-art (JSON {"apiKey": ...}, saved by the owner in CloudShell);
+  # this managed policy lets the Auth API read that one secret.
+  $stabilityPolicyName = "DanzStakStabilityKeyRead"
+  $stabilityPolicyArn = "arn:aws:iam::$($identity.Account):policy/$stabilityPolicyName"
+  $stabilityPolicy = Join-Path $TempRoot "danzstak-stability-key-policy.json"
+  @{
+    Version = "2012-10-17"
+    Statement = @(@{ Sid = "StabilityKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stability/sigmund-art-*" })
+  } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $stabilityPolicy -Encoding ascii
+  aws iam get-policy --policy-arn $stabilityPolicyArn --output json 2>$null | Out-Null
+  $stabilityPolicyExists = $LASTEXITCODE -eq 0
+  $global:LASTEXITCODE = 0
+  if (-not $stabilityPolicyExists) { Invoke-Change "Create managed policy $stabilityPolicyName (read danzstak/stability/sigmund-art)" {
+    aws iam create-policy --policy-name $stabilityPolicyName --policy-document "file://$stabilityPolicy" --output json | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Stability key policy could not be created." }
+  } }
+  $stabilityAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
+  if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
+  if ($stabilityAttached -notcontains $stabilityPolicyArn) { Invoke-Change "Attach $stabilityPolicyName to the Auth API role" {
+    aws iam attach-role-policy --role-name $RoleName --policy-arn $stabilityPolicyArn
+    if ($LASTEXITCODE -ne 0) { throw "Stability key policy could not be attached to the Auth API role." }
+  } }
+
   # Ask Sigmund (spec 51): his instructions are DanzStak's own and never in the public repository. They live in the private
   # bucket danzstak-sigmund-private under sigmund/; this managed policy lets the Auth API read only those objects.
   $sigmundPolicyName = "DanzStakSigmundPromptRead"
