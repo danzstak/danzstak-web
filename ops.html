@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=18">
+  <link rel="stylesheet" href="assets/ops.css?v=19">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
-  <script src="assets/ops-sigmund.js?v=14" defer></script>
+  <script src="assets/ops-sigmund.js?v=15" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
   <script src="assets/ops.js?v=23" defer></script>
@@ -180,52 +180,8 @@
       <!-- Admin → Sigmund (owner 13 Dec 2026: "i will need a place to prompt sigmund"): tell the finder what to do in
            plain words, check the task card and its cost, then Start. His switch and today's spend sit on top. -->
       <section id="opsSigmund" class="ops-members" role="tabpanel" aria-labelledby="opsTabSigmund" hidden>
-        <div class="ops-codes__make ops-sig__status">
-          <h2 id="opsSigTitle" class="ops-section__title">Sigmund, the finder</h2>
-          <p id="opsSigState" class="ops-sig__line" aria-live="polite"></p>
-          <p id="opsSigLast" class="ops-sig__line"></p>
-          <p id="opsSigToday" class="ops-sig__line"></p>
-          <p id="opsSigInbox" class="ops-sig__line" hidden></p>
-          <p id="opsSigWatch" class="ops-sig__line" hidden></p>
-          <p id="opsSigBrandLine" class="ops-sig__line" hidden></p>
-          <button type="button" id="opsSigSwitch" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
-          <button type="button" id="opsSigRun" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
-          <p id="opsSigSwitchStatus" class="ops-give__status" aria-live="polite"></p>
-        </div>
-        <!-- Connectors (finder.md Part 8; owner 14 Dec 2026: "store the switches so sigmund can travel in and out of the
-             site give sigmund connectors"): every outside service he goes out to, with its own switch. -->
-        <div id="opsSigConnectors" class="ops-codes__make ops-sig__connectors" hidden>
-          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigConToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigConBody"><span class="ops-sig__fold-text"><span id="opsSigConTitle" class="ops-sig__fold-name">Connectors</span><span id="opsSigConSummary" class="ops-sig__fold-sum"></span><span id="opsSigConWaiting" class="ops-sig__fold-wait" hidden></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
-          <div id="opsSigConBody" class="ops-sig__fold-body" hidden>
-            <p id="opsSigConNote" class="ops-sig__note">Every service Sigmund goes out to has its own switch. Off, he doesn't go. Keys stay in AWS, never here.</p>
-            <ul id="opsSigConList" class="ops-sig__conlist"></ul>
-            <p id="opsSigConStatus" class="ops-give__status" aria-live="polite"></p>
-          </div>
-        </div>
-        <!-- The watch's newest mentions (finder.md Part 13, point 4): each links to the page on the site it was found on. -->
-        <div id="opsSigMentions" class="ops-codes__make ops-sig__mentions" hidden>
-          <h2 id="opsSigMentionTitle" class="ops-section__title">New mentions</h2>
-          <ul id="opsSigMentionList" class="ops-sig__mentionlist"></ul>
-        </div>
-        <!-- Names and brands (finder.md Part 13 point 5, SIGMUND-BRAND part 2): web addresses carrying DanzStak or the owner's
-             names, from the public certificate logs. Each links to its certificate on crt.sh, never to the address itself. -->
-        <div id="opsSigBrand" class="ops-codes__make ops-sig__mentions" hidden>
-          <h2 id="opsSigBrandTitle" class="ops-section__title">Names and brands</h2>
-          <p id="opsSigBrandNote" class="ops-sig__note">Web addresses that carry DanzStak or your names, from the public certificate logs. Your own sites show up here too, until you can mark them as yours. Open the certificate, not the address.</p>
-          <ul id="opsSigBrandList" class="ops-sig__mentionlist"></ul>
-        </div>
-        <!-- The morning security check (SIGMUND-SECURITY; CLAUDE.md daily routine steps 5 and 6): the day's counts and the
-             lines to look at, red first. Read only. Never a key's value, an address or a member's data. -->
-        <div id="opsSigNight" class="ops-codes__make ops-sig__mentions" hidden>
-          <h2 id="opsSigNightTitle" class="ops-section__title">Night shift</h2>
-          <p id="opsSigNightLine" class="ops-sig__line"></p>
-          <ul id="opsSigNightList" class="ops-sig__mentionlist"></ul>
-        </div>
-        <div id="opsSigSecurity" class="ops-codes__make ops-sig__mentions" hidden>
-          <h2 id="opsSigSecurityTitle" class="ops-section__title">Security check</h2>
-          <p id="opsSigSecurityLine" class="ops-sig__line"></p>
-          <ul id="opsSigSecurityList" class="ops-sig__mentionlist"></ul>
-        </div>
+        <!-- Ask Sigmund stays first (owner 18 Dec: "lock create a task to the top. So I don't have to scroll through all the
+             connectors and logs"). -->
         <form id="opsSigAskForm" class="ops-codes__make ops-sig__ask" novalidate>
           <h2 id="opsSigAskTitle" class="ops-section__title">Ask Sigmund</h2>
           <label class="ops-give__field"><span id="opsSigAskLabel" class="ops-give__label">What should Sigmund do?</span><textarea id="opsSigAsk" rows="3" maxlength="500" autocomplete="off" placeholder="Find 50 techno clubs in Lisbon and Porto"></textarea></label>
@@ -250,6 +206,59 @@
           <p id="opsSigCardStatus" class="ops-give__status" aria-live="polite"></p>
           <div class="ops-ad__buttons"><button type="submit" id="opsSigStart" class="ds-btn ds-btn--go ops-give__send">Start</button><button type="button" id="opsSigCardCancel" class="ds-btn ds-btn--quiet">Cancel</button></div>
         </form>
+        <div class="ops-codes__make ops-sig__status">
+          <h2 id="opsSigTitle" class="ops-section__title">Sigmund, the finder</h2>
+          <p id="opsSigState" class="ops-sig__line" aria-live="polite"></p>
+          <p id="opsSigLast" class="ops-sig__line"></p>
+          <p id="opsSigToday" class="ops-sig__line"></p>
+          <p id="opsSigInbox" class="ops-sig__line" hidden></p>
+          <p id="opsSigWatch" class="ops-sig__line" hidden></p>
+          <p id="opsSigBrandLine" class="ops-sig__line" hidden></p>
+          <button type="button" id="opsSigSwitch" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
+          <button type="button" id="opsSigRun" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
+          <p id="opsSigSwitchStatus" class="ops-give__status" aria-live="polite"></p>
+        </div>
+        <!-- Connectors (finder.md Part 8; owner 14 Dec 2026: "store the switches so sigmund can travel in and out of the
+             site give sigmund connectors"): every outside service he goes out to, with its own switch. -->
+        <div id="opsSigConnectors" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigConToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigConBody"><span class="ops-sig__fold-text"><span id="opsSigConTitle" class="ops-sig__fold-name">Connectors</span><span id="opsSigConSummary" class="ops-sig__fold-sum"></span><span id="opsSigConWaiting" class="ops-sig__fold-wait" hidden></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigConBody" class="ops-sig__fold-body" hidden>
+            <p id="opsSigConNote" class="ops-sig__note">Every service Sigmund goes out to has its own switch. Off, he doesn't go. Keys stay in AWS, never here.</p>
+            <ul id="opsSigConList" class="ops-sig__conlist"></ul>
+            <p id="opsSigConStatus" class="ops-give__status" aria-live="polite"></p>
+          </div>
+        </div>
+        <!-- Logs (owner 18 Dec: "the logs need a folder"): mentions, names and brands, the night shift and the security check
+             in one folder, closed when the page opens, like Connectors. A red line shows on the closed row. -->
+        <div id="opsSigLogs" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigLogToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigLogBody"><span class="ops-sig__fold-text"><span id="opsSigLogTitle" class="ops-sig__fold-name">Logs</span><span id="opsSigLogSummary" class="ops-sig__fold-sum"></span><span id="opsSigLogRed" class="ops-sig__fold-red" hidden></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigLogBody" class="ops-sig__fold-body" hidden>
+          <!-- The watch's newest mentions (finder.md Part 13, point 4): each links to the page on the site it was found on. -->
+          <div id="opsSigMentions" class="ops-codes__make ops-sig__mentions" hidden>
+            <h2 id="opsSigMentionTitle" class="ops-section__title">New mentions</h2>
+            <ul id="opsSigMentionList" class="ops-sig__mentionlist"></ul>
+          </div>
+          <!-- Names and brands (finder.md Part 13 point 5, SIGMUND-BRAND part 2): web addresses carrying DanzStak or the owner's
+               names, from the public certificate logs. Each links to its certificate on crt.sh, never to the address itself. -->
+          <div id="opsSigBrand" class="ops-codes__make ops-sig__mentions" hidden>
+            <h2 id="opsSigBrandTitle" class="ops-section__title">Names and brands</h2>
+            <p id="opsSigBrandNote" class="ops-sig__note">Web addresses that carry DanzStak or your names, from the public certificate logs. Your own sites show up here too, until you can mark them as yours. Open the certificate, not the address.</p>
+            <ul id="opsSigBrandList" class="ops-sig__mentionlist"></ul>
+          </div>
+          <!-- The morning security check (SIGMUND-SECURITY; CLAUDE.md daily routine steps 5 and 6): the day's counts and the
+               lines to look at, red first. Read only. Never a key's value, an address or a member's data. -->
+          <div id="opsSigNight" class="ops-codes__make ops-sig__mentions" hidden>
+            <h2 id="opsSigNightTitle" class="ops-section__title">Night shift</h2>
+            <p id="opsSigNightLine" class="ops-sig__line"></p>
+            <ul id="opsSigNightList" class="ops-sig__mentionlist"></ul>
+          </div>
+          <div id="opsSigSecurity" class="ops-codes__make ops-sig__mentions" hidden>
+            <h2 id="opsSigSecurityTitle" class="ops-section__title">Security check</h2>
+            <p id="opsSigSecurityLine" class="ops-sig__line"></p>
+            <ul id="opsSigSecurityList" class="ops-sig__mentionlist"></ul>
+          </div>
+          </div>
+        </div>
         <p id="opsSigTaskCount" class="ops-member-count" aria-live="polite"></p>
         <ul id="opsSigList" class="ops-member-list"></ul>
       </section>

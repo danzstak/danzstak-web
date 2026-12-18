@@ -117,6 +117,26 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       // The watch's part of the last run (finder.md Part 13): sites read and found, who turned him away, why it stopped short.
       const watchLine = await page.$eval("#opsSigWatch", line => line.hidden ? "" : line.textContent);
       assert.match(watchLine, it ? /^Controllo dei siti \(prova\): 38 siti letti, 3 menzioni trovate, nulla salvato\. 2 l'hanno respinto, 1 non hanno risposto, 0 si sono spostati\. Il controllo non è partito: non ha potuto leggere i suoi appunti sui siti\.$/ : /^Site watch \(practice\): 38 sites read, 3 mentions found, nothing kept\. 2 turned him away, 1 didn't answer, 0 moved\.$/, `${label}: the watch line`);
+      // Ask Sigmund stays first in the tab (owner 18 Dec: "lock create a task to the top"), and the logs sit in one folder
+      // (owner 18 Dec: "the logs need a folder", "Dump those in folders"), closed on load, its red count on the closed row.
+      assert.equal(await page.$eval("#opsSigmund", tab => tab.firstElementChild.id), "opsSigAskForm", `${label}: Ask Sigmund is first`);
+      assert.ok(await page.$eval("#opsSigAskForm", form => form.compareDocumentPosition(document.getElementById("opsSigConnectors")) & Node.DOCUMENT_POSITION_FOLLOWING), `${label}: Ask Sigmund comes before the connectors`);
+      await page.waitForSelector("#opsSigLogs:not([hidden]) #opsSigLogToggle");
+      const logFold = async () => page.$eval("#opsSigLogToggle", button => ({ open: button.getAttribute("aria-expanded"), body: document.getElementById("opsSigLogBody").hidden, red: document.getElementById("opsSigLogRed").hidden ? "" : document.getElementById("opsSigLogRed").textContent, name: button.getAttribute("aria-label"), height: button.getBoundingClientRect().height }));
+      let logs = await logFold();
+      assert.deepEqual([logs.open, logs.body], ["false", true], `${label}: the logs folder is closed on load`);
+      assert.match(logs.red, it ? /^rossi: [1-9]\d*$/ : /^[1-9]\d* red$/, `${label}: a red line shows on the closed row`);
+      assert.match(await page.$eval("#opsSigLogSummary", line => line.textContent), it ? /^Turno di notte · Controllo di sicurezza · Nuove menzioni/ : /^Night shift · Security check · New mentions/, `${label}: the closed row names what is inside`);
+      assert.match(logs.name, it ? /^Registri: chiuso\./ : /^Logs: closed\./, `${label}: a screen reader hears closed`);
+      assert.ok(logs.height >= 44, `${label}: the logs row is 44px`);
+      assert.notEqual(await page.$eval("#opsSigLogRed", line => getComputedStyle(line).color), await page.$eval("#opsSigLogSummary", line => getComputedStyle(line).color), `${label}: the red count reads red`);
+      if ((width === 320 || width === 390) && scheme === "light") await (await page.$("#opsSigLogs")).screenshot({ path: path.join(output, `logs-closed-${width}-${lang}.png`) });
+      await page.$eval("#opsSigLogToggle", button => button.scrollIntoView({ block: "center" }));
+      const logBox = await (await page.$("#opsSigLogToggle")).boundingBox();
+      await page.mouse.click(logBox.x + logBox.width / 2, logBox.y + logBox.height / 2);
+      logs = await logFold();
+      assert.deepEqual([logs.open, logs.body, logs.red], ["true", false, ""], `${label}: a centre tap opens the logs`);
+      assert.equal(await page.evaluate(() => localStorage.getItem("danzstak_ops_logs_open")), "1");
       // The newest mentions: each a link to its own page (subdomain kept), its own title or else the site, San Francisco time.
       await page.waitForSelector("#opsSigMentions:not([hidden]) .ops-sig__mention");
       assert.equal(await page.$eval("#opsSigMentionTitle", title => title.textContent), it ? "Nuove menzioni" : "New mentions");

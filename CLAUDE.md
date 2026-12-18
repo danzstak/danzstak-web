@@ -95,7 +95,7 @@ Not in scope: guessing addresses (`booking@` + domain), reading Instagram or Fac
 STRIPE-LIVE part 1 keeps its place before all of these (switch 21 Dec). Each deploy goes on the Builder log with its run number.
 
 **Daily routine (owner 17 Dec: "4 things every morning. night stalk, verify, insert, system check", "all before 9am so between 2am-9am sigmud is busy", "then after the systems check start send out press releases and cards", "this is a daily routine").** Every day, San Francisco time:
-1. **Night stalk, 2-6 a.m.:** Sigmund's finder runs at 2, 3, 4, 5 and 6 a.m. (rule `DANZSTAK-Sigmund-Finder`, `cron(0 10-14 ? * * *)` UTC, so 3-7 a.m. from March to November; five runs inside the day's search cap).
+1. **Night stalk, 2-5 a.m.:** Sigmund's finder runs at 2, 3, 4 and 5 a.m. (owner 18 Dec: "5,20 should be the last run 4 runs a night"; rule `DANZSTAK-Sigmund-Finder`, `cron(0 10-13 ? * * *)` UTC, so 3-6 a.m. from March to November; four runs inside the day's search cap). The night stalker checks each run at 20 past and saves the night's report at 5:20.
 2. **Verify, 6-7 a.m.:** every find is checked on its own site (address on the site, MX, not personal or free mail, not a listing, not closed, not a duplicate). Unverified stays a candidate and is never mailed.
 3. **Insert, by 7:15 a.m.:** only verified rows go into DANZSTAK-VenueDirectory and the `ops#assets` totals.
 4. **System check, 7:15 a.m.:** products, the sign-up funnel (landing loads → Sign Up taps → returns → new accounts), email standing, press pickups, good news, GitHub (only broken code or intrusion). One report to the owner before 9 a.m., the night's four steps first; a step that didn't run is red at the top.
