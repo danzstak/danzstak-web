@@ -1395,7 +1395,7 @@ async function loadConversations() {
       });
     }
     cachedConversations = [...contacts.values()];
-    if (activeFilter === "bookings") {
+    if (activeFilter === "bookings" || activeFilter === "press") {
       lastConversationListSignature = "";
       return;
     }
@@ -1529,7 +1529,7 @@ async function loadConversations() {
   }
 }
 
-chatSearch?.addEventListener("input", () => activeFilter === "bookings" ? window.danzstakLoadBookingThreads?.() : loadConversations());
+chatSearch?.addEventListener("input", () => activeFilter === "bookings" ? window.danzstakLoadBookingThreads?.() : activeFilter === "press" ? window.danzstakSearchPressThreads?.() : loadConversations());
 document.getElementById("newChat")?.addEventListener("click", () => {
   activeFilter = "contacts";
   chatFilters.forEach(item => {
@@ -1549,6 +1549,7 @@ const inviteFriendContacts = document.getElementById("inviteFriendContacts");
 const syncSectionCopy = {
   chats: "Your saved conversations.",
   bookings: "Replies from clubs and venues you contacted through Tour Manager.",
+  press: "Replies from outlets to DanzStak's press releases.",
   calls: "Start a secure voice or video call with an available contact.",
   contacts: "Friends and shared Tribe members you are permitted to contact."
 };
@@ -1560,7 +1561,9 @@ chatFilters.forEach(button => button.addEventListener("click", () => {
   document.body.dataset.syncScreen = activeFilter;
   syncAuxiliaryActions();
   if (syncSectionNote) syncSectionNote.textContent = messageTranslate(syncSectionCopy[activeFilter] || syncSectionCopy.chats);
+  if (activeFilter !== "press") window.danzstakLeavePressThreads?.();
   if (activeFilter === "bookings") window.danzstakLoadBookingThreads?.();
+  else if (activeFilter === "press") { window.danzstakLeaveBookingThreads?.(); window.danzstakLoadPressThreads?.(); }
   else { window.danzstakLeaveBookingThreads?.(); loadConversations(); }
 }));
 document.getElementById("newVideoCall")?.addEventListener("click", () => {

@@ -72,7 +72,7 @@ try {
   Assert-Success "Booking reply Lambda policy failed."
 
   New-Item -ItemType Directory -Path $Stage -Force | Out-Null
-  Copy-Item -LiteralPath (Join-Path $Source "index.mjs"),(Join-Path $Source "mime.mjs"),(Join-Path $Source "notice.mjs"),(Join-Path $Source "package.json"),(Join-Path $Source "package-lock.json") -Destination $Stage
+  Copy-Item -LiteralPath (Join-Path $Source "index.mjs"),(Join-Path $Source "mime.mjs"),(Join-Path $Source "notice.mjs"),(Join-Path $Source "press.mjs"),(Join-Path $Source "press-reply-core.mjs"),(Join-Path $Source "package.json"),(Join-Path $Source "package-lock.json") -Destination $Stage
   Push-Location $Stage
   try { npm ci --omit=dev --ignore-scripts --no-audit --no-fund; Assert-Success "Booking reply dependencies failed." } finally { Pop-Location }
   Compress-Archive -Path (Join-Path $Stage "*") -DestinationPath $Bundle -Force
