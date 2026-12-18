@@ -15,11 +15,12 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=21">
+  <link rel="stylesheet" href="assets/ops.css?v=22">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
+  <script src="assets/ops-sigmund-outreach.js?v=1" defer></script>
   <script src="assets/ops-sigmund-art.js?v=3" defer></script>
-  <script src="assets/ops-sigmund.js?v=17" defer></script>
+  <script src="assets/ops-sigmund.js?v=18" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
   <script src="assets/ops.js?v=23" defer></script>
@@ -269,6 +270,18 @@
               <button type="submit" id="opsSigArtPhotoGo" class="ds-btn ds-btn--go ops-give__send">Save</button>
             </form>
           </div>
+          </div>
+        </div>
+        <!-- Backlinks (SIGMUND-BACKLINKS step 1, owner 18 Dec 2026; finder.md Part 22): Sigmund's drafts behind his
+             `outreach-mail` connector. Full text before Yes; Yes sends that one email, No never sends.
+             assets/ops-sigmund-outreach.js fills it; infrastructure/auth-api/sigmund-outreach.mjs is the server. -->
+        <div id="opsSigOut" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigOutToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigOutBody"><span class="ops-sig__fold-text"><span id="opsSigOutTitle" class="ops-sig__fold-name">Backlinks</span><span id="opsSigOutSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigOutBody" class="ops-sig__fold-body" hidden>
+            <p id="opsSigOutNote" class="ops-sig__note">Sigmund's drafts: asks to add a link to danzstak.com, and pitches to roundups. Each goes only after your Yes, one at a time.</p>
+            <p id="opsSigOutCounts" class="ops-sig__line"></p>
+            <p id="opsSigOutState" class="ops-sig__line" aria-live="polite"></p>
+            <ul id="opsSigOutList" class="ops-sig__out-list"></ul>
           </div>
         </div>
         <!-- Logs (owner 18 Dec: "the logs need a folder"): mentions, names and brands, the night shift and the security check
