@@ -153,9 +153,10 @@ const fs = require("node:fs");
   assert.ok(!Object.values(checked.outlet).some(value => value === "Rivetto"), "no stored field is the pasted text");
   assert.equal((await check("Closed Zine")).status, "no_submissions", "\"no unsolicited submissions\" is skipped");
   assert.equal((await check("Sleepy Blog")).status, "inactive", "nothing posted in 6 months");
-  assert.equal((await check("Cooking News")).status, "not_music");
-  // News outlets (owner 17 Dec: "they are news it can be any type of news") skip the music-or-arts test, with or without
-  // a genre; the other tests still hold.
+  // Every outlet is kept, music or not (owner 18 Dec: "keep all outlets the signal is not just a music news outlet but a
+  // new outlet"; 17 Dec, of news: "they are news it can be any type of news"); the other tests still hold.
+  const cooking = await check("Cooking News");
+  assert.deepEqual([cooking.status, cooking.outlet.outletKind], ["kept", "magazine"], "an outlet with no music on its site is kept");
   const news = await S.checkOutletName("Cooking News", { genre: "", kind: "news" }, { search, read: readSite, now });
   assert.deepEqual([news.status, news.outlet.outletKind, news.outlet.genres], ["kept", "news", []], "a news outlet of any beat is kept");
   assert.equal((await S.checkOutletName("Closed Zine", { kind: "news" }, { search, read: readSite, now })).status, "no_submissions", "news still has to take submissions");
