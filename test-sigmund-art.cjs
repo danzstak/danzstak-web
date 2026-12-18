@@ -333,6 +333,47 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
   assert.match(sigmund, /window\.danzstakOpsSigmundArt\?\.open\(askReauth\)/, "opens with the Sigmund tab");
   assert.ok(read("service-worker.js").includes('"/assets/ops-sigmund-art.js"'), "kept offline like the rest of Admin");
   assert.doesNotMatch(page, /innerHTML/, "text only");
+  // --- Logos (owner 18 Dec 2026: "This is what band guys are gonna type in there", "Art plus page name", "the model
+  // should draw a logo for fart r us"): the name from the brief or the field, never the account's; the model draws a
+  // logo for it with no lettering; the page sets the name and saves it beside the art, still Made with AI.
+  {
+    const named = [
+      ["Draw a logo for DanzStak", "", "DanzStak"], ["draw a logo for my band fart r us", "", "fart r us"],
+      ["Draw a logo for my band The Night Owls", "", "The Night Owls"], ["draw my band Fart R Us a logo", "", "Fart R Us"],
+      ["Draw a logo for my band Fart R Us, a happy bean", "", "Fart R Us"], ['logo for our crew called "Bass Pigs"', "", "Bass Pigs"],
+      ["Draw my band a logo", "Fart R Us", "Fart R Us"], ["A cool emblem with a bean", "Fart R Us", "Fart R Us"]
+    ];
+    for (const [brief, field, name] of named) assert.deepEqual(A.logoBrief(brief, field), { name, rule: null }, brief);
+    for (const [brief, field, rule] of [["Draw my band a logo", "", "name"], ["A logo for my band", "", "name"], ["A logo for Nike", "", "brand"], ["Draw a logo for my band", "Spotify", "brand"],
+      ["Our flyer with the Spotify logo", "", "brand"], ["The DanzStak logo glowing on a wall", "", "mark"], ["Draw a logo for my band in the style of Banksy", "", "style"],
+      ["Draw a logo for my band Fart R Us in the style of Banksy", "", "style"], ["A logo for my band Fart R Us with Taylor Swift on it", "", "person"]]) assert.equal(A.logoBrief(brief, field).rule, rule, brief);
+    assert.equal(A.logoBrief("A neon dancefloor at night", ""), null, "not a logo: the usual rules");
+    assert.equal(A.cleanName(' <b>Fart  R Us</b>"' + "x".repeat(60)).length <= A.NAME_MAX, true);
+
+    const { call, stored, painted, db } = setup({ paint: () => PNG, model: "test-model" });
+    const asked = await call("POST", OWNER, { action: "make", brief: "Draw my band a logo", size: "post" });
+    assert.equal(asked.status, 422); assert.equal(asked.data.rule, "name"); assert.equal(painted.length, 0);
+    const made = await call("POST", OWNER, { action: "make", brief: "draw a logo for my band fart r us", size: "post" });
+    assert.equal(made.status, 200, JSON.stringify(made.data));
+    assert.equal(made.data.picture.name, "fart r us"); assert.equal(made.data.png, PNG.toString("base64"), "the art comes back for the page to name");
+    assert.match(painted[0].brief, /^Logo artwork for a music act called fart r us\. .*no lettering/, "the model is asked for a logo for the name");
+    assert.equal(painted[0].negative, A.LOGO_NEGATIVE); assert.match(A.LOGO_NEGATIVE, /letters/); assert.doesNotMatch(A.LOGO_NEGATIVE, /\blogo\b/);
+    const plain = await call("POST", OWNER, { action: "make", brief: "A neon dancefloor at night", size: "post" });
+    assert.equal(plain.data.png, undefined, "only a logo carries its picture back"); assert.equal(painted[1].negative, A.NEGATIVE_PROMPT);
+    // The named copy: the same size, beside the art, still Made with AI, not charged again.
+    const ref = made.data.picture.ref, image = jpeg(1024, 1024).toString("base64");
+    assert.equal((await call("POST", MEMBER, { action: "named", ref, image })).status, 403, "owner only");
+    assert.equal((await call("POST", OWNER, { action: "named", ref, image }, { fresh: false })).data.reauthenticationRequired, true);
+    assert.equal((await call("POST", OWNER, { action: "named", ref: plain.data.picture.ref, image })).status, 404, "only a logo with a name");
+    assert.equal((await call("POST", OWNER, { action: "named", ref, image: jpeg(720, 1280).toString("base64") })).status, 400, "the same size as the art");
+    assert.equal((await call("POST", OWNER, { action: "named", ref, image: PNG.toString("base64") })).status, 400, "a JPEG");
+    const done = await call("POST", OWNER, { action: "named", ref, image });
+    assert.equal(done.status, 200); assert.equal(done.data.picture.ai, true); assert.equal(done.data.picture.label, A.AI_LABEL); assert.equal(done.data.picture.name, "fart r us");
+    assert.match(done.data.picture.ref, /^.+#[a-f0-9]{16}$/); assert.ok([...stored.keys()].some(key => /^sigmund\/art\/danzstak\/[a-f0-9]{16}\.jpg$/.test(key)));
+    const record = [...db.tables.get("DANZSTAK-Tours").values()].find(item => item.named?.BOOL);
+    assert.equal(record.from.S, ref); assert.equal(record.cents.N, "0"); assert.equal(record.label.S, A.AI_LABEL);
+  }
+
   const words = Function(`return ${page.match(/const WORDS = (\{[\s\S]*?\n  \});/)[1]}`)();
   const english = new Set([...page.matchAll(/\bt\("((?:[^"\\]|\\.)*)"/g)].map(match => JSON.parse(`"${match[1]}"`)));
   for (const text of [...Object.values(A.RULES), "Pictures are switched off.", "The picture model isn't chosen yet.", "That's the most for today or this month.", "No picture this time. Nothing was charged.", "That picture is too big.", "That isn't a JPEG.", "No such picture.", "Sign in again to do this.", "That file is over 20 MB.", "Pictures can be JPEG, PNG or WebP; documents PDF.",
