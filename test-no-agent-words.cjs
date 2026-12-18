@@ -22,7 +22,7 @@ const files = [];
 const oldNames = [/Booking Agent\b/, /\bagent de booking\b/i, /\bagente de contrataci[oó]n\b/i, /\bagente de booking\b/i, /\bBooking-Agent\b/];
 const problems = [];
 for (const file of files) {
-  const lines = fs.readFileSync(file, "utf8").split("\n");
+  const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
   lines.forEach((raw, index) => {
     const line = raw.replace(/(^|[^:"'\\])\/\/.*$/, "$1"); // code comments may quote the owner's old words
     for (const pattern of oldNames) if (pattern.test(line)) problems.push(`${path.relative(root, file)}:${index + 1} ${pattern}`);
