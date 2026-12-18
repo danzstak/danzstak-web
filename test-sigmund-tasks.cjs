@@ -490,6 +490,8 @@ const fs = require("node:fs");
   // Read as LF: the Windows runners check files out with CRLF.
   const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   const html = read("ops.html"), page = read("assets/ops-sigmund.js"), ops = read("assets/ops.js");
+  // Owner 18 Dec 2026: "Watch, outlets, Sigmund, members": the first four Admin tabs, in that order.
+  assert.deepEqual([...html.matchAll(/role="tab" id="(opsTab\w+)"/g)].map(match => match[1]).slice(0, 4), ["opsTabWatch", "opsTabOutlets", "opsTabSigmund", "opsTabMembers"], "Admin tabs: Watch, Outlets, Sigmund, Members");
   for (const id of ["opsTabSigmund", "opsSigmund", "opsSigAsk", "opsSigAskForm", "opsSigCard", "opsSigSwitch", "opsSigList", "opsSigTaskCount", "opsSigCost", "opsSigStart"]) assert.ok(html.includes(`id="${id}"`), `ops.html has #${id}`);
   assert.match(html, /<script src="assets\/ops-sigmund\.js\?v=\d+" defer><\/script>\s*(?:<script src="assets\/ops-press\.js[^"]*" defer><\/script>\s*)?(?:<script src="assets\/ops-campaigns\.js[^"]*" defer><\/script>\s*)?<script src="assets\/ops\.js/, "the Sigmund script loads before ops.js");
   assert.match(html, /<textarea id="opsSigAsk"[^>]*maxlength="500"/, "the ask box takes 500 characters, as the server does");
