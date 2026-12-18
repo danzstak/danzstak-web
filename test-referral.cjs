@@ -213,6 +213,9 @@ function fakeDb() {
   // Menu → Invite friends, the Control Panel card, the bell, the friend's own check after a profile save.
   const feed = read("feed.html"), dash = read("dashboard.html"), panel = read("assets/referral.js"), bell = read("assets/feed-enhancements.js");
   assert.match(feed, /id="menuInviteFriends" data-referral-open>.*<span class="menu-label">Invite friends<\/span>/);
+  // Owner 18 Dec 2026: "Need to put the invite under how danzstak works": the menu's second row, above Mix.
+  assert.match(feed, /<span class="menu-label">How DanzStak works<\/span><\/a>\n(?:\s*<!--[\s\S]*?-->\n)?\s*<button type="button" class="menu-action" id="menuInviteFriends"/, "Invite friends comes right under How DanzStak works");
+  assert.ok(feed.indexOf('id="menuInviteFriends"') < feed.indexOf('<p class="menu-section-heading">Mix</p>'), "above Mix");
   assert.match(feed, /assets\/referral\.js\?v=\d+/); assert.match(dash, /assets\/referral\.js\?v=\d+/); assert.match(dash, /id="dashInvite"/);
   assert.match(panel, /navigator\.share\(\{ title: "DanzStak"/); assert.match(panel, /navigator\.clipboard\.writeText\(state\.link\)/);
   assert.match(panel, /"\{n\} of 3 friends · 4 more credits at 3"/, "the owner's progress words");
