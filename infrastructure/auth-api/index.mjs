@@ -74,7 +74,7 @@ import { createShopRelease } from "./shop-release.mjs";
 import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
-import { createSigmundArt } from "./sigmund-art.mjs";
+import { createSigmundArt, stabilityCore, STABILITY_SECRET } from "./sigmund-art.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
 import { createPressReplies } from "./press-replies.mjs";
@@ -2232,7 +2232,15 @@ const sigmundTasks = createSigmundTasks({
 
 // SIGMUND-ART (sigmund-art.mjs): pictures behind Sigmund's `art` connector, saved in the media bucket under sigmund/art/.
 // A member's photo goes in their own folder (the same prefix as their other media).
-// No model is wired: the one the queue row names reached its end of life on Bedrock, and the owner chooses the next.
+// Pictures come from Stable Image Core on Stability AI's own API (the owner's choice, 18 Dec 2026), with the key read
+// from Secrets Manager danzstak/stability/sigmund-art (DanzStakStabilityKeyRead), once per 10 minutes like Brave's.
+let stabilityKeyCache = { value: "", at: 0 };
+async function stabilityKey() {
+  if (stabilityKeyCache.value && Date.now() - stabilityKeyCache.at < 10 * 60 * 1000) return stabilityKeyCache.value;
+  const value = await optionalAiSecret(process.env.STABILITY_SECRET_NAME || STABILITY_SECRET, ["apiKey", "key", "value"]);
+  stabilityKeyCache = { value: String(value || "").trim(), at: Date.now() };
+  return stabilityKeyCache.value;
+}
 const sigmundArt = createSigmundArt({
   db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand, TransactWriteItemsCommand },
   tableName, toursTable,
@@ -2248,6 +2256,7 @@ const sigmundArt = createSigmundArt({
     catch (error) { if (error?.name === "NotFound" || error?.$metadata?.httpStatusCode === 404) return null; throw error; }
   },
   copyObject: ({ from, to, contentType }) => s3.send(new CopyObjectCommand({ Bucket: mediaBucket, Key: to, CopySource: `${mediaBucket}/${from.split("/").map(encodeURIComponent).join("/")}`, ContentType: contentType, MetadataDirective: "REPLACE", CacheControl: "private, max-age=31536000, immutable" })),
+  paint: stabilityCore({ apiKey: stabilityKey }),
   randomId: () => randomBytes(8).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
 });
 
