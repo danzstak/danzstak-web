@@ -291,18 +291,6 @@ try {
         )
       },
       @{
-        Sid = "SigmundSwitch"
-        Effect = "Allow"
-        # Admin -> Sigmund: the finder's kill switch, settings / switch in his own table (docs/sigmund-training/finder.md
-        # Part 3b), read and written whole in the same transaction as its admin-log line. SIGMUND-BACKLINKS
-        # (sigmund-outreach.mjs): the "outreach" partition too, its drafts, asked markers, day counts and unsubscribe
-        # links (deploy run 159: the unsubscribe page answered 500, AccessDenied on GetItem). One statement, not two:
-        # DanzStakAuthApiAccess is near its 6,144-character quota. Only those two partitions.
-        Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query", "dynamodb:TransactWriteItems")
-        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Sigmund"
-        Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("settings", "outreach") } }
-      },
-      @{
         Sid = "SigmundRunNow"
         Effect = "Allow"
         # Admin -> Sigmund -> Run now (finder.md Part 4): start one finder run, the manual event, without waiting. Only
@@ -312,6 +300,54 @@ try {
       }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $Policy -Encoding ascii
+
+  # Sigmund's own table (DANZSTAK-Sigmund), its own managed policy: DanzStakAuthApiAccess is near its 6,144-character
+  # quota (test-infrastructure.ps1 keeps it under 5,800). Created, attached, and updated in place when it changes,
+  # before DanzStakAuthApiAccess drops its old SigmundSwitch copy, so the switch never lapses.
+  $sigTablePolicyName = "DanzStakSigmundTable"
+  $sigTablePolicyArn = "arn:aws:iam::$($identity.Account):policy/$sigTablePolicyName"
+  $sigTablePolicy = Join-Path $TempRoot "danzstak-sigmund-table-policy.json"
+  @{
+    Version = "2012-10-17"
+    Statement = @(
+      @{
+        Sid = "SigmundSwitch"
+        Effect = "Allow"
+        # Admin -> Sigmund: the finder's kill switch, settings / switch in his own table (docs/sigmund-training/finder.md
+        # Part 3b), read and written whole in the same transaction as its admin-log line. SIGMUND-BACKLINKS
+        # (sigmund-outreach.mjs): the "outreach" partition too, its drafts, asked markers, day counts and unsubscribe
+        # links (deploy run 159: the unsubscribe page answered 500, AccessDenied on GetItem). Only those two partitions.
+        Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query", "dynamodb:TransactWriteItems")
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Sigmund"
+        Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("settings", "outreach") } }
+      }
+    )
+  } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $sigTablePolicy -Encoding ascii
+  $sigTableLive = aws iam get-policy --policy-arn $sigTablePolicyArn --output json 2>$null | ConvertFrom-Json
+  $sigTablePolicyExists = $LASTEXITCODE -eq 0
+  $global:LASTEXITCODE = 0
+  if (-not $sigTablePolicyExists) { Invoke-Change "Create managed policy $sigTablePolicyName (Sigmund's settings and outreach)" {
+    aws iam create-policy --policy-name $sigTablePolicyName --policy-document "file://$sigTablePolicy" --output json | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Sigmund table policy could not be created." }
+  } } else {
+    $sigTableLiveDocument = aws iam get-policy-version --policy-arn $sigTablePolicyArn --version-id $sigTableLive.Policy.DefaultVersionId --query 'PolicyVersion.Document' --output json | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0) { throw "Sigmund table policy could not be read." }
+    $sigTableWanted = Get-StatementMap (Get-Content -LiteralPath $sigTablePolicy -Raw | ConvertFrom-Json)
+    $sigTableHave = Get-StatementMap $sigTableLiveDocument
+    $sigTableSame = $sigTableWanted.Count -eq $sigTableHave.Count -and -not @($sigTableWanted.Keys | Where-Object { $sigTableHave[$_] -ne $sigTableWanted[$_] }).Count
+    if (-not $sigTableSame) { Invoke-Change "Update managed policy $sigTablePolicyName" {
+      $versions = @(aws iam list-policy-versions --policy-arn $sigTablePolicyArn --query 'Versions[?IsDefaultVersion==`false`]' --output json | ConvertFrom-Json | Sort-Object CreateDate)
+      if ($versions.Count -ge 4) { aws iam delete-policy-version --policy-arn $sigTablePolicyArn --version-id $versions[0].VersionId }
+      aws iam create-policy-version --policy-arn $sigTablePolicyArn --policy-document "file://$sigTablePolicy" --set-as-default --output json | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "Sigmund table policy could not be updated." }
+    } }
+  }
+  $sigTableAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
+  if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
+  if ($sigTableAttached -notcontains $sigTablePolicyArn) { Invoke-Change "Attach $sigTablePolicyName to the Auth API role" {
+    aws iam attach-role-policy --role-name $RoleName --policy-arn $sigTablePolicyArn
+    if ($LASTEXITCODE -ne 0) { throw "Sigmund table policy could not be attached to the Auth API role." }
+  } }
 
   # The role's inline policies share one 10,240-character quota, and with the others this one outgrew it (deploy
   # 2026-11-20: LimitExceeded on PutRolePolicy). It is a managed policy now, with its own 6,144-character quota (about
