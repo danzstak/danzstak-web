@@ -202,6 +202,27 @@ export function lookalikeFinds(text) {
     && !Number.isNaN(Date.parse(String(row.foundAt || ""))) && (!row.seenAt || (DAY_TEXT.test(String(row.seenAt)) && !Number.isNaN(Date.parse(String(row.seenAt))))))
     .slice(0, BRAND_SHOWN).map(row => ({ host: String(row.host), seenAt: row.seenAt ? String(row.seenAt).slice(0, 10) : "", foundAt: new Date(Date.parse(row.foundAt)).toISOString(), kind: row.kind === "danzstak" ? "danzstak" : "name" }));
 }
+// The morning security check (settings `securityLast`, written by sigmund-security-aws.mjs; queue row SIGMUND-SECURITY,
+// CLAUDE.md daily routine steps 5 and 6): the day, its counts, whether the report was saved, and its lines, red first.
+// A line's names are things (a role, a bucket, a function and its setting's name, a port), never a value; a line that
+// isn't shaped like one, or a name with an @ in it, never reaches Admin. Owner only, like the rest of Admin → Sigmund.
+export const SECURITY_SHOWN = 60;
+const SECURITY_WORD = /^[a-z][a-z-]{1,30}$/, SECURITY_NOTE = /^[A-Z_]{2,30}$/, SECURITY_STATES = ["red", "amber", "green"];
+export function securitySummary(text) {
+  let saved = null;
+  try { saved = JSON.parse(String(text || "")); } catch { saved = null; }
+  if (!saved || typeof saved !== "object" || Array.isArray(saved) || !/^\d{4}-\d{2}-\d{2}$/.test(String(saved.date || "")) || Number.isNaN(Date.parse(String(saved.at || "")))) return null;
+  const whole = value => (Number.isInteger(Number(value)) && Number(value) >= 0 ? Number(value) : 0);
+  const plain = value => String(value || "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+  const lines = (Array.isArray(saved.lines) ? saved.lines : []).filter(row => SECURITY_WORD.test(String(row?.area || "")) && SECURITY_WORD.test(String(row?.check || "")) && SECURITY_STATES.includes(row?.state)).slice(0, SECURITY_SHOWN).map(row => ({
+    area: row.area, check: row.check, state: row.state,
+    note: SECURITY_NOTE.test(String(row.note || "")) ? row.note : "",
+    count: row.count === undefined ? null : whole(row.count),
+    names: (Array.isArray(row.names) ? row.names : []).map(plain).filter(name => name && !name.includes("@")).slice(0, 20),
+    connector: SECURITY_WORD.test(String(row.connector || "")) ? row.connector : ""
+  }));
+  return { date: saved.date, at: new Date(Date.parse(saved.at)).toISOString(), red: whole(saved.red), amber: whole(saved.amber), green: whole(saved.green), saved: saved.saved === true, lines };
+}
 // The newest mentions the watch kept (settings `watch`, written on real runs only): the site, its own https page, the
 // page's own title, the term that matched and when. Anything else, or a page off its site, never reaches Admin.
 // GitHub is never a mention (owner 17 Dec 2026: "only reports from broken code or intrustion into the repo"), so a row
@@ -308,6 +329,7 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
       mentions: recentMentions(settings?.watch?.S),
       lookalikes: lookalikeFinds(settings?.brandFinds?.S),
       brandRun: brandRunSummary(settings?.brandRun?.S),
+      security: securitySummary(settings?.securityLast?.S),
       today: { searches: Number(day?.brave?.N || 0), usd: Number(day?.usd?.N || 0), caps: DAY_CAPS },
       tasks: [...tasks].reverse().sort((a, b) => String(b.at).localeCompare(String(a.at))), // newest first
       limits: TASK_LIMITS

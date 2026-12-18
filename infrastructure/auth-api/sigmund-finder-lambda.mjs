@@ -18,6 +18,8 @@ import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-conne
 import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
 import { INBOX_SECRET, createInboxStep, zohoReader } from "./sigmund-inbox.mjs";
 import { createBrandStep } from "./sigmund-brand.mjs";
+import { isSecurityEvent } from "./sigmund-security.mjs";
+import { securityRunFromAws } from "./sigmund-security-aws.mjs";
 import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep, createWebMentionStep, mergeChanges, mergeMentioned, queuePickups } from "./sigmund-watch.mjs";
 
 // ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
@@ -580,6 +582,8 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
 // The Lambda. Everything it needs from AWS is built here, inside the call, so the module loads without the SDK.
 export function createFinderHandler(deps) {
   return async (event, context = {}) => {
+    // The morning security check and the save (SIGMUND-SECURITY): its own rule, its own run (sigmund-security-aws.mjs).
+    if (isSecurityEvent(event)) return deps.security ? deps.security(event) : securityRunFromAws(deps.env || process.env, deps.clock || Date.now)();
     if (!isFinderEvent(event)) return { ok: false, reason: "not_a_schedule" };
     const env = deps.env || process.env;
     const built = await deps.build(env);
