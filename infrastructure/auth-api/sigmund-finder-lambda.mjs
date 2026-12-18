@@ -161,7 +161,9 @@ export const JUDGE_SCHEMA = Object.freeze({
 });
 const LANE_WORDS = {
   club: "a club or music venue that books live music or DJs",
-  outlet: "a music, arts or culture outlet (magazine, blog, zine, paper or its arts desk) that covers independent music",
+  // Every outlet counts, music or not (owner 18 Dec: "keep all outlets the signal is not just a music news outlet but a
+  // new outlet").
+  outlet: "a news outlet of any kind, music or not (newspaper, magazine, news site, blog, zine, or a broadcaster's news desk)",
   radio: "a radio station or online radio that plays independent or electronic music",
   record_shop: "an independent record shop",
   crew: "a crew, collective or promoter that puts on music nights"
@@ -172,7 +174,8 @@ export function judgePrompt(lane, extra = "") {
   return [
     `You check one website for DanzStak. Decide whether it is ${LANE_WORDS[lane] || LANE_WORDS.club}, active, and open to music.`,
     "Answer with one code:",
-    "OK: the right kind of place, active, takes music. OFF_TOPIC: not this kind of place. MAINSTREAM: a major chain or national outlet outside the scene.",
+    "OK: the right kind of place, active, takes music (an outlet: takes news tips, pitches or press releases). OFF_TOPIC: not this kind of place.",
+    "MAINSTREAM: a major chain outside the scene; never for an outlet, as every news outlet counts, however big.",
     "NO_INTAKE: takes no pitches or bookings, or you cannot tell. REFUSES: says it takes no unsolicited mail. BAD_NAME: no usable name.",
     "PERSON: a person's own site, not an organisation. NOT_CREW: (crews only) not a crew. PLATFORM, PARKED, HIJACKED, STALE, NO_DATE, DUPLICATE: only if plainly so.",
     "sure: false when you are not sure. name: the place's own name as the site gives it. city and country: from the site only, empty if it does not say.",
