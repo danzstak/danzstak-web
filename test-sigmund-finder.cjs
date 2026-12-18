@@ -134,6 +134,29 @@ const fs = require("node:fs");
   assert.equal(S.preJudge({ host: "club.example", html: '<time datetime="2026-11-30">Sat</time>', nowMs: NOW }), "", "a <time datetime> counts");
   assert.equal(S.newestDate("Dec 5, 2026 and 01/02/2026 and 2026-13-40", NOW), Date.UTC(2026, 11, 5), "impossible dates are ignored");
   assert.equal(S.newestDate("2031-01-01", NOW), null, "a date years ahead is not a sign of life");
+  // Dates as places really write them (18 Dec checks of live club, shop and radio home pages): most were missed.
+  const fri = (html, why) => assert.equal(S.preJudge({ host: "club.example", html, nowMs: NOW }), "", why);
+  fri("<li>Fri 18 Dec</li><li>Sat 19 Dec</li>", "a calendar's days with no year count");
+  fri("<p>Fri, Jan 22 Shabazz Palaces</p>", "month then day, no year");
+  fri("<p>Dec. 25 Holiday hours</p>", "a short month with a full stop");
+  fri("<p>FR 18.12. 23:00 Techno</p>", "the German and Dutch day.month.");
+  fri("<p>Vie. 18. Dic Nitsa</p>", "Spanish short month");
+  fri("<p>jusqu'au 17 décembre inclus</p>", "French month");
+  fri("<p>maandag 20 juni</p>", "Dutch month");
+  fri("<p>News (2026/12/09)</p>", "a year/month/day with slashes");
+  fri('<meta property="article:modified_time" content="2026-12-10T07:36:20Z">', "a meta tag's date");
+  fri('<script type="application/ld+json">{"dateModified":"2026-12-01T17:25:23+01:00"}</script>', "structured data's date");
+  fri('<time datetime="2026-12-12T22:00:00+01:00">Sat</time>', "a <time> with a time of day");
+  assert.equal(S.newestDate("Fri 18 Dec", NOW), Date.UTC(2026, 11, 18), "no year: the nearest such day");
+  assert.equal(S.newestDate("Jan 9", NOW), Date.UTC(2027, 0, 9), "no year: next month is next year");
+  assert.equal(S.newestDate("Nov 26", NOW), Date.UTC(2026, 10, 26), "no year: last month is this year");
+  assert.equal(S.newestDate("23 de diciembre de 2025", NOW), Date.UTC(2025, 11, 23), "a year written out is kept");
+  assert.equal(S.newestDate("18. Dezember 2024", NOW), Date.UTC(2024, 11, 18));
+  assert.equal(S.newestDate("Dec 18, 2019 and 18 December 2019 and 18.12. 2019", NOW), Date.UTC(2019, 11, 18), "a dated day is never read as this year's");
+  assert.equal(S.preJudge({ host: "club.example", html: "<p>Our last night was 18 December 2019</p>", nowMs: NOW }), "STALE");
+  for (const words of ["Set 1 and Set 2", "Check out 12 new records", "you may 2 guests", "31 Feb", "version 1.2.3", "doors 22.30.", "2 days ago 5 people", "Room 18:00"]) {
+    assert.equal(S.newestDate(words, NOW), null, `not a date: ${words}`);
+  }
 
   // The budget: per-run caps, the day's Brave cap and the day's dollars, and the clock.
   let t = NOW;
