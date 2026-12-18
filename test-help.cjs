@@ -180,7 +180,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   // Owner 2026-12-01: the knowledge base "needs a link in the main menu": the first row of the Menu, above Mix, once.
   const feed = read("feed.html");
   const menu = feed.slice(feed.indexOf('id="mobileNavMenu"'), feed.indexOf("</aside>", feed.indexOf('id="mobileNavMenu"')));
-  assert.match(menu, /<\/header>\s*(?:<!--[\s\S]*?-->\s*)?<a href="help\.html"><span class="menu-icon" data-menu-icon="help"[^>]*><\/span><span class="menu-label">How DanzStak works<\/span><\/a>\s*<p class="menu-section-heading">Mix<\/p>/, "How DanzStak works is the Menu's first row");
+  assert.match(menu, /<\/header>\s*(?:<!--[\s\S]*?-->\s*)?<a href="help\.html"><span class="menu-icon" data-menu-icon="help"[^>]*><\/span><span class="menu-label">How DanzStak works<\/span><\/a>\s*(?:<!--[\s\S]*?-->\s*)?<button type="button" class="menu-action" id="menuInviteFriends"[^\n]*<\/button>\s*<p class="menu-section-heading">Mix<\/p>/, "How DanzStak works is the Menu's first row, Invite friends the second (owner 18 Dec 2026), then Mix");
   assert.equal((menu.match(/href="help\.html"/g) || []).length, 1, "one Help row in the Menu, no duplicate");
   const worker = read("service-worker.js");
   for (const file of ["/help.html", "/assets/help.js", "/assets/help.css", "/assets/help-content.en.js", "/assets/help-content.it.js", "/assets/help-content.fr.js", "/assets/help-content.es.js"]) {
