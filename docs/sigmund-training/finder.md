@@ -623,6 +623,7 @@ The connectors at the start:
 | `github-watch` | Read the repo's security settings, secret-scanning alerts, collaborators, deploy keys and who committed (never writes) | a GitHub token limited to `danzstak/danzstak-web`, read-only: Administration, Secret scanning alerts, Contents, Pull requests, Actions | Off until the owner allows it |
 | `dns` | Look up danzstak.com's MX, SPF, DKIM and DMARC records | none (public DNS) | On |
 | `stripe-read` | See whether Stripe is in test or live mode and list the webhook endpoints (never a customer, card or payout) | a Stripe restricted key with read on Webhook Endpoints only | Off until the owner allows it |
+| `outreach-mail` | Send one-to-one emails the owner said yes to, one at a time: backlink asks and roundup pitches (Part 22), from DanzStak's own address through the Auth API's SES sender, with the suppression list, the brakes and never DE/AT/CH/LI | none (the Auth API's SES sender) | Off until the owner allows it |
 
 **The security check's connectors (owner 17 Dec: "After system check in the morning Sigmund should run a security check and then save", "Sigmund is gonna need those connecters").** The morning security check (CLAUDE.md daily routine step 5) and the save (step 6) use `aws-audit`, `backups`, `github-watch`, `dns` and `stripe-read`. All five only read, except `backups`, which also writes the day's report to `reports/` in the private bucket. `aws-audit` is a role of his own (`DANZSTAK-Sigmund-Audit`, assumed only by his finder function) with a read-only policy and nothing else: IAM list and get (users, access keys' ids and dates, roles, policies), CloudTrail `LookupEvents` and `GetTrailStatus`, S3 `GetPublicAccessBlock` (account and buckets) and `GetBucketPolicyStatus`, Secrets Manager `ListSecrets` (names and dates, **never** `GetSecretValue`), Cognito `ListUsersInGroup` on `danzstak-owner`, CloudWatch Logs read on the Auth API access log group and the Lambda log groups (for token visibility), SES `ListEmailIdentities`, EC2 `DescribeSecurityGroups` (open ports), Lambda `ListFunctions` and `GetFunctionConfiguration` (a setting that looks like a key is reported by its name only; the value is never kept, logged or shown). The port scan touches only DanzStak's own hosts. The deploy boundary still denies `GetSecretValue`; the test that checks the boundary also checks this policy. A finding is never written to GitHub, a log line, Mix or any page but Admin → Sigmund (owner only). Until the owner allows them, the managing session runs the check by hand with the owner's AWS connector.
 
@@ -1403,6 +1404,16 @@ Sigmund never posts DanzStak links in comments, forums, guestbooks, wikis or pro
 4. **Roundup asks.** When a blog or magazine publishes a list or how-to DanzStak fits ("best EPK tools", "how to book a tour", "how to leave Facebook as an artist"), Sigmund drafts a short pitch to its writer or editor through the address on the site (a role address, or a named writer's address the site itself publishes for pitches; never guessed). The owner says yes to each pitch; one pitch per article; no follow-up beyond one after 14 days.
 
 The rules every way keeps: the four-part test, never Germany or Austria (nor Switzerland or Liechtenstein), no money or counts in the words (Part 15's press rules), never "agency" or "agent", the shared suppression list, and the send brakes. Admin → Sigmund → Backlinks shows each candidate and draft with its site, the page and why it was kept, and a line of counts: submitted, live, asked, added, declined. A link is counted live only when Sigmund reads it on the site itself.
+
+**Connectors this part uses** (owner 18 Dec: "Get all the connectors so Sigmund can do this"). Each is a switch on Admin → Connectors; a way whose connector is off is skipped and Admin says which switch it waits for.
+
+| Way | Connectors | Built? |
+|---|---|---|
+| 1. Directories | `web-search` (find), `web` and `judge` (read and check each site), `chrome` (fill the form after the yes) | `chrome` not built yet; until it is, the forms go on the owner's Sheet as for press forms |
+| 2. Missing-link asks | `watch` (finds the mention), `outreach-mail` (sends the ask after the yes), `inbox` (reads the answer) | `outreach-mail` not built yet; `inbox` needs the owner's Zoho key in CloudShell |
+| 3. Member pages | `watch`, `growth` (referral and source counts) | `growth` not built yet; the watch half works now |
+| 4. Roundup pitches | `web-search`, `web`, `judge`, `outreach-mail`, `inbox` | as above |
+
 
 ## Switching it on (owner only, when he says go)
 
