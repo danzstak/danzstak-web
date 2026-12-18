@@ -67,6 +67,15 @@ const fs = require("node:fs");
 
   assert.equal((await read("not a site")).readable, false);
 
+  // A headline is never the submit or contact page (lrt.lt, 17 Dec: a story's slug held "contacts" and was saved as the
+  // submission link). A story link counts only when its own short words name the page; a short page name still counts.
+  const stories = `<a href="/en/news-in-english/19/3147125/lithuania-must-maintain-diplomatic-contacts-with-belarus-foreign-minister-says">Lithuania must maintain diplomatic contacts with Belarus, foreign minister says</a>`
+    + `<a href="/2026/12/17/tips-for-sending-music-to-blogs">Five tips for sending music to blogs this winter</a>`;
+  assert.deepEqual(S.outletLinks(stories, "https://news.example/"), { submit: "", contact: "", paid: "" }, "a story is not the desk");
+  assert.equal(S.outletLinks(stories + `<a href="/en/contacts">Contacts</a>`, "https://news.example/").contact, "https://news.example/en/contacts");
+  assert.equal(S.outletLinks(`<a href="/info/2026/12/17/page">Contact</a>`, "https://news.example/").contact, "https://news.example/info/2026/12/17/page", "a story-shaped link whose own words name the page still counts");
+  assert.equal(S.outletLinks(`<a href="/submit-your-music">Submit</a>`, "https://news.example/").submit, "https://news.example/submit-your-music");
+
   // The links never leave the site: a contact page on another host is not followed.
   assert.equal(S.outletLinks(`<a href="https://other.example/contact">Contact</a>`, "https://mine.example/").contact, "");
 
