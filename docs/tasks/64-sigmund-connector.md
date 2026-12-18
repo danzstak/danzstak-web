@@ -8,7 +8,7 @@ The directories' rules below were read on 18 Dec 2026 from their own pages: Anth
 
 ## 1. What it is
 
-One remote MCP server, **Sigmund** ("the music business genius"), at `https://mcp.danzstak.com/mcp`, Streamable HTTP. Listed name: "Sigmund by DanzStak". Never "Sigmund MCP" or "Sigmund Plugin" (OpenAI rejects that). Never "agent" or "agency".
+One remote MCP server, **Sigmund** ("the music business genius"), at `https://mcp.danzstak.com/mcp`, Streamable HTTP. Listed name: "Sigmund by DanzStak". Never "Sigmund MCP" or "Sigmund Plugin" (OpenAI rejects that). Never "agent" or "agency". It is called a **connector** everywhere (owner 18 Dec: "yes, sigmund connects people"; earlier: "Sigmund connects artist to clubs and they do their own booking"): the listing's line is "Sigmund connects artists with clubs, press and radio, and answers the music business questions."
 
 It does what Sigmund does inside DanzStak, for artists who live in another AI app: answers music business questions from real sources, finds clubs, outlets, radio and record shops from DanzStak's own verified directory, drafts pitches and press releases, plans a run, and, once the artist signs in, sends pitches through The Stage with replies landing in SYNC. Every listing is written to bring artists in: free to try, the rest on DanzStak.
 
