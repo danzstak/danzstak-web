@@ -1,0 +1,13 @@
+/* "Tell DanzStak you're booked?" (LAUNCH-KIT part 4). One fixed look in light and dark: every colour is set here. */
+@font-face{font-family:Anton;src:url(fonts/anton.woff2) format("woff2");font-display:swap}
+.booked-news{box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-width:calc(100vw - 24px);padding:20px;border:2px solid #111;border-radius:14px;background:#f6efe2;color:#111;font:400 1rem/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.booked-news::backdrop{background:rgba(0,0,0,.55)}
+.booked-news__title{margin:0 0 8px;font:400 1.6rem/1.1 Anton,Impact,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#111}
+.booked-news__lead{margin:0 0 16px;color:#222}
+.booked-news__actions{display:flex;flex-wrap:wrap;gap:10px}
+.booked-news__btn{box-sizing:border-box;flex:1 1 140px;min-height:44px;padding:10px 14px;border:2px solid #111;border-radius:10px;font:700 1rem/1.2 inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.booked-news__yes{background:#b3001b;border-color:#b3001b;color:#fff}
+.booked-news__no{background:#fff;color:#111}
+.booked-news__btn:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.booked-news__btn:disabled{opacity:.6;cursor:default}
+.booked-news__status{min-height:1.4em;margin:10px 0 0;color:#222}

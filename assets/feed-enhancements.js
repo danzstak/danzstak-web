@@ -1592,13 +1592,15 @@ function renderWorkspace(name) {
           const displayName = person?.name || feedTranslate("DanzStak member");
           const memberId = String(person?.memberId || "").trim();
           const profileHref = memberId ? `profile.html?member=${encodeURIComponent(memberId)}` : "";
-          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment", "gift", "shop_sale", "referral"].includes(notice.type) ? notice.type : "friend_request";
+          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment", "gift", "shop_sale", "referral", "booked-news"].includes(notice.type) ? notice.type : "friend_request";
           // One running sentence, the name in bold (F8). Every template goes through the translation layer.
           const say = (template, values = {}, bold = ["name"]) => kit.sentence(feedTranslate(template), { name: displayName, ...values }, bold);
           const text = kind === "shop_sale" ? say(Number(notice.quantity) > 1 ? "You sold {item} × {count}. Ship it from My shop." : "You sold {item}. Ship it from My shop.", { item: String(notice.title || feedTranslate("an item")), count: Math.max(1, Number(notice.quantity) || 1) }, ["item"])
             : kind === "gift" ? say(GIFT_NOTICE_TEMPLATES[notice.product] || "Gift from {name}", { name: "DanzStak", count: Math.max(1, Number(notice.quantity) || 1) }, ["name"])
             // REFERRAL: a friend who joined with your invite code reached 75% (the server counted them and added credits).
             : kind === "referral" ? say(Number(notice.quantity) > 1 ? "{name} joined with your code: {count} booking email credits" : "{name} joined with your code: 1 booking email credit", { count: Math.max(1, Number(notice.quantity) || 1) })
+            // LAUNCH-KIT: an artist said yes to "Tell DanzStak you're booked?"; the owner's Signal draft is ready to check.
+            : kind === "booked-news" ? kit.sentence(feedTranslate("A booking to share: {headline}. Your Signal draft is ready to check.").replace("{headline}", String(notice.preview || "").slice(0, 160)))
             : kind === "booking_reply"
             ? kit.sentence(`{venue} ${feedTranslate(notice.verb || "answered your pitch")}${notice.proposedDate ? ` (${notice.proposedDate})` : ""}${notice.preview ? `: ${notice.preview}` : ""}`, { venue: notice.venueName || feedTranslate("A venue") }, ["venue"])
             : kind === "plan" ? kit.sentence(String(notice.preview || ""))
@@ -1614,6 +1616,7 @@ function renderWorkspace(name) {
           const open = kind === "shop_sale" ? { href: "store.html?manage=1#sales" }
             : kind === "gift" ? { href: GIFT_NOTICE_PAGES[notice.product] || "feed.html" }
             : kind === "referral" ? { href: "dashboard.html#dashInvite" }
+            : kind === "booked-news" ? { href: /^[a-f0-9]{24}$/.test(String(notice.draftId || "")) ? `signal.html?draft=${notice.draftId}` : "signal.html" }
             : kind === "booking_reply"
             ? { href: /^[a-zA-Z0-9_-]{16,100}$/.test(String(notice.outreachId || "")) ? `messages.html?section=bookings&outreach=${encodeURIComponent(notice.outreachId)}` : "messages.html?section=bookings" }
             : kind === "group_everyone"

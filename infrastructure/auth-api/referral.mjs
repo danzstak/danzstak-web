@@ -195,7 +195,19 @@ export function createReferral({
       try { await check(item.friendId?.S || ""); } catch (error) { log("Invite friend could not be checked", error?.name || "Error"); }
     }
     const me = await getItem(meKey(accountId));
-    return { code, link: REF_LINK(code), ...progressOf(Number(me?.counted?.N || 0)) };
+    return { code, link: REF_LINK(code), ...progressOf(Number(me?.counted?.N || 0)), welcomed: Boolean(me?.welcomeAt?.S) };
+  }
+
+  // LAUNCH-KIT (owner 17 Dec): the profile's one-time "Bring the people who come to your shows" card. Either answer
+  // (shared, or Not now) is kept on the member's own invite record, once, so the card never comes back on any device.
+  async function welcome(accountId, answer) {
+    if (!ACCOUNT.test(String(accountId || "")) || !["shared", "later"].includes(answer)) return "bad";
+    await codeFor(accountId);
+    try {
+      await transact([{ Update: { TableName: tableName, Key: meKey(accountId), ConditionExpression: "attribute_exists(code) AND attribute_not_exists(welcomeAt)",
+        UpdateExpression: "SET welcomeAt = :at, welcomeAnswer = :answer", ExpressionAttributeValues: { ":at": { S: iso() }, ":answer": { S: answer } } } }]);
+      return "saved";
+    } catch (error) { if (conditionFailed(error)) return "already"; throw error; }
   }
 
   // Who brought whom, for the owner's Members list: friendId -> inviterId.
@@ -210,22 +222,27 @@ export function createReferral({
 
   // GET /referral: the code and progress. POST /referral/check: the friend's own page asks after a profile save.
   async function handle(event, method, path) {
-    if (path !== "/referral" && path !== "/referral/check") return null;
+    if (path !== "/referral" && path !== "/referral/check" && path !== "/referral/welcome") return null;
     const headers = { ...corsHeaders(event.headers?.origin), "cache-control": "no-store" };
     const reply = (statusCode, data) => ({ statusCode, headers, body: JSON.stringify(data) });
     if (path === "/referral" && method !== "GET") return reply(405, { error: "Method not allowed." });
-    if (path === "/referral/check" && method !== "POST") return reply(405, { error: "Method not allowed." });
+    if (path !== "/referral" && method !== "POST") return reply(405, { error: "Method not allowed." });
     const session = await authenticate(event);
     if (!session?.userId) return reply(401, { error: "Authentication required." });
     if (method === "POST" && !allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Not found" });
     try {
       if (path === "/referral/check") return reply(200, { result: await check(session.userId) });
+      if (path === "/referral/welcome") {
+        let body = {}; try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { body = {}; }
+        const result = await welcome(session.userId, String(body.answer || ""));
+        return result === "bad" ? reply(400, { error: "Answer shared or later." }) : reply(200, { result });
+      }
       if (await paused(session.userId)) return reply(403, { error: "Your account is paused.", code: "ACCOUNT_PAUSED" });
       return reply(200, await status(session.userId));
     } catch (error) { log("Invite code could not be read", error?.name || "Error"); return reply(503, { error: "Couldn't load. Try again." }); }
   }
 
-  return { codeFor, inviterOf, attach, check, status, broughtBy, handle };
+  return { codeFor, inviterOf, attach, check, status, welcome, broughtBy, handle };
 }
 
 // What the bell list sends the browser for a referral row: how many credits (the name comes with the row's actor).
