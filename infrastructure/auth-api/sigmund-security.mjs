@@ -321,9 +321,10 @@ export const sendsBlocked = ({ last, answered = "" } = {}, today) => Boolean(las
 
 // The save (daily routine step 6): the day's report as one file, reports/<date>.json in Sigmund's private bucket, with
 // the system check when one was recorded that morning, and the day's line kept for Admin → Sigmund → Security.
-export function reportFile({ security, system = null }) {
+export function reportFile({ security, system = null, night = null }) {
   const clean = security.lines.map(({ area, check, state, note, count, names: list, added, removed, average, connector }) => ({ area, check, state, ...(note ? { note } : {}), ...(count !== undefined ? { count } : {}), ...(list ? { names: list } : {}), ...(added !== undefined ? { added } : {}), ...(removed !== undefined ? { removed } : {}), ...(average !== undefined ? { average } : {}), ...(connector ? { connector } : {}) }));
-  return { date: security.date, at: security.at, system, security: { red: security.red, amber: security.amber, green: security.green, lines: clean } };
+  // The night's steps open the day's report (CLAUDE.md daily routine step 4: "the night's four steps first").
+  return { date: security.date, at: security.at, ...(night ? { night } : {}), system, security: { red: security.red, amber: security.amber, green: security.green, lines: clean } };
 }
 // Nothing in a saved report may look like a key, an email address or an IP address.
 export function reportIsClean(report) {

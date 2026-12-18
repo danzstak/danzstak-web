@@ -19,6 +19,7 @@ import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory
 import { INBOX_SECRET, createInboxStep, zohoReader } from "./sigmund-inbox.mjs";
 import { createBrandStep } from "./sigmund-brand.mjs";
 import { isSecurityEvent } from "./sigmund-security.mjs";
+import { addRun, parseNight } from "./sigmund-night.mjs";
 import { securityRunFromAws } from "./sigmund-security-aws.mjs";
 import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep, createWebMentionStep, mergeChanges, mergeMentioned, queuePickups } from "./sigmund-watch.mjs";
 
@@ -334,9 +335,11 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     // Each look: place#<host> / now, and a log# line kept 2 years. What kind the lane looked for and how the place was
     // found (a search, a station, a link from another place's site, an owner's task) go with it; never a name or page.
     // False when the guard refuses it (the run goes on; nothing is kept).
-    async markSeen(host, code, recheckAfter, { kind = "", via = "search" } = {}) {
+    // A place judged OK comes here once its contact is checked, with the verdict and the own page read: a find that
+    // isn't verified stays a candidate here, in his memory, and not in the directory (the night shift).
+    async markSeen(host, code, recheckAfter, { kind = "", via = "search", contactVerdict = "", contactCheckedAt = "", readOn = "" } = {}) {
       try {
-        await memory.rememberLook({ host, code, recheckAfter, kind: MEMORY_KINDS.includes(kind) ? kind : "", foundVia: via || "search" });
+        await memory.rememberLook({ host, code, recheckAfter, kind: MEMORY_KINDS.includes(kind) ? kind : "", foundVia: via || "search", contactVerdict, contactCheckedAt, readOn });
         return true;
       } catch (error) {
         if (error instanceof MemoryRefused) return false;
@@ -536,6 +539,13 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     // The last run, in counts only, where Admin → Sigmund reads it.
     async saveLastRun(summary) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET lastRun = :r", ExpressionAttributeValues: { ":r": S(JSON.stringify(summary)) } }));
+    },
+    // The night's runs (sigmund-night.mjs), counts only: a new night starts afresh. One run an hour, so the read and the
+    // write never race.
+    async saveNight(run) {
+      const item = await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, ProjectionExpression: "nightShift" }));
+      const night = addRun(parseNight(item.Item?.nightShift?.S), run);
+      if (night) await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET nightShift = :n", ExpressionAttributeValues: { ":n": S(JSON.stringify(night)) } }));
     },
     // The day's lookalike check, apart from the last run (a later run of the night finds it not due), counts only.
     async saveBrandRun(summary) {

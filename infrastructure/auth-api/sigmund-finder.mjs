@@ -1,16 +1,17 @@
 // Sigmund finds the assets (spec 53 Part 1b; docs/sigmund-training/finder.md; owner 12 Dec 2026 from the Duet chat:
 // "Code takes over Sigmund's training and the press-send build, with Sigmund as the sidekick, so that within a week
 // Sigmund can do this work itself"). The core of DANZSTAK-Sigmund-Finder: every run picks a few searches per lane
-// (clubs, outlets, radio, record shops, crews), opens each result's OWN site, judges it, and saves only what that site
-// says, as a candidate. It checks the desk contact with the same four-part test the managing session uses by hand.
+// (clubs, outlets, radio, record shops, crews), opens each result's OWN site, judges it, and checks the desk contact with
+// the same four-part test the managing session uses by hand. Only a verified find goes into the directory, with only what
+// its own site says (the night shift, SIGMUND-NIGHT-SHIFT); the rest stay candidates in his own memory, with the verdict.
 //
 // Rules this module keeps, whatever a search or a page says:
 // - A list or a search result only points to a name. Everything saved comes from the place's or outlet's own site.
 // - Nothing here sends anything to anyone. The finder's Lambda has no SES permission.
 // - A desk address is saved only in the private contact store, never on a directory row, in a log or in the run log.
 //   A person's address or a free-mail address is never saved (PERSON is flagged for the lawyer's review, without it).
-// - Germany and Austria (and Switzerland, as the sends do in practice): the row may be saved with coldEmailBlocked, but
-//   no address is read or kept until the lawyer says yes (contactVerdict "dach-held").
+// - Germany, Austria, Switzerland and Liechtenstein: no address is read or kept until the lawyer says yes, so a find
+//   there stays a candidate in his memory (contactVerdict "dach-held") and never goes into the directory.
 // - Caps per run and per day; the kill switch is read before anything else. A dry run (the default) writes nothing to
 //   the directory, the contact store, the ledger or the counters: it keeps only the run log and the day's spend.
 //
@@ -31,6 +32,7 @@
 
 import { OPEN_STATUSES, SEARCHES_PER_PLACE, SITE_SEARCHES, TASK_LIMITS, TASK_RUN, askRule, normalizeCard, taskCost } from "./sigmund-tasks.mjs";
 import { samePlaceKey } from "./place-key.mjs";
+import { nightOf, nightRun } from "./sigmund-night.mjs";
 
 export const JUDGE_CODES = Object.freeze(["OK", "PLATFORM", "STALE", "NO_DATE", "PARKED", "HIJACKED", "OFF_TOPIC", "MAINSTREAM", "NO_INTAKE", "REFUSES", "DUPLICATE", "BAD_NAME", "PERSON", "NOT_CREW"]);
 export const STALE_DAYS = 183;
@@ -733,7 +735,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
   async function run({ stopByMs } = {}) {
     const startMs = clock(), at = new Date(startMs).toISOString();
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
-    const report = { at, dryRun: Boolean(dryRun), stopped: "", connectorsOff: [...off].sort(), searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0 },
+    const report = { at, dryRun: Boolean(dryRun), stopped: "", connectorsOff: [...off].sort(), searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, held: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0, held: 0 },
       verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } },
       site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } },
       lessons: { searchesResting: 0, citiesResting: 0, searchesKept: 0, searchesNowResting: 0, citiesNowResting: 0, sitesResting: 0, sitesNoted: 0, ownerSaid: 0 }, tasks: [], inbox: null, watch: null, web: null, brand: null }; // site.rows: places handled
@@ -747,7 +749,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       const brandCounts = report.brand ? { stopped: report.brand.stopped, lookups: report.brand.lookups || 0, answered: report.brand.answered || 0, hosts: report.brand.hosts || 0, finds: report.brand.finds || 0, newFinds: report.brand.newFinds || 0 } : null;
       if (stopped !== "OFF" && typeof store.saveLastRun === "function") {
         const box = report.inbox, watched = report.watch;
-        await store.saveLastRun({ at, dryRun: report.dryRun, searches: report.searches, saved: total(report.saved), verified: total(report.verified) + total(report.verify.verified), usd: report.usd, stopped, tasks: report.tasks.length,
+        await store.saveLastRun({ at, dryRun: report.dryRun, searches: report.searches, saved: total(report.saved), verified: total(report.verified) + total(report.verify.verified), found: report.codes.OK || 0, held: total(report.held), usd: report.usd, stopped, tasks: report.tasks.length,
           ...(box ? { inbox: { stopped: box.stopped, read: box.read || 0, suppressed: box.suppressed || 0, flagged: box.flagged || 0, answers: box.answers || {}, places: box.places || [] } } : {}),
           ...(watched ? { watch: { stopped: watched.stopped, listed: watched.listed || 0, picked: watched.picked || 0, read: watched.read || 0, blocked: watched.blocked || 0, down: watched.down || 0, moved: watched.moved || 0, behind: watched.behind || 0, mentions: watched.mentions || 0, newMentions: watched.newMentions || 0, pickups: watched.pickups || 0, readThisWeek: watched.readThisWeek || 0, changed: watched.changed || 0, newChanges: watched.newChanges || 0 } } : {}),
           ...(report.web ? { web: { stopped: report.web.stopped, searches: report.web.searches || 0, pages: report.web.pages || 0, newMentions: report.web.newMentions || 0, sites: report.web.sites || 0 } } : {}),
@@ -759,6 +761,11 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       // Only a run that really looked keeps it; counts only.
       if (stopped !== "OFF" && brandCounts && brandCounts.stopped && brandCounts.stopped !== "NOT_DUE" && typeof store.saveBrandRun === "function") {
         await store.saveBrandRun({ at, dryRun: report.dryRun, ...brandCounts }).catch(error => log("Brand run not kept", error?.name || "Error"));
+      }
+      // The night (sigmund-night.mjs): each run inside the 2-6 a.m. window adds its counts to the night's record on
+      // ops#sigmund, a switched-off run too, so Admin and the morning report can say which step didn't run.
+      if (nightOf(startMs) && typeof store.saveNight === "function") {
+        await store.saveNight(nightRun(report)).catch(error => log("Night not kept", error?.name || "Error"));
       }
       return report;
     };
@@ -883,7 +890,8 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         else if (key) namedThisRun.add(key);
       }
       bump("codes", code);
-      if (!dryRun) await store.markSeen(host, code, recheck(code), look());
+      // A place judged OK goes in his memory once its contact is checked, with the verdict (below); anything else now.
+      if (!dryRun && code !== "OK") await store.markSeen(host, code, recheck(code), look());
       if (code === "PERSON") { report.flagged += 1; tally(task, "held"); }
       if (code !== "OK") { if (code !== "PERSON") tally(task, "skipped"); return ""; }
       // A place judged OK points to its scene; its links are read after the searches. One hop only: a place found
@@ -900,6 +908,18 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       bump("contacts", contact.verdict);
       if (contact.verdict === "maybe-person") report.flagged += 1;
       const checkedAt = new Date(clock()).toISOString();
+      if (!dryRun) await store.markSeen(host, code, recheck(code), { ...look(), contactVerdict: contact.verdict, contactCheckedAt: checkedAt, readOn: contact.verdict === "verified" ? contact.foundOn : page.url || "" });
+      // The night shift (SIGMUND-NIGHT-SHIFT; owner 17 Dec: "night stalk and then verify the results then put the results
+      // in the dbase"): only a verified find goes into the directory. Verified means the place's own site, read today,
+      // is the place (judged OK, open, not a listing, not a duplicate) and its desk address passed the four-part test.
+      // Anything else stays a candidate in his own memory, with its verdict, and is looked at again after its recheck;
+      // it is never in the directory, so it is never mailed. Germany, Austria, Switzerland and Liechtenstein stay out.
+      if (contact.verdict !== "verified") {
+        bump("held", contact.verdict);
+        if (from) report.links.held += 1;
+        tally(task, "held");
+        return "";
+      }
       // The row: the place's own facts, its source page and the contact verdict. Never an address or a person's name.
       // Every row says who added it; an outlet starts as a candidate for The Signal's invitation (signal-outlets.mjs).
       const row = {
@@ -907,24 +927,22 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         sourceName: "Sigmund, from the place's own website", locality: cleanText(facts.city || (from ? "" : city), 80), country: cleanText(facts.country || (from ? "" : country), 60),
         categories: Array.isArray(facts.genres) ? facts.genres.map(genre => cleanText(genre, 30)).filter(Boolean).slice(0, 8).join(" · ") : "",
         contactVerdict: contact.verdict, contactCheckedAt: checkedAt, contactCheckedBy: "sigmund-finder", firstFoundBy: "sigmund-finder", firstFoundAt: checkedAt, addedBy: ADDED_BY,
+        verifiedAt: checkedAt, contactFoundOn: contact.foundOn,
         ...(lane.kind === "outlet" ? { outletStatus: "candidate" } : {}),
         ...(from ? { firstFoundVia: `link:${from}` } : {}),
-        ...(task ? { foundForTask: task.id } : {}),
-        ...(contact.verdict === "verified" ? { contactFoundOn: contact.foundOn } : {}),
-        ...(blocked ? { coldEmailBlocked: true } : {})
+        ...(task ? { foundForTask: task.id } : {})
       };
       if (!dryRun) {
         const isNew = await store.saveRow(row);
         if (!isNew) { tally(task, "skipped"); return ""; }
-        if (contact.verdict === "verified") await store.saveContact(row.venueKey, { kind: lane.kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
-        await store.bump(lane.kind, contact.verdict === "verified");
+        await store.saveContact(row.venueKey, { kind: lane.kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
+        await store.bump(lane.kind, true);
       }
       bump("saved", lane.kind);
       if (from) report.links.saved += 1;
-      if (contact.verdict === "verified") bump("verified", lane.kind);
+      bump("verified", lane.kind);
       tally(task, "kept");
-      if (contact.verdict === "verified") tally(task, "verified");
-      if (contact.verdict === "dach-held" || contact.verdict === "maybe-person") tally(task, "held");
+      tally(task, "verified");
       return "";
     };
     // One directory row for the verify pass (a check task's or the regular one): read on its own site with the same

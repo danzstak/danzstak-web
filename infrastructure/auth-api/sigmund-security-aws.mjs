@@ -9,6 +9,7 @@
 //     by the finder's own role only while their switch is on. A key is never logged or kept.
 //   - dns and DanzStak's own hosts (ports, pages, cookies): public, his user agent.
 // The run log is counts only; the findings go to the private report and Admin → Sigmund, nowhere else.
+import { nightLines, parseNight } from "./sigmund-night.mjs";
 import { connect } from "node:net";
 import { resolveMx, resolveTxt } from "node:dns/promises";
 import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-connectors.mjs";
@@ -38,7 +39,7 @@ export function createSecurityRun({ build, clock = Date.now, log = () => {} }) {
     const settings = await parts.settings().catch(() => ({}));
     const io = await parts.io({ on });
     const security = await runSecurityCheck({ io, on, baseline: settings.baseline || {}, clock, log });
-    let file = reportFile({ security, system: settings.system?.date === security.date ? settings.system : null });
+    let file = reportFile({ security, system: settings.system?.date === security.date ? settings.system : null, night: settings.night ? nightLines(settings.night, clock()) : null });
     // A report that would carry anything shaped like a key, an address or an IP keeps its states and counts only.
     if (!reportIsClean(file)) file = { ...file, security: { ...file.security, lines: file.security.lines.map(({ names, ...rest }) => ({ ...rest, ...(names ? { note: rest.note || "NAMES_HELD" } : {}) })) } };
     let saved = false;
@@ -240,8 +241,8 @@ export async function buildSecurityFromAws(env = process.env) {
       return Object.fromEntries(items.filter(item => typeof item?.sk === "string" && item.sk.startsWith("connector#")).map(item => [item.sk.slice(10), { on: item.on, at: item.at }]));
     },
     settings: async () => {
-      const item = (await db.send(new GetItemCommand({ TableName: opsTable, Key: { sessionId: S(SETTINGS_ID) }, ProjectionExpression: "securityDays, securityBaseline, systemCheck" }))).Item || {};
-      return { days: parse(item.securityDays?.S) || [], baseline: parse(item.securityBaseline?.S) || {}, system: parse(item.systemCheck?.S) };
+      const item = (await db.send(new GetItemCommand({ TableName: opsTable, Key: { sessionId: S(SETTINGS_ID) }, ProjectionExpression: "securityDays, securityBaseline, systemCheck, nightShift" }))).Item || {};
+      return { days: parse(item.securityDays?.S) || [], baseline: parse(item.securityBaseline?.S) || {}, system: parse(item.systemCheck?.S), night: parseNight(item.nightShift?.S) };
     },
     save: ({ last, days, baseline }) => db.send(new UpdateItemCommand({ TableName: opsTable, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET securityLast = :l, securityDays = :d, securityBaseline = :b", ExpressionAttributeValues: { ":l": S(JSON.stringify(last)), ":d": S(JSON.stringify(days)), ":b": S(JSON.stringify(baseline)) } })),
     io: async ({ on }) => ({

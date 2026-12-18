@@ -151,7 +151,7 @@ Verdicts: `verified`, `maybe-person`, `free-mail`, `no-mx`, `held` (the MX check
 
 - Only a **verified** address is kept, and only in the private contact store (`contacts/outlets.json` or `contacts/assets.json` in the private mailer bucket). It never goes on a directory row (`contactEmail` on rows is superseded), in a log, in the run log or in a message.
 - A **person's** address and a **free-mail** address are never kept; `maybe-person` is counted as flagged for the lawyer's review.
-- **Germany and Austria** (and Switzerland, as the sends do in practice): the row may be saved with `coldEmailBlocked`, but no address is read or kept until the lawyer says yes (`dach-held`). The country comes from the city searched, the judge or the site's domain.
+- **Germany, Austria, Switzerland and Liechtenstein:** no address is read or kept until the lawyer says yes, so a find there stays a candidate in his memory (`dach-held`) and never goes into the directory (the night shift, Part 15). The country comes from the city searched, the judge or the site's domain.
 
 ### Reading the desk (run 5, owner 13 Dec: "sigmund needs to be really good at collecting assets and verifying the asset")
 
@@ -213,7 +213,7 @@ The gain is a club whose booking desk is named only on `/about` (the hand found 
 
 ## What a saved row holds
 
-`venueKey` (`<kind>:<host>`), kind, name, website, the own page it came from, city, country, genres, `contactVerdict`, `contactCheckedAt`, `contactCheckedBy: sigmund-finder`, `contactFoundOn` (when verified), `coldEmailBlocked` (when held), when it was first found, and `firstFoundVia: link:<host>` when a link from another place's site led to it. A new row raises that kind's total (`ops#assets`), and a verified one raises its verified count.
+Since the night shift (Part 15, SIGMUND-NIGHT-SHIFT part 1), only a verified find is saved: `venueKey` (`<kind>:<host>`), kind, name, website, the own page it came from, city, country, genres, `contactVerdict: verified`, `contactCheckedAt`, `contactCheckedBy: sigmund-finder`, `contactFoundOn` (the own page the address was read on), `verifiedAt`, when it was first found, and `firstFoundVia: link:<host>` when a link from another place's site led to it. A new row raises that kind's total and its verified count (`ops#assets`). A find that isn't verified (no address on its site, a person's or free-mail address, no MX, suppressed, or in Germany, Austria, Switzerland or Liechtenstein) is never saved: it stays a candidate in his memory (`place#<host>` / `now`, code OK, with its verdict and the own page read), and he looks at it again after its recheck.
 
 Every row is a **candidate**. Outlets are invited only by the owner, through the Signal's opt-in invitation, and only after he says yes to the exact release, sender and list.
 
@@ -1057,6 +1057,7 @@ Queue row SIGMUND-DAILY. The same steps every day, in this order. Times are San 
    - Today a run starts at 2, 3, 4 and 5 a.m. and each stops after 15 minutes, so most of the window goes unused. The schedule becomes a run every 15 minutes from 2:00 to 5:45 a.m., so he works the whole window.
    - The day's caps still hold (searches, fetches, spend). When the day's searches are spent, the rest of the window reads links and sites already found.
    - The rule's cron is UTC, so it moves with daylight saving, as the template notes.
+   - *Built as SIGMUND-NIGHT-SHIFT part 1 (18 Dec 2026):* each run checks every find on its own site that day (the judge and the four-part desk test) and saves only the verified ones, with `verifiedAt` and the page the address was read on; the rest stay candidates in his memory with their verdict, so the hold and the verify happen inside each run rather than as a 6 a.m. pass. Each run inside the night window adds its counts (found, verified, held, added, by kind) to `ops#sigmund` `nightShift`. Admin → Sigmund shows the night (runs, found, verified, held back, added) and lists, red first, any hour whose run didn't happen 20 minutes after its start or ran with him switched off, and a practice run; the verify and the database are red when no run worked all night. The morning's saved report (`reports/<date>.json`) opens with the night. Still to build (part 2): the 7:15 a.m. system check (the sign-up funnel, email standing, the GitHub rule, the products) and the day's sends after it.
    - **What he gathers is held, not put in the database.** Today each place judged OK is saved to the directory straight away, with its contact verdict, even when the contact isn't verified. That stops: a find is held (place facts in his own table, a desk address only in the private contact store) until step 2 passes it.
 2. **Then verify, for as long as it takes.**
    - From 6 a.m. he checks every find of the night:
