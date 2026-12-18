@@ -26,6 +26,7 @@
 // are saved with the address held), or look for places to stay. Such an ask gets the rule and no card. The model can
 // add a rule, never take one away.
 
+import { nightLines, parseNight } from "./sigmund-night.mjs";
 import { CONNECTOR_NAMES, canSwitch, connectorKey, connectorStates, isConnector } from "./sigmund-connectors.mjs";
 
 export const SETTINGS_ID = "ops#sigmund"; // the finder's cursors and last run (sigmund-finder-lambda.mjs SETTINGS_ID)
@@ -325,11 +326,13 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
       enabled: finderSwitch?.finderEnabled?.BOOL === true,
       switchedAt: finderSwitch?.at?.S || "",
       connectors: connectorStates(connectors),
-      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}), ...(lastRun.watch ? { watch: watchSummary(lastRun.watch) } : {}), ...(lastRun.brand ? { brand: brandSummary(lastRun.brand) } : {}) },
+      lastRun: lastRun && { at: String(lastRun.at || ""), dryRun: Boolean(lastRun.dryRun), searches: Number(lastRun.searches) || 0, saved: Number(lastRun.saved) || 0, verified: Number(lastRun.verified) || 0, ...("held" in lastRun ? { found: Number(lastRun.found) || 0, held: Number(lastRun.held) || 0 } : {}), usd: Number(lastRun.usd) || 0, stopped: String(lastRun.stopped || ""), ...(lastRun.inbox ? { inbox: inboxSummary(lastRun.inbox) } : {}), ...(lastRun.watch ? { watch: watchSummary(lastRun.watch) } : {}), ...(lastRun.brand ? { brand: brandSummary(lastRun.brand) } : {}) },
       mentions: recentMentions(settings?.watch?.S),
       lookalikes: lookalikeFinds(settings?.brandFinds?.S),
       brandRun: brandRunSummary(settings?.brandRun?.S),
       security: securitySummary(settings?.securityLast?.S),
+      // The night shift (sigmund-night.mjs): last night's runs, verify and database, with a red line for a missed run.
+      night: nightLines(parseNight(settings?.nightShift?.S), clock()),
       today: { searches: Number(day?.brave?.N || 0), usd: Number(day?.usd?.N || 0), caps: DAY_CAPS },
       tasks: [...tasks].reverse().sort((a, b) => String(b.at).localeCompare(String(a.at))), // newest first
       limits: TASK_LIMITS
