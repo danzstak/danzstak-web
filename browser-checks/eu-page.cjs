@@ -45,7 +45,8 @@ async function open(browser, width, locale, status) {
       const where = `${width}px ${locale}`;
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${where}: nothing sideways`);
       assert.equal(await page.locator("h1").textContent(), italian ? "Lascia quelle piattaforme." : german ? "Raus aus diesen Plattformen." : "Pivot off those platforms.", `${where}: title`);
-      assert.match(await page.locator("#ukPlaces").textContent(), italian ? /^Ci sono ancora posti liberi\.$/ : german ? /^Es sind noch Plätze frei\.$/ : /^Places are still open\.$/, `${where}: places left`);
+      // The founding member gift while places are open (FOUNDING-GIFT, owner 2026-12-17): no count, no price.
+      assert.match(await page.locator("#ukPlaces").textContent(), italian ? /^I membri fondatori ricevono gratis un AI EPK e un profilo AI\. Iscriviti gratis\.$/ : german ? /^Gründungsmitglieder bekommen ein kostenloses KI-EPK und KI-Profil\. Melde dich kostenlos an\.$/ : /^Founding members get a free AI EPK and AI profile\. Sign up free\.$/, `${where}: the founding member gift`);
       assert.equal(await page.evaluate(() => !!document.querySelector("img.uk-logo")?.naturalWidth), true, `${where}: logo loads`);
       if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `eu-${width}-${locale.slice(0, 2)}.png`), fullPage: true });
       for (const index of [0, 1]) {

@@ -164,6 +164,7 @@ export function createOps({
   authenticate, ownerSubs, corsHeaders, allowedOrigins,
   getDay, addToDay, markActive, places, waitlist, epksPublished, lambdaHealth, emailHealth, githubRuns,
   findAccount = async () => null, listMembers = async () => [], accountExists = async () => false, balances = async () => null, giveCredits = async () => { throw new Error("not wired"); },
+  foundingBackfill = async () => { throw new Error("not wired"); },
   listReports = async () => [], postPreview = async () => null, closeReports = async () => { throw new Error("not wired"); }, takeDown = async () => { throw new Error("not wired"); },
   readWaitlist = async () => [], letIn = async () => { throw new Error("not wired"); }, removeFromWaitlist = async () => { throw new Error("not wired"); },
   makeCodes = async () => { throw new Error("not wired"); }, listCodes = async () => [], cancelCode = async () => { throw new Error("not wired"); },
@@ -254,8 +255,8 @@ export function createOps({
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets", "/ops/press", "/ops/campaigns", "/ops/tight"]);
-  const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report", "/ops/tight"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets", "/ops/press", "/ops/campaigns", "/ops/tight", "/ops/founding-backfill"]);
+  const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report", "/ops/tight", "/ops/founding-backfill"]);
   const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
     if (!ROUTES.has(path)) return null;
@@ -500,6 +501,11 @@ export function createOps({
     if (path === "/ops/report") return await reportAction(body, session, reply);
     if (path === "/ops/waitlist") return await waitlistAction(body, session, reply);
     if (path === "/ops/codes") return await codesAction(body, session, reply);
+    // The founding member gift for every member already in (founding-gift.mjs), each once: safe to run again.
+    if (path === "/ops/founding-backfill") {
+      try { return reply(200, await foundingBackfill({ by: session.userId })); }
+      catch (error) { log("Founding gift backfill failed", error?.name || "Error"); return reply(503, { error: "That didn't run. Try again." }); }
+    }
     const plan = giftPlan(body.product, body.quantity);
     if (!plan) return reply(400, { error: "Choose a product and how many." });
     const accountId = String(body.accountId || ""), requestId = String(body.requestId || ""), note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);

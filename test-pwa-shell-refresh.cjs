@@ -49,7 +49,7 @@ assert.match(hostingHeaders, /Cache-Control'[\s\S]*public, max-age=300, must-rev
 assert.doesNotMatch(hostingHeaders, /s-maxage\s*=\s*31536000/i, "the app shell must not receive a one-year shared-cache lifetime");
 
 for (const [file, expected] of [
-  ["index.html", "assets/home.js?v=322"],
+  ["index.html", "assets/home.js?v=323"],
   ["feed.html", "assets/soft-ui.css?v=431"],
   ["messages.html", "assets/soft-ui.css?v=431"],
   ["profile.html", "assets/soft-ui.css?v=431"],
@@ -69,7 +69,7 @@ for (const [file, expected] of [
   ["feed.html", "assets/identity-media.js?v=2"],
   ["messages.html", "assets/identity-media.js?v=2"],
   ["profile.html", "assets/identity-media.js?v=2"],
-  ["feed.html", "assets/feed-enhancements.js?v=616"],
+  ["feed.html", "assets/feed-enhancements.js?v=617"],
   ["feed.html", "assets/profile-onboarding.js?v=12"],
   ["feed.html", "assets/post-sharing.js?v=423"],
   ["feed.html", "assets/people-search.js?v=424"],

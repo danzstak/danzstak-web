@@ -32,7 +32,7 @@ assert.doesNotMatch(page, /<script>|style="/, "no inline script or style under t
 const keys = [...page.matchAll(/data-t="([a-z0-9]+)"/g)].map(match => match[1]);
 for (const code of ["it", "fr", "es"]) {
   const block = script.match(new RegExp(`\\b${code}: \\{([^\\n]+)\\}`))[1];
-  for (const key of [...keys, "left", "last", "wait", "full"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
+  for (const key of [...keys, "left", "wait", "full"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
 }
 assert.match(fs.readFileSync("service-worker.js", "utf8"), /"\/christmas\.html"/);
 // DanzStak is for everybody (owner 2026-12-08: "its for everybody", "all types of users"): the page never addresses
