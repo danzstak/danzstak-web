@@ -4,7 +4,7 @@
 // 1. Make pictures (owner only): from a short brief, a picture for DanzStak's own work (a flyer, a card, a cover for a
 //    Signal story, a post image). Rules in code, before any model is asked: never a real person's likeness, never
 //    another company's logo, character or artwork, never a copy of a named artist's style; DanzStak's own mark is placed
-//    by the page, never drawn. FLUX takes no negative prompt, so the rules are kept in code and in BFL's own moderation. A logo for a name is the one
+//    by the page, never drawn. FLUX takes no negative prompt, so the rules are kept in code and in fal's own safety checker. A logo for a name is the one
 //    exception to "never a logo": see logoBrief below. Every AI-made picture is marked
 //    AI_LABEL in its record and its caption. Nothing is posted or sent: a picture waits on Admin for the owner.
 //    A cost cap a day and a month (COST_CAPS, San Francisco days), reserved before the model is asked and given back if
@@ -12,9 +12,10 @@
 //    built (GetFoundationModel, 18 Dec 2026), and no other Amazon text-to-image model is offered there. The owner first
 //    chose Stability AI's own API (18 Dec 2026: "Stability AI direct"), but Stability retired every image endpoint on
 //    10 Dec 2026 (HTTP 410 "endpoint_sunset"; its release notes), and Bedrock's copy of Stable Image Core is a legacy model
-//    this account may no longer call. The owner then chose Black Forest Labs (18 Dec 2026: "Use FLUX API"): FLUX.2 [pro]
-//    on BFL's own API, with DanzStak's key in Secrets Manager (danzstak/bfl/sigmund-art, JSON {"apiKey": ...});
-//    `fluxPro` builds `paint`. Without the key, Make answers KEY_MISSING and nothing is charged; with no `paint`,
+//    this account may no longer call. The owner then chose FLUX (18 Dec 2026: "Use FLUX API"), and on Hugging Face
+//    (18 Dec 2026: "Hugging Face schnell"): FLUX.1-schnell (Apache-2.0) through Hugging Face Inference Providers, with
+//    DanzStak's Hugging Face token in Secrets Manager (danzstak/huggingface/sigmund-art, JSON {"apiKey": ...});
+//    `hfSchnell` builds `paint`. Without the key, Make answers KEY_MISSING and nothing is charged; with no `paint`,
 //    MODEL_HELD.
 // 2. Edit photos (any signed-in member, the owner too): crop, frame, words and the DanzStak mark are done in the browser
 //    on a canvas, with no AI (the deploy installs with --ignore-scripts, so a native image library can't be packaged).
@@ -34,10 +35,11 @@ export const ART_PATH = "/sigmund/art";
 export const ART_CONNECTOR = "art";
 export const MEMORY_TABLE = "DANZSTAK-Sigmund";
 export const AI_LABEL = "Made with AI";
-// The model (owner 18 Dec 2026: "Use FLUX API"). Empty: Make is held.
-export const ART_MODEL = "bfl/flux-2-pro";
-export const FLUX_URL = "https://api.bfl.ai/v1/flux-2-pro";
-export const FLUX_SECRET = "danzstak/bfl/sigmund-art";
+// The model (owner 18 Dec 2026, after "Use FLUX API": "Hugging Face schnell"). Empty: Make is held.
+export const ART_MODEL = "black-forest-labs/FLUX.1-schnell";
+export const HF_ROUTER = "https://router.huggingface.co/fal-ai";
+export const HF_FAL_MODEL = "fal-ai/flux/schnell";
+export const HF_SECRET = "danzstak/huggingface/sigmund-art";
 // Sizes, every side a multiple of 16: posts, stories, the 8x10, flyers and link cards.
 export const SIZES = Object.freeze({
   post: Object.freeze([1024, 1024]),
@@ -46,57 +48,59 @@ export const SIZES = Object.freeze({
   flyer: Object.freeze([1024, 1280]),
   card: Object.freeze([1216, 640])
 });
-// Claude's numbers, for the owner's OK: FLUX.2 [pro] is US$0.03 for the first megapixel and US$0.015 for each one after,
-// rounded up (bfl.ai/pricing, 18 Dec 2026), so every size here is at most US$0.045; US$0.05 is reserved for each, to be
-// checked against the first BFL bill. At most US$1 a day and US$10 a month.
+// Claude's numbers, for the owner's OK: Hugging Face bills at the provider's own rate with no fee of its own
+// (huggingface.co/docs/inference-providers/pricing, 18 Dec 2026). US$0.01 is reserved for each picture, to be checked
+// against the first Hugging Face bill. At most US$1 a day and US$10 a month.
 export const COST_CAPS = Object.freeze({ dayCents: 100, monthCents: 1000 });
-export const priceCents = () => 5;
+export const priceCents = () => 1;
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
-// BFL's answers: the task's address and the finished picture come only from its own hosts (api.*.bfl.ai, delivery.*.bfl.ai).
-const BFL_HOST = /^(?:[a-z0-9-]+\.)*bfl\.ai$/;
-const bflUrl = text => { try { const url = new URL(String(text || "")); return url.protocol === "https:" && BFL_HOST.test(url.hostname) ? url : null; } catch { return null; } };
-const MODERATED = new Set(["Request Moderated", "Content Moderated"]);
+// fal's answers through Hugging Face: the task's own path (fal-ai/flux[/schnell]/requests/<id>), and the finished picture
+// only from fal's own picture hosts (fal.media and its subdomains).
+const FAL_REQUEST_PATH = /^\/fal-ai\/flux(?:\/schnell)?\/requests\/[A-Za-z0-9-]{8,80}$/;
+const FAL_MEDIA_HOST = /^(?:[a-z0-9-]+\.)*fal\.media$/;
+const falMediaUrl = text => { try { const url = new URL(String(text || "")); return url.protocol === "https:" && FAL_MEDIA_HOST.test(url.hostname) ? url : null; } catch { return null; } };
+const requestPath = text => { try { const path = new URL(String(text || "")).pathname; return FAL_REQUEST_PATH.test(path) ? path : ""; } catch { return ""; } };
 
-// `paint` for FLUX.2 [pro] on BFL's own API: one POST with the brief and size, then a poll of the task's own address
-// until it is Ready, then the picture fetched from BFL's delivery address (it lasts 10 minutes, so it is saved at once).
-// Prompt upsampling is off, so the model draws the brief as written (a logo stays without lettering). No key: a NO_KEY
-// error (nothing charged). A moderated, failed, late or non-PNG answer throws, so the reserve is given back. The key is
-// never logged; an error carries only a status.
-export function fluxPro({ apiKey, fetchImpl = globalThis.fetch, timeoutMs = 25000, pollMs = 750, sleep = ms => new Promise(done => setTimeout(done, ms)), now = Date.now }) {
+// `paint` for FLUX.1-schnell through Hugging Face Inference Providers (provider fal, the way Hugging Face's own client
+// calls it): one POST to the router's fal queue with the brief and size, a poll of the task's status until COMPLETED,
+// then the result, then the picture fetched from fal's picture host (without the key). fal's own safety checker stays on;
+// a picture it flags is refused. No key: a NO_KEY error (nothing charged). A refused, flagged, late or non-PNG answer
+// throws, so the reserve is given back. The key is never logged; an error carries only a status.
+export function hfSchnell({ apiKey, fetchImpl = globalThis.fetch, timeoutMs = 25000, pollMs = 500, sleep = ms => new Promise(done => setTimeout(done, ms)), now = Date.now }) {
   return async function paint({ brief, width, height }) {
     const key = String(await apiKey() || "").trim();
     if (!key) throw Object.assign(new Error("No key"), { code: "NO_KEY" });
-    const deadline = now() + timeoutMs, headers = { "x-key": key, accept: "application/json" };
+    const deadline = now() + timeoutMs, headers = { authorization: `Bearer ${key}`, accept: "application/json" };
     const left = () => Math.max(1, deadline - now());
-    const started = await fetchImpl(FLUX_URL, {
+    const started = await fetchImpl(`${HF_ROUTER}/${HF_FAL_MODEL}?_subdomain=queue`, {
       method: "POST", headers: { ...headers, "content-type": "application/json" },
-      body: JSON.stringify({ prompt: brief, width, height, output_format: "png", safety_tolerance: 2, disable_pup: true }),
+      body: JSON.stringify({ prompt: brief, image_size: { width, height }, num_images: 1, output_format: "png", enable_safety_checker: true }),
       signal: AbortSignal.timeout(left())
     });
-    if (!started.ok) throw Object.assign(new Error("FLUX refused"), { status: started.status });
+    if (!started.ok) throw Object.assign(new Error("Hugging Face refused"), { status: started.status });
     const task = await started.json().catch(() => ({}));
-    const poll = bflUrl(task?.polling_url);
-    if (!poll) throw new Error("No task");
-    for (;;) {
+    const path = requestPath(task?.response_url);
+    if (!path) throw new Error("No task");
+    let status = String(task?.status || "");
+    while (status !== "COMPLETED") {
       if (now() >= deadline) throw new Error("Too slow");
       await sleep(pollMs);
-      const checked = await fetchImpl(poll, { headers, signal: AbortSignal.timeout(left()) });
-      if (!checked.ok) throw Object.assign(new Error("FLUX poll refused"), { status: checked.status });
-      const result = await checked.json().catch(() => ({}));
-      const status = String(result?.status || "");
-      if (MODERATED.has(status)) throw new Error("Filtered");
-      if (status !== "Ready") {
-        if (["Pending", "Reasoning", "Generating"].includes(status)) continue;
-        throw new Error(status ? `FLUX ${status}` : "FLUX unknown");
-      }
-      const sample = bflUrl(result?.result?.sample);
-      if (!sample) throw new Error("No picture");
-      const image = await fetchImpl(sample, { signal: AbortSignal.timeout(left()) });
-      if (!image.ok) throw Object.assign(new Error("Picture not fetched"), { status: image.status });
-      const png = Buffer.from(await image.arrayBuffer());
-      if (!png.subarray(0, 4).equals(PNG_MAGIC)) throw new Error("No picture");
-      return png;
+      const checked = await fetchImpl(`${HF_ROUTER}${path}/status?_subdomain=queue`, { headers, signal: AbortSignal.timeout(left()) });
+      if (!checked.ok) throw Object.assign(new Error("Hugging Face status refused"), { status: checked.status });
+      status = String((await checked.json().catch(() => ({})))?.status || "");
+      if (!["IN_QUEUE", "IN_PROGRESS", "COMPLETED"].includes(status)) throw new Error(status ? `Schnell ${status}` : "Schnell unknown");
     }
+    const done = await fetchImpl(`${HF_ROUTER}${path}?_subdomain=queue`, { headers, signal: AbortSignal.timeout(left()) });
+    if (!done.ok) throw Object.assign(new Error("Hugging Face result refused"), { status: done.status });
+    const result = await done.json().catch(() => ({}));
+    if (Array.isArray(result?.has_nsfw_concepts) && result.has_nsfw_concepts.some(Boolean)) throw new Error("Filtered");
+    const picture = falMediaUrl(result?.images?.[0]?.url);
+    if (!picture) throw new Error("No picture");
+    const image = await fetchImpl(picture, { signal: AbortSignal.timeout(left()) });
+    if (!image.ok) throw Object.assign(new Error("Picture not fetched"), { status: image.status });
+    const png = Buffer.from(await image.arrayBuffer());
+    if (!png.subarray(0, 4).equals(PNG_MAGIC)) throw new Error("No picture");
+    return png;
   };
 }
 export const BRIEF_MAX = 500;

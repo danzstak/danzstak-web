@@ -494,28 +494,28 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Brave Search key policy could not be attached to the Auth API role." }
   } }
 
-  # SIGMUND-ART (owner 18 Dec 2026: "Use FLUX API"): Sigmund's pictures come from FLUX.2 [pro] on Black Forest Labs' own
-  # API. The key lives in Secrets Manager danzstak/bfl/sigmund-art (JSON {"apiKey": ...}, saved by the owner in
-  # CloudShell); this managed policy lets the Auth API read that one secret.
-  $fluxPolicyName = "DanzStakFluxKeyRead"
+  # SIGMUND-ART (owner 18 Dec 2026: "Hugging Face schnell"): Sigmund's pictures come from FLUX.1-schnell through Hugging
+  # Face Inference Providers. The token lives in Secrets Manager danzstak/huggingface/sigmund-art (JSON {"apiKey": ...},
+  # saved by the owner in CloudShell); this managed policy lets the Auth API read that one secret.
+  $fluxPolicyName = "DanzStakHuggingFaceKeyRead"
   $fluxPolicyArn = "arn:aws:iam::$($identity.Account):policy/$fluxPolicyName"
-  $fluxPolicy = Join-Path $TempRoot "danzstak-flux-key-policy.json"
+  $fluxPolicy = Join-Path $TempRoot "danzstak-huggingface-key-policy.json"
   @{
     Version = "2012-10-17"
-    Statement = @(@{ Sid = "FluxKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/bfl/sigmund-art-*" })
+    Statement = @(@{ Sid = "HuggingFaceKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/huggingface/sigmund-art-*" })
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $fluxPolicy -Encoding ascii
   aws iam get-policy --policy-arn $fluxPolicyArn --output json 2>$null | Out-Null
   $fluxPolicyExists = $LASTEXITCODE -eq 0
   $global:LASTEXITCODE = 0
-  if (-not $fluxPolicyExists) { Invoke-Change "Create managed policy $fluxPolicyName (read danzstak/bfl/sigmund-art)" {
+  if (-not $fluxPolicyExists) { Invoke-Change "Create managed policy $fluxPolicyName (read danzstak/huggingface/sigmund-art)" {
     aws iam create-policy --policy-name $fluxPolicyName --policy-document "file://$fluxPolicy" --output json | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "FLUX key policy could not be created." }
+    if ($LASTEXITCODE -ne 0) { throw "Hugging Face key policy could not be created." }
   } }
   $artAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
   if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
   if ($artAttached -notcontains $fluxPolicyArn) { Invoke-Change "Attach $fluxPolicyName to the Auth API role" {
     aws iam attach-role-policy --role-name $RoleName --policy-arn $fluxPolicyArn
-    if ($LASTEXITCODE -ne 0) { throw "FLUX key policy could not be attached to the Auth API role." }
+    if ($LASTEXITCODE -ne 0) { throw "Hugging Face key policy could not be attached to the Auth API role." }
   } }
   # Stability retired its image API on 10 Dec 2026, so the role no longer needs its key: the old policy comes off. The
   # policy and the secret themselves are left for the owner to delete.

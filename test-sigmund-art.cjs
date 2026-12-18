@@ -6,9 +6,9 @@
 // - the cost cap a day and a month stops Make before the model is asked, and a failed picture gives its cost back;
 // - every AI picture keeps "Made with AI" in its record and its answer, and nothing is posted;
 // - with no model wired, Make is held, says so, and costs nothing; Stability retired its image API on 10 Dec 2026, and
-//   the owner chose FLUX.2 [pro] on Black Forest Labs' own API (18 Dec 2026: "Use FLUX API"): a POST with the key from
-//   Secrets Manager (never logged), a poll of BFL's own task address, the PNG fetched from BFL's delivery address;
-//   moderated, failed or late answers are no picture; without the key Make answers KEY_MISSING and nothing is charged;
+//   the owner chose FLUX.1-schnell through Hugging Face (18 Dec 2026: "Hugging Face schnell"): a POST to the router's fal
+//   queue with the token from Secrets Manager (never logged), a poll of the task's own status, the result, the PNG fetched
+//   from fal's picture host without the token; flagged, failed or late answers are no picture; without the key Make answers KEY_MISSING and nothing is charged;
 // - a member's photo is kept in their own folder and partition: only they see it and only they can delete it; the
 //   owner's list never shows it, and the eraser takes the folder and the partition with the rest;
 // - the router, the deploy (routes, IAM), the smoke check, the Admin card and its words in it/fr/es are wired.
@@ -158,7 +158,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     const held = await call("POST", OWNER, { action: "make", brief: "A neon dancefloor at night", size: "post" });
     assert.equal(held.status, 503); assert.equal(held.data.held, "MODEL_HELD");
     assert.equal(db.tables.get("DANZSTAK-Sessions"), undefined, "no spend written");
-    assert.equal(A.ART_MODEL, "bfl/flux-2-pro", "the owner's choice: FLUX.2 [pro], BFL's own API");
+    assert.equal(A.ART_MODEL, "black-forest-labs/FLUX.1-schnell", "the owner's choice: FLUX.1-schnell through Hugging Face");
     const status = await call("GET", OWNER);
     assert.equal(status.data.model, ""); assert.deepEqual(status.data.caps, A.COST_CAPS);
   }
@@ -179,11 +179,11 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     assert.equal(records[0].brief.S, "A neon dancefloor at night"); assert.equal(records[0].model.S, "test-model"); assert.equal(records[0].by.S, "owner"); assert.ok(records[0].at.S);
     assert.ok(!db.calls.some(kind => /Post|Send/.test(kind)), "nothing is posted or sent");
     const listed = await call("GET", OWNER);
-    assert.equal(listed.data.made[0].label, "Made with AI"); assert.equal(listed.data.spend.dayCents, 5);
-    // US$1 a day at 5 cents: the day's cap stops the next picture before the model is asked.
+    assert.equal(listed.data.made[0].label, "Made with AI"); assert.equal(listed.data.spend.dayCents, A.priceCents(A.SIZES.post));
+    // US$1 a day: with the day spent, the cap stops the next picture before the model is asked.
     const sessions = db.tables.get("DANZSTAK-Sessions");
     const dayKey = JSON.stringify([["sessionId", `sigmund-art#day#${A.sfDay(NOW).day}`]]);
-    sessions.get(dayKey).cents.N = String(A.COST_CAPS.dayCents - 3);
+    sessions.get(dayKey).cents.N = String(A.COST_CAPS.dayCents - A.priceCents(A.SIZES.post) + 1);
     const before = painted.length;
     const capped = await call("POST", OWNER, { action: "make", brief: "A neon dancefloor at dawn", size: "post" });
     assert.equal(capped.status, 429); assert.equal(capped.data.capped, true); assert.equal(painted.length, before, "the cap stops it before the model");
@@ -199,68 +199,73 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     assert.equal(failed.status, 502);
     const day = db.tables.get("DANZSTAK-Sessions").get(JSON.stringify([["sessionId", `sigmund-art#day#${A.sfDay(NOW).day}`]]));
     assert.equal(day.cents.N, "0", "nothing charged");
-    assert.equal(A.priceCents(A.SIZES.post), 5); assert.equal(A.priceCents(A.SIZES.flyer), 5, "US$0.05 reserved: FLUX.2 [pro] is at most US$0.045 for every size here");
+    assert.equal(A.priceCents(A.SIZES.post), 1); assert.equal(A.priceCents(A.SIZES.flyer), 1, "US$0.01 reserved for each picture");
     for (const [width, height] of Object.values(A.SIZES)) assert.ok(width * height <= 2 * 1024 * 1024 && width % 16 === 0 && height % 16 === 0, "every size is at most 2 MP, sides a multiple of 16");
     assert.equal(A.sfDay(Date.parse("2026-12-19T06:30:00Z")).day, "2026-12-18", "the cap's day is San Francisco's");
   }
 
-  // --- FLUX.2 [pro] on Black Forest Labs' own API (fluxPro builds `paint`).
+  // --- FLUX.1-schnell through Hugging Face Inference Providers, provider fal (hfSchnell builds `paint`).
   {
     const sent = [];
     const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body, arrayBuffer: async () => new ArrayBuffer(0) });
     const bytes = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => ({}), arrayBuffer: async () => Uint8Array.from(body).buffer });
-    const POLL = "https://api.us.bfl.ai/v1/get_result?id=task-1", SAMPLE = "https://delivery.us1.bfl.ai/results/abc/sample.png?sig=1";
+    const ROUTER = "https://router.huggingface.co/fal-ai", REQ = "/fal-ai/flux/requests/0193abcd-1234-7000-8000-000000000001";
+    const QUEUED = { status: "IN_QUEUE", request_id: "0193abcd-1234-7000-8000-000000000001", response_url: `https://queue.fal.run${REQ}` };
+    const PICTURE = "https://v3.fal.media/files/rabbit/abc.png";
     let script = [];
     const fetchImpl = async (url, init = {}) => { sent.push({ url: String(url), init }); const step = script.shift(); return step ? step(String(url), init) : json(500, {}); };
-    const happy = () => [() => json(200, { id: "task-1", polling_url: POLL }), () => json(200, { status: "Pending" }), () => json(200, { status: "Generating" }), () => json(200, { status: "Ready", result: { sample: SAMPLE } }), () => bytes(200, [...PNG, 1, 2, 3])];
-    const paint = A.fluxPro({ apiKey: async () => " bfl-test ", fetchImpl, sleep: async () => {}, pollMs: 0 });
+    const done = (extra = {}) => () => json(200, { images: [{ url: PICTURE, width: 1024, height: 1280 }], has_nsfw_concepts: [false], ...extra });
+    const happy = () => [() => json(200, QUEUED), () => json(200, { status: "IN_PROGRESS" }), () => json(200, { status: "COMPLETED" }), done(), () => bytes(200, [...PNG, 1, 2, 3])];
+    const paint = A.hfSchnell({ apiKey: async () => " hf_test ", fetchImpl, sleep: async () => {}, pollMs: 0 });
     script = happy();
     const png = await paint({ brief: "A neon dancefloor at night", negative: A.NEGATIVE_PROMPT, width: 1024, height: 1280 });
     assert.ok(png.subarray(0, 8).equals(PNG), "a PNG back");
-    assert.equal(A.ART_MODEL, "bfl/flux-2-pro"); assert.equal(A.FLUX_SECRET, "danzstak/bfl/sigmund-art");
-    assert.equal(sent[0].url, "https://api.bfl.ai/v1/flux-2-pro"); assert.equal(sent[0].init.method, "POST");
-    assert.equal(sent[0].init.headers["x-key"], "bfl-test", "the key in BFL's x-key header, trimmed");
-    assert.deepEqual(JSON.parse(sent[0].init.body), { prompt: "A neon dancefloor at night", width: 1024, height: 1280, output_format: "png", safety_tolerance: 2, disable_pup: true }, "the brief as written, the size, a PNG, BFL's default moderation");
+    assert.equal(A.ART_MODEL, "black-forest-labs/FLUX.1-schnell"); assert.equal(A.HF_SECRET, "danzstak/huggingface/sigmund-art");
+    assert.equal(sent[0].url, `${ROUTER}/fal-ai/flux/schnell?_subdomain=queue`); assert.equal(sent[0].init.method, "POST");
+    assert.equal(sent[0].init.headers.authorization, "Bearer hf_test", "the token as a Bearer, trimmed");
+    assert.deepEqual(JSON.parse(sent[0].init.body), { prompt: "A neon dancefloor at night", image_size: { width: 1024, height: 1280 }, num_images: 1, output_format: "png", enable_safety_checker: true }, "the brief as written, the size, a PNG, fal's safety checker on");
     assert.ok(sent[0].init.signal, "a timeout");
-    assert.deepEqual(sent.slice(1, 4).map(step => step.url), [POLL, POLL, POLL], "polls the task's own address until Ready");
-    assert.equal(sent[1].init.headers["x-key"], "bfl-test");
-    assert.equal(sent[4].url, SAMPLE); assert.equal(sent[4].init.headers, undefined, "the key never goes to the delivery address");
-    // Moderated, failed, unknown, foreign addresses, non-PNG, refused, and too slow: no picture, and never the key in an error.
+    assert.deepEqual(sent.slice(1, 3).map(step => step.url), [`${ROUTER}${REQ}/status?_subdomain=queue`, `${ROUTER}${REQ}/status?_subdomain=queue`], "polls the task's own status through the router until COMPLETED");
+    assert.equal(sent[3].url, `${ROUTER}${REQ}?_subdomain=queue`, "then the result");
+    assert.equal(sent[1].init.headers.authorization, "Bearer hf_test");
+    assert.equal(sent[4].url, PICTURE); assert.equal(sent[4].init.headers, undefined, "the token never goes to the picture host");
+    // Flagged, failed, unknown, foreign addresses, non-PNG, refused, and too slow: no picture, and never the token in an error.
     for (const [label, steps, match] of [
-      ["request moderated", [() => json(200, { id: "t", polling_url: POLL }), () => json(200, { status: "Request Moderated" })], /Filtered/],
-      ["content moderated", [() => json(200, { id: "t", polling_url: POLL }), () => json(200, { status: "Content Moderated" })], /Filtered/],
-      ["an error", [() => json(200, { id: "t", polling_url: POLL }), () => json(200, { status: "Error" })], /FLUX Error/],
-      ["a poll address off BFL", [() => json(200, { id: "t", polling_url: "https://evil.example/get_result?id=t" })], /No task/],
-      ["a picture address off BFL", [() => json(200, { id: "t", polling_url: POLL }), () => json(200, { status: "Ready", result: { sample: "https://evil.example/x.png" } })], /No picture/],
-      ["plain http", [() => json(200, { id: "t", polling_url: "http://api.bfl.ai/v1/get_result?id=t" })], /No task/],
-      ["not a PNG", [() => json(200, { id: "t", polling_url: POLL }), () => json(200, { status: "Ready", result: { sample: SAMPLE } }), () => bytes(200, [0x3c, 0x68, 0x74, 0x6d])], /No picture/]
+      ["flagged by the safety checker", [() => json(200, QUEUED), () => json(200, { status: "COMPLETED" }), done({ has_nsfw_concepts: [true] })], /Filtered/],
+      ["an unknown status", [() => json(200, QUEUED), () => json(200, { status: "FAILED" })], /Schnell FAILED/],
+      ["a task path off fal's flux", [() => json(200, { ...QUEUED, response_url: "https://queue.fal.run/evil/app/requests/0193abcd-1234" })], /No task/],
+      ["no task at all", [() => json(200, {})], /No task/],
+      ["a picture host off fal.media", [() => json(200, QUEUED), () => json(200, { status: "COMPLETED" }), done({ images: [{ url: "https://evil.example/x.png" }] })], /No picture/],
+      ["a look-alike host", [() => json(200, QUEUED), () => json(200, { status: "COMPLETED" }), done({ images: [{ url: "https://fal.media.evil.example/x.png" }] })], /No picture/],
+      ["plain http", [() => json(200, QUEUED), () => json(200, { status: "COMPLETED" }), done({ images: [{ url: "http://v3.fal.media/x.png" }] })], /No picture/],
+      ["not a PNG", [() => json(200, QUEUED), () => json(200, { status: "COMPLETED" }), done(), () => bytes(200, [0x3c, 0x68, 0x74, 0x6d])], /No picture/]
     ]) {
       script = steps;
-      await assert.rejects(paint({ brief: "x", width: 1024, height: 1024 }), error => match.test(error.message) && !/bfl-test/.test(error.message), label);
+      await assert.rejects(paint({ brief: "x", width: 1024, height: 1024 }), error => match.test(error.message) && !/hf_test/.test(error.message), label);
     }
     script = [() => json(402, {})];
-    await assert.rejects(paint({ brief: "x", width: 1024, height: 1024 }), error => error.status === 402 && !/bfl-test/.test(error.message), "a refusal carries the status, never the key");
+    await assert.rejects(paint({ brief: "x", width: 1024, height: 1024 }), error => error.status === 402 && !/hf_test/.test(error.message), "a refusal (no credits) carries the status, never the token");
     let clock = 0;
-    const slow = A.fluxPro({ apiKey: async () => "bfl-test", fetchImpl, sleep: async () => { clock += 10000; }, now: () => clock, timeoutMs: 25000 });
-    script = [() => json(200, { id: "t", polling_url: POLL }), ...Array.from({ length: 10 }, () => () => json(200, { status: "Pending" }))];
-    await assert.rejects(slow({ brief: "x", width: 1024, height: 1024 }), /Too slow/, "gives up before the API's own time runs out");
+    const slow = A.hfSchnell({ apiKey: async () => "hf_test", fetchImpl, sleep: async () => { clock += 10000; }, now: () => clock, timeoutMs: 25000 });
+    script = [() => json(200, QUEUED), ...Array.from({ length: 10 }, () => () => json(200, { status: "IN_QUEUE" }))];
+    await assert.rejects(slow({ brief: "x", width: 1024, height: 1024 }), /Too slow/, "gives up before the Lambda's own time runs out");
     const before = sent.length;
-    await assert.rejects(A.fluxPro({ apiKey: async () => "", fetchImpl })({ brief: "x", width: 1024, height: 1024 }), error => error.code === "NO_KEY");
-    assert.equal(sent.length, before, "no key: BFL isn't asked");
-    // Through Make: no key gives KEY_MISSING and nothing charged; BFL's refusal gives 502 and nothing charged; neither
+    await assert.rejects(A.hfSchnell({ apiKey: async () => "", fetchImpl })({ brief: "x", width: 1024, height: 1024 }), error => error.code === "NO_KEY");
+    assert.equal(sent.length, before, "no token: Hugging Face isn't asked");
+    // Through Make: no key gives KEY_MISSING and nothing charged; Hugging Face's refusal gives 502 and nothing charged; neither
     // logs the key.
     const logged = [];
-    const keyless = setup({ paint: A.fluxPro({ apiKey: async () => "", fetchImpl }), model: A.ART_MODEL });
+    const keyless = setup({ paint: A.hfSchnell({ apiKey: async () => "", fetchImpl }), model: A.ART_MODEL });
     const held = await keyless.call("POST", OWNER, { action: "make", brief: "A neon dancefloor at night", size: "post" });
     assert.equal(held.status, 503); assert.equal(held.data.held, "KEY_MISSING");
     assert.equal(keyless.db.tables.get("DANZSTAK-Sessions").get(JSON.stringify([["sessionId", `sigmund-art#day#${A.sfDay(NOW).day}`]])).cents.N, "0", "nothing charged without the key");
     script = [() => json(500, {})];
-    const refused = setup({ paint: A.fluxPro({ apiKey: async () => "bfl-test", fetchImpl }), model: A.ART_MODEL });
-    const art = A.createSigmundArt({ db: refused.db, commands, tableName: "DANZSTAK-Sessions", toursTable: "DANZSTAK-Tours", authenticate: async () => ({ userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 }), isOwner: async () => true, corsHeaders: () => ({}), allowedOrigins: new Set([ORIGIN]), mediaPrefixOf: async () => "a".repeat(24), putObject: async () => {}, deleteObject: async () => {}, signedUrl: key => key, headObject: async () => null, copyObject: async () => {}, paint: A.fluxPro({ apiKey: async () => "bfl-test", fetchImpl }), randomId: () => "0000000000000001", clock: () => NOW, log: (...line) => logged.push(line.join(" ")) });
+    const refused = setup({ paint: A.hfSchnell({ apiKey: async () => "hf_test", fetchImpl }), model: A.ART_MODEL });
+    const art = A.createSigmundArt({ db: refused.db, commands, tableName: "DANZSTAK-Sessions", toursTable: "DANZSTAK-Tours", authenticate: async () => ({ userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 }), isOwner: async () => true, corsHeaders: () => ({}), allowedOrigins: new Set([ORIGIN]), mediaPrefixOf: async () => "a".repeat(24), putObject: async () => {}, deleteObject: async () => {}, signedUrl: key => key, headObject: async () => null, copyObject: async () => {}, paint: A.hfSchnell({ apiKey: async () => "hf_test", fetchImpl }), randomId: () => "0000000000000001", clock: () => NOW, log: (...line) => logged.push(line.join(" ")) });
     const failed = await art.handle({ headers: { origin: ORIGIN }, body: JSON.stringify({ requestId: "req-flux", action: "make", brief: "A neon dancefloor at night", size: "post" }) }, "POST", "/sigmund/art");
     assert.equal(failed.statusCode, 502);
     assert.deepEqual(logged, ["Sigmund art: the model made no picture HTTP 500"], "the log carries the status alone");
-    assert.equal(refused.db.tables.get("DANZSTAK-Sessions").get(JSON.stringify([["sessionId", `sigmund-art#day#${A.sfDay(NOW).day}`]])).cents.N, "0", "nothing charged when BFL refuses");
+    assert.equal(refused.db.tables.get("DANZSTAK-Sessions").get(JSON.stringify([["sessionId", `sigmund-art#day#${A.sfDay(NOW).day}`]])).cents.N, "0", "nothing charged when Hugging Face refuses");
   }
 
   // --- Members' photos: their own folder, their own partition, only theirs.
@@ -321,13 +326,14 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
   assert.ok(index.indexOf('if (path === "/sigmund/art")') < index.indexOf('if (path === "/sigmund" || path?.startsWith("/sigmund/"))'), "the art route comes before Ask Sigmund's /sigmund/*");
   assert.match(index, /putObject: \(\{ key, body, contentType \}\) => s3\.send\(new PutObjectCommand\(\{ Bucket: mediaBucket/);
   assert.match(index, /deleteObject: key => s3\.send\(new DeleteObjectCommand\(\{ Bucket: mediaBucket, Key: key \}\)\)/, "a delete goes through the wrapper that purges every version");
-  assert.match(index, /paint: fluxPro\(\{ apiKey: fluxKey \}\)/, "FLUX.2 [pro] is wired");
-  assert.match(index, /optionalAiSecret\(process\.env\.FLUX_SECRET_NAME \|\| FLUX_SECRET, \["apiKey", "key", "value"\]\)/, "the key from Secrets Manager");
+  assert.match(index, /paint: hfSchnell\(\{ apiKey: artKey \}\)/, "FLUX.1-schnell through Hugging Face is wired");
+  assert.match(index, /optionalAiSecret\(process\.env\.HF_SECRET_NAME \|\| HF_SECRET, \["apiKey", "key", "value"\]\)/, "the key from Secrets Manager");
   assert.doesNotMatch(index, /stabilityCore|STABILITY_SECRET/, "Stability's retired API is gone");
-  assert.doesNotMatch(index, /sk-[A-Za-z0-9]{20,}/, "no key in the code");
+  assert.doesNotMatch(index, /sk-[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{20,}/, "no key in the code");
+  assert.doesNotMatch(index, /fluxPro|FLUX_SECRET|bfl\.ai/, "BFL's API isn't used");
   const deployScript = read("aws-deploy-auth-api.ps1");
-  assert.match(deployScript, /DanzStakFluxKeyRead/, "the Auth API may read the picture key");
-  assert.match(deployScript, /secret:danzstak\/bfl\/sigmund-art-\*/, "only that secret");
+  assert.match(deployScript, /DanzStakHuggingFaceKeyRead/, "the Auth API may read the picture key");
+  assert.match(deployScript, /secret:danzstak\/huggingface\/sigmund-art-\*/, "only that secret");
   assert.match(deployScript, /Detach the retired DanzStakStabilityKeyRead/, "the retired Stability key policy comes off the role");
   const eraser = read("infrastructure/auth-api/account-eraser.mjs");
   assert.match(eraser, /MEDIA_FOLDERS = Object\.freeze\(\["users", "stories", "messages", "epk", "sigmund\/art"\]\)/);
