@@ -29,7 +29,7 @@ import {
   ListUsersInGroupCommand,
   AdminDeleteUserCommand
 } from "@aws-sdk/client-cognito-identity-provider";
-import { S3Client, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { S3Client, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, CopyObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
 import { cleanMediaCrop } from "./media-crop.mjs";
 import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage, publicPostData } from "./post-share-preview.mjs";
@@ -74,6 +74,7 @@ import { createShopRelease } from "./shop-release.mjs";
 import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
+import { createSigmundArt } from "./sigmund-art.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
 import { createPressReplies } from "./press-replies.mjs";
@@ -2227,6 +2228,27 @@ const sigmundTasks = createSigmundTasks({
   authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
   corsHeaders, allowedOrigins, llm: async () => { await aiEpkHandler(); return aiLlmClient; }, runFinder: startSigmundFinder,
   randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
+});
+
+// SIGMUND-ART (sigmund-art.mjs): pictures behind Sigmund's `art` connector, saved in the media bucket under sigmund/art/.
+// A member's photo goes in their own folder (the same prefix as their other media).
+// No model is wired: the one the queue row names reached its end of life on Bedrock, and the owner chooses the next.
+const sigmundArt = createSigmundArt({
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand, TransactWriteItemsCommand },
+  tableName, toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
+  corsHeaders, allowedOrigins,
+  mediaPrefixOf: userId => mediaOwnerPrefixForUser(userId),
+  putObject: ({ key, body, contentType }) => s3.send(new PutObjectCommand({ Bucket: mediaBucket, Key: key, Body: body, ContentType: contentType, CacheControl: "private, max-age=31536000, immutable" })),
+  deleteObject: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
+  signedUrl: key => signedMediaUrl(key, 3600),
+  // Saved media: an upload made with the site's signed upload (POST /stories) is checked, then copied under sigmund/art/.
+  async headObject(key) {
+    try { const head = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key })); return { bytes: Number(head.ContentLength || 0), contentType: head.ContentType || "" }; }
+    catch (error) { if (error?.name === "NotFound" || error?.$metadata?.httpStatusCode === 404) return null; throw error; }
+  },
+  copyObject: ({ from, to, contentType }) => s3.send(new CopyObjectCommand({ Bucket: mediaBucket, Key: to, CopySource: `${mediaBucket}/${from.split("/").map(encodeURIComponent).join("/")}`, ContentType: contentType, MetadataDirective: "REPLACE", CacheControl: "private, max-age=31536000, immutable" })),
+  randomId: () => randomBytes(8).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
 });
 
 // POST /waitlist { email }: one record per address, kept only to write once when places open.
@@ -8420,6 +8442,7 @@ async function routeRequest(event) {
 
     if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
+    if (path === "/sigmund/art") { const artResponse = await sigmundArt.handle(event, method, path); if (artResponse) return artResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }
     if (path === "/founding") { const foundingResponse = await foundingGift.handle(event, method, path); if (foundingResponse) return foundingResponse; }

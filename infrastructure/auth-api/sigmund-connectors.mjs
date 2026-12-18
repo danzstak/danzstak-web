@@ -12,7 +12,9 @@
 // once a day, so it waits for his tap; it needs `web` on too. The morning security check's five (SIGMUND-SECURITY,
 // sigmund-security.mjs; owner 17 Dec: "Sigmund is gonna need those connecters"): `aws-audit` (his read-only audit role),
 // `backups` (last night's backup jobs and the save to reports/), `github-watch` and `stripe-read` (read-only keys the
-// owner pastes into Secrets Manager himself) start off until his tap; `dns` (public DNS) starts on. The press reply
+// owner pastes into Secrets Manager himself) start off until his tap; `dns` (public DNS) starts on.
+// `art` (SIGMUND-ART, sigmund-art.mjs; owner 17 Dec) starts off: pictures for DanzStak's own work and members' own
+// photo edits wait for his tap. The press reply
 // store and Chrome join this list when they are built (finder.md Part 8); a connector isn't listed before it works.
 // No imports: the Auth API (sigmund-tasks.mjs) and the finder (sigmund-finder-lambda.mjs) both read it.
 
@@ -30,7 +32,8 @@ export const CONNECTORS = Object.freeze([
   Object.freeze({ name: "backups", start: false }),
   Object.freeze({ name: "github-watch", start: false }),
   Object.freeze({ name: "dns", start: true }),
-  Object.freeze({ name: "stripe-read", start: false })
+  Object.freeze({ name: "stripe-read", start: false }),
+  Object.freeze({ name: "art", start: false })
 ]);
 export const CONNECTOR_NAMES = Object.freeze(CONNECTORS.map(connector => connector.name));
 export const CONNECTOR_PK = "settings";
