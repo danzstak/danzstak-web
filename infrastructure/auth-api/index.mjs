@@ -75,6 +75,7 @@ import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
 import { createSigmundArt, stabilityCore, STABILITY_SECRET } from "./sigmund-art.mjs";
+import { createSigmundOutreach, OUTREACH_PATH, UNSUBSCRIBE_PREFIX, OUTREACH_TAG } from "./sigmund-outreach.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
 import { createPressReplies } from "./press-replies.mjs";
@@ -2258,6 +2259,21 @@ const sigmundArt = createSigmundArt({
   copyObject: ({ from, to, contentType }) => s3.send(new CopyObjectCommand({ Bucket: mediaBucket, Key: to, CopySource: `${mediaBucket}/${from.split("/").map(encodeURIComponent).join("/")}`, ContentType: contentType, MetadataDirective: "REPLACE", CacheControl: "private, max-age=31536000, immutable" })),
   paint: stabilityCore({ apiKey: stabilityKey }),
   randomId: () => randomBytes(8).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
+});
+
+// SIGMUND-BACKLINKS step 1 (sigmund-outreach.mjs): Sigmund's one-to-one email behind his `outreach-mail` connector. One
+// email per owner's Yes, through this SES sender, tagged DanzStakOutreach so its bounces and complaints come back to it.
+const sigmundOutreach = createSigmundOutreach({
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand }, toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
+  corsHeaders, allowedOrigins,
+  async sendMail({ from, fromName, replyTo, to, subject, text, unsubscribeLink, tag }) {
+    const lines = [`From: ${mimeWord(fromName)} <${from}>`, `Reply-To: ${replyTo}`, `To: ${mimeSafe(to)}`, `Subject: ${mimeWord(mimeSafe(subject))}`, `List-Unsubscribe: <${unsubscribeLink}>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click", "MIME-Version: 1.0",
+      "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", Buffer.from(text).toString("base64").replace(/.{76}/g, "$&\r\n"), ""];
+    const result = await ses.send(new SendEmailCommand({ ConfigurationSetName: "DanzStakTourManager", EmailTags: [{ Name: OUTREACH_TAG, Value: tag }], Content: { Raw: { Data: Buffer.from(lines.join("\r\n")) } } }));
+    return result?.MessageId || "";
+  },
+  log: (message, name) => console.error(message, { errorName: name })
 });
 
 // POST /waitlist { email }: one record per address, kept only to write once when places open.
@@ -8382,9 +8398,11 @@ async function routeRequest(event) {
       // (bounces, complaints, the next batch); the rest are booking mail.
       const campaign = event.Records.filter(isCampaignRecord), others = event.Records.filter(record => !isCampaignRecord(record));
       if (campaign.length) await campaignResults.events(campaign).catch(error => console.error("Campaign events not handled", { errorName: error?.name || "Error" }));
-      const news = others.filter(isNewsletterRecord), rest = others.filter(record => !isNewsletterRecord(record));
+      const outreach = others.filter(sigmundOutreach.isOutreachRecord), notOutreach = others.filter(record => !sigmundOutreach.isOutreachRecord(record));
+      if (outreach.length) await sigmundOutreach.events(outreach).catch(error => console.error("Outreach events not handled", { errorName: error?.name || "Error" }));
+      const news = notOutreach.filter(isNewsletterRecord), rest = notOutreach.filter(record => !isNewsletterRecord(record));
       if (news.length) await newsletter.events(news).catch(error => console.error("Newsletter events not handled", { errorName: error?.name || "Error" }));
-      return rest.length ? await tourManagerBilling({ ...event, Records: rest }) : { processed: campaign.length + news.length };
+      return rest.length ? await tourManagerBilling({ ...event, Records: rest }) : { processed: campaign.length + outreach.length + news.length };
     }
     // A paused account can't post, message or sell (spec 49 part 2). Only those writes read the pause record.
     if (blockedWhenPaused(method, path)) {
@@ -8403,6 +8421,8 @@ async function routeRequest(event) {
     // Saved media and Pictures (SIGMUND-ART) before Ask Sigmund's /sigmund/*, which answers 405 to any other path
     // (owner 18 Dec: Saved media "Couldn't load": a signed-in GET /sigmund/art never reached its handler).
     if (path === "/sigmund/art") { const artResponse = await sigmundArt.handle(event, method, path); if (artResponse) return artResponse; }
+    // Before the Ask Sigmund handler too (it answers 405 for any other /sigmund/* path).
+    if (path === OUTREACH_PATH || path?.startsWith(UNSUBSCRIBE_PREFIX)) { const outreachResponse = await sigmundOutreach.handle(event, method, path); if (outreachResponse) return outreachResponse; }
     if (path === "/sigmund" || path?.startsWith("/sigmund/")) {
       const sigmundResponse = await sigmundHandler()(event);
       if (sigmundResponse) return sigmundResponse;
