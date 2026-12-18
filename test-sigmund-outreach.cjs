@@ -352,6 +352,17 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
   assert.match(index, /ConfigurationSetName/, "the sender uses the configuration set");
   const deploy = read("aws-deploy-auth-api.ps1");
   for (const route of ["GET /sigmund/outreach", "POST /sigmund/outreach", "GET /outreach/unsubscribe/{token}", "POST /outreach/unsubscribe/{token}"]) assert.ok(deploy.includes(`"${route}"`), `deploy route ${route}`);
+  // The deploy lets the Auth API use his table's "outreach" partition with every action the module sends there (deploy
+  // run 159, 18 Dec 2026: none was granted, so the unsubscribe page answered 500 with AccessDenied on GetItem).
+  const outreachSource = read("infrastructure/auth-api/sigmund-outreach.mjs");
+  const grantBlocks = deploy.split("      @{").filter(block => /table\/DANZSTAK-Sigmund"/.test(block));
+  const outreachGrant = grantBlocks.find(block => /"dynamodb:LeadingKeys" = @\([^)]*"outreach"/.test(block));
+  assert.ok(outreachGrant, "a grant on DANZSTAK-Sigmund for the outreach partition");
+  assert.equal(O.PK, "outreach", "the partition the grant names");
+  const commandActions = { GetItemCommand: "GetItem", PutItemCommand: "PutItem", UpdateItemCommand: "UpdateItem", QueryCommand: "Query", TransactWriteItemsCommand: "TransactWriteItems", DeleteItemCommand: "DeleteItem", ScanCommand: "Scan" };
+  for (const [command, action] of Object.entries(commandActions)) if (new RegExp(`new ${command}\\(`).test(outreachSource)) assert.ok(outreachGrant.includes(`"dynamodb:${action}"`), `the deploy grants dynamodb:${action}, which sigmund-outreach.mjs sends`);
+  // Transactions inside sigmund-outreach.mjs use Put and Update on the table: both granted above.
+  assert.ok(outreachGrant.includes('"dynamodb:PutItem"') && outreachGrant.includes('"dynamodb:UpdateItem"'));
   const smoke = read("scripts/deploy-smoke.cjs");
   assert.match(smoke, /"\/sigmund\/outreach"/); assert.match(smoke, /outreach\/unsubscribe/);
   const sigmund = read("assets/ops-sigmund.js");
