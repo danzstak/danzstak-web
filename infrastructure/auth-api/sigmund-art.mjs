@@ -4,12 +4,15 @@
 // 1. Make pictures (owner only): from a short brief, a picture for DanzStak's own work (a flyer, a card, a cover for a
 //    Signal story, a post image). Rules in code, before any model is asked: never a real person's likeness, never
 //    another company's logo, character or artwork, never a copy of a named artist's style; DanzStak's own mark is placed
-//    by the page, never drawn. The same rules go to the model as its negative prompt. Every AI-made picture is marked
+//    by the page, never drawn. The same rules go to the model as its negative prompt. A logo for a name is the one
+//    exception to "never a logo": see logoBrief below. Every AI-made picture is marked
 //    AI_LABEL in its record and its caption. Nothing is posted or sent: a picture waits on Admin for the owner.
 //    A cost cap a day and a month (COST_CAPS, San Francisco days), reserved before the model is asked and given back if
 //    it fails. The model the queue row names, Amazon Nova Canvas v1, reached its end of life on Bedrock before this was
-//    built (GetFoundationModel, 18 Dec 2026), and no other Amazon text-to-image model is offered there; so ART_MODEL is
-//    empty and Make answers MODEL_HELD until the owner chooses one. `paint` is the one place a model plugs in.
+//    built (GetFoundationModel, 18 Dec 2026), and no other Amazon text-to-image model is offered there. The owner chose
+//    Stability AI's own API (18 Dec 2026: "Stability AI direct"): Stable Image Core, with DanzStak's key in Secrets
+//    Manager (danzstak/stability/sigmund-art, JSON {"apiKey": ...}); `stabilityCore` builds `paint`. Without the key, Make
+//    answers KEY_MISSING and nothing is charged; with no `paint`, MODEL_HELD.
 // 2. Edit photos (any signed-in member, the owner too): crop, frame, words and the DanzStak mark are done in the browser
 //    on a canvas, with no AI (the deploy installs with --ignore-scripts, so a native image library can't be packaged).
 //    The server checks the JPEG and its size and keeps it in the member's own folder, sigmund/art/<their media prefix>/,
@@ -29,7 +32,9 @@ export const ART_CONNECTOR = "art";
 export const MEMORY_TABLE = "DANZSTAK-Sigmund";
 export const AI_LABEL = "Made with AI";
 // The model, once the owner chooses one (see above). Empty: Make is held.
-export const ART_MODEL = "";
+export const ART_MODEL = "stability-api/stable-image-core";
+export const STABILITY_CORE_URL = "https://api.stability.ai/v2beta/stable-image/generate/core";
+export const STABILITY_SECRET = "danzstak/stability/sigmund-art";
 // Sizes, every side a multiple of 16: posts, stories, the 8x10, flyers and link cards.
 export const SIZES = Object.freeze({
   post: Object.freeze([1024, 1024]),
@@ -38,10 +43,39 @@ export const SIZES = Object.freeze({
   flyer: Object.freeze([1024, 1280]),
   card: Object.freeze([1216, 640])
 });
-// Claude's numbers, for the owner's OK: about US$0.04 a picture up to 1024x1024 and US$0.06 above, reserved at that;
-// at most US$1 a day and US$10 a month.
+// Claude's numbers, for the owner's OK: Stable Image Core is priced by the picture, whatever its shape; US$0.04 is
+// reserved for each (to be checked against the first Stability bill); at most US$1 a day and US$10 a month.
 export const COST_CAPS = Object.freeze({ dayCents: 100, monthCents: 1000 });
-export const priceCents = ([width, height]) => width * height <= 1024 * 1024 ? 4 : 6;
+export const priceCents = () => 4;
+// Stable Image Core takes a shape, not pixels: the nearest of its aspect ratios for each size.
+export const ASPECTS = Object.freeze({ "1024x1024": "1:1", "720x1280": "9:16", "1024x1280": "4:5", "1216x640": "16:9" });
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+
+// `paint` for Stable Image Core on Stability AI's own API: one POST, the brief and the rules as its negative prompt, a
+// PNG back. No key: a NO_KEY error (nothing charged). A filtered, failed or non-PNG answer throws, so the reserve is
+// given back. The key is never logged; the error carries only the status.
+export function stabilityCore({ apiKey, fetchImpl = globalThis.fetch, timeoutMs = 25000 }) {
+  return async function paint({ brief, negative, width, height }) {
+    const aspect = ASPECTS[`${width}x${height}`];
+    if (!aspect) throw new Error("No such size");
+    const key = String(await apiKey() || "").trim();
+    if (!key) throw Object.assign(new Error("No key"), { code: "NO_KEY" });
+    const form = new FormData();
+    form.append("prompt", brief);
+    form.append("negative_prompt", negative);
+    form.append("aspect_ratio", aspect);
+    form.append("output_format", "png");
+    const response = await fetchImpl(STABILITY_CORE_URL, {
+      method: "POST", headers: { authorization: `Bearer ${key}`, accept: "image/*" }, body: form, signal: AbortSignal.timeout(timeoutMs)
+    });
+    if (!response.ok) throw Object.assign(new Error("Stability refused"), { status: response.status });
+    const finish = String(response.headers.get("finish-reason") || "SUCCESS").toUpperCase();
+    if (finish !== "SUCCESS") throw new Error("Filtered");
+    const png = Buffer.from(await response.arrayBuffer());
+    if (!png.subarray(0, 4).equals(PNG_MAGIC)) throw new Error("No picture");
+    return png;
+  };
+}
 export const BRIEF_MAX = 500;
 export const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
 export const LIST_MAX = 60;
@@ -62,14 +96,17 @@ export const RULES = Object.freeze({
   person: "Sigmund never draws a real person or anyone's likeness.",
   brand: "Sigmund never draws another company's logo, character or artwork.",
   style: "Sigmund never copies a named artist's style.",
-  mark: "DanzStak's own mark is added by the page, never drawn. Leave it out of the brief."
+  mark: "DanzStak's own mark is added by the page, never drawn. Leave it out of the brief.",
+  name: "What name goes on the logo? Write it in the brief or under Name on it."
 });
 
 // The brief check. It is a filter, not a judge: the model's own guardrails stand behind it, and the owner's yes is the
 // last gate, since nothing is posted. A real person shows as words that point at one, or as a name (two capitalised
 // words that aren't a place, a holiday or a word of the trade).
 const PERSON_WORDS = /\b(?:celebrit(?:y|ies)|famous\s+(?:people|person|man|woman|singer|dj|artist|actor|actress|rapper|star)|look-?alikes?|likeness|president|prime\s+minister|senator|pope|influencer)\b/i;
-const BRAND_WORDS = /\b(?:logos?|trademarks?|branded|brand\s+names?|mascots?|disney|pixar|marvel|dc\s+comics|star\s+wars|pok[eé]mon|nintendo|super\s+mario|hello\s+kitty|mickey|minnie|batman|superman|spider-?man|barbie|lego|nike|adidas|coca-?cola|pepsi|red\s+bull|google|spotify|youtube|instagram|facebook|tiktok|twitter|soundcloud|beatport|bandcamp|resident\s+advisor|boiler\s+room|mcdonald'?s|starbucks|ikea|gucci|louis\s+vuitton|chanel)\b/i;
+const FAMOUS_NAMES = "disney|pixar|marvel|dc\\s+comics|star\\s+wars|pok[eé]mon|nintendo|super\\s+mario|hello\\s+kitty|mickey|minnie|batman|superman|spider-?man|barbie|lego|nike|adidas|coca-?cola|pepsi|red\\s+bull|google|spotify|youtube|instagram|facebook|tiktok|twitter|soundcloud|beatport|bandcamp|resident\\s+advisor|boiler\\s+room|mcdonald'?s|starbucks|ikea|gucci|louis\\s+vuitton|chanel";
+const FAMOUS = new RegExp(`\\b(?:${FAMOUS_NAMES})\\b`, "i");
+const BRAND_WORDS = new RegExp(`\\b(?:logos?|trademarks?|branded|brand\\s+names?|mascots?|${FAMOUS_NAMES})\\b`, "i");
 const STYLE_WORDS = /\b(?:in\s+the\s+(?:style|manner)\s+of|(?:style|manner)\s+of|à\s+la|a\s+la\s+[A-Z]|inspired\s+by|painted\s+by|drawn\s+by|as\s+if\s+by|like\s+a\s+(?:painting|drawing|photo)\s+by|by\s+(?:the\s+artist|artist|painter|illustrator|photographer))\b/i;
 const MARK_WORDS = /\bdanz\s*stak\b.*\b(?:mark|logo|wordmark|name|letters|text)\b|\b(?:mark|logo|wordmark)\b.*\bdanz\s*stak\b/i;
 const ALLOWED_CAPS = new Set(("DanzStak Sigmund Signal Mix Christmas Xmas Eve New Year Years Day Night Valentine Valentines Halloween Easter Merry Happy " +
@@ -92,6 +129,42 @@ export function briefRule(text) {
     if (!ALLOWED_CAPS.has(match[1]) && !ALLOWED_CAPS.has(match[2])) return "person";
   }
   return null;
+}
+
+// Logos (owner 18 Dec 2026: "This is what band guys are gonna type in there", "Art plus page name", "the model should
+// draw a logo for fart r us"). A brief that asks for a logo for a name ("Draw a logo for my band Fart R Us") is allowed.
+// The name comes from the brief or the Name on it field, never from the account: a band's name can differ from its
+// account's. The model is asked for a logo for that name with no lettering (picture models misspell), and the page sets
+// the name in clean letters on the art. A famous brand's name is still refused, and the rest of the brief goes through
+// the same rules as any other.
+export const NAME_MAX = 40;
+export const LOGO_NEGATIVE = "text, letters, words, lettering, typography, misspelled words, watermark, signature, trademark, real person, celebrity, famous person, portrait of a real person, copyrighted character";
+const ACT = "band|group|crew|label|club|night|party|project|duo|trio|act|page|collective|dj|show|podcast|festival";
+const LOGO_ASK = /\blogo\b/i;
+const LOGO_FOR = new RegExp(`\\blogo\\s+for\\s+(?:(?:my|our)\\s+|the\\s+(?=(?:${ACT})\\b))?(?:(?:${ACT})\\s+)?(?:(?:called|named)\\s+)?["“'‘]?(.{1,${NAME_MAX}}?)["”'’]?\\s*(?=[,.;:!?]|$|\\s(?:with|in|that|using|on|as|and|which|where)\\b)`, "i");
+const LOGO_MY = new RegExp(`\\b(?:my|our)\\s+(?:${ACT})\\s+(?:(?:called|named)\\s+)?["“'‘]?(.{1,${NAME_MAX}}?)["”'’]?\\s+a\\s+logo\\b`, "i");
+export const cleanName = text => String(text || "").replace(/[\u0000-\u001f\u007f<>"“”]/g, "").replace(/\s+/g, " ").trim().slice(0, NAME_MAX).trim();
+
+// { name, rule } for a logo brief (or one with a Name on it), or null for any other brief.
+export function logoBrief(text, field) {
+  const brief = String(text || "");
+  let name = cleanName(field);
+  if (!name && !LOGO_ASK.test(brief)) return null;
+  if (!name) {
+    const found = brief.match(LOGO_FOR) || brief.match(LOGO_MY);
+    name = cleanName(found?.[1]);
+    if (new RegExp(`^(?:(?:${ACT}|it|this|that|us|me|him|her|them)$|(?:with|in|that|using|on|as|and|which|where|by|inspired)\\b)`, "i").test(name)) name = "";
+  }
+  if (!name) return { name: "", rule: FAMOUS.test(brief) ? "brand" : (MARK_WORDS.test(brief) ? "mark" : (briefRule(brief.replace(/\blogos?\b/gi, " ")) || "name")) };
+  if (FAMOUS.test(name) || FAMOUS.test(brief)) return { name, rule: "brand" };
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const rest = brief.replace(new RegExp(escaped, "gi"), " ").replace(/\blogos?\b/gi, " ");
+  return { name, rule: briefRule(rest) };
+}
+
+// What the model is asked for a logo: the name and the brief, and no lettering anywhere.
+export function logoPrompt(name, brief) {
+  return `Logo artwork for a music act called ${name}. ${brief}. A bold, simple emblem that fits the name, centred on a plain background, with no lettering, letters or words anywhere: the name is added later.`;
 }
 
 // A JPEG's width and height from its frame header, or null.
@@ -203,7 +276,8 @@ export function createSigmundArt({ db, commands, tableName, toursTable, memoryTa
         const brief = String(body.brief || "").replace(/\s+/g, " ").trim();
         const size = String(body.size || "");
         if (!brief || brief.length > BRIEF_MAX || !SIZES[size]) return reply(400, { error: "Bad request." });
-        const rule = briefRule(brief);
+        const logo = logoBrief(brief, body.name);
+        const rule = logo ? logo.rule : briefRule(brief);
         if (rule) return reply(422, { rule, words: RULES[rule] });
         if (!model || typeof paint !== "function") return reply(503, { error: "The picture model isn't chosen yet.", held: "MODEL_HELD" });
         const cents = priceCents(SIZES[size]);
@@ -211,17 +285,39 @@ export function createSigmundArt({ db, commands, tableName, toursTable, memoryTa
         if (!held) return reply(429, { error: "That's the most for today or this month.", capped: true });
         let png;
         try {
-          png = await paint({ brief, negative: NEGATIVE_PROMPT, width: SIZES[size][0], height: SIZES[size][1] });
+          png = await paint({ brief: logo ? logoPrompt(logo.name, brief) : brief, negative: logo ? LOGO_NEGATIVE : NEGATIVE_PROMPT, width: SIZES[size][0], height: SIZES[size][1] });
           if (!Buffer.isBuffer(png) || !png.length) throw new Error("No picture");
         } catch (error) {
           await giveBack(held, cents);
-          log("Sigmund art: the model made no picture", error?.name || "Error");
+          if (error?.code === "NO_KEY") return reply(503, { error: "The picture key isn't in yet.", held: "KEY_MISSING" });
+          log("Sigmund art: the model made no picture", error?.status ? `HTTP ${error.status}` : (error?.message || error?.name || "Error"));
           return reply(502, { error: "No picture this time. Nothing was charged." });
         }
         const id = randomId(), key = `${DANZSTAK_FOLDER}${id}.png`, ref = `${at}#${id}`;
         await putObject({ key, body: png, contentType: "image/png" });
-        await db.send(record(DANZSTAK_PARTITION, ref, { key, kind: "made", size, width: SIZES[size][0], height: SIZES[size][1], brief, model, at, by: "owner", accountId: session.userId, ai: true, label: AI_LABEL, cents }));
-        return reply(200, { picture: { ref, kind: "made", size, brief, model, ai: true, label: AI_LABEL, at, url: signedUrl(key) } });
+        const name = logo ? logo.name : "";
+        await db.send(record(DANZSTAK_PARTITION, ref, { key, kind: "made", size, width: SIZES[size][0], height: SIZES[size][1], brief, ...(name ? { name } : {}), model, at, by: "owner", accountId: session.userId, ai: true, label: AI_LABEL, cents }));
+        // A logo comes back with its picture, so the page can set the name on it without reading it from storage.
+        return reply(200, { picture: { ref, kind: "made", size, brief, name, model, ai: true, label: AI_LABEL, at, url: signedUrl(key) }, ...(name ? { png: png.toString("base64") } : {}) });
+      }
+
+      // The logo with its name set by the page: a JPEG of the same size, kept beside the art, still marked AI_LABEL.
+      if (action === "named") {
+        if (!owner) return reply(403, { error: "Not found" });
+        if (!(Number(session.authenticatedAt) > Math.floor(clock() / 1000) - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
+        const from = String(body.ref || "");
+        if (!REF.test(from)) return reply(400, { error: "Bad request." });
+        const art = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: S(DANZSTAK_PARTITION), tourId: S(from) }, ConsistentRead: true }))).Item;
+        if (art?.kind?.S !== "made" || !art?.name?.S || !SIZES[art?.size?.S]) return reply(404, { error: "No such picture." });
+        const image = String(body.image || "");
+        if (!/^[A-Za-z0-9+/]+={0,2}$/.test(image) || image.length > Math.ceil(PHOTO_MAX_BYTES / 3) * 4) return reply(413, { error: "That picture is too big." });
+        const jpeg = Buffer.from(image, "base64"), found = jpegSize(jpeg), [width, height] = SIZES[art.size.S];
+        if (!found) return reply(400, { error: "That isn't a JPEG." });
+        if (found.width !== width || found.height !== height) return reply(400, { error: "Bad request." });
+        const id = randomId(), key = `${DANZSTAK_FOLDER}${id}.jpg`, ref = `${at}#${id}`, name = art.name.S, brief = art.brief?.S || "";
+        await putObject({ key, body: jpeg, contentType: "image/jpeg" });
+        await db.send(record(DANZSTAK_PARTITION, ref, { key, kind: "made", size: art.size.S, width, height, brief, name, named: true, from, model: art.model?.S || "", at, by: "owner", accountId: session.userId, ai: true, label: AI_LABEL, cents: 0 }));
+        return reply(200, { picture: { ref, kind: "made", size: art.size.S, brief, name, named: true, ai: true, label: AI_LABEL, at, url: signedUrl(key) } });
       }
 
       if (action === "upload") {
