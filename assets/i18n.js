@@ -667,12 +667,13 @@
  };
  for(const [language,values] of Object.entries(giftNotices))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(giftNoticeKeys.map((key,index)=>[key,values[index]])));
  // The founding member gift (FOUNDING-GIFT, owner 2026-12-17): the line above Sign Up and the card at the top of Mix.
- const foundingKeys=["Founding members get a free AI EPK and AI profile. Sign up free.","Founding member gift","A free AI EPK and AI profile are waiting for you.","Build my AI EPK","Close the founding member gift"];
+ // The card's title (owner 18 Dec: "make say a gift for you").
+ const foundingKeys=["Founding members get a free AI EPK and AI profile. Sign up free.","A gift for you","A free AI EPK and AI profile are waiting for you.","Build my AI EPK","Close the founding member gift"];
  const founding={
-  it:["I membri fondatori ricevono gratis un AI EPK e un profilo AI. Iscriviti gratis.","Regalo da membro fondatore","Un AI EPK e un profilo AI gratis ti aspettano.","Crea il mio AI EPK","Chiudi il regalo da membro fondatore"],
-  fr:["Les membres fondateurs reçoivent un EPK IA et un profil IA gratuits. Inscription gratuite.","Cadeau de membre fondateur","Un EPK IA et un profil IA gratuits t'attendent.","Créer mon EPK IA","Fermer le cadeau de membre fondateur"],
-  es:["Los miembros fundadores reciben gratis un EPK con IA y un perfil con IA. Regístrate gratis.","Regalo de miembro fundador","Un EPK con IA y un perfil con IA gratis te esperan.","Crear mi EPK con IA","Cerrar el regalo de miembro fundador"],
-  de:["Gründungsmitglieder bekommen ein kostenloses KI-EPK und KI-Profil. Melde dich kostenlos an.","Geschenk für Gründungsmitglieder","Ein kostenloses KI-EPK und KI-Profil warten auf dich.","Mein KI-EPK erstellen","Geschenk für Gründungsmitglieder schließen"]
+  it:["I membri fondatori ricevono gratis un AI EPK e un profilo AI. Iscriviti gratis.","Un regalo per te","Un AI EPK e un profilo AI gratis ti aspettano.","Crea il mio AI EPK","Chiudi il regalo da membro fondatore"],
+  fr:["Les membres fondateurs reçoivent un EPK IA et un profil IA gratuits. Inscription gratuite.","Un cadeau pour toi","Un EPK IA et un profil IA gratuits t'attendent.","Créer mon EPK IA","Fermer le cadeau de membre fondateur"],
+  es:["Los miembros fundadores reciben gratis un EPK con IA y un perfil con IA. Regístrate gratis.","Un regalo para ti","Un EPK con IA y un perfil con IA gratis te esperan.","Crear mi EPK con IA","Cerrar el regalo de miembro fundador"],
+  de:["Gründungsmitglieder bekommen ein kostenloses KI-EPK und KI-Profil. Melde dich kostenlos an.","Ein Geschenk für dich","Ein kostenloses KI-EPK und KI-Profil warten auf dich.","Mein KI-EPK erstellen","Geschenk für Gründungsmitglieder schließen"]
  };
  for(const [language,values] of Object.entries(founding))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(foundingKeys.map((key,index)=>[key,values[index]])));
  // A Bazaar sale (shop-orders.mjs): the seller hears in the bell, and the row opens My shop's sales.
