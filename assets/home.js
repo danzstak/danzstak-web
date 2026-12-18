@@ -136,12 +136,13 @@ async function checkPlaces(params) {
     const response = await homeFetch("/signup/status" + visitQuery("landing"), { method: "GET", cache: "no-store" }, 6000);
     const places = response.ok ? await response.json() : null;
     if (places?.open === false) { showWaitlist(); return; }
-    // Say places are still open while there are some (owner 2026-12-03: "do what it takes to get users"); no count
-    // (owner 2026-12-15: "no numbers in print").
+    // While places are open, the line above Sign Up offers the founding member gift (FOUNDING-GIFT, owner 2026-12-17:
+    // "nobody gonna join unless you offer something real"); no count and no price (owner 2026-12-15: "no numbers in
+    // print"). When every place is taken, the waitlist line shows instead.
     const left = Number(places?.left), shown = document.getElementById("signupPlaces");
     if (shown && Number.isInteger(left) && left > 0 && left <= 250 && !signupBtn.hidden) {
       const say = value => window.danzstakTranslate?.(value) || value;
-      shown.textContent = say(left === 1 ? "Last place left. Sign up free." : "Places are still open. Sign up free.");
+      shown.textContent = say("Founding members get a free AI EPK and AI profile. Sign up free.");
       shown.hidden = false;
     }
   } catch { /* Unknown: leave Sign Up as it is; the server checks again. */ }

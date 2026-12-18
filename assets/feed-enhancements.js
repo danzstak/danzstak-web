@@ -137,9 +137,11 @@ const GIFT_NOTICE_TEMPLATES = Object.freeze({
   aiProfile: "Gift from {name}: AI profile",
   aiShop: "Gift from {name}: AI shop × {count}",
   bookingEmails: "Gift from {name}: booking emails × {count}",
-  signalSends: "Gift from {name}: press release sends × {count}"
+  signalSends: "Gift from {name}: press release sends × {count}",
+  // The founding member gift (founding-gift.mjs): one notice for the AI EPK and the AI profile.
+  founding: "Founding member gift: a free AI EPK and AI profile"
 });
-const GIFT_NOTICE_PAGES = Object.freeze({ translationMinutes: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html", bookingEmails: "booking.html", signalSends: "signal.html#distribution" });
+const GIFT_NOTICE_PAGES = Object.freeze({ translationMinutes: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html", bookingEmails: "booking.html", signalSends: "signal.html#distribution", founding: "epk.html" });
 function socialBadgeCount(notices) {
   return (Array.isArray(notices) ? notices : []).filter(notice => notice && notice.type !== "friend_accepted").length;
 }

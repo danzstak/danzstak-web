@@ -1,0 +1,42 @@
+"use strict";
+// The founding member gift on Mix (FOUNDING-GIFT, owner 2026-12-17: "nobody gonna join unless you offer something
+// real"). A member who has the gift sees one card at the top of Mix until the AI EPK is built or they close it. The
+// server decides (GET /founding); closing it is saved there too (POST /founding), so it stays closed on every device.
+(() => {
+  const API = "https://api.danzstak.com", feed = document.getElementById("feed"); if (!feed) return;
+  const say = value => window.danzstakTranslate?.(value) || value;
+  const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  let card = null, observer = null;
+
+  function build() {
+    const row = el("div", "mix-founding-row"); row.dataset.foundingCard = "";
+    const box = el("section", "mix-founding"); box.setAttribute("aria-labelledby", "mixFoundingTitle");
+    const title = el("h2", "mix-founding__title", say("Founding member gift")); title.id = "mixFoundingTitle";
+    const go = el("a", "mix-founding__go", say("Build my AI EPK")); go.href = "epk.html";
+    const close = el("button", "mix-founding__close"); close.type = "button"; close.setAttribute("aria-label", say("Close the founding member gift"));
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    icon.setAttribute("viewBox", "0 0 24 24"); icon.setAttribute("aria-hidden", "true"); icon.setAttribute("focusable", "false");
+    path.setAttribute("d", "M6 6l12 12M18 6 6 18"); icon.append(path); close.append(icon);
+    close.addEventListener("click", () => {
+      remove();
+      try { sessionStorage.setItem("danzstak_founding_closed", "1"); } catch { /* private mode */ }
+      fetch(`${API}/founding`, { method: "POST", credentials: "include", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify({ close: true }) }).catch(() => {});
+    });
+    box.append(el("span", "mix-founding__kicker", "DanzStak"), title, el("p", "mix-founding__text", say("A free AI EPK and AI profile are waiting for you.")), go, close);
+    row.append(box);
+    return row;
+  }
+  // Posts load and move as the member scrolls; the card stays first.
+  function keepFirst() { if (card && feed.firstElementChild !== card) feed.prepend(card); }
+  function remove() { observer?.disconnect(); card?.remove(); card = null; }
+
+  try { if (sessionStorage.getItem("danzstak_founding_closed")) return; } catch { /* private mode */ }
+  fetch(`${API}/founding`, { credentials: "include", cache: "no-store" })
+    .then(response => response.ok ? response.json() : null)
+    .then(answer => {
+      if (!answer?.show) return;
+      card = build(); keepFirst();
+      observer = new MutationObserver(keepFirst); observer.observe(feed, { childList: true });
+    })
+    .catch(() => { /* No card when the answer can't be read. */ });
+})();

@@ -76,6 +76,10 @@
       { id: "join", q: "Comment m'inscrire ?", a: [
         { steps: ["Ouvre danzstak.com et coche la case pour accepter les Conditions d'utilisation et la Politique de confidentialité.", "Touche S'inscrire et crée ton compte avec un e-mail et un mot de passe.", "Choisis ton nom et ton @nom d'utilisateur. Tout le monde les choisit avant d'utiliser DanzStak ; les deux doivent être uniques.", "DanzStak te propose ensuite de configurer SYNC sur cet appareil. Tu peux le faire tout de suite ou toucher « Plus tard — messages seulement »."] },
         "DanzStak est en test avec un nombre limité de comptes. Quand toutes les places sont prises, la page indique \"Les places de test sont prises\" : laisse ton e-mail sur la liste d'attente et nous t'écrirons une fois quand des places ouvriront." ] },
+      { id: "founding", q: "Qu'est-ce que le cadeau des membres fondateurs ?", a: [
+        "Les membres fondateurs reçoivent un EPK IA et un profil IA gratuits. Inscription gratuite.",
+        "Il arrive tout seul quand tu t'inscris pendant que des places sont ouvertes, et les membres déjà inscrits le reçoivent aussi. La cloche te le dit, et Mix affiche une carte jusqu'à ce que tu crées ton EPK IA ou que tu fermes la carte.",
+        "L'EPK IA inclut ce qu'inclut un EPK IA acheté : ses refontes IA et un e-mail de booking." ] },
       { id: "install", q: "Comment mettre DanzStak sur mon téléphone ?", a: [
         { list: ["Android : ouvre danzstak.com dans Chrome et touche Installer pour Android (ou le menu ⋮ de Chrome, puis Installer l'application).", "iPhone et iPad : ouvre danzstak.com dans Safari, touche Partager, puis Sur l'écran d'accueil."] },
         "DuckDuckGo et les navigateurs intégrés à Facebook, Instagram ou TikTok ne peuvent pas installer l'app. DanzStak affiche Ouvrir dans Chrome (Android) ou Copier le lien (iPhone, puis colle-le dans Safari).",

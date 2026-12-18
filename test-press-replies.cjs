@@ -108,7 +108,7 @@ function fakeDb() {
   const invoked = await api.invoke({ source: "danzstak.press-reply-tokens", detail: { releaseId: "2026-12-24", outlets: [{ outletKey: "outlet:fuze.de", name: "Fuze", email: "news@fuze.de" }] } });
   assert.equal(invoked.tokens.length, 1);
   const handler = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
-  assert.match(handler, /export const handler = async event => pressReplies\(\)\.isInvoke\(event\) \? await pressReplies\(\)\.invoke\(event\)/);
+  assert.match(handler, /export const handler = async event => isFoundingInvoke\(event\) \? await foundingGift\.backfill\(\{ by: "code", deadline: Date\.now\(\) \+ 25000 \}\) : pressReplies\(\)\.isInvoke\(event\) \? await pressReplies\(\)\.invoke\(event\)/);
 
   // 2. A reply to the token lands in the right outlet's thread on the official account.
   const accept = (token, extra = {}) => {
