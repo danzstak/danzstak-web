@@ -299,6 +299,8 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
   const index = read("infrastructure/auth-api/index.mjs");
   assert.match(index, /if \(path === "\/sigmund\/art"\) \{ const artResponse = await sigmundArt\.handle\(event, method, path\);/);
   assert.ok(index.indexOf('path === "/sigmund/art"') < index.indexOf('path?.startsWith("/ops/")'));
+  // Before Ask Sigmund's /sigmund/* (sigmund.mjs answers 405 to any other path): signed in, Saved media "Couldn't load".
+  assert.ok(index.indexOf('if (path === "/sigmund/art")') < index.indexOf('if (path === "/sigmund" || path?.startsWith("/sigmund/"))'), "the art route comes before Ask Sigmund's /sigmund/*");
   assert.match(index, /putObject: \(\{ key, body, contentType \}\) => s3\.send\(new PutObjectCommand\(\{ Bucket: mediaBucket/);
   assert.match(index, /deleteObject: key => s3\.send\(new DeleteObjectCommand\(\{ Bucket: mediaBucket, Key: key \}\)\)/, "a delete goes through the wrapper that purges every version");
   assert.match(index, /paint: stabilityCore\(\{ apiKey: stabilityKey \}\)/, "Stable Image Core is wired");
