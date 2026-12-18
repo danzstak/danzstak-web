@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=17">
+  <link rel="stylesheet" href="assets/ops.css?v=18">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
-  <script src="assets/ops-sigmund.js?v=13" defer></script>
+  <script src="assets/ops-sigmund.js?v=14" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
   <script src="assets/ops.js?v=22" defer></script>
@@ -195,10 +195,12 @@
         <!-- Connectors (finder.md Part 8; owner 14 Dec 2026: "store the switches so sigmund can travel in and out of the
              site give sigmund connectors"): every outside service he goes out to, with its own switch. -->
         <div id="opsSigConnectors" class="ops-codes__make ops-sig__connectors" hidden>
-          <h2 id="opsSigConTitle" class="ops-section__title">Connectors</h2>
-          <p id="opsSigConNote" class="ops-sig__note">Every service Sigmund goes out to has its own switch. Off, he doesn't go. Keys stay in AWS, never here.</p>
-          <ul id="opsSigConList" class="ops-sig__conlist"></ul>
-          <p id="opsSigConStatus" class="ops-give__status" aria-live="polite"></p>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigConToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigConBody"><span class="ops-sig__fold-text"><span id="opsSigConTitle" class="ops-sig__fold-name">Connectors</span><span id="opsSigConSummary" class="ops-sig__fold-sum"></span><span id="opsSigConWaiting" class="ops-sig__fold-wait" hidden></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigConBody" class="ops-sig__fold-body" hidden>
+            <p id="opsSigConNote" class="ops-sig__note">Every service Sigmund goes out to has its own switch. Off, he doesn't go. Keys stay in AWS, never here.</p>
+            <ul id="opsSigConList" class="ops-sig__conlist"></ul>
+            <p id="opsSigConStatus" class="ops-give__status" aria-live="polite"></p>
+          </div>
         </div>
         <!-- The watch's newest mentions (finder.md Part 13, point 4): each links to the page on the site it was found on. -->
         <div id="opsSigMentions" class="ops-codes__make ops-sig__mentions" hidden>

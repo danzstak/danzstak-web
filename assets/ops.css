@@ -305,6 +305,17 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-sig__con .ops-sig__line{display:block;margin-top:2px}
 .ds .ops-sig__con-state.is-on{color:var(--ds-ink);font-weight:600}
 .ds .ops-sig__con-ask{font-style:italic;color:var(--ds-ink)}
+/* CONNECTORS-FOLDER (owner 17 Dec: "put all the connecters in a folder"): one row, closed on load, a tap opens it. */
+.ds .ops-sig__fold-head{margin:0}
+.ds .ops-sig__fold{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.ds .ops-sig__fold:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}
+.ds .ops-sig__fold-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ds .ops-sig__fold-sum{font:400 14px/20px var(--ds-font);color:var(--ds-muted);overflow-wrap:anywhere}
+.ds .ops-sig__fold-wait{font:600 14px/20px var(--ds-font);color:#b45309;overflow-wrap:anywhere}
+.ds .ops-sig__fold-chev{flex:none;width:10px;height:10px;margin:0 6px 4px 0;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform var(--ds-motion-press,.15s)}
+.ds .ops-sig__fold[aria-expanded="true"] .ops-sig__fold-chev{margin-bottom:-4px;transform:rotate(-135deg)}
+@media (prefers-color-scheme:dark){.ds .ops-sig__fold-wait{color:#fbbf24}}
+@media (prefers-reduced-motion:reduce){.ds .ops-sig__fold-chev{transition:none}}
 .ds .ops-sig__con .ds-btn{flex:none;min-height:44px}
 .ds .ops-sig__connectors .ops-give__status:empty{min-height:0;margin:0}
 .ds .ops-sig__mentionlist{list-style:none;margin:var(--ds-space-12) 0 0;padding:0}
