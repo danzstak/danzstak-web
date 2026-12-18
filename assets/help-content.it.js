@@ -24,7 +24,7 @@
         { soon: "Shop Manager AI non è ancora in vendita." } ] },
       { id: "email", q: "Quanto costa un'email di booking?", a: [
         { price: "$3.65" },
-        "Dal Booking Agent scegli locali, negozi di dischi, radio o stampa, e ognuno riceve un'email personale con un link privato al tuo EPK. Le risposte ti arrivano in SYNC.",
+        "Dal Palco scegli locali, negozi di dischi, radio o stampa, e ognuno riceve un'email personale con un link privato al tuo EPK. Le risposte ti arrivano in SYNC.",
         "Un'email è un credito. Il credito viene usato solo quando il locale apre il tuo EPK; se non lo apre entro 30 giorni, ti torna indietro." ] },
       { id: "packs", q: "Cosa sono i pacchetti Starter, Club e Tour?", a: [
         { price: "$22.20+" },
@@ -210,12 +210,12 @@
         "Cerca anche su Mixcloud e su molti negozi e siti di streaming. Per togliere una pagina sbagliata, tocca Qualcosa non va? Controlla le pagine prima della creazione.",
         { soon: "Costa $6.30 ($5 + commissione). I pagamenti sono in fase di test, quindi per ora non viene preso denaro vero." } ] }
     ] },
-    { id: "booking", title: "Booking Agent", articles: [
+    { id: "booking", title: "Il Palco", articles: [
       { id: "how", q: "Come funziona il booking?", a: [
-        { steps: ["Menu → Booking Agent. Scrivi dove vuoi suonare, in una frase, e tocca Pianifica il giro.", "Tocca Trova locali e aggiungi alla tua lista di booking quelli che ti piacciono.", "Apri Controlla i locali scelti. Per ogni locale applica una proposta, completala e tocca Anteprima dell'email esatta.", "Tocca Approva e invia. Ogni email contiene un link privato al tuo EPK per quel locale."] },
+        { steps: ["Menu → Il Palco. Scrivi dove vuoi suonare, in una frase, e tocca Pianifica il giro.", "Tocca Trova locali e aggiungi alla tua lista di booking quelli che ti piacciono.", "Apri Controlla i locali scelti. Per ogni locale applica una proposta, completala e tocca Anteprima dell'email esatta.", "Tocca Approva e invia. Ogni email contiene un link privato al tuo EPK per quel locale."] },
         "Ti serve un EPK pubblicato con un nome, una foto, una bio, un link alla musica, un video o una foto dal vivo e un contatto booking. Niente viene mai inviato senza la tua approvazione." ] },
       { id: "credits", q: "Quanto costa un'email di booking?", a: [
-        "Un'email di booking usa un credito. Un credito costa $3.65 tutto incluso ($2.50 più la commissione DanzStak). Tocca Compra crediti in alto nel Booking Agent o nella tua dashboard di booking per comprarne 1, 5, 10 o 20.",
+        "Un'email di booking usa un credito. Un credito costa $3.65 tutto incluso ($2.50 più la commissione DanzStak). Tocca Compra crediti in alto nel Palco o nella tua dashboard di booking per comprarne 1, 5, 10 o 20.",
         "Se il locale non apre il tuo EPK entro 30 giorni, o l'indirizzo non è raggiungibile, il credito torna nel tuo saldo." ] },
       { id: "limits", q: "Ci sono limiti agli invii?", a: [
         { list: ["Al massimo 20 nuove proposte in 24 ore.", "Lo stesso contatto non può ricevere una nuova proposta per 30 giorni.", "Un solo sollecito per proposta, dopo 5 giorni senza risposta. Solo tu puoi inviarlo."] },

@@ -30,7 +30,7 @@
         { soon: "Shop Manager AI isn't on sale yet." } ] },
       { id: "email", q: "What does a booking email cost?", a: [
         { price: "$3.65" },
-        "From the Booking Agent you pick clubs, record shops, radio or press, and each gets a one-to-one email with a private link to your EPK. Replies come back to you in SYNC.",
+        "From The Stage you pick clubs, record shops, radio or press, and each gets a one-to-one email with a private link to your EPK. Replies come back to you in SYNC.",
         "One email is one credit. The credit is spent only when the venue opens your EPK; if it isn't opened in 30 days, it comes back." ] },
       { id: "packs", q: "What are the Starter, Club and Tour Packs?", a: [
         { price: "$22.20+" },
@@ -216,12 +216,12 @@
         "It looks on Mixcloud and many stores and streaming sites too. To take out a wrong page, tap Something wrong? Check the pages before you build.",
         { soon: "It costs $6.30 ($5 + fee). Payments are in testing, so no real money is taken yet." } ] }
     ] },
-    { id: "booking", title: "Booking Agent", articles: [
+    { id: "booking", title: "The Stage", articles: [
       { id: "how", q: "How does booking work?", a: [
-        { steps: ["Menu → Booking Agent. Say where you want to play, in one sentence, and tap Plan my run.", "Tap Find clubs and add the ones you like to your booking list.", "Open Review selected clubs. For each club, apply a pitch, fill it in and tap Preview exact email.", "Tap Approve and send. Each email carries a private link to your EPK for that club."] },
+        { steps: ["Menu → The Stage. Say where you want to play, in one sentence, and tap Plan my run.", "Tap Find clubs and add the ones you like to your booking list.", "Open Review selected clubs. For each club, apply a pitch, fill it in and tap Preview exact email.", "Tap Approve and send. Each email carries a private link to your EPK for that club."] },
         "You need a published EPK with a name, a photo, a bio, a music link, a live video or photo and a booking contact. Nothing is ever sent without your approval." ] },
       { id: "credits", q: "What does a booking email cost?", a: [
-        "One booking email uses one credit. A credit is $3.65 all-in ($2.50 plus the DanzStak fee). Tap Buy credits at the top of the Booking Agent or your booking dashboard to buy 1, 5, 10 or 20.",
+        "One booking email uses one credit. A credit is $3.65 all-in ($2.50 plus the DanzStak fee). Tap Buy credits at the top of The Stage or your booking dashboard to buy 1, 5, 10 or 20.",
         "If the club doesn't open your EPK within 30 days, or the address bounces, the credit comes back to your balance." ] },
       { id: "limits", q: "Are there limits on sending?", a: [
         { list: ["At most 20 new pitches in 24 hours.", "The same contact can't get a new pitch for 30 days.", "One follow-up per pitch, after 5 days with no reply. Only you can send it."] },
