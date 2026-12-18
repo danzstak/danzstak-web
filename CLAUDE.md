@@ -85,6 +85,14 @@ Not in scope: guessing addresses (`booking@` + domain), reading Instagram or Fac
 
 **Open PRs (30 Nov):** #817 a Buy credits bar at the top of the Booking Agent and the booking dashboard (owner 30 Nov); #807 Delete my account part 1 (**draft, do not merge** until the eraser exists).
 
+**Code: build, then deploy (owner 17 Dec: "Give to code to deploy", "Put in to Claude.md for code to deploy").** Nothing merged is waiting for a deploy: run #145 (17 Dec, 10:15 p.m., auth-api) carries everything up to The Stage. What Code builds next, in this order, each as its own PR, then deployed by Code through `deploy.yml` (dry run, then the real run with the owner's Approve; read the smoke checks and say what is live):
+1. **FOUNDING-GIFT** (queue row): free AI EPK and AI profile for the first 250, plus the backfill for members already in. Auth API deploy, then run the backfill once. **Must be live by 24 Dec, 8:30 a.m.**: the press release and the advent card promise it; if it isn't live, Claude takes the sentence out of the release before the 9:00 send.
+2. **SIGMUND-NIGHT-SHIFT** and **SIGMUND-SECURITY** (queue rows): the daily routine below, the security check (open ports and token visibility included) and the save, and the five connectors `aws-audit`, `backups`, `github-watch`, `dns`, `stripe-read`. Finder stack update (new role `DANZSTAK-Sigmund-Audit`, read only) and an Auth API deploy. The owner then pastes the GitHub and Stripe read-only keys straight into Secrets Manager in CloudShell (Code hands him the commands; never in chat) and switches each connector on in Admin.
+3. **CONNECTORS-FOLDER** (page only, no server deploy).
+4. **REFERRAL**, then **LAUNCH-KIT** (Auth API deploys).
+5. **SIGMUND-ART** and the `code` connector (open fixes, the owner approves every one), after the `reasoning` connector.
+STRIPE-LIVE part 1 keeps its place before all of these (switch 21 Dec). Each deploy goes on the Builder log with its run number.
+
 **Daily routine (owner 17 Dec: "4 things every morning. night stalk, verify, insert, system check", "all before 9am so between 2am-9am sigmud is busy", "then after the systems check start send out press releases and cards", "this is a daily routine").** Every day, San Francisco time:
 1. **Night stalk, 2-6 a.m.:** Sigmund's finder runs at 2, 3, 4, 5 and 6 a.m. (rule `DANZSTAK-Sigmund-Finder`, `cron(0 10-14 ? * * *)` UTC, so 3-7 a.m. from March to November; five runs inside the day's search cap).
 2. **Verify, 6-7 a.m.:** every find is checked on its own site (address on the site, MX, not personal or free mail, not a listing, not closed, not a duplicate). Unverified stays a candidate and is never mailed.
