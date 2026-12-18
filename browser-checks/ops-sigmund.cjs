@@ -105,7 +105,7 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await page.waitForSelector("#opsSigmund:not([hidden]) .ops-sig__task");
       assert.equal(await page.$eval("#opsTabSigmund", tab => tab.getAttribute("aria-selected")), "true", `${label}: #sigmund opens the tab`);
       assert.equal(await page.$eval("#opsAds", panel => panel.hidden), true, `${label}: other panels stay shut`);
-      assert.deepEqual(await page.$$eval("#opsTab .ops-tab", tabs => tabs.slice(0, 3).map(tab => tab.id)), ["opsTabWatch", "opsTabMembers", "opsTabSigmund"], `${label}: Watch, Members, Sigmund lead the bar`);
+      assert.deepEqual(await page.$$eval("#opsTab .ops-tab", tabs => tabs.slice(0, 4).map(tab => tab.id)), ["opsTabWatch", "opsTabOutlets", "opsTabSigmund", "opsTabMembers"], `${label}: Watch, Outlets, Sigmund, Members lead the bar (owner 18 Dec 2026)`);
       assert.match(await page.$eval("#opsSigState", line => line.textContent), it ? /^Spento\./ : /^Switched off\./);
       assert.match(await page.$eval("#opsSigLast", line => line.textContent), it ? /giro di prova .*40 ricerche, 12 trovati, 7 verificati, US\$0,61/ : /practice run .*40 searches, 12 found, 7 checked, US\$0\.61/);
       // A run that stopped for a reason says it (the Italian fixture stopped with no search key); a finished run adds nothing.

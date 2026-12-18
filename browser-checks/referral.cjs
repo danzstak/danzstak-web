@@ -123,6 +123,8 @@ const contrast = (a, b) => {
       const entry = await page.$("#menuInviteFriends");
       if (!entry) { failures.push(`${label}: no Invite friends in the menu`); await ctx.close(); continue; }
       const row = await page.$eval("#menuInviteFriends", node => { const r = node.getBoundingClientRect(); return { h: r.height, text: node.textContent.trim(), visible: r.width > 0 && r.height > 0 }; });
+      const after = await page.$eval("#menuInviteFriends", node => { let prev = node.previousElementSibling; return prev ? prev.textContent.trim() : ""; });
+      if (!/^(How DanzStak works|Come funziona DanzStak)/.test(after)) failures.push(`${label}: Invite friends isn't right under How DanzStak works (after "${after}")`);
       if (opened && row.visible) {
         if (row.h < 44) failures.push(`${label}: the menu row is ${row.h}px tall`);
         if (row.text !== words.title) failures.push(`${label}: the menu row reads "${row.text}"`);
