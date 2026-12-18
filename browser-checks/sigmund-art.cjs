@@ -22,6 +22,7 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const output = path.resolve("docs/screenshots/sigmund-art");
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const SIZES = { post: [1024, 1024], story: [720, 1280], print: [1024, 1280], flyer: [1024, 1280], card: [1216, 640] };
+const ART = fs.readFileSync(path.resolve("assets/danzstak-logo.png")).toString("base64");
 const picture = (ref, fields) => ({ ref, size: "post", width: 1024, height: 1024, at: "2026-12-18T19:00:00.000Z", url: `${base}/assets/danzstak-logo.png`, ...fields });
 
 async function open(browser, { width, lang, model = "test-model" }) {
@@ -43,10 +44,12 @@ async function open(browser, { width, lang, model = "test-model" }) {
         posts.push(body);
         if (body.action === "make") {
           if (/Taylor Swift/.test(body.brief)) return reply({ rule: "person", words: "Sigmund never draws a real person or anyone's likeness." }, 422);
-          const item = picture(`2026-12-18T20:00:00.000Z#00000000000000a${made.length + 1}`, { kind: "made", brief: body.brief, model, ai: true, label: "Made with AI" });
+          const name = body.name || (body.brief.match(/logo for my band (.+)$/) || [])[1] || "";
+          const item = picture(`2026-12-18T20:00:00.000Z#00000000000000a${made.length + 1}`, { kind: "made", brief: body.brief, name, model, ai: true, label: "Made with AI" });
           made = [item, ...made];
-          return reply({ picture: item });
+          return reply({ picture: item, ...(name ? { png: ART } : {}) });
         }
+        if (body.action === "named") { const item = picture(`2026-12-18T20:00:00.000Z#00000000000000d${made.length + 1}`, { kind: "made", brief: "named", name: "fart r us", named: true, ai: true, label: "Made with AI" }); made = [item, ...made]; return reply({ picture: item }); }
         if (body.action === "photo") { const item = picture(`2026-12-18T20:00:00.000Z#00000000000000b${mine.length + 1}`, { kind: "photo", size: body.size, ai: false }); mine = [item, ...mine]; return reply({ picture: item }); }
         if (body.action === "upload") { const item = picture(`2026-12-18T20:00:00.000Z#00000000000000c${made.length + 1}`, { kind: "upload", name: body.name, contentType: "image/png", ai: false }); made = [item, ...made]; return reply({ picture: item }); }
         if (body.action === "delete") { made = made.filter(item => item.ref !== body.ref); mine = mine.filter(item => item.ref !== body.ref); return reply({ deleted: body.ref }); }
@@ -126,6 +129,26 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await page.waitForFunction(() => document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 4);
       assert.match(await page.$eval("#opsSigArtList .ops-sig__art-item:first-child", row => row.textContent), it ? /Fatta con l'IA.*A neon dancefloor at dawn/ : /Made with AI.*A neon dancefloor at dawn/);
 
+      // A logo (owner 18 Dec 2026: "Art plus page name"): the art comes back, the page sets the name on it and saves a
+      // JPEG of the art's own size beside it; the Name on it field goes with Make when filled.
+      await page.fill("#opsSigArtBrief", "draw a logo for my band fart r us");
+      await centreTap(page, "#opsSigArtMakeGo", touch);
+      const logo = await settle(page, posts, body => body.action === "named");
+      assert.ok(logo && /^\/9j\//.test(logo.image) && /^2026-12-18T20:00:00\.000Z#00000000000000a\d$/.test(logo.ref), `${label}: the named logo goes back as a JPEG for its art`);
+      const size = await page.evaluate(async image => { const picture = new Image(); picture.src = `data:image/jpeg;base64,${image}`; await picture.decode(); return [picture.naturalWidth, picture.naturalHeight]; }, logo.image);
+      const art = await page.evaluate(async png => { const picture = new Image(); picture.src = `data:image/png;base64,${png}`; await picture.decode(); return [picture.naturalWidth, picture.naturalHeight]; }, ART);
+      assert.deepEqual(size, art, `${label}: the same size as the art`);
+      await page.waitForFunction(() => /…|\.$/.test(document.getElementById("opsSigArtMakeStatus").textContent) && !/…/.test(document.getElementById("opsSigArtMakeStatus").textContent));
+      assert.equal(await page.$eval("#opsSigArtMakeStatus", node => node.textContent), it ? "Fatta, con il nome sopra. Ti aspetta qui." : "Made, with the name on it. It waits here for you.");
+      await page.fill("#opsSigArtBrief", "Draw my band a logo");
+      await page.fill("#opsSigArtName", "Bass Pigs");
+      await centreTap(page, "#opsSigArtMakeGo", touch);
+      const field = await settle(page, posts, body => body.action === "make" && body.name === "Bass Pigs");
+      assert.ok(field, `${label}: Name on it goes with Make`);
+      await settle(page, posts, body => body.action === "named" && body !== logo);
+      assert.equal(await page.$eval("#opsSigArtName", node => node.value), "", `${label}: the field clears`);
+      assert.ok(await page.$eval("#opsSigArtName", node => node.getBoundingClientRect().right <= window.innerWidth + 1 && node.getBoundingClientRect().height >= 40), `${label}: the name field fits and is easy to tap`);
+
       // A photo from this device: cut to a story on the canvas, Save sends a JPEG of that size and the mark.
       await page.setInputFiles("#opsSigArtFile", path.resolve("assets/danzstak-logo.png"));
       await page.selectOption("#opsSigArtPhotoSize", "story");
@@ -146,7 +169,7 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       const registered = await settle(page, posts, body => body.action === "upload");
       assert.ok(registered && /^epk\/a{24}\//.test(registered.key) && registered.name === "danzstak-logo.png", `${label}: upload sends the key and the name`);
       assert.ok(posts.some(body => body.action === "ticket" && body.purpose === "epk" && body.contentType === "image/png") && posts.some(body => body.action === "put" && body.type === "image/png"), `${label}: through the site's signed upload`);
-      await page.waitForFunction(() => document.getElementById("opsSigMediaStatus").textContent.length > 0 && document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 6);
+      await page.waitForFunction(() => document.getElementById("opsSigMediaStatus").textContent.length > 0 && document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 10);
       assert.equal(await page.$eval("#opsSigMediaStatus", node => node.textContent), it ? "Caricato." : "Uploaded.");
       // Delete: one tap arms it and sends nothing; the second sends delete for that picture.
       const first = "#opsSigArtList .ops-sig__art-item:first-child .ds-btn";
@@ -157,7 +180,7 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await centreTap(page, first, touch);
       const removed = await settle(page, posts, body => body.action === "delete");
       assert.ok(removed && removed.made === true, `${label}: the second tap deletes that item`);
-      await page.waitForFunction(() => document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 5);
+      await page.waitForFunction(() => document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 9);
       assert.deepEqual(errors, [], `${label}: no page errors`);
       await context.close();
     }
