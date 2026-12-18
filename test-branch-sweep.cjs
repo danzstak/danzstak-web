@@ -37,7 +37,7 @@ const fs = require("node:fs");
   assert.match(kept["moved-on"], /moved on/, "work pushed after the pull request closed stays");
   assert.match(kept["new-no-pr"], /under 14 days/, "new work without a pull request stays");
 
-  const workflow = fs.readFileSync(".github/workflows/branch-sweep.yml", "utf8");
+  const workflow = fs.readFileSync(".github/workflows/branch-sweep.yml", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
   assert.match(workflow, /^on:\n  workflow_dispatch:/m, "only the owner starts it, by hand");
   assert.doesNotMatch(workflow, /^\s+(push|schedule|pull_request):/m, "nothing starts it on its own");
   assert.match(workflow, /default: list/, "the default run deletes nothing");
