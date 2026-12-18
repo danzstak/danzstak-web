@@ -129,6 +129,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 | Grade needed | A in every category; doors never open below A | 2026-11-19 |
 | Payments at launch | Stripe goes live on Monday 21 December 2026, three days before doors, then the owner tests with his own real card (owner: "3 days before doors i want the stripe to go to live and test with a real crdit card"); test mode until then. Plan: `docs/tasks/61-stripe-live.md` | 2026-12-14 (was: test mode until the owner approves live keys, 2026-11-19) |
 | Gift codes for launch | 10 each of AI EPK, AI Shop Manager, SYNC Translation, AI profile (40) | 2026-11-19 |
+| Bring a friend | Each member gets their own invite code and link. Bring 1 friend: 1 booking email credit. Bring 3: 4 more (5 in all). A friend counts once their profile is 75% done. Owner: "bring a 1 friend get 1 credit bring 3 get 5 credits. make a invite code"; on 17 Dec he chose booking email credits, 5 in all, and counting at 75% | 2026-12-17 |
 
 ## Changed (old values, so nobody brings them back)
 
