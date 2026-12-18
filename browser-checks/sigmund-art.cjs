@@ -56,7 +56,7 @@ async function open(browser, { width, lang, model = "test-model" }) {
         return reply({ error: "Bad request." }, 400);
       }
       if (address.pathname === "/stories" && request.method() === "POST") { const body = JSON.parse(request.postData() || "{}"); posts.push({ action: "ticket", ...body }); return reply({ uploadUrl: "https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com/epk/put", mediaKey: `epk/${"a".repeat(24)}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`, mediaType: "image" }); }
-      if (address.pathname === "/ops/sigmund") return reply({ enabled: false, switchedAt: "", connectors: [], tasks: [], today: { searches: 0, usd: 0 }, caps: { brave: 400, usd: 3 } });
+      if (address.pathname === "/ops/sigmund") return reply({ enabled: false, switchedAt: "", connectors: [{ name: "web", on: true }, { name: "art", on: true, at: "2026-12-18T20:40:00.000Z" }, { name: "inbox", on: false }], tasks: [], today: { searches: 0, usd: 0, caps: { brave: 400, usd: 3 } } });
       if (address.pathname === "/ops/me") return reply({ owner: true });
       return reply({ authenticated: false, error: "Authentication required." }, 401);
     }
@@ -93,7 +93,12 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       assert.deepEqual(await page.$eval("#opsSigMediaToggle", toggle => [toggle.getAttribute("aria-expanded"), document.getElementById("opsSigMediaBody").hidden]), ["false", true], `${label}: Saved media is closed on load`);
       assert.equal(await page.$eval("#opsSigMediaSummary", node => node.textContent), it ? "3 salvati" : "3 saved");
       assert.ok(await page.evaluate(() => { const order = [...document.querySelectorAll("#opsSigmund > *")].map(node => node.id); return order.indexOf("opsSigMedia") === order.indexOf("opsSigConnectors") + 1; }), `${label}: right after Connectors`);
-      assert.ok(await page.$eval("#opsSigArt", card => card.parentElement.id === "opsSigMediaBody"), `${label}: the Pictures card is in the Saved media folder (owner 18 Dec: "folders for connectors logs and saved Media")`);
+      // Owner 18 Dec: "This connector needs to come out of the folder and part of the [Pictures] connector or under it",
+      // then "Pictures with words on": the Make and Frame tools sit in the Words and pictures connector's row.
+      await page.waitForFunction(() => document.getElementById("opsSigArt")?.parentElement?.dataset.connector === "art");
+      assert.equal(await page.$eval("#opsSigMediaBody", body => Boolean(body.querySelector("#opsSigArt"))), false, `${label}: not in Saved media`);
+      assert.equal(await page.$eval('[data-connector="art"] .ops-sig__con-name', node => node.textContent), it ? "Parole e immagini" : "Words and pictures");
+      assert.ok(await page.$eval("#opsSigArtList", list => list.closest("#opsSigMediaBody") !== null), `${label}: the saved list stays in Saved media`);
       assert.ok(await page.$eval("#opsSigMediaToggle", toggle => toggle.getBoundingClientRect().height >= 44), `${label}: the folder's row is 44px`);
       await centreTap(page, "#opsSigMediaToggle", touch);
       assert.equal(await page.$eval("#opsSigMediaBody", body => body.hidden), false, `${label}: a centre tap opens it`);
@@ -101,7 +106,9 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await page.waitForSelector("#opsSigMedia:not([hidden]) .ops-sig__art-item");
       // A PDF is a link that opens it.
       assert.deepEqual(await page.$eval("#opsSigArtList .ops-sig__art-item:nth-child(2) a", link => [link.target, link.rel, link.textContent.includes("PDF")]), ["_blank", "noopener noreferrer", true], `${label}: the PDF opens`);
-      assert.equal(await page.$eval("#opsSigArtTitle", node => node.textContent), it ? "Immagini" : "Pictures");
+      await centreTap(page, "#opsSigConToggle", touch);
+      await page.waitForFunction(() => !document.getElementById("opsSigConBody").hidden);
+      assert.equal(await page.$eval("#opsSigArtTitle", node => getComputedStyle(node).display), "none", `${label}: no second title under the connector's name`);
       assert.equal(await page.$eval("#opsSigArtState", node => node.textContent), it ? "Accese." : "On.");
       assert.match(await page.$eval("#opsSigArtSpend", node => node.textContent), it ? /^Oggi US\$0,12 su US\$1,00 · questo mese US\$2,40 su US\$10,00\.$/ : /^Today US\$0\.12 of US\$1\.00 · this month US\$2\.40 of US\$10\.00\.$/);
       assert.equal(await page.$$eval("#opsSigArtSize option", options => options.length), 5, `${label}: five sizes`);
@@ -194,5 +201,5 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await context.close();
     }
   } finally { await browser.close(); }
-  console.log("Admin → Sigmund → Pictures: 320–1280, en+it: card, rules, make, Made with AI, photo framing, two-tap delete, model held.");
+  console.log("Admin → Sigmund → Words and pictures: 320–1280, en+it: card, rules, make, Made with AI, photo framing, two-tap delete, model held.");
 })().catch(error => { console.error(error); process.exit(1); });

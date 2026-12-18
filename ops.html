@@ -15,12 +15,12 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=22">
+  <link rel="stylesheet" href="assets/ops.css?v=23">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
   <script src="assets/ops-sigmund-outreach.js?v=1" defer></script>
   <script src="assets/ops-sigmund-art.js?v=3" defer></script>
-  <script src="assets/ops-sigmund.js?v=18" defer></script>
+  <script src="assets/ops-sigmund.js?v=19" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
   <script src="assets/ops.js?v=23" defer></script>
@@ -220,6 +220,38 @@
           <button type="button" id="opsSigRun" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
           <p id="opsSigSwitchStatus" class="ops-give__status" aria-live="polite"></p>
         </div>
+        <!-- Pictures (SIGMUND-ART, sigmund-art.mjs; owner 17 Dec 2026; moved 18 Dec: "This connector needs to come out
+             of the folder and part of the [Pictures] connector or under it": assets/ops-sigmund.js puts it inside the
+             Pictures connector's row; it waits here, outside Saved media, until the connectors load). Make pictures for
+             DanzStak's own work from a brief (AI, marked "Made with AI", nothing posted), and frame your own photos on
+             this device with no AI. assets/ops-sigmund-art.js fills it. -->
+        <div id="opsSigArt" class="ops-codes__make ops-sig__art" hidden>
+          <h2 id="opsSigArtTitle" class="ops-section__title">Pictures</h2>
+          <p id="opsSigArtState" class="ops-sig__line" aria-live="polite"></p>
+          <p id="opsSigArtSpend" class="ops-sig__line"></p>
+          <form id="opsSigArtMake" class="ops-sig__art-form" novalidate>
+            <h3 id="opsSigArtMakeTitle" class="ops-give__label">Make a picture</h3>
+            <label class="ops-give__field"><span id="opsSigArtBriefLabel" class="ops-give__label">What should it show?</span><textarea id="opsSigArtBrief" rows="3" maxlength="500" autocomplete="off"></textarea></label>
+            <label class="ops-give__field"><span id="opsSigArtNameLabel" class="ops-give__label">Name on it (optional)</span><input id="opsSigArtName" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+            <label class="ops-give__field"><span id="opsSigArtSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtSize" class="ops-ad__select"></select></label>
+            <p id="opsSigArtRules" class="ops-sig__note">Never a real person, another company's logo or character, or an artist's style. A logo for your own name is fine: Sigmund draws the art and the page sets the name in clean letters. DanzStak's mark is added by the page. Every picture is marked Made with AI and waits here for you.</p>
+            <p id="opsSigArtMakeStatus" class="ops-give__status" aria-live="polite"></p>
+            <button type="submit" id="opsSigArtMakeGo" class="ds-btn ds-btn--go ops-give__send">Make it</button>
+          </form>
+          <form id="opsSigArtPhoto" class="ops-sig__art-form" novalidate>
+            <h3 id="opsSigArtPhotoTitle" class="ops-give__label">Frame a photo</h3>
+            <p id="opsSigArtPhotoNote" class="ops-sig__note">Your own photo, cut to size on this device. No AI.</p>
+            <label class="ops-give__field"><span id="opsSigArtFileLabel" class="ops-give__label">Photo</span><input id="opsSigArtFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <label class="ops-give__field"><span id="opsSigArtPhotoSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtPhotoSize" class="ops-ad__select"></select></label>
+            <label class="ops-give__field"><span id="opsSigArtZoomLabel" class="ops-give__label">Zoom</span><input id="opsSigArtZoom" type="range" min="1" max="3" step="0.05" value="1"></label>
+            <label class="ops-give__field"><span id="opsSigArtWordsLabel" class="ops-give__label">Words (optional)</span><input id="opsSigArtWords" type="text" maxlength="80" autocomplete="off"></label>
+            <label class="ops-product"><input id="opsSigArtFrame" type="checkbox"><span class="ops-product__text"><span id="opsSigArtFrameLabel" class="ops-product__name">Frame</span></span></label>
+            <label class="ops-product"><input id="opsSigArtMark" type="checkbox" checked><span class="ops-product__text"><span id="opsSigArtMarkLabel" class="ops-product__name">DanzStak mark</span></span></label>
+            <canvas id="opsSigArtCanvas" class="ops-sig__art-canvas" width="1024" height="1024" hidden></canvas>
+            <p id="opsSigArtPhotoStatus" class="ops-give__status" aria-live="polite"></p>
+            <button type="submit" id="opsSigArtPhotoGo" class="ds-btn ds-btn--go ops-give__send">Save</button>
+          </form>
+        </div>
         <!-- Connectors (finder.md Part 8; owner 14 Dec 2026: "store the switches so sigmund can travel in and out of the
              site give sigmund connectors"): every outside service he goes out to, with its own switch. -->
         <div id="opsSigConnectors" class="ops-codes__make ops-sig__connectors" hidden>
@@ -239,36 +271,6 @@
             <label class="ops-give__field"><span id="opsSigMediaFileLabel" class="ops-give__label">Upload a picture or a PDF (up to 20 MB)</span><input id="opsSigMediaFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
             <p id="opsSigMediaStatus" class="ops-give__status" aria-live="polite"></p>
             <ul id="opsSigArtList" class="ops-sig__art-list"></ul>
-          <!-- Pictures (SIGMUND-ART, sigmund-art.mjs; owner 17 Dec 2026): behind the `art` connector. Make pictures for
-               DanzStak's own work from a brief (AI, marked "Made with AI", nothing posted), and frame your own photos on
-               this device with no AI. assets/ops-sigmund-art.js fills it. -->
-          <div id="opsSigArt" class="ops-codes__make ops-sig__art" hidden>
-            <h2 id="opsSigArtTitle" class="ops-section__title">Pictures</h2>
-            <p id="opsSigArtState" class="ops-sig__line" aria-live="polite"></p>
-            <p id="opsSigArtSpend" class="ops-sig__line"></p>
-            <form id="opsSigArtMake" class="ops-sig__art-form" novalidate>
-              <h3 id="opsSigArtMakeTitle" class="ops-give__label">Make a picture</h3>
-              <label class="ops-give__field"><span id="opsSigArtBriefLabel" class="ops-give__label">What should it show?</span><textarea id="opsSigArtBrief" rows="3" maxlength="500" autocomplete="off"></textarea></label>
-              <label class="ops-give__field"><span id="opsSigArtNameLabel" class="ops-give__label">Name on it (optional)</span><input id="opsSigArtName" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
-              <label class="ops-give__field"><span id="opsSigArtSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtSize" class="ops-ad__select"></select></label>
-              <p id="opsSigArtRules" class="ops-sig__note">Never a real person, another company's logo or character, or an artist's style. A logo for your own name is fine: Sigmund draws the art and the page sets the name in clean letters. DanzStak's mark is added by the page. Every picture is marked Made with AI and waits here for you.</p>
-              <p id="opsSigArtMakeStatus" class="ops-give__status" aria-live="polite"></p>
-              <button type="submit" id="opsSigArtMakeGo" class="ds-btn ds-btn--go ops-give__send">Make it</button>
-            </form>
-            <form id="opsSigArtPhoto" class="ops-sig__art-form" novalidate>
-              <h3 id="opsSigArtPhotoTitle" class="ops-give__label">Frame a photo</h3>
-              <p id="opsSigArtPhotoNote" class="ops-sig__note">Your own photo, cut to size on this device. No AI.</p>
-              <label class="ops-give__field"><span id="opsSigArtFileLabel" class="ops-give__label">Photo</span><input id="opsSigArtFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
-              <label class="ops-give__field"><span id="opsSigArtPhotoSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtPhotoSize" class="ops-ad__select"></select></label>
-              <label class="ops-give__field"><span id="opsSigArtZoomLabel" class="ops-give__label">Zoom</span><input id="opsSigArtZoom" type="range" min="1" max="3" step="0.05" value="1"></label>
-              <label class="ops-give__field"><span id="opsSigArtWordsLabel" class="ops-give__label">Words (optional)</span><input id="opsSigArtWords" type="text" maxlength="80" autocomplete="off"></label>
-              <label class="ops-product"><input id="opsSigArtFrame" type="checkbox"><span class="ops-product__text"><span id="opsSigArtFrameLabel" class="ops-product__name">Frame</span></span></label>
-              <label class="ops-product"><input id="opsSigArtMark" type="checkbox" checked><span class="ops-product__text"><span id="opsSigArtMarkLabel" class="ops-product__name">DanzStak mark</span></span></label>
-              <canvas id="opsSigArtCanvas" class="ops-sig__art-canvas" width="1024" height="1024" hidden></canvas>
-              <p id="opsSigArtPhotoStatus" class="ops-give__status" aria-live="polite"></p>
-              <button type="submit" id="opsSigArtPhotoGo" class="ds-btn ds-btn--go ops-give__send">Save</button>
-            </form>
-          </div>
           </div>
         </div>
         <!-- Backlinks (SIGMUND-BACKLINKS step 1, owner 18 Dec 2026; finder.md Part 22): Sigmund's drafts behind his
