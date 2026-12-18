@@ -15,6 +15,8 @@
 // owner pastes into Secrets Manager himself) start off until his tap; `dns` (public DNS) starts on.
 // `art` (SIGMUND-ART, sigmund-art.mjs; owner 17 Dec) starts off: pictures for DanzStak's own work and members' own
 // photo edits wait for his tap. The press reply
+// `outreach-mail` (SIGMUND-BACKLINKS, sigmund-outreach.mjs, finder.md Part 22; owner 18 Dec) starts off: one email per
+// owner's Yes, so it waits for his tap. The press reply
 // store and Chrome join this list when they are built (finder.md Part 8); a connector isn't listed before it works.
 // No imports: the Auth API (sigmund-tasks.mjs) and the finder (sigmund-finder-lambda.mjs) both read it.
 
@@ -33,7 +35,8 @@ export const CONNECTORS = Object.freeze([
   Object.freeze({ name: "github-watch", start: false }),
   Object.freeze({ name: "dns", start: true }),
   Object.freeze({ name: "stripe-read", start: false }),
-  Object.freeze({ name: "art", start: false })
+  Object.freeze({ name: "art", start: false }),
+  Object.freeze({ name: "outreach-mail", start: false })
 ]);
 export const CONNECTOR_NAMES = Object.freeze(CONNECTORS.map(connector => connector.name));
 export const CONNECTOR_PK = "settings";
