@@ -5,6 +5,8 @@
  const t=window.danzstakTranslations||(window.danzstakTranslations={en:{}});
  const add={
 "it": {
+"Replies from outlets to DanzStak's press releases.": "Risposte delle testate ai comunicati stampa di DanzStak.",
+"Press": "Stampa",
 "No connection. Check your internet, then try again.": "Nessuna connessione. Controlla internet e riprova.",
 "Sign in to register this device.": "Accedi per registrare questo dispositivo.",
 "Phone settings took too long to respond.": "Le impostazioni del telefono non hanno risposto in tempo.",
@@ -354,6 +356,8 @@
 "You can resend once. Try again in 10 minutes.": "Puoi richiedere un nuovo invio una sola volta. Riprova tra 10 minuti."
 },
 "fr": {
+"Replies from outlets to DanzStak's press releases.": "Réponses des médias aux communiqués de DanzStak.",
+"Press": "Presse",
 "No connection. Check your internet, then try again.": "Pas de connexion. Vérifie ta connexion internet, puis réessaie.",
 "Sign in to register this device.": "Connecte-toi pour enregistrer cet appareil.",
 "Phone settings took too long to respond.": "Les réglages du téléphone ont mis trop de temps à répondre.",
@@ -704,6 +708,8 @@
 "You can resend once. Try again in 10 minutes.": "Tu peux renvoyer une seule fois. Réessaie dans 10 minutes."
 },
 "es": {
+"Replies from outlets to DanzStak's press releases.": "Respuestas de los medios a los comunicados de DanzStak.",
+"Press": "Prensa",
 "No connection. Check your internet, then try again.": "Sin conexión. Revisa tu internet y vuelve a intentarlo.",
 "Sign in to register this device.": "Inicia sesión para registrar este dispositivo.",
 "Phone settings took too long to respond.": "La configuración del teléfono tardó demasiado en responder.",

@@ -73,6 +73,7 @@ import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
+import { createPressReplies } from "./press-replies.mjs";
 import { createCampaignResults, isCampaignRecord } from "./campaign-results.mjs";
 import { createPressPickup, pickupPartition, BOT_AGENT, watchPickups } from "./press-pickup.mjs";
 import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_KEY } from "./member-dashboard.mjs";
@@ -1812,6 +1813,35 @@ const newsletter = createNewsletter({
     }
   },
   log: (message, name) => console.error(message, { errorName: name })
+});
+
+// Press replies in SYNC (PRESS-REPLIES): reply tokens for DanzStak's own press sends, the outlets' replies in the official
+// account's SYNC → Press, and the owner's answers from the same reply address. Owner group only (press-replies.mjs).
+let pressRepliesInstance;
+const pressReplies = () => pressRepliesInstance ||= createPressReplies({
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, TransactWriteItemsCommand, UpdateItemCommand }, tableName: toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigins,
+  async readOutlet(key) {
+    const item = (await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: key } }, ConsistentRead: true }))).Item;
+    return item?.kind?.S === "outlet" ? outletView(item) : null;
+  },
+  // One plain reply, From The Signal, Reply-To the same <token>@reply.danzstak.com the outlet wrote to.
+  async sendReply({ to, subject, message, replyToken, outletKey }) {
+    if (!/^[a-f0-9]{64}$/.test(replyToken || "")) throw new Error("Press reply route is invalid");
+    const footer = "The Signal by DanzStak · press@danzstak.com\nReply to this email to keep the conversation going.";
+    const result = await ses.send(new SendEmailCommand({
+      FromEmailAddress: `"${INVITE_FROM_NAME}" <${INVITE_FROM}>`,
+      ConfigurationSetName: "DanzStakTourManager",
+      EmailTags: [{ Name: "DanzStakPressReply", Value: createHash("sha256").update(outletKey).digest("hex").slice(0, 32) }],
+      Destination: { ToAddresses: [to] },
+      ReplyToAddresses: [`${replyToken}@reply.danzstak.com`],
+      Content: { Simple: {
+        Subject: { Data: `Re: ${String(subject || "The Signal by DanzStak").replace(/^(re:\s*)+/i, "")}`.slice(0, 200), Charset: "UTF-8" },
+        Body: { Text: { Data: `${message}\n\n${footer}`, Charset: "UTF-8" } }
+      } }
+    }));
+    return { messageId: result.MessageId || "" };
+  }
 });
 
 // Press release results (OPS-PRESS), read by Admin → Watch and by a sender's own dashboard (MEMBER-DASH b).
@@ -8171,7 +8201,8 @@ async function hourly() {
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
   return { erase, payouts, ticketPayouts, tight, pickup };
 }
-export const handler = async event => isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+// The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
+export const handler = async event => pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;
@@ -8254,6 +8285,7 @@ async function routeRequest(event) {
     if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
+    if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path === "/card-credit" || path === "/card-credit/claim") return await cardCreditRoute(event, method, path);

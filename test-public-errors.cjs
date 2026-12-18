@@ -62,7 +62,7 @@ const fs = require("node:fs");
 
   // The Lambda entry point runs every reply through the mapper.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
-  assert.match(index, /export const handler = async event => isEraserSchedule\(event\) \? await hourly\(\) : sanitizeErrorResponse\(await routeRequest\(event\)/, "web requests still go through the error mapper; only the hourly schedule runs the eraser");
+  assert.match(index, /export const handler = async event => pressReplies\(\)\.isInvoke\(event\) \? await pressReplies\(\)\.invoke\(event\) : isEraserSchedule\(event\) \? await hourly\(\) : sanitizeErrorResponse\(await routeRequest\(event\)/, "web requests still go through the error mapper; only the hourly schedule runs the eraser and only a direct invoke (no requestContext) makes press reply tokens");
   const { handler } = await import("./infrastructure/auth-api/index.mjs");
   const notFound = await handler({ rawPath:"/no-such-route", requestContext:{ http:{ method:"GET" } }, headers:{} });
   assert.equal(notFound.statusCode, 404);
