@@ -39,6 +39,7 @@ import { createAccountDeletion, CONFIRM_WORD as deleteConfirmWord } from "./acco
 import { createAccountEraser, dynamoStore, eraseMediaPrefixes } from "./account-eraser.mjs";
 import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage, seatId as signupSeatId } from "./signup-cap.mjs";
 import { createFoundingGift, isFoundingInvoke, FOUNDING_PARTITION, FOUNDING_NOTICE_PRODUCT, foundingTourId, foundingNoticeId } from "./founding-gift.mjs";
+import { createReferral, cleanCode as cleanReferralCode, REF_SOURCE, referralNoticeFields } from "./referral.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { pitchFooter } from "./made-with.mjs";
 import { bookingEmailHtml, bookingEpkPreview } from "./pitch-email.mjs";
@@ -1078,7 +1079,7 @@ function safeReturnPath(value) {
   return /^\/messages\.html\?invite=[A-Za-z0-9_-]{43}$/.test(path) ? path : "";
 }
 
-async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "", acceptLanguage = "", passCode = "", source = "") {
+async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "", acceptLanguage = "", passCode = "", source = "", referral = "") {
   const state = randomValue();
   const verifier = randomValue();
   const nonce = randomValue();
@@ -1099,6 +1100,8 @@ async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "
   if (mode === "reauth") pendingItem.reauthentication = { BOOL: true };
   if (mode === "signup" && validPassCode(passCode)) pendingItem.passCode = { S: passCode };
   if (mode === "signup") pendingItem.source = { S: sourceTag(source) }; // GROWTH part 3: counted once, only if the account is new
+  // REFERRAL: an invite code from ?ref= or typed at sign-up. Kept only if it looks like one; checked at the callback.
+  if (mode === "signup" && cleanReferralCode(referral)) pendingItem.referral = { S: cleanReferralCode(referral) };
 
   await db.send(new PutItemCommand({
     TableName: tableName,
@@ -1570,6 +1573,38 @@ const foundingGift = createFoundingGift({
   async closeCard(accountId, at) {
     await db.send(new UpdateItemCommand({ TableName: toursTable, Key: foundingKey(accountId), UpdateExpression: "SET closedAt = :at", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeValues: { ":at": { S: at } } }));
   },
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders, allowedOrigins,
+  log: (message, detail) => console.error(message, detail)
+});
+
+// REFERRAL (referral.mjs): every member's invite code, who brought whom, and the credits at a friend's 75% profile.
+async function referralAccount(accountId) {
+  if (!/^[a-f0-9-]{36}$/.test(String(accountId || ""))) return null;
+  const user = await opsUserBy(`sub = "${accountId}"`);
+  if (!user) return null;
+  return { user, email: opsAttr(user, "email").trim().toLowerCase(), active: user.Enabled !== false && ["CONFIRMED", "EXTERNAL_PROVIDER"].includes(user.UserStatus) };
+}
+const referral = createReferral({
+  tableName: toursTable, giftPlan, creditItems: opsCreditItems, randomBytes, noticeTable: engagementNotificationsTable,
+  transact: items => db.send(new TransactWriteItemsCommand({ TransactItems: items })),
+  getItem: async key => (await db.send(new GetItemCommand({ TableName: toursTable, Key: key, ConsistentRead: true }))).Item || null,
+  queryItems: async partition => (await queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: partition } }, ConsistentRead: true })),
+  account: referralAccount,
+  // The values GET /profiles answers with (call-signaling), read from the same records, so 75% here is 75% on the page.
+  async readProfile(accountId, known) {
+    const found = known?.user ? known : await referralAccount(accountId);
+    if (!found?.email) return null;
+    const item = (await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: found.email } }, ConsistentRead: true }))).Item || {};
+    const text = field => String(item[field]?.S || "");
+    return {
+      picture: text("profileAvatarKey") || opsAttr(found.user, "picture"), cover: text("profileCoverKey"),
+      name: text("profileName") || opsAttr(found.user, "name") || opsAttr(found.user, "preferred_username") || "DanzStak member",
+      handle: text("profileHandle") || opsAttr(found.user, "preferred_username") || "danzstak-member",
+      bio: text("profileBio"), location: text("profileLocation"), story: text("profileStory"), website: text("profileWebsite")
+    };
+  },
+  paused: async accountId => Boolean(await accountRestriction(accountId)),
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   corsHeaders, allowedOrigins,
   log: (message, detail) => console.error(message, detail)
@@ -2068,6 +2103,7 @@ const ops = createOps({
   restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
   removeAccount: entry => removeAccountNow(entry),
   foundingBackfill: ({ by }) => foundingGift.backfill({ by, deadline: Date.now() + 22000 }),
+  broughtBy: () => referral.broughtBy(),
   ownerSubs: listOwnerSubs,
   corsHeaders, allowedOrigins, sha256,
   async getDay(id) {
@@ -2339,7 +2375,7 @@ async function startSignup(event) {
   const passCode = String(event.queryStringParameters?.pass || "");
   const passed = validPassCode(passCode) && await waitlistPassValid(passCode);
   if (!passed && !(await signupCap.status({ fresh: true })).open) return redirect(siteUrl + "/?signup=full");
-  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event), passed ? passCode : "", event.queryStringParameters?.src);
+  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event), passed ? passCode : "", event.queryStringParameters?.src, event.queryStringParameters?.ref);
 }
 
 // COMPLETE SECURE LOGIN
@@ -2501,7 +2537,9 @@ async function completeLogin(event) {
   // A new account takes one of the places; when none is left the sign-in ends on the waitlist screen.
   const seat = await signupCap.claim(user.sub, pending.passCode?.S || "");
   if (!seat.ok) { ops.metric({ signupsRefused: 1 }); return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]); }
-  if (seat.existing === false) { await ops.bump({ signups: 1 }); if (pending.source?.S) await ops.source("signup", pending.source.S); }
+  // REFERRAL: a new account keeps who brought it (once, never yourself); a sign-up with a code counts as source "ref".
+  const brought = seat.existing === false && pending.referral?.S ? await referral.attach(user.sub, pending.referral.S, seat) : "none";
+  if (seat.existing === false) { await ops.bump({ signups: 1 }); if (brought === "attached") await ops.source("signup", REF_SOURCE); else if (pending.source?.S) await ops.source("signup", pending.source.S); }
   // A new place under the limit brings the founding member gift (never a place given past it by a waitlist pass).
   await foundingGift.onSignup(user.sub, seat);
   await ops.active(user.sub);
@@ -3898,7 +3936,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...referralNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -8353,6 +8391,7 @@ async function routeRequest(event) {
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }
     if (path === "/founding") { const foundingResponse = await foundingGift.handle(event, method, path); if (foundingResponse) return foundingResponse; }
+    if (path === "/referral" || path === "/referral/check") { const referralResponse = await referral.handle(event, method, path); if (referralResponse) return referralResponse; }
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path === "/card-credit" || path === "/card-credit/claim") return await cardCreditRoute(event, method, path);

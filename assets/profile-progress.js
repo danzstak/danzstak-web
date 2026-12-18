@@ -68,8 +68,20 @@
       if (params.get("finish") === "1") { try { const url = new URL(location.href); url.searchParams.delete("finish"); history.replaceState(history.state, "", url.pathname + url.search + url.hash); } catch {} }
     })();
   }
-  window.danzstakProfileProgress = { progress, landing, PARTS, LAND_IN_MIX_AT };
+  window.danzstakProfileProgress = { progress, landing, PARTS, LAND_IN_MIX_AT, askReferralCheck };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountCard); else mountCard();
+  // REFERRAL: once your own profile passes 75%, the server is asked to count you for the friend whose invite code you
+  // joined with (it reads your profile itself and counts you once; nothing happens if nobody brought you).
+  let referralAsked = false;
+  async function askReferralCheck() {
+    if (referralAsked) return;
+    try {
+      const profile = await ownProfile();
+      if (!profile || profile.isOwner === false || !progress(profile).landInMix) return;
+      referralAsked = true;
+      await fetch(`${api}/referral/check`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: "{}" });
+    } catch { referralAsked = false; }
+  }
   // After Save in Edit profile the card catches up (or goes away at 75%).
-  window.addEventListener("danzstak:profile-saved", () => mountCard());
+  window.addEventListener("danzstak:profile-saved", () => { mountCard(); askReferralCheck(); });
 })();
