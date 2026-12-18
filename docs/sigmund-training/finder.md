@@ -53,6 +53,7 @@ The Lambda's role **can't send mail**: its one SES permission, since the inbox (
 - The lanes are taken in turn (club, outlet, radio, record shop, crew, club…), so a run that stops early has still touched every lane.
 - Cities: **Berlin and Paris first**, then the brain's own order. **Never an Italian city first.**
 - Each lane keeps a cursor in the brain, so the next run starts where the last one stopped.
+- **Outlet lane: regional news first (managing session, 18 Dec).** The press sends so far were picked up by regional and local news sites, not by music magazines: Infoeste (Brazil) ran DanzStak's first release as its own story on 12 Dec. So the outlet lane's searches lean on regional and local news and culture desks in Brazil, Latin America (Mexico, Argentina, Colombia, Chile, Peru, Costa Rica), Italy, Spain, France and Portugal, in each country's own language ("notícias cultura", "noticias cultura", "notizie cultura", "actualités culture"), as well as music outlets. The four-part test and every rule above still hold. **Never Germany or Austria** (nor Switzerland or Liechtenstein): those finds stay `dach-held` and are never emailed. The city order rule stands (never an Italian city first). The brain's templates and cities carry this; the lane's share stays 35%.
 
 | Cap | Per run | Per day |
 |---|---|---|
