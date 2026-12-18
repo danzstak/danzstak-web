@@ -5,7 +5,9 @@
 //   is refused with the rule and no model call;
 // - the cost cap a day and a month stops Make before the model is asked, and a failed picture gives its cost back;
 // - every AI picture keeps "Made with AI" in its record and its answer, and nothing is posted;
-// - with no model chosen (Nova Canvas v1 reached its end of life on Bedrock), Make is held, says so, and costs nothing;
+// - with no model wired, Make is held, says so, and costs nothing; the owner chose Stable Image Core on Stability AI's
+//   own API (18 Dec 2026: "Stability AI direct"): one POST with the key from Secrets Manager, never logged; without the
+//   key Make answers KEY_MISSING and nothing is charged;
 // - a member's photo is kept in their own folder and partition: only they see it and only they can delete it; the
 //   owner's list never shows it, and the eraser takes the folder and the partition with the rest;
 // - the router, the deploy (routes, IAM), the smoke check, the Admin card and its words in it/fr/es are wired.
@@ -155,7 +157,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     const held = await call("POST", OWNER, { action: "make", brief: "A neon dancefloor at night", size: "post" });
     assert.equal(held.status, 503); assert.equal(held.data.held, "MODEL_HELD");
     assert.equal(db.tables.get("DANZSTAK-Sessions"), undefined, "no spend written");
-    assert.equal(A.ART_MODEL, "", "no model is wired until the owner chooses one");
+    assert.equal(A.ART_MODEL, "stability-api/stable-image-core", "the owner's choice: Stable Image Core, Stability AI direct");
     const status = await call("GET", OWNER);
     assert.equal(status.data.model, ""); assert.deepEqual(status.data.caps, A.COST_CAPS);
   }
@@ -196,8 +198,51 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     assert.equal(failed.status, 502);
     const day = db.tables.get("DANZSTAK-Sessions").get(JSON.stringify([["sessionId", `sigmund-art#day#${A.sfDay(NOW).day}`]]));
     assert.equal(day.cents.N, "0", "nothing charged");
-    assert.equal(A.priceCents(A.SIZES.post), 4); assert.equal(A.priceCents(A.SIZES.flyer), 6);
+    assert.equal(A.priceCents(A.SIZES.post), 4); assert.equal(A.priceCents(A.SIZES.flyer), 4, "Stable Image Core is priced by the picture");
     assert.equal(A.sfDay(Date.parse("2026-12-19T06:30:00Z")).day, "2026-12-18", "the cap's day is San Francisco's");
+  }
+
+  // --- Stable Image Core on Stability AI's own API (stabilityCore builds `paint`).
+  {
+    const sent = [];
+    const answer = (status, body, finish = "SUCCESS") => ({ ok: status >= 200 && status < 300, status, headers: new Headers({ "finish-reason": finish }), arrayBuffer: async () => Uint8Array.from(body).buffer });
+    let next = () => answer(200, [...PNG, 1, 2, 3]);
+    const fetchImpl = async (url, init) => { sent.push({ url, init }); return next(); };
+    const paint = A.stabilityCore({ apiKey: async () => " sk-test ", fetchImpl });
+    const png = await paint({ brief: "A neon dancefloor at night", negative: A.NEGATIVE_PROMPT, width: 1024, height: 1280 });
+    assert.ok(png.subarray(0, 8).equals(PNG), "a PNG back");
+    assert.equal(sent[0].url, "https://api.stability.ai/v2beta/stable-image/generate/core");
+    assert.equal(sent[0].init.method, "POST");
+    assert.deepEqual(sent[0].init.headers, { authorization: "Bearer sk-test", accept: "image/*" }, "the key as a bearer, trimmed");
+    const form = sent[0].init.body;
+    assert.deepEqual([form.get("prompt"), form.get("negative_prompt"), form.get("aspect_ratio"), form.get("output_format")], ["A neon dancefloor at night", A.NEGATIVE_PROMPT, "4:5", "png"]);
+    assert.ok(sent[0].init.signal, "a timeout");
+    for (const [name, size] of Object.entries(A.SIZES)) assert.ok(A.ASPECTS[size.join("x")], `${name} has a shape`);
+    assert.deepEqual(Object.values(A.SIZES).map(size => A.ASPECTS[size.join("x")]), ["1:1", "9:16", "4:5", "4:5", "16:9"]);
+    await assert.rejects(paint({ brief: "x", negative: "", width: 999, height: 999 }), /No such size/);
+    next = () => answer(200, [...PNG], "CONTENT_FILTERED");
+    await assert.rejects(paint({ brief: "x", negative: "", width: 1024, height: 1024 }), /Filtered/, "a filtered picture is no picture");
+    next = () => answer(401, []);
+    await assert.rejects(paint({ brief: "x", negative: "", width: 1024, height: 1024 }), error => error.status === 401 && !/sk-test/.test(error.message), "a refusal carries the status, never the key");
+    next = () => answer(200, [0x3c, 0x68, 0x74, 0x6d]);
+    await assert.rejects(paint({ brief: "x", negative: "", width: 1024, height: 1024 }), /No picture/, "only a PNG");
+    const before = sent.length;
+    await assert.rejects(A.stabilityCore({ apiKey: async () => "", fetchImpl })({ brief: "x", negative: "", width: 1024, height: 1024 }), error => error.code === "NO_KEY");
+    assert.equal(sent.length, before, "no key: Stability isn't asked");
+    // Through Make: no key gives KEY_MISSING and nothing charged; Stability's refusal gives 502 and nothing charged;
+    // neither logs the key.
+    const logged = [];
+    const keyless = setup({ paint: A.stabilityCore({ apiKey: async () => "", fetchImpl }), model: A.ART_MODEL });
+    const held = await keyless.call("POST", OWNER, { action: "make", brief: "A neon dancefloor at night", size: "post" });
+    assert.equal(held.status, 503); assert.equal(held.data.held, "KEY_MISSING");
+    assert.equal(keyless.db.tables.get("DANZSTAK-Sessions").get(JSON.stringify([["sessionId", `sigmund-art#day#${A.sfDay(NOW).day}`]])).cents.N, "0", "nothing charged without the key");
+    next = () => answer(500, []);
+    const refused = setup({ paint: A.stabilityCore({ apiKey: async () => "sk-test", fetchImpl }), model: A.ART_MODEL });
+    const art = A.createSigmundArt({ db: refused.db, commands, tableName: "DANZSTAK-Sessions", toursTable: "DANZSTAK-Tours", authenticate: async () => ({ userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 }), isOwner: async () => true, corsHeaders: () => ({}), allowedOrigins: new Set([ORIGIN]), mediaPrefixOf: async () => "a".repeat(24), putObject: async () => {}, deleteObject: async () => {}, signedUrl: key => key, headObject: async () => null, copyObject: async () => {}, paint: A.stabilityCore({ apiKey: async () => "sk-test", fetchImpl }), randomId: () => "0000000000000001", clock: () => NOW, log: (...line) => logged.push(line.join(" ")) });
+    const failed = await art.handle({ headers: { origin: ORIGIN }, body: JSON.stringify({ requestId: "req-stability", action: "make", brief: "A neon dancefloor at night", size: "post" }) }, "POST", "/sigmund/art");
+    assert.equal(failed.statusCode, 502);
+    assert.deepEqual(logged, ["Sigmund art: the model made no picture HTTP 500"], "the log carries the status alone");
+    assert.equal(refused.db.tables.get("DANZSTAK-Sessions").get(JSON.stringify([["sessionId", `sigmund-art#day#${A.sfDay(NOW).day}`]])).cents.N, "0", "nothing charged when Stability refuses");
   }
 
   // --- Members' photos: their own folder, their own partition, only theirs.
@@ -254,9 +299,17 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
   const index = read("infrastructure/auth-api/index.mjs");
   assert.match(index, /if \(path === "\/sigmund\/art"\) \{ const artResponse = await sigmundArt\.handle\(event, method, path\);/);
   assert.ok(index.indexOf('path === "/sigmund/art"') < index.indexOf('path?.startsWith("/ops/")'));
+  // Before Ask Sigmund's /sigmund/* (sigmund.mjs answers 405 to any other path): signed in, Saved media "Couldn't load".
+  assert.ok(index.indexOf('if (path === "/sigmund/art")') < index.indexOf('if (path === "/sigmund" || path?.startsWith("/sigmund/"))'), "the art route comes before Ask Sigmund's /sigmund/*");
   assert.match(index, /putObject: \(\{ key, body, contentType \}\) => s3\.send\(new PutObjectCommand\(\{ Bucket: mediaBucket/);
   assert.match(index, /deleteObject: key => s3\.send\(new DeleteObjectCommand\(\{ Bucket: mediaBucket, Key: key \}\)\)/, "a delete goes through the wrapper that purges every version");
-  assert.doesNotMatch(index, /paint:/, "no model is wired");
+  assert.match(index, /paint: stabilityCore\(\{ apiKey: stabilityKey \}\)/, "Stable Image Core is wired");
+  assert.match(index, /optionalAiSecret\(process\.env\.STABILITY_SECRET_NAME \|\| STABILITY_SECRET, \["apiKey", "key", "value"\]\)/, "the key from Secrets Manager");
+  assert.equal(A.STABILITY_SECRET, "danzstak/stability/sigmund-art");
+  assert.doesNotMatch(index, /sk-[A-Za-z0-9]{20,}/, "no key in the code");
+  const deployScript = read("aws-deploy-auth-api.ps1");
+  assert.match(deployScript, /DanzStakStabilityKeyRead/, "the Auth API may read the picture key");
+  assert.match(deployScript, /secret:danzstak\/stability\/sigmund-art-\*/, "only that secret");
   const eraser = read("infrastructure/auth-api/account-eraser.mjs");
   assert.match(eraser, /MEDIA_FOLDERS = Object\.freeze\(\["users", "stories", "messages", "epk", "sigmund\/art"\]\)/);
   assert.match(eraser, /`sigmund-art#\$\{m\.userId\}`\]\) if \(!\(await wipe\(partition\)\)\)/, "the eraser takes the member's art records");
