@@ -319,6 +319,8 @@ body.ops-sheet-open{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.ds .ops-sig__fold-chev{transition:none}}
 .ds .ops-sig__con .ds-btn{flex:none;min-height:44px}
 .ds .ops-sig__connectors .ops-give__status:empty{min-height:0;margin:0}
+.ds .ops-sig__con-status{flex:1 0 100%;margin:0}
+.ds .ops-sig__con-status:empty{display:none}
 .ds .ops-sig__mentionlist{list-style:none;margin:var(--ds-space-12) 0 0;padding:0}
 .ds .ops-sig__mention{padding:10px 0;border-top:1px solid var(--ds-hairline);min-width:0}
 .ds .ops-sig__mention:first-child{border-top:0}
