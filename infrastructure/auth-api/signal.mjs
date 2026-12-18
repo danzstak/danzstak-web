@@ -156,7 +156,9 @@ export function articleJsonLd(story) {
   const data = {
     "@context": "https://schema.org", "@type": "NewsArticle", headline: story.headline, datePublished: story.createdAt, dateModified: story.updatedAt || story.createdAt,
     mainEntityOfPage: story.url, url: story.url, inLanguage: story.language, articleSection: (PAGE_WORDS.en.kinds[story.kind] || "News"),
-    author: [{ "@type": "MusicGroup", name: story.act, ...(story.epk ? { url: story.epk } : {}) }],
+    // The Signal's own stories and DanzStak's updates are written by the publication, not a band (owner 17 Dec 2026:
+    // "Build search fixes"; Claude's choice of Organization). A member's story keeps the act as its author.
+    author: [story.byline ? { "@type": "Organization", name: story.act, url: story.byline === "signal" ? `${SIGNAL_SITE}/signal` : `${SIGNAL_SITE}/` } : { "@type": "MusicGroup", name: story.act, ...(story.epk ? { url: story.epk } : {}) }],
     publisher: { "@type": "NewsMediaOrganization", name: "The Signal by DanzStak", url: `${SIGNAL_SITE}/signal.html`, logo: { "@type": "ImageObject", url: `${SIGNAL_SITE}/assets/favicon-512.png` } },
     ...(story.city ? { dateline: story.city } : {}),
     ...(story.picture ? { image: [story.picture] } : {}),
@@ -272,7 +274,9 @@ export function issuePage(view, language = "en") {
   const list = contents.map(story => `<li><a href="${escapeHtml(story.url)}"><span class="sg-k">${escapeHtml(kicker(story, words, { cover: cover?.id === story.id, editor: view.editorId === story.id }))}</span><span class="sg-toc__h" lang="${escapeHtml(story.language)}">${escapeHtml(story.headline)}</span>${story.deck ? `<span class="sg-toc__d" lang="${escapeHtml(story.language)}">${escapeHtml(story.deck)}</span>` : ""}<span class="sg-b">${escapeHtml([fill(words.by, { act: story.act }), story.city].filter(Boolean).join(" · "))}</span></a></li>`).join("");
   const body = `<!doctype html><html lang="${escapeHtml(language)}"><head>${headHtml}</head><body class="signal-page sg">`
     + frameTop(words, issue.number, issue.month, language)
-    + `<main class="sg-wrap"><section class="sg-cover">${coverHtml}<div class="sg-toc"><h2 class="sg-h">${escapeHtml(words.inThisIssue)}</h2>`
+    // The page's one heading, the issue's name (owner 17 Dec 2026: "Build search fixes"). Hidden on screen, where the cover
+    // already says it in big type, so the page looks as before (Claude's choice).
+    + `<main class="sg-wrap"><h1 class="sg-sr">${escapeHtml(title.replace(/ \| The Signal by DanzStak$/, ""))}</h1><section class="sg-cover">${coverHtml}<div class="sg-toc"><h2 class="sg-h">${escapeHtml(words.inThisIssue)}</h2>`
     + (list ? `<ol class="sg-toc__list">${list}</ol>` : `<p class="signal-gone">${escapeHtml(words.noStories)}</p>`)
     + `<a class="sg-read" href="${SIGNAL_SITE}/signal.html">${escapeHtml(words.thisIssue)}</a></div></section></main>`
     + frameFoot(words)
@@ -299,6 +303,32 @@ export function rssFeed(stories, now = new Date()) {
   const items = stories.map(story => `<item><title>${xml(story.headline)}</title><link>${xml(story.url)}</link><guid isPermaLink="true">${xml(story.url)}</guid><pubDate>${new Date(story.createdAt).toUTCString()}</pubDate><dc:creator>${xml(story.act)}</dc:creator><description>${xml(story.summary || summary(story.body, 200))}</description>${story.genres.map(genre => `<category>${xml(genre)}</category>`).join("")}</item>`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>The Signal by DanzStak</title><link>${SIGNAL_SITE}/signal.html</link><atom:link href="${SIGNAL_API}/signal/rss" rel="self" type="application/rss+xml"/><description>News from independent artists on DanzStak: releases, tours, videos and scene news.</description><language>en</language><lastBuildDate>${now.toUTCString()}</lastBuildDate>${items}</channel></rss>`;
 }
+
+// The Signal's sitemaps (owner 17 Dec 2026: "Build search fixes"), so Google finds every story and issue page without
+// running the front page's script. danzstak.com/signal/sitemap.xml: /signal, every issue page that is out and every story,
+// newest first. danzstak.com/signal/news-sitemap.xml: Google's News sitemap, only stories from the last two days and at
+// most 1,000 of them (Google's rules for a News sitemap). robots.txt names both.
+export const SITEMAP_MAX = 5000;
+export const NEWS_SITEMAP_DAYS = 2;
+export const NEWS_SITEMAP_MAX = 1000;
+const SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9";
+const sitemapEntry = (loc, lastmod = "") => `<url><loc>${xml(loc)}</loc>${lastmod ? `<lastmod>${xml(lastmod)}</lastmod>` : ""}</url>`;
+export function signalSitemap({ stories = [], issues = [] } = {}) {
+  const newest = stories[0]?.updatedAt || stories[0]?.createdAt || "";
+  const entries = [
+    sitemapEntry(`${SIGNAL_SITE}/signal`, newest),
+    ...issues.map(issue => sitemapEntry(issue.url)),
+    ...stories.slice(0, SITEMAP_MAX).map(story => sitemapEntry(story.url, story.updatedAt || story.createdAt))
+  ];
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="${SITEMAP_NS}">${entries.join("")}</urlset>`;
+}
+export function newsSitemap(stories = [], now = new Date()) {
+  const since = now.getTime() - NEWS_SITEMAP_DAYS * 86400000;
+  const recent = stories.filter(story => Date.parse(story.createdAt) >= since).slice(0, NEWS_SITEMAP_MAX);
+  const entries = recent.map(story => `<url><loc>${xml(story.url)}</loc><news:news><news:publication><news:name>The Signal by DanzStak</news:name><news:language>${xml(story.language)}</news:language></news:publication><news:publication_date>${xml(story.createdAt)}</news:publication_date><news:title>${xml(story.headline)}</news:title></news:news></url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="${SITEMAP_NS}" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">${entries.join("")}</urlset>`;
+}
+const xmlHeaders = () => ({ "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" });
 
 // deps:
 //   db, commands { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand }, tableName
@@ -379,6 +409,20 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
   async function latest(limit = LIST_MAX) {
     const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: SIGNAL_PARTITION } }, ScanIndexForward: false, Limit: limit }));
     return stored(page.Items || []);
+  }
+  // The stories the sitemaps list, newest first (ids are time-ordered): every story, a page of the partition at a time,
+  // or only those from `sinceMs` on.
+  async function sitemapStories(sinceMs = 0) {
+    const from = sinceMs ? Math.floor(sinceMs).toString(36).padStart(9, "0") : "0";
+    const items = [];
+    let start;
+    for (let page = 0; page < 20 && items.length < SITEMAP_MAX; page += 1) {
+      const result = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :p AND tourId BETWEEN :a AND :b", ExpressionAttributeValues: { ":p": { S: SIGNAL_PARTITION }, ":a": { S: from }, ":b": { S: "zzzzzzzzz-zzzzzzzz" } }, ScanIndexForward: false, ...(start ? { ExclusiveStartKey: start } : {}) }));
+      items.push(...(result.Items || []));
+      start = result.LastEvaluatedKey;
+      if (!start) break;
+    }
+    return stored(items.slice(0, SITEMAP_MAX));
   }
   async function mine(userId) {
     const page = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "userId = :u AND begins_with(tourId, :s)", ExpressionAttributeValues: { ":u": { S: userId }, ":s": { S: "SIGNAL#" } }, ScanIndexForward: false, Limit: 50 }));
@@ -564,6 +608,16 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
   // GET /share/signal/<id> (the article), /share/signal/<id>/photo, /logo and /avatar (its pictures), and
   // /share/signal/issue/<n> (a back issue's page).
   async function share(event, path) {
+    // danzstak.com/signal/sitemap.xml and /signal/news-sitemap.xml (Amplify rewrites placed before the story rule, so
+    // "sitemap.xml" is never read as a story id).
+    if (path === "/share/signal/sitemap.xml") {
+      const [list, issues] = await Promise.all([sitemapStories(), backIssues()]);
+      return { statusCode: 200, headers: xmlHeaders(), body: signalSitemap({ stories: list, issues }) };
+    }
+    if (path === "/share/signal/news-sitemap.xml") {
+      const now = clock();
+      return { statusCode: 200, headers: xmlHeaders(), body: newsSitemap(await sitemapStories(now - NEWS_SITEMAP_DAYS * 86400000), new Date(now)) };
+    }
     const issue = path.match(/^\/share\/signal\/issue\/(\d{1,4})$/);
     if (issue) { const language = readerLanguage(event); return issuePage(await issueView(Number(issue[1]), language), language); }
     const match = path.match(/^\/share\/signal\/([^/]+)(?:\/(photo|logo|avatar))?$/);

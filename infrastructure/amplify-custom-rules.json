@@ -70,6 +70,16 @@
     "status": "200"
   },
   {
+    "source": "/signal/sitemap.xml",
+    "target": "https://api.danzstak.com/share/signal/sitemap.xml",
+    "status": "200"
+  },
+  {
+    "source": "/signal/news-sitemap.xml",
+    "target": "https://api.danzstak.com/share/signal/news-sitemap.xml",
+    "status": "200"
+  },
+  {
     "source": "/signal/<id>",
     "target": "https://api.danzstak.com/share/signal/<id>",
     "status": "200"
