@@ -127,7 +127,8 @@ export function activeOf(days, records) {
 // GROWTH part 3 (owner 2026-12-06): where people come from, counted. A link carries ?src=<tag>; a sign-up and a waitlist
 // join add 1 to that tag's count for the day, and nothing else is kept about where a person came from. Unknown tags count
 // as "other"; no tag at all as "direct". Tags: letters, digits and dashes, at most 24.
-export const SOURCE_TAGS = Object.freeze(["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu", "prlog"]);
+// "ref": a sign-up that came with a member's invite code (REFERRAL), whatever link it came from.
+export const SOURCE_TAGS = Object.freeze(["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu", "prlog", "ref"]);
 export const SOURCE_KINDS = Object.freeze(["signup", "waitlist"]);
 export const SOURCE_DAYS = 30;
 // Page visits (owner 2026-12-09: "how many landing page hits", "put that in the admin panel"): the landing, UK and EU
@@ -164,7 +165,7 @@ export function createOps({
   authenticate, ownerSubs, corsHeaders, allowedOrigins,
   getDay, addToDay, markActive, places, waitlist, epksPublished, lambdaHealth, emailHealth, githubRuns,
   findAccount = async () => null, listMembers = async () => [], accountExists = async () => false, balances = async () => null, giveCredits = async () => { throw new Error("not wired"); },
-  foundingBackfill = async () => { throw new Error("not wired"); },
+  foundingBackfill = async () => { throw new Error("not wired"); }, broughtBy = async () => new Map(),
   listReports = async () => [], postPreview = async () => null, closeReports = async () => { throw new Error("not wired"); }, takeDown = async () => { throw new Error("not wired"); },
   readWaitlist = async () => [], letIn = async () => { throw new Error("not wired"); }, removeFromWaitlist = async () => { throw new Error("not wired"); },
   makeCodes = async () => { throw new Error("not wired"); }, listCodes = async () => [], cancelCode = async () => { throw new Error("not wired"); },
@@ -424,9 +425,16 @@ export function createOps({
       return reply(400, { error: "Bad request." });
     }
 
-    // Every member: name, @username, joined, newest first. No email, phone or anything private.
+    // Every member: name, @username, joined, newest first, and who brought them with an invite code (REFERRAL).
+    // No email, phone or anything private.
     if (path === "/ops/members") {
-      const members = (await listMembers()).filter(member => ACCOUNT_ID.test(member.userId || "")).map(member => ({ id: member.userId, name: String(member.name || "").slice(0, 80), handle: String(member.handle || "").slice(0, 40), joined: String(member.joined || ""), active: member.active !== false, paused: member.paused === true }));
+      const [everyone, brought] = await Promise.all([listMembers(), settle(broughtBy, new Map())]);
+      const members = everyone.filter(member => ACCOUNT_ID.test(member.userId || "")).map(member => ({ id: member.userId, name: String(member.name || "").slice(0, 80), handle: String(member.handle || "").slice(0, 40), joined: String(member.joined || ""), active: member.active !== false, paused: member.paused === true }));
+      const byId = new Map(members.map(member => [member.id, member]));
+      for (const member of members) {
+        const inviter = byId.get(brought.get(member.id));
+        if (inviter) member.broughtBy = { id: inviter.id, name: inviter.name, handle: inviter.handle };
+      }
       members.sort((a, b) => b.joined.localeCompare(a.joined));
       return reply(200, { members, total: members.length });
     }

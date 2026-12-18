@@ -29,6 +29,18 @@ const visitSource = (() => {
   try { const kept = sessionStorage.getItem("danzstak_src") || ""; return /^[a-z0-9-]{1,24}$/.test(kept) ? kept : ""; } catch { return ""; }
 })();
 const withSource = href => { if (!visitSource || !href) return href; const url = new URL(href, location.href); url.searchParams.set("src", visitSource); return url.href; };
+// REFERRAL (owner 2026-12-17): a friend's invite code from ?ref= is kept for this visit (like ?src=) and fills the Invite
+// code field; a code can also be typed there. It goes with Sign Up and the server checks it (6 letters and digits, no
+// 0, O, 1 or I).
+const cleanInviteCode = value => { const code = String(value || "").trim().toUpperCase().replace(/[\s-]/g, ""); return /^[A-HJ-NP-Z2-9]{6}$/.test(code) ? code : ""; };
+const visitInvite = (() => {
+  const code = cleanInviteCode(new URLSearchParams(location.search).get("ref"));
+  if (code) { try { sessionStorage.setItem("danzstak_ref", code); } catch { /* kept for this page only */ } return code; }
+  try { return cleanInviteCode(sessionStorage.getItem("danzstak_ref")); } catch { return ""; }
+})();
+const inviteCodeField = document.getElementById("inviteCode");
+if (inviteCodeField && visitInvite && !inviteCodeField.value) inviteCodeField.value = visitInvite;
+const withInvite = href => { const code = cleanInviteCode(inviteCodeField?.value); if (!code || !href) return href; const url = new URL(href, location.href); url.searchParams.set("ref", code); return url.href; };
 
 signupBtn.addEventListener("click", async () => {
   if (!legalAgreement.checked) {
@@ -38,6 +50,12 @@ signupBtn.addEventListener("click", async () => {
     return;
   }
 
+  if (inviteCodeField && inviteCodeField.value.trim() && !cleanInviteCode(inviteCodeField.value)) {
+    status.textContent = window.danzstakTranslate?.("That invite code doesn't look right. Check it, or leave it empty.") || "That invite code doesn't look right. Check it, or leave it empty.";
+    status.hidden = false;
+    inviteCodeField.focus();
+    return;
+  }
   signupBtn.disabled = true;
   status.textContent = "Saving your agreement securely...";
   status.hidden = false;
@@ -51,7 +69,7 @@ signupBtn.addEventListener("click", async () => {
     if (!response.ok) throw new Error("Agreement could not be saved");
     try { localStorage.setItem("danzstak_legal_acceptance", JSON.stringify({ version: legalVersion, acceptedAt: new Date().toISOString() })); }
     catch { /* The server cookie carries the confirmed agreement. */ }
-    window.location.assign(withSource(signupBtn.dataset.signupUrl));
+    window.location.assign(withInvite(withSource(signupBtn.dataset.signupUrl)));
   } catch {
     status.textContent = "Your agreement could not be saved. Please try again.";
     signupBtn.disabled = false;

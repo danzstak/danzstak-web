@@ -16,8 +16,10 @@
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
   <link rel="stylesheet" href="assets/dashboard.css?v=3">
+  <link rel="stylesheet" href="assets/referral.css?v=1">
   <script src="assets/ds-icon.js?v=3" defer></script>
   <script src="assets/dashboard.js?v=5" defer></script>
+  <script src="assets/referral.js?v=1" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
 <script src="assets/ds-looks.js?v=1"></script>
 </head>
@@ -34,6 +36,8 @@
         <a id="dashSignIn" class="ds-btn ds-btn--go dash__go" href="https://api.danzstak.com/auth/login?next=%2Fdashboard.html">Log In</a>
       </div>
       <div id="dashBody"></div>
+      <!-- REFERRAL: Invite friends, your code and how many have joined with it (referral.js). -->
+      <section id="dashInvite" class="referral" aria-label="Invite friends" hidden></section>
       <p id="dashStatus" class="dash__status" role="status" aria-live="polite"></p>
     </main>
   </div>

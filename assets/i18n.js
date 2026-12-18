@@ -686,6 +686,15 @@
   pt:["Você vendeu {item}. Envie pela Minha loja.","Você vendeu {item} × {count}. Envie pela Minha loja.","um item"]
  };
  for(const [language,values] of Object.entries(saleNotices))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(saleNoticeKeys.map((key,index)=>[key,values[index]])));
+ // REFERRAL (owner 2026-12-17): the invite code field at sign-up, Menu → Invite friends, and the bell when a friend counts.
+ const referralKeys=["Invite code (optional)","That invite code doesn't look right. Check it, or leave it empty.","Invite friends","{name} joined with your code: 1 booking email credit","{name} joined with your code: {count} booking email credits"];
+ const referralWords={
+  it:["Codice invito (facoltativo)","Quel codice invito non sembra giusto. Controllalo o lascialo vuoto.","Invita amici","{name} è entrato con il tuo codice: 1 credito email di booking","{name} è entrato con il tuo codice: {count} crediti email di booking"],
+  fr:["Code d'invitation (facultatif)","Ce code d'invitation ne semble pas correct. Vérifie-le ou laisse le champ vide.","Inviter des amis","{name} s'est inscrit avec ton code : 1 crédit e-mail de booking","{name} s'est inscrit avec ton code : {count} crédits e-mail de booking"],
+  es:["Código de invitación (opcional)","Ese código de invitación no parece correcto. Revísalo o déjalo vacío.","Invitar amigos","{name} se unió con tu código: 1 crédito de correo de contratación","{name} se unió con tu código: {count} créditos de correo de contratación"],
+  de:["Einladungscode (optional)","Dieser Einladungscode sieht nicht richtig aus. Prüfe ihn oder lass das Feld leer.","Freunde einladen","{name} ist mit deinem Code beigetreten: 1 Booking-E-Mail-Guthaben","{name} ist mit deinem Code beigetreten: {count} Booking-E-Mail-Guthaben"]
+ };
+ for(const [language,values] of Object.entries(referralWords))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(referralKeys.map((key,index)=>[key,values[index]])));
  const profileShareKeys=["Share Profile","Invite People","Shareable link","Copy link","Link copied.","Select and copy the link above.","Use Copy link to share this link.","Share this profile with friends and people in your Tribes on DanzStak.","Join me on DanzStak. Create an account to connect and share your original content.","Share","Close"];
  const profileShareGuidance={
   es:["Compartir perfil","Invitar personas","Enlace para compartir","Copiar enlace","Enlace copiado.","Selecciona y copia el enlace de arriba.","Usa Copiar enlace para compartir este enlace.","Comparte este perfil con amigos y personas de tus Tribus en DanzStak.","Únete a mí en DanzStak. Crea una cuenta para conectar y compartir tu contenido original.","Compartir","Cerrar"],
