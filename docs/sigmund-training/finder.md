@@ -118,7 +118,7 @@ Then Haiku answers with one code and the facts it read (name, city, country, gen
 |---|---|
 | `OK` | the right kind of place, active, takes music |
 | `OFF_TOPIC` | not this lane |
-| `MAINSTREAM` | a major outlet or chain outside the scene |
+| `MAINSTREAM` | a major chain outside the scene; never an outlet (every outlet counts, music or not, however big: owner 18 Dec, "keep all outlets the signal is not just a music news outlet but a new outlet") |
 | `NO_INTAKE` | doesn't take pitches or bookings (or nobody could tell) |
 | `REFUSES` | says it takes no unsolicited mail |
 | `DUPLICATE` | already in the directory under any kind, or the same place under another website (see "The same place" below) |
