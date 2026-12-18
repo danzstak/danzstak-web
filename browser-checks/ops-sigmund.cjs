@@ -227,7 +227,35 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
 
       // His connectors (finder.md Part 8): a row each with its state; Google Places stays off with no button; Allow needs
       // a second tap, then sends { action: "connector", name, on, requestId } and the row reads the new state.
+      // The folder (CONNECTORS-FOLDER; owner 17 Dec: "put all the connecters in a folder"): closed on load, one row with
+      // the counts, the ones waiting on him named in amber; a centre tap opens it, Enter and Space close and open it, and
+      // it stays as he left it on this device.
+      await page.waitForSelector("#opsSigConnectors:not([hidden]) #opsSigConToggle");
+      const fold = async () => page.$eval("#opsSigConToggle", button => ({ open: button.getAttribute("aria-expanded"), body: document.getElementById("opsSigConBody").hidden, wait: document.getElementById("opsSigConWaiting").hidden ? "" : document.getElementById("opsSigConWaiting").textContent, name: button.getAttribute("aria-label"), height: button.getBoundingClientRect().height }));
+      let folded = await fold();
+      assert.deepEqual([folded.open, folded.body], ["false", true], `${label}: the folder is closed on load`);
+      assert.equal(await page.$eval("#opsSigConSummary", line => line.textContent), it ? "accesi: 4 · spenti: 3 · bloccati: 1" : "4 on · 3 off · 1 locked", `${label}: the counts come from the switches`);
+      assert.equal(folded.wait, it ? "Aspettano te: Risposte nella posta, Controllo dei siti" : "Waiting on you: Inbox replies, Site watch", `${label}: the two never allowed wait on him; one he took back doesn't`);
+      assert.notEqual(await page.$eval("#opsSigConWaiting", line => getComputedStyle(line).color), await page.$eval("#opsSigConSummary", line => getComputedStyle(line).color), `${label}: the waiting names read amber`);
+      assert.ok(folded.height >= 44, `${label}: the folder row is 44px`);
+      assert.match(folded.name, it ? /^Connettori: chiuso\. accesi: 4/ : /^Connectors: closed\. 4 on/, `${label}: a screen reader hears closed`);
+      if ((width === 320 || width === 390) && scheme === "light") await (await page.$("#opsSigConnectors")).screenshot({ path: path.join(output, `connectors-closed-${width}-${lang}.png`) });
+      const box = await (await page.$("#opsSigConToggle")).boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      folded = await fold();
+      assert.deepEqual([folded.open, folded.body, folded.wait], ["true", false, ""], `${label}: a centre tap opens it`);
+      assert.match(folded.name, it ? /^Connettori: aperto/ : /^Connectors: open/);
+      assert.equal(await page.evaluate(() => localStorage.getItem("danzstak_ops_connectors_open")), "1");
+      await page.focus("#opsSigConToggle");
+      await page.keyboard.press("Enter");
+      assert.equal((await fold()).open, "false", `${label}: Enter closes it`);
+      await page.keyboard.press("Space");
+      assert.equal((await fold()).open, "true", `${label}: Space opens it`);
+      await page.reload();
       await page.waitForSelector("#opsSigConnectors:not([hidden]) .ops-sig__con");
+      assert.equal((await fold()).open, "true", `${label}: open stays open on this device`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${label}: no sideways scroll with the folder open`);
+      if ((width === 320 || width === 390) && scheme === "light") await (await page.$("#opsSigConnectors")).screenshot({ path: path.join(output, `connectors-${width}-${lang}.png`) });
       assert.equal(await page.$eval("#opsSigConTitle", title => title.textContent), it ? "Connettori" : "Connectors");
       const conRows = await page.$$eval("#opsSigConList .ops-sig__con", rows => rows.map(row => [row.querySelector(".ops-sig__con-name").textContent, row.querySelector(".ops-sig__con-state").textContent, Boolean(row.querySelector("button"))]));
       assert.equal(conRows.length, 8, `${label}: one row a connector`);
