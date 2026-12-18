@@ -74,7 +74,7 @@ import { createShopRelease } from "./shop-release.mjs";
 import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
-import { createSigmundArt, stabilityCore, STABILITY_SECRET } from "./sigmund-art.mjs";
+import { createSigmundArt, fluxPro, FLUX_SECRET } from "./sigmund-art.mjs";
 import { createSigmundOutreach, OUTREACH_PATH, UNSUBSCRIBE_PREFIX, OUTREACH_TAG } from "./sigmund-outreach.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
@@ -2233,14 +2233,15 @@ const sigmundTasks = createSigmundTasks({
 
 // SIGMUND-ART (sigmund-art.mjs): pictures behind Sigmund's `art` connector, saved in the media bucket under sigmund/art/.
 // A member's photo goes in their own folder (the same prefix as their other media).
-// Pictures come from Stable Image Core on Stability AI's own API (the owner's choice, 18 Dec 2026), with the key read
-// from Secrets Manager danzstak/stability/sigmund-art (DanzStakStabilityKeyRead), once per 10 minutes like Brave's.
-let stabilityKeyCache = { value: "", at: 0 };
-async function stabilityKey() {
-  if (stabilityKeyCache.value && Date.now() - stabilityKeyCache.at < 10 * 60 * 1000) return stabilityKeyCache.value;
-  const value = await optionalAiSecret(process.env.STABILITY_SECRET_NAME || STABILITY_SECRET, ["apiKey", "key", "value"]);
-  stabilityKeyCache = { value: String(value || "").trim(), at: Date.now() };
-  return stabilityKeyCache.value;
+// Pictures come from FLUX.2 [pro] on Black Forest Labs' own API (the owner's choice, 18 Dec 2026: "Use FLUX API", after
+// Stability retired its image API), with the key read from Secrets Manager danzstak/bfl/sigmund-art (DanzStakFluxKeyRead),
+// once per 10 minutes like Brave's.
+let fluxKeyCache = { value: "", at: 0 };
+async function fluxKey() {
+  if (fluxKeyCache.value && Date.now() - fluxKeyCache.at < 10 * 60 * 1000) return fluxKeyCache.value;
+  const value = await optionalAiSecret(process.env.FLUX_SECRET_NAME || FLUX_SECRET, ["apiKey", "key", "value"]);
+  fluxKeyCache = { value: String(value || "").trim(), at: Date.now() };
+  return fluxKeyCache.value;
 }
 const sigmundArt = createSigmundArt({
   db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand, TransactWriteItemsCommand },
@@ -2257,7 +2258,7 @@ const sigmundArt = createSigmundArt({
     catch (error) { if (error?.name === "NotFound" || error?.$metadata?.httpStatusCode === 404) return null; throw error; }
   },
   copyObject: ({ from, to, contentType }) => s3.send(new CopyObjectCommand({ Bucket: mediaBucket, Key: to, CopySource: `${mediaBucket}/${from.split("/").map(encodeURIComponent).join("/")}`, ContentType: contentType, MetadataDirective: "REPLACE", CacheControl: "private, max-age=31536000, immutable" })),
-  paint: stabilityCore({ apiKey: stabilityKey }),
+  paint: fluxPro({ apiKey: fluxKey }),
   randomId: () => randomBytes(8).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
 });
 

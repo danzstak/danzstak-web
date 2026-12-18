@@ -4,15 +4,18 @@
 // 1. Make pictures (owner only): from a short brief, a picture for DanzStak's own work (a flyer, a card, a cover for a
 //    Signal story, a post image). Rules in code, before any model is asked: never a real person's likeness, never
 //    another company's logo, character or artwork, never a copy of a named artist's style; DanzStak's own mark is placed
-//    by the page, never drawn. The same rules go to the model as its negative prompt. A logo for a name is the one
+//    by the page, never drawn. FLUX takes no negative prompt, so the rules are kept in code and in BFL's own moderation. A logo for a name is the one
 //    exception to "never a logo": see logoBrief below. Every AI-made picture is marked
 //    AI_LABEL in its record and its caption. Nothing is posted or sent: a picture waits on Admin for the owner.
 //    A cost cap a day and a month (COST_CAPS, San Francisco days), reserved before the model is asked and given back if
 //    it fails. The model the queue row names, Amazon Nova Canvas v1, reached its end of life on Bedrock before this was
-//    built (GetFoundationModel, 18 Dec 2026), and no other Amazon text-to-image model is offered there. The owner chose
-//    Stability AI's own API (18 Dec 2026: "Stability AI direct"): Stable Image Core, with DanzStak's key in Secrets
-//    Manager (danzstak/stability/sigmund-art, JSON {"apiKey": ...}); `stabilityCore` builds `paint`. Without the key, Make
-//    answers KEY_MISSING and nothing is charged; with no `paint`, MODEL_HELD.
+//    built (GetFoundationModel, 18 Dec 2026), and no other Amazon text-to-image model is offered there. The owner first
+//    chose Stability AI's own API (18 Dec 2026: "Stability AI direct"), but Stability retired every image endpoint on
+//    10 Dec 2026 (HTTP 410 "endpoint_sunset"; its release notes), and Bedrock's copy of Stable Image Core is a legacy model
+//    this account may no longer call. The owner then chose Black Forest Labs (18 Dec 2026: "Use FLUX API"): FLUX.2 [pro]
+//    on BFL's own API, with DanzStak's key in Secrets Manager (danzstak/bfl/sigmund-art, JSON {"apiKey": ...});
+//    `fluxPro` builds `paint`. Without the key, Make answers KEY_MISSING and nothing is charged; with no `paint`,
+//    MODEL_HELD.
 // 2. Edit photos (any signed-in member, the owner too): crop, frame, words and the DanzStak mark are done in the browser
 //    on a canvas, with no AI (the deploy installs with --ignore-scripts, so a native image library can't be packaged).
 //    The server checks the JPEG and its size and keeps it in the member's own folder, sigmund/art/<their media prefix>/,
@@ -31,10 +34,10 @@ export const ART_PATH = "/sigmund/art";
 export const ART_CONNECTOR = "art";
 export const MEMORY_TABLE = "DANZSTAK-Sigmund";
 export const AI_LABEL = "Made with AI";
-// The model, once the owner chooses one (see above). Empty: Make is held.
-export const ART_MODEL = "stability-api/stable-image-core";
-export const STABILITY_CORE_URL = "https://api.stability.ai/v2beta/stable-image/generate/core";
-export const STABILITY_SECRET = "danzstak/stability/sigmund-art";
+// The model (owner 18 Dec 2026: "Use FLUX API"). Empty: Make is held.
+export const ART_MODEL = "bfl/flux-2-pro";
+export const FLUX_URL = "https://api.bfl.ai/v1/flux-2-pro";
+export const FLUX_SECRET = "danzstak/bfl/sigmund-art";
 // Sizes, every side a multiple of 16: posts, stories, the 8x10, flyers and link cards.
 export const SIZES = Object.freeze({
   post: Object.freeze([1024, 1024]),
@@ -43,37 +46,57 @@ export const SIZES = Object.freeze({
   flyer: Object.freeze([1024, 1280]),
   card: Object.freeze([1216, 640])
 });
-// Claude's numbers, for the owner's OK: Stable Image Core is priced by the picture, whatever its shape; US$0.04 is
-// reserved for each (to be checked against the first Stability bill); at most US$1 a day and US$10 a month.
+// Claude's numbers, for the owner's OK: FLUX.2 [pro] is US$0.03 for the first megapixel and US$0.015 for each one after,
+// rounded up (bfl.ai/pricing, 18 Dec 2026), so every size here is at most US$0.045; US$0.05 is reserved for each, to be
+// checked against the first BFL bill. At most US$1 a day and US$10 a month.
 export const COST_CAPS = Object.freeze({ dayCents: 100, monthCents: 1000 });
-export const priceCents = () => 4;
-// Stable Image Core takes a shape, not pixels: the nearest of its aspect ratios for each size.
-export const ASPECTS = Object.freeze({ "1024x1024": "1:1", "720x1280": "9:16", "1024x1280": "4:5", "1216x640": "16:9" });
+export const priceCents = () => 5;
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+// BFL's answers: the task's address and the finished picture come only from its own hosts (api.*.bfl.ai, delivery.*.bfl.ai).
+const BFL_HOST = /^(?:[a-z0-9-]+\.)*bfl\.ai$/;
+const bflUrl = text => { try { const url = new URL(String(text || "")); return url.protocol === "https:" && BFL_HOST.test(url.hostname) ? url : null; } catch { return null; } };
+const MODERATED = new Set(["Request Moderated", "Content Moderated"]);
 
-// `paint` for Stable Image Core on Stability AI's own API: one POST, the brief and the rules as its negative prompt, a
-// PNG back. No key: a NO_KEY error (nothing charged). A filtered, failed or non-PNG answer throws, so the reserve is
-// given back. The key is never logged; the error carries only the status.
-export function stabilityCore({ apiKey, fetchImpl = globalThis.fetch, timeoutMs = 25000 }) {
-  return async function paint({ brief, negative, width, height }) {
-    const aspect = ASPECTS[`${width}x${height}`];
-    if (!aspect) throw new Error("No such size");
+// `paint` for FLUX.2 [pro] on BFL's own API: one POST with the brief and size, then a poll of the task's own address
+// until it is Ready, then the picture fetched from BFL's delivery address (it lasts 10 minutes, so it is saved at once).
+// Prompt upsampling is off, so the model draws the brief as written (a logo stays without lettering). No key: a NO_KEY
+// error (nothing charged). A moderated, failed, late or non-PNG answer throws, so the reserve is given back. The key is
+// never logged; an error carries only a status.
+export function fluxPro({ apiKey, fetchImpl = globalThis.fetch, timeoutMs = 25000, pollMs = 750, sleep = ms => new Promise(done => setTimeout(done, ms)), now = Date.now }) {
+  return async function paint({ brief, width, height }) {
     const key = String(await apiKey() || "").trim();
     if (!key) throw Object.assign(new Error("No key"), { code: "NO_KEY" });
-    const form = new FormData();
-    form.append("prompt", brief);
-    form.append("negative_prompt", negative);
-    form.append("aspect_ratio", aspect);
-    form.append("output_format", "png");
-    const response = await fetchImpl(STABILITY_CORE_URL, {
-      method: "POST", headers: { authorization: `Bearer ${key}`, accept: "image/*" }, body: form, signal: AbortSignal.timeout(timeoutMs)
+    const deadline = now() + timeoutMs, headers = { "x-key": key, accept: "application/json" };
+    const left = () => Math.max(1, deadline - now());
+    const started = await fetchImpl(FLUX_URL, {
+      method: "POST", headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({ prompt: brief, width, height, output_format: "png", safety_tolerance: 2, disable_pup: true }),
+      signal: AbortSignal.timeout(left())
     });
-    if (!response.ok) throw Object.assign(new Error("Stability refused"), { status: response.status });
-    const finish = String(response.headers.get("finish-reason") || "SUCCESS").toUpperCase();
-    if (finish !== "SUCCESS") throw new Error("Filtered");
-    const png = Buffer.from(await response.arrayBuffer());
-    if (!png.subarray(0, 4).equals(PNG_MAGIC)) throw new Error("No picture");
-    return png;
+    if (!started.ok) throw Object.assign(new Error("FLUX refused"), { status: started.status });
+    const task = await started.json().catch(() => ({}));
+    const poll = bflUrl(task?.polling_url);
+    if (!poll) throw new Error("No task");
+    for (;;) {
+      if (now() >= deadline) throw new Error("Too slow");
+      await sleep(pollMs);
+      const checked = await fetchImpl(poll, { headers, signal: AbortSignal.timeout(left()) });
+      if (!checked.ok) throw Object.assign(new Error("FLUX poll refused"), { status: checked.status });
+      const result = await checked.json().catch(() => ({}));
+      const status = String(result?.status || "");
+      if (MODERATED.has(status)) throw new Error("Filtered");
+      if (status !== "Ready") {
+        if (["Pending", "Reasoning", "Generating"].includes(status)) continue;
+        throw new Error(status ? `FLUX ${status}` : "FLUX unknown");
+      }
+      const sample = bflUrl(result?.result?.sample);
+      if (!sample) throw new Error("No picture");
+      const image = await fetchImpl(sample, { signal: AbortSignal.timeout(left()) });
+      if (!image.ok) throw Object.assign(new Error("Picture not fetched"), { status: image.status });
+      const png = Buffer.from(await image.arrayBuffer());
+      if (!png.subarray(0, 4).equals(PNG_MAGIC)) throw new Error("No picture");
+      return png;
+    }
   };
 }
 export const BRIEF_MAX = 500;
