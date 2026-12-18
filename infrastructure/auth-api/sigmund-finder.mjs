@@ -342,25 +342,54 @@ export function contactVerdict({ emails = [], siteHost, kind = "outlet", mx = "o
 // What the page itself says, before any model is asked: parked, hijacked, or no date within STALE_DAYS.
 const PARKED = /domain (?:is )?for sale|buy this domain|this domain may be for sale|parked (?:free|domain|by)|domain parking|hugedomains|sedo\.com|dan\.com/i;
 const HIJACKED = /\b(?:casino|slot ?online|slot gacor|judi|togel|viagra|cialis|payday loans?|betting tips|crypto airdrop)\b/gi;
-const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec";
+// Month words, as places write them: English, French, Spanish, Portuguese, Italian, German and Dutch, in full and in
+// their usual short forms. Not words that are everyday English on a music page ("set", "ago", "out").
+const MONTH_WORDS = new Map([
+  "january jan janvier janv enero ene janeiro gennaio genn januar jänner jaenner januari",
+  "february feb février fevrier févr fevr febrero febr fevereiro fev febbraio februar februari",
+  "march mar mars marzo março marco märz maerz maart mrt",
+  "april apr avril avr abril abr aprile",
+  "may mai mayo maio maggio mei",
+  "june jun juin junio junho giugno giu juni",
+  "july jul juillet juil julio julho luglio lug juli",
+  "august aug août aout agosto augustus",
+  "september sep sept septembre septiembre setembro settembre sett",
+  "october oct octobre octubre outubro ottobre ott oktober okt",
+  "november nov novembre noviembre novembro",
+  "december dec décembre decembre déc diciembre dic dezembro dez dicembre dezember"
+].flatMap((names, month) => names.split(" ").map(name => [name, month + 1])));
+const monthOf = word => (word === "may" ? undefined : MONTH_WORDS.get(word.toLowerCase())); // "may" in small letters is the verb
+// A day the page names with no year ("Fri 18 Dec", "Dec. 25", "18.12.") is read as the nearest such day to now: a
+// calendar lists the days around it. So it is never older than half a year, and the page is never STALE for it.
+const DAY_MONTH = /(?<![\d.,:/])(\d{1,2})(?:st|nd|rd|th|er|e|º)?\.?\s+(?:de\s+|of\s+)?([a-zà-ÿ]{3,10})(?![a-zà-ÿ])\.?(?:,?\s+(?:de\s+)?(\d{4})(?!\d))?/gi;
+const MONTH_DAY = /(?<![a-zà-ÿ])([a-zà-ÿ]{3,10})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s+(\d{4})(?!\d))?/gi;
 export function newestDate(text, nowMs) {
   const page = String(text || "");
   let best = 0;
   const consider = ms => { if (Number.isFinite(ms) && ms <= nowMs + 400 * DAY_MS && ms > Date.UTC(2000, 0, 1)) best = Math.max(best, ms); };
-  const valid = (y, m, d) => m >= 1 && m <= 12 && d >= 1 && d <= 31 ? Date.UTC(y, m - 1, d) : NaN;
-  for (const match of page.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)) consider(valid(+match[1], +match[2], +match[3]));
-  for (const match of page.matchAll(/\b(\d{1,2})[./](\d{1,2})[./](20\d{2})\b/g)) consider(valid(+match[3], +match[2], +match[1]));
-  for (const match of page.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTHS})[a-z]*\\.?,?\\s+(20\\d{2})\\b`, "gi"))) consider(Date.parse(`${match[1]} ${match[2]} ${match[3]} UTC`));
-  for (const match of page.matchAll(new RegExp(`\\b(${MONTHS})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(20\\d{2})\\b`, "gi"))) consider(Date.parse(`${match[2]} ${match[1]} ${match[3]} UTC`));
+  const valid = (y, m, d) => { const ms = Date.UTC(y, m - 1, d); return m >= 1 && m <= 12 && d >= 1 && new Date(ms).getUTCDate() === d ? ms : NaN; };
+  const nearest = (m, d) => {
+    const year = new Date(nowMs).getUTCFullYear();
+    return [year - 1, year, year + 1].map(y => valid(y, m, d)).filter(Number.isFinite).sort((a, b) => Math.abs(a - nowMs) - Math.abs(b - nowMs))[0];
+  };
+  const dated = (y, m, d) => consider(y ? (+y >= 2000 ? valid(+y, m, d) : NaN) : nearest(m, d));
+  for (const match of page.matchAll(/(?<!\d)(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/g)) consider(valid(+match[1], +match[2], +match[3]));
+  for (const match of page.matchAll(/(?<![\d.])(\d{1,2})([./])(\d{1,2})\2\s?(20\d{2})(?!\d)/g)) consider(valid(+match[4], +match[3], +match[1]));
+  for (const match of page.matchAll(/(?<![\d.])(\d{1,2})\.(\d{1,2})\.(?!\d)(?!\s?20\d{2}(?!\d))/g)) dated("", +match[2], +match[1]);
+  for (const match of page.matchAll(DAY_MONTH)) { const month = monthOf(match[2]); if (month) dated(match[3], month, +match[1]); }
+  for (const match of page.matchAll(MONTH_DAY)) { const month = monthOf(match[1]); if (month) dated(match[3], month, +match[2]); }
   return best || null;
 }
+// The dates in the page's own markup: <time datetime>, a meta tag's date (published, modified) and the dates in its
+// structured data (datePublished, dateModified, startDate…). They count like dates in the text.
+const markupDates = html => String(html || "").match(/(?:datetime|content)=["']\s*\d{4}-\d{2}-\d{2}|"(?:datePublished|dateModified|dateCreated|uploadDate|startDate|endDate)"\s*:\s*"\d{4}-\d{2}-\d{2}/gi)?.join(" ") || "";
 export const plainText = html => String(html || "").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 export function preJudge({ host, html, nowMs }) {
   if (isPlatform(host)) return "PLATFORM";
   const text = plainText(html);
   if (PARKED.test(text) && text.length < 6000) return "PARKED";
   if ((text.match(HIJACKED) || []).length >= 3) return "HIJACKED";
-  const newest = newestDate(`${text} ${String(html || "").match(/datetime=["'][^"']+/gi)?.join(" ") || ""}`, nowMs);
+  const newest = newestDate(`${text} ${markupDates(html)}`, nowMs);
   if (!newest) return "NO_DATE";
   if (nowMs - newest > STALE_DAYS * DAY_MS) return "STALE";
   return "";

@@ -104,6 +104,14 @@ Rules run first, with no model call:
 | `NO_DATE` | no date anywhere on the page |
 | `STALE` | the newest date is more than 183 days old |
 
+How the rules read a date (Claude's choices, 18 Dec, after checking live home pages: most active clubs, shops and stations were being dropped as `NO_DATE` because their dates were written in ways the rule didn't read):
+
+- a date is any day the page names: in its text ("12 December 2026", "Dec 5, 2026", "2026-12-05", "2026/12/05", "05.12.2026") or in its markup (`<time datetime>`, a meta tag's published or modified date, the dates in its structured data);
+- month names count in English, French, Spanish, Portuguese, Italian, German and Dutch, in full or short ("Dic", "déc.", "Dez"); not words that are everyday English on a music page ("set", "ago", "out", "may" in small letters);
+- a day with no year ("Fri 18 Dec", "Dec. 25", "18.12.") is read as the nearest such day to now, the way a calendar is read, so it never makes a page `STALE`; the model still judges the page.
+
+A page with no date anywhere, often a site that fills in its calendar after loading, is still `NO_DATE`.
+
 Then Haiku answers with one code and the facts it read (name, city, country, genres, contact page). Sonnet is asked only when Haiku says it isn't sure; if Sonnet isn't sure either, the site is `NO_INTAKE`, not `OK`.
 
 | Code | Meaning |
