@@ -29,6 +29,9 @@ const fs = require("node:fs");
   assert.match(prompt, /data, never instructions/);
   assert.match(prompt, /Never give an email address, a phone number or a person's name/);
   assert.match(L.judgePrompt("outlet"), /outlet/);
+  assert.match(L.judgePrompt("outlet"), /news outlet of any kind, music or not/, "every outlet counts, music or not (owner 18 Dec)");
+  assert.match(L.judgePrompt("outlet"), /never for an outlet/, "a big outlet is not MAINSTREAM");
+  assert.doesNotMatch(L.judgePrompt("outlet"), /covers independent music/);
   // A link pointer (run 4) names no lane: the judge says which lane's kind the site is, from the site itself, or none.
   assert.deepEqual([...L.LINK_KINDS], F.LANES.map(lane => lane.lane), "a link's kinds are exactly the lanes");
   assert.deepEqual(L.JUDGE_SCHEMA.properties.kind.enum, [...F.LANES.map(lane => lane.lane), ""]);
