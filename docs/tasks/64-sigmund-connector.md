@@ -1,0 +1,128 @@
+# 64. Sigmund, the connector: designed to be listed
+
+Owner 18 Dec: "could make sigmind its own connector for the music industry", "to get new members", "the sigmund connector is the music biz genious", "the connector should have the stages and sigmund ai so they can book a gig and recieve messages to sync", "list the connector on all the platforms", "i would like to get sigmund good enough to be a connector listed in huggy face and others", "sigmund should have its own tools", "and not have to draw on mcp or api", "design sigmund with this in mmind to get listed on the mcp outlets".
+
+Queue rows: SIGMUND-MCP (this spec), SYNC-MCP after it. Related: finder.md Part 8 (connectors), Part 22 (backlinks), Part 23 (standing on his own), KNOWLEDGE-BASE.md.
+
+The directories' rules below were read on 18 Dec 2026 from their own pages: Anthropic's connector pre-submission checklist (claude.com/docs/connectors/building/review-criteria), OpenAI's plugin guidelines (developers.openai.com/plugins/app-guidelines), the MCP Registry docs (modelcontextprotocol.io/registry), and Hugging Face's Spaces-as-MCP-servers guide. **Read them again at build time**; where they changed, they win and this spec gets fixed.
+
+## 1. What it is
+
+One remote MCP server, **Sigmund** ("the music business genius"), at `https://mcp.danzstak.com/mcp`, Streamable HTTP. Listed name: "Sigmund by DanzStak". Never "Sigmund MCP" or "Sigmund Plugin" (OpenAI rejects that). Never "agent" or "agency".
+
+It does what Sigmund does inside DanzStak, for artists who live in another AI app: answers music business questions from real sources, finds clubs, outlets, radio and record shops from DanzStak's own verified directory, drafts pitches and press releases, plans a run, and, once the artist signs in, sends pitches through The Stage with replies landing in SYNC. Every listing is written to bring artists in: free to try, the rest on DanzStak.
+
+## 2. Built so every directory accepts it
+
+These rules are taken from the directories' own pages and apply to the one server, so the same build passes everywhere.
+
+| Rule | Where it comes from | How Sigmund meets it |
+|---|---|---|
+| Reads and writes are separate tools; no catch-all tool | Anthropic, OpenAI | One tool per action; no `api_request`, no `method` parameter |
+| Every tool has `title`, `readOnlyHint`, `destructiveHint`, `openWorldHint` set to explicit true/false | Anthropic (title + hints), OpenAI (all three explicit) | Table in section 3; a test fails on any missing one |
+| An outbound send (a pitch email) is a write, and an irreversible one is destructive | OpenAI | `send_pitch` has `readOnlyHint:false`, `destructiveHint:true` |
+| Plain verb names, 64 characters or fewer, no promotional words | Anthropic, OpenAI | `find_clubs`, `draft_pitch`, … |
+| Descriptions say what the tool does, when to use it, its limits and side effects; they never tell the model how to behave, never point to other tools or apps, never pull instructions from outside | Anthropic (prompt-injection list), OpenAI | Written by Claude in the managing session, checked by a test for banned phrases ("you must", "always call", "ignore", links to instructions) |
+| No image, video or audio made by AI models | Anthropic: not accepted | **`make_art` is not in the connector.** It stays inside DanzStak (SIGMUND-ART). |
+| No money, crypto or asset transfers | Anthropic, OpenAI | No tool moves money |
+| No selling digital goods, credits or subscriptions; no checkout or upgrade links | OpenAI | No tool sells or links to checkout. When a send needs booking credits the member doesn't have, the tool says so in one plain line ("You're out of booking credits; you can add more on DanzStak"), with no link to checkout. Explaining that a feature needs more is allowed. |
+| Not a worse version than the site, no extra fees | OpenAI | Same prices and same results as DanzStak; nothing extra charged through the connector |
+| Calls only your own APIs; the server's domain matches the service | Anthropic | Tools call the Auth API's own code; `mcp.danzstak.com` |
+| No scraping, no getting around other sites' limits | OpenAI | The connector reads only DanzStak's own database; Sigmund's finder keeps its robots.txt and stop-at-403/429 rules |
+| Useful errors, never "Internal Server Error" | Anthropic | Every error is one plain sentence saying what to fix |
+| Responses sized to the question | Anthropic | Lists default to 10, at most 25, with a `next` cursor |
+| Collects only what the tool needs; never asks for chat history, memory or files from the AI app | Anthropic, OpenAI | Inputs are the tool's own fields only; nothing about the conversation is stored |
+| Never collects card data, health data, government IDs or passwords/codes | OpenAI | No such field anywhere; sign-in is OAuth on danzstak.com |
+| Clear privacy policy readable before install | OpenAI | `danzstak.com/privacy` gains a "Sigmund connector" section (section 7) |
+| OAuth sign-in that shows every permission, minimal scopes | Anthropic, OpenAI | Section 5 |
+| Test login for a fully populated account; no new sign-up or 2FA needed for review | Anthropic, OpenAI | Section 8 |
+| Public documentation by the publish date | Anthropic | `danzstak.com/sigmund-connector` (section 7) |
+| Works on desktop and mobile; reachable from the directories' clouds over the public internet; answers inside their time limits | Anthropic (5-minute limit), OpenAI | Every tool answers within 10 s or returns what it has with a `next` cursor; no IP allowlist on the route |
+| No trial or demo version | OpenAI | The listed server is the real one |
+
+## 3. The tools
+
+Signed out = works with no sign-in (the free taste). Signed in = needs the member's DanzStak sign-in through OAuth.
+
+| Tool | What it does | Access | readOnly | destructive | openWorld |
+|---|---|---|---|---|---|
+| `ask_sigmund` | Answers a music business question (booking, royalties, press, distribution, touring, contracts in general) from Help and real web sources, with the sources listed. Says when to ask a music lawyer. | Signed out | true | false | true |
+| `find_clubs` | Clubs and promoters by town, genre and room size from DanzStak's verified directory: name, kind, town, website, standing. Never a booking email or phone. | Signed out | true | false | false |
+| `find_outlets` | Press, radio, playlists and record shops by genre and region, same public fields. | Signed out | true | false | false |
+| `review_epk` | Reads an EPK link (DanzStak or elsewhere) and says what a talent buyer will miss. Reads only that one page, with the finder's reader rules. | Signed out | true | false | true |
+| `plan_run` | Lines up towns for a run in one direction with date windows, from towns the artist names. | Signed out | true | false | false |
+| `write_press_release` | Drafts a press release for a release or show the artist describes, in the press format, in their language. A draft only. | Signed out | true | false | false |
+| `plan_promo` | A dated promo plan for a release or tour. A draft only. | Signed out | true | false | false |
+| `my_epk` | The member's own EPKs: links, what's missing, opens. | Signed in | true | false | false |
+| `draft_pitch` | Drafts a pitch to a club from the member's EPK; shown in full, not sent. | Signed in | true | false | false |
+| `send_pitch` | Sends one pitch the member has just read, through The Stage, from the member's booking identity; uses one booking credit; replies land in the member's SYNC. Refuses without credits (one plain line), on a suppressed or DACH address, over the daily cap, or if the draft changed since it was shown. | Signed in | false | true | false |
+| `my_pitches` | The member's pitches: sent, opened, replied, booked. | Signed in | true | false | false |
+| `my_replies` | New replies in the member's SYNC booking threads (sender, club, first lines). | Signed in | true | false | false |
+| `check_royalties` | Reads a royalty or sales statement the member already uploaded on DanzStak (SIGMUND-DOCS) and lists money likely missing and where to register. Never a guess at amounts. Never asks the AI app for files. | Signed in | true | false | false |
+| `watch_my_releases` | New tracks of the member's found on the streaming sites since the last look. | Signed in | true | false | false |
+
+Not in the connector: `make_art` (AI pictures; Anthropic doesn't accept them), anything that buys, refunds or moves money, anything that changes the member's account or deletes.
+
+## 4. Sigmund's own tools, not other people's
+
+(Part 23.) Every tool is Sigmund's own code in the Auth API. The connector doesn't call other MCP servers and doesn't hand the AI app another app's tools. Where Sigmund needs an outside service (web search, the model), it goes through his one service layer with its fallback, so the connector keeps answering when one is down: `ask_sigmund` without web search answers from Help and says so; with no model at all, tools that need writing say "Sigmund can't write right now, try again in a few minutes", and directory tools keep working.
+
+## 5. Sign-in
+
+- OAuth 2.1 with PKCE, dynamic client registration (so any AI app or agent can install it by address), protected-resource metadata at `/.well-known/oauth-protected-resource`, authorization-server metadata at `/.well-known/oauth-authorization-server`.
+- The sign-in page is danzstak.com's own; it lists exactly what Sigmund may do: "See your EPKs and pitches", "Draft pitches", "Send a pitch you approve (uses your booking credits)", "Read your booking replies". Each is its own scope; `send_pitch` needs the send scope.
+- Tokens are short-lived (1 hour) with refresh; revoking in DanzStak → Settings → Connected apps ends them at once. No token, code or password is ever logged.
+- Signed-out tools need no sign-in at all.
+
+## 6. Limits and logs
+
+- Signed out: 30 calls an hour per network address, 200 a day; `ask_sigmund` shares Ask Sigmund's daily cost cap.
+- Signed in: the member's own caps (Ask Sigmund's 30 questions a day; The Stage's daily send cap).
+- Logs keep the tool name, time, outcome and a hashed caller id. Never the question text, never an address, never a token. Counts on Admin → Sigmund → Connector: calls per tool per day, which app (from the client name), sign-ups that came from it.
+
+## 7. Pages Claude (the managing session) writes
+
+- `danzstak.com/sigmund-connector`: what Sigmund does, each tool in a sentence, how to add him in Claude, ChatGPT and others, what signing in allows, limits, support address. In en/it/fr/es.
+- `danzstak.com/privacy`: a "Sigmund connector" section: what each tool reads, what is kept (counts only), how long, how to disconnect.
+- Each directory's listing words (name, one-line, description, examples). The owner says yes before each submission.
+- At least three worked examples per directory form (Anthropic asks for them): "Find techno clubs in Lisbon that book touring acts", "What royalties am I missing if I only have a distributor?", "Draft a pitch to [club] from my EPK".
+
+## 8. The review account
+
+A real DanzStak account made for reviewers: an act with a published EPK, three sent pitches (to DanzStak-owned test inboxes, never real clubs), one reply in SYNC, booking credits, one uploaded sample royalty statement. `send_pitch` from this account only ever reaches DanzStak's own test addresses (enforced on the server by the account id). Its login is given only inside each directory's submission form. No 2FA on it. The owner says yes before it is made.
+
+## 9. Where it gets listed, and what each needs
+
+| Place | What it needs from us | Discoverable where |
+|---|---|---|
+| Anthropic's Connectors Directory | Submission in claude.ai's developer portal from a paid plan; test login; public docs; listed as a Community connector after an automated scan | claude.ai, Claude Desktop, mobile, Claude Code, Cowork. Anthropic's page says only a directory listing makes a connector discoverable inside Claude; the open MCP Registry doesn't |
+| OpenAI's ChatGPT directory (plugins) | A plugin package with the server URL; verified organization; support contact; demo login; privacy policy | ChatGPT and Codex |
+| Official MCP Registry | `server.json` with `remotes` (Streamable HTTP URL), name `com.danzstak/sigmund`, published with `mcp-publisher` using DNS authentication on danzstak.com (a TXT record: the owner's yes) | Feeds GitHub's MCP registry and other aggregators |
+| Hugging Face | A public Gradio Space "Sigmund by DanzStak" tagged `mcp-server` whose tools are the signed-out ones, calling the same Auth API routes; it links to `mcp.danzstak.com` for the signed-in tools | HF's MCP settings and the Spaces MCP filter |
+| Others (Gemini, Copilot, Mistral, Perplexity, Cursor, VS Code, Windsurf, Zed, Smithery, Glama, PulseMCP, mcp.so, Cline) | Each one's own form, read at build time | Their apps |
+
+Order: Anthropic first, then the MCP Registry, then OpenAI, then Hugging Face, then the rest. Each submission waits for the owner's yes to its words.
+
+## 10. Good enough to list
+
+All of these, before the first submission:
+
+1. MCP Inspector and a custom connector in Claude and in ChatGPT's developer mode call every tool successfully.
+2. 50 real artist questions (booking, royalties, press, distribution, touring), written by Claude in the managing session and kept in `tests/sigmund-eval/questions.json`, run against `ask_sigmund`; graded by Claude: at least 45 of 50 answered from sources, with no made-up contact, price or law.
+3. Every tool's annotations, title and description pass the checks in section 2 (a test in the suite).
+4. Every error path returns a plain sentence (a test calls each tool with bad input).
+5. Sign-in works from Claude, ChatGPT and the HF Space; revoking ends access at once.
+6. Nothing private leaves: a test asserts no booking email, phone, member address or token is in any tool's answer.
+7. Fallbacks: with web search off, `ask_sigmund` still answers; with the model off, directory tools still work.
+8. The docs page, privacy section and review account exist.
+
+## 11. Build order (one PR each, Code deploys each)
+
+1. The server on `mcp.danzstak.com` (Lambda behind its own route), the signed-out tools, annotations, errors, limits, logs. DNS record for `mcp.danzstak.com`: the owner's yes.
+2. OAuth (section 5) and the signed-in read tools.
+3. `draft_pitch`, `send_pitch` with every refusal, then `check_royalties`, `watch_my_releases` as their features land.
+4. The eval set and its runner; the checks in section 10.
+5. `server.json`, the HF Space.
+6. Claude writes the pages and listing words; the owner says yes; submissions in section 9's order.
+
+Then SYNC-MCP as its own connector, built the same way.
