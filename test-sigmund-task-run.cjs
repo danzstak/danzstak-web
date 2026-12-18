@@ -122,7 +122,7 @@ const fs = require("node:fs");
     const store = {
       version: 3, list: JSON.parse(JSON.stringify(tasks)), saved: [], contacts: [], bumps: [], verdicts: [], runs: [], lastRuns: [], taskRowCalls: [], uncheckedCalls: [], seenMap: new Map(),
       enabled: async () => enabled, brain: async () => brainValue, dayUsage: async () => ({ brave: 0, usd: 0 }), addDayUsage: async () => {},
-      seen: async host => store.seenMap.get(host) || null, markSeen: async (host, code, recheckAfter) => { store.seenMap.set(host, { code, recheckAfter }); },
+      seen: async host => store.seenMap.get(host) || null, markSeen: async (host, code, recheckAfter, look = {}) => { store.seenMap.set(host, { code, recheckAfter, verdict: look.contactVerdict || "" }); },
       exists: async host => host === "known.example",
       saveRow: async row => { store.saved.push(row); return true; },
       saveContact: async (key, contact) => { store.contacts.push({ key, ...contact }); },
@@ -182,7 +182,7 @@ const fs = require("node:fs");
   assert.deepEqual(report.tasks, [{ id: "aaaaaaaaaaaa", job: "find", status: "done", searched: 1, read: 4, kept: 3, verified: 3, held: 0, skipped: 0 }]);
   assert.ok(searched.length <= S.RUN_CAPS.brave, "the task's search counts in the run's 60");
   assert.equal(live.lastRuns.length, 1);
-  assert.deepEqual(Object.keys(live.lastRuns[0]).sort(), ["at", "dryRun", "saved", "searches", "stopped", "tasks", "usd", "verified"]);
+  assert.deepEqual(Object.keys(live.lastRuns[0]).sort(), ["at", "dryRun", "found", "held", "saved", "searches", "stopped", "tasks", "usd", "verified"]);
   assert.equal(live.lastRuns[0].saved, live.saved.length);
   assert.equal(live.lastRuns[0].tasks, 1);
   assert.ok(!ADDRESS.test(JSON.stringify(live.runs[0])) && !ADDRESS.test(JSON.stringify(live.lastRuns[0])), "the run log and the last run hold counts only");
@@ -199,13 +199,11 @@ const fs = require("node:fs");
   assert.equal(mag.outletStatus, "candidate");
   assert.equal(mag.addedBy, "sigmund");
 
-  // Vienna (not in the brain): saved with the address held, the address never read.
+  // Vienna (not in the brain): held as a candidate in his memory, the address never read, nothing in the directory.
   const vienna = makeStore({ tasks: [task("aaaaaaaaaaaa", { card: card({ job: "find", kinds: ["club"], places: ["Vienna"], count: 5 }) })] });
   await S.createSigmundFinder({ ...deps(vienna), dryRun: false }).run();
-  const wien = vienna.saved.find(row => row.venueKey === "club:wien-club.example");
-  assert.equal(wien.contactVerdict, "dach-held");
-  assert.equal(wien.coldEmailBlocked, true);
-  assert.equal(wien.locality, "", "the task's words are never saved as the town");
+  assert.ok(!vienna.saved.some(row => row.venueKey === "club:wien-club.example"), "nothing from Austria goes into the directory");
+  assert.equal(vienna.seenMap.get("wien-club.example").verdict, "dach-held");
   assert.ok(!vienna.contacts.some(contact => contact.key === "club:wien-club.example"), "nothing from Austria goes into the contact store");
   assert.equal(vienna.list[0].counts.held, 1);
 

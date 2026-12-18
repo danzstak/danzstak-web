@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="assets/ops.css?v=17">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
-  <script src="assets/ops-sigmund.js?v=12" defer></script>
+  <script src="assets/ops-sigmund.js?v=13" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
   <script src="assets/ops.js?v=22" defer></script>
@@ -214,6 +214,11 @@
         </div>
         <!-- The morning security check (SIGMUND-SECURITY; CLAUDE.md daily routine steps 5 and 6): the day's counts and the
              lines to look at, red first. Read only. Never a key's value, an address or a member's data. -->
+        <div id="opsSigNight" class="ops-codes__make ops-sig__mentions" hidden>
+          <h2 id="opsSigNightTitle" class="ops-section__title">Night shift</h2>
+          <p id="opsSigNightLine" class="ops-sig__line"></p>
+          <ul id="opsSigNightList" class="ops-sig__mentionlist"></ul>
+        </div>
         <div id="opsSigSecurity" class="ops-codes__make ops-sig__mentions" hidden>
           <h2 id="opsSigSecurityTitle" class="ops-section__title">Security check</h2>
           <p id="opsSigSecurityLine" class="ops-sig__line"></p>
