@@ -3,7 +3,8 @@
 // API use of Brave (the AI builders' web research, the promoter search, the venue search) reads it through one helper,
 // and the deploy lets the Auth API read that one secret.
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
-const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
+// The Windows runners check files out with \r\n line ends: read them the same everywhere.
+const read = file => fs.readFileSync(path.join(__dirname, file), "utf8").replace(/\r\n/g, "\n");
 
 const api = read("infrastructure/auth-api/index.mjs");
 
