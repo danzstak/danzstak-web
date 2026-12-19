@@ -22,4 +22,21 @@ for (const [file, title] of Object.entries(titles)) {
 }
 assert.equal(new Set(Object.values(titles)).size, 3, "titles are unique");
 
+// Spec b12e72ef: store.html had no canonical. It names itself, marked so a member's shop keeps its query.
+assert.match(head("store.html"), /<link rel="canonical" href="https:\/\/danzstak\.com\/store\.html" data-keep-query>/, "store.html: self-canonical");
+
+// Spec 1547f202: a unique description of 150-160 characters on each of these pages.
+const DESCRIBED = ["index.html", "booking.html", "store.html", "support.html", "bazaar.html", "signal.html", "terms.html", "privacy.html"];
+const descriptions = DESCRIBED.map(file => {
+  const d = attr(head(file), /<meta\s+name="description"\s+content="([^"]*)"/);
+  assert.ok(d, `${file}: has a description`);
+  assert.ok(d.length >= 150 && d.length <= 160, `${file}: description is 150-160 characters (${d.length})`);
+  assert.doesNotMatch(d, /\d/, `${file}: no numbers in print`);
+  return d;
+});
+assert.equal(new Set(descriptions).size, DESCRIBED.length, "descriptions are unique");
+// The privacy line repeats the policy's own words, nothing more.
+const policy = read("privacy.html");
+assert.ok(policy.includes("Your data is not our product.") && policy.includes("We do not sell or rent personal information"), "privacy.html: the description's claims are in the policy");
+
 console.log("PASS test-seo-head");
