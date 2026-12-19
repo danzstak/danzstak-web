@@ -1433,6 +1433,8 @@ Every outside call goes through one place in his code, so a service can be swapp
 
 Today Ask Sigmund looks up four kinds (`SIGMUND_DATA_KINDS` in `sigmund-data.mjs`: clubs, promoters, EPKs, shop items) and knows nothing about what a row's fields mean. He needs to know every kind DanzStak keeps, what each field means, how sure a row is, and what he may say about it.
 
+**0. The database first (owner 18 Dec: "a lot of the answers to your questions are in the dbase").** For every question he looks in DanzStak's own database before anything else (clubs, promoters, shops, radio, outlets, EPKs, events, Signal stories, shop items), then Help, then the web; an answer that the database holds comes from the database, named as DanzStak's, and the web only adds what the database lacks. The test questions are graded the same way: where the database holds the answer, an answer from the web alone fails.
+
 **1. A data map he reads (`sigmund-data-map.mjs`, made from the code, never by hand).** One entry per kind: clubs, promoters, record shops, radio stations, news outlets (the asset kinds in `ASSET_KINDS`), published EPKs, shop items, events, Signal stories, public newsletters, Tribes (public ones), and members only as their public profile (name, @username, town, public bio). For each: where it lives (table and partition, read only), what each field means in plain words, which fields are public, and how the row was found (`source`). A test fails when a kind or field in the code is missing from the map, so it stays current.
 
 **2. What a row's status means, said plainly to the member.**
