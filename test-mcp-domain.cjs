@@ -31,4 +31,9 @@ assert.match(script, /--validation-method DNS/);
 assert.match(script, /SecurityPolicy=TLS_1_2/);
 assert.match(script, /EndpointType=REGIONAL/);
 
-console.log("mcp.danzstak.com script: one name, UPSERTs only, nothing deleted or printed that's private, safe to run twice.");
+// After every Auth API deploy the smoke checks visit the connector at its own address (made 19 Dec).
+const smoke = require("fs").readFileSync("scripts/deploy-smoke.cjs", "utf8").replace(/\r\n/g, "\n");
+assert.match(smoke, /url: "https:\/\/mcp\.danzstak\.com\/mcp",\n    status: 405,/);
+assert.match(smoke, /fetch\(check\.url \|\| `\$\{apiBase\}\$\{check\.path\}`/);
+
+console.log("mcp.danzstak.com script: one name, UPSERTs only, nothing deleted or printed that's private, safe to run twice; the deploy's smoke checks visit it.");
