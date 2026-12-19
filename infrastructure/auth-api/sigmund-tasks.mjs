@@ -26,6 +26,7 @@
 // are saved with the address held), or look for places to stay. Such an ask gets the rule and no card. The model can
 // add a rule, never take one away.
 
+import { DACH_HOLD } from "./dach-hold.mjs";
 import { nightLines, parseNight } from "./sigmund-night.mjs";
 import { CONNECTOR_NAMES, canSwitch, connectorKey, connectorStates, isConnector } from "./sigmund-connectors.mjs";
 
@@ -87,7 +88,7 @@ const WANTS_ADDRESS = /\be-?mails?\b|\baddress(?:es)?\b|\bcontacts?\b/i;
 export function askRule(text) {
   const words = String(text || "");
   for (const [rule, test] of RULE_TESTS) if (test.test(words)) return rule;
-  if (WANTS_ADDRESS.test(words) && DACH.test(words)) return "dach";
+  if (DACH_HOLD && WANTS_ADDRESS.test(words) && DACH.test(words)) return "dach"; // off: the lawyer said yes (19 Dec)
   return "";
 }
 

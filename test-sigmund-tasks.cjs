@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // Admin → Sigmund (owner 13 Dec 2026: "i will need a place to prompt sigmund", "that should be in the admin ops"):
 // - plain words become a task card (job, kinds, places, genres, count) without the model, and the model can't take a
 //   rule away: an ask to send, to keep a person's details, to use a listing site or paid list, to collect email

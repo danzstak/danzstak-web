@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // The finder runs the owner's tasks from Admin → Sigmund (docs/sigmund-training/finder.md Part 4; owner 13 Dec: "i should
 // be able top prompt sigmund "go gather assets" and it goes and get whats in the asset row in the admin ops", "and
 // sigmund should know how to verify the asset and how to insert the asset ointo the dbase"). Offline, with fakes:
@@ -199,13 +200,15 @@ const fs = require("node:fs");
   assert.equal(mag.outletStatus, "candidate");
   assert.equal(mag.addedBy, "sigmund");
 
-  // Vienna (not in the brain): held as a candidate in his memory, the address never read, nothing in the directory.
+  // Vienna (not in the brain): the club goes into the directory with no address (owner 19 Dec: "Hunt DACH clubs"), the
+  // address never read, nothing in the contact store.
   const vienna = makeStore({ tasks: [task("aaaaaaaaaaaa", { card: card({ job: "find", kinds: ["club"], places: ["Vienna"], count: 5 }) })] });
   await S.createSigmundFinder({ ...deps(vienna), dryRun: false }).run();
-  assert.ok(!vienna.saved.some(row => row.venueKey === "club:wien-club.example"), "nothing from Austria goes into the directory");
+  const wien = vienna.saved.find(row => row.venueKey === "club:wien-club.example");
+  assert.equal(wien?.contactVerdict, "dach-held", "an Austrian club goes in, held from mail");
   assert.equal(vienna.seenMap.get("wien-club.example").verdict, "dach-held");
   assert.ok(!vienna.contacts.some(contact => contact.key === "club:wien-club.example"), "nothing from Austria goes into the contact store");
-  assert.equal(vienna.list[0].counts.held, 1);
+  assert.equal(vienna.list[0].counts.kept, 1);
 
   // Half the run's searches at most: two tasks, oldest first; the regular lanes get what is left.
   const many = Array.from({ length: 40 }, (_, i) => `Nowhere${i}`);

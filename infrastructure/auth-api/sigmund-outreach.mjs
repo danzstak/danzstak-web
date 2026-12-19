@@ -9,13 +9,14 @@
 //   DanzStakTourManager), From DanzStak's own address, Reply-To support@, with DanzStak's postal address and a
 //   one-click List-Unsubscribe (RFC 8058) that puts the address on the shared suppression list.
 // - Refused, with the reason logged and shown: an address on the shared suppression list (the one booking mail and The
-//   Signal use); Germany, Austria, Switzerland or Liechtenstein (by the site's or the address's domain, or the site's
-//   country); a person's own address, unless it is a writer's address the site itself gives for pitches (roundups only);
+//   Signal use); Germany, Austria, Switzerland or Liechtenstein only while DACH_HOLD is on (the lawyer said yes, owner
+//   19 Dec 2026); a person's own address, unless it is a writer's address the site itself gives for pitches (roundups only);
 //   a site already asked once (missing link) or an article already pitched once (roundup); words that break the press
 //   rules (no prices, no counts about DanzStak, no phone number, never "agency" or "agent").
 // - Caps: SEND_CAPS a San Francisco day for each way. One follow-up for a roundup, only 14 days after its pitch, and
 //   only when no answer came. Brakes (BRAKES): no send after any complaint, or once bounces pass 4% of 50 or more sent.
 // - The connector starts off (sigmund-connectors.mjs); off, nothing sends.
+import { DACH_HOLD } from "./dach-hold.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { connectorKey } from "./sigmund-connectors.mjs";
 
@@ -36,7 +37,7 @@ export const OUTREACH_REPLY_TO = "support@danzstak.com";
 export const OUTREACH_SITE = "https://api.danzstak.com";
 export const POSTAL_ADDRESS = "DanzStak LLC, 2063 Main St. #237, Oakley, CA 94561, USA";
 export const OUTREACH_TAG = "DanzStakOutreach";
-export const LANGS = Object.freeze(["en", "it", "fr", "es"]);
+export const LANGS = Object.freeze(["en", "it", "fr", "es", "de", "nl"]); // de and nl: owner 19 Dec 2026
 const NO_EMAIL_TLDS = new Set(["de", "at", "ch", "li"]);
 const NO_EMAIL_COUNTRIES = new Set(["DE", "AT", "CH", "LI"]);
 // The local parts of role addresses: a desk, not a person.
@@ -75,7 +76,7 @@ export function draftProblem(draft = {}, { suppressed = false } = {}) {
   const to = String(draft.to || "").toLowerCase(), local = to.split("@")[0], toHost = to.split("@")[1] || "";
   const host = String(draft.host || "").toLowerCase();
   if (suppressed) return "suppressed";
-  if ([host, toHost].some(name => NO_EMAIL_TLDS.has(name.split(".").pop())) || NO_EMAIL_COUNTRIES.has(String(draft.country || "").toUpperCase())) return "dach";
+  if (DACH_HOLD && ([host, toHost].some(name => NO_EMAIL_TLDS.has(name.split(".").pop())) || NO_EMAIL_COUNTRIES.has(String(draft.country || "").toUpperCase()))) return "dach";
   if (!ROLE_LOCAL.test(local) && !(draft.way === "roundup" && draft.toKind === "named-pitch")) return "person";
   return wordsProblem(`${draft.subject || ""}\n${draft.body || ""}`);
 }
@@ -101,13 +102,17 @@ export const FOOTER = Object.freeze({
   en: { sent: "Sent by DanzStak, once, by hand.", stop: "Don't want email from DanzStak? One tap:", follow: "Following up once on my note of {date} about “{article}”. If it isn't a fit, no reply is needed and I won't write again." },
   it: { sent: "Inviato da DanzStak, una volta, a mano.", stop: "Non vuoi email da DanzStak? Un tocco:", follow: "Riprendo una sola volta la mia nota del {date} su “{article}”. Se non fa per voi, non serve rispondere e non scriverò più." },
   fr: { sent: "Envoyé par DanzStak, une fois, à la main.", stop: "Pas d'email de DanzStak ? Un clic :", follow: "Je reviens une seule fois sur mon message du {date} à propos de « {article} ». Si ce n'est pas pour vous, inutile de répondre, je n'écrirai plus." },
-  es: { sent: "Enviado por DanzStak, una vez, a mano.", stop: "¿No quieres emails de DanzStak? Un toque:", follow: "Retomo una sola vez mi nota del {date} sobre “{article}”. Si no encaja, no hace falta responder y no volveré a escribir." }
+  es: { sent: "Enviado por DanzStak, una vez, a mano.", stop: "¿No quieres emails de DanzStak? Un toque:", follow: "Retomo una sola vez mi nota del {date} sobre “{article}”. Si no encaja, no hace falta responder y no volveré a escribir." },
+  de: { sent: "Von DanzStak gesendet, einmal, von Hand.", stop: "Keine E-Mails mehr von DanzStak? Ein Klick:", follow: "Ich melde mich ein einziges Mal zu meiner Nachricht vom {date} über „{article}“. Wenn es nicht passt, ist keine Antwort nötig und ich schreibe nicht wieder." },
+  nl: { sent: "Verstuurd door DanzStak, één keer, met de hand.", stop: "Geen e-mail meer van DanzStak? Eén klik:", follow: "Ik kom één keer terug op mijn bericht van {date} over “{article}”. Als het niet past, hoeft u niet te antwoorden en schrijf ik niet opnieuw." },
 });
 const PAGE = Object.freeze({
   en: { title: "DanzStak", ask: "Stop email from DanzStak to this address?", stop: "Stop", done: "Done. DanzStak won't write to this address again.", gone: "This link has expired." },
   it: { title: "DanzStak", ask: "Fermare le email di DanzStak a questo indirizzo?", stop: "Ferma", done: "Fatto. DanzStak non scriverà più a questo indirizzo.", gone: "Questo link è scaduto." },
   fr: { title: "DanzStak", ask: "Arrêter les emails de DanzStak à cette adresse ?", stop: "Arrêter", done: "C'est fait. DanzStak n'écrira plus à cette adresse.", gone: "Ce lien a expiré." },
-  es: { title: "DanzStak", ask: "¿Dejar de recibir emails de DanzStak en esta dirección?", stop: "Dejar", done: "Hecho. DanzStak no volverá a escribir a esta dirección.", gone: "Este enlace ha caducado." }
+  es: { title: "DanzStak", ask: "¿Dejar de recibir emails de DanzStak en esta dirección?", stop: "Dejar", done: "Hecho. DanzStak no volverá a escribir a esta dirección.", gone: "Este enlace ha caducado." },
+  de: { title: "DanzStak", ask: "E-Mails von DanzStak an diese Adresse stoppen?", stop: "Stoppen", done: "Erledigt. DanzStak schreibt dieser Adresse nicht wieder.", gone: "Dieser Link ist abgelaufen." },
+  nl: { title: "DanzStak", ask: "E-mails van DanzStak naar dit adres stoppen?", stop: "Stoppen", done: "Klaar. DanzStak schrijft dit adres niet meer.", gone: "Deze link is verlopen." }
 });
 const langOf = lang => LANGS.includes(lang) ? lang : "en";
 export function mailText(draft, unsubscribeLink) {
