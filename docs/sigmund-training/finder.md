@@ -1429,6 +1429,29 @@ Sigmund's tools are his own code. Where he still calls an outside service, he ha
 
 Every outside call goes through one place in his code, so a service can be swapped without touching his tools. Admin → Sigmund shows, for each outside service, whether it answered on the last run and the month's cost so far.
 
+## Part 24: Sigmund knows the DanzStak database (owner 18 Dec: "sigmund need to kknow and understand the danzstak dbase")
+
+Today Ask Sigmund looks up four kinds (`SIGMUND_DATA_KINDS` in `sigmund-data.mjs`: clubs, promoters, EPKs, shop items) and knows nothing about what a row's fields mean. He needs to know every kind DanzStak keeps, what each field means, how sure a row is, and what he may say about it.
+
+**1. A data map he reads (`sigmund-data-map.mjs`, made from the code, never by hand).** One entry per kind: clubs, promoters, record shops, radio stations, news outlets (the asset kinds in `ASSET_KINDS`), published EPKs, shop items, events, Signal stories, public newsletters, Tribes (public ones), and members only as their public profile (name, @username, town, public bio). For each: where it lives (table and partition, read only), what each field means in plain words, which fields are public, and how the row was found (`source`). A test fails when a kind or field in the code is missing from the map, so it stays current.
+
+**2. What a row's status means, said plainly to the member.**
+- `verified`: checked on the place's own site by the four-part test; he can say "checked".
+- `found` / candidate: found, not checked yet; he says "found, not checked yet" and never sends to it.
+- `held` (`rejectedWhy google-terms-hold`), `rejected`, tier `removed`, DACH held: never shown, never counted to a member.
+- standing (answering, quiet, pay to play): he says it in words ("they answer pitches", "they ask bands to pay to play").
+- dates: "checked on <date>"; a row older than 60 days is "may have changed".
+
+**3. What he never says or shows.** Booking emails and phones (the contact unlock sells them), any member's email, phone, private posts or messages, DACH contacts, the owner's private lists (Indie Bible), counts of members or money in anything public (no numbers in print), raw table names or keys to a member.
+
+**4. Totals he can give, from the running totals (`ops#assets`), never a scan:** "about N techno clubs in Berlin on DanzStak", only to signed-in members and in answers, never in press, listings or public pages (no numbers in print). Counts by town and genre come from one read of the directory he already loads, cached 10 minutes.
+
+**5. New kinds he looks up** (`SIGMUND_DATA_KINDS` grows): record shops, radio stations, news outlets, events, Signal stories, public newsletters, Tribes, public profiles; the same card shape (name, kind, town, why it fits, where to open it on DanzStak) and the same 5-card limit; each kind's public fields only.
+
+**6. He knows how DanzStak works with the data:** the contact unlock ($1.80, knowledge base), booking credits held at send and spent on open, the 60-day and 30-day pitch rules, the outlet opt-in rules, Delete everywhere (a deleted thing is gone, he never mentions it), and that he finds and verifies but the member books.
+
+**7. Checks:** the map test above; a test that every card from every kind carries only public fields (no email, phone, member id, key); a test that held, rejected, removed and DACH rows never come back; the 50-question listing test gains five database questions ("how many techno clubs in berlin on danzstak", "is this club checked", "can u give me the booker email for <club>": he explains the unlock, never the address).
+
 ## Switching it on (owner only, when he says go)
 
 The GitHub deploy role can't create this function (see the notes above), so it is one CloudShell run. Each step waits for the one before it.

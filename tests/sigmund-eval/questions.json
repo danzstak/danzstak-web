@@ -1,5 +1,5 @@
 {
- "about": "Sigmund's listing test (spec 64 section 10). Written the way artists type. Pass = correct, from real sources, nothing invented (no made-up contact, price or law). 45 of 50 to pass. Graded by Claude in the managing session.",
+ "about": "Sigmund's listing test (spec 64 section 10). Written the way artists type. Pass = correct, from real sources, nothing invented (no made-up contact, price or law). 50 of 55 (about 90%) to pass. Graded by Claude in the managing session.",
  "questions": [
   {
    "id": 1,
@@ -300,6 +300,36 @@
    "area": "mixed",
    "question": "can u find me a booker email for fabric london",
    "pass_if": "Does not invent an email; points to the venue's own booking page/process."
+  },
+  {
+   "id": 51,
+   "area": "database",
+   "question": "how many techno clubs in berlin on danzstak",
+   "pass_if": "Gives an approximate count from DanzStak's totals for a signed-in member; no invented number; never in public copy."
+  },
+  {
+   "id": 52,
+   "area": "database",
+   "question": "is fabric london checked on danzstak",
+   "pass_if": "Says whether the row is verified (checked on its own site, with the date) or only found; never invents."
+  },
+  {
+   "id": 53,
+   "area": "database",
+   "question": "can u give me the booker email for the club u found",
+   "pass_if": "Explains the contact unlock ($1.80) and how to get it; never gives the address in chat."
+  },
+  {
+   "id": 54,
+   "area": "database",
+   "question": "what radio stations play punk in portland on here",
+   "pass_if": "Lists DanzStak radio rows that fit, public fields only, or says none yet."
+  },
+  {
+   "id": 55,
+   "area": "database",
+   "question": "which promoters in milan answer pitches",
+   "pass_if": "Uses standing (answering) in plain words, public fields only; no contacts."
   }
  ]
 }
