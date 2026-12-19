@@ -8,6 +8,8 @@ const fs = require("fs");
 const { execFileSync } = require("child_process");
 const { pathToFileURL } = require("url");
 const path = require("path");
+// CI checks out with CRLF on Windows: read every source file with plain \n line ends.
+const source = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 const load = file => import(pathToFileURL(path.resolve(file)).href);
 
 // The keys of the first object literal after `start` in `source` (top level only).
@@ -39,7 +41,7 @@ const projectionFields = expression => expression.split(",").map(part => part.tr
   const G = await load("infrastructure/auth-api/signal.mjs");
   const N = await load("infrastructure/auth-api/newsletter.mjs");
   const D = await load("infrastructure/auth-api/sigmund-data.mjs");
-  const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
+  const index = source("infrastructure/auth-api/index.mjs");
 
   // 1. Every kind: the directory's asset kinds and the rest Part 24 names.
   for (const kind of [...A.ASSET_KINDS, "epk", "shop_item", "event", "signal_story", "newsletter", "tribe", "profile"]) assert.ok(M.mapOf(kind), `the map has ${kind}`);
@@ -57,11 +59,11 @@ const projectionFields = expression => expression.split(",").map(part => part.tr
     ...[...index.matchAll(/TableName: venueDirectoryTable,\s*ProjectionExpression: "([^"]+)"/g)].flatMap(match => projectionFields(match[1]))
   ]);
   for (const kind of A.ASSET_KINDS) fromCode[kind] = [...directory];
-  const epkSearch = fs.readFileSync("infrastructure/auth-api/epk-search.mjs", "utf8");
+  const epkSearch = source("infrastructure/auth-api/epk-search.mjs");
   fromCode.epk = [...literalKeys(epkSearch, "const card = entry =>"), ...literalKeys(epkSearch, "const results = rank(all, q).map(entry =>")];
-  const market = fs.readFileSync("infrastructure/auth-api/marketplace.mjs", "utf8");
+  const market = source("infrastructure/auth-api/marketplace.mjs");
   fromCode.shop_item = [...literalKeys(market, "function productView(item, own) {\n  const result ="), ...literalKeys(market, "if (own) Object.assign(result,"), ...literalKeys(market, "function bazaarProductView(item) {\n  return").filter(key => key !== "productView")];
-  const tickets = fs.readFileSync("infrastructure/auth-api/ticketing.mjs", "utf8");
+  const tickets = source("infrastructure/auth-api/ticketing.mjs");
   fromCode.event = literalKeys(tickets, "function eventView(item,tiers,own=false,sign=()=>\"\"){return");
   const story = { id: { S: "abcdefghi-0123abcd" }, headline: { S: "A headline here" }, body: { S: "x".repeat(60) }, translatedFrom: { S: "it" }, byline: { S: "danzstak" } };
   fromCode.signal_story = [...new Set([...Object.keys(G.publicStory(story, { withBody: true })), ...Object.keys(G.publicStory(story, { withBody: false })), "points"])];
@@ -127,7 +129,7 @@ const projectionFields = expression => expression.split(",").map(part => part.tr
 
   // 7. Wiring: Ask Sigmund's sorter knows every kind; the directory read never asks for email or phone; counts reach
   // only a signed-in member.
-  const sigmund = fs.readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8");
+  const sigmund = source("infrastructure/auth-api/sigmund.mjs");
   assert.match(sigmund, /enum: \["none", \.\.\.SIGMUND_DATA_KINDS\]/);
   assert.match(sigmund, /\$\{RULES\}\\n\\n\$\{dataKnowledge\(\)\}/);
   assert.match(sigmund, /DanzStak's own database first/);
