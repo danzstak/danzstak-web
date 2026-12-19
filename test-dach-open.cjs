@@ -6,8 +6,9 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 delete process.env.DANZSTAK_DACH_HOLD;
-const api = name => import(path.join(__dirname, "infrastructure", "auth-api", name));
+const api = name => import(pathToFileURL(path.join(__dirname, "infrastructure", "auth-api", name)).href);
 
 (async () => {
   const { DACH_HOLD } = await api("dach-hold.mjs");
