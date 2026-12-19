@@ -200,12 +200,15 @@ export function withoutName(name, brief) {
     .replace(/\s+([,.;:!?])/g, "$1").replace(/([,;:])(?=[,.;:!?]|$)/g, "").replace(/\s+/g, " ").trim().replace(/^[,.;:!?]\s*/, "");
 }
 
-// What the model is asked for a picture the page names: the brief without the name, and no lettering anywhere. The
-// page sets the name once, in clean letters.
+// What the model is asked for a picture the page names: the brief without the name, said only as what to draw. The
+// model can't read "no": told "no text, no name" it drew "No ame / NAME" (owner 18 Dec 2026: "Something strange"), so
+// the prompt never says text, letters, words, fonts or name; the page sets the name once, in clean letters.
+const WORDY = /\b(?:text|texts|letters?|lettering|words?|wording|fonts?|typefaces?|typography|titles?|captions?|names?|named|called|writing|written|spelled)\b/gi;
 export function logoPrompt(name, brief) {
-  const rest = withoutName(name, brief).replace(/[.!?\s]+$/, "");
-  const art = LOGO_ASK.test(brief) ? `Logo artwork for a music act${rest ? `: ${rest}` : ""}. A bold, simple emblem, centred on a plain background` : (rest || "A picture");
-  return `${art}. No text, no lettering, no letters, no words and no name anywhere in the picture.`;
+  const rest = withoutName(name, brief).replace(WORDY, " ").replace(/\b(?:with|in|and)\s+(?:different|other|new|another)?\s*(?=[,.;:!?]|$)/gi, " ")
+    .replace(/\s+([,.;:!?])/g, "$1").replace(/\s+/g, " ").trim().replace(/[,.;:!?\s]+$/, "");
+  const art = LOGO_ASK.test(brief) ? `A bold, simple graphic emblem for a music act${rest ? `: ${rest}` : ""}, centred on a plain background` : (rest || "Abstract artwork");
+  return `${art}. Pure imagery: shapes, symbols, light and colour only.`;
 }
 
 // A JPEG's width and height from its frame header, or null.
@@ -279,9 +282,11 @@ export function createSigmundArt({ db, commands, tableName, toursTable, memoryTa
       ref: item.tourId?.S || "", kind: item.kind?.S || "", size: item.size?.S || "", width: Number(item.width?.N || 0), height: Number(item.height?.N || 0),
       name: item.name?.S || "", contentType: item.contentType?.S || "", bytes: Number(item.bytes?.N || 0),
       brief: item.brief?.S || "", model: item.model?.S || "", ai: item.ai?.BOOL === true, label: item.label?.S || "", at: item.at?.S || "",
-      url: signedUrl(item.key?.S || "")
+      url: signedUrl(item.key?.S || ""), ...(item.named?.BOOL ? { named: true, from: item.from?.S || "" } : {})
     }));
   }
+  // The art that has a copy with the name on it shows only as that copy (owner 18 Dec 2026: every logo showed twice).
+  const onePerLogo = pictures => { const named = new Set(pictures.filter(picture => picture.named).map(picture => picture.from)); return pictures.filter(picture => !named.has(picture.ref)); };
   const record = (partition, ref, fields) => new PutItemCommand({
     TableName: toursTable, ConditionExpression: "attribute_not_exists(tourId)",
     Item: { userId: S(partition), tourId: S(ref), type: S("sigmund_art"), ...Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, typeof value === "boolean" ? { BOOL: value } : typeof value === "number" ? N(value) : S(value)])) }
@@ -301,7 +306,7 @@ export function createSigmundArt({ db, commands, tableName, toursTable, memoryTa
       if (method === "GET") {
         const mine = await list(memberPartition(session.userId));
         if (!owner) return reply(200, { on, sizes: SIZES, pictures: mine });
-        return reply(200, { on, sizes: SIZES, pictures: mine, made: await list(DANZSTAK_PARTITION), model, caps: COST_CAPS, spend: await spend(), label: AI_LABEL });
+        return reply(200, { on, sizes: SIZES, pictures: mine, made: onePerLogo(await list(DANZSTAK_PARTITION)), model, caps: COST_CAPS, spend: await spend(), label: AI_LABEL });
       }
       let body = null;
       try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { body = null; }
@@ -402,6 +407,13 @@ export function createSigmundArt({ db, commands, tableName, toursTable, memoryTa
         if (!item?.key?.S) return reply(404, { error: "No such picture." });
         await deleteObject(item.key.S);
         await db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: S(partition), tourId: S(ref) } }));
+        // A logo shows as one card, so its Delete takes the art behind the name too.
+        const from = partition === DANZSTAK_PARTITION && item.named?.BOOL && REF.test(item.from?.S || "") ? item.from.S : "";
+        const art = from ? (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: S(partition), tourId: S(from) }, ConsistentRead: true }))).Item : null;
+        if (art?.key?.S) {
+          await deleteObject(art.key.S);
+          await db.send(new DeleteItemCommand({ TableName: toursTable, Key: { userId: S(partition), tourId: S(from) } }));
+        }
         return reply(200, { deleted: ref });
       }
       return reply(400, { error: "Bad request." });
