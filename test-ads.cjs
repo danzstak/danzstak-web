@@ -201,12 +201,12 @@ const { spawnSync } = require("node:child_process");
   assert.ok(!/\$\s?\d|€\s?\d|\d\s?€/.test(page.replace(/<!--[\s\S]*?-->/g, "")), "advertise.html types no price by hand");
   for (const rate of rates) assert.ok(page.includes(`data-price="${rate.key}"`), `advertise.html shows ${rate.key}`);
   assert.match(page, /mailto:support@danzstak\.com/, "Write to us");
-  assert.match(page, /default-src 'self'/); assert.ok(!/<script[^>]+src="https?:/.test(page), "no third-party script");
+  assert.match(page, /default-src 'self'/); assert.ok(!/<script[^>]+src="https?:/.test(page.replace(/<script defer src="https:\/\/www\.rampify\.dev\/tracker\.js" data-site-id="[0-9a-f-]+"><\/script>/, "")), "no third-party script (only the Rampify tracker, owner 19 Dec)");
   const advertise = fs.readFileSync("assets/advertise.js", "utf8");
   for (const code of ["it", "fr", "es", "de"]) assert.ok(new RegExp(`\\b${code}: \\{ stamp:`).test(advertise), `advertise page reads in ${code}`);
   // No member count in print (owner 2026-12-15): the page shows no number of members and asks the server for none.
   assert.ok(!/advReach|signup\/status|\breach:|members so far|membri finora|membres pour|miembros por|Mitglieder/.test(advertise + page), "advertise page shows no member count");
-  assert.ok(!/fetch\(/.test(advertise) && /connect-src 'self';/.test(page), "advertise page fetches nothing");
+  assert.ok(!/fetch\(/.test(advertise) && /connect-src 'self' https:\/\/www\.rampify\.dev;/.test(page), "advertise page fetches nothing (only the Rampify tracker beacon)");
   const keys = [...page.matchAll(/data-t="(\w+)"/g)].map(match => match[1]);
   for (const code of ["it", "fr", "es", "de"]) {
     const block = advertise.slice(advertise.indexOf(`${code}: { stamp:`));

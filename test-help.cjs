@@ -119,7 +119,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
 
   // ---- the page.
   const page = read("help.html").replace(/\r\n/g, "\n");
-  assert.match(page, /connect-src 'self';/, "Help calls no API");
+  assert.match(page, /connect-src 'self' https:\/\/www\.rampify\.dev;/, "Help calls no API (only the Rampify tracker beacon)");
   assert.doesNotMatch(page, /https:\/\/api\.danzstak\.com|session-guard/, "open to signed-out visitors");
   assert.match(page, /assets\/help-content\.en\.js\?v=\d+" defer><\/script>\s*<script src="assets\/help-euro\.js/);
   // Owner 2026-12-01: "make a dope share for how to use danzstak with a link to that page", "will it translate" → "yes",

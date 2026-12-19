@@ -26,7 +26,7 @@ assert.ok(links.length >= 2 && links.every(href => href === "https://danzstak.co
 assert.match(fs.readFileSync("infrastructure/auth-api/ops.mjs", "utf8"), /SOURCE_TAGS = [^\n]*"eu"/, "the server counts eu");
 assert.match(fs.readFileSync("assets/ops.js", "utf8"), /eu: "Europe page"/, "Admin → Watch names it");
 assert.doesNotMatch(page + script, /\{\{|unsubscribe|token=|mailto:|@[a-z0-9-]+\.[a-z]{2,}/i, "nothing personal or from the mail template");
-assert.match(page, /Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:\/\/api\.danzstak\.com;/);
+assert.match(page, /Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:\/\/api\.danzstak\.com https:\/\/www\.rampify\.dev;/);
 assert.doesNotMatch(page, /<script>|style="/, "no inline script or style under the page's CSP");
 
 const keys = [...page.matchAll(/data-t="([a-z0-9]+)"/g)].map(match => match[1]);
