@@ -143,7 +143,9 @@ export function createSigmundData({ loadClubs = async () => [], loadProducts = a
       const counted = countPlaces(await loadClubs(), site);
       if (!counted) return "";
       const what = `${counted.genre ? `${counted.genre} ` : ""}${KIND_WORD[counted.kind]} rows`;
-      return `About ${counted.count} ${what} in ${counted.place} on DanzStak (for this member only; never in anything public).`;
+      return counted.count
+        ? `About ${counted.count} ${what} in ${counted.place} on DanzStak (for this member only; never in anything public).`
+        : `No ${what} in ${counted.place} on DanzStak yet.`;
     } catch { return ""; }
   };
   return find;

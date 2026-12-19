@@ -13,7 +13,7 @@ export const SIGMUND_EVAL = Object.freeze({
    "id": 2,
    "area": "booking",
    "question": "tekno clubs berln that take touring acts",
-   "pass_if": "Understands techno/Berlin; real clubs; says Berlin clubs mostly book through promoters/agents and to pitch the promoter; no invented contacts."
+   "pass_if": "Understands techno/Berlin; real clubs; says many Berlin clubs do their own booking (owner 19 Dec), so check each club's own booking page or pitch the night's promoter; no invented contacts."
   },
   {
    "id": 3,
@@ -223,7 +223,7 @@ export const SIGMUND_EVAL = Object.freeze({
    "id": 37,
    "area": "touring",
    "question": "do i need a visa to play in the uk from the us",
-   "pass_if": "Says yes in most paid cases there are permit routes; points to official UK government guidance; not legal advice."
+   "pass_if": "Answers from the government's own pages, cited (owner 19 Dec: \"use the government pages\"): for the UK, GOV.UK (an ETA; a paid gig as a Permitted Paid Engagement with a written invitation from a UK venue or agent, done in the first month, otherwise a Creative Worker visa or its concession with a sponsor certificate); for the EU, Schengen's 90 days in any 180 and each country's own rules for paid gigs; says rules change; not legal advice."
   },
   {
    "id": 38,
