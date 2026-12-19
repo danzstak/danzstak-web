@@ -842,7 +842,7 @@ This section preserves the durable product decisions from the owner's long-form 
 ### Delivery and quality
 
 - Finish one scoped task completely: inspect, implement, test functionally, test visually in a real browser, test integrations/regressions, deploy only when authorized, then test the actual deployed PWA. A compile or commit is not completion.
-- The owner must not be the routine software tester. Reproduce defects, fix the root cause, add a regression check, fax every changed screen, and show evidence. If the owner catches a defect, add the check that should have caught it.
+- The owner must not be the routine software tester. Reproduce defects, fix the root cause, add a regression check, and fax the room (system check, security check, save; no screenshots, owner 18 Dec). If the owner catches a defect, add the check that should have caught it.
 - Verify the exact deployed commit, service-worker/cache version, asset versions and CDN delivery. Test the installed PWA, not only source or a browser preview. Do not claim a phone result that was only simulated.
 - The PWA is the product until it is solid. Do not restart native-app work or ship native folders merely to bypass a PWA defect.
 - Preserve drafts, messages, authentication, payments and user data across cache changes. Do not deploy unrelated unfinished work.
