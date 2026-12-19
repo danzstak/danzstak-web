@@ -13,7 +13,7 @@
 // Ask Sigmund's daily cost cap. Logs and counts: tool, app, outcome; never the question, an address or a token.
 import { createHash } from "node:crypto";
 import { searchText } from "./epk-search.mjs";
-import { DACH_PLACE, coldEmailBlocked, hostOf } from "./sigmund-finder.mjs";
+import { DACH_PLACE, hostOf, isDachPlace } from "./sigmund-finder.mjs";
 
 export const MCP_PATH = "/mcp";
 export const MCP_PROTOCOLS = Object.freeze(["2025-06-18", "2025-03-26", "2024-11-05"]);
@@ -147,7 +147,7 @@ export function isDach(row) {
   let host = "";
   try { host = hostOf(row.website || ""); } catch { host = ""; }
   const regions = Array.isArray(row.regions) ? row.regions : String(row.regions || "").split(/[,;]/);
-  return coldEmailBlocked(host, row.country, ...regions.map(value => String(value).trim())) || DACH_PLACE.test(`${row.locality || ""} ${row.address || ""}`);
+  return isDachPlace(host, row.country, ...regions.map(value => String(value).trim())) || DACH_PLACE.test(`${row.locality || ""} ${row.address || ""}`);
 }
 const KIND_LABEL = { club: "club", promoter: "promoter", outlet: "press", radio: "radio", record_shop: "record shop" };
 export function standingOf(row) {
