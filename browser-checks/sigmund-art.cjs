@@ -156,14 +156,32 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       assert.deepEqual(size, art, `${label}: the same size as the art`);
       await page.waitForFunction(() => /…|\.$/.test(document.getElementById("opsSigArtMakeStatus").textContent) && !/…/.test(document.getElementById("opsSigArtMakeStatus").textContent));
       assert.equal(await page.$eval("#opsSigArtMakeStatus", node => node.textContent), it ? "Fatta, con il nome sopra. Ti aspetta qui." : "Made, with the name on it. It waits here for you.");
+      // Owner 18 Dec 2026: "Should have the option to select use profile name or something else". From what I wrote
+      // leads; the name field shows only for Something else.
+      assert.deepEqual(await page.$eval("#opsSigArtNameUse", select => [...select.options].map(option => [option.value, option.textContent])),
+        it ? [["brief", "Da quello che ho scritto"], ["profile", "Nome del profilo (DanzStak)"], ["other", "Altro"]] : [["brief", "From what I wrote"], ["profile", "Profile name (DanzStak)"], ["other", "Something else"]], `${label}: the name choices`);
+      assert.equal(await page.$eval("#opsSigArtNameField", field => field.hidden), true, `${label}: no name field until Something else`);
+      await page.selectOption("#opsSigArtNameUse", "other");
+      assert.equal(await page.$eval("#opsSigArtNameField", field => field.hidden), false, `${label}: Something else shows the name field`);
       await page.fill("#opsSigArtBrief", "Draw my band a logo");
+      const sent = posts.length;
+      await centreTap(page, "#opsSigArtMakeGo", touch);
+      assert.equal(posts.length, sent, `${label}: Something else left empty sends nothing`);
       await page.fill("#opsSigArtName", "Bass Pigs");
       await centreTap(page, "#opsSigArtMakeGo", touch);
       const field = await settle(page, posts, body => body.action === "make" && body.name === "Bass Pigs");
       assert.ok(field, `${label}: Name on it goes with Make`);
       await settle(page, posts, body => body.action === "named" && body !== logo);
-      assert.equal(await page.$eval("#opsSigArtName", node => node.value), "", `${label}: the field clears`);
+      assert.equal(await page.$eval("#opsSigArtName", node => node.value), "Bass Pigs", `${label}: the typed name stays for the next one`);
       assert.ok(await page.$eval("#opsSigArtName", node => node.getBoundingClientRect().right <= window.innerWidth + 1 && node.getBoundingClientRect().height >= 40), `${label}: the name field fits and is easy to tap`);
+      await page.selectOption("#opsSigArtNameUse", "profile");
+      assert.equal(await page.$eval("#opsSigArtNameField", field => field.hidden), true, `${label}: the profile name needs no field`);
+      await page.fill("#opsSigArtBrief", "A gothic logo with roses");
+      await centreTap(page, "#opsSigArtMakeGo", touch);
+      assert.ok(await settle(page, posts, body => body.action === "make" && body.brief === "A gothic logo with roses" && body.name === "DanzStak"), `${label}: Profile name sends DanzStak`);
+      await page.waitForFunction(() => !/…/.test(document.getElementById("opsSigArtMakeStatus").textContent) && document.getElementById("opsSigArtMakeStatus").textContent.length > 0);
+      assert.equal(await page.evaluate(() => localStorage.getItem("danzstak_ops_art_name")), "profile", `${label}: the choice is kept on this device`);
+      await page.selectOption("#opsSigArtNameUse", "brief");
 
       // A photo from this device: cut to a story on the canvas, Save sends a JPEG of that size and the mark.
       // Frame a photo is a folder at the end, closed on load (owner 18 Dec 2026: "Two boxes, rest folded").
@@ -190,7 +208,7 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       const registered = await settle(page, posts, body => body.action === "upload");
       assert.ok(registered && /^epk\/a{24}\//.test(registered.key) && registered.name === "danzstak-logo.png", `${label}: upload sends the key and the name`);
       assert.ok(posts.some(body => body.action === "ticket" && body.purpose === "epk" && body.contentType === "image/png") && posts.some(body => body.action === "put" && body.type === "image/png"), `${label}: through the site's signed upload`);
-      await page.waitForFunction(() => document.getElementById("opsSigMediaStatus").textContent.length > 0 && document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 10);
+      await page.waitForFunction(() => document.getElementById("opsSigMediaStatus").textContent.length > 0 && document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 12);
       assert.equal(await page.$eval("#opsSigMediaStatus", node => node.textContent), it ? "Caricato." : "Uploaded.");
       // Delete: one tap arms it and sends nothing; the second sends delete for that picture.
       const first = "#opsSigArtList .ops-sig__art-item:first-child .ds-btn";
@@ -201,7 +219,7 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await centreTap(page, first, touch);
       const removed = await settle(page, posts, body => body.action === "delete");
       assert.ok(removed && removed.made === true, `${label}: the second tap deletes that item`);
-      await page.waitForFunction(() => document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 9);
+      await page.waitForFunction(() => document.querySelectorAll("#opsSigArtList .ops-sig__art-item").length === 11);
       assert.deepEqual(errors, [], `${label}: no page errors`);
       await context.close();
     }
