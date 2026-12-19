@@ -75,6 +75,7 @@ import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
 import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
+import { createEventArt, EVENT_ART_PATH } from "./event-art.mjs";
 import { createSigmundOutreach, OUTREACH_PATH, UNSUBSCRIBE_PREFIX, OUTREACH_TAG } from "./sigmund-outreach.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
@@ -2259,6 +2260,21 @@ const sigmundArt = createSigmundArt({
   },
   copyObject: ({ from, to, contentType }) => s3.send(new CopyObjectCommand({ Bucket: mediaBucket, Key: to, CopySource: `${mediaBucket}/${from.split("/").map(encodeURIComponent).join("/")}`, ContentType: contentType, MetadataDirective: "REPLACE", CacheControl: "private, max-age=31536000, immutable" })),
   paint: hfSchnell({ apiKey: artKey }),
+  randomId: () => randomBytes(8).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
+});
+
+// EVENT-ART (event-art.mjs): free logos and flyers for a promoter whose event sells tickets on DanzStak, from the same
+// model, connector and caps as SIGMUND-ART, kept in the organizer's own media folder under sigmund/event-art/.
+const eventArt = createEventArt({
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand, TransactWriteItemsCommand },
+  marketplaceTable, toursTable, tableName,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders, allowedOrigins,
+  mediaPrefixOf: userId => mediaOwnerPrefixForUser(userId),
+  putObject: ({ key, body, contentType }) => s3.send(new PutObjectCommand({ Bucket: mediaBucket, Key: key, Body: body, ContentType: contentType, CacheControl: "private, max-age=31536000, immutable" })),
+  deleteObject: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
+  signedUrl: key => signedMediaUrl(key, 3600),
+  paint: hfSchnell({ apiKey: artKey }), model: "black-forest-labs/FLUX.1-schnell",
   randomId: () => randomBytes(8).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
 });
 
@@ -8421,6 +8437,7 @@ async function routeRequest(event) {
     }
     // Saved media and Pictures (SIGMUND-ART) before Ask Sigmund's /sigmund/*, which answers 405 to any other path
     // (owner 18 Dec: Saved media "Couldn't load": a signed-in GET /sigmund/art never reached its handler).
+    if (path === EVENT_ART_PATH) { const eventArtResponse = await eventArt.handle(event, method, path); if (eventArtResponse) return eventArtResponse; }
     if (path === "/sigmund/art") { const artResponse = await sigmundArt.handle(event, method, path); if (artResponse) return artResponse; }
     // Before the Ask Sigmund handler too (it answers 405 for any other /sigmund/* path).
     if (path === OUTREACH_PATH || path?.startsWith(UNSUBSCRIBE_PREFIX)) { const outreachResponse = await sigmundOutreach.handle(event, method, path); if (outreachResponse) return outreachResponse; }
