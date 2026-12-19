@@ -4,7 +4,7 @@
 //
 // Rules this file keeps:
 // - Sigmund only writes drafts (addDraft, from the finder). A draft waits on Admin → Sigmund → Backlinks with its full
-//   text. Nothing goes out before the owner's Yes; a No never sends. Yes needs a sign-in in the last 15 minutes and
+//   text. Nothing goes out before the owner's Yes; a No never sends. Yes (no sign-in-again, owner 18 Dec 2026)
 //   writes one admin-log line. One email per Yes, through the Auth API's SES sender (us-east-1, ConfigurationSet
 //   DanzStakTourManager), From DanzStak's own address, Reply-To support@, with DanzStak's postal address and a
 //   one-click List-Unsubscribe (RFC 8058) that puts the address on the shared suppression list.
@@ -30,7 +30,6 @@ export const STATUSES = Object.freeze(["draft", "yes", "no", "sent", "bounced", 
 export const SEND_CAPS = Object.freeze({ "missing-link": 2, roundup: 2 });
 export const FOLLOW_UP_DAYS = 14;
 export const BRAKES = Object.freeze({ bounceShare: 0.04, after: 50 });
-export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 // Owner 18 Dec 2026: "support" ("unless its in a press release": press releases keep their own sender).
 export const OUTREACH_FROM = "support@danzstak.com";
 export const OUTREACH_FROM_NAME = "DanzStak";
@@ -280,7 +279,6 @@ export function createSigmundOutreach({ db, commands, memoryTable = MEMORY_TABLE
       if (!body || typeof body !== "object") return reply(400, { error: "Bad request." });
       const action = String(body.action || ""), id = String(body.id || ""), requestId = String(body.requestId || "");
       if (!REQUEST_ID.test(requestId) || !ID.test(id) || !["yes", "no", "follow-up"].includes(action)) return reply(400, { error: "Bad request." });
-      if (!(Number(session.authenticatedAt) > Math.floor(clock() / 1000) - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
       const item = await getItem(`draft#${id}`);
       if (!item) return reply(404, { error: "No such draft." });
       const draft = view(item);

@@ -65,7 +65,6 @@ export const PRICE = Object.freeze({ search: 0.005, call: 0.002 });
 // the plan says, and a task stops when it has its places or has used its searches.
 export const SEARCHES_PER_PLACE = 3;
 export const CALLS_PER_SEARCH = 5;
-export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const TASK_ID = /^[a-f0-9]{12}$/;
 
@@ -347,7 +346,7 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
     const rule = askRule(words);
     if (rule) return { rule, words: RULES[rule] };
     const plain = readAsk(words);
-    // The short go needs no model and no card: the page starts it at once (start keeps its fresh sign-in and request id).
+    // The short go needs no model and no card: the page starts it at once (start keeps its request id).
     if (isGoAsk(words)) return { card: plain, cost: taskCost(plain), by: "reader", go: true };
     let card = plain, by = "reader";
     try {
@@ -399,7 +398,7 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
       try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { body = null; }
       if (!body || typeof body !== "object") return reply(400, { error: "Bad request." });
       const action = String(body.action || "");
-      // Reading words and pricing a card change nothing, so they need no fresh sign-in.
+      // Reading words and pricing a card change nothing, so they write nothing.
       if (action === "ask") {
         const answer = await ask(body.text);
         return reply(answer.error ? 400 : 200, answer);
@@ -408,7 +407,6 @@ export function createSigmundTasks({ db, commands, tableName, memoryTable = MEMO
         const card = normalizeCard(body.card);
         return reply(200, { card, cost: taskCost(card) });
       }
-      if (!(Number(session.authenticatedAt) > Math.floor(clock() / 1000) - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
       const requestId = String(body.requestId || "");
       if (!REQUEST_ID.test(requestId)) return reply(400, { error: "Bad request." });
       if (action === "start") {

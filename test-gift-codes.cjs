@@ -65,7 +65,7 @@ const crypto = require("node:crypto");
   }
   assert.equal(reads + writes, 0, "nothing read or written for a non-owner");
   assert.equal((await call("DELETE", owner)).statusCode, 405);
-  assert.equal(json(await call("POST", owner, make(), Math.floor(clock / 1000) - 16 * 60)).reauthenticationRequired, true, "making codes needs a fresh sign-in");
+  assert.notEqual(json(await call("POST", owner, { ...make(), requestId: "x" }, Math.floor(clock / 1000) - 16 * 60)).reauthenticationRequired, true, "Owner 18 Dec 2026: Admin works until he signs out: an older sign-in (still signed in) is never asked to sign in again");
   for (const [bad, why] of [[{ kind: "freeMoney" }, "unknown product"], [{ count: 0 }, "none"], [{ count: 26 }, "over 25"], [{ count: 2.5 }, "not whole"], [{ days: 0 }, "no days"], [{ days: 366 }, "over a year"], [{ requestId: "x" }, "bad request id"], [{ action: "print" }, "unknown action"]]) {
     assert.equal((await call("POST", owner, make(bad))).statusCode, 400, why);
   }

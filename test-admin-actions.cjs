@@ -48,12 +48,12 @@ const crypto = require("node:crypto");
   assert.equal((await call("GET", "/ops/action", owner)).statusCode, 405);
   assert.equal((await call("POST", "/ops/log", owner)).statusCode, 405);
 
-  // A fresh sign-in is needed for every action, credits included.
-  let response = await call("POST", "/ops/action", owner, ask(), stale());
-  assert.equal(response.statusCode, 403);
-  assert.equal(json(response).reauthenticationRequired, true, "an old sign-in asks to sign in again");
-  response = await call("POST", "/ops/credits", owner, { accountId: target, product: "aiEpk", quantity: 1, note: "x", requestId: crypto.randomUUID() }, stale());
-  assert.equal(json(response).reauthenticationRequired, true, "giving credits needs a fresh sign-in too");
+  // Owner 18 Dec 2026: Admin works until he signs out: an older sign-in (still signed in) is never asked to sign in again. A bad request id still stops it.
+  let response = await call("POST", "/ops/action", owner, { ...ask(), requestId: "x" }, stale());
+  assert.notEqual(json(response).reauthenticationRequired, true, "an old sign-in isn't asked to sign in again");
+  assert.notEqual(response.statusCode, 403);
+  response = await call("POST", "/ops/credits", owner, { accountId: target, product: "aiEpk", quantity: 1, note: "x", requestId: "x" }, stale());
+  assert.notEqual(json(response).reauthenticationRequired, true, "nor for credits");
   assert.equal(writes, 0);
 
   // Bad asks are refused before anything is written.

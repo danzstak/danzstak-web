@@ -222,11 +222,11 @@ const fs = require("node:fs");
   const writes = sent.filter(command => command.kind === "transact").length;
   assert.equal(writes, 0, "asking and pricing write nothing");
 
-  // --- A stale sign-in can't start, pause, resume, cancel, switch or set a connector.
+  // --- Owner 18 Dec 2026: Admin works until he signs out: an older sign-in (still signed in) is never asked to sign in again; a bad request id still stops every action.
   const good = { job: "find", kinds: ["club"], places: ["Lisbon"], genres: ["techno"], count: 50 };
   for (const body of [{ action: "start", card: good }, { action: "pause", id: "aaaaaaaaaaa1" }, { action: "switch", on: true }, { action: "connector", name: "web-search", on: false }]) {
-    const refused = await call("POST", { body: { ...body, requestId: rid() } });
-    assert.equal(refused.statusCode, 403); assert.equal(json(refused).reauthenticationRequired, true);
+    const answer = await call("POST", { body: { ...body, requestId: "bad id" } });
+    assert.notEqual(json(answer).reauthenticationRequired, true, body.action); assert.notEqual(answer.statusCode, 403, body.action);
   }
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
   assert.equal((await call("POST", { body: { action: "start", card: good, requestId: "bad id" } })).statusCode, 400, "a request id is required");
@@ -358,7 +358,7 @@ const fs = require("node:fs");
   assert.ok(!/DeleteItem|Scan|BatchGetItem|BatchWriteItem/.test(grant), "no other way into his memory");
 
   // --- Run now (finder.md Part 4): one run at once, the manual event, only while he is switched on, at most once in 15
-  // minutes, with a fresh sign-in and an admin-log line. The finder keeps its own run and day caps.
+  // minutes, with an admin-log line. The finder keeps its own run and day caps.
   const runNow = () => call("POST", { body: { action: "run", requestId: rid() } });
   let ran = await runNow();
   assert.equal(ran.statusCode, 409, "switched off: no run");
@@ -366,7 +366,7 @@ const fs = require("node:fs");
   assert.equal(runs.length, 0);
   await call("POST", { body: { action: "switch", on: true, requestId: rid() } });
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 3600 };
-  assert.equal(json(await runNow()).reauthenticationRequired, true, "an old sign-in can't start a run");
+  assert.notEqual(json(await call("POST", { body: { action: "run", requestId: "x" } })).reauthenticationRequired, true, "an older sign-in isn't asked again (owner 18 Dec 2026: Admin works until he signs out)");
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
   assert.equal((await call("POST", { body: { action: "run", requestId: "x" } })).statusCode, 400, "a request id is needed");
   assert.equal(runs.length, 0);
@@ -523,5 +523,5 @@ const fs = require("node:fs");
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), smoke = fs.readFileSync("scripts/deploy-smoke.cjs", "utf8");
   for (const route of ["GET /ops/sigmund", "POST /ops/sigmund"]) assert.ok(deploy.includes(`"${route}"`), `deploy creates ${route}`);
   assert.ok(smoke.includes('["Admin Sigmund", "/ops/sigmund"]'), "the smoke check reaches /ops/sigmund signed out");
-  console.log("Admin → Sigmund: plain words to a task card, rules before any card, owner-only with a fresh sign-in and a log line.");
+  console.log("Admin → Sigmund: plain words to a task card, rules before any card, owner-only with a log line, no sign-in-again (owner 18 Dec 2026).");
 })().catch(error => { console.error(error); process.exit(1); });
