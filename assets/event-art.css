@@ -1,0 +1,27 @@
+/* EVENT-ART (event-art.js): free logos and flyers from Sigmund on the promoter's own event page. */
+.event-art{margin:24px 0 0;padding:16px 0 0;border-top:3px solid var(--ds-accent,#ef6c20);display:grid;gap:12px;min-width:0}
+.event-art h2{margin:0;font-size:22px}
+.event-art h3{margin:8px 0 0;font-size:17px;display:flex;gap:8px;align-items:baseline}
+.event-art__note{margin:0;color:var(--ds-muted,#475467);font-size:14px}
+.event-art__status{margin:0;font-weight:700;min-height:1px}
+.event-art__count{font:600 13px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--ds-muted,#475467)}
+.event-art__field{display:grid;gap:4px;font-size:13px;font-weight:700;min-width:0}
+.event-art__input,.event-art__select{min-height:44px;width:100%;min-width:0;padding:0 10px;border:1px solid #d0d5dd;border-radius:8px;font:inherit;font-size:16px;background:#fff;color:inherit}
+.event-art__go,.event-art__quiet{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 16px;border-radius:999px;font:inherit;font-weight:800;cursor:pointer}
+.event-art__go{border:0;background:#121418;color:#fff;justify-self:start}
+.event-art__quiet{border:1px solid #121418;background:#fff;color:#121418}
+.event-art__go:disabled,.event-art__quiet:disabled{opacity:.45;cursor:default}
+.event-art__upload{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.event-art__tick{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;flex:1 1 220px}
+.event-art__tick input{width:24px;height:24px;flex:none}
+.event-art__file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.event-art__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.event-art__grid:empty{display:none}
+.event-art__card{margin:0;display:grid;gap:6px;min-width:0}
+.event-art__pick{position:relative;display:block;cursor:pointer}
+.event-art__pick img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#0b0b0c;border-radius:8px}
+.event-art__pick input{position:absolute;top:8px;left:8px;width:28px;height:28px;margin:0}
+.event-art__card figcaption{font-size:12px;color:var(--ds-muted,#475467)}
+.event-art__actions{display:flex;flex-wrap:wrap;gap:6px}
+.event-art__actions .event-art__quiet{padding:0 12px;font-size:14px}
+.event-art__preview{display:block;width:100%;max-width:420px;height:auto;border-radius:8px;background:#121418;justify-self:center}
