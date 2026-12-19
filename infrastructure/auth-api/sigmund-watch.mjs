@@ -5,8 +5,8 @@
 // connector in the next PR; a connector isn't listed before it works (sigmund-connectors.mjs).
 //
 // Nothing here keeps an address, a person or page text. A site is a bare host; a mention is the host, the page's path, its
-// own title cut to 120 characters, the term that matched and the date found. DACH sites (DE, AT, CH, LI) stay out until
-// the owner says, like the hunts. Platforms (social sites, streaming, listing sites) are never watched: they aren't sites
+// own title cut to 120 characters, the term that matched and the date found. DACH sites (DE, AT, CH, LI) stay out only
+// while DACH_HOLD is on (the lawyer said yes, owner 19 Dec 2026), like the hunts. Platforms (social sites, streaming, listing sites) are never watched: they aren't sites
 // DanzStak touched, and Facebook and Instagram are never fetched.
 
 import { createHash } from "node:crypto";

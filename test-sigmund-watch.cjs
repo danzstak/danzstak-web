@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // SIGMUND-WATCH part 1, the watch's rules (docs/sigmund-training/finder.md Part 13, points 2–4 and the checks in point 10;
 // owner 14 Dec 2026: "this automous agent should monitor these websites mentions of one of danzstak products or anything
 // assocciated to me or my webasphere"). Offline: a host comes into the touched-sites list from each kind of touch; no

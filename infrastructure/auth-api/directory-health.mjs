@@ -7,6 +7,7 @@
 // It is kept on one record ("ops#dbhealth", sessions table), and each day's record keeps the headline counts so the
 // page draws a 14-day line without reading the directory.
 
+import { DACH_HOLD } from "./dach-hold.mjs";
 import { countryFromAddress } from "./country-fill.mjs";
 
 export const HEALTH_ID = "ops#dbhealth";
@@ -41,7 +42,7 @@ export const LISTING_HOSTS = Object.freeze(["facebook.com", "instagram.com", "li
   "ticketmaster.com", "yelp.com", "tripadvisor.com", "foursquare.com", "wikipedia.org", "eventbrite.com", "eventbrite.co.uk", "eventbrite.it", "eventbrite.fr", "eventbrite.es", "eventbrite.com.au", "eventbrite.ca",
   "shotgun.live", "xceed.me", "skiddle.com", "seetickets.com", "wegottickets.com", "ticketweb.com", "axs.com", "livenation.com", "tixr.com", "partiful.com", "posh.vip", "mixcloud.com", "spotify.com",
   "google.com", "goo.gl", "bit.ly", "tumblr.com", "myspace.com"]);
-// Germany, Austria, Switzerland and Liechtenstein: held until the lawyer says yes (no address is read or kept there).
+// Germany, Austria, Switzerland and Liechtenstein: held only while DACH_HOLD is on (the lawyer said yes, owner 19 Dec 2026).
 export const HELD_CODES = Object.freeze(["DE", "AT", "CH", "LI"]);
 const HELD_WORDS = /(?<![\p{L}\p{N}])(germany|deutschland|austria|österreich|osterreich|switzerland|schweiz|suisse|svizzera|liechtenstein|berlin|hamburg|munich|münchen|cologne|köln|frankfurt|leipzig|dresden|stuttgart|düsseldorf|vienna|wien|graz|linz|innsbruck|salzburg|zurich|zürich|geneva|genève|basel|bern|lausanne|bremen|hannover|nürnberg|nuremberg|mannheim|karlsruhe|bonn|dortmund|münster|freiburg|mainz|wiesbaden|kassel|rostock|kiel|lübeck|luzern|lucerne|lugano|winterthur|st\. gallen|vaduz)(?![\p{L}\p{N}])/iu;
 
@@ -70,6 +71,7 @@ export function nameKey(name) {
 // In Germany, Austria, Switzerland or Liechtenstein by its country, a two-letter code in capitals in its regions, its
 // town or address, or its domain's ending. ("Rio de Janeiro" is not "DE".)
 export function heldPlace(row) {
+  if (!DACH_HOLD) return false; // the lawyer said yes (owner 19 Dec 2026, dach-hold.mjs)
   const country = text(row, "country").trim();
   if (HELD_CODES.includes(country.toUpperCase()) || HELD_WORDS.test(country)) return true;
   if (text(row, "regions").split(/[,\s/·|]+/).some(token => HELD_CODES.includes(token))) return true;

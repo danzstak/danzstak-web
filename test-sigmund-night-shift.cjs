@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // SIGMUND-NIGHT-SHIFT, part 1 (queue row SIGMUND-NIGHT-SHIFT; owner 17 Dec 2026: "sigmund should night stalk and then
 // verify the results then put the results in the dbase and the run a systems check every morning"): an unverified find
 // is never written to the directory (it stays a candidate in his memory, with its verdict), a verified one goes in with
@@ -120,7 +121,11 @@ const assert = require("node:assert/strict");
     assert.ok(!/@/.test(JSON.stringify(store.looks)), `${verdict}: no address in his memory`);
   }
   const dach = await runFinder({ page: "<p>booking@salle.example</p>", country: "Germany" });
-  assert.deepEqual(dach.store.rows, [], "Germany: never written, whatever the site says");
+  // Owner 19 Dec: "Hunt DACH clubs": a club in Germany goes in with name, town and website, its address never read.
+  assert.equal(dach.store.rows.length, 1, "Germany: the club goes in");
+  assert.equal(dach.store.rows[0].contactVerdict, "dach-held");
+  assert.ok(!/@/.test(JSON.stringify(dach.store.rows)) && !("contactFoundOn" in dach.store.rows[0]), "Germany: never an address, whatever the site says");
+  assert.deepEqual(dach.store.contacts, [], "Germany: nothing in the contact store");
   assert.equal(dach.store.looks.find(item => item.host === "salle.example").contactVerdict, "dach-held");
   const kept = await runFinder({ page: "<p>booking@salle.example</p>" });
   assert.equal(kept.store.rows.length, 1, "the verified find goes in");

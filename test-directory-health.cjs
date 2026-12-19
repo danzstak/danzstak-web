@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // A tight database (owner 2026-12-13: "make a tight dbase"): the directory counted once a day for what makes it loose,
 // each count with the job that cleans it. Read only and counts only: no name, address, email or key in the report, and
 // nothing in the directory is changed.
