@@ -1,0 +1,347 @@
+// Sigmund, the connector (queue row SIGMUND-MCP, docs/tasks/64-sigmund-connector.md). Part 1: the server and the
+// tools that work with no sign-in. Owner 18 Dec: "could make sigmind its own connector for the music industry", "to get
+// new members", "the sigmund connector is the music biz genious".
+//
+// A remote MCP server over Streamable HTTP, stateless: every request is one JSON-RPC message POSTed to /mcp and answered
+// with one JSON body (no event stream, no session id). GET answers 405, as the transport allows for a server that never
+// opens a stream. Nothing here uses cookies: the signed-in tools (part 2) take only an OAuth bearer token.
+//
+// Tools (section 3 of the spec): ask_sigmund (Ask Sigmund's own answer, no memory), find_clubs and find_outlets (the
+// directory's public fields only: name, kind, town, website, standing; never an email, phone or anything the contact
+// unlock sells; never a held or rejected row). Every answer ends with the join line tagged with the app it came from.
+// Limits: 30 calls an hour and 200 a day per network address (hashed, never stored plain); ask_sigmund also shares
+// Ask Sigmund's daily cost cap. Logs and counts: tool, app, outcome; never the question, an address or a token.
+import { createHash } from "node:crypto";
+import { searchText } from "./epk-search.mjs";
+import { DACH_PLACE, hostOf, isDachPlace } from "./sigmund-finder.mjs";
+
+export const MCP_PATH = "/mcp";
+export const MCP_PROTOCOLS = Object.freeze(["2025-06-18", "2025-03-26", "2024-11-05"]);
+export const MCP_SERVER = Object.freeze({ name: "com.danzstak/sigmund", title: "Sigmund by DanzStak", version: "1.0.0" });
+export const MCP_LIMITS = Object.freeze({ hour: 30, day: 200 });
+export const LIST_DEFAULT = 10, LIST_MAX = 25;
+export const MCP_APPS = Object.freeze(["claude", "chatgpt", "other"]);
+export const MCP_LANGUAGES = Object.freeze(["en", "it", "fr", "es"]);
+const PARTITION = "sigmund-mcp";
+
+const clean = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+const https = value => /^https?:\/\/[^\s"'<>]{4,600}$/i.test(String(value || "")) ? String(value).replace(/^http:/i, "https:") : "";
+const language = value => MCP_LANGUAGES.includes(String(value || "").slice(0, 2).toLowerCase()) ? String(value).slice(0, 2).toLowerCase() : "en";
+
+// Which AI app is calling, from its User-Agent (Claude sends "Claude-User", ChatGPT "openai-mcp"). Counts only.
+export function appOf(headers = {}) {
+  const agent = String(headers["user-agent"] || headers["User-Agent"] || "");
+  if (/claude|anthropic/i.test(agent)) return "claude";
+  if (/openai|chatgpt/i.test(agent)) return "chatgpt";
+  return "other";
+}
+
+// The join line under every answer (owner 18 Dec: "to get new members"). The founding line only while places are open.
+const JOIN = {
+  en: { join: "From Sigmund on DanzStak. Join free:", founding: "Founding members get a free AI EPK and AI profile." },
+  it: { join: "Da Sigmund su DanzStak. Iscriviti gratis:", founding: "I membri fondatori ricevono gratis un AI EPK e un profilo AI." },
+  fr: { join: "De Sigmund sur DanzStak. Inscription gratuite :", founding: "Les membres fondateurs reçoivent un EPK IA et un profil IA gratuits." },
+  es: { join: "De Sigmund en DanzStak. Únete gratis:", founding: "Los miembros fundadores reciben gratis un EPK con IA y un perfil con IA." }
+};
+export function joinLine(app, lang, foundingOpen) {
+  const words = JOIN[language(lang)];
+  return `${words.join} https://danzstak.com/?src=mcp-${MCP_APPS.includes(app) ? app : "other"}${foundingOpen ? `\n${words.founding}` : ""}`;
+}
+
+// Errors are one plain sentence saying what to do next (spec section 2: never "Internal Server Error").
+const SAY = {
+  en: {
+    town: "Tell me a town or city, like Berlin or Leeds.", place: "Tell me a genre or a region, like techno or Italy.", question: "Ask a music business question, like how to get a gig in Berlin.",
+    busy: "Sigmund has answered a lot today. Try again tomorrow, or ask him on DanzStak.", hour: "That's a lot of questions this hour. Try again in a little while.", day: "That's a lot of questions today. Try again tomorrow, or ask Sigmund on DanzStak.",
+    cantWrite: "Sigmund can't write right now. Try again in a few minutes.", directory: "The directory didn't answer. Try again in a minute.", unknown: "Sigmund doesn't have that tool.",
+    none: town => `No clubs or promoters in ${town} on DanzStak yet.`, noneAnywhere: "Nothing on DanzStak matches that yet.", clubs: (town, genre) => `Clubs and promoters in ${town}${genre ? `, ${genre}` : ""}:`,
+    noGenre: (town, genre) => `None of the places in ${town} list ${genre}; here is everyone in ${town}:`, outlets: label => `Press, radio and record shops${label ? `, ${label}` : ""}:`, more: "More: ask again with the next cursor.", sources: "Sources:"
+  },
+  it: {
+    town: "Dimmi una città, come Berlino o Milano.", place: "Dimmi un genere o una zona, come techno o Italia.", question: "Fai una domanda sul music business, come trovare una data a Berlino.",
+    busy: "Sigmund ha risposto a tanto oggi. Riprova domani, o chiedi a lui su DanzStak.", hour: "Tante domande in quest'ora. Riprova tra poco.", day: "Tante domande oggi. Riprova domani, o chiedi a Sigmund su DanzStak.",
+    cantWrite: "Sigmund non può scrivere adesso. Riprova tra qualche minuto.", directory: "L'elenco non ha risposto. Riprova tra un minuto.", unknown: "Sigmund non ha questo strumento.",
+    none: town => `Ancora nessun club o promoter a ${town} su DanzStak.`, noneAnywhere: "Ancora niente su DanzStak per questa ricerca.", clubs: (town, genre) => `Club e promoter a ${town}${genre ? `, ${genre}` : ""}:`,
+    noGenre: (town, genre) => `Nessun locale a ${town} indica ${genre}; ecco tutti quelli di ${town}:`, outlets: label => `Stampa, radio e negozi di dischi${label ? `, ${label}` : ""}:`, more: "Altri: chiedi di nuovo con il cursore next.", sources: "Fonti:"
+  },
+  fr: {
+    town: "Dis-moi une ville, comme Berlin ou Lyon.", place: "Dis-moi un genre ou une région, comme techno ou Italie.", question: "Pose une question sur le music business, comme trouver une date à Berlin.",
+    busy: "Sigmund a beaucoup répondu aujourd'hui. Réessaie demain, ou demande-lui sur DanzStak.", hour: "Beaucoup de questions cette heure-ci. Réessaie dans un moment.", day: "Beaucoup de questions aujourd'hui. Réessaie demain, ou demande à Sigmund sur DanzStak.",
+    cantWrite: "Sigmund ne peut pas écrire pour le moment. Réessaie dans quelques minutes.", directory: "L'annuaire n'a pas répondu. Réessaie dans une minute.", unknown: "Sigmund n'a pas cet outil.",
+    none: town => `Pas encore de club ni d'organisateur à ${town} sur DanzStak.`, noneAnywhere: "Rien sur DanzStak ne correspond pour l'instant.", clubs: (town, genre) => `Clubs et organisateurs à ${town}${genre ? `, ${genre}` : ""} :`,
+    noGenre: (town, genre) => `Aucun lieu à ${town} n'indique ${genre} ; voici tous ceux de ${town} :`, outlets: label => `Presse, radio et disquaires${label ? `, ${label}` : ""} :`, more: "La suite : redemande avec le curseur next.", sources: "Sources :"
+  },
+  es: {
+    town: "Dime una ciudad, como Berlín o Madrid.", place: "Dime un género o una zona, como techno o Italia.", question: "Haz una pregunta sobre el negocio de la música, como conseguir una fecha en Berlín.",
+    busy: "Sigmund ha respondido mucho hoy. Vuelve a intentarlo mañana, o pregúntale en DanzStak.", hour: "Muchas preguntas en esta hora. Vuelve a intentarlo en un rato.", day: "Muchas preguntas hoy. Vuelve a intentarlo mañana, o pregunta a Sigmund en DanzStak.",
+    cantWrite: "Sigmund no puede escribir ahora. Vuelve a intentarlo en unos minutos.", directory: "El directorio no respondió. Vuelve a intentarlo en un minuto.", unknown: "Sigmund no tiene esa herramienta.",
+    none: town => `Todavía no hay clubs ni promotores en ${town} en DanzStak.`, noneAnywhere: "Todavía no hay nada en DanzStak para esa búsqueda.", clubs: (town, genre) => `Clubs y promotores en ${town}${genre ? `, ${genre}` : ""}:`,
+    noGenre: (town, genre) => `Ningún sitio en ${town} indica ${genre}; aquí están todos los de ${town}:`, outlets: label => `Prensa, radio y tiendas de discos${label ? `, ${label}` : ""}:`, more: "Más: vuelve a preguntar con el cursor next.", sources: "Fuentes:"
+  }
+};
+export const MCP_WORDS = SAY;
+
+// Musicians type their own way (spec 9b, owner 18 Dec: "music dude type different and make many typos"). One alias list.
+export const GENRES = Object.freeze({
+  techno: ["techno", "tekno", "tecno", "teckno"], house: ["house", "deep house", "tech house"], "drum and bass": ["drum and bass", "drum n bass", "drum & bass", "dnb", "d&b", "d n b", "jungle"],
+  "hip hop": ["hip hop", "hiphop", "hip-hop", "rap"], punk: ["punk", "hardcore", "hc", "post punk", "post-punk"], metal: ["metal", "death metal", "black metal", "doom", "thrash"],
+  jazz: ["jazz"], rock: ["rock", "indie rock", "garage"], indie: ["indie", "alternative", "alt"], electronic: ["electronic", "electronica", "edm", "electro"],
+  disco: ["disco", "nu disco"], reggae: ["reggae", "dub", "dancehall", "ska"], soul: ["soul", "funk", "r&b", "rnb"], folk: ["folk", "acoustic", "singer songwriter"],
+  pop: ["pop"], blues: ["blues"], trance: ["trance", "psytrance", "psy"], ambient: ["ambient", "experimental"], latin: ["latin", "salsa", "reggaeton", "cumbia"]
+});
+export function genreOf(raw) {
+  const text = ` ${searchText(String(raw || "").replace(/&/g, " and "))} `;
+  if (!text.trim()) return "";
+  for (const [name, aliases] of Object.entries(GENRES)) if (aliases.some(alias => text.includes(` ${searchText(alias.replace(/&/g, " and "))} `))) return name;
+  return "";
+}
+const genreTerms = name => (GENRES[name] || [name]).map(alias => searchText(alias.replace(/&/g, " and "))).filter(term => term.length > 1);
+
+// Towns: accents and case don't matter, a known other spelling maps to the same place, and a small typo still matches.
+export const TOWN_ALIASES = Object.freeze({
+  cologne: "koln", koeln: "koln", munich: "munchen", muenchen: "munchen", vienna: "wien", prague: "praha", lisbon: "lisboa", milan: "milano", rome: "roma",
+  florence: "firenze", naples: "napoli", turin: "torino", venice: "venezia", copenhagen: "kobenhavn", brussels: "bruxelles", nyc: "new york", la: "los angeles",
+  frankfurt: "frankfurt am main", zurich: "zurich", geneva: "geneve", warsaw: "warszawa", athens: "athina", seville: "sevilla", the: "the"
+});
+export function editDistance(a, b, cap = 3) {
+  if (Math.abs(a.length - b.length) > cap) return cap + 1;
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      best = Math.min(best, current[j]);
+    }
+    if (best > cap) return cap + 1;
+    previous = current;
+  }
+  return previous[b.length];
+}
+const close = (want, word) => {
+  if (word === want || word.startsWith(want) && want.length >= 3) return true;
+  const allowed = want.length >= 8 ? 2 : want.length >= 5 ? 1 : 0;
+  return allowed > 0 && editDistance(want, word, allowed) <= allowed;
+};
+export function townWords(raw) {
+  const text = searchText(raw);
+  const whole = TOWN_ALIASES[text.replace(/\s+/g, "")] || TOWN_ALIASES[text];
+  return searchText(whole || text).split(" ").map(word => TOWN_ALIASES[word] || word).filter(word => word.length > 1).slice(0, 4);
+}
+export function townMatches(wanted, place) {
+  const words = searchText(place).split(" ").filter(Boolean);
+  return wanted.length > 0 && wanted.every(want => words.some(word => close(want, word)));
+}
+
+// A row the connector may show: public, not held, not rejected, not gone. Clubs in Germany, Austria, Switzerland and
+// Liechtenstein show like any other (owner 19 Dec: "show europe clubs too"); no contact ever leaves for any row, and
+// isDach marks them so nothing else here ever offers a DACH contact. Only these fields ever leave.
+const textOf = value => Array.isArray(value) ? value.join(" ") : String(value ?? "");
+export function publicRow(row) {
+  if (!row?.name || !row?.kind) return null;
+  if (row.status === "rejected" || row.rejectedWhy || row.tier === "removed" || String(row.venueKey || "").startsWith("google-")) return null;
+  if (["left", "maybe closed", "rejected", "closed", "removed"].includes(String(row.outletStatus || "").toLowerCase())) return null;
+  return row;
+}
+export function isDach(row) {
+  let host = "";
+  try { host = hostOf(row.website || ""); } catch { host = ""; }
+  const regions = Array.isArray(row.regions) ? row.regions : String(row.regions || "").split(/[,;]/);
+  return isDachPlace(host, row.country, ...regions.map(value => String(value).trim())) || DACH_PLACE.test(`${row.locality || ""} ${row.address || ""}`);
+}
+const KIND_LABEL = { club: "club", promoter: "promoter", outlet: "press", radio: "radio", record_shop: "record shop" };
+export function standingOf(row) {
+  if (row.kind === "club" || row.kind === "promoter") {
+    if (row.tier === "verified" && Number(row.bookings) > 0) return `booked ${row.bookings} DanzStak ${Number(row.bookings) === 1 ? "band" : "bands"}`;
+    if (row.tier === "replied" || Number(row.replies) > 0) return "answers DanzStak bands";
+    if (row.tier === "quiet") return "a DanzStak pitch went unopened";
+    return "in DanzStak's directory";
+  }
+  return row.contactVerdict === "verified" ? "checked by DanzStak" : "in DanzStak's directory";
+}
+export function placeCard(row) {
+  const town = clean(row.locality || textOf(row.regions).split(/[,;]/)[0], 80);
+  return {
+    name: clean(row.name, 120),
+    kind: KIND_LABEL[row.kind] || clean(row.kind, 20),
+    ...(row.outletKind ? { type: clean(row.outletKind, 30).replace(/_/g, " ") } : {}),
+    town,
+    website: https(row.website),
+    standing: standingOf(row)
+  };
+}
+
+const cursorOf = value => { const n = Number.parseInt(Buffer.from(String(value || ""), "base64url").toString("utf8"), 10); return Number.isFinite(n) && n >= 0 && n < 10000 ? n : 0; };
+const nextOf = (offset, size, total) => offset + size < total ? Buffer.from(String(offset + size)).toString("base64url") : null;
+const limitOf = value => Math.min(LIST_MAX, Math.max(1, Number.parseInt(value, 10) || LIST_DEFAULT));
+const TIER_ORDER = { verified: 0, replied: 1, found: 2, quiet: 3 };
+
+export function findClubs(rows, { town, genre, kind = "both", limit, cursor } = {}) {
+  const wanted = townWords(town);
+  if (!wanted.length) return { error: "town" };
+  const kinds = kind === "club" ? ["club"] : kind === "promoter" ? ["promoter"] : ["club", "promoter"];
+  const inTown = rows.map(publicRow).filter(row => row && kinds.includes(row.kind) && townMatches(wanted, `${row.locality || ""} ${row.address || ""}`));
+  const name = genreOf(genre) || clean(searchText(genre), 40);
+  const terms = name ? genreTerms(name) : [];
+  const withGenre = terms.length ? inTown.filter(row => { const text = ` ${searchText(`${textOf(row.categories)} ${textOf(row.genres)} ${row.name}`)} `; return terms.some(term => text.includes(` ${term} `) || text.includes(` ${term}`)); }) : inTown;
+  const list = (withGenre.length ? withGenre : inTown).sort((a, b) => (TIER_ORDER[a.tier] ?? 2) - (TIER_ORDER[b.tier] ?? 2) || (Number(b.bookings) || 0) - (Number(a.bookings) || 0) || a.name.localeCompare(b.name));
+  // The town as the directory spells it, so the artist sees what was taken ("Clubs in Berlin, techno:").
+  const counts = new Map();
+  for (const row of inTown) { const spelled = clean(row.locality, 60); if (spelled) counts.set(spelled, (counts.get(spelled) || 0) + 1); }
+  const townName = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || clean(town, 60);
+  const offset = cursorOf(cursor), size = limitOf(limit);
+  return { town: townName, genre: name, genreMissing: Boolean(terms.length && !withGenre.length && inTown.length), results: list.slice(offset, offset + size).map(placeCard), total: list.length, next: nextOf(offset, size, list.length) };
+}
+
+const OUTLET_KINDS = { press: ["outlet"], radio: ["radio"], record_shop: ["record_shop"], any: ["outlet", "radio", "record_shop"] };
+export function findOutlets(rows, { genre, region, kind = "any", limit, cursor } = {}) {
+  const kinds = OUTLET_KINDS[kind] || OUTLET_KINDS.any;
+  const name = genreOf(genre) || clean(searchText(genre), 40);
+  const wanted = townWords(region);
+  if (!name && !wanted.length) return { error: "place" };
+  const terms = name ? genreTerms(name) : [];
+  const list = rows.map(publicRow).filter(row => {
+    if (!row || !kinds.includes(row.kind)) return false;
+    if (wanted.length && !townMatches(wanted, `${textOf(row.regions)} ${row.locality || ""} ${row.address || ""} ${row.country || ""} ${textOf(row.languages)}`)) return false;
+    if (!terms.length) return true;
+    const text = ` ${searchText(`${textOf(row.genres)} ${textOf(row.categories)} ${row.name} ${row.outletKind || ""}`)} `;
+    return terms.some(term => text.includes(` ${term}`));
+  }).sort((a, b) => (a.contactVerdict === "verified" ? 0 : 1) - (b.contactVerdict === "verified" ? 0 : 1) || a.name.localeCompare(b.name));
+  const offset = cursorOf(cursor), size = limitOf(limit);
+  return { genre: name, region: clean(region, 60), results: list.slice(offset, offset + size).map(placeCard), total: list.length, next: nextOf(offset, size, list.length) };
+}
+
+// The tools, with every hint explicit (Anthropic: title + hints; OpenAI: all three). Descriptions say what the tool does,
+// when to use it and its limits, and never tell the model how to behave or point to other tools (spec section 2).
+const LANGUAGE_FIELD = { type: "string", enum: [...MCP_LANGUAGES], description: "Language for the answer: en, it, fr or es. Defaults to en." };
+export const TOOLS = Object.freeze([
+  {
+    name: "ask_sigmund",
+    title: "Ask Sigmund a music business question",
+    description: "Answers a music business question for artists, bands, managers, labels and promoters: booking gigs, touring, press, radio, royalties, distribution and contracts in general. The answer comes from DanzStak's Help and real web pages, with the sources listed, and says when to ask a music lawyer. It gives no legal or tax advice and never makes up a contact, a price or a law. Example: \"how do i get a gig in berlin\".",
+    inputSchema: { type: "object", properties: { question: { type: "string", minLength: 2, maxLength: 1000, description: "The question, as the artist wrote it." }, language: LANGUAGE_FIELD }, required: ["question"], additionalProperties: false },
+    annotations: { title: "Ask Sigmund a music business question", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true }
+  },
+  {
+    name: "find_clubs",
+    title: "Find clubs and promoters",
+    description: "Lists clubs and promoters in a town from DanzStak's own directory, optionally for a genre: name, kind, town, website and how they answer DanzStak bands. Use it to see who puts on shows in a place. It never gives a booking email or phone number. Up to 25 a time, 10 by default; a next cursor gives more. Example: town \"Berlin\", genre \"techno\".",
+    inputSchema: { type: "object", properties: { town: { type: "string", minLength: 2, maxLength: 80, description: "Town or city, any spelling (Koln, Cologne)." }, genre: { type: "string", maxLength: 40, description: "Optional genre, like techno, punk or dnb." }, kind: { type: "string", enum: ["both", "club", "promoter"], description: "Clubs, promoters or both. Defaults to both." }, limit: { type: "integer", minimum: 1, maximum: LIST_MAX }, cursor: { type: "string", maxLength: 40, description: "The next value from the last answer." }, language: LANGUAGE_FIELD }, required: ["town"], additionalProperties: false },
+    annotations: { title: "Find clubs and promoters", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+  },
+  {
+    name: "find_outlets",
+    title: "Find press, radio and record shops",
+    description: "Lists music press, radio stations and shows, and record shops from DanzStak's own directory, by genre and region: name, kind, town or region, website and whether DanzStak checked it. Use it to see who covers or plays a kind of music. It never gives an email or phone number. Up to 25 a time, 10 by default; a next cursor gives more. Example: genre \"punk\", region \"UK\".",
+    inputSchema: { type: "object", properties: { genre: { type: "string", maxLength: 40, description: "Genre, like techno or metal." }, region: { type: "string", maxLength: 80, description: "Town, region or country." }, kind: { type: "string", enum: ["any", "press", "radio", "record_shop"], description: "Defaults to any." }, limit: { type: "integer", minimum: 1, maximum: LIST_MAX }, cursor: { type: "string", maxLength: 40, description: "The next value from the last answer." }, language: LANGUAGE_FIELD }, additionalProperties: false },
+    annotations: { title: "Find press, radio and record shops", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+  }
+]);
+
+// loadDirectory: the directory rows (index.mjs gives a cached read). ask: Ask Sigmund's answer ({ question, language }) →
+// { status, data }. foundingOpen: whether founding places are open. db/commands/tableName: limits and counts.
+export function createSigmundMcp({ db, commands, tableName, loadDirectory = async () => [], ask = null, foundingOpen = async () => false, salt = "", clock = Date.now, log = () => {} }) {
+  const { UpdateItemCommand } = commands;
+  const headers = { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-expose-headers": "mcp-protocol-version" };
+  const http = (statusCode, data) => ({ statusCode, headers, body: data === null ? "" : JSON.stringify(data) });
+  const rpc = (id, result) => http(200, { jsonrpc: "2.0", id, result });
+  const rpcError = (id, code, message) => http(200, { jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+  const iso = () => new Date(clock()).toISOString();
+  const ttl = seconds => ({ N: String(Math.floor(clock() / 1000) + seconds) });
+  const key = tourId => ({ userId: { S: PARTITION }, tourId: { S: tourId } });
+
+  // One counter per network address an hour and a day; the address is hashed with a daily salt and never stored.
+  async function underLimit(address) {
+    const at = iso(), day = at.slice(0, 10), hour = at.slice(0, 13);
+    const who = createHash("sha256").update(`${salt}|${day}|${address || "unknown"}`).digest("hex").slice(0, 24);
+    for (const [window, cap, life] of [[`RATE#${who}#${hour}`, MCP_LIMITS.hour, 2 * 3600], [`RATE#${who}#${day}`, MCP_LIMITS.day, 2 * 86400]]) {
+      try {
+        await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(window), UpdateExpression: "ADD calls :one SET expiresAt = :ttl", ConditionExpression: "attribute_not_exists(calls) OR calls < :cap", ExpressionAttributeValues: { ":one": { N: "1" }, ":cap": { N: String(cap) }, ":ttl": ttl(life) } }));
+      } catch (error) {
+        if (error?.name === "ConditionalCheckFailedException") return { ok: false, which: cap === MCP_LIMITS.hour ? "hour" : "day", who };
+        throw error;
+      }
+    }
+    return { ok: true, who };
+  }
+  // Admin counts (Admin → Sigmund → Connector): calls per tool and app a day, and how each ended. Counts only.
+  async function count(tool, app, outcome) {
+    const day = iso().slice(0, 10);
+    await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(`COUNT#${day}`), UpdateExpression: "ADD #call :one, #out :one SET expiresAt = :ttl", ExpressionAttributeNames: { "#call": `${tool}__${app}`, "#out": `outcome__${outcome}` }, ExpressionAttributeValues: { ":one": { N: "1" }, ":ttl": ttl(120 * 86400) } })).catch(() => {});
+  }
+
+  const text = (body, structured, isError = false) => ({ content: [{ type: "text", text: body }], ...(structured ? { structuredContent: structured } : {}), isError });
+  const lineOf = card => `- ${card.name} (${card.type || card.kind}${card.town ? `, ${card.town}` : ""})${card.website ? ` ${card.website}` : ""}: ${card.standing}`;
+
+  async function callTool(name, args, app) {
+    const lang = language(args?.language), say = SAY[lang];
+    const join = async () => joinLine(app, lang, await foundingOpen().catch(() => false));
+    if (name === "ask_sigmund") {
+      const question = clean(args?.question, 1000);
+      if (question.length < 2) return { result: text(say.question, null, true), outcome: "bad_input" };
+      if (!ask) return { result: text(say.cantWrite, null, true), outcome: "off" };
+      const out = await ask({ question: String(args.question).slice(0, 1000), language: lang });
+      if (out.status !== 200) return { result: text(out.data?.resting ? say.busy : out.status === 400 ? say.question : say.cantWrite, null, true), outcome: out.data?.resting ? "resting" : "failed" };
+      const sources = (out.data.sources || []).filter(source => source?.url).map(source => ({ title: clean(source.title, 160), url: source.url }));
+      const answer = String(out.data.answer || "").trim().slice(0, 6000);
+      const body = [answer, sources.length ? `${say.sources}\n${sources.map(source => `- ${source.title}: ${source.url}`).join("\n")}` : "", await join()].filter(Boolean).join("\n\n");
+      return { result: text(body, { answer, sources }), outcome: "ok" };
+    }
+    if (name === "find_clubs" || name === "find_outlets") {
+      let rows;
+      try { rows = await loadDirectory(); } catch { return { result: text(say.directory, null, true), outcome: "failed" }; }
+      const found = name === "find_clubs" ? findClubs(rows, args || {}) : findOutlets(rows, args || {});
+      if (found.error) return { result: text(say[found.error], null, true), outcome: "bad_input" };
+      const head = name === "find_clubs"
+        ? (found.results.length ? (found.genreMissing ? say.noGenre(found.town, found.genre) : say.clubs(found.town, found.genre)) : say.none(found.town))
+        : (found.results.length ? say.outlets([found.genre, found.region].filter(Boolean).join(", ")) : say.noneAnywhere);
+      const body = [head, found.results.map(lineOf).join("\n"), found.next ? say.more : "", await join()].filter(Boolean).join("\n\n");
+      return { result: text(body, { results: found.results, total: found.total, next: found.next }), outcome: found.results.length ? "ok" : "empty" };
+    }
+    return { result: text(say.unknown, null, true), outcome: "unknown" };
+  }
+
+  async function handle(event) {
+    const method = event.requestContext?.http?.method || event.httpMethod;
+    if (method === "OPTIONS") return { statusCode: 204, headers: { ...headers, "access-control-allow-methods": "POST, GET, OPTIONS", "access-control-allow-headers": "content-type, authorization, mcp-protocol-version, mcp-session-id, accept" }, body: "" };
+    if (method !== "POST") return { ...http(405, { error: "Sigmund answers POST requests at this address. Add https://mcp.danzstak.com/mcp as a connector in your AI app." }), headers: { ...headers, allow: "POST" } };
+    let message;
+    try { message = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || ""); } catch { return http(400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "That wasn't a JSON-RPC message." } }); }
+    if (Array.isArray(message) || !message || message.jsonrpc !== "2.0" || typeof message.method !== "string") return http(400, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Send one JSON-RPC 2.0 message at a time." } });
+    const { id, method: call, params = {} } = message;
+    if (id === undefined) return http(202, null); // a notification (initialized, cancelled): nothing to answer
+    const app = appOf(event.headers || {});
+    if (call === "initialize") {
+      const asked = String(params?.protocolVersion || "");
+      return rpc(id, {
+        protocolVersion: MCP_PROTOCOLS.includes(asked) ? asked : MCP_PROTOCOLS[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { ...MCP_SERVER },
+        instructions: "Sigmund, the music business genius from DanzStak. He connects artists with clubs, press and radio, and answers the music business questions."
+      });
+    }
+    if (call === "ping") return rpc(id, {});
+    if (call === "tools/list") return rpc(id, { tools: TOOLS.map(tool => ({ ...tool, annotations: { ...tool.annotations } })) });
+    if (call === "tools/call") {
+      const name = String(params?.name || "");
+      if (!TOOLS.some(tool => tool.name === name)) return rpcError(id, -32602, `Sigmund has no tool called ${clean(name, 40) || "that"}.`);
+      const started = clock();
+      const limit = await underLimit(event.requestContext?.http?.sourceIp || event.requestContext?.identity?.sourceIp || "");
+      if (!limit.ok) {
+        await count(name, app, "limited");
+        log("sigmund mcp", { tool: name, app, outcome: "limited", caller: limit.who.slice(0, 12) });
+        return rpc(id, text(SAY[language(params?.arguments?.language)][limit.which], null, true));
+      }
+      let out;
+      try { out = await callTool(name, params?.arguments && typeof params.arguments === "object" ? params.arguments : {}, app); }
+      catch (error) { log("sigmund mcp failed", { tool: name, reason: error?.name || "Error" }); out = { result: text(SAY[language(params?.arguments?.language)].cantWrite, null, true), outcome: "failed" }; }
+      await count(name, app, out.outcome);
+      log("sigmund mcp", { tool: name, app, outcome: out.outcome, caller: limit.who.slice(0, 12), ms: clock() - started });
+      return rpc(id, out.result);
+    }
+    if (["resources/list", "prompts/list"].includes(call)) return rpc(id, call === "resources/list" ? { resources: [] } : { prompts: [] });
+    return rpcError(id, -32601, `Sigmund doesn't answer ${clean(call, 40)}.`);
+  }
+
+  return { handle };
+}

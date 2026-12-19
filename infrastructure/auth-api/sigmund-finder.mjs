@@ -615,7 +615,7 @@ export const GENRE_TEMPLATES = Object.freeze({
 });
 // A place a task names in Germany, Austria, Switzerland or Liechtenstein (a country or a large town): what is found
 // for it is saved with its address held, as a lane search for Berlin is.
-const DACH_PLACE = new RegExp(`(?:^|[^\\p{L}])(?:germany|deutschland|austria|österreich|oesterreich|switzerland|schweiz|suisse|svizzera|liechtenstein|berlin|hamburg|munich|münchen|muenchen|cologne|köln|koeln|frankfurt|leipzig|dresden|stuttgart|düsseldorf|duesseldorf|hanover|hannover|bremen|nuremberg|nürnberg|vienna|wien|graz|linz|salzburg|innsbruck|zurich|zürich|zuerich|geneva|genève|geneve|basel|bern|lausanne|lucerne|luzern|vaduz)(?![\\p{L}])`, "iu");
+export const DACH_PLACE = new RegExp(`(?:^|[^\\p{L}])(?:germany|deutschland|austria|österreich|oesterreich|switzerland|schweiz|suisse|svizzera|liechtenstein|berlin|hamburg|munich|münchen|muenchen|cologne|köln|koeln|frankfurt|leipzig|dresden|stuttgart|düsseldorf|duesseldorf|hanover|hannover|bremen|nuremberg|nürnberg|vienna|wien|graz|linz|salzburg|innsbruck|zurich|zürich|zuerich|geneva|genève|geneve|basel|bern|lausanne|lucerne|luzern|vaduz)(?![\\p{L}])`, "iu");
 export const placeKey = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 // A directory row is in a task's places when its town, its country or one of its regions is one of them.
 export function matchesPlace(row, places) {
