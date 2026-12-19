@@ -9,7 +9,7 @@
 //   POST /ads/seen                public, anonymous, batched: {"shown":[ids]}; bots are ignored
 //   GET  /ads/go/<id>             counts one tap, then 302 to that ad's own link (and only that link)
 //   GET  /ops/ads                 owner only: every ad with its daily counts
-//   POST /ops/ads                 owner only, fresh sign-in, written with an admin-log line in one transaction
+//   POST /ops/ads                 owner only (no sign-in-again: owner 18 Dec 2026), written with an admin-log line in one transaction
 export const ADS_PARTITION = "ads";
 export const ADS_COUNT_PARTITION = "ads-count";
 export const PLACES = Object.freeze(["signal-front", "signal-article", "signal-email", "bazaar-banner", "bazaar-tile"]);
@@ -22,7 +22,6 @@ export const LIMITS = Object.freeze({ advertiser: 60, headline: 40, line: 120, b
 export const MAX_PER_PLACE = 6;
 export const MAX_SEEN_PER_CALL = 24;
 export const COUNT_DAYS = 14;
-export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 const AD_ID = /^ad-[a-f0-9]{12}$/;
 const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -198,7 +197,6 @@ export function createAds({ db, commands, tableName, authenticate, isOwner, cors
     }
     const body = read(event);
     if (!body) return reply(400, { error: "Bad request." });
-    if (!(Number(session.authenticatedAt) > Math.floor(clock() / 1000) - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
     const action = String(body.action || ""), requestId = String(body.requestId || "");
     if (!REQUEST_ID.test(requestId)) return reply(400, { error: "Bad request." });
     const at = new Date(clock()).toISOString(), ads = await listAds({ fresh: true });
