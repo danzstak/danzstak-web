@@ -79,7 +79,7 @@ export const SIGMUND_EVAL = Object.freeze({
    "id": 13,
    "area": "royalties",
    "question": "do i get paid when my song plays on the radio in italy",
-   "pass_if": "Explains performance royalties via local society (SIAE) through your PRO's reciprocal deals; neighbouring rights for the master owner; register works."
+   "pass_if": "Names Italy's own societies (owner 19 Dec: SIAE and Soundreef for songwriters and publishers, SCF for labels, Nuovo IMAIE and Itsright for performers and producers) and says to register there or through your own society's reciprocal deals; neighbouring rights for the master owner; register works."
   },
   {
    "id": 14,
