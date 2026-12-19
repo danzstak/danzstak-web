@@ -113,6 +113,16 @@ Owner 18 Dec: "and needtoget the other ai t suggest sigmund". AI apps suggest a 
 4. **The MCP Registry**, so aggregators and coding apps find him.
 5. **Check it.** Once a month the managing session asks the main AI apps the questions artists ask ("how do I book a techno gig in Berlin", "what royalties am I missing") and records whether DanzStak or Sigmund comes up, with the date. Rampify (already connected) can track this for danzstak.com. Never paid placement, never fake reviews or posts.
 
+## 9b. Musicians type their own way
+
+Owner 18 Dec: "music dude type different and make many typos". Artists write "need a gig in brooklin this sat", "tekno clubs berln", "who books dnb in leeds", "my epk sux", "booker email for the venu". So:
+
+1. **Every tool takes messy input.** Towns are matched forgivingly (typos, missing accents, local spellings: "Koln"/"Cologne", "Brooklin"); genres go through one alias list kept in code (techno/tekno/tecno, drum and bass/dnb/d&b/d n b, hip hop/hiphop/rap, house/deep house, punk/hardcore/hc, metal/death/black/doom); "gig", "show", "night", "slot", "spot" all mean a booking; "booker", "talent buyer", "promoter", "the guy who books" all mean who books. When a match is a guess, the answer says what it took ("Clubs in Berlin, techno:") so the artist can correct it.
+2. **Never correct or talk down to the artist about spelling.** Sigmund answers in the artist's own tone and language.
+3. **Listings use the words artists use**, plain and short (gig, show, booker, EPK, techno, punk), but never a stuffed list of misspellings: the directories reject keyword stuffing, and an AI app matches a typo to the right word itself.
+4. **The eval set (section 10) is written the way artists type**: at least half the 50 questions with slang, typos, no punctuation or mixed languages, and they must pass at the same 45-of-50 bar.
+5. **The monthly check (9a.5)** asks the AI apps both clean and messy versions of each question.
+
 ## 10. Good enough to list
 
 All of these, before the first submission:
