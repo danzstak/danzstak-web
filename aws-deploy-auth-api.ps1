@@ -576,20 +576,37 @@ try {
 
   # Ask Sigmund (spec 51): his instructions are DanzStak's own and never in the public repository. They live in the private
   # bucket danzstak-sigmund-private under sigmund/; this managed policy lets the Auth API read only those objects.
+  # The owner's "Run the test" (sigmund-eval.mjs, finder.md Part 24) writes Sigmund's answers to the listing test under
+  # sigmund-eval/ in the same bucket and reads them back to gather the day's file: that prefix only, read and write.
   $sigmundPolicyName = "DanzStakSigmundPromptRead"
   $sigmundPolicyArn = "arn:aws:iam::$($identity.Account):policy/$sigmundPolicyName"
   $sigmundPolicy = Join-Path $TempRoot "danzstak-sigmund-prompt-policy.json"
   @{
     Version = "2012-10-17"
-    Statement = @(@{ Sid = "SigmundPrompt"; Effect = "Allow"; Action = @("s3:GetObject"); Resource = "arn:aws:s3:::danzstak-sigmund-private/sigmund/*" })
+    Statement = @(
+      @{ Sid = "SigmundPrompt"; Effect = "Allow"; Action = @("s3:GetObject"); Resource = "arn:aws:s3:::danzstak-sigmund-private/sigmund/*" },
+      @{ Sid = "SigmundEval"; Effect = "Allow"; Action = @("s3:GetObject", "s3:PutObject"); Resource = "arn:aws:s3:::danzstak-sigmund-private/sigmund-eval/*" }
+    )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $sigmundPolicy -Encoding ascii
-  aws iam get-policy --policy-arn $sigmundPolicyArn --output json 2>$null | Out-Null
+  $sigmundLive = aws iam get-policy --policy-arn $sigmundPolicyArn --output json 2>$null | ConvertFrom-Json
   $sigmundPolicyExists = $LASTEXITCODE -eq 0
   $global:LASTEXITCODE = 0
-  if (-not $sigmundPolicyExists) { Invoke-Change "Create managed policy $sigmundPolicyName (read danzstak-sigmund-private/sigmund/*)" {
+  if (-not $sigmundPolicyExists) { Invoke-Change "Create managed policy $sigmundPolicyName (read danzstak-sigmund-private/sigmund/*, read and write sigmund-eval/*)" {
     aws iam create-policy --policy-name $sigmundPolicyName --policy-document "file://$sigmundPolicy" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Sigmund prompt policy could not be created." }
-  } }
+  } } else {
+    $sigmundLiveDocument = aws iam get-policy-version --policy-arn $sigmundPolicyArn --version-id $sigmundLive.Policy.DefaultVersionId --query 'PolicyVersion.Document' --output json | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0) { throw "Sigmund prompt policy could not be read." }
+    $sigmundWanted = Get-StatementMap (Get-Content -LiteralPath $sigmundPolicy -Raw | ConvertFrom-Json)
+    $sigmundHave = Get-StatementMap $sigmundLiveDocument
+    $sigmundSame = $sigmundWanted.Count -eq $sigmundHave.Count -and -not @($sigmundWanted.Keys | Where-Object { $sigmundHave[$_] -ne $sigmundWanted[$_] }).Count
+    if (-not $sigmundSame) { Invoke-Change "Update managed policy $sigmundPolicyName" {
+      $versions = @(aws iam list-policy-versions --policy-arn $sigmundPolicyArn --query 'Versions[?IsDefaultVersion==`false`]' --output json | ConvertFrom-Json | Sort-Object CreateDate)
+      if ($versions.Count -ge 4) { aws iam delete-policy-version --policy-arn $sigmundPolicyArn --version-id $versions[0].VersionId }
+      aws iam create-policy-version --policy-arn $sigmundPolicyArn --policy-document "file://$sigmundPolicy" --set-as-default --output json | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "Sigmund prompt policy could not be updated." }
+    } }
+  }
   $sigmundAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
   if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
   if ($sigmundAttached -notcontains $sigmundPolicyArn) { Invoke-Change "Attach $sigmundPolicyName to the Auth API role" {

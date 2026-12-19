@@ -1,0 +1,82 @@
+"use strict";
+// The owner's "Run the test" (finder.md Part 24): Sigmund answers the 55 listing-test questions one call at a time, as a
+// signed-in member would be answered, and the answers are saved in the private bucket at sigmund-eval/<date>.json.
+// Owner only; the Auth API may read and write only that prefix; the questions it ships equal tests/sigmund-eval.
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const { pathToFileURL } = require("url");
+const load = file => import(pathToFileURL(path.resolve(file)).href);
+
+(async () => {
+  const E = await load("infrastructure/auth-api/sigmund-eval.mjs");
+  const Q = await load("infrastructure/auth-api/sigmund-eval-questions.mjs");
+  const json = JSON.parse(fs.readFileSync("tests/sigmund-eval/questions.json", "utf8"));
+  assert.deepEqual(JSON.parse(JSON.stringify(Q.SIGMUND_EVAL)), json, "the Auth API's copy equals tests/sigmund-eval/questions.json: copy it again after a change");
+  assert.equal(json.questions.length, 55);
+  assert.equal(E.EVAL_PASS, 50);
+  assert.equal(json.questions.filter(q => q.area === "database").length, 5, "five database questions");
+
+  // The run's date: today or yesterday in San Francisco, else today.
+  const now = Date.parse("2026-12-19T09:00:00Z"); // 1 a.m. 19 Dec in San Francisco
+  assert.equal(E.runDate("", now), "2026-12-19");
+  assert.equal(E.runDate("2026-12-18", now), "2026-12-18");
+  assert.equal(E.runDate("2026-12-01", now), "2026-12-19");
+  assert.equal(E.runDate("../x", now), "2026-12-19");
+
+  const stored = new Map(), asked = [];
+  let owner = true;
+  const handle = E.createSigmundEval({
+    authenticate: async () => ({ userId: "owner" }), isOwner: async () => owner, corsHeaders: () => ({}), allowedOrigins: new Set(["https://danzstak.com"]),
+    answer: async request => { asked.push(request); return request.question.includes("leeds") ? { status: 502, data: { error: "Sigmund couldn't answer." } } : { status: 200, data: { answer: "Answer.", confidence: "checked", sources: [{ kind: "web", title: "T", url: "https://x.example" }], cards: [{ kind: "club", title: "Fabric", subtitle: "London", url: "https://fabric.example", facts: "checked", email: "no@x" }] } }; },
+    putObject: async (key, body) => { stored.set(key, body); }, getObject: async key => { if (!stored.has(key)) throw new Error("NoSuchKey"); return stored.get(key); },
+    clock: () => now
+  });
+  const event = (method, body, origin = "https://danzstak.com") => ({ headers: { origin }, body: body ? JSON.stringify(body) : "" });
+  assert.equal(await handle(event("GET"), "GET", "/ops/sigmund"), null, "other paths pass through");
+  owner = false;
+  assert.equal((await handle(event("GET"), "GET", E.EVAL_PATH)).statusCode, 403, "owner only");
+  owner = true;
+  assert.equal((await handle(event("GET", null, "https://evil.example"), "GET", E.EVAL_PATH)).statusCode, 403, "DanzStak's own pages only");
+  const start = JSON.parse((await handle(event("GET"), "GET", E.EVAL_PATH)).body);
+  assert.equal(start.ids.length, 55); assert.equal(start.pass, 50); assert.equal(start.date, "2026-12-19");
+
+  for (const id of [1, 2]) {
+    const out = await handle(event("POST", { action: "question", id, date: start.date }), "POST", E.EVAL_PATH);
+    assert.equal(out.statusCode, 200);
+  }
+  assert.equal((await handle(event("POST", { action: "question", id: 999 }), "POST", E.EVAL_PATH)).statusCode, 400);
+  assert.deepEqual(asked.map(request => request.signedIn), [true, true], "answered as a signed-in member would be");
+  assert.ok(asked.every(request => request.language === "en"));
+  const one = JSON.parse(stored.get("sigmund-eval/2026-12-19/2.json"));
+  assert.equal(one.question, json.questions[1].question); assert.equal(one.pass_if, json.questions[1].pass_if);
+  assert.equal(one.status, 200); assert.equal(one.cards[0].title, "Fabric");
+  assert.ok(!JSON.stringify(one).includes("no@x"), "only the card's public fields are kept");
+  assert.equal(JSON.parse(stored.get("sigmund-eval/2026-12-19/1.json")).status, 502, "a failed answer is kept as failed, to be graded so");
+
+  const saved = JSON.parse((await handle(event("POST", { action: "save", date: start.date }), "POST", E.EVAL_PATH)).body);
+  assert.equal(saved.saved, "sigmund-eval/2026-12-19.json");
+  assert.equal(saved.answered, 1); assert.equal(saved.missing.length, 53);
+  const file = JSON.parse(stored.get("sigmund-eval/2026-12-19.json"));
+  assert.equal(file.total, 55); assert.equal(file.pass, 50); assert.equal(file.questions.length, 2); assert.equal(file.date, "2026-12-19");
+
+  // Wiring: the route, the grant (that prefix only), the page.
+  const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
+  assert.match(index, /if \(path === EVAL_PATH\) \{ const evalResponse = await sigmundEval\(\)\(event, method, path\)/);
+  assert.match(index, /answer: request => sigmundHandler\(\)\.answer\(request\)/);
+  assert.match(index, /Bucket: sigmundPromptBucket, Key: key, Body: body/);
+  const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
+  assert.match(deploy, /Sid = "SigmundEval"; Effect = "Allow"; Action = @\("s3:GetObject", "s3:PutObject"\); Resource = "arn:aws:s3:::danzstak-sigmund-private\/sigmund-eval\/\*"/);
+  assert.match(deploy, /Sid = "SigmundPrompt"; Effect = "Allow"; Action = @\("s3:GetObject"\); Resource = "arn:aws:s3:::danzstak-sigmund-private\/sigmund\/\*"/, "the prompt stays read only");
+  assert.match(deploy, /Invoke-Change "Update managed policy \$sigmundPolicyName"/, "a changed policy gets a new version");
+  const ops = fs.readFileSync("ops.html", "utf8");
+  assert.match(ops, /<div id="opsSigEval" class="ops-codes__make ops-sig__eval" hidden>/);
+  assert.match(ops, /<button type="button" id="opsSigEvalRun" class="ds-btn ds-btn--go">Run the test<\/button>/);
+  assert.match(ops, /assets\/ops-sigmund-eval\.js\?v=\d+/);
+  assert.match(fs.readFileSync("assets/ops-sigmund.js", "utf8"), /window\.danzstakOpsSigmundEval\?\.open\(askReauth\)/);
+  const page = fs.readFileSync("assets/ops-sigmund-eval.js", "utf8");
+  assert.match(page, /const PATH = "\/ops\/sigmund\/eval"/);
+  assert.match(page, /Tap again to run the test/, "a second tap confirms");
+  for (const lang of ["it", "fr", "es"]) assert.match(page, new RegExp(`${lang}: \\{ "The listing test"`));
+  console.log("Sigmund's listing test: owner only, one question a call, answered as a member, saved to sigmund-eval/<date>.json, that prefix only.");
+})().catch(error => { console.error(error); process.exit(1); });

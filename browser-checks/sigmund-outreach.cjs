@@ -1,7 +1,7 @@
 "use strict";
 // Admin → Sigmund → Backlinks (SIGMUND-BACKLINKS step 1; infrastructure/auth-api/sigmund-outreach.mjs). At
 // 320/360/390/430 (touch) and 1280, English and Italian, with the API answered by fixtures:
-// - the folder sits right after Saved media, closed on load, with the number waiting; a centre tap opens it and the
+// - the folder sits right after Connectors, closed on load, with the number waiting; a centre tap opens it and the
 //   open state is kept;
 // - each draft shows its way, site, why (with the page), the to-address with the page it came from, the subject and
 //   the full text before its Yes and No; both are 44px and their centres reach them;
@@ -72,7 +72,7 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       const label = `${width}px ${lang}`, touch = width < 900, it = lang === "it";
       const { context, page, errors, posts } = await open(browser, { width, lang });
       await page.waitForSelector("#opsSigOut:not([hidden])");
-      assert.ok(await page.evaluate(() => { const order = [...document.querySelectorAll("#opsSigmund > *")].map(node => node.id); return order.indexOf("opsSigOut") === order.indexOf("opsSigMedia") + 1; }), `${label}: right after Saved media`);
+      assert.ok(await page.evaluate(() => { const order = [...document.querySelectorAll("#opsSigmund > *")].map(node => node.id); return order.indexOf("opsSigOut") === order.indexOf("opsSigConnectors") + 1; }), `${label}: right after Connectors (Saved media moved up under the image maker in #1332)`);
       assert.deepEqual(await page.$eval("#opsSigOutToggle", toggle => [toggle.getAttribute("aria-expanded"), document.getElementById("opsSigOutBody").hidden]), ["false", true], `${label}: closed on load`);
       assert.equal(await page.$eval("#opsSigOutTitle", node => node.textContent), it ? "Backlink" : "Backlinks");
       assert.equal(await page.$eval("#opsSigOutSummary", node => node.textContent), it ? "2 in attesa" : "2 waiting");

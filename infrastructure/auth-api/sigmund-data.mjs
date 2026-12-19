@@ -1,17 +1,25 @@
 // Sigmund searches DanzStak's own data (spec 51 part 2, owner 2026-12-07: "what is next" → Sigmund finds clubs,
-// promoters, EPKs and shop items on DanzStak). Only what is already public on DanzStak comes back:
-//   clubs and promoters: the club database (name, town, website, and how they answer DanzStak bands); never a booking
-//     email or phone, which the contact unlock sells and the Booking Agent shows;
+// promoters, EPKs and shop items on DanzStak; finder.md Part 24, owner 18 Dec: "sigmund need to kknow and understand the
+// danzstak dbase"). Only what is already public on DanzStak comes back:
+//   clubs, promoters, record shops, radio stations and news outlets: the venue directory (name, town, website, what kind
+//     of place, and its status in plain words, sigmund-data-map.mjs); never a booking email or phone, which the contact
+//     unlock sells and the Booking Agent shows; held, rejected, removed and closed rows never (shownRow);
 //   EPKs: published EPKs only (the public partition), the same rows EPK search gives;
 //   shop items: items listed in the Bazaar (published shop, published item, in stock).
 // Every result becomes a numbered item in the <danzstak> block, so a card Sigmund shows is always a real record.
+// Counts ("about N techno clubs in Berlin on DanzStak") come from the same cached read, only for a signed-in member.
 import { searchText } from "./epk-search.mjs";
 import { CLUB_TIERS, TIER_RANK } from "./club-directory.mjs";
+import { shownRow, plainStatus } from "./sigmund-data-map.mjs";
+import { townWords, townMatches, genreOf, GENRES } from "./sigmund-mcp.mjs";
 
-export const SIGMUND_DATA_KINDS = ["clubs", "promoters", "epks", "shop"];
+// The directory kinds he looks up, by the word the sorter uses (Part 24, point 5).
+export const PLACE_KINDS = Object.freeze({ clubs: "club", promoters: "promoter", record_shops: "record_shop", radio: "radio", outlets: "outlet" });
+export const SIGMUND_DATA_KINDS = Object.freeze([...Object.keys(PLACE_KINDS), "epks", "shop"]);
 export const SIGMUND_DATA_LIMIT = 5;
 const clean = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const https = value => /^https:\/\/[^\s"'<>]{4,600}$/i.test(String(value || "")) ? String(value) : "";
+const list = value => Array.isArray(value) ? value : String(value || "").split(/\s*[·,;]\s*/).filter(Boolean);
 
 export function cleanSiteAsk(raw) {
   const kind = SIGMUND_DATA_KINDS.includes(raw?.kind) ? raw.kind : "";
@@ -20,37 +28,59 @@ export function cleanSiteAsk(raw) {
 
 const words = value => searchText(value).split(" ").filter(word => word.length > 1).slice(0, 6);
 const has = (text, word) => text.split(" ").some(part => part.startsWith(word));
+const whereOf = record => `${record.locality || ""} ${record.address || ""} ${record.country || ""} ${list(record.regions).join(" ")}`;
+const whatOf = record => searchText(`${record.name} ${list(record.categories).join(" ")} ${list(record.genres).join(" ")} ${String(record.outletKind || "").replace(/_/g, " ")}`);
+// A query word that names a genre matches any of its other spellings (dnb, drum n bass, drum and bass).
+const matchesWord = (what, word) => has(what, word) || (GENRES[genreOf(word)] || []).some(alias => what.includes(searchText(alias)));
 
-// Clubs and promoters: every word of the place must be in the town or address; query words count for name and kind.
+// Directory places of one kind: every word of the place must be in the town, address, country or regions (accents, a
+// known other spelling and a small typo still match); query words count for name, kind of place and genres.
 export function rankClubs(records, { kind, query, place }, limit = SIGMUND_DATA_LIMIT) {
-  const wanted = kind === "promoters" ? "promoter" : "club";
-  const placeWords = words(place), queryWords = words(query);
+  const wanted = PLACE_KINDS[kind] || "club";
+  const placeWords = townWords(place), queryWords = words(query);
   const out = [];
   for (const record of records) {
-    if ((record.kind || "club") !== wanted || record.tier === "removed" || record.status === "rejected" || !record.name) continue;
-    const where = searchText(`${record.locality} ${record.address}`);
-    if (placeWords.length && !placeWords.every(word => has(where, word))) continue;
-    const what = searchText(`${record.name} ${(record.categories || []).join(" ")}`);
-    const hits = queryWords.filter(word => has(what, word)).length;
+    if ((record.kind || "club") !== wanted) continue;
+    const shown = shownRow({ ...record, kind: record.kind || "club" });
+    if (!shown) continue;
+    if (placeWords.length && !townMatches(placeWords, whereOf(shown))) continue;
+    const what = whatOf(shown);
+    const hits = queryWords.filter(word => matchesWord(what, word)).length;
     if (!placeWords.length && queryWords.length && !hits) continue;
     if (!placeWords.length && !queryWords.length) continue;
-    out.push({ record, score: hits });
+    out.push({ record: shown, score: hits });
   }
-  return out.sort((a, b) => (TIER_RANK[a.record.tier] ?? 2) - (TIER_RANK[b.record.tier] ?? 2) || b.score - a.score || (b.record.bookings || 0) - (a.record.bookings || 0) || a.record.name.localeCompare(b.record.name))
+  return out.sort((a, b) => (TIER_RANK[a.record.tier] ?? 2) - (TIER_RANK[b.record.tier] ?? 2) || b.score - a.score || (b.record.contactVerdict === "verified") - (a.record.contactVerdict === "verified") || (b.record.bookings || 0) - (a.record.bookings || 0) || a.record.name.localeCompare(b.record.name))
     .slice(0, limit).map(item => item.record);
 }
 
-// What Sigmund and the card may say about a club: plain facts, no contact details.
-export function clubCard(record) {
-  const standing = record.tier === "verified" ? `booked ${record.bookings} DanzStak ${record.bookings === 1 ? "band" : "bands"}`
-    : record.tier === "replied" ? "answers DanzStak bands"
-    : record.tier === "quiet" ? "a DanzStak pitch went unopened" : "not verified yet";
+// About how many places of a kind are in a town (and genre) on DanzStak: for a signed-in member's answer only, never
+// anything public (no numbers in print). Held, rejected and removed rows are never counted.
+export function countPlaces(records, { kind, query, place }) {
+  const wanted = PLACE_KINDS[kind];
+  const placeWords = townWords(place);
+  if (!wanted || !placeWords.length) return null;
+  const genre = genreOf(query);
+  let count = 0;
+  for (const record of records) {
+    if ((record.kind || "club") !== wanted) continue;
+    const shown = shownRow({ ...record, kind: record.kind || "club" });
+    if (!shown || !townMatches(placeWords, whereOf(shown))) continue;
+    if (genre && !matchesWord(whatOf(shown), genre)) continue;
+    count += 1;
+  }
+  return { kind: wanted, place: clean(place, 60), genre, count };
+}
+
+const KIND_WORD = { club: "club", promoter: "promoter", record_shop: "record shop", radio: "radio", outlet: "press" };
+// What Sigmund and the card may say about a place: public facts and its status in plain words, no contact details.
+export function clubCard(record, now = Date.now()) {
   return {
-    kind: record.kind === "promoter" ? "promoter" : "club",
+    kind: KIND_WORD[record.kind] || "club",
     title: clean(record.name, 120),
-    subtitle: clean(record.locality || record.address, 120),
+    subtitle: clean(record.locality || record.address || list(record.regions)[0], 120),
     url: https(record.website),
-    facts: [clean(record.locality, 80), clean(record.address, 160), (record.categories || []).slice(0, 3).join(", "), standing].filter(Boolean).join(" · ")
+    facts: [clean(record.locality, 80), clean(record.address, 160), list(record.categories).slice(0, 3).join(", "), list(record.genres).slice(0, 3).join(", "), clean(String(record.outletKind || "").replace(/_/g, " "), 30), plainStatus(record, now)].filter(Boolean).join(" · ")
   };
 }
 
@@ -88,14 +118,14 @@ export function epkCard(result) {
   };
 }
 
-// loadClubs, loadProducts and searchEpks are given by index.mjs (cached reads of the club database, the Bazaar and the
+// loadClubs, loadProducts and searchEpks are given by index.mjs (cached reads of the directory, the Bazaar and the
 // published EPKs). A source that fails gives nothing; Sigmund answers from the rest.
-export function createSigmundData({ loadClubs = async () => [], loadProducts = async () => [], searchEpks = async () => [], log = () => {} }) {
-  return async function find(ask) {
+export function createSigmundData({ loadClubs = async () => [], loadProducts = async () => [], searchEpks = async () => [], log = () => {}, clock = Date.now }) {
+  async function find(ask) {
     const site = cleanSiteAsk(ask);
     if (!site) return [];
     try {
-      if (site.kind === "clubs" || site.kind === "promoters") return rankClubs(await loadClubs(), site).map(clubCard);
+      if (PLACE_KINDS[site.kind]) return rankClubs(await loadClubs(), site).map(record => clubCard(record, clock()));
       if (site.kind === "shop") return rankShop(await loadProducts(), site).map(shopCard);
       const query = [site.query, site.place].filter(Boolean).join(" ");
       if (searchText(query).replace(/\s/g, "").length < 2) return [];
@@ -104,7 +134,19 @@ export function createSigmundData({ loadClubs = async () => [], loadProducts = a
       log("sigmund data unavailable", { kind: site.kind, reason: error?.name || "Error" });
       return [];
     }
+  }
+  // One line for a signed-in member's answer, or "" (Part 24, point 4).
+  find.count = async ask => {
+    const site = cleanSiteAsk(ask);
+    if (!site || !PLACE_KINDS[site.kind]) return "";
+    try {
+      const counted = countPlaces(await loadClubs(), site);
+      if (!counted) return "";
+      const what = `${counted.genre ? `${counted.genre} ` : ""}${KIND_WORD[counted.kind]} rows`;
+      return `About ${counted.count} ${what} in ${counted.place} on DanzStak (for this member only; never in anything public).`;
+    } catch { return ""; }
   };
+  return find;
 }
 
 export { CLUB_TIERS };
