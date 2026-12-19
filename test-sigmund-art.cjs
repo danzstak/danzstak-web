@@ -351,7 +351,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
   for (const id of ["opsSigMedia", "opsSigMediaToggle", "opsSigMediaBody", "opsSigMediaSummary", "opsSigMediaFile", "opsSigArt", "opsSigArtState", "opsSigArtSpend", "opsSigArtMake", "opsSigArtBrief", "opsSigArtSize", "opsSigArtPhoto", "opsSigArtFile", "opsSigArtCanvas", "opsSigArtList"]) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /id="opsSigArt" class="[^"]*" hidden/, "hidden until the server answers");
   assert.match(html, /id="opsSigMediaBody" class="ops-sig__fold-body" hidden>[\s\S]*?id="opsSigArtList"/, "the saved list sits in the Saved media folder, closed on load");
-  assert.ok(html.indexOf('id="opsSigMedia"') > html.indexOf('id="opsSigConnectors"') && html.indexOf('id="opsSigMedia"') < html.indexOf('id="opsSigMentions"'), "Saved media comes right after Connectors");
+  assert.ok(html.indexOf('id="opsSigMedia"') > html.indexOf('id="opsSigArt"') && html.indexOf('id="opsSigMedia"') < html.indexOf('id="opsSigFinder"'), "Saved media comes right under Create Logo/Flyer (owner 18 Dec 2026: \"Saved images go under the image maker\")");
   assert.match(page, /"danzstak_ops_media_open"/, "its open state is kept on this device");
   assert.match(page, /fetch\(`\$\{API\}\/stories`, [^\n]*purpose: "epk"/, "uploads use the site's own signed upload");
   assert.match(html, /<script src="assets\/ops-sigmund-art\.js\?v=\d+" defer><\/script>\s*<script src="assets\/ops-sigmund\.js/);

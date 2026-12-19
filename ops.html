@@ -231,6 +231,18 @@
             <ul id="opsSigArtNew" class="ops-sig__art-list ops-sig__art-new" hidden></ul>
           </form>
         </div>
+        <!-- Saved media, right under Create Logo/Flyer (owner 18 Dec 2026: "Saved images go under the image maker"; and: "folders for connectors logs and saved Media sigmund needs an upload button. To
+             view documents and images for flyers and such"): closed on load like Connectors. Upload pictures and PDFs;
+             Sigmund's pictures, uploads and framed photos, each to view or delete everywhere. assets/ops-sigmund-art.js. -->
+        <div id="opsSigMedia" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigMediaToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigMediaBody"><span class="ops-sig__fold-text"><span id="opsSigMediaTitle" class="ops-sig__fold-name">Saved media</span><span id="opsSigMediaSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigMediaBody" class="ops-sig__fold-body" hidden>
+            <p id="opsSigMediaNote" class="ops-sig__note">Pictures and documents for flyers and such. Only you see them.</p>
+            <label class="ops-give__field"><span id="opsSigMediaFileLabel" class="ops-give__label">Upload a picture or a PDF (up to 20 MB)</span><input id="opsSigMediaFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
+            <p id="opsSigMediaStatus" class="ops-give__status" aria-live="polite"></p>
+            <ul id="opsSigArtList" class="ops-sig__art-list"></ul>
+          </div>
+        </div>
         <!-- Sigmund, the finder (owner 18 Dec 2026, "Need to make the Sigmund admin page cleaner": only Ask Sigmund and
              Create Logo/Flyer stay open; the rest are folders, closed on load): his switch, Run now and today's lines. -->
         <div id="opsSigFinder" class="ops-codes__make ops-sig__connectors">
@@ -254,18 +266,6 @@
           <div id="opsSigConBody" class="ops-sig__fold-body" hidden>
             <p id="opsSigConNote" class="ops-sig__note">Every service Sigmund goes out to has its own switch. Off, he doesn't go. Keys stay in AWS, never here.</p>
             <ul id="opsSigConList" class="ops-sig__conlist"></ul>
-          </div>
-        </div>
-        <!-- Saved media (owner 18 Dec 2026: "folders for connectors logs and saved Media sigmund needs an upload button. To
-             view documents and images for flyers and such"): closed on load like Connectors. Upload pictures and PDFs;
-             Sigmund's pictures, uploads and framed photos, each to view or delete everywhere. assets/ops-sigmund-art.js. -->
-        <div id="opsSigMedia" class="ops-codes__make ops-sig__connectors" hidden>
-          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigMediaToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigMediaBody"><span class="ops-sig__fold-text"><span id="opsSigMediaTitle" class="ops-sig__fold-name">Saved media</span><span id="opsSigMediaSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
-          <div id="opsSigMediaBody" class="ops-sig__fold-body" hidden>
-            <p id="opsSigMediaNote" class="ops-sig__note">Pictures and documents for flyers and such. Only you see them.</p>
-            <label class="ops-give__field"><span id="opsSigMediaFileLabel" class="ops-give__label">Upload a picture or a PDF (up to 20 MB)</span><input id="opsSigMediaFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
-            <p id="opsSigMediaStatus" class="ops-give__status" aria-live="polite"></p>
-            <ul id="opsSigArtList" class="ops-sig__art-list"></ul>
           </div>
         </div>
         <!-- Backlinks (SIGMUND-BACKLINKS step 1, owner 18 Dec 2026; finder.md Part 22): Sigmund's drafts behind his

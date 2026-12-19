@@ -8,7 +8,7 @@
 // - a photo chosen from this device is cut to the size on the canvas (720×1280 for a story) and Save sends a JPEG, the
 //   size and the mark; no AI;
 // - Delete takes two taps: one sends nothing, the second sends delete for that picture;
-// - Saved media (owner 18 Dec 2026) sits right after Connectors, closed on load; a centre tap opens it and the open
+// - Saved media (owner 18 Dec 2026) sits right under Create Logo/Flyer ("Saved images go under the image maker"), closed on load; a centre tap opens it and the open
 //   state is kept; Upload takes a picture through the site's signed upload (POST /stories, a PUT) and sends upload with
 //   its key and name; a PDF shows as a link that opens it;
 // - every control is 44px and its centre reaches it, nothing overflows sideways, no page errors.
@@ -92,11 +92,12 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await page.waitForSelector("#opsSigMedia:not([hidden])");
       assert.deepEqual(await page.$eval("#opsSigMediaToggle", toggle => [toggle.getAttribute("aria-expanded"), document.getElementById("opsSigMediaBody").hidden]), ["false", true], `${label}: Saved media is closed on load`);
       assert.equal(await page.$eval("#opsSigMediaSummary", node => node.textContent), it ? "3 salvati" : "3 saved");
-      assert.ok(await page.evaluate(() => { const order = [...document.querySelectorAll("#opsSigmund > *")].map(node => node.id); return order.indexOf("opsSigMedia") === order.indexOf("opsSigConnectors") + 1; }), `${label}: right after Connectors`);
       // Owner 18 Dec: "the connector should be under the first test box": Words and pictures sits right under Ask Sigmund
       // (and its task card), above the finder, with its own title; its switch stays under Connectors.
       await page.waitForSelector("#opsSigArt:not([hidden])");
       assert.ok(await page.evaluate(() => { const order = [...document.querySelectorAll("#opsSigmund > *")].map(node => node.id); return order.indexOf("opsSigArt") === order.indexOf("opsSigCard") + 1 && order.indexOf("opsSigCard") === order.indexOf("opsSigAskForm") + 1; }), `${label}: right under Ask Sigmund`);
+      // Owner 18 Dec 2026: "Saved images go under the image maker": Saved media is the very next box, on screen right below it.
+      assert.ok(await page.evaluate(() => { const order = [...document.querySelectorAll("#opsSigmund > *")].map(node => node.id), art = document.getElementById("opsSigArt").getBoundingClientRect(), media = document.getElementById("opsSigMedia").getBoundingClientRect(); return order.indexOf("opsSigMedia") === order.indexOf("opsSigArt") + 1 && media.top >= art.bottom && media.top - art.bottom < 60; }), `${label}: Saved media right under Create Logo/Flyer`);
       assert.ok(await page.evaluate(() => { const ask = document.getElementById("opsSigAskForm").getBoundingClientRect(), art = document.getElementById("opsSigArt").getBoundingClientRect(); return art.top >= ask.bottom && art.top - ask.bottom < 60; }), `${label}: on screen right below the Ask box`);
       assert.equal(await page.$eval("#opsSigConList", list => Boolean(list.querySelector("#opsSigArt"))), false, `${label}: not inside the connector list`);
       assert.equal(await page.$eval("#opsSigMediaBody", body => Boolean(body.querySelector("#opsSigArt"))), false, `${label}: not in Saved media`);
