@@ -42,6 +42,60 @@
    "outlet": "UK Vibe",
    "answer": "no",
    "answeredAt": null
+  },
+  {
+   "host": "audiofollia.it",
+   "outlet": "Audiofollia",
+   "answer": "no",
+   "answeredAt": "2026-12-16T20:57:36.098Z"
+  },
+  {
+   "host": "capitolab.es",
+   "outlet": "Capitol",
+   "answer": "no",
+   "answeredAt": "2026-12-16T20:17:22.247Z"
+  },
+  {
+   "host": "divinatenebra.fr",
+   "outlet": "Divina Tenebra",
+   "answer": "no",
+   "answeredAt": "2026-12-16T21:16:00.841Z"
+  },
+  {
+   "host": "fairfaxtimes.com",
+   "outlet": "Fairfax County Times",
+   "answer": "no",
+   "answeredAt": "2026-12-16T16:23:04.410Z"
+  },
+  {
+   "host": "jazzconversation.com",
+   "outlet": "Jazz Conversation",
+   "answer": "no",
+   "answeredAt": "2026-12-16T10:42:55.636Z"
+  },
+  {
+   "host": "nextmag.ca",
+   "outlet": "NEXT Magazine",
+   "answer": "no",
+   "answeredAt": "2026-12-16T22:40:25.487Z"
+  },
+  {
+   "host": "norwegianwood.org",
+   "outlet": "Norwegian Wood",
+   "answer": "no",
+   "answeredAt": "2026-12-16T20:45:09.471Z"
+  },
+  {
+   "host": "radioalmaina.org",
+   "outlet": "Radio Almaina",
+   "answer": "no",
+   "answeredAt": "2026-12-17T08:59:45.221Z"
+  },
+  {
+   "host": "sharonherald.com",
+   "outlet": "The Herald",
+   "answer": "no",
+   "answeredAt": "2026-12-16T23:45:10.191Z"
   }
  ]
 }
