@@ -34,4 +34,8 @@ assert.ok(preload, "head: preloads the hero AVIF");
 assert.equal(preload[1], hero.match(/<source type="image\/avif" srcset="([^"]+)"/)[1], "preload and <source> name the same files");
 assert.ok(head.indexOf(preload[0]) < head.indexOf('<link rel="stylesheet"'), "preload comes before the stylesheets");
 
+// Spec ee74eb6e: the toast/dialog styles no longer block the first paint; app-feedback.js switches them on.
+assert.match(html, /<link rel="stylesheet" href="assets\/app-feedback\.css\?v=\d+" media="print" data-load-late>/, "feedback styles load late");
+assert.match(fs.readFileSync("assets/app-feedback.js", "utf8"), /link\[data-load-late\]\[media="print"\][^\n]*link\.media = "all"/, "app-feedback.js turns them on");
+
 console.log("PASS test-home-speed");
