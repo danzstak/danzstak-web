@@ -75,6 +75,7 @@ import { createShopRelease } from "./shop-release.mjs";
 import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
+import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
 import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
 import { createEventArt, EVENT_ART_PATH } from "./event-art.mjs";
 import { createSigmundOutreach, OUTREACH_PATH, UNSUBSCRIBE_PREFIX, OUTREACH_TAG } from "./sigmund-outreach.mjs";
@@ -408,24 +409,17 @@ async function sigmundPrompt() {
   sigmundPromptCache = { value: String(value || "").trim(), at: Date.now() };
   return sigmundPromptCache.value;
 }
-// Sigmund part 2: what he can find on DanzStak itself. Clubs and promoters from the club database (public business
-// facts only; never the booking email or phone), Bazaar items, published EPKs. Each read is cached 10 minutes.
-let sigmundDataInstance = null, sigmundClubsCache = { at: 0, value: [] }, sigmundShopCache = { at: 0, value: [] };
+// Sigmund part 2: what he can find on DanzStak itself. Clubs, promoters, record shops, radio and news outlets from the
+// directory (public business facts and status fields only; never the booking email or phone), Bazaar items, published
+// EPKs. Each read is cached 10 minutes; Ask Sigmund and the connector share one read of the directory (finder.md Part 24).
+let sigmundDataInstance = null, sigmundShopCache = { at: 0, value: [] };
 const sigmundCached = async (cache, load) => {
   if (Date.now() - cache.at < 10 * 60 * 1000) return cache.value;
   cache.value = await load(); cache.at = Date.now();
   return cache.value;
 };
 const sigmundData = () => sigmundDataInstance ||= createSigmundData({
-  loadClubs: () => sigmundCached(sigmundClubsCache, async () => (await scanAll({
-    TableName: venueDirectoryTable,
-    ProjectionExpression: "venueKey, #kind, #name, locality, address, website, categories, tier, #status, bookings, replies",
-    ExpressionAttributeNames: { "#kind": "kind", "#name": "name", "#status": "status" }
-  }, 20000)).map(item => ({
-    kind: item.kind?.S || "club", name: item.name?.S || "", locality: item.locality?.S || "", address: item.address?.S || "",
-    website: item.website?.S || "", categories: String(item.categories?.S || "").split(" · ").map(value => value.trim()).filter(Boolean),
-    tier: item.tier?.S || "found", status: item.status?.S || "", bookings: Number(item.bookings?.N || 0), replies: Number(item.replies?.N || 0)
-  }))),
+  loadClubs: () => directoryRows(),
   loadProducts: () => sigmundCached(sigmundShopCache, async () => (await queryAll({
     TableName: marketplaceTable, KeyConditionExpression: "pk = :pk AND begins_with(sk, :product)",
     ExpressionAttributeValues: { ":pk": { S: "BAZAAR" }, ":product": { S: "PRODUCT#" } }
@@ -441,20 +435,32 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   readPage: safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }),
   memory: createSigmundMemory({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand }, tableName: toursTable }),
   findOnDanzStak: (...args) => sigmundData()(...args),
+  countOnDanzStak: ask => sigmundData().count(ask),
   loadPrompt: sigmundPrompt,
+  log: (message, details) => console.log(message, details)
+});
+// The owner's "Run the test" (sigmund-eval.mjs, finder.md Part 24): the 55 listing questions answered as a signed-in
+// member would be, saved in the private bucket under sigmund-eval/ (DanzStakSigmundPromptRead's SigmundEval statement).
+let sigmundEvalInstance = null;
+const sigmundEval = () => sigmundEvalInstance ||= createSigmundEval({
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigins,
+  answer: request => sigmundHandler().answer(request),
+  putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
+  getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
   log: (message, details) => console.log(message, details)
 });
 // Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
 // once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
 let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] }, mcpFoundingCache = { at: 0, value: false };
 const sv = value => value?.S ?? (value?.SS ? value.SS : value?.L ? value.L.map(item => item.S).filter(Boolean) : value?.N !== undefined ? Number(value.N) : "");
+const directoryRows = () => sigmundCached(mcpDirectoryCache, async () => (await scanAll({
+  TableName: venueDirectoryTable,
+  ProjectionExpression: "venueKey, #kind, #name, locality, address, website, categories, genres, regions, languages, country, tier, #status, outletStatus, outletKind, rejectedWhy, contactVerdict, checkedAt, lastSeenAt, bookings, replies, payToPlayTickets, payToPlayFee",
+  ExpressionAttributeNames: { "#kind": "kind", "#name": "name", "#status": "status" }
+}, 20000)).map(item => Object.fromEntries(Object.entries(item).map(([field, value]) => [field, sv(value)]))));
 const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
   db, commands: { UpdateItemCommand }, tableName: toursTable,
-  loadDirectory: () => sigmundCached(mcpDirectoryCache, async () => (await scanAll({
-    TableName: venueDirectoryTable,
-    ProjectionExpression: "venueKey, #kind, #name, locality, address, website, categories, genres, regions, languages, country, tier, #status, outletStatus, outletKind, rejectedWhy, contactVerdict, bookings, replies",
-    ExpressionAttributeNames: { "#kind": "kind", "#name": "name", "#status": "status" }
-  }, 20000)).map(item => Object.fromEntries(Object.entries(item).map(([field, value]) => [field, sv(value)])))),
+  loadDirectory: () => directoryRows(),
   ask: question => sigmundHandler().answer(question),
   foundingOpen: () => sigmundCached(mcpFoundingCache, async () => Boolean((await signupCap.status()).open)),
   salt: process.env.AWS_LAMBDA_FUNCTION_NAME || "danzstak",
@@ -8511,6 +8517,7 @@ async function routeRequest(event) {
 
     if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
+    if (path === EVAL_PATH) { const evalResponse = await sigmundEval()(event, method, path); if (evalResponse) return evalResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
     if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }
     if (path === "/founding") { const foundingResponse = await foundingGift.handle(event, method, path); if (foundingResponse) return foundingResponse; }

@@ -18,9 +18,10 @@
   <link rel="stylesheet" href="assets/ops.css?v=24">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
+  <script src="assets/ops-sigmund-eval.js?v=1" defer></script>
   <script src="assets/ops-sigmund-outreach.js?v=1" defer></script>
   <script src="assets/ops-sigmund-art.js?v=6" defer></script>
-  <script src="assets/ops-sigmund.js?v=20" defer></script>
+  <script src="assets/ops-sigmund.js?v=21" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
   <script src="assets/ops.js?v=23" defer></script>
@@ -301,6 +302,16 @@
             <p id="opsSigOutState" class="ops-sig__line" aria-live="polite"></p>
             <ul id="opsSigOutList" class="ops-sig__out-list"></ul>
           </div>
+        </div>
+        <!-- The listing test (finder.md Part 24, owner 18 Dec): Run the test asks Sigmund the 55 questions of
+             tests/sigmund-eval/questions.json one after another, as a signed-in member would ask them, and saves his answers
+             in the private bucket at sigmund-eval/<date>.json. Claude grades them; 50 is a pass. Owner only.
+             assets/ops-sigmund-eval.js fills it; infrastructure/auth-api/sigmund-eval.mjs is the server. -->
+        <div id="opsSigEval" class="ops-codes__make ops-sig__eval" hidden>
+          <h2 id="opsSigEvalTitle" class="ops-section__title">The listing test</h2>
+          <p id="opsSigEvalNote" class="ops-sig__note">Sigmund answers the listing test's questions, one after another. His answers are saved in the private bucket. Claude grades them; 50 is a pass. Keep this page open until it says saved.</p>
+          <p id="opsSigEvalState" class="ops-sig__line" aria-live="polite"></p>
+          <div class="ops-ad__buttons"><button type="button" id="opsSigEvalRun" class="ds-btn ds-btn--go">Run the test</button></div>
         </div>
         <!-- Logs (owner 18 Dec: "the logs need a folder"): mentions, names and brands, the night shift and the security check
              in one folder, closed when the page opens, like Connectors. A red line shows on the closed row. -->
