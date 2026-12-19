@@ -123,6 +123,17 @@ Owner 18 Dec: "music dude type different and make many typos". Artists write "ne
 4. **The eval set (section 10) is written the way artists type**: at least half the 50 questions with slang, typos, no punctuation or mixed languages, and they must pass at the same 45-of-50 bar.
 5. **The monthly check (9a.5)** asks the AI apps both clean and messy versions of each question.
 
+## 9c. Most artists aren't techie
+
+Owner 18 Dec: "most are not techie". So:
+
+1. **No tech words anywhere an artist reads**: never "MCP", "server", "OAuth", "token", "endpoint" in listings, the connector page, sign-in or answers. Say "add Sigmund to ChatGPT", "sign in with your DanzStak account", "Sigmund can send this pitch for you once you say yes".
+2. **Adding him is one tap where the app allows it**: from each directory's Add/Connect button. The connector page (`danzstak.com/sigmund-connector`) shows, per app, the 2-3 steps with a picture of each step (made the way GUIDES makes Help pictures), in en/it/fr/es; the address to paste is shown only under "Using another app?".
+3. **No install needed at all**: Ask Sigmund inside DanzStak stays the easiest way, and every listing and page says so ("Or just ask him on DanzStak").
+4. **Sign-in is the same DanzStak sign-in** the artist already knows, with the permissions in plain sentences (section 5).
+5. **Errors tell the artist what to do next** in plain words, never a code.
+6. **The 50 test questions include ones from someone who has never added a connector** ("how do i use sigmund in chatgpt"), and Sigmund's answer must walk them through it.
+
 ## 10. Good enough to list
 
 All of these, before the first submission:
