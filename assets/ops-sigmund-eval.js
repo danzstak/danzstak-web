@@ -47,11 +47,15 @@
       const start = await call(null);
       if (start?.reauth) { askReauth(status); return; }
       if (!start || !Array.isArray(start.ids)) { status.textContent = t("Couldn't load. Try again."); return; }
-      const ids = start.ids, date = start.date;
+      const ids = start.ids, date = start.date, pace = Math.max(0, Number(start.paceMs) || 0);
+      const wait = ms => new Promise(done => setTimeout(done, ms));
+      const ask = id => call({ action: "question", id, date }).catch(() => null);
       for (let index = 0; index < ids.length; index += 1) {
         status.textContent = t("Answering {done} of {total}…", { done: num(index + 1), total: num(ids.length) });
-        // One quiet retry; a question that still fails is named at the end.
-        const out = await call({ action: "question", id: ids[index], date }).catch(() => null) || await call({ action: "question", id: ids[index], date }).catch(() => null);
+        // Questions go the server's gap apart (the AI service's per-minute limit). One quiet retry after a longer
+        // wait; a question that still fails is named at the end.
+        if (index) await wait(pace);
+        const out = await ask(ids[index]) || await wait(pace * 3).then(() => ask(ids[index]));
         if (out?.reauth) { askReauth(status); return; }
       }
       status.textContent = t("Saving…");

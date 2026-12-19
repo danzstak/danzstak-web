@@ -13,6 +13,9 @@ import { SIGMUND_EVAL } from "./sigmund-eval-questions.mjs";
 export const EVAL_PATH = "/ops/sigmund/eval";
 export const EVAL_PREFIX = "sigmund-eval/";
 export const EVAL_PASS = 50;
+// Bedrock lets this account send Claude Haiku 4.5 10 requests a minute (seen 19 Dec: the first run went faster and was
+// throttled). The page waits this long between questions, so the run stays under it with room for members' questions.
+export const EVAL_PACE_MS = 8000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const clean = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const pacificDay = ms => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
@@ -51,7 +54,7 @@ export function createSigmundEval({ authenticate, isOwner, corsHeaders, allowedO
     if (!session?.userId) return reply(401, { error: "Authentication required." });
     if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Not found" });
     if (!await isOwner(session.userId)) return reply(403, { error: "Not found" });
-    if (method === "GET") return reply(200, { ids: [...byId.keys()], pass: EVAL_PASS, date: runDate("", clock()) });
+    if (method === "GET") return reply(200, { ids: [...byId.keys()], pass: EVAL_PASS, date: runDate("", clock()), paceMs: EVAL_PACE_MS });
     let body = null;
     try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { body = null; }
     if (!body || typeof body !== "object") return reply(400, { error: "Bad request." });
