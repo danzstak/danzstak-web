@@ -137,8 +137,8 @@ const jpegSize = buffer => {
   session = null;
   assert.equal((await call("POST", "/ops/signal-issue", { number: 1, cover: letter.id })).statusCode, 401);
   session = { userId: owner, authenticatedAt: Math.floor(now / 1000) - 3600 };
-  const stale = await call("POST", "/ops/signal-issue", { number: 1, cover: letter.id });
-  assert.equal(stale.statusCode, 403); assert.equal(json(stale).reauthenticationRequired, true, "a stale sign-in is asked to sign in again");
+  const stale = await call("POST", "/ops/signal-issue", { number: 1, cover: letter.id }, { origin: "https://evil.test" });
+  assert.notEqual(json(stale).reauthenticationRequired, true, "Owner 18 Dec 2026: Admin works until he signs out: an older sign-in (still signed in) is never asked to sign in again"); assert.equal(stale.statusCode, 403, "only from DanzStak's pages");
   session = { userId: owner, authenticatedAt: Math.floor(now / 1000) };
   assert.equal((await call("POST", "/ops/signal-issue", { number: 1, cover: letter.id }, { origin: "https://evil.test" })).statusCode, 403, "only from DanzStak's pages");
   assert.equal((await call("POST", "/ops/signal-issue", { number: 1, cover: "000000000-00000000" })).statusCode, 400, "a story that isn't in the issue is refused");
