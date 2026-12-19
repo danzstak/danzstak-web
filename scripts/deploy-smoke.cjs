@@ -93,6 +93,15 @@ const checks = [
     status: 200,
     body: (json, text) => /<h1>THE SIGNAL<\/h1>/.test(text) && !/<form/.test(text),
   },
+  // The Sigmund connector at its own address (spec 64, section 11, step 1): mcp.danzstak.com reaches the same function,
+  // and a plain visit gets our own 405 telling apps where to connect.
+  {
+    name: "Sigmund connector (its own address, mcp.danzstak.com)",
+    url: "https://mcp.danzstak.com/mcp",
+    status: 405,
+    expected: "our own 405",
+    body: json => /https:\/\/mcp\.danzstak\.com\/mcp/.test(json?.error || ""),
+  },
   {
     name: "Call-signaling (signed-out directory)",
     path: "/calls/directory",
@@ -106,7 +115,7 @@ async function once(check) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const started = Date.now();
   try {
-    const response = await fetch(`${apiBase}${check.path}`, {
+    const response = await fetch(check.url || `${apiBase}${check.path}`, {
       headers: { origin: "https://danzstak.com", "user-agent": "DANZSTAK-deploy-smoke/1.0" },
       signal: controller.signal,
     });
@@ -134,9 +143,9 @@ async function main() {
       if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, pauseMs));
     }
     if (!result.ok) failed++;
-    const line = `${result.ok ? "PASS" : "FAIL"}  ${check.name}: GET ${check.path} -> ${result.status} (expected ${check.expected || check.status}), ${result.ms} ms`;
+    const line = `${result.ok ? "PASS" : "FAIL"}  ${check.name}: GET ${check.url || check.path} -> ${result.status} (expected ${check.expected || check.status}), ${result.ms} ms`;
     console.log(line);
-    lines.push(`| ${result.ok ? "pass" : "**FAIL**"} | ${check.name} | \`GET ${check.path}\` | ${result.status} | ${result.ms} ms |`);
+    lines.push(`| ${result.ok ? "pass" : "**FAIL**"} | ${check.name} | \`GET ${check.url || check.path}\` | ${result.status} | ${result.ms} ms |`);
   }
   if (process.env.GITHUB_STEP_SUMMARY) {
     require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY,
