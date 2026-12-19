@@ -292,6 +292,27 @@
   // closed row names what is inside and says how many red lines there are, so a red never hides behind the fold.
   const LOG_KEY = "danzstak_ops_logs_open";
   const LOG_PARTS = [["opsSigNight", "Night shift"], ["opsSigSecurity", "Security check"], ["opsSigMentions", "New mentions"], ["opsSigBrand", "Names and brands"]];
+  // Sigmund, the finder: a folder like Logs (owner 18 Dec 2026: "Need to make the Sigmund admin page cleaner", "Two
+  // boxes, rest folded"), closed on load, its open state kept on this device. The closed row says on or off.
+  const FINDER_KEY = "danzstak_ops_finder_open";
+  function foldFinder() {
+    const toggle = byId("opsSigFinderToggle"), body = byId("opsSigFinderBody"), summary = byId("opsSigState").textContent;
+    byId("opsSigFinderSummary").textContent = summary;
+    const show = open => {
+      toggle.setAttribute("aria-expanded", String(open));
+      body.hidden = !open;
+      toggle.setAttribute("aria-label", [`${t("Sigmund, the finder")}: ${t(open ? "open" : "closed")}`, summary].filter(Boolean).join(". "));
+    };
+    let open = false;
+    try { open = localStorage.getItem(FINDER_KEY) === "1"; } catch {}
+    show(open);
+    toggle.onclick = () => {
+      const next = toggle.getAttribute("aria-expanded") !== "true";
+      try { localStorage.setItem(FINDER_KEY, next ? "1" : "0"); } catch {}
+      show(next);
+    };
+  }
+
   function foldLogs() {
     const shown = LOG_PARTS.filter(([id]) => !byId(id).hidden);
     byId("opsSigLogs").hidden = !shown.length;
@@ -518,14 +539,10 @@
     }));
     const connectors = Array.isArray(state.connectors) ? state.connectors : [];
     byId("opsSigConnectors").hidden = !connectors.length;
-    // Pictures' Make and Frame tools live inside the Pictures connector's row (owner 18 Dec 2026: "This connector needs to
-    // come out of the folder and part of the [Pictures] connector or under it"). Held before the list is redrawn.
-    const art = byId("opsSigArt");
     byId("opsSigConList").replaceChildren(...connectors.map(connectorRow));
-    const artRow = byId("opsSigConList").querySelector('[data-connector="art"]');
-    if (art && artRow) { artRow.append(art); art.classList.add("is-placed"); }
     foldConnectors(connectors);
     foldLogs();
+    foldFinder();
     const tasks = state.tasks || [];
     byId("opsSigTaskCount").textContent = !tasks.length ? t("No tasks yet.") : t(tasks.length === 1 ? "1 task" : "{n} tasks", { n: number(tasks.length) });
     byId("opsSigList").replaceChildren(...tasks.map(row));

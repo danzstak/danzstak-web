@@ -353,6 +353,4 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-sig__out-link{overflow-wrap:anywhere}
 .ds .ops-sig__out-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ds .ops-sig__out-actions .ds-btn{min-height:44px;min-width:44px}
-.ds .ops-sig__con > .ops-sig__art{flex:1 0 100%;box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:4px 0 0;padding:0;border:0;background:none;box-shadow:none}
-.ds .ops-sig__con > .ops-sig__art > #opsSigArtTitle{display:none}
-.ds .ops-sig__art:not(.is-placed){display:none}
+.ds .ops-sig__art-new{grid-template-columns:minmax(0,1fr);max-width:420px;margin-top:var(--ds-space-12)}

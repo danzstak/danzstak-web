@@ -202,7 +202,6 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       assert.ok(await page.$eval("#opsSigNight", block => block.compareDocumentPosition(document.getElementById("opsSigSecurity")) & Node.DOCUMENT_POSITION_FOLLOWING), `${label}: the night comes before the security check`);
       if ((width === 320 || width === 390) && scheme === "light") await (await page.$("#opsSigNight")).screenshot({ path: path.join(output, `night-${width}-${lang}.png`) });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${label}: no sideways scroll`);
-      if (width === 390 && scheme === "light") await (await page.$("#opsSigmund .ops-sig__status")).screenshot({ path: path.join(output, `status-390-${lang}.png`) });
       assert.match(await page.$eval("#opsSigTaskCount", line => line.textContent), it ? /^3 compiti$/ : /^3 tasks$/);
       assert.match(await page.$eval("#opsSigList", list => list.textContent), it ? /In corso[\s\S]*In pausa[\s\S]*Fatto/ : /Running[\s\S]*Paused[\s\S]*Done/);
 
@@ -221,6 +220,15 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       if ((width === 390 || width === 1280) && scheme === "light") await page.screenshot({ path: path.join(output, `found-${width}-${lang}.png`) });
       await centreTap(page, "#opsListClose", touch);
       await page.waitForSelector("#opsList", { state: "hidden" });
+
+      // Owner 18 Dec 2026: "Need to make the Sigmund admin page cleaner", "Two boxes, rest folded": the finder is a folder,
+      // closed on load, its row saying on or off; a centre tap opens it.
+      assert.deepEqual(await page.$eval("#opsSigFinderToggle", toggle => [toggle.getAttribute("aria-expanded"), document.getElementById("opsSigFinderBody").hidden]), ["false", true], `${label}: the finder is closed on load`);
+      assert.equal(await page.$eval("#opsSigFinderSummary", node => node.textContent), await page.$eval("#opsSigState", node => node.textContent), `${label}: its row says on or off`);
+      assert.ok(await page.$eval("#opsSigFinderToggle", toggle => toggle.getBoundingClientRect().height >= 44), `${label}: the finder's row is 44px`);
+      await centreTap(page, "#opsSigFinderToggle", touch);
+      assert.equal(await page.$eval("#opsSigFinderBody", body => body.hidden), false, `${label}: a centre tap opens the finder`);
+      if (width === 390 && scheme === "light") await (await page.$("#opsSigmund .ops-sig__status")).screenshot({ path: path.join(output, `status-390-${lang}.png`) });
 
       // Run now shows only while he is switched on.
       assert.equal(await page.$eval("#opsSigRun", button => button.hidden), true, `${label}: switched off, no Run now`);
