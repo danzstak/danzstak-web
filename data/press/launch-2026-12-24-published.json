@@ -1,4 +1,16 @@
 {
  "release": "2026-12-24",
- "pieces": []
+ "pieces": [],
+ "mirrors": [
+  {
+   "host": "prlog.org",
+   "outlet": "PRLog",
+   "url": "https://www.prlog.org/13190381-danzstak-debuts-tour-booking-network-and-press-wire-built-for-independent-bands.html",
+   "published": "2026-12-16",
+   "language": "en",
+   "real": false,
+   "foundAt": "2026-12-19T21:55:00Z",
+   "note": "self-posted by DanzStak"
+  }
+ ]
 }
