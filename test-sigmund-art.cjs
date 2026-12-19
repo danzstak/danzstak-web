@@ -337,7 +337,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
   assert.match(deployScript, /Detach the retired DanzStakStabilityKeyRead/, "the retired Stability key policy comes off the role");
   const eraser = read("infrastructure/auth-api/account-eraser.mjs");
   assert.match(eraser, /MEDIA_FOLDERS = Object\.freeze\(\["users", "stories", "messages", "epk", "sigmund\/art"\]\)/);
-  assert.match(eraser, /`sigmund-art#\$\{m\.userId\}`\]\) if \(!\(await wipe\(partition\)\)\)/, "the eraser takes the member's art records");
+  assert.match(eraser, /`sigmund-art#\$\{m\.userId\}`(?:, `event-art#\$\{m\.userId\}`)?\]\) if \(!\(await wipe\(partition\)\)\)/, "the eraser takes the member's art records");
   const deploy = read("aws-deploy-auth-api.ps1");
   assert.match(deploy, /"GET \/sigmund\/art", "POST \/sigmund\/art"/);
   assert.match(deploy, /Sid = "SigmundArtWrite"; Effect = "Allow"; Action = @\("s3:PutObject"\); Resource = "arn:aws:s3:::\$eraserBucket\/sigmund\/art\/\*"/);
