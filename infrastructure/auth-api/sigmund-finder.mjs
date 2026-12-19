@@ -10,8 +10,10 @@
 // - Nothing here sends anything to anyone. The finder's Lambda has no SES permission.
 // - A desk address is saved only in the private contact store, never on a directory row, in a log or in the run log.
 //   A person's address or a free-mail address is never saved (PERSON is flagged for the lawyer's review, without it).
-// - Germany, Austria, Switzerland and Liechtenstein: no address is read or kept until the lawyer says yes, so a find
-//   there stays a candidate in his memory (contactVerdict "dach-held") and never goes into the directory.
+// - Germany, Austria, Switzerland and Liechtenstein: the lawyer said yes (owner 19 Dec 2026), so places there are found,
+//   checked and saved like anywhere else (dach-hold.mjs). While DACH_HOLD is on again, no address is read or kept there: a
+//   club or a promoter his judge calls OK goes into the directory with its name, town and website only (contactVerdict
+//   "dach-held"; owner 19 Dec: "all those german clubs", "Hunt DACH clubs"); any other kind stays a candidate.
 // - Caps per run and per day; the kill switch is read before anything else. A dry run (the default) writes nothing to
 //   the directory, the contact store, the ledger or the counters: it keeps only the run log and the day's spend.
 //
@@ -30,6 +32,7 @@
 // write adds the website fields only, and only where the row still has none; the row is then checked by the verify
 // pass at once. The regular site pass takes SITE_RUN searches a run; a site task shares the owner's searches.
 
+import { DACH_HOLD } from "./dach-hold.mjs";
 import { OPEN_STATUSES, SEARCHES_PER_PLACE, SITE_SEARCHES, TASK_LIMITS, TASK_RUN, askRule, normalizeCard, taskCost } from "./sigmund-tasks.mjs";
 import { samePlaceKey } from "./place-key.mjs";
 import { nightOf, nightRun } from "./sigmund-night.mjs";
@@ -44,6 +47,9 @@ export const LANES = Object.freeze([
   { lane: "record_shop", kind: "record_shop", share: 0.05 },
   { lane: "crew", kind: "promoter", share: 0.05 }
 ]);
+// The kinds saved from Germany, Austria, Switzerland and Liechtenstein without an address (owner 19 Dec: "Hunt DACH
+// clubs"). Outlets, radio and shops there stay candidates: The Signal's invitation and a shop's mail need an address.
+export const DACH_ROW_KINDS = Object.freeze(["club", "promoter"]);
 export const FIRST_CITIES = Object.freeze(["Berlin", "Paris"]);
 export const RUN_CAPS = Object.freeze({ brave: 60, fetches: 400, haiku: 300, sonnet: 20, stations: 6, verify: 40, links: 30, ms: 15 * 60 * 1000 });
 // Station-directory lookups (radio-browser.info) for the radio lane: at most this many homepages per lookup.
@@ -168,10 +174,12 @@ export function outboundLinks(html, pageUrl, host, limit = LINKS_PER_PAGE) {
   }
   return out;
 }
-// Germany and Austria: no cold email until the lawyer says yes. Switzerland and Liechtenstein are held the same way,
-// as the sends already do in practice. The country comes from the search's city, the judge or the site's domain.
+// Germany, Austria, Switzerland and Liechtenstein. The country comes from the search's city, the judge or the site's
+// domain. isDachPlace says where a place is; coldEmailBlocked says it is held, which is only while DACH_HOLD is on (the
+// lawyer said yes, owner 19 Dec 2026).
 const DACH_COUNTRY = /^(?:germany|deutschland|de|austria|österreich|oesterreich|at|switzerland|schweiz|suisse|svizzera|ch|liechtenstein|li)$/i;
-export const coldEmailBlocked = (host, ...countries) => /\.(?:de|at|ch|li)$/.test(bare(host)) || countries.some(country => DACH_COUNTRY.test(String(country || "").trim()));
+export const isDachPlace = (host, ...countries) => /\.(?:de|at|ch|li)$/.test(bare(host)) || countries.some(country => DACH_COUNTRY.test(String(country || "").trim()));
+export const coldEmailBlocked = (host, ...countries) => DACH_HOLD && isDachPlace(host, ...countries);
 
 // One address, classed for a kind of place: "role" (a desk on the site's own domain), "maybe-person", "free-mail",
 // "other-domain", "not-desk" or "invalid". Only "role" is ever stored.
@@ -626,7 +634,7 @@ export function taskQueries(brain, card) {
   const places = (card.places.length ? card.places : cities.map(city => city.name)).map(place => {
     const known = cities.find(city => placeKey(city.name) === placeKey(place));
     const where = known ? known.name : place, country = known ? String(known.country || "") : "";
-    return { where, city: known ? known.name : "", country, held: DACH_PLACE.test(where) || coldEmailBlocked("", country) };
+    return { where, city: known ? known.name : "", country, held: DACH_HOLD && (DACH_PLACE.test(where) || isDachPlace("", country)) };
   });
   const templates = (lane, genre) => {
     const own = (Array.isArray(brain?.lanes?.[lane]?.queries) ? brain.lanes[lane].queries : []).filter(t => typeof t === "string" && t.includes("{city}"));
@@ -735,7 +743,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
   async function run({ stopByMs } = {}) {
     const startMs = clock(), at = new Date(startMs).toISOString();
     const endMs = Math.min(startMs + RUN_CAPS.ms - RUN_MARGIN_MS, Number.isFinite(stopByMs) ? stopByMs : Infinity);
-    const report = { at, dryRun: Boolean(dryRun), stopped: "", connectorsOff: [...off].sort(), searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, held: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0, held: 0 },
+    const report = { at, dryRun: Boolean(dryRun), stopped: "", connectorsOff: [...off].sort(), searches: 0, stations: 0, fetches: 0, haiku: 0, sonnet: 0, usd: 0, codes: {}, saved: {}, verified: {}, dach: {}, held: {}, contacts: {}, flagged: 0, skipped: { platform: 0, seen: 0, exists: 0, sameName: 0, unread: 0 }, links: { found: 0, read: 0, saved: 0, held: 0 },
       verify: { rows: 0, fetches: 0, verdicts: {}, verified: {}, flagged: 0, skipped: { platform: 0, dach: 0, unread: 0, mxError: 0, taken: 0 } },
       site: { rows: 0, listing: 0, searches: 0, read: 0, found: 0, none: 0, ambiguous: 0, duplicate: 0, closed: 0, unread: 0, held: 0, noTown: 0, taken: 0, maps: { google: 0, osm: 0, mismatch: 0, leads: 0, confirmed: 0 } },
       lessons: { searchesResting: 0, citiesResting: 0, searchesKept: 0, searchesNowResting: 0, citiesNowResting: 0, sitesResting: 0, sitesNoted: 0, ownerSaid: 0 }, tasks: [], inbox: null, watch: null, web: null, brand: null }; // site.rows: places handled
@@ -914,7 +922,8 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       // is the place (judged OK, open, not a listing, not a duplicate) and its desk address passed the four-part test.
       // Anything else stays a candidate in his own memory, with its verdict, and is looked at again after its recheck;
       // it is never in the directory, so it is never mailed. Germany, Austria, Switzerland and Liechtenstein stay out.
-      if (contact.verdict !== "verified") {
+      const dachRow = blocked && contact.verdict === "dach-held" && DACH_ROW_KINDS.includes(lane.kind);
+      if (contact.verdict !== "verified" && !dachRow) {
         bump("held", contact.verdict);
         if (from) report.links.held += 1;
         tally(task, "held");
@@ -927,7 +936,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
         sourceName: "Sigmund, from the place's own website", locality: cleanText(facts.city || (from ? "" : city), 80), country: cleanText(facts.country || (from ? "" : country), 60),
         categories: Array.isArray(facts.genres) ? facts.genres.map(genre => cleanText(genre, 30)).filter(Boolean).slice(0, 8).join(" · ") : "",
         contactVerdict: contact.verdict, contactCheckedAt: checkedAt, contactCheckedBy: "sigmund-finder", firstFoundBy: "sigmund-finder", firstFoundAt: checkedAt, addedBy: ADDED_BY,
-        verifiedAt: checkedAt, contactFoundOn: contact.foundOn,
+        ...(dachRow ? { siteReadAt: checkedAt } : { verifiedAt: checkedAt, contactFoundOn: contact.foundOn }),
         ...(lane.kind === "outlet" ? { outletStatus: "candidate" } : {}),
         ...(from ? { firstFoundVia: `link:${from}` } : {}),
         ...(task ? { foundForTask: task.id } : {})
@@ -935,13 +944,15 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       if (!dryRun) {
         const isNew = await store.saveRow(row);
         if (!isNew) { tally(task, "skipped"); return ""; }
-        await store.saveContact(row.venueKey, { kind: lane.kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
-        await store.bump(lane.kind, true);
+        if (!dachRow) await store.saveContact(row.venueKey, { kind: lane.kind, to: contact.to, foundOn: contact.foundOn, checkedAt });
+        await store.bump(lane.kind, !dachRow);
       }
       bump("saved", lane.kind);
       if (from) report.links.saved += 1;
-      bump("verified", lane.kind);
       tally(task, "kept");
+      // A DACH club is in the directory with no address: counted as saved and as "dach", never as verified.
+      if (dachRow) { bump("dach", lane.kind); return ""; }
+      bump("verified", lane.kind);
       tally(task, "verified");
       return "";
     };
@@ -1021,7 +1032,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       const was = String(entry?.website || "").trim();
       if (!ROW_KEY.test(key) || siteKeys.has(key) || !VERIFY_KINDS.includes(entry?.kind) || (was && !notOwnSite(hostOf(was)))) { tally(task, "skipped"); return ""; }
       const regions = [].concat(entry.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/));
-      const held = coldEmailBlocked("", entry.country, ...regions) || DACH_PLACE.test(String(entry.locality || ""));
+      const held = DACH_HOLD && (isDachPlace("", entry.country, ...regions) || DACH_PLACE.test(String(entry.locality || "")));
       const queries = held || !canSearch ? [] : siteQueries(entry);
       if (!held && queries.length && Math.min(room, budget.room("brave")) < queries.length) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
       siteKeys.add(key);

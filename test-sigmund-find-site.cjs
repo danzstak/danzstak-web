@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // Places saved with no website (docs/sigmund-training/finder.md Part 4c): Sigmund searches five times, five different
 // ways, for the place's own site (owner 13 Dec: "do deep searches", "atleast 5 of the,", "dig deep"), keeps it only when that site's own home page shows the place's name and where it is and says it is the
 // place's site, writes the website fields only where the row still has none, and checks the row at once. Offline, with

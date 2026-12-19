@@ -1,3 +1,4 @@
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // SIGMUND-WATCH part 5: mentions across the whole web (docs/sigmund-training/finder.md Part 13 point 4: "Mentions on
 // sites DanzStak never touched need web search: once the Brave key is in Secrets Manager, a weekly search of the watch
 // terms. A site found that way joins the touched list as 'mentioned us'").

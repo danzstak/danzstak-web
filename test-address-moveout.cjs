@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // A tight database, addresses that aren't verified (owner 2026-12-13: "make a tight dbase"; spec 49 Part 6d). The
 // owner's rule: an address is kept only when verified on the place's own site, never a free-mail or maybe-person one.
 // Only what that rule already settles is moved out, only on the owner's two taps, only while the row still holds the
