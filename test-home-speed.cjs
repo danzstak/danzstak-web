@@ -24,4 +24,14 @@ for (const ext of ["avif", "webp"]) {
 assert.match(html, /<picture>\n<source type="image\/avif" srcset="assets\/danzstak-logo-240\.avif 240w, assets\/danzstak-logo-480\.avif 480w" sizes="112px">/, "header logo: small AVIF");
 assert.ok(fs.existsSync("assets/danzstak-logo.png"), "the PNG stays (fallback, JSON-LD logo, other pages)");
 
+// Spec df1ecd90: the LCP image is in the HTML, never lazy, fetchpriority high, and preloaded.
+const img = hero.match(/<img class="hero-logo"[^>]*>/)[0];
+assert.match(img, /fetchpriority="high"/, "hero: fetchpriority=high");
+assert.doesNotMatch(img, /loading="lazy"/, "hero: not lazy");
+assert.match(img, /width="1536" height="1024"/, "hero: keeps its size so nothing shifts");
+const preload = head.match(/<link rel="preload" as="image" type="image\/avif" imagesrcset="([^"]+)" imagesizes="([^"]+)" fetchpriority="high">/);
+assert.ok(preload, "head: preloads the hero AVIF");
+assert.equal(preload[1], hero.match(/<source type="image\/avif" srcset="([^"]+)"/)[1], "preload and <source> name the same files");
+assert.ok(head.indexOf(preload[0]) < head.indexOf('<link rel="stylesheet"'), "preload comes before the stylesheets");
+
 console.log("PASS test-home-speed");
