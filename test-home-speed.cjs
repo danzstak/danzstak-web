@@ -38,4 +38,7 @@ assert.ok(head.indexOf(preload[0]) < head.indexOf('<link rel="stylesheet"'), "pr
 assert.match(html, /<link rel="stylesheet" href="assets\/app-feedback\.css\?v=\d+" media="print" data-load-late>/, "feedback styles load late");
 assert.match(fs.readFileSync("assets/app-feedback.js", "utf8"), /link\[data-load-late\]\[media="print"\][^\n]*link\.media = "all"/, "app-feedback.js turns them on");
 
+// Spec 2915931a: connect early to the two other origins the homepage calls.
+assert.match(head, /<link rel="preconnect" href="https:\/\/api\.danzstak\.com" crossorigin>/, "preconnect: API");
+assert.match(head, /<link rel="preconnect" href="https:\/\/www\.rampify\.dev">/, "preconnect: Rampify tracker");
 console.log("PASS test-home-speed");
