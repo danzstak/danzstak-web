@@ -135,6 +135,8 @@ ${europe() ? `<label class="ds-news-tick"><input type="checkbox" name="news" che
       if (!response.ok) return; // signed out: nothing to do
       const profile = (await response.json()).profile || {};
       if (!needsName(profile)) return;
+      // Rampify conversion (spec cd50acec): the account exists now, so count the sign-up once per browser, label only.
+      try { if (!localStorage.getItem("danzstak_signup_counted") && window.danzstakConversion?.("signup")) localStorage.setItem("danzstak_signup_counted", "1"); } catch {}
       await nameStep(profile);
       await lookStep();
       // Answer to join (owner 2026-11-18): a call invitee is walked through device verification by call-invite.js.
