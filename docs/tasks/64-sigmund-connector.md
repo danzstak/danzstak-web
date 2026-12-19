@@ -12,6 +12,11 @@ One remote MCP server, **Sigmund** ("the music business genius"), at `https://mc
 
 It does what Sigmund does inside DanzStak, for artists who live in another AI app: answers music business questions from real sources, finds clubs, outlets, radio and record shops from DanzStak's own verified directory, drafts pitches and press releases, plans a run, and, once the artist signs in, sends pitches through The Stage with replies landing in SYNC. Every listing is written to bring artists in: free to try, the rest on DanzStak.
 
+## 1a. The logo (owner 18 Dec: "Yes the s is the icon", "Yes take the naming off")
+- **Icon:** the tentacle S alone, on white: `assets/sigmund-connector/icon-1024.png`, `icon-512.png`, `icon-192.png`. Every directory's square icon, the connector's favicon and its sign-in page use it.
+- **Wide logo:** the tentacle S with SIGMUND, no line under it: `assets/sigmund-connector/logo-wide.png` (clear background, dark letters; on a dark page use the icon alone or put it on a white band). No "MCP" or "connector" in the logo anywhere.
+- The tentacle is the octopus in Sigmund's studio: one more way of saying he connects people.
+
 ## 2. Built so every directory accepts it
 
 These rules are taken from the directories' own pages and apply to the one server, so the same build passes everywhere.
