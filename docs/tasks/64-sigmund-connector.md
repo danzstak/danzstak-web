@@ -14,7 +14,8 @@ It does what Sigmund does inside DanzStak, for artists who live in another AI ap
 
 ## 1a. The logo (owner 18 Dec: "Yes the s is the icon", "Yes take the naming off")
 - **Icon:** the tentacle S alone, on white: `assets/sigmund-connector/icon-1024.png`, `icon-512.png`, `icon-192.png`. Every directory's square icon, the connector's favicon and its sign-in page use it.
-- **Wide logo:** the tentacle S with SIGMUND, no line under it: `assets/sigmund-connector/logo-wide.png` (clear background, dark letters; on a dark page use the icon alone or put it on a white band). No "MCP" or "connector" in the logo anywhere.
+- **Logo (owner 19 Dec: "Use this logo for Sigmund", "The black and white is the logo"):** his face in black inside a white circle, on black: `assets/sigmund-connector/logo-1024.png`, `logo-512.png`. Sigmund's face (`assets/sigmund-face.jpg`) and his icon (the tentacle S) stay as they are.
+- **Wide logo:** the black-and-white logo with SIGMUND beside it, no line under it: `assets/sigmund-connector/logo-wide.png` (clear background, dark letters; on a dark page use the icon alone or put it on a white band). No "MCP" or "connector" in the logo anywhere.
 - The tentacle is the octopus in Sigmund's studio: one more way of saying he connects people.
 
 ## 2. Built so every directory accepts it
