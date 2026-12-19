@@ -1,18 +1,53 @@
 {
  "release": "2026-12-24",
- "generatedAt": "2026-12-15T21:55:00Z",
- "check": "3-day check for waves 2-5 (FOR IMMEDIATE RELEASE, sent 12 and 14 Dec). Wave 1 is held to 24 Dec; its checks are 27 and 31 Dec.",
- "note": "Five waves went out, 1,688 outlets. This task's brief listed three (729); waves 4 (720, 12 and 14 Dec) and 5 (239, 14 Dec) were added from the DynamoDB send rows. The repo's sent file still lists only waves 1-2 (396).",
+ "generatedAt": "2026-12-19T21:55:00Z",
+ "check": "7-day check for waves 2, 3, 5 and the 12/14 Dec part of wave 4 (FOR IMMEDIATE RELEASE); 3-day check for the 16 Dec sends (399 more of wave 4 and all 771 of wave 6). Wave 1 is held to 24 Dec; its checks are 27 and 31 Dec.",
+ "note": "Six waves went out, 2,858 outlets (counted from the DynamoDB send rows). Since the 15 Dec check, 1,170 more went out on 16 Dec: 399 to wave 4 and 771 in a new wave 6. The repo's sent file still lists only waves 1-2 (396).",
+ "wavesSentOn": {
+  "1": {
+   "sentOn": [
+    "2026-12-11",
+    "2026-12-12"
+   ]
+  },
+  "2": {
+   "sentOn": [
+    "2026-12-12"
+   ]
+  },
+  "3": {
+   "sentOn": [
+    "2026-12-12"
+   ]
+  },
+  "4": {
+   "sentOn": [
+    "2026-12-12",
+    "2026-12-14",
+    "2026-12-16"
+   ]
+  },
+  "5": {
+   "sentOn": [
+    "2026-12-14"
+   ]
+  },
+  "6": {
+   "sentOn": [
+    "2026-12-16"
+   ]
+  }
+ },
  "totals": {
-  "sent": 1688,
-  "delivered": 1623,
-  "deliveredPct": 96.1,
-  "bounced": 65,
-  "bouncePct": 3.9,
-  "complaints": 1,
+  "sent": 2858,
+  "delivered": 2713,
+  "deliveredPct": 94.9,
+  "bounced": 145,
+  "bouncePct": 5.1,
+  "complaints": 2,
   "yes": 0,
-  "no": 7,
-  "replies": 1,
+  "no": 16,
+  "replies": 3,
   "published": 0,
   "mirror": 0,
   "yesRatePct": 0.0,
@@ -23,41 +58,65 @@
   "human": [
    {
     "host": "weraveyou.com",
-    "what": "passed the release to their tech desk (12 Dec)"
+    "what": "12 Dec passed it to their tech desk; 17 Dec the tech desk offered a paid advertorial, not a news piece"
+   },
+   {
+    "host": "musicexistence.com",
+    "what": "16 Dec: written and scheduled to go live on 24 Dec at 10:00 a.m. ET (the release date); not live yet, check 27 Dec"
+   },
+   {
+    "host": "punkadeka.it",
+    "what": "16 Dec: asked that news go to their other editorial address"
    }
   ],
   "humanNotOnList": [
    {
     "host": "edinburgh-reviews.co.uk",
-    "what": "reached by contact form on 14 Dec; replied a platform launch is outside their remit and offered paid ads"
+    "what": "14 Dec, contact form: outside their remit, offered paid ads"
    }
   ],
-  "autoReplies": 5,
-  "formReceipts": 5,
-  "paidPlacementOffers": 3,
+  "autoReplies": 9,
+  "formReceipts": 8,
+  "paidPlacementOffers": 5,
   "spamAbuseReports": 1
  },
  "grades": {
-  "silent": 1614,
-  "dead": 67,
-  "no": 7
+  "silent": 2293,
+  "ignored": 401,
+  "dead": 148,
+  "no": 16
  },
  "deadWhy": {
-  "press release bounced: address dead": 65,
-  "complaint on the press release": 1,
+  "press release bounced: address dead": 140,
+  "address refused the release (blocked)": 2,
+  "mailbox full: release not delivered": 3,
+  "complaint on the press release": 2,
   "site closed or parked": 1
  },
  "byWave": {
   "4": {
-   "sent": 720,
-   "delivered": 688,
-   "deliveredPct": 95.6,
-   "bounced": 32,
-   "bouncePct": 4.4,
+   "sent": 1119,
+   "delivered": 1060,
+   "deliveredPct": 94.7,
+   "bounced": 59,
+   "bouncePct": 5.3,
+   "complaints": 1,
+   "yes": 0,
+   "no": 8,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "6": {
+   "sent": 771,
+   "delivered": 718,
+   "deliveredPct": 93.1,
+   "bounced": 53,
+   "bouncePct": 6.9,
    "complaints": 1,
    "yes": 0,
    "no": 5,
-   "replies": 0,
+   "replies": 1,
    "published": 0,
    "mirror": 0
   },
@@ -70,7 +129,7 @@
    "complaints": 0,
    "yes": 0,
    "no": 1,
-   "replies": 0,
+   "replies": 1,
    "published": 0,
    "mirror": 0
   },
@@ -82,7 +141,7 @@
    "bouncePct": 0.3,
    "complaints": 0,
    "yes": 0,
-   "no": 1,
+   "no": 2,
    "replies": 1,
    "published": 0,
    "mirror": 0
@@ -116,15 +175,15 @@
  },
  "byVersion": {
   "v6": {
-   "sent": 1053,
-   "delivered": 1008,
-   "deliveredPct": 95.7,
-   "bounced": 45,
-   "bouncePct": 4.3,
-   "complaints": 1,
+   "sent": 2223,
+   "delivered": 2098,
+   "deliveredPct": 94.4,
+   "bounced": 125,
+   "bouncePct": 5.6,
+   "complaints": 2,
    "yes": 0,
-   "no": 6,
-   "replies": 0,
+   "no": 14,
+   "replies": 2,
    "published": 0,
    "mirror": 0
   },
@@ -142,11 +201,11 @@
    "mirror": 0
   },
   "v0": {
-   "sent": 152,
-   "delivered": 148,
-   "deliveredPct": 97.4,
+   "sent": 108,
+   "delivered": 104,
+   "deliveredPct": 96.3,
    "bounced": 4,
-   "bouncePct": 2.6,
+   "bouncePct": 3.7,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -162,7 +221,7 @@
    "bouncePct": 0.0,
    "complaints": 0,
    "yes": 0,
-   "no": 0,
+   "no": 1,
    "replies": 1,
    "published": 0,
    "mirror": 0
@@ -205,64 +264,10 @@
    "replies": 0,
    "published": 0,
    "mirror": 0
-  }
- },
- "byLanguage": {
-  "en": {
-   "sent": 1259,
-   "delivered": 1213,
-   "deliveredPct": 96.3,
-   "bounced": 46,
-   "bouncePct": 3.7,
-   "complaints": 0,
-   "yes": 0,
-   "no": 7,
-   "replies": 1,
-   "published": 0,
-   "mirror": 0
   },
-  "es": {
-   "sent": 93,
-   "delivered": 89,
-   "deliveredPct": 95.7,
-   "bounced": 4,
-   "bouncePct": 4.3,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "fr": {
-   "sent": 90,
-   "delivered": 82,
-   "deliveredPct": 91.1,
-   "bounced": 8,
-   "bouncePct": 8.9,
-   "complaints": 1,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "sv": {
-   "sent": 61,
-   "delivered": 60,
-   "deliveredPct": 98.4,
-   "bounced": 1,
-   "bouncePct": 1.6,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "it": {
-   "sent": 55,
-   "delivered": 55,
+  "unknown": {
+   "sent": 44,
+   "delivered": 44,
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
@@ -272,13 +277,80 @@
    "replies": 0,
    "published": 0,
    "mirror": 0
+  }
+ },
+ "byLanguage": {
+  "en": {
+   "sent": 2173,
+   "delivered": 2065,
+   "deliveredPct": 95.0,
+   "bounced": 108,
+   "bouncePct": 5.0,
+   "complaints": 1,
+   "yes": 0,
+   "no": 13,
+   "replies": 2,
+   "published": 0,
+   "mirror": 0
+  },
+  "es": {
+   "sent": 148,
+   "delivered": 139,
+   "deliveredPct": 93.9,
+   "bounced": 9,
+   "bouncePct": 6.1,
+   "complaints": 0,
+   "yes": 0,
+   "no": 1,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "fr": {
+   "sent": 134,
+   "delivered": 122,
+   "deliveredPct": 91.0,
+   "bounced": 12,
+   "bouncePct": 9.0,
+   "complaints": 1,
+   "yes": 0,
+   "no": 1,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "sv": {
+   "sent": 105,
+   "delivered": 103,
+   "deliveredPct": 98.1,
+   "bounced": 2,
+   "bouncePct": 1.9,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "it": {
+   "sent": 102,
+   "delivered": 98,
+   "deliveredPct": 96.1,
+   "bounced": 4,
+   "bouncePct": 3.9,
+   "complaints": 0,
+   "yes": 0,
+   "no": 1,
+   "replies": 1,
+   "published": 0,
+   "mirror": 0
   },
   "pt": {
-   "sent": 36,
-   "delivered": 33,
-   "deliveredPct": 91.7,
-   "bounced": 3,
-   "bouncePct": 8.3,
+   "sent": 54,
+   "delivered": 50,
+   "deliveredPct": 92.6,
+   "bounced": 4,
+   "bouncePct": 7.4,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -287,8 +359,8 @@
    "mirror": 0
   },
   "nl": {
-   "sent": 23,
-   "delivered": 23,
+   "sent": 34,
+   "delivered": 34,
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
@@ -300,11 +372,37 @@
    "mirror": 0
   },
   "cs": {
-   "sent": 11,
-   "delivered": 11,
+   "sent": 25,
+   "delivered": 25,
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "hr": {
+   "sent": 12,
+   "delivered": 12,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "da": {
+   "sent": 11,
+   "delivered": 10,
+   "deliveredPct": 90.9,
+   "bounced": 1,
+   "bouncePct": 9.1,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -326,37 +424,11 @@
    "mirror": 0
   },
   "id": {
-   "sent": 8,
+   "sent": 9,
    "delivered": 8,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "da": {
-   "sent": 7,
-   "delivered": 7,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "hr": {
-   "sent": 6,
-   "delivered": 6,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
+   "deliveredPct": 88.9,
+   "bounced": 1,
+   "bouncePct": 11.1,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -365,11 +437,11 @@
    "mirror": 0
   },
   "ar": {
-   "sent": 5,
+   "sent": 6,
    "delivered": 4,
-   "deliveredPct": 80.0,
-   "bounced": 1,
-   "bouncePct": 20.0,
+   "deliveredPct": 66.7,
+   "bounced": 2,
+   "bouncePct": 33.3,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -378,8 +450,47 @@
    "mirror": 0
   },
   "uk": {
+   "sent": 5,
+   "delivered": 5,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "bg": {
+   "sent": 5,
+   "delivered": 5,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "tr": {
    "sent": 4,
    "delivered": 4,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "lt": {
+   "sent": 3,
+   "delivered": 3,
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
@@ -403,7 +514,20 @@
    "published": 0,
    "mirror": 0
   },
-  "hu": {
+  "mk": {
+   "sent": 2,
+   "delivered": 1,
+   "deliveredPct": 50.0,
+   "bounced": 1,
+   "bouncePct": 50.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "zh": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -416,7 +540,7 @@
    "published": 0,
    "mirror": 0
   },
-  "tr": {
+  "hu": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -455,25 +579,12 @@
    "published": 0,
    "mirror": 0
   },
-  "lt": {
+  "sr": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "mk": {
-   "sent": 1,
-   "delivered": 0,
-   "deliveredPct": 0.0,
-   "bounced": 1,
-   "bouncePct": 100.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -533,46 +644,7 @@
    "published": 0,
    "mirror": 0
   },
-  "bg": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "sk": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "sr": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "zh": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -588,37 +660,37 @@
  },
  "byRegion": {
   "United States": {
-   "sent": 259,
-   "delivered": 254,
-   "deliveredPct": 98.1,
-   "bounced": 5,
-   "bouncePct": 1.9,
+   "sent": 412,
+   "delivered": 402,
+   "deliveredPct": 97.6,
+   "bounced": 10,
+   "bouncePct": 2.4,
    "complaints": 0,
    "yes": 0,
-   "no": 3,
+   "no": 5,
    "replies": 0,
    "published": 0,
    "mirror": 0
   },
   "unknown": {
-   "sent": 178,
-   "delivered": 166,
-   "deliveredPct": 93.3,
-   "bounced": 12,
-   "bouncePct": 6.7,
-   "complaints": 1,
+   "sent": 390,
+   "delivered": 362,
+   "deliveredPct": 92.8,
+   "bounced": 28,
+   "bouncePct": 7.2,
+   "complaints": 2,
    "yes": 0,
    "no": 2,
-   "replies": 0,
+   "replies": 1,
    "published": 0,
    "mirror": 0
   },
   "Sweden": {
-   "sent": 57,
-   "delivered": 55,
-   "deliveredPct": 96.5,
-   "bounced": 2,
-   "bouncePct": 3.5,
+   "sent": 97,
+   "delivered": 94,
+   "deliveredPct": 96.9,
+   "bounced": 3,
+   "bouncePct": 3.1,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -627,37 +699,50 @@
    "mirror": 0
   },
   "Italy": {
-   "sent": 53,
-   "delivered": 53,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
+   "sent": 88,
+   "delivered": 83,
+   "deliveredPct": 94.3,
+   "bounced": 5,
+   "bouncePct": 5.7,
    "complaints": 0,
    "yes": 0,
-   "no": 0,
-   "replies": 0,
+   "no": 1,
+   "replies": 1,
    "published": 0,
    "mirror": 0
   },
-  "International": {
-   "sent": 51,
-   "delivered": 47,
-   "deliveredPct": 92.2,
-   "bounced": 4,
-   "bouncePct": 7.8,
+  "Spain": {
+   "sent": 79,
+   "delivered": 77,
+   "deliveredPct": 97.5,
+   "bounced": 2,
+   "bouncePct": 2.5,
    "complaints": 0,
    "yes": 0,
-   "no": 0,
+   "no": 1,
    "replies": 0,
    "published": 0,
    "mirror": 0
   },
   "France": {
-   "sent": 49,
-   "delivered": 46,
-   "deliveredPct": 93.9,
-   "bounced": 3,
-   "bouncePct": 6.1,
+   "sent": 75,
+   "delivered": 70,
+   "deliveredPct": 93.3,
+   "bounced": 5,
+   "bouncePct": 6.7,
+   "complaints": 0,
+   "yes": 0,
+   "no": 1,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "International": {
+   "sent": 71,
+   "delivered": 65,
+   "deliveredPct": 91.5,
+   "bounced": 6,
+   "bouncePct": 8.5,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -665,22 +750,22 @@
    "published": 0,
    "mirror": 0
   },
-  "Spain": {
-   "sent": 48,
-   "delivered": 48,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
+  "Norway": {
+   "sent": 60,
+   "delivered": 59,
+   "deliveredPct": 98.3,
+   "bounced": 1,
+   "bouncePct": 1.7,
    "complaints": 0,
    "yes": 0,
-   "no": 0,
+   "no": 1,
    "replies": 0,
    "published": 0,
    "mirror": 0
   },
   "UK": {
-   "sent": 29,
-   "delivered": 29,
+   "sent": 36,
+   "delivered": 36,
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
@@ -692,24 +777,11 @@
    "mirror": 0
   },
   "Canada": {
-   "sent": 27,
-   "delivered": 25,
-   "deliveredPct": 92.6,
+   "sent": 35,
+   "delivered": 33,
+   "deliveredPct": 94.3,
    "bounced": 2,
-   "bouncePct": 7.4,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Brazil": {
-   "sent": 23,
-   "delivered": 21,
-   "deliveredPct": 91.3,
-   "bounced": 2,
-   "bouncePct": 8.7,
+   "bouncePct": 5.7,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -718,6 +790,71 @@
    "mirror": 0
   },
   "Australia": {
+   "sent": 35,
+   "delivered": 35,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United Kingdom": {
+   "sent": 32,
+   "delivered": 31,
+   "deliveredPct": 96.9,
+   "bounced": 1,
+   "bouncePct": 3.1,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "India": {
+   "sent": 32,
+   "delivered": 20,
+   "deliveredPct": 62.5,
+   "bounced": 12,
+   "bouncePct": 37.5,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Brazil": {
+   "sent": 32,
+   "delivered": 30,
+   "deliveredPct": 93.8,
+   "bounced": 2,
+   "bouncePct": 6.2,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Midwest": {
+   "sent": 26,
+   "delivered": 25,
+   "deliveredPct": 96.2,
+   "bounced": 1,
+   "bouncePct": 3.8,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Netherlands": {
    "sent": 23,
    "delivered": 23,
    "deliveredPct": 100.0,
@@ -730,22 +867,9 @@
    "published": 0,
    "mirror": 0
   },
-  "US Midwest": {
-   "sent": 21,
-   "delivered": 20,
-   "deliveredPct": 95.2,
-   "bounced": 1,
-   "bouncePct": 4.8,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "United Kingdom": {
-   "sent": 20,
-   "delivered": 20,
+  "US": {
+   "sent": 16,
+   "delivered": 16,
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
@@ -756,12 +880,12 @@
    "published": 0,
    "mirror": 0
   },
-  "India": {
-   "sent": 17,
-   "delivered": 13,
-   "deliveredPct": 76.5,
-   "bounced": 4,
-   "bouncePct": 23.5,
+  "Ireland": {
+   "sent": 16,
+   "delivered": 16,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -769,7 +893,20 @@
    "published": 0,
    "mirror": 0
   },
-  "Netherlands": {
+  "Poland · National": {
+   "sent": 16,
+   "delivered": 15,
+   "deliveredPct": 93.8,
+   "bounced": 1,
+   "bouncePct": 6.2,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US South": {
    "sent": 15,
    "delivered": 15,
    "deliveredPct": 100.0,
@@ -782,38 +919,12 @@
    "published": 0,
    "mirror": 0
   },
-  "US": {
-   "sent": 14,
-   "delivered": 14,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "US South": {
-   "sent": 14,
-   "delivered": 14,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "Nigeria": {
-   "sent": 12,
-   "delivered": 11,
-   "deliveredPct": 91.7,
-   "bounced": 1,
-   "bouncePct": 8.3,
+   "sent": 14,
+   "delivered": 12,
+   "deliveredPct": 85.7,
+   "bounced": 2,
+   "bouncePct": 14.3,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -821,7 +932,72 @@
    "published": 0,
    "mirror": 0
   },
-  "Ireland": {
+  "Romania": {
+   "sent": 13,
+   "delivered": 13,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Belgium": {
+   "sent": 13,
+   "delivered": 12,
+   "deliveredPct": 92.3,
+   "bounced": 1,
+   "bouncePct": 7.7,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Poland": {
+   "sent": 13,
+   "delivered": 12,
+   "deliveredPct": 92.3,
+   "bounced": 1,
+   "bouncePct": 7.7,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Japan · Tokyo": {
+   "sent": 13,
+   "delivered": 13,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Hungary": {
+   "sent": 11,
+   "delivered": 11,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Northeast · New York": {
    "sent": 11,
    "delivered": 11,
    "deliveredPct": 100.0,
@@ -847,12 +1023,12 @@
    "published": 0,
    "mirror": 0
   },
-  "Belgium": {
+  "Mexico": {
    "sent": 10,
-   "delivered": 10,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
+   "delivered": 8,
+   "deliveredPct": 80.0,
+   "bounced": 2,
+   "bouncePct": 20.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -860,7 +1036,20 @@
    "published": 0,
    "mirror": 0
   },
-  "Japan · Tokyo": {
+  "US (national)": {
+   "sent": 10,
+   "delivered": 8,
+   "deliveredPct": 80.0,
+   "bounced": 2,
+   "bouncePct": 20.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Montreal": {
    "sent": 10,
    "delivered": 10,
    "deliveredPct": 100.0,
@@ -886,7 +1075,7 @@
    "published": 0,
    "mirror": 0
   },
-  "US Northeast · New York": {
+  "Argentina": {
    "sent": 10,
    "delivered": 10,
    "deliveredPct": 100.0,
@@ -899,7 +1088,98 @@
    "published": 0,
    "mirror": 0
   },
+  "France · National": {
+   "sent": 10,
+   "delivered": 10,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "South Africa": {
+   "sent": 9,
+   "delivered": 9,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US West": {
+   "sent": 9,
+   "delivered": 9,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · National": {
+   "sent": 9,
+   "delivered": 9,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Czech Republic": {
+   "sent": 9,
+   "delivered": 9,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Greece": {
+   "sent": 9,
+   "delivered": 8,
+   "deliveredPct": 88.9,
+   "bounced": 1,
+   "bouncePct": 11.1,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Worldwide": {
+   "sent": 9,
+   "delivered": 9,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Portugal": {
    "sent": 8,
    "delivered": 8,
    "deliveredPct": 100.0,
@@ -912,12 +1192,12 @@
    "published": 0,
    "mirror": 0
   },
-  "US (national)": {
+  "New Zealand": {
    "sent": 8,
-   "delivered": 6,
-   "deliveredPct": 75.0,
-   "bounced": 2,
-   "bouncePct": 25.0,
+   "delivered": 8,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -938,7 +1218,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Worldwide": {
+  "New York · US Northeast": {
    "sent": 8,
    "delivered": 8,
    "deliveredPct": 100.0,
@@ -951,7 +1231,20 @@
    "published": 0,
    "mirror": 0
   },
-  "Czech Republic": {
+  "Indonesia": {
+   "sent": 8,
+   "delivered": 7,
+   "deliveredPct": 87.5,
+   "bounced": 1,
+   "bouncePct": 12.5,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Czechia · National": {
    "sent": 7,
    "delivered": 7,
    "deliveredPct": 100.0,
@@ -964,7 +1257,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Mexico": {
+  "Spain · National": {
    "sent": 7,
    "delivered": 6,
    "deliveredPct": 85.7,
@@ -977,7 +1270,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Indonesia": {
+  "Denmark": {
    "sent": 7,
    "delivered": 7,
    "deliveredPct": 100.0,
@@ -1003,7 +1296,7 @@
    "published": 0,
    "mirror": 0
   },
-  "South Africa": {
+  "Australia · Melbourne": {
    "sent": 6,
    "delivered": 6,
    "deliveredPct": 100.0,
@@ -1016,7 +1309,33 @@
    "published": 0,
    "mirror": 0
   },
-  "New York · US Northeast": {
+  "Italy · National": {
+   "sent": 6,
+   "delivered": 5,
+   "deliveredPct": 83.3,
+   "bounced": 1,
+   "bouncePct": 16.7,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Bangladesh": {
+   "sent": 6,
+   "delivered": 5,
+   "deliveredPct": 83.3,
+   "bounced": 1,
+   "bouncePct": 16.7,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US (online)": {
    "sent": 6,
    "delivered": 6,
    "deliveredPct": 100.0,
@@ -1029,7 +1348,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Canada · Montreal": {
+  "Mexico · Mexico City": {
    "sent": 6,
    "delivered": 6,
    "deliveredPct": 100.0,
@@ -1042,7 +1361,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Argentina": {
+  "Ireland · Dublin": {
    "sent": 6,
    "delivered": 6,
    "deliveredPct": 100.0,
@@ -1055,7 +1374,33 @@
    "published": 0,
    "mirror": 0
   },
-  "New Zealand": {
+  "Hungary · National": {
+   "sent": 6,
+   "delivered": 6,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Czechia": {
+   "sent": 6,
+   "delivered": 6,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Finland": {
    "sent": 6,
    "delivered": 6,
    "deliveredPct": 100.0,
@@ -1081,7 +1426,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Portugal": {
+  "Netherlands · National": {
    "sent": 5,
    "delivered": 5,
    "deliveredPct": 100.0,
@@ -1094,12 +1439,38 @@
    "published": 0,
    "mirror": 0
   },
-  "Mexico · Mexico City": {
+  "Luxembourg · National": {
    "sent": 5,
    "delivered": 5,
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "France · Paris": {
+   "sent": 5,
+   "delivered": 5,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Greece · National": {
+   "sent": 5,
+   "delivered": 4,
+   "deliveredPct": 80.0,
+   "bounced": 1,
+   "bouncePct": 20.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -1120,7 +1491,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Denmark": {
+  "Greece · Athens": {
    "sent": 5,
    "delivered": 5,
    "deliveredPct": 100.0,
@@ -1133,7 +1504,72 @@
    "published": 0,
    "mirror": 0
   },
-  "US (online)": {
+  "Ukraine": {
+   "sent": 5,
+   "delivered": 5,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "UK · International": {
+   "sent": 5,
+   "delivered": 5,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Sweden · National": {
+   "sent": 5,
+   "delivered": 4,
+   "deliveredPct": 80.0,
+   "bounced": 1,
+   "bouncePct": 20.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Croatia · Zagreb": {
+   "sent": 5,
+   "delivered": 5,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Midwest · Chicago": {
+   "sent": 5,
+   "delivered": 5,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Bulgaria · National": {
    "sent": 5,
    "delivered": 5,
    "deliveredPct": 100.0,
@@ -1185,124 +1621,137 @@
    "published": 0,
    "mirror": 0
   },
-  "France · Paris": {
-   "sent": 4,
-   "delivered": 4,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "United States · National": {
-   "sent": 4,
-   "delivered": 4,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Ireland · Dublin": {
-   "sent": 4,
-   "delivered": 4,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Ukraine": {
-   "sent": 4,
-   "delivered": 4,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Finland": {
-   "sent": 4,
-   "delivered": 4,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Croatia · Zagreb": {
-   "sent": 4,
-   "delivered": 4,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "US Midwest · Chicago": {
-   "sent": 4,
-   "delivered": 4,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Poland · National": {
-   "sent": 4,
-   "delivered": 4,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Australia · Melbourne": {
-   "sent": 3,
-   "delivered": 3,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "New York": {
+   "sent": 4,
+   "delivered": 4,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Brazil · São Paulo": {
+   "sent": 4,
+   "delivered": 4,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Midwest (Illinois, Chicago)": {
+   "sent": 4,
+   "delivered": 3,
+   "deliveredPct": 75.0,
+   "bounced": 1,
+   "bouncePct": 25.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Belgium · National": {
+   "sent": 4,
+   "delivered": 4,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Nigeria · Lagos": {
+   "sent": 4,
+   "delivered": 3,
+   "deliveredPct": 75.0,
+   "bounced": 1,
+   "bouncePct": 25.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Chile": {
+   "sent": 4,
+   "delivered": 4,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US · National": {
+   "sent": 4,
+   "delivered": 4,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Bulgaria · Sofia": {
+   "sent": 4,
+   "delivered": 4,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Japan · National": {
+   "sent": 4,
+   "delivered": 3,
+   "deliveredPct": 75.0,
+   "bounced": 1,
+   "bouncePct": 25.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Burkina Faso": {
+   "sent": 4,
+   "delivered": 3,
+   "deliveredPct": 75.0,
+   "bounced": 1,
+   "bouncePct": 25.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Colombia": {
    "sent": 3,
    "delivered": 3,
    "deliveredPct": 100.0,
@@ -1315,7 +1764,33 @@
    "published": 0,
    "mirror": 0
   },
-  "Poland": {
+  "Australia · National": {
+   "sent": 3,
+   "delivered": 3,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Azerbaijan": {
+   "sent": 3,
+   "delivered": 3,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · International": {
    "sent": 3,
    "delivered": 3,
    "deliveredPct": 100.0,
@@ -1367,19 +1842,6 @@
    "published": 0,
    "mirror": 0
   },
-  "US Midwest (Illinois, Chicago)": {
-   "sent": 3,
-   "delivered": 3,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "Canada · Montréal · QC": {
    "sent": 3,
    "delivered": 3,
@@ -1406,12 +1868,38 @@
    "published": 0,
    "mirror": 0
   },
-  "Nigeria · Lagos": {
+  "Chile · National": {
    "sent": 3,
-   "delivered": 2,
-   "deliveredPct": 66.7,
-   "bounced": 1,
-   "bouncePct": 33.3,
+   "delivered": 1,
+   "deliveredPct": 33.3,
+   "bounced": 2,
+   "bouncePct": 66.7,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Turkey": {
+   "sent": 3,
+   "delivered": 3,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Croatia · Split": {
+   "sent": 3,
+   "delivered": 3,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -1432,7 +1920,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Chile": {
+  "South Korea · Seoul": {
    "sent": 3,
    "delivered": 3,
    "deliveredPct": 100.0,
@@ -1458,12 +1946,12 @@
    "published": 0,
    "mirror": 0
   },
-  "Czechia": {
+  "United States · Fargo": {
    "sent": 3,
-   "delivered": 3,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
+   "delivered": 2,
+   "deliveredPct": 66.7,
+   "bounced": 1,
+   "bouncePct": 33.3,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -1484,6 +1972,19 @@
    "published": 0,
    "mirror": 0
   },
+  "Albania": {
+   "sent": 3,
+   "delivered": 3,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "France · Lyon": {
    "sent": 3,
    "delivered": 3,
@@ -1497,12 +1998,12 @@
    "published": 0,
    "mirror": 0
   },
-  "Norway": {
+  "Rwanda": {
    "sent": 3,
-   "delivered": 2,
-   "deliveredPct": 66.7,
-   "bounced": 1,
-   "bouncePct": 33.3,
+   "delivered": 3,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -1510,7 +2011,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Rwanda": {
+  "Belgium · Brussels": {
    "sent": 3,
    "delivered": 3,
    "deliveredPct": 100.0,
@@ -1588,7 +2089,20 @@
    "published": 0,
    "mirror": 0
   },
-  "US · National": {
+  "Slovenia · National": {
+   "sent": 3,
+   "delivered": 3,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Philippines · Manila": {
    "sent": 3,
    "delivered": 3,
    "deliveredPct": 100.0,
@@ -1614,7 +2128,59 @@
    "published": 0,
    "mirror": 0
   },
+  "Croatia": {
+   "sent": 3,
+   "delivered": 3,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Northeast · Pennsylvania": {
+   "sent": 3,
+   "delivered": 3,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Lithuania · Vilnius": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Dominican Republic": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Maldives": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -1640,7 +2206,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Colombia": {
+  "Egypt": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -1653,12 +2219,12 @@
    "published": 0,
    "mirror": 0
   },
-  "Egypt": {
+  "United Arab Emirates": {
    "sent": 2,
-   "delivered": 2,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
+   "delivered": 1,
+   "deliveredPct": 50.0,
+   "bounced": 1,
+   "bouncePct": 50.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -1680,6 +2246,32 @@
    "mirror": 0
   },
   "Arkansas · US South": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Turkey · Istanbul": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Chile · Santiago": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -1731,12 +2323,38 @@
    "published": 0,
    "mirror": 0
   },
+  "Colombia · Bogotá": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Maryland · US Northeast": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Benin": {
+   "sent": 2,
+   "delivered": 1,
+   "deliveredPct": 50.0,
+   "bounced": 1,
+   "bouncePct": 50.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -1770,7 +2388,98 @@
    "published": 0,
    "mirror": 0
   },
+  "Thailand · Bangkok": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "North Macedonia · Skopje": {
+   "sent": 2,
+   "delivered": 1,
+   "deliveredPct": 50.0,
+   "bounced": 1,
+   "bouncePct": 50.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Not stated": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "California · Los Angeles · US West": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US Northeast · Massachusetts · Boston": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Philadelphia · Pennsylvania · US Northeast": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Uruguay": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Alberta · Calgary": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -1789,6 +2498,19 @@
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Morocco": {
+   "sent": 2,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 2,
+   "bouncePct": 100.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -1822,6 +2544,45 @@
    "published": 0,
    "mirror": 0
   },
+  "Canada · Whitehorse": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Quebec · Montreal": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Brazil · National": {
+   "sent": 2,
+   "delivered": 1,
+   "deliveredPct": 50.0,
+   "bounced": 1,
+   "bouncePct": 50.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US South · Georgia": {
    "sent": 2,
    "delivered": 2,
@@ -1848,6 +2609,19 @@
    "published": 0,
    "mirror": 0
   },
+  "Denmark · National": {
+   "sent": 2,
+   "delivered": 1,
+   "deliveredPct": 50.0,
+   "bounced": 1,
+   "bouncePct": 50.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "International (UK)": {
    "sent": 2,
    "delivered": 1,
@@ -1861,7 +2635,111 @@
    "published": 0,
    "mirror": 0
   },
-  "Hungary": {
+  "Spain · Madrid": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Ecuador": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Venezuela": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "USA · National": {
+   "sent": 2,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 2,
+   "bouncePct": 100.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Pacific Northwest · Seattle": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Sri Lanka": {
+   "sent": 2,
+   "delivered": 1,
+   "deliveredPct": 50.0,
+   "bounced": 1,
+   "bouncePct": 50.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Argentina · National": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Fort Myers, Florida · US South": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Hungary · Budapest": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -1887,7 +2765,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Albania": {
+  "Ghana": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -1926,19 +2804,6 @@
    "published": 0,
    "mirror": 0
   },
-  "Turkey": {
-   "sent": 2,
-   "delivered": 2,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "US Midwest (Indiana, Indianapolis)": {
    "sent": 2,
    "delivered": 2,
@@ -1952,7 +2817,7 @@
    "published": 0,
    "mirror": 0
   },
-  "UK · International": {
+  "US South (Louisiana, New Orleans)": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -1973,20 +2838,7 @@
    "bouncePct": 0.0,
    "complaints": 0,
    "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "France · National": {
-   "sent": 2,
-   "delivered": 2,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
+   "no": 1,
    "replies": 0,
    "published": 0,
    "mirror": 0
@@ -2001,6 +2853,19 @@
    "yes": 0,
    "no": 0,
    "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "International · UK": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 1,
    "published": 0,
    "mirror": 0
   },
@@ -2030,6 +2895,32 @@
    "published": 0,
    "mirror": 0
   },
+  "US Midwest (Missouri, Kansas City)": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Missoula": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Louisiana · US South": {
    "sent": 2,
    "delivered": 2,
@@ -2043,7 +2934,46 @@
    "published": 0,
    "mirror": 0
   },
+  "Poland · Wrocław": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "South Korea": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Latvia · Riga": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Taos": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -2069,6 +2999,32 @@
    "published": 0,
    "mirror": 0
   },
+  "Spain · Galicia": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Spain · Barcelona": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Peru": {
    "sent": 2,
    "delivered": 1,
@@ -2082,7 +3038,20 @@
    "published": 0,
    "mirror": 0
   },
-  "Burkina Faso": {
+  "Honduras": {
+   "sent": 2,
+   "delivered": 1,
+   "deliveredPct": 50.0,
+   "bounced": 1,
+   "bouncePct": 50.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "California · Los Angeles · CA": {
    "sent": 2,
    "delivered": 1,
    "deliveredPct": 50.0,
@@ -2108,7 +3077,85 @@
    "published": 0,
    "mirror": 0
   },
-  "Brazil · São Paulo": {
+  "Tunisia": {
+   "sent": 2,
+   "delivered": 1,
+   "deliveredPct": 50.0,
+   "bounced": 1,
+   "bouncePct": 50.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US South (Tennessee)": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Midwest (Wisconsin)": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Malta · National": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · New Jersey": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United Kingdom · Manchester": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Midwest (Minnesota)": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -2147,6 +3194,32 @@
    "published": 0,
    "mirror": 0
   },
+  "Slovakia": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US South (Florida)": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US Northeast · Connecticut": {
    "sent": 2,
    "delivered": 2,
@@ -2160,7 +3233,46 @@
    "published": 0,
    "mirror": 0
   },
+  "Canada · Toronto": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 1,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Netherlands · Belgium": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United Kingdom · National": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United Kingdom · York": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -2199,7 +3311,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Bangladesh": {
+  "US Midwest (Milwaukee, WI)": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -2212,7 +3324,59 @@
    "published": 0,
    "mirror": 0
   },
-  "Belgium · Brussels": {
+  "Canada · Ottawa": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US South (Texas)": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Pakistan": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "New Zealand · National": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Australia · Perth": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -2238,7 +3402,59 @@
    "published": 0,
    "mirror": 0
   },
-  "Philippines · Manila": {
+  "Vietnam · Ho Chi Minh City": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Serbia · Belgrade": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · San Francisco, California": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Mexico · National": {
+   "sent": 2,
+   "delivered": 2,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "FR": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -2252,19 +3468,6 @@
    "mirror": 0
   },
   "Canada · Winnipeg": {
-   "sent": 2,
-   "delivered": 2,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "US Northeast · Pennsylvania": {
    "sent": 2,
    "delivered": 2,
    "deliveredPct": 100.0,
@@ -2355,12 +3558,38 @@
    "published": 0,
    "mirror": 0
   },
+  "United States · Albuquerque": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Ethiopia · Addis Ababa": {
    "sent": 1,
    "delivered": 0,
    "deliveredPct": 0.0,
    "bounced": 1,
    "bouncePct": 100.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Poland · Warsaw": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -2382,6 +3611,19 @@
    "mirror": 0
   },
   "US South (Florida, Gainesville)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Andorra": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2433,7 +3675,20 @@
    "published": 0,
    "mirror": 0
   },
-  "US South · Miami · South Florida": {
+  "Spain · Catalonia": {
+   "sent": 1,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Estonia": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2446,7 +3701,20 @@
    "published": 0,
    "mirror": 0
   },
-  "Chile · Santiago": {
+  "United Kingdom · Armagh": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US South · Miami · South Florida": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2485,6 +3753,45 @@
    "published": 0,
    "mirror": 0
   },
+  "US South · Asheville · NC": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Aspen": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US South · GA": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Netherlands · Europe": {
    "sent": 1,
    "delivered": 1,
@@ -2511,20 +3818,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Azerbaijan": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Colombia · Bogotá": {
+  "Italy · Palermo": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2538,6 +3832,19 @@
    "mirror": 0
   },
   "Nordics · Norway": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Latvia": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2576,7 +3883,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Australia/NZ · Melbourne": {
+  "US Northeast · New York · Buffalo": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2589,7 +3896,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Spain · National": {
+  "Australia/NZ · Melbourne": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2654,6 +3961,19 @@
    "published": 0,
    "mirror": 0
   },
+  "Somalia": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "United States · Colorado · Denver": {
    "sent": 1,
    "delivered": 1,
@@ -2693,33 +4013,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Thailand · Bangkok": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "North Macedonia · Skopje": {
-   "sent": 1,
-   "delivered": 0,
-   "deliveredPct": 0.0,
-   "bounced": 1,
-   "bouncePct": 100.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Not stated": {
+  "Romania · National": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2771,7 +4065,46 @@
    "published": 0,
    "mirror": 0
   },
+  "United Kingdom · Glasgow": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "UK · Stoke-on-Trent": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Northeast · MD · Baltimore": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Boston, Massachusetts": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2823,7 +4156,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Philadelphia · Pennsylvania · US Northeast": {
+  "International (US)": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2836,7 +4169,7 @@
    "published": 0,
    "mirror": 0
   },
-  "International (US)": {
+  "Italy · Milan": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2875,12 +4208,12 @@
    "published": 0,
    "mirror": 0
   },
-  "Canada · Alberta · Calgary": {
+  "Egypt · Cairo": {
    "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -2914,7 +4247,46 @@
    "published": 0,
    "mirror": 0
   },
+  "Portugal · Santa Maria de Lamas": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "France · Toulouse": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Brazil · Rio de Janeiro": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Spain · Canary Islands": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2966,7 +4338,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Canada · Guelph · ON": {
+  "Canada · Regina": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -2979,12 +4351,64 @@
    "published": 0,
    "mirror": 0
   },
-  "Morocco": {
+  "Ireland · Claremorris": {
    "sent": 1,
-   "delivered": 0,
-   "deliveredPct": 0.0,
-   "bounced": 1,
-   "bouncePct": 100.0,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United Kingdom · London": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · St. Catharines, Ontario": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US South · FL · Orlando": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Guelph · ON": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -3006,6 +4430,32 @@
    "mirror": 0
   },
   "US South (South Carolina, Charleston)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Thailand · Chiang Mai": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Nanaimo": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3057,6 +4507,45 @@
    "published": 0,
    "mirror": 0
   },
+  "Canada · Fredericton · NB": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Eastern Townships": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Cincinnati, Ohio": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US Midwest · Cincinnati, OH": {
    "sent": 1,
    "delivered": 1,
@@ -3071,6 +4560,19 @@
    "mirror": 0
   },
   "Canada · Vancouver, British Columbia": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "China": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3109,6 +4611,19 @@
    "published": 0,
    "mirror": 0
   },
+  "Canada · Edmonton, Alberta": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Canada · Calgary · AB": {
    "sent": 1,
    "delivered": 1,
@@ -3122,7 +4637,33 @@
    "published": 0,
    "mirror": 0
   },
-  "Canada · Whitehorse": {
+  "Canada · Halifax, Nova Scotia": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Yellowknife": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Winnipeg, Manitoba": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3148,7 +4689,72 @@
    "published": 0,
    "mirror": 0
   },
+  "US Midwest (Cleveland)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Midwest (Ohio)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US South · Florida · Tampa": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Middle East · Regional": {
+   "sent": 1,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Ireland · Castlebar": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Belgium · Flanders": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3200,7 +4806,59 @@
    "published": 0,
    "mirror": 0
   },
+  "France · Strasbourg": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Ireland · Kilkenny": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Ireland · Youghal": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Massachusetts · Cambridge · Somerville": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US · Connecticut": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3278,7 +4936,33 @@
    "published": 0,
    "mirror": 0
   },
+  "Canada · Halifax": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Global": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Delaware": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3343,6 +5027,45 @@
    "published": 0,
    "mirror": 0
   },
+  "United States · Iowa · Dubuque": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Minnesota · Duluth": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Netherlands · Amsterdam": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US East (Chester Springs, PA; syndicated nationally)": {
    "sent": 1,
    "delivered": 1,
@@ -3369,7 +5092,33 @@
    "published": 0,
    "mirror": 0
   },
-  "Ecuador": {
+  "Ireland · Global": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "DE": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Germany · Europe": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3408,45 +5157,6 @@
    "published": 0,
    "mirror": 0
   },
-  "USA · National": {
-   "sent": 1,
-   "delivered": 0,
-   "deliveredPct": 0.0,
-   "bounced": 1,
-   "bouncePct": 100.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Venezuela": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Uruguay": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "Syria": {
    "sent": 1,
    "delivered": 0,
@@ -3461,6 +5171,19 @@
    "mirror": 0
   },
   "US Northeast · Erie · PA": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Ethiopia": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3525,6 +5248,32 @@
    "published": 0,
    "mirror": 0
   },
+  "United Kingdom · Exeter": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Spain · Jerez de la Frontera": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "United Kingdom · International": {
    "sent": 1,
    "delivered": 1,
@@ -3552,6 +5301,19 @@
    "mirror": 0
   },
   "US Midwest (Ferndale, MI)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Italy · Florence": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3629,7 +5391,33 @@
    "published": 0,
    "mirror": 0
   },
+  "Italy · Trieste": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "United States · Cleveland, Ohio": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Japan · Fukuoka": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3655,7 +5443,59 @@
    "published": 0,
    "mirror": 0
   },
+  "Ireland · Galway": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Spain · Basque Country · Donostia": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Togo": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Georgia": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Japan · Hiroshima": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3694,19 +5534,6 @@
    "published": 0,
    "mirror": 0
   },
-  "Ghana": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "United States · Grand Junction": {
    "sent": 1,
    "delivered": 1,
@@ -3720,7 +5547,46 @@
    "published": 0,
    "mirror": 0
   },
+  "Australia · Adelaide": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Croatia · National": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Belgium · Netherlands": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Santa Cruz, California": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3747,6 +5613,45 @@
    "mirror": 0
   },
   "US Midwest (Omaha)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Spain · Vitoria-Gasteiz": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Vietnam · Hanoi": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "UK (Manchester)": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3798,7 +5703,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Pennsylvania": {
+  "Netherlands · Rotterdam": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3811,7 +5716,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Romania": {
+  "Pennsylvania": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3837,7 +5742,33 @@
    "published": 0,
    "mirror": 0
   },
+  "US West (San Francisco)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Brazil · Santa Catarina": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Malaysia · Kuala Lumpur": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3902,7 +5833,7 @@
    "published": 0,
    "mirror": 0
   },
-  "US Midwest (Ohio, Cleveland)": {
+  "United States · Idaho · Boise": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3915,7 +5846,7 @@
    "published": 0,
    "mirror": 0
   },
-  "South Korea · Seoul": {
+  "US Midwest (Ohio, Cleveland)": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -3980,6 +5911,19 @@
    "published": 0,
    "mirror": 0
   },
+  "US South · Atlanta": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Canada · Quebec · Quebec City": {
    "sent": 1,
    "delivered": 1,
@@ -4006,7 +5950,46 @@
    "published": 0,
    "mirror": 0
   },
+  "United Kingdom · Southampton · Portsmouth": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Quebec · Rouyn-Noranda": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Latin America · Argentina": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Online": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4058,19 +6041,6 @@
    "published": 0,
    "mirror": 0
   },
-  "United States · Fargo": {
-   "sent": 1,
-   "delivered": 0,
-   "deliveredPct": 0.0,
-   "bounced": 1,
-   "bouncePct": 100.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "United States · Spokane, Washington": {
    "sent": 1,
    "delivered": 1,
@@ -4090,6 +6060,32 @@
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Iowa": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Jamaica · National": {
+   "sent": 1,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -4123,6 +6119,19 @@
    "published": 0,
    "mirror": 0
   },
+  "Italy · International": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Jamaica": {
    "sent": 1,
    "delivered": 1,
@@ -4136,20 +6145,7 @@
    "published": 0,
    "mirror": 0
   },
-  "California · Los Angeles · US West": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "US South (Louisiana, New Orleans)": {
+  "United States · Minneapolis": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4201,19 +6197,6 @@
    "published": 0,
    "mirror": 0
   },
-  "Canada · Quebec · Montreal": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "US · Colorado · Grand Junction": {
    "sent": 1,
    "delivered": 1,
@@ -4240,6 +6223,19 @@
    "published": 0,
    "mirror": 0
   },
+  "California · San Francisco Bay Area · CA": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "California · Bay Area": {
    "sent": 1,
    "delivered": 1,
@@ -4253,7 +6249,33 @@
    "published": 0,
    "mirror": 0
   },
-  "US Midwest (Missouri, Kansas City)": {
+  "United States · College Station": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Slovakia · National": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Jonesboro": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4305,6 +6327,32 @@
    "published": 0,
    "mirror": 0
   },
+  "United States · Portland, Oregon": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Crested Butte, Colorado": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US Midwest · Columbia, Missouri": {
    "sent": 1,
    "delivered": 1,
@@ -4331,6 +6379,32 @@
    "published": 0,
    "mirror": 0
   },
+  "California (Santa Barbara)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Carbondale, Colorado": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "California · Davis · CA": {
    "sent": 1,
    "delivered": 1,
@@ -4344,7 +6418,7 @@
    "published": 0,
    "mirror": 0
   },
-  "US Pacific Northwest · Seattle": {
+  "US West · Boulder-Denver": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4357,7 +6431,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Belgium · National": {
+  "US South (Oklahoma, Norman)": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4370,7 +6444,7 @@
    "published": 0,
    "mirror": 0
   },
-  "United Arab Emirates": {
+  "Thailand": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4384,6 +6458,32 @@
    "mirror": 0
   },
   "US Midwest (Rolla, MO)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Garberville, California": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Midwest · Wichita, KS": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4435,6 +6535,45 @@
    "published": 0,
    "mirror": 0
   },
+  "Martinique · National": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Santa Clara, California": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Santa Fe": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "United States · Ignacio": {
    "sent": 1,
    "delivered": 1,
@@ -4461,12 +6600,38 @@
    "published": 0,
    "mirror": 0
   },
-  "Sweden · National": {
+  "Estonia · National": {
    "sent": 1,
-   "delivered": 0,
-   "deliveredPct": 0.0,
-   "bounced": 1,
-   "bouncePct": 100.0,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Reno": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Denver, Colorado": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -4488,6 +6653,32 @@
    "mirror": 0
   },
   "US West (Vancouver, WA)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Stanford, California": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Philo, California": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4526,19 +6717,6 @@
    "published": 0,
    "mirror": 0
   },
-  "Spain · Galicia": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "US West · CA": {
    "sent": 1,
    "delivered": 0,
@@ -4552,7 +6730,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Spain · Barcelona": {
+  "California · Los Angeles": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4565,7 +6743,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Honduras": {
+  "Ireland · Portlaoise": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4591,7 +6769,20 @@
    "published": 0,
    "mirror": 0
   },
-  "California · Los Angeles · CA": {
+  "Ibiza · Spain": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Quebec": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4617,7 +6808,7 @@
    "published": 0,
    "mirror": 0
   },
-  "United States · Pennsylvania · Allentown": {
+  "Madagascar": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4630,7 +6821,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Benin": {
+  "United States · Pennsylvania · Allentown": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4669,6 +6860,19 @@
    "published": 0,
    "mirror": 0
   },
+  "Lesotho": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Ireland · Limerick": {
    "sent": 1,
    "delivered": 1,
@@ -4695,20 +6899,7 @@
    "published": 0,
    "mirror": 0
   },
-  "US Midwest (Wisconsin)": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "Bulgaria · Sofia": {
+  "Moldova · Chișinău": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4747,7 +6938,7 @@
    "published": 0,
    "mirror": 0
   },
-  "United States · New Jersey": {
+  "Czechia · Brno": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4774,6 +6965,19 @@
    "mirror": 0
   },
   "US Northeast · ME": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Mali": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4825,7 +7029,20 @@
    "published": 0,
    "mirror": 0
   },
-  "Lithuania · Vilnius": {
+  "Italy · Genoa": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Greece · Trikala": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4890,6 +7107,19 @@
    "published": 0,
    "mirror": 0
   },
+  "Israel · National": {
+   "sent": 1,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Massachusetts": {
    "sent": 1,
    "delivered": 1,
@@ -4903,7 +7133,20 @@
    "published": 0,
    "mirror": 0
   },
-  "US Midwest (Minnesota)": {
+  "US Midwest · Milwaukee": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Minnesota · Minneapolis": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4930,6 +7173,45 @@
    "mirror": 0
   },
   "Asia": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "HR": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "AE": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · New York": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -4994,6 +7276,19 @@
    "published": 0,
    "mirror": 0
   },
+  "Portugal · Viseu": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Los Angeles · California": {
    "sent": 1,
    "delivered": 1,
@@ -5007,7 +7302,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Greece": {
+  "Africa": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5020,7 +7315,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Slovakia": {
+  "United Kingdom · Leicester": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5046,6 +7341,19 @@
    "published": 0,
    "mirror": 0
   },
+  "Costa Rica": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US South (Tennessee, Nashville)": {
    "sent": 1,
    "delivered": 1,
@@ -5059,7 +7367,46 @@
    "published": 0,
    "mirror": 0
   },
+  "United Kingdom · Wales": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Nepal · Kathmandu": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "UK · North East England": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Australia · Newcastle": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5176,6 +7523,19 @@
    "published": 0,
    "mirror": 0
   },
+  "United States · Virginia": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Spain · Catalonia · Barcelona": {
    "sent": 1,
    "delivered": 1,
@@ -5189,7 +7549,7 @@
    "published": 0,
    "mirror": 0
   },
-  "United Kingdom · York": {
+  "France · South-East": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5202,7 +7562,20 @@
    "published": 0,
    "mirror": 0
   },
-  "France · South-East": {
+  "Croatia · Rijeka": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Serbia": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5241,7 +7614,33 @@
    "published": 0,
    "mirror": 0
   },
-  "Canada · Toronto": {
+  "Canada · Iqaluit": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · New York · New York City": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Singapore · National": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5267,6 +7666,32 @@
    "published": 0,
    "mirror": 0
   },
+  "New Zealand · Dunedin": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Ireland · Tullamore": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Australia · Darwin · Northern Territory": {
    "sent": 1,
    "delivered": 1,
@@ -5280,7 +7705,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Italy · National": {
+  "Italy · Trento": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5299,6 +7724,32 @@
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Oregon · Portland": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Pacific Northwest · OR · Portland": {
+   "sent": 1,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -5332,19 +7783,6 @@
    "published": 0,
    "mirror": 0
   },
-  "Canada · Ottawa": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "United Kingdom · Liverpool": {
    "sent": 1,
    "delivered": 1,
@@ -5358,7 +7796,7 @@
    "published": 0,
    "mirror": 0
   },
-  "US South (Texas)": {
+  "Indonesia · National": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5371,7 +7809,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Pakistan": {
+  "IT": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5403,6 +7841,19 @@
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Pittsburgh": {
+   "sent": 1,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -5488,12 +7939,38 @@
    "published": 0,
    "mirror": 0
   },
-  "Bulgaria · National": {
+  "Russia": {
+   "sent": 1,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Czechia · Prague": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
    "bounced": 0,
    "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US South (Oklahoma, Tulsa)": {
+   "sent": 1,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -5514,7 +7991,124 @@
    "published": 0,
    "mirror": 0
   },
+  "Ghana · National": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Uganda · National": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "France · Beaujolais": {
+   "sent": 1,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Italy · Peschiera Borromeo": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Spain · Granada": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 1,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "France · Saint-Étienne": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Slovenia · Maribor": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "UK · Scotland · Glasgow": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "France · Dordogne": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Italy · Bolzano": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5683,7 +8277,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Argentina · National": {
+  "US Northeast / New Jersey · New York": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5696,7 +8290,20 @@
    "published": 0,
    "mirror": 0
   },
-  "US Northeast / New Jersey · New York": {
+  "Ireland · Roscommon": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Portugal · Coimbra": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5735,7 +8342,20 @@
    "published": 0,
    "mirror": 0
   },
-  "Vietnam · Ho Chi Minh City": {
+  "United States · Salt Lake City, Utah": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "San Marino · National": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5749,6 +8369,19 @@
    "mirror": 0
   },
   "US South · FL · Sarasota · Gulf Coast": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Bosnia and Herzegovina · Sarajevo": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5787,6 +8420,19 @@
    "published": 0,
    "mirror": 0
   },
+  "Romania · Bucharest": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Middle East · Egypt": {
    "sent": 1,
    "delivered": 1,
@@ -5800,7 +8446,46 @@
    "published": 0,
    "mirror": 0
   },
-  "Serbia · Belgrade": {
+  "Hong Kong · Hong Kong": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US · Pennsylvania · Scranton": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Seattle, Washington": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Australia · Perth · Western Australia": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5840,6 +8525,32 @@
    "mirror": 0
   },
   "Bulgaria": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Estonia · Tallinn": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · New Jersey · South Jersey": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -5930,19 +8641,6 @@
    "published": 0,
    "mirror": 0
   },
-  "FR": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "Chicago · US Midwest": {
    "sent": 1,
    "delivered": 1,
@@ -6008,6 +8706,19 @@
    "published": 0,
    "mirror": 0
   },
+  "United States · Steamboat Springs": {
+   "sent": 1,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US Midwest (Missouri, St. Louis)": {
    "sent": 1,
    "delivered": 1,
@@ -6022,6 +8733,32 @@
    "mirror": 0
   },
   "Canada · Vancouver · BC": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Frisco": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Philippines · Cebu": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6073,7 +8810,33 @@
    "published": 0,
    "mirror": 0
   },
-  "United States · Taos": {
+  "São Tomé and Príncipe": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Netherlands · Doetinchem": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "International · Detroit": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6151,7 +8914,72 @@
    "published": 0,
    "mirror": 0
   },
+  "Mississippi · US South": {
+   "sent": 1,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United Kingdom · Coventry": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Portland, Maine": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Delaware · Rehoboth · Lewes · US Northeast · DE": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Waterloo": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Bangladesh · Dhaka": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6177,6 +9005,32 @@
    "published": 0,
    "mirror": 0
   },
+  "United States · Hanover": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United Kingdom · Edinburgh": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Brooklyn, New York": {
    "sent": 1,
    "delivered": 0,
@@ -6190,7 +9044,59 @@
    "published": 0,
    "mirror": 0
   },
+  "United States · Lihue": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "United Kingdom · Leeds": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · New Jersey · Jersey Shore": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Mississippi · Oxford": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Newfoundland and Labrador · St. John's": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6281,6 +9187,32 @@
    "published": 0,
    "mirror": 0
   },
+  "Canada · Hamilton": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Malaysia · National": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US Pacific Northwest (Seattle, WA)": {
    "sent": 1,
    "delivered": 1,
@@ -6359,6 +9291,32 @@
    "published": 0,
    "mirror": 0
   },
+  "US South · San Antonio · Texas": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Canada · Peterborough": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Philippines": {
    "sent": 1,
    "delivered": 1,
@@ -6372,7 +9330,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Tunisia": {
+  "Finland · Helsinki": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6385,7 +9343,20 @@
    "published": 0,
    "mirror": 0
   },
-  "Finland · Helsinki": {
+  "US Midwest (Minneapolis–St. Paul)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Fairbanks": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6437,7 +9408,20 @@
    "published": 0,
    "mirror": 0
   },
-  "Turkey · Istanbul": {
+  "Italy · Sardinia": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Vail": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6502,7 +9486,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Croatia": {
+  "Italy · Venice": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6516,6 +9500,45 @@
    "mirror": 0
   },
   "Taiwan · Taipei": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "ES": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "Guinea": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Chicago": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6580,7 +9603,7 @@
    "published": 0,
    "mirror": 0
   },
-  "US Midwest (Illinois, Glen Ellyn)": {
+  "US · Global": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6593,7 +9616,7 @@
    "published": 0,
    "mirror": 0
   },
-  "US South (Tennessee)": {
+  "US Midwest (Illinois, Glen Ellyn)": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6619,19 +9642,6 @@
    "published": 0,
    "mirror": 0
   },
-  "Hungary · Budapest": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
   "US Midwest (Michigan, Ypsilanti)": {
    "sent": 1,
    "delivered": 1,
@@ -6642,19 +9652,6 @@
    "yes": 0,
    "no": 0,
    "replies": 0,
-   "published": 0,
-   "mirror": 0
-  },
-  "International · UK": {
-   "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
-   "complaints": 0,
-   "yes": 0,
-   "no": 0,
-   "replies": 1,
    "published": 0,
    "mirror": 0
   },
@@ -6684,7 +9681,33 @@
    "published": 0,
    "mirror": 0
   },
+  "US · Colorado · Gunnison": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US West (Denver, CO)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Northeast · Capital Region · NY": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6710,7 +9733,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Fort Myers, Florida · US South": {
+  "US · Fort Wayne, Indiana": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6801,7 +9824,33 @@
    "published": 0,
    "mirror": 0
   },
+  "Maine · US Northeast": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "US South / North Carolina (Spindale, Charlotte, Greenville SC)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · New York, New York": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6827,12 +9876,12 @@
    "published": 0,
    "mirror": 0
   },
-  "Luxembourg · National": {
+  "United States · Lexington (Kentucky)": {
    "sent": 1,
-   "delivered": 1,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
+   "delivered": 0,
+   "deliveredPct": 0.0,
+   "bounced": 1,
+   "bouncePct": 100.0,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -6879,7 +9928,33 @@
    "published": 0,
    "mirror": 0
   },
+  "United States · Detroit": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "Rochester, New York": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Fairfield": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6905,7 +9980,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Florida · US South": {
+  "United States · Grand Marais": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6918,7 +9993,7 @@
    "published": 0,
    "mirror": 0
   },
-  "US South (Florida)": {
+  "Florida · US South": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -6958,6 +10033,45 @@
    "mirror": 0
   },
   "US South (Florida, Pensacola)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "United States · Richmond, Virginia": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US Midwest (Indiana, Elkhart)": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
+  "US South · Alabama": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -7048,6 +10162,19 @@
    "published": 0,
    "mirror": 0
   },
+  "US · Oregon · Portland": {
+   "sent": 1,
+   "delivered": 1,
+   "deliveredPct": 100.0,
+   "bounced": 0,
+   "bouncePct": 0.0,
+   "complaints": 0,
+   "yes": 0,
+   "no": 0,
+   "replies": 0,
+   "published": 0,
+   "mirror": 0
+  },
   "New York, US": {
    "sent": 1,
    "delivered": 1,
@@ -7061,7 +10188,7 @@
    "published": 0,
    "mirror": 0
   },
-  "Mexico · National": {
+  "US West · Boulder": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -7074,7 +10201,7 @@
    "published": 0,
    "mirror": 0
   },
-  "US West · Boulder": {
+  "United States · Billings": {
    "sent": 1,
    "delivered": 1,
    "deliveredPct": 100.0,
@@ -7103,40 +10230,40 @@
  },
  "byTakesNews": {
   "None": {
-   "sent": 1385,
-   "delivered": 1332,
-   "deliveredPct": 96.2,
-   "bounced": 53,
-   "bouncePct": 3.8,
-   "complaints": 1,
+   "sent": 2406,
+   "delivered": 2276,
+   "deliveredPct": 94.6,
+   "bounced": 130,
+   "bouncePct": 5.4,
+   "complaints": 2,
    "yes": 0,
-   "no": 6,
-   "replies": 1,
+   "no": 13,
+   "replies": 3,
    "published": 0,
    "mirror": 0
   },
   "False": {
-   "sent": 167,
-   "delivered": 158,
-   "deliveredPct": 94.6,
-   "bounced": 9,
-   "bouncePct": 5.4,
+   "sent": 257,
+   "delivered": 247,
+   "deliveredPct": 96.1,
+   "bounced": 10,
+   "bouncePct": 3.9,
    "complaints": 0,
    "yes": 0,
-   "no": 1,
+   "no": 2,
    "replies": 0,
    "published": 0,
    "mirror": 0
   },
   "True": {
-   "sent": 136,
-   "delivered": 133,
-   "deliveredPct": 97.8,
-   "bounced": 3,
-   "bouncePct": 2.2,
+   "sent": 195,
+   "delivered": 190,
+   "deliveredPct": 97.4,
+   "bounced": 5,
+   "bouncePct": 2.6,
    "complaints": 0,
    "yes": 0,
-   "no": 0,
+   "no": 1,
    "replies": 0,
    "published": 0,
    "mirror": 0
@@ -7144,37 +10271,37 @@
  },
  "byZine": {
   "False": {
-   "sent": 1564,
-   "delivered": 1499,
-   "deliveredPct": 95.8,
-   "bounced": 65,
-   "bouncePct": 4.2,
-   "complaints": 1,
+   "sent": 2702,
+   "delivered": 2561,
+   "deliveredPct": 94.8,
+   "bounced": 141,
+   "bouncePct": 5.2,
+   "complaints": 2,
    "yes": 0,
-   "no": 6,
-   "replies": 1,
+   "no": 14,
+   "replies": 3,
    "published": 0,
    "mirror": 0
   },
   "True": {
-   "sent": 118,
-   "delivered": 118,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
+   "sent": 145,
+   "delivered": 142,
+   "deliveredPct": 97.9,
+   "bounced": 3,
+   "bouncePct": 2.1,
    "complaints": 0,
    "yes": 0,
-   "no": 1,
+   "no": 2,
    "replies": 0,
    "published": 0,
    "mirror": 0
   },
   "None": {
-   "sent": 6,
-   "delivered": 6,
-   "deliveredPct": 100.0,
-   "bounced": 0,
-   "bouncePct": 0.0,
+   "sent": 11,
+   "delivered": 10,
+   "deliveredPct": 90.9,
+   "bounced": 1,
+   "bouncePct": 9.1,
    "complaints": 0,
    "yes": 0,
    "no": 0,
@@ -7184,7 +10311,18 @@
   }
  },
  "publishers": [],
- "promiseCheck": "KNOWLEDGE-BASE promises a Signal send 'aiming at 100+ outlets'. One release reached 1,623 delivered inboxes; real outlets that published it so far: 0 (not yet known for the 24 Dec hold).",
- "smallNumbers": "Yes, replies and pickups are 0-1 in every group, so no split shows a real difference yet. Bounce rates by wave are the only figures with enough volume to compare.",
- "searchCoverage": "Per-outlet site search: the search tool refused most domain batches (HTTP 400) and found nothing in the ones it ran; general searches in en/it/fr/es/sv found nothing; the Auth API pickup job (feeds and site search) checked 43 outlets on 15 Dec and found nothing. The pickup checker (check.py) could not run here: this session cannot reach the S3 host."
+ "mirrors": [
+  {
+   "host": "prlog.org",
+   "outlet": "PRLog",
+   "url": "https://www.prlog.org/13190381-danzstak-debuts-tour-booking-network-and-press-wire-built-for-independent-bands.html",
+   "publishedAt": "2026-12-16",
+   "note": "posted by DanzStak itself on a free press-release site, not an outlet pickup"
+  }
+ ],
+ "promiseCheck": "KNOWLEDGE-BASE promises a Signal send 'aiming at 100+ outlets'. This release reached 2,713 delivered inboxes; real outlets that published it so far: 0. One (Music Existence) says it will publish on 24 Dec. Not yet known for the 24 Dec date.",
+ "smallNumbers": "Yes is 0 and human replies are 3 across 2,858 outlets, so no split by language, region, headline or wave shows a real difference. Only bounce rates have enough volume to compare.",
+ "verifiedVsNot": "Wave 3 (verified contacts only) bounced 3.9% vs waves 1-2 at 1.3% and waves 4-6 at 6.1%. The groups are not comparable outlet for outlet, so this is a hint, not a result.",
+ "serverPickupGrades": "The Auth API's hourly pickup pass (press-pickup.mjs) already graded 401 outlets 'ignored: posted other stories, not this one' at their 7-day mark; those were left as the server wrote them.",
+ "searchCoverage": "check.py read every one of the 2,858 outlets' own feeds and site search on 19 Dec: 0 hits (2,230 had feeds; 1,346 had a site search). General web searches (en/it/fr/es/de, 'danzstak.com') found nothing but DanzStak's own pages. The search tool refused most 50-domain batches (HTTP 400), so per-domain web search did not run; the own-site check covers that."
 }
