@@ -223,20 +223,30 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       if (error?.name !== "ConditionalCheckFailedException") throw error;
       return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
     }
+    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes });
+    if (out.status !== 200) await addAsk(userId, -1).catch(() => {}); // a failed answer isn't counted
+    return reply(event, out.status, out.data);
+  }
+
+  // One answer: Ask Sigmund in DanzStak (userId set: his daily asks, memory) and the Sigmund connector (userId null:
+  // no memory, no per-member count; the connector keeps its own per-network limits). Shares the daily cost cap.
+  async function respond({ userId, question, language, timeZone, history = [], notes = [] }) {
+    const say = words(language), ai = await resolve(llm);
+    if (!ai) return { status: 503, data: { error: say.off, comingSoon: true } };
     const started = clock();
     let spent = 0;
     try {
       const conversation = history.map(turn => `${turn.role === "sigmund" ? "Sigmund" : "Member"}: ${fence(turn.text)}`).join("\n");
       const classify = await ai.complete({ purpose: "extract", system: CLASSIFY_SYSTEM, user: `${conversation ? `<conversation>\n${conversation}\n</conversation>\n` : ""}<question>\n${fence(question)}\n</question>`, schema: CLASSIFY_SCHEMA, maxTokens: 200 });
       spent += costCents(classify);
-      const left = async () => Math.max(0, dailyAsks - await asksUsed(userId));
+      const left = async () => userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null;
       const helpItems = searchHelp(language, `${question} ${history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""}`);
       // A question about DanzStak itself is never turned away (owner 2026-12-08: "Sigmund should know all about
       // Danzstak"): it names DanzStak or one of its parts, or DanzStak's own Help answers it.
       if (classify.json?.music === false && !aboutDanzStak(question, history) && !helpItems.length) {
         await addCost(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
-        return reply(event, 200, { answer: OFF_TOPIC[helpLanguage(language)], sources: [], offTopic: true, asksLeftToday: await left() });
+        return { status: 200, data: { answer: OFF_TOPIC[helpLanguage(language)], sources: [], offTopic: true, asksLeftToday: await left() } };
       }
       let webItems = [];
       // Sigmund surfs the web (owner 2026-12-08): a question that isn't a DanzStak how-to is searched even when the
@@ -277,7 +287,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const privatePrompt = clean(await loadPrompt().catch(() => ""), 60000);
       const user = [
         `<language>${language}</language>`,
-        `<now>\n${nowLine(clock(), memberTimeZone(body.timeZone))}\n</now>`,
+        `<now>\n${nowLine(clock(), memberTimeZone(timeZone))}\n</now>`,
         conversation ? `<conversation>\n${conversation}\n</conversation>` : "",
         notes.length ? `<member-notes>\nWhat the member told you before (use it, don't repeat it back):\n${notes.map(note => `- ${fence(note.text)}`).join("\n")}\n</member-notes>` : "",
         `<help>\n${helpBlock || "(no matching Help answers)"}\n</help>`,
@@ -295,20 +305,31 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const cited = out.sources.map(n => sources[n - 1]);
       const answer = { answer: out.answer, confidence: out.confidence, sources: cited.filter(item => item.kind === "help" || item.kind === "web"), cards: cited.filter(item => item.kind !== "help" && item.kind !== "web") };
       let remembered = null;
-      if (memory) {
+      if (memory && userId) {
         await memory.save(userId, question, answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
         remembered = await memory.addNotes(userId, classify.json?.notes).catch(() => []);
       }
-      return reply(event, 200, { ...answer, asksLeftToday: await left(), ...(remembered?.length ? { notes: remembered } : {}) });
+      return { status: 200, data: { ...answer, asksLeftToday: await left(), ...(remembered?.length ? { notes: remembered } : {}) } };
     } catch (error) {
       log("sigmund failed", { reason: error?.message || "error" });
       if (spent) await addCost(spent).catch(() => {});
-      await addAsk(userId, -1).catch(() => {}); // a failed answer isn't counted
-      return reply(event, 502, { error: say.failed });
+      return { status: 502, data: { error: say.failed } };
     }
   }
 
-  return async function handler(event) {
+
+  // The Sigmund connector's ask_sigmund (sigmund-mcp.mjs): signed out, so no memory and no member count.
+  async function answer({ question: raw, language: lang, timeZone } = {}) {
+    const language = sigmundLanguage(lang), say = words(language);
+    if (!enabled) return { status: 503, data: { error: say.off } };
+    if (!await resolve(llm)) return { status: 503, data: { error: say.off } };
+    const question = cleanQuestion(raw);
+    if (!question) return { status: 400, data: { error: say.ask } };
+    if (await spentToday() >= dailyCents) return { status: 503, data: { error: say.busy, resting: true } };
+    return respond({ userId: null, question, language, timeZone });
+  }
+
+  const handler = async function handler(event) {
     const method = event.requestContext?.http?.method || event.httpMethod, path = event.rawPath || event.path || "";
     if (path !== "/sigmund" && !path.startsWith("/sigmund/")) return null;
     if (!corsHeaders(event.headers?.origin || event.headers?.Origin)?.["access-control-allow-origin"]) return { statusCode: 403, headers: {}, body: JSON.stringify({ error: "Forbidden origin" }) };
@@ -319,4 +340,6 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (method === "POST" && path === "/sigmund/forget") return forget(event, userId);
     return reply(event, 405, { error: "Method not allowed" });
   };
+  handler.answer = answer;
+  return handler;
 }

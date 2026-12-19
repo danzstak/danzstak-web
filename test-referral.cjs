@@ -196,7 +196,7 @@ function fakeDb() {
   assert.match(api, /\.\.\.referralNoticeFields\(item\)/, "the bell list carries the credits");
   assert.match(api, /broughtBy: \(\) => referral\.broughtBy\(\)/, "Admin → Members gets who brought whom");
   const ops = read("infrastructure/auth-api/ops.mjs");
-  assert.match(ops, /SOURCE_TAGS = Object\.freeze\(\[[^\]]*"ref"\]/, "Watch counts ref");
+  assert.match(ops, /SOURCE_TAGS = Object\.freeze\(\[[^\]]*"ref"[,\]]/, "Watch counts ref");
   assert.match(ops, /member\.broughtBy = \{ id: inviter\.id, name: inviter\.name, handle: inviter\.handle \}/);
   const opsPage = read("assets/ops.js");
   assert.match(opsPage, /ref: "Invite code"/); assert.match(opsPage, /t\("Brought by \{name\}"/);
