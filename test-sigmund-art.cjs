@@ -381,13 +381,16 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     const made = await call("POST", OWNER, { action: "make", brief: "draw a logo for my band fart r us", size: "post" });
     assert.equal(made.status, 200, JSON.stringify(made.data));
     assert.equal(made.data.picture.name, "fart r us"); assert.equal(made.data.png, PNG.toString("base64"), "the art comes back for the page to name");
-    assert.match(painted[0].brief, /^Logo artwork for a music act: draw a logo for my band\. .*no name anywhere/, "the model is asked for a logo");
+    assert.match(painted[0].brief, /^A bold, simple graphic emblem for a music act: draw a logo for my band, centred .*Pure imagery/, "the model is asked for a logo");
     assert.doesNotMatch(painted[0].brief, /fart r us/i, "the model never gets the name: the page sets it once (owner 18 Dec: the name came out twice)");
-    for (const [name, brief, starts] of [["DanzStak", "A logo for DanzStak, gothic style with roses", /^Logo artwork for a music act: A logo, gothic style with roses\./],
-      ["DanzStak", 'A gothic "DanzStak" logo', /^Logo artwork for a music act: A gothic logo\./], ["Night Owls", "logo for my band called Night Owls in neon", /^Logo artwork for a music act: logo for my band in neon\./],
-      ["DanzStak", "Christmas flyer with snow", /^Christmas flyer with snow\. No text/]]) {
+    for (const [name, brief, starts] of [["DanzStak", "A logo for DanzStak, gothic style with roses", /^A bold, simple graphic emblem for a music act: A logo, gothic style with roses, centred/],
+      ["DanzStak", 'A gothic "DanzStak" logo', /^A bold, simple graphic emblem for a music act: A gothic logo, centred/], ["Night Owls", "logo for my band called Night Owls in neon", /^A bold, simple graphic emblem for a music act: logo for my band in neon, centred/],
+      ["DanzStak", "Christmas flyer with snow", /^Christmas flyer with snow\. Pure imagery/], ["DanzStak", "Make another with different fonts", /^Make another\. Pure imagery/]]) {
       const prompt = A.logoPrompt(name, brief);
       assert.match(prompt, starts, brief); assert.equal(prompt.toLowerCase().includes(name.toLowerCase()), false, brief);
+      // Owner 18 Dec 2026 "Something strange": told "no text, no name" the model drew "No ame / NAME". It can't read "no",
+      // so the prompt never says those words at all.
+      assert.doesNotMatch(prompt, /\b(?:no|text|letters?|lettering|words?|fonts?|names?|typography)\b/i, brief);
     }
     const chosen = await call("POST", OWNER, { action: "make", brief: "A logo for DanzStak, gothic style with roses", name: "DanzStak", size: "post" });
     assert.equal(chosen.status, 200, JSON.stringify(chosen.data)); assert.equal(chosen.data.picture.name, "DanzStak", "the chosen name goes on it");
@@ -408,6 +411,16 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     assert.match(done.data.picture.ref, /^.+#[a-f0-9]{16}$/); assert.ok([...stored.keys()].some(key => /^sigmund\/art\/danzstak\/[a-f0-9]{16}\.jpg$/.test(key)));
     const record = [...db.tables.get("DANZSTAK-Tours").values()].find(item => item.named?.BOOL);
     assert.equal(record.from.S, ref); assert.equal(record.cents.N, "0"); assert.equal(record.label.S, A.AI_LABEL);
+    // One card per logo (owner 18 Dec 2026: every logo showed twice): the art with a named copy shows only as that copy.
+    const listedMade = (await call("GET", OWNER)).data.made;
+    assert.equal(listedMade.some(picture => picture.ref === ref), false, "the art behind a named copy isn't listed");
+    assert.equal(listedMade.filter(picture => picture.ref === done.data.picture.ref && picture.named && picture.from === ref).length, 1, "its named copy is");
+    assert.ok(listedMade.some(picture => picture.ref === plain.data.picture.ref), "a picture with no name still shows");
+    const artKey = [...db.tables.get("DANZSTAK-Tours").values()].find(item => item.tourId?.S === ref).key.S;
+    assert.equal((await call("POST", OWNER, { action: "delete", ref: done.data.picture.ref, made: true })).status, 200);
+    assert.equal([...db.tables.get("DANZSTAK-Tours").values()].some(item => item.tourId?.S === ref || item.tourId?.S === done.data.picture.ref), false, "Delete on the logo takes its art too");
+    assert.equal(stored.has(artKey), false, "and the art's file");
+    assert.ok((await call("GET", OWNER)).data.made.some(picture => picture.ref === plain.data.picture.ref), "other pictures stay");
   }
 
   const words = Function(`return ${page.match(/const WORDS = (\{[\s\S]*?\n  \});/)[1]}`)();
