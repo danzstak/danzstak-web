@@ -183,9 +183,19 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await page.waitForFunction(() => !/…/.test(document.getElementById("opsSigArtMakeStatus").textContent) && document.getElementById("opsSigArtMakeStatus").textContent.length > 0);
       assert.equal(await page.evaluate(() => localStorage.getItem("danzstak_ops_art_name")), "profile", `${label}: the choice is kept on this device`);
       await page.selectOption("#opsSigArtNameUse", "brief");
+      // Owner 18 Dec 2026: "No font selection as well": the name's font, from the site's own font files, kept on this device.
+      assert.deepEqual(await page.$eval("#opsSigArtFont", select => [...select.options].map(option => option.value)), ["clean", "anton", "oswald", "gothic", "typewriter", "serif", "syne", "archivo"], `${label}: the fonts`);
+      assert.equal(await page.$eval("#opsSigArtFont option[value=gothic]", option => option.textContent), it ? "Gotico" : "Gothic", `${label}: font names in the page's language`);
+      await page.selectOption("#opsSigArtFont", "gothic");
+      await page.waitForFunction(() => document.fonts.check('400 40px "DanzStak Art gothic"'), null, { timeout: 10000 });
+      assert.equal(await page.evaluate(() => localStorage.getItem("danzstak_ops_art_font")), "gothic", `${label}: the font is kept on this device`);
+      assert.ok(await page.$eval("#opsSigArtFont", select => { const box = select.getBoundingClientRect(); return box.height >= 44 && box.right <= window.innerWidth + 1; }), `${label}: the font choice fits and is easy to tap`);
 
       // A photo from this device: cut to a story on the canvas, Save sends a JPEG of that size and the mark.
-      // Frame a photo is a folder at the end, closed on load (owner 18 Dec 2026: "Two boxes, rest folded").
+      // Words on a photo sits right under Saved media (owner 18 Dec 2026: "No where to upload a image and have text put over
+      // it"), a folder closed on load ("Two boxes, rest folded").
+      assert.ok(await page.evaluate(() => { const order = [...document.querySelectorAll("#opsSigmund > *")].map(node => node.id); return order.indexOf("opsSigFrame") === order.indexOf("opsSigMedia") + 1; }), `${label}: Words on a photo right under Saved media`);
+      assert.equal(await page.$eval("#opsSigArtPhotoTitle", node => node.textContent), it ? "Parole su una foto" : "Words on a photo", `${label}: its name says what it does`);
       assert.deepEqual(await page.$eval("#opsSigFrameToggle", toggle => [toggle.getAttribute("aria-expanded"), document.getElementById("opsSigFrameBody").hidden]), ["false", true], `${label}: Frame a photo is closed on load`);
       assert.equal(await page.$eval("#opsSigArt", card => Boolean(card.querySelector("#opsSigArtPhoto"))), false, `${label}: not inside Create Logo/Flyer`);
       await centreTap(page, "#opsSigFrameToggle", touch);
@@ -193,6 +203,9 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await page.setInputFiles("#opsSigArtFile", path.resolve("assets/danzstak-logo.png"));
       await page.selectOption("#opsSigArtPhotoSize", "story");
       await page.fill("#opsSigArtWords", "New Year");
+      await page.selectOption("#opsSigArtWordsFont", "typewriter");
+      await page.waitForFunction(() => document.fonts.check('400 40px "DanzStak Art typewriter"'), null, { timeout: 10000 });
+      assert.equal(await page.evaluate(() => localStorage.getItem("danzstak_ops_photo_font")), "typewriter", `${label}: the words' font is kept`);
       await page.waitForFunction(() => { const canvas = document.getElementById("opsSigArtCanvas"); return !canvas.hidden && canvas.width === 720 && canvas.height === 1280; });
       assert.ok(await page.evaluate(() => document.getElementById("opsSigArtCanvas").getBoundingClientRect().right <= window.innerWidth + 1), `${label}: the preview fits`);
       await centreTap(page, "#opsSigArtPhotoGo", touch);
