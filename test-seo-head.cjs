@@ -39,4 +39,20 @@ assert.equal(new Set(descriptions).size, DESCRIBED.length, "descriptions are uni
 const policy = read("privacy.html");
 assert.ok(policy.includes("Your data is not our product.") && policy.includes("We do not sell or rent personal information"), "privacy.html: the description's claims are in the policy");
 
+// Spec 457c16fe: Open Graph and Twitter Card tags, with the homepage's share picture (no page has its own yet).
+const meta = (h, key, name) => attr(h, new RegExp(`<meta ${key}="${name}" content="([^"]*)">`));
+for (const file of ["booking.html", "store.html", "support.html", "bazaar.html", "terms.html", "privacy.html"]) {
+  const h = head(file);
+  const title = attr(h, /<title>([^<]*)<\/title>/), description = attr(h, /<meta\s+name="description"\s+content="([^"]*)"/);
+  const canonical = attr(h, /<link rel="canonical" href="([^"]+)"/);
+  assert.equal(meta(h, "property", "og:title"), title, `${file}: og:title is the title`);
+  assert.equal(meta(h, "property", "og:description"), description, `${file}: og:description is the description`);
+  assert.equal(meta(h, "property", "og:url"), canonical, `${file}: og:url is the canonical`);
+  assert.equal(meta(h, "property", "og:type"), "website", `${file}: og:type`);
+  assert.equal(meta(h, "property", "og:image"), "https://danzstak.com/assets/danzstak-share-apps-v3.png", `${file}: og:image`);
+  assert.equal(meta(h, "name", "twitter:card"), "summary_large_image", `${file}: twitter:card`);
+  assert.equal(meta(h, "name", "twitter:image"), meta(h, "property", "og:image"), `${file}: twitter:image`);
+  assert.ok(fs.existsSync("assets/danzstak-share-apps-v3.png"), "the share picture is in the repo");
+}
+
 console.log("PASS test-seo-head");
