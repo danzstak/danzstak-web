@@ -38,6 +38,7 @@ import { createCardCredit } from "./card-credit.mjs";
 import { createAccountDeletion, CONFIRM_WORD as deleteConfirmWord } from "./account-deletion.mjs";
 import { createAccountEraser, dynamoStore, eraseMediaPrefixes } from "./account-eraser.mjs";
 import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage, seatId as signupSeatId } from "./signup-cap.mjs";
+import { MCP_PATH, createSigmundMcp } from "./sigmund-mcp.mjs";
 import { createFoundingGift, isFoundingInvoke, FOUNDING_PARTITION, FOUNDING_NOTICE_PRODUCT, foundingTourId, foundingNoticeId } from "./founding-gift.mjs";
 import { createReferral, cleanCode as cleanReferralCode, REF_SOURCE, referralNoticeFields } from "./referral.mjs";
 import { createBookedNews, bookedNoticeFields } from "./booked-news.mjs";
@@ -441,6 +442,22 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   memory: createSigmundMemory({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand }, tableName: toursTable }),
   findOnDanzStak: (...args) => sigmundData()(...args),
   loadPrompt: sigmundPrompt,
+  log: (message, details) => console.log(message, details)
+});
+// Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
+// once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
+let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] }, mcpFoundingCache = { at: 0, value: false };
+const sv = value => value?.S ?? (value?.SS ? value.SS : value?.L ? value.L.map(item => item.S).filter(Boolean) : value?.N !== undefined ? Number(value.N) : "");
+const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
+  db, commands: { UpdateItemCommand }, tableName: toursTable,
+  loadDirectory: () => sigmundCached(mcpDirectoryCache, async () => (await scanAll({
+    TableName: venueDirectoryTable,
+    ProjectionExpression: "venueKey, #kind, #name, locality, address, website, categories, genres, regions, languages, country, tier, #status, outletStatus, outletKind, rejectedWhy, contactVerdict, bookings, replies",
+    ExpressionAttributeNames: { "#kind": "kind", "#name": "name", "#status": "status" }
+  }, 20000)).map(item => Object.fromEntries(Object.entries(item).map(([field, value]) => [field, sv(value)])))),
+  ask: question => sigmundHandler().answer(question),
+  foundingOpen: () => sigmundCached(mcpFoundingCache, async () => Boolean((await signupCap.status()).open)),
+  salt: process.env.AWS_LAMBDA_FUNCTION_NAME || "danzstak",
   log: (message, details) => console.log(message, details)
 });
 async function optionalAiSecret(name, fields) {
@@ -8431,6 +8448,8 @@ async function routeRequest(event) {
       const billingResponse = await tourManagerBilling(event);
       if (billingResponse) return billingResponse;
     }
+    // Sigmund, the connector: no cookies, no origin check (AI apps call it from their own servers); see sigmund-mcp.mjs.
+    if (path === MCP_PATH) return await sigmundMcp().handle(event);
     if (path === "/shop/ai" || path?.startsWith("/shop/ai/")) {
       const aiShopResponse = await (await aiShopHandler())(event);
       if (aiShopResponse) return aiShopResponse;
