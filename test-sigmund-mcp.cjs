@@ -1,7 +1,7 @@
 "use strict";
 // Sigmund, the connector, part 1 (SIGMUND-MCP, docs/tasks/64-sigmund-connector.md): the MCP handshake, the tool list
 // the directories check (title, all three hints, plain descriptions, no agent or agency), the signed-out tools, messy
-// towns and genres, no email or phone ever leaving, held / rejected / removed / Google / DACH rows never shown, the join
+// towns and genres, no email or phone ever leaving, held / rejected / removed / Google rows never shown, Europe's clubs (DACH too) shown with no contact, the join
 // line with its app tag in every answer and language, the limits per network address, counts with no text or address,
 // plain-sentence errors, and the wiring (route, deploy route list, smoke check, source tags).
 const assert = require("node:assert/strict");
@@ -73,7 +73,12 @@ const rows = [
   const missing = M.findClubs(rows, { town: "London", genre: "jazz" });
   assert.equal(missing.genreMissing, true, "no jazz listed: says so and shows the town");
   assert.equal(missing.results.length, 2);
-  for (const town of ["Berlin", "Cologne", "Koln", "Zurich"]) assert.equal(M.findClubs(rows, { town }).results.length, 0, `DACH never shown (${town})`);
+  // Europe's clubs show too, DACH included (owner 19 Dec: "show europe clubs too"), with no contact, like every row.
+  assert.deepEqual(M.findClubs(rows, { town: "berln" }).results.map(card => card.name), ["Tresor"]);
+  for (const town of ["Cologne", "Koln", "Köln"]) assert.deepEqual(M.findClubs(rows, { town }).results.map(card => card.name), ["Club Koeln"], town);
+  assert.deepEqual(M.findClubs(rows, { town: "Zurich" }).results.map(card => card.name), ["Zurich Room"]);
+  assert.equal(M.isDach(rows[5]), true);
+  assert.equal(M.isDach(rows[0]), false);
   assert.deepEqual(M.findClubs(rows, { town: "leeds", genre: "d n b" }).results.map(card => card.name), ["Leeds Hifi"]);
   assert.equal(M.findClubs(rows, { town: "" }).error, "town");
   const paged = M.findClubs(rows, { town: "London", limit: 1 });
@@ -84,7 +89,7 @@ const rows = [
 
   // find_outlets.
   assert.deepEqual(M.findOutlets(rows, { genre: "hardcore", region: "uk" }).results.map(card => card.name), ["Punk Paper"], "a gone outlet never shows");
-  assert.equal(M.findOutlets(rows, { genre: "metal" }).results.length, 0, "a DE outlet never shows");
+  assert.deepEqual(M.findOutlets(rows, { genre: "metal" }).results.map(card => card.name), ["Metal Blatt"]);
   assert.deepEqual(M.findOutlets(rows, { region: "Leeds", kind: "radio" }).results.map(card => card.name), ["Leeds Radio"]);
   assert.deepEqual(M.findOutlets(rows, { genre: "punk", region: "leeds", kind: "record_shop" }).results.map(card => card.name), ["Jumbo Records"]);
   assert.equal(M.findOutlets(rows, {}).error, "place");
@@ -152,7 +157,9 @@ const rows = [
   assert.match(gpt.content[0].text, /^Stampa, radio e negozi di dischi, punk, UK:/);
   assert.match(gpt.content[0].text, /Da Sigmund su DanzStak\. Iscriviti gratis: https:\/\/danzstak\.com\/\?src=mcp-chatgpt/);
   const other = result(await post({ jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "find_clubs", arguments: { town: "Berlin", language: "es" } } }, { agent: "curl/8" })).result;
-  assert.match(other.content[0].text, /Todavía no hay clubs ni promotores en Berlin en DanzStak\./);
+  assert.match(other.content[0].text, /^Clubs y promotores en Berlin:\n\n- Tresor \(club, Berlin\) https:\/\/tresorberlin\.com: in DanzStak's directory/);
+  const nowhere = result(await post({ jsonrpc: "2.0", id: 81, method: "tools/call", params: { name: "find_clubs", arguments: { town: "Reykjavik", language: "es" } } })).result;
+  assert.match(nowhere.content[0].text, /Todavía no hay clubs ni promotores en Reykjavik en DanzStak\./);
   assert.match(other.content[0].text, /src=mcp-other/);
   const ask = result(await post({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "ask_sigmund", arguments: { question: "how do i get a gig in leeds", language: "fr" } } })).result;
   assert.deepEqual(asked, { question: "how do i get a gig in leeds", language: "fr" });
@@ -196,7 +203,7 @@ const rows = [
   const stored = JSON.stringify([...db.items.entries()]) + JSON.stringify(db.writes) + JSON.stringify(logs);
   assert.doesNotMatch(stored, /203\.0\.113\.9|how do i get a gig|Londn|leeds/i);
   const counts = [...db.items.entries()].find(([id]) => id.startsWith("sigmund-mcp|COUNT#2026-12-19"))[1];
-  assert.equal(counts.find_clubs__claude, 2);
+  assert.equal(counts.find_clubs__claude, 3);
   assert.equal(counts.find_clubs__other, 1);
   assert.equal(counts.find_outlets__chatgpt, 1);
   assert.equal(counts.ask_sigmund__claude >= 1, true);
@@ -237,5 +244,5 @@ const rows = [
   const ops = await import("./infrastructure/auth-api/ops.mjs");
   for (const app of M.MCP_APPS) assert.equal(ops.sourceTag(`mcp-${app}`), `mcp-${app}`, `sign-ups from ${app} count under their tag`);
 
-  console.log("PASS Sigmund connector part 1: handshake, tools, public fields only, DACH and held rows out, join line, limits, counts, wiring");
+  console.log("PASS Sigmund connector part 1: handshake, tools, public fields only, held rows out, Europe's clubs in, join line, limits, counts, wiring");
 })().catch(error => { console.error(error); process.exit(1); });

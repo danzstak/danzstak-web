@@ -133,14 +133,14 @@ export function townMatches(wanted, place) {
   return wanted.length > 0 && wanted.every(want => words.some(word => close(want, word)));
 }
 
-// A row the connector may show: public, not held, not rejected, not gone, and not in Germany, Austria, Switzerland or
-// Liechtenstein (owner 18 Dec, finder.md Part 24: "held/rejected/removed/DACH never shown"). Only these fields ever leave.
+// A row the connector may show: public, not held, not rejected, not gone. Clubs in Germany, Austria, Switzerland and
+// Liechtenstein show like any other (owner 19 Dec: "show europe clubs too"); no contact ever leaves for any row, and
+// isDach marks them so nothing else here ever offers a DACH contact. Only these fields ever leave.
 const textOf = value => Array.isArray(value) ? value.join(" ") : String(value ?? "");
 export function publicRow(row) {
   if (!row?.name || !row?.kind) return null;
   if (row.status === "rejected" || row.rejectedWhy || row.tier === "removed" || String(row.venueKey || "").startsWith("google-")) return null;
   if (["left", "maybe closed", "rejected", "closed", "removed"].includes(String(row.outletStatus || "").toLowerCase())) return null;
-  if (isDach(row)) return null;
   return row;
 }
 export function isDach(row) {
