@@ -82,7 +82,7 @@ A refused cap ends the run cleanly, with `CAP` or `TIME` in the run log. Real ca
   - Up to 5 links from one page, to other sites only: never the same site, a platform, or a service that is never a place (site builders, ticket sellers, payment, mail lists, maps, link shorteners).
   - One hop: a place found through a link adds no links of its own.
   - A link names no lane, so the judge says which lane's kind the site is (club, outlet, radio, record shop or crew), from the site itself. A site that is none of them is `OFF_TOPIC`.
-  - Nothing is taken from the page that linked it. Its town is only a hint for the judge and for the Germany/Austria hold: a place linked from a place in Germany, Austria, Switzerland or Liechtenstein is held (`dach-held`) whatever its own domain says.
+  - Nothing is taken from the page that linked it. Its town is only a hint for the judge and for the Germany/Austria hold: a place linked from a place in Germany, Austria, Switzerland or Liechtenstein is held (`dach-held`) whatever its own domain says: no address read; a club or promoter goes in with name and website only.
   - A link already in the directory, seen lately or a platform costs nothing from the links cap; only a link that is read counts.
 - **Directories as pointers only.** A directory can name a place; everything saved comes from the place's own site.
   - thevinylmap: at most 3 city pages a run.
@@ -152,7 +152,7 @@ Verdicts: `verified`, `maybe-person`, `free-mail`, `no-mx`, `held` (the MX check
 
 - Only a **verified** address is kept, and only in the private contact store (`contacts/outlets.json` or `contacts/assets.json` in the private mailer bucket). It never goes on a directory row (`contactEmail` on rows is superseded), in a log, in the run log or in a message.
 - A **person's** address and a **free-mail** address are never kept; `maybe-person` is counted as flagged for the lawyer's review.
-- **Germany, Austria, Switzerland and Liechtenstein:** no address is read or kept until the lawyer says yes, so a find there stays a candidate in his memory (`dach-held`) and never goes into the directory (the night shift, Part 15). The country comes from the city searched, the judge or the site's domain.
+- **Germany, Austria, Switzerland and Liechtenstein:** no address is read or kept until the lawyer says yes. A club or a promoter there that the judge calls OK goes into the directory with its name, town and website only (`dach-held`, counted as saved and as `dach`, never as verified; owner 19 Dec: "all those german clubs", "Hunt DACH clubs"); any other kind there (outlets, radio, record shops) stays a candidate in his memory (the night shift, Part 15). The country comes from the city searched, the judge or the site's domain.
 
 ### Reading the desk (run 5, owner 13 Dec: "sigmund needs to be really good at collecting assets and verifying the asset")
 
