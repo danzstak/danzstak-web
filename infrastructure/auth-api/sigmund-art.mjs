@@ -4,15 +4,19 @@
 // 1. Make pictures (owner only): from a short brief, a picture for DanzStak's own work (a flyer, a card, a cover for a
 //    Signal story, a post image). Rules in code, before any model is asked: never a real person's likeness, never
 //    another company's logo, character or artwork, never a copy of a named artist's style; DanzStak's own mark is placed
-//    by the page, never drawn. The same rules go to the model as its negative prompt. A logo for a name is the one
+//    by the page, never drawn. FLUX takes no negative prompt, so the rules are kept in code and in fal's own safety checker. A logo for a name is the one
 //    exception to "never a logo": see logoBrief below. Every AI-made picture is marked
 //    AI_LABEL in its record and its caption. Nothing is posted or sent: a picture waits on Admin for the owner.
 //    A cost cap a day and a month (COST_CAPS, San Francisco days), reserved before the model is asked and given back if
 //    it fails. The model the queue row names, Amazon Nova Canvas v1, reached its end of life on Bedrock before this was
-//    built (GetFoundationModel, 18 Dec 2026), and no other Amazon text-to-image model is offered there. The owner chose
-//    Stability AI's own API (18 Dec 2026: "Stability AI direct"): Stable Image Core, with DanzStak's key in Secrets
-//    Manager (danzstak/stability/sigmund-art, JSON {"apiKey": ...}); `stabilityCore` builds `paint`. Without the key, Make
-//    answers KEY_MISSING and nothing is charged; with no `paint`, MODEL_HELD.
+//    built (GetFoundationModel, 18 Dec 2026), and no other Amazon text-to-image model is offered there. The owner first
+//    chose Stability AI's own API (18 Dec 2026: "Stability AI direct"), but Stability retired every image endpoint on
+//    10 Dec 2026 (HTTP 410 "endpoint_sunset"; its release notes), and Bedrock's copy of Stable Image Core is a legacy model
+//    this account may no longer call. The owner then chose FLUX (18 Dec 2026: "Use FLUX API"), and on Hugging Face
+//    (18 Dec 2026: "Hugging Face schnell"): FLUX.1-schnell (Apache-2.0) through Hugging Face Inference Providers, with
+//    DanzStak's Hugging Face token in Secrets Manager (danzstak/huggingface/sigmund-art, JSON {"apiKey": ...});
+//    `hfSchnell` builds `paint`. Without the key, Make answers KEY_MISSING and nothing is charged; with no `paint`,
+//    MODEL_HELD.
 // 2. Edit photos (any signed-in member, the owner too): crop, frame, words and the DanzStak mark are done in the browser
 //    on a canvas, with no AI (the deploy installs with --ignore-scripts, so a native image library can't be packaged).
 //    The server checks the JPEG and its size and keeps it in the member's own folder, sigmund/art/<their media prefix>/,
@@ -31,10 +35,11 @@ export const ART_PATH = "/sigmund/art";
 export const ART_CONNECTOR = "art";
 export const MEMORY_TABLE = "DANZSTAK-Sigmund";
 export const AI_LABEL = "Made with AI";
-// The model, once the owner chooses one (see above). Empty: Make is held.
-export const ART_MODEL = "stability-api/stable-image-core";
-export const STABILITY_CORE_URL = "https://api.stability.ai/v2beta/stable-image/generate/core";
-export const STABILITY_SECRET = "danzstak/stability/sigmund-art";
+// The model (owner 18 Dec 2026, after "Use FLUX API": "Hugging Face schnell"). Empty: Make is held.
+export const ART_MODEL = "black-forest-labs/FLUX.1-schnell";
+export const HF_ROUTER = "https://router.huggingface.co/fal-ai";
+export const HF_FAL_MODEL = "fal-ai/flux/schnell";
+export const HF_SECRET = "danzstak/huggingface/sigmund-art";
 // Sizes, every side a multiple of 16: posts, stories, the 8x10, flyers and link cards.
 export const SIZES = Object.freeze({
   post: Object.freeze([1024, 1024]),
@@ -43,35 +48,57 @@ export const SIZES = Object.freeze({
   flyer: Object.freeze([1024, 1280]),
   card: Object.freeze([1216, 640])
 });
-// Claude's numbers, for the owner's OK: Stable Image Core is priced by the picture, whatever its shape; US$0.04 is
-// reserved for each (to be checked against the first Stability bill); at most US$1 a day and US$10 a month.
+// Claude's numbers, for the owner's OK: Hugging Face bills at the provider's own rate with no fee of its own
+// (huggingface.co/docs/inference-providers/pricing, 18 Dec 2026). US$0.01 is reserved for each picture, to be checked
+// against the first Hugging Face bill. At most US$1 a day and US$10 a month.
 export const COST_CAPS = Object.freeze({ dayCents: 100, monthCents: 1000 });
-export const priceCents = () => 4;
-// Stable Image Core takes a shape, not pixels: the nearest of its aspect ratios for each size.
-export const ASPECTS = Object.freeze({ "1024x1024": "1:1", "720x1280": "9:16", "1024x1280": "4:5", "1216x640": "16:9" });
+export const priceCents = () => 1;
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+// fal's answers through Hugging Face: the task's own path (fal-ai/flux[/schnell]/requests/<id>), and the finished picture
+// only from fal's own picture hosts (fal.media and its subdomains).
+const FAL_REQUEST_PATH = /^\/fal-ai\/flux(?:\/schnell)?\/requests\/[A-Za-z0-9-]{8,80}$/;
+const FAL_MEDIA_HOST = /^(?:[a-z0-9-]+\.)*fal\.media$/;
+const falMediaUrl = text => { try { const url = new URL(String(text || "")); return url.protocol === "https:" && FAL_MEDIA_HOST.test(url.hostname) ? url : null; } catch { return null; } };
+const requestPath = text => { try { const path = new URL(String(text || "")).pathname; return FAL_REQUEST_PATH.test(path) ? path : ""; } catch { return ""; } };
 
-// `paint` for Stable Image Core on Stability AI's own API: one POST, the brief and the rules as its negative prompt, a
-// PNG back. No key: a NO_KEY error (nothing charged). A filtered, failed or non-PNG answer throws, so the reserve is
-// given back. The key is never logged; the error carries only the status.
-export function stabilityCore({ apiKey, fetchImpl = globalThis.fetch, timeoutMs = 25000 }) {
-  return async function paint({ brief, negative, width, height }) {
-    const aspect = ASPECTS[`${width}x${height}`];
-    if (!aspect) throw new Error("No such size");
+// `paint` for FLUX.1-schnell through Hugging Face Inference Providers (provider fal, the way Hugging Face's own client
+// calls it): one POST to the router's fal queue with the brief and size, a poll of the task's status until COMPLETED,
+// then the result, then the picture fetched from fal's picture host (without the key). fal's own safety checker stays on;
+// a picture it flags is refused. No key: a NO_KEY error (nothing charged). A refused, flagged, late or non-PNG answer
+// throws, so the reserve is given back. The key is never logged; an error carries only a status.
+export function hfSchnell({ apiKey, fetchImpl = globalThis.fetch, timeoutMs = 25000, pollMs = 500, sleep = ms => new Promise(done => setTimeout(done, ms)), now = Date.now }) {
+  return async function paint({ brief, width, height }) {
     const key = String(await apiKey() || "").trim();
     if (!key) throw Object.assign(new Error("No key"), { code: "NO_KEY" });
-    const form = new FormData();
-    form.append("prompt", brief);
-    form.append("negative_prompt", negative);
-    form.append("aspect_ratio", aspect);
-    form.append("output_format", "png");
-    const response = await fetchImpl(STABILITY_CORE_URL, {
-      method: "POST", headers: { authorization: `Bearer ${key}`, accept: "image/*" }, body: form, signal: AbortSignal.timeout(timeoutMs)
+    const deadline = now() + timeoutMs, headers = { authorization: `Bearer ${key}`, accept: "application/json" };
+    const left = () => Math.max(1, deadline - now());
+    const started = await fetchImpl(`${HF_ROUTER}/${HF_FAL_MODEL}?_subdomain=queue`, {
+      method: "POST", headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({ prompt: brief, image_size: { width, height }, num_images: 1, output_format: "png", enable_safety_checker: true }),
+      signal: AbortSignal.timeout(left())
     });
-    if (!response.ok) throw Object.assign(new Error("Stability refused"), { status: response.status });
-    const finish = String(response.headers.get("finish-reason") || "SUCCESS").toUpperCase();
-    if (finish !== "SUCCESS") throw new Error("Filtered");
-    const png = Buffer.from(await response.arrayBuffer());
+    if (!started.ok) throw Object.assign(new Error("Hugging Face refused"), { status: started.status });
+    const task = await started.json().catch(() => ({}));
+    const path = requestPath(task?.response_url);
+    if (!path) throw new Error("No task");
+    let status = String(task?.status || "");
+    while (status !== "COMPLETED") {
+      if (now() >= deadline) throw new Error("Too slow");
+      await sleep(pollMs);
+      const checked = await fetchImpl(`${HF_ROUTER}${path}/status?_subdomain=queue`, { headers, signal: AbortSignal.timeout(left()) });
+      if (!checked.ok) throw Object.assign(new Error("Hugging Face status refused"), { status: checked.status });
+      status = String((await checked.json().catch(() => ({})))?.status || "");
+      if (!["IN_QUEUE", "IN_PROGRESS", "COMPLETED"].includes(status)) throw new Error(status ? `Schnell ${status}` : "Schnell unknown");
+    }
+    const done = await fetchImpl(`${HF_ROUTER}${path}?_subdomain=queue`, { headers, signal: AbortSignal.timeout(left()) });
+    if (!done.ok) throw Object.assign(new Error("Hugging Face result refused"), { status: done.status });
+    const result = await done.json().catch(() => ({}));
+    if (Array.isArray(result?.has_nsfw_concepts) && result.has_nsfw_concepts.some(Boolean)) throw new Error("Filtered");
+    const picture = falMediaUrl(result?.images?.[0]?.url);
+    if (!picture) throw new Error("No picture");
+    const image = await fetchImpl(picture, { signal: AbortSignal.timeout(left()) });
+    if (!image.ok) throw Object.assign(new Error("Picture not fetched"), { status: image.status });
+    const png = Buffer.from(await image.arrayBuffer());
     if (!png.subarray(0, 4).equals(PNG_MAGIC)) throw new Error("No picture");
     return png;
   };

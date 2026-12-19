@@ -533,28 +533,35 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Brave Search key policy could not be attached to the Auth API role." }
   } }
 
-  # SIGMUND-ART (owner 18 Dec 2026: "Stability AI direct"): Sigmund's pictures come from Stability AI's own API. The key
-  # lives in Secrets Manager danzstak/stability/sigmund-art (JSON {"apiKey": ...}, saved by the owner in CloudShell);
-  # this managed policy lets the Auth API read that one secret.
-  $stabilityPolicyName = "DanzStakStabilityKeyRead"
-  $stabilityPolicyArn = "arn:aws:iam::$($identity.Account):policy/$stabilityPolicyName"
-  $stabilityPolicy = Join-Path $TempRoot "danzstak-stability-key-policy.json"
+  # SIGMUND-ART (owner 18 Dec 2026: "Hugging Face schnell"): Sigmund's pictures come from FLUX.1-schnell through Hugging
+  # Face Inference Providers. The token lives in Secrets Manager danzstak/huggingface/sigmund-art (JSON {"apiKey": ...},
+  # saved by the owner in CloudShell); this managed policy lets the Auth API read that one secret.
+  $fluxPolicyName = "DanzStakHuggingFaceKeyRead"
+  $fluxPolicyArn = "arn:aws:iam::$($identity.Account):policy/$fluxPolicyName"
+  $fluxPolicy = Join-Path $TempRoot "danzstak-huggingface-key-policy.json"
   @{
     Version = "2012-10-17"
-    Statement = @(@{ Sid = "StabilityKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stability/sigmund-art-*" })
-  } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $stabilityPolicy -Encoding ascii
-  aws iam get-policy --policy-arn $stabilityPolicyArn --output json 2>$null | Out-Null
-  $stabilityPolicyExists = $LASTEXITCODE -eq 0
+    Statement = @(@{ Sid = "HuggingFaceKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/huggingface/sigmund-art-*" })
+  } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $fluxPolicy -Encoding ascii
+  aws iam get-policy --policy-arn $fluxPolicyArn --output json 2>$null | Out-Null
+  $fluxPolicyExists = $LASTEXITCODE -eq 0
   $global:LASTEXITCODE = 0
-  if (-not $stabilityPolicyExists) { Invoke-Change "Create managed policy $stabilityPolicyName (read danzstak/stability/sigmund-art)" {
-    aws iam create-policy --policy-name $stabilityPolicyName --policy-document "file://$stabilityPolicy" --output json | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Stability key policy could not be created." }
+  if (-not $fluxPolicyExists) { Invoke-Change "Create managed policy $fluxPolicyName (read danzstak/huggingface/sigmund-art)" {
+    aws iam create-policy --policy-name $fluxPolicyName --policy-document "file://$fluxPolicy" --output json | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Hugging Face key policy could not be created." }
   } }
-  $stabilityAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
+  $artAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
   if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
-  if ($stabilityAttached -notcontains $stabilityPolicyArn) { Invoke-Change "Attach $stabilityPolicyName to the Auth API role" {
-    aws iam attach-role-policy --role-name $RoleName --policy-arn $stabilityPolicyArn
-    if ($LASTEXITCODE -ne 0) { throw "Stability key policy could not be attached to the Auth API role." }
+  if ($artAttached -notcontains $fluxPolicyArn) { Invoke-Change "Attach $fluxPolicyName to the Auth API role" {
+    aws iam attach-role-policy --role-name $RoleName --policy-arn $fluxPolicyArn
+    if ($LASTEXITCODE -ne 0) { throw "Hugging Face key policy could not be attached to the Auth API role." }
+  } }
+  # Stability retired its image API on 10 Dec 2026, so the role no longer needs its key: the old policy comes off. The
+  # policy and the secret themselves are left for the owner to delete.
+  $stabilityPolicyArn = "arn:aws:iam::$($identity.Account):policy/DanzStakStabilityKeyRead"
+  if ($artAttached -contains $stabilityPolicyArn) { Invoke-Change "Detach the retired DanzStakStabilityKeyRead from the Auth API role" {
+    aws iam detach-role-policy --role-name $RoleName --policy-arn $stabilityPolicyArn
+    if ($LASTEXITCODE -ne 0) { throw "The retired Stability key policy could not be detached from the Auth API role." }
   } }
 
   # Ask Sigmund (spec 51): his instructions are DanzStak's own and never in the public repository. They live in the private
