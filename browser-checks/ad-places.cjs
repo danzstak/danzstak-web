@@ -153,6 +153,19 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       await empty.page.waitForTimeout(300);
       assert.deepEqual((await rect(empty.page, "#bazaarAd")).slice(2), after.banner.slice(2), `${label}: with no ad the box keeps its size`);
       assert.equal((await contrast(empty.page, "#bazaarAd .ad-box__label")).text, words.ad);
+      // Owner 19 Dec 2026: "Always have the logo when mentioning products". The house ad shows its product's logo, loaded,
+      // whole inside its frame, named for screen readers; the house tile does too.
+      await empty.page.waitForFunction(() => [...document.querySelectorAll("[data-ad-place] .ad-box__logo")].every(img => img.complete), null, { timeout: 5000 });
+      const logos = await empty.page.$$eval("[data-ad-place]", boxes => boxes.map(box => {
+        const img = box.querySelector(".ad-box__logo"), frame = img?.parentElement, a = img?.getBoundingClientRect(), f = frame?.getBoundingClientRect();
+        return { place: box.dataset.adPlace, head: (box.querySelector(".ad-box__head,.ad-tile__head")?.textContent || "").trim(), alt: img?.alt || "", loaded: Boolean(img && img.naturalWidth > 0), fit: img ? getComputedStyle(img).objectFit : "",
+          inside: Boolean(a && f && a.width >= 40 && a.left >= f.left - 1 && a.right <= f.right + 1 && a.top >= f.top - 1 && a.bottom <= f.bottom + 1) };
+      }));
+      for (const logo of logos) {
+        assert.ok(logo.loaded && logo.inside && logo.fit === "contain", `${label}: the ${logo.place} house ad "${logo.head}" shows its logo whole ${JSON.stringify(logo)}`);
+        assert.equal(logo.alt, /Signal/.test(logo.head) ? "The Signal" : "The Bazaar", `${label}: ${logo.head}`);
+      }
+      if (width === 360 && scheme === "dark") await empty.page.locator("#bazaarAd").screenshot({ path: path.join(output, `house-ad-logo-${lang}.png`) });
       const houseHref = await empty.page.$eval("#bazaarAd .ad-box__go", element => element.getAttribute("href"));
       await centreTap(empty.page, "#bazaarAd .ad-box__go", touch);
       await empty.page.waitForURL(/\/(advertise|signal|store)\.html/, { timeout: 5000 });
