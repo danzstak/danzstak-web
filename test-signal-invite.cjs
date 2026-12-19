@@ -1,3 +1,4 @@
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // The Signal's outlet invite (spec 53 Part 2, queue SIGNAL-INVITE part 3): one Yes/No email per outlet, ever; links that
 // change nothing on a GET; Yes joins, No suppresses for good; Germany and Austria never get email.
 const assert = require("node:assert/strict");

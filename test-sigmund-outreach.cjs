@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // SIGMUND-BACKLINKS step 1 (docs/tasks/QUEUE.md; finder.md Part 22 and the `outreach-mail` row of Part 8; owner 18 Dec
 // 2026), infrastructure/auth-api/sigmund-outreach.mjs. The owner's list of tests: "refusals for every rule above, one
 // send per Yes, a No never sends, the caps, the brakes, and nothing sends while the switch is off". Also: Yes needs a

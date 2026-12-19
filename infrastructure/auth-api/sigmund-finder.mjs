@@ -10,10 +10,10 @@
 // - Nothing here sends anything to anyone. The finder's Lambda has no SES permission.
 // - A desk address is saved only in the private contact store, never on a directory row, in a log or in the run log.
 //   A person's address or a free-mail address is never saved (PERSON is flagged for the lawyer's review, without it).
-// - Germany, Austria, Switzerland and Liechtenstein: no address is read or kept until the lawyer says yes. A club or a
-//   promoter there that his judge calls OK goes into the directory with its name, town and website only
-//   (contactVerdict "dach-held"; owner 19 Dec: "all those german clubs", "Hunt DACH clubs"); any other kind there stays
-//   a candidate in his memory and never goes into the directory.
+// - Germany, Austria, Switzerland and Liechtenstein: the lawyer said yes (owner 19 Dec 2026), so places there are found,
+//   checked and saved like anywhere else (dach-hold.mjs). While DACH_HOLD is on again, no address is read or kept there: a
+//   club or a promoter his judge calls OK goes into the directory with its name, town and website only (contactVerdict
+//   "dach-held"; owner 19 Dec: "all those german clubs", "Hunt DACH clubs"); any other kind stays a candidate.
 // - Caps per run and per day; the kill switch is read before anything else. A dry run (the default) writes nothing to
 //   the directory, the contact store, the ledger or the counters: it keeps only the run log and the day's spend.
 //
@@ -32,6 +32,7 @@
 // write adds the website fields only, and only where the row still has none; the row is then checked by the verify
 // pass at once. The regular site pass takes SITE_RUN searches a run; a site task shares the owner's searches.
 
+import { DACH_HOLD } from "./dach-hold.mjs";
 import { OPEN_STATUSES, SEARCHES_PER_PLACE, SITE_SEARCHES, TASK_LIMITS, TASK_RUN, askRule, normalizeCard, taskCost } from "./sigmund-tasks.mjs";
 import { samePlaceKey } from "./place-key.mjs";
 import { nightOf, nightRun } from "./sigmund-night.mjs";
@@ -173,10 +174,12 @@ export function outboundLinks(html, pageUrl, host, limit = LINKS_PER_PAGE) {
   }
   return out;
 }
-// Germany and Austria: no cold email until the lawyer says yes. Switzerland and Liechtenstein are held the same way,
-// as the sends already do in practice. The country comes from the search's city, the judge or the site's domain.
+// Germany, Austria, Switzerland and Liechtenstein. The country comes from the search's city, the judge or the site's
+// domain. isDachPlace says where a place is; coldEmailBlocked says it is held, which is only while DACH_HOLD is on (the
+// lawyer said yes, owner 19 Dec 2026).
 const DACH_COUNTRY = /^(?:germany|deutschland|de|austria|österreich|oesterreich|at|switzerland|schweiz|suisse|svizzera|ch|liechtenstein|li)$/i;
-export const coldEmailBlocked = (host, ...countries) => /\.(?:de|at|ch|li)$/.test(bare(host)) || countries.some(country => DACH_COUNTRY.test(String(country || "").trim()));
+export const isDachPlace = (host, ...countries) => /\.(?:de|at|ch|li)$/.test(bare(host)) || countries.some(country => DACH_COUNTRY.test(String(country || "").trim()));
+export const coldEmailBlocked = (host, ...countries) => DACH_HOLD && isDachPlace(host, ...countries);
 
 // One address, classed for a kind of place: "role" (a desk on the site's own domain), "maybe-person", "free-mail",
 // "other-domain", "not-desk" or "invalid". Only "role" is ever stored.
@@ -631,7 +634,7 @@ export function taskQueries(brain, card) {
   const places = (card.places.length ? card.places : cities.map(city => city.name)).map(place => {
     const known = cities.find(city => placeKey(city.name) === placeKey(place));
     const where = known ? known.name : place, country = known ? String(known.country || "") : "";
-    return { where, city: known ? known.name : "", country, held: DACH_PLACE.test(where) || coldEmailBlocked("", country) };
+    return { where, city: known ? known.name : "", country, held: DACH_HOLD && (DACH_PLACE.test(where) || isDachPlace("", country)) };
   });
   const templates = (lane, genre) => {
     const own = (Array.isArray(brain?.lanes?.[lane]?.queries) ? brain.lanes[lane].queries : []).filter(t => typeof t === "string" && t.includes("{city}"));
@@ -1029,7 +1032,7 @@ export function createSigmundFinder({ search, stations = null, maps = null, fetc
       const was = String(entry?.website || "").trim();
       if (!ROW_KEY.test(key) || siteKeys.has(key) || !VERIFY_KINDS.includes(entry?.kind) || (was && !notOwnSite(hostOf(was)))) { tally(task, "skipped"); return ""; }
       const regions = [].concat(entry.regions || []).flatMap(value => String(value).split(/\s*[·,]\s*/));
-      const held = coldEmailBlocked("", entry.country, ...regions) || DACH_PLACE.test(String(entry.locality || ""));
+      const held = DACH_HOLD && (isDachPlace("", entry.country, ...regions) || DACH_PLACE.test(String(entry.locality || "")));
       const queries = held || !canSearch ? [] : siteQueries(entry);
       if (!held && queries.length && Math.min(room, budget.room("brave")) < queries.length) { if (budget.timeUp()) stopped = "TIME"; return "stop"; }
       siteKeys.add(key);

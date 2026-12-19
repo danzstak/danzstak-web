@@ -152,7 +152,7 @@ Verdicts: `verified`, `maybe-person`, `free-mail`, `no-mx`, `held` (the MX check
 
 - Only a **verified** address is kept, and only in the private contact store (`contacts/outlets.json` or `contacts/assets.json` in the private mailer bucket). It never goes on a directory row (`contactEmail` on rows is superseded), in a log, in the run log or in a message.
 - A **person's** address and a **free-mail** address are never kept; `maybe-person` is counted as flagged for the lawyer's review.
-- **Germany, Austria, Switzerland and Liechtenstein:** no address is read or kept until the lawyer says yes. A club or a promoter there that the judge calls OK goes into the directory with its name, town and website only (`dach-held`, counted as saved and as `dach`, never as verified; owner 19 Dec: "all those german clubs", "Hunt DACH clubs"); any other kind there (outlets, radio, record shops) stays a candidate in his memory (the night shift, Part 15). The country comes from the city searched, the judge or the site's domain.
+- **Germany, Austria, Switzerland and Liechtenstein: open (owner 19 Dec 2026: "Lawyer said yes").** Places there are found, checked and saved like anywhere else, desk addresses included, and the emails to them go in German (Dutch for the Netherlands and Belgium). Every send still waits for the owner's yes. The switch is `infrastructure/auth-api/dach-hold.mjs`: while it is on again (`DANZSTAK_DACH_HOLD=on`), no address is read or kept there, and a club or a promoter the judge calls OK goes into the directory with its name, town and website only (contactVerdict `dach-held`).
 
 ### Reading the desk (run 5, owner 13 Dec: "sigmund needs to be really good at collecting assets and verifying the asset")
 
@@ -458,7 +458,7 @@ On 13 Dec, 1,034 rows had no website and no verdict: 943 clubs, 61 promoters, 28
   - **Exactly one site matched, not already another row's:** `website`, `websiteFoundOn`, `websiteFoundAt`, `websiteFoundBy: "sigmund-site-finder"`, `websiteFoundVia`, `siteCheckedAt` and `siteResult: "found"`, and only while the row still has no website. Then the row goes through the verify pass at once, with the four-part test.
   - **Two sites matched** (`ambiguous`), **another row's site** (`duplicate`, a likely double row for the owner to merge), **closed for good on Google** (`closed`), or **none** (`none`): only `siteCheckedAt` and `siteResult`. The place is searched again after 90 days.
   - **A failed search (even one of the five) with nothing found, or pages that couldn't be read:** nothing, so a later pass tries again.
-- **Held:** places in Germany, Austria, Switzerland or Liechtenstein are not searched until the lawyer says yes. Places with no town are not searched either.
+- **Held:** places in Germany, Austria, Switzerland or Liechtenstein only while the DACH hold is on again (the lawyer said yes on 19 Dec 2026). Places with no town are not searched either.
 - **How much:**
   - A place costs 5 searches, about US$0.025. It starts only when all five fit in what is left of its share, the run and the day; otherwise it waits for the next run.
   - The regular site pass takes 10 of a run's 60 searches (two places), after the owner's tasks and before the lanes, from where the last pass stopped (`siteFrom` on `ops#sigmund`).
@@ -761,7 +761,7 @@ Queue row SIGMUND-WRITER. It needs the `reasoning`, `press-wire` and `newsletter
 5. **Sending through the press wire:** when the owner taps Approve on a release, the wire (SIGNAL-WIRE) sends it. Approve names the exact release, sender and list, as the send rule says.
    - The wire sends only to matched outlets (genre, region, language), in each outlet's local morning, publishers first, with at most one DanzStak email per outlet a day.
    - The brake, the suppression list and List-Unsubscribe apply to every send.
-   - Never a place in Germany, Austria, Switzerland or Liechtenstein by email, until the lawyer says yes.
+   - Germany, Austria, Switzerland and Liechtenstein by email: open since the lawyer said yes (owner 19 Dec 2026), in German.
    - Before Approve, he shows the release, the nine-part check, the number of outlets it would reach by language and region, and the send time in San Francisco time. Never an address.
    - After the send, he counts the pickups (PRESS-PICKUP) and the publishing rate (target 101%, 10% the floor), and reads the replies through the `inbox` connector once it is allowed.
 6. **Never:**
@@ -1318,7 +1318,7 @@ Queue row SIGMUND-RESEARCH. How it came about: on 16 Dec the owner sent Wikipedi
 2. **Start from what the owner gives** (a list, a link, a question) and go to each organisation's own website. Search is only for finding the site. Never a copied listing site or a paid list (Part 1), never Facebook or Instagram.
 3. **Read politely:** robots.txt, the user agent "DanzStakSigmund/1.0 (+https://danzstak.com)", stop at a 403, a 429 or a bot check. A site that is down is marked and tried again on a later run, not straight away.
 4. **For each one, record** what he found, the page it was on, the date, and a status: found, refused, no public way, down.
-5. **Keep organisation addresses only.** A named person's address is flagged, never stored, until the lawyer's OK. No address for DE, AT, CH or LI. An organisation in a country under sanctions is flagged for a check before any contact.
+5. **Keep organisation addresses only.** A named person's address is flagged, never stored, until the lawyer's OK. DE, AT, CH and LI are open since the lawyer said yes (19 Dec 2026). An organisation in a country under sanctions is flagged for a check before any contact.
 6. **Report** what he couldn't reach and why, and any rule he slipped on.
 7. **Admin shows counts.** Addresses go only to the private bucket (`contacts/`), never the repo, logs or chat.
 8. **Nothing is sent**, no form submitted and nothing saved to the directory without the owner's yes.

@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // Sigmund finds the assets (docs/sigmund-training/finder.md; spec 53 Part 1b). The finder's core, run offline with
 // fakes: own-site only, the four-part contact test, a person's or free-mail address never kept, Germany and Austria
 // held, caps, the kill switch, the brain, the ledger, a dry run that writes nothing, and a run log with counts only.

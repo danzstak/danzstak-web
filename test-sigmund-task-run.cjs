@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // The finder runs the owner's tasks from Admin → Sigmund (docs/sigmund-training/finder.md Part 4; owner 13 Dec: "i should
 // be able top prompt sigmund "go gather assets" and it goes and get whats in the asset row in the admin ops", "and
 // sigmund should know how to verify the asset and how to insert the asset ointo the dbase"). Offline, with fakes:
