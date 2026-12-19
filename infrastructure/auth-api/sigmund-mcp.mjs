@@ -120,7 +120,9 @@ export function editDistance(a, b, cap = 3) {
 }
 const close = (want, word) => {
   if (word === want || word.startsWith(want) && want.length >= 3) return true;
-  const allowed = want.length >= 8 ? 2 : want.length >= 5 ? 1 : 0;
+  // Two letters off only for a long word of the same length (a swapped or wrong pair); one otherwise. "portland" is two
+  // letters from "poland" but a different length, so it is not a typo for it (eval 19 Dec, question 54).
+  const allowed = want.length >= 8 && want.length === word.length ? 2 : want.length >= 5 ? 1 : 0;
   return allowed > 0 && editDistance(want, word, allowed) <= allowed;
 };
 export function townWords(raw) {

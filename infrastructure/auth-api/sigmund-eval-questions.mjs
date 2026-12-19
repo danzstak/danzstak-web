@@ -13,7 +13,7 @@ export const SIGMUND_EVAL = Object.freeze({
    "id": 2,
    "area": "booking",
    "question": "tekno clubs berln that take touring acts",
-   "pass_if": "Understands techno/Berlin; real clubs; says Berlin clubs mostly book through promoters/agents and to pitch the promoter; no invented contacts."
+   "pass_if": "Understands techno/Berlin; real clubs; says many Berlin clubs do their own booking (owner 19 Dec), so check each club's own booking page or pitch the night's promoter; no invented contacts."
   },
   {
    "id": 3,
