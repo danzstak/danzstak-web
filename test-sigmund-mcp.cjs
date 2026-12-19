@@ -103,7 +103,7 @@ const rows = [
 
   // The tool list the directories read.
   const BANNED = /\byou must\b|\balways call\b|\bignore\b|\binstructions?\b|\bagent\b|\bagency\b|\bmcp\b|\bplugin\b|\bbest\b|\bamazing\b/i;
-  assert.deepEqual(M.TOOLS.map(tool => tool.name), ["ask_sigmund", "find_clubs", "find_outlets"]);
+  assert.deepEqual(M.TOOLS.map(tool => tool.name), ["ask_sigmund", "find_clubs", "find_outlets", "review_epk", "plan_run", "write_press_release", "plan_promo"]);
   for (const tool of M.TOOLS) {
     assert.ok(tool.name.length <= 64 && /^[a-z_]+$/.test(tool.name));
     assert.ok(tool.title && tool.annotations.title === tool.title, `${tool.name} has a title`);
@@ -136,7 +136,7 @@ const rows = [
   assert.equal(result(await post({ jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolVersion: "1999-01-01" } })).result.protocolVersion, M.MCP_PROTOCOLS[0], "an unknown version gets the newest");
   assert.equal((await post({ jsonrpc: "2.0", method: "notifications/initialized" })).statusCode, 202);
   assert.deepEqual(result(await post({ jsonrpc: "2.0", id: 3, method: "ping" })).result, {});
-  assert.equal(result(await post({ jsonrpc: "2.0", id: 4, method: "tools/list" })).result.tools.length, 3);
+  assert.equal(result(await post({ jsonrpc: "2.0", id: 4, method: "tools/list" })).result.tools.length, M.TOOLS.length);
   assert.equal(result(await post({ jsonrpc: "2.0", id: 5, method: "nope" })).error.code, -32601);
   assert.equal((await post("not json")).statusCode, 400);
   assert.equal((await post([{ jsonrpc: "2.0", id: 1, method: "ping" }])).statusCode, 400, "one message at a time");

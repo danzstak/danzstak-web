@@ -462,6 +462,7 @@ const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
   db, commands: { UpdateItemCommand }, tableName: toursTable,
   loadDirectory: () => directoryRows(),
   ask: question => sigmundHandler().answer(question),
+  write: request => sigmundHandler().draft(request),
   foundingOpen: () => sigmundCached(mcpFoundingCache, async () => Boolean((await signupCap.status()).open)),
   salt: process.env.AWS_LAMBDA_FUNCTION_NAME || "danzstak",
   log: (message, details) => console.log(message, details)
