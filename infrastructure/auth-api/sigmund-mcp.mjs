@@ -51,6 +51,7 @@ export function joinLine(app, lang, foundingOpen) {
 // Errors are one plain sentence saying what to do next (spec section 2: never "Internal Server Error").
 const SAY = {
   en: {
+    towns: "Give two to fifteen towns for the run, like Leeds, Manchester and Glasgow.", date: "Give the date as year-month-day, like 2027-03-06.", about: "Say what the release or show is: the act, the title, the date and the story.", what: "Say what you're promoting: a release or a tour, and its name.", url: "Give the EPK's full link, starting with https://.", unreadable: "Sigmund couldn't open that page: it may be private, closed to readers, or down. Check the link opens in a browser without signing in.", draft: "A draft only: nothing was sent or saved.",
     town: "Tell me a town or city, like Berlin or Leeds.", place: "Tell me a genre or a region, like techno or Italy.", question: "Ask a music business question, like how to get a gig in Berlin.",
     busy: "Sigmund has answered a lot today. Try again tomorrow, or ask him on DanzStak.", hour: "That's a lot of questions this hour. Try again in a little while.", day: "That's a lot of questions today. Try again tomorrow, or ask Sigmund on DanzStak.",
     cantWrite: "Sigmund can't write right now. Try again in a few minutes.", directory: "The directory didn't answer. Try again in a minute.", unknown: "Sigmund doesn't have that tool.",
@@ -58,6 +59,7 @@ const SAY = {
     noGenre: (town, genre) => `None of the places in ${town} list ${genre}; here is everyone in ${town}:`, outlets: label => `Press, radio and record shops${label ? `, ${label}` : ""}:`, more: "More: ask again with the next cursor.", sources: "Sources:"
   },
   it: {
+    towns: "Dammi da due a quindici città per il tour, come Milano, Bologna e Roma.", date: "Scrivi la data come anno-mese-giorno, ad esempio 2027-03-06.", about: "Di' cos'è l'uscita o il concerto: l'artista, il titolo, la data e la storia.", what: "Di' cosa vuoi promuovere: un'uscita o un tour, e il suo nome.", url: "Dammi il link completo dell'EPK, che inizia con https://.", unreadable: "Sigmund non è riuscito ad aprire quella pagina: forse è privata, chiusa ai lettori o non risponde. Controlla che il link si apra in un browser senza accedere.", draft: "Solo una bozza: niente è stato inviato o salvato.",
     town: "Dimmi una città, come Berlino o Milano.", place: "Dimmi un genere o una zona, come techno o Italia.", question: "Fai una domanda sul music business, come trovare una data a Berlino.",
     busy: "Sigmund ha risposto a tanto oggi. Riprova domani, o chiedi a lui su DanzStak.", hour: "Tante domande in quest'ora. Riprova tra poco.", day: "Tante domande oggi. Riprova domani, o chiedi a Sigmund su DanzStak.",
     cantWrite: "Sigmund non può scrivere adesso. Riprova tra qualche minuto.", directory: "L'elenco non ha risposto. Riprova tra un minuto.", unknown: "Sigmund non ha questo strumento.",
@@ -65,6 +67,7 @@ const SAY = {
     noGenre: (town, genre) => `Nessun locale a ${town} indica ${genre}; ecco tutti quelli di ${town}:`, outlets: label => `Stampa, radio e negozi di dischi${label ? `, ${label}` : ""}:`, more: "Altri: chiedi di nuovo con il cursore next.", sources: "Fonti:"
   },
   fr: {
+    towns: "Donne de deux à quinze villes pour la tournée, comme Lyon, Lille et Paris.", date: "Écris la date en année-mois-jour, par exemple 2027-03-06.", about: "Dis ce qu'est la sortie ou le concert : l'artiste, le titre, la date et l'histoire.", what: "Dis ce que tu promeus : une sortie ou une tournée, et son nom.", url: "Donne le lien complet de l'EPK, qui commence par https://.", unreadable: "Sigmund n'a pas pu ouvrir cette page : elle est peut-être privée, fermée aux lecteurs ou hors ligne. Vérifie que le lien s'ouvre dans un navigateur sans connexion.", draft: "Un brouillon seulement : rien n'a été envoyé ni enregistré.",
     town: "Dis-moi une ville, comme Berlin ou Lyon.", place: "Dis-moi un genre ou une région, comme techno ou Italie.", question: "Pose une question sur le music business, comme trouver une date à Berlin.",
     busy: "Sigmund a beaucoup répondu aujourd'hui. Réessaie demain, ou demande-lui sur DanzStak.", hour: "Beaucoup de questions cette heure-ci. Réessaie dans un moment.", day: "Beaucoup de questions aujourd'hui. Réessaie demain, ou demande à Sigmund sur DanzStak.",
     cantWrite: "Sigmund ne peut pas écrire pour le moment. Réessaie dans quelques minutes.", directory: "L'annuaire n'a pas répondu. Réessaie dans une minute.", unknown: "Sigmund n'a pas cet outil.",
@@ -72,6 +75,7 @@ const SAY = {
     noGenre: (town, genre) => `Aucun lieu à ${town} n'indique ${genre} ; voici tous ceux de ${town} :`, outlets: label => `Presse, radio et disquaires${label ? `, ${label}` : ""} :`, more: "La suite : redemande avec le curseur next.", sources: "Sources :"
   },
   es: {
+    towns: "Dame de dos a quince ciudades para la gira, como Madrid, Valencia y Barcelona.", date: "Escribe la fecha como año-mes-día, por ejemplo 2027-03-06.", about: "Di qué es el lanzamiento o el concierto: el artista, el título, la fecha y la historia.", what: "Di qué quieres promocionar: un lanzamiento o una gira, y su nombre.", url: "Dame el enlace completo del EPK, que empieza por https://.", unreadable: "Sigmund no pudo abrir esa página: puede ser privada, estar cerrada a lectores o caída. Comprueba que el enlace se abre en un navegador sin iniciar sesión.", draft: "Solo un borrador: no se ha enviado ni guardado nada.",
     town: "Dime una ciudad, como Berlín o Madrid.", place: "Dime un género o una zona, como techno o Italia.", question: "Haz una pregunta sobre el negocio de la música, como conseguir una fecha en Berlín.",
     busy: "Sigmund ha respondido mucho hoy. Vuelve a intentarlo mañana, o pregúntale en DanzStak.", hour: "Muchas preguntas en esta hora. Vuelve a intentarlo en un rato.", day: "Muchas preguntas hoy. Vuelve a intentarlo mañana, o pregunta a Sigmund en DanzStak.",
     cantWrite: "Sigmund no puede escribir ahora. Vuelve a intentarlo en unos minutos.", directory: "El directorio no respondió. Vuelve a intentarlo en un minuto.", unknown: "Sigmund no tiene esa herramienta.",
@@ -237,12 +241,82 @@ export const TOOLS = Object.freeze([
     description: "Lists music press, radio stations and shows, and record shops from DanzStak's own directory, by genre and region: name, kind, town or region, website and whether DanzStak checked it. Use it to see who covers or plays a kind of music. It never gives an email or phone number. Up to 25 a time, 10 by default; a next cursor gives more. Example: genre \"punk\", region \"UK\".",
     inputSchema: { type: "object", properties: { genre: { type: "string", maxLength: 40, description: "Genre, like techno or metal." }, region: { type: "string", maxLength: 80, description: "Town, region or country." }, kind: { type: "string", enum: ["any", "press", "radio", "record_shop"], description: "Defaults to any." }, limit: { type: "integer", minimum: 1, maximum: LIST_MAX }, cursor: { type: "string", maxLength: 40, description: "The next value from the last answer." }, language: LANGUAGE_FIELD }, additionalProperties: false },
     annotations: { title: "Find press, radio and record shops", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+  },
+  {
+    name: "review_epk",
+    title: "Review an EPK",
+    description: "Reads one electronic press kit page (on DanzStak or elsewhere) and says what works and what a club's talent buyer will miss, with a line on how to fix each. It reads only that one public page, as a browser would without signing in, and respects the site's robots rules; a private or blocked page can't be reviewed. Example: review the EPK at danzstak.com/e/your-act.",
+    inputSchema: { type: "object", properties: { url: { type: "string", minLength: 10, maxLength: 500, description: "The EPK's full public link, starting with https://." }, language: LANGUAGE_FIELD }, required: ["url"], additionalProperties: false },
+    annotations: { title: "Review an EPK", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true }
+  },
+  {
+    name: "plan_run",
+    title: "Plan the order of a run",
+    description: "Puts the towns an artist names in the order of one run that goes in one direction, with date windows when a first and last date are given and a day off at least every five shows. It uses only the towns given and books nothing; travel times are estimates to check on a map. Example: order a run through Leeds, Glasgow, Manchester and Bristol from 2027-04-02 to 2027-04-09.",
+    inputSchema: { type: "object", properties: { towns: { type: "array", minItems: 2, maxItems: 15, items: { type: "string", minLength: 2, maxLength: 80 }, description: "The towns to play, any spelling, in any order." }, start: { type: "string", maxLength: 80, description: "Optional town the run starts from." }, from: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "Optional first date, year-month-day." }, to: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "Optional last date, year-month-day." }, language: LANGUAGE_FIELD }, required: ["towns"], additionalProperties: false },
+    annotations: { title: "Plan the order of a run", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+  },
+  {
+    name: "write_press_release",
+    title: "Write a press release",
+    description: "Drafts a press release for a release or a show from what the artist describes, in the standard press format and in their language. It uses only the facts given and leaves a bracketed gap for any it needs but wasn't told (a quote, a date, the press contact). A draft only: nothing is sent or saved. Example: a press release for a punk EP called Static out on 2027-03-06 on a small Leeds label.",
+    inputSchema: { type: "object", properties: { act: { type: "string", minLength: 1, maxLength: 120, description: "The artist or band name." }, about: { type: "string", minLength: 10, maxLength: 2000, description: "What it's about: the release or show, its title, date, place, label, the story, and any quote word for word." }, language: LANGUAGE_FIELD }, required: ["act", "about"], additionalProperties: false },
+    annotations: { title: "Write a press release", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+  },
+  {
+    name: "plan_promo",
+    title: "Plan the promo for a release or tour",
+    description: "Drafts a dated promo plan for a release or a tour, from today to two weeks after its date: editorial pitches where they apply, press and radio, socials, the fan newsletter, the day itself and the follow-up. It names no specific outlet or playlist and skips steps whose date has passed. A draft only: nothing is sent, scheduled or saved. Example: a promo plan for a single out on 2027-03-06.",
+    inputSchema: { type: "object", properties: { what: { type: "string", minLength: 2, maxLength: 300, description: "What is being promoted: a single, EP, album or tour, and its name." }, date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "The release or first show date, year-month-day." }, details: { type: "string", maxLength: 1500, description: "Optional: genre, home town, what's already planned." }, language: LANGUAGE_FIELD }, required: ["what", "date"], additionalProperties: false },
+    annotations: { title: "Plan the promo for a release or tour", readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false }
   }
 ]);
 
+// A real calendar date, year-month-day; "" when none was given; null when it isn't one.
+export function dayOf(raw) {
+  const value = String(raw ?? "").trim();
+  if (!value) return "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
+}
+// Only a public web page: http or https, no sign-in in the link.
+export function epkUrl(raw) {
+  try {
+    const url = new URL(String(raw ?? "").trim());
+    return /^https?:$/.test(url.protocol) && !url.username && !url.password && url.hostname.includes(".") ? url.href : "";
+  } catch { return ""; }
+}
+// The writing tools' own fields, checked; { error } names the one plain line to say.
+export function draftRequest(name, args = {}) {
+  if (name === "review_epk") {
+    const url = epkUrl(args.url);
+    return url ? { task: "epk_review", url, brief: { link: url } } : { error: "url" };
+  }
+  if (name === "plan_run") {
+    const towns = (Array.isArray(args.towns) ? args.towns : []).map(town => clean(town, 80)).filter(town => town.length >= 2);
+    if (towns.length < 2 || towns.length > 15) return { error: "towns" };
+    const from = dayOf(args.from), to = dayOf(args.to);
+    if (from === null || to === null || (from && to && to < from)) return { error: "date" };
+    return { task: "run_plan", brief: { towns, start: clean(args.start, 80), first_date: from, last_date: to } };
+  }
+  if (name === "write_press_release") {
+    const act = clean(args.act, 120), about = clean(args.about, 2000);
+    return act && about.length >= 10 ? { task: "press_release", brief: { act, about } } : { error: "about" };
+  }
+  if (name === "plan_promo") {
+    const what = clean(args.what, 300), date = dayOf(args.date);
+    if (what.length < 2) return { error: "what" };
+    if (!date) return { error: "date" };
+    return { task: "promo_plan", brief: { what, date, details: clean(args.details, 1500) } };
+  }
+  return { error: "unknown" };
+}
+
+const DRAFT_TOOLS = new Set(["review_epk", "plan_run", "write_press_release", "plan_promo"]);
 // loadDirectory: the directory rows (index.mjs gives a cached read). ask: Ask Sigmund's answer ({ question, language }) →
 // { status, data }. foundingOpen: whether founding places are open. db/commands/tableName: limits and counts.
-export function createSigmundMcp({ db, commands, tableName, loadDirectory = async () => [], ask = null, foundingOpen = async () => false, salt = "", clock = Date.now, log = () => {} }) {
+export function createSigmundMcp({ db, commands, tableName, loadDirectory = async () => [], ask = null, write = null, foundingOpen = async () => false, salt = "", clock = Date.now, log = () => {} }) {
   const { UpdateItemCommand } = commands;
   const headers = { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-expose-headers": "mcp-protocol-version" };
   const http = (statusCode, data) => ({ statusCode, headers, body: data === null ? "" : JSON.stringify(data) });
@@ -299,6 +373,17 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
         : (found.results.length ? say.outlets([found.genre, found.region].filter(Boolean).join(", ")) : say.noneAnywhere);
       const body = [head, found.results.map(lineOf).join("\n"), found.next ? say.more : "", await join()].filter(Boolean).join("\n\n");
       return { result: text(body, { results: found.results, total: found.total, next: found.next }), outcome: found.results.length ? "ok" : "empty" };
+    }
+    if (DRAFT_TOOLS.has(name)) {
+      const request = draftRequest(name, args || {});
+      if (request.error) return { result: text(say[request.error], null, true), outcome: "bad_input" };
+      if (!write) return { result: text(say.cantWrite, null, true), outcome: "off" };
+      const out = await write({ ...request, language: lang });
+      if (out.status === 422) return { result: text(say.unreadable, null, true), outcome: "unreadable" };
+      if (out.status !== 200) return { result: text(out.data?.resting ? say.busy : say.cantWrite, null, true), outcome: out.data?.resting ? "resting" : "failed" };
+      const draft = String(out.data.text || "").trim().slice(0, 8000);
+      const body = [draft, name === "review_epk" || name === "plan_run" ? "" : say.draft, await join()].filter(Boolean).join("\n\n");
+      return { result: text(body, { text: draft }), outcome: "ok" };
     }
     return { result: text(say.unknown, null, true), outcome: "unknown" };
   }
