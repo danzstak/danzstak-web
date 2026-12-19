@@ -111,7 +111,6 @@ export const UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
 export const UPLOAD_FOLDER = "sigmund/art/uploads/";
 export const UPLOAD_TYPES = Object.freeze({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" });
 const UPLOADED_KEY = /^epk\/([a-f0-9]{24})\/[0-9a-f-]{36}\.(jpg|png|webp|pdf)$/;
-export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 export const DANZSTAK_PARTITION = "sigmund-art";
 export const memberPartition = userId => `sigmund-art#${userId}`;
 export const DANZSTAK_FOLDER = "sigmund/art/danzstak/";
@@ -313,7 +312,6 @@ export function createSigmundArt({ db, commands, tableName, toursTable, memoryTa
 
       if (action === "make") {
         if (!owner) return reply(403, { error: "Not found" });
-        if (!(Number(session.authenticatedAt) > Math.floor(clock() / 1000) - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
         if (!on) return reply(403, { error: "Pictures are switched off.", connector: ART_CONNECTOR });
         const brief = String(body.brief || "").replace(/\s+/g, " ").trim();
         const size = String(body.size || "");
@@ -346,7 +344,6 @@ export function createSigmundArt({ db, commands, tableName, toursTable, memoryTa
       // The logo with its name set by the page: a JPEG of the same size, kept beside the art, still marked AI_LABEL.
       if (action === "named") {
         if (!owner) return reply(403, { error: "Not found" });
-        if (!(Number(session.authenticatedAt) > Math.floor(clock() / 1000) - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
         const from = String(body.ref || "");
         if (!REF.test(from)) return reply(400, { error: "Bad request." });
         const art = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: S(DANZSTAK_PARTITION), tourId: S(from) }, ConsistentRead: true }))).Item;
@@ -401,7 +398,6 @@ export function createSigmundArt({ db, commands, tableName, toursTable, memoryTa
         // Only one's own: a member's own partition, and DanzStak's pictures for the owner.
         const partition = body.made === true ? (owner ? DANZSTAK_PARTITION : "") : memberPartition(session.userId);
         if (!partition) return reply(403, { error: "Not found" });
-        if (partition === DANZSTAK_PARTITION && !(Number(session.authenticatedAt) > Math.floor(clock() / 1000) - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
         const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: S(partition), tourId: S(ref) }, ConsistentRead: true }))).Item;
         if (!item?.key?.S) return reply(404, { error: "No such picture." });
         await deleteObject(item.key.S);

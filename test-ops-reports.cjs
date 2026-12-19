@@ -57,8 +57,8 @@ const crypto = require("node:crypto");
   assert.equal(data.reports[4].target.text, "", "a closed report doesn't load the post again");
   assert.ok(!/example\.test|email/.test(response.body), "no email in the queue");
 
-  // Actions need a fresh sign-in and a real open report.
-  assert.equal(json(await call("POST", "/ops/report", owner, ask(), Math.floor(clock / 1000) - 16 * 60)).reauthenticationRequired, true);
+  // Actions need a real open report; Owner 18 Dec 2026: Admin works until he signs out: an older sign-in (still signed in) is never asked to sign in again.
+  assert.notEqual(json(await call("POST", "/ops/report", owner, ask({ requestId: "x" }), Math.floor(clock / 1000) - 16 * 60)).reauthenticationRequired, true);
   assert.equal((await call("POST", "/ops/report", owner, ask({ action: "ban" }))).statusCode, 400);
   assert.equal((await call("POST", "/ops/report", owner, ask({ reportId: id(9) }))).statusCode, 404);
   assert.equal((await call("POST", "/ops/report", owner, ask({ reportId: id(5) }))).statusCode, 409, "a closed report can't be closed again");

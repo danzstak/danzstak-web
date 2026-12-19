@@ -149,7 +149,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     const { call } = setup({ paint: () => PNG, model: "test-model" });
     assert.equal((await call("POST", MEMBER, { action: "make", brief: "A dancefloor", size: "post" })).status, 403, "members don't make AI pictures");
     const stale = await call("POST", OWNER, { action: "make", brief: "A dancefloor", size: "post" }, { fresh: false });
-    assert.equal(stale.status, 403); assert.equal(stale.data.reauthenticationRequired, true);
+    assert.equal(stale.status, 200, "Owner 18 Dec 2026: Admin works until he signs out: an older sign-in (still signed in) is never asked to sign in again"); assert.notEqual(stale.data.reauthenticationRequired, true);
   }
 
   // --- No model chosen: held, nothing reserved.
@@ -399,7 +399,7 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     // The named copy: the same size, beside the art, still Made with AI, not charged again.
     const ref = made.data.picture.ref, image = jpeg(1024, 1024).toString("base64");
     assert.equal((await call("POST", MEMBER, { action: "named", ref, image })).status, 403, "owner only");
-    assert.equal((await call("POST", OWNER, { action: "named", ref, image }, { fresh: false })).data.reauthenticationRequired, true);
+    assert.equal((await call("POST", OWNER, { action: "named", ref: plain.data.picture.ref, image }, { fresh: false })).status, 404, "an older sign-in isn't asked again; a picture with no name still can't be named");
     assert.equal((await call("POST", OWNER, { action: "named", ref: plain.data.picture.ref, image })).status, 404, "only a logo with a name");
     assert.equal((await call("POST", OWNER, { action: "named", ref, image: jpeg(720, 1280).toString("base64") })).status, 400, "the same size as the art");
     assert.equal((await call("POST", OWNER, { action: "named", ref, image: PNG.toString("base64") })).status, 400, "a JPEG");
