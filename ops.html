@@ -15,12 +15,12 @@
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=23">
+  <link rel="stylesheet" href="assets/ops.css?v=24">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
   <script src="assets/ops-sigmund-outreach.js?v=1" defer></script>
-  <script src="assets/ops-sigmund-art.js?v=3" defer></script>
-  <script src="assets/ops-sigmund.js?v=19" defer></script>
+  <script src="assets/ops-sigmund-art.js?v=4" defer></script>
+  <script src="assets/ops-sigmund.js?v=20" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
   <script src="assets/ops.js?v=23" defer></script>
@@ -209,25 +209,13 @@
           <p id="opsSigCardStatus" class="ops-give__status" aria-live="polite"></p>
           <div class="ops-ad__buttons"><button type="submit" id="opsSigStart" class="ds-btn ds-btn--go ops-give__send">Start</button><button type="button" id="opsSigCardCancel" class="ds-btn ds-btn--quiet">Cancel</button></div>
         </form>
-        <div class="ops-codes__make ops-sig__status">
-          <h2 id="opsSigTitle" class="ops-section__title">Sigmund, the finder</h2>
-          <p id="opsSigState" class="ops-sig__line" aria-live="polite"></p>
-          <p id="opsSigLast" class="ops-sig__line"></p>
-          <p id="opsSigToday" class="ops-sig__line"></p>
-          <p id="opsSigInbox" class="ops-sig__line" hidden></p>
-          <p id="opsSigWatch" class="ops-sig__line" hidden></p>
-          <p id="opsSigBrandLine" class="ops-sig__line" hidden></p>
-          <button type="button" id="opsSigSwitch" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
-          <button type="button" id="opsSigRun" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
-          <p id="opsSigSwitchStatus" class="ops-give__status" aria-live="polite"></p>
-        </div>
-        <!-- Pictures (SIGMUND-ART, sigmund-art.mjs; owner 17 Dec 2026; moved 18 Dec: "This connector needs to come out
-             of the folder and part of the [Pictures] connector or under it": assets/ops-sigmund.js puts it inside the
-             Pictures connector's row; it waits here, outside Saved media, until the connectors load). Make pictures for
-             DanzStak's own work from a brief (AI, marked "Made with AI", nothing posted), and frame your own photos on
-             this device with no AI. assets/ops-sigmund-art.js fills it. -->
+        <!-- Words and pictures (SIGMUND-ART, sigmund-art.mjs; owner 17 Dec 2026; placed 18 Dec 2026: "the connector should
+             be under the first test box", "The images are way down the scroll needs to be placed better", titled "Create Logo/Flyer"): right under
+             Ask Sigmund, its switch still under Connectors. Make pictures for DanzStak's own work from a brief (AI, marked
+             "Made with AI", nothing posted), the newest shown right under Make it; frame your own photos on this device
+             with no AI. assets/ops-sigmund-art.js fills it. -->
         <div id="opsSigArt" class="ops-codes__make ops-sig__art" hidden>
-          <h2 id="opsSigArtTitle" class="ops-section__title">Pictures</h2>
+          <h2 id="opsSigArtTitle" class="ops-section__title">Create Logo/Flyer</h2>
           <p id="opsSigArtState" class="ops-sig__line" aria-live="polite"></p>
           <p id="opsSigArtSpend" class="ops-sig__line"></p>
           <form id="opsSigArtMake" class="ops-sig__art-form" novalidate>
@@ -238,20 +226,24 @@
             <p id="opsSigArtRules" class="ops-sig__note">Never a real person, another company's logo or character, or an artist's style. A logo for your own name is fine: Sigmund draws the art and the page sets the name in clean letters. DanzStak's mark is added by the page. Every picture is marked Made with AI and waits here for you.</p>
             <p id="opsSigArtMakeStatus" class="ops-give__status" aria-live="polite"></p>
             <button type="submit" id="opsSigArtMakeGo" class="ds-btn ds-btn--go ops-give__send">Make it</button>
+            <ul id="opsSigArtNew" class="ops-sig__art-list ops-sig__art-new" hidden></ul>
           </form>
-          <form id="opsSigArtPhoto" class="ops-sig__art-form" novalidate>
-            <h3 id="opsSigArtPhotoTitle" class="ops-give__label">Frame a photo</h3>
-            <p id="opsSigArtPhotoNote" class="ops-sig__note">Your own photo, cut to size on this device. No AI.</p>
-            <label class="ops-give__field"><span id="opsSigArtFileLabel" class="ops-give__label">Photo</span><input id="opsSigArtFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
-            <label class="ops-give__field"><span id="opsSigArtPhotoSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtPhotoSize" class="ops-ad__select"></select></label>
-            <label class="ops-give__field"><span id="opsSigArtZoomLabel" class="ops-give__label">Zoom</span><input id="opsSigArtZoom" type="range" min="1" max="3" step="0.05" value="1"></label>
-            <label class="ops-give__field"><span id="opsSigArtWordsLabel" class="ops-give__label">Words (optional)</span><input id="opsSigArtWords" type="text" maxlength="80" autocomplete="off"></label>
-            <label class="ops-product"><input id="opsSigArtFrame" type="checkbox"><span class="ops-product__text"><span id="opsSigArtFrameLabel" class="ops-product__name">Frame</span></span></label>
-            <label class="ops-product"><input id="opsSigArtMark" type="checkbox" checked><span class="ops-product__text"><span id="opsSigArtMarkLabel" class="ops-product__name">DanzStak mark</span></span></label>
-            <canvas id="opsSigArtCanvas" class="ops-sig__art-canvas" width="1024" height="1024" hidden></canvas>
-            <p id="opsSigArtPhotoStatus" class="ops-give__status" aria-live="polite"></p>
-            <button type="submit" id="opsSigArtPhotoGo" class="ds-btn ds-btn--go ops-give__send">Save</button>
-          </form>
+        </div>
+        <!-- Sigmund, the finder (owner 18 Dec 2026, "Need to make the Sigmund admin page cleaner": only Ask Sigmund and
+             Create Logo/Flyer stay open; the rest are folders, closed on load): his switch, Run now and today's lines. -->
+        <div id="opsSigFinder" class="ops-codes__make ops-sig__connectors">
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigFinderToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigFinderBody"><span class="ops-sig__fold-text"><span id="opsSigTitle" class="ops-sig__fold-name">Sigmund, the finder</span><span id="opsSigFinderSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigFinderBody" class="ops-sig__fold-body ops-sig__status" hidden>
+          <p id="opsSigState" class="ops-sig__line" aria-live="polite"></p>
+          <p id="opsSigLast" class="ops-sig__line"></p>
+          <p id="opsSigToday" class="ops-sig__line"></p>
+          <p id="opsSigInbox" class="ops-sig__line" hidden></p>
+          <p id="opsSigWatch" class="ops-sig__line" hidden></p>
+          <p id="opsSigBrandLine" class="ops-sig__line" hidden></p>
+          <button type="button" id="opsSigSwitch" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
+          <button type="button" id="opsSigRun" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
+          <p id="opsSigSwitchStatus" class="ops-give__status" aria-live="polite"></p>
+          </div>
         </div>
         <!-- Connectors (finder.md Part 8; owner 14 Dec 2026: "store the switches so sigmund can travel in and out of the
              site give sigmund connectors"): every outside service he goes out to, with its own switch. -->
@@ -315,6 +307,25 @@
             <p id="opsSigSecurityLine" class="ops-sig__line"></p>
             <ul id="opsSigSecurityList" class="ops-sig__mentionlist"></ul>
           </div>
+          </div>
+        </div>
+        <!-- Frame a photo (owner 18 Dec 2026: "Two boxes, rest folded"): the owner's own photo, cut to size on this device
+             with no AI; a folder, closed on load. assets/ops-sigmund-art.js. -->
+        <div id="opsSigFrame" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigFrameToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigFrameBody"><span class="ops-sig__fold-text"><span id="opsSigArtPhotoTitle" class="ops-sig__fold-name">Frame a photo</span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigFrameBody" class="ops-sig__fold-body" hidden>
+            <form id="opsSigArtPhoto" class="ops-sig__art-form ops-sig__art-form--fold" novalidate>
+              <p id="opsSigArtPhotoNote" class="ops-sig__note">Your own photo, cut to size on this device. No AI.</p>
+              <label class="ops-give__field"><span id="opsSigArtFileLabel" class="ops-give__label">Photo</span><input id="opsSigArtFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              <label class="ops-give__field"><span id="opsSigArtPhotoSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtPhotoSize" class="ops-ad__select"></select></label>
+              <label class="ops-give__field"><span id="opsSigArtZoomLabel" class="ops-give__label">Zoom</span><input id="opsSigArtZoom" type="range" min="1" max="3" step="0.05" value="1"></label>
+              <label class="ops-give__field"><span id="opsSigArtWordsLabel" class="ops-give__label">Words (optional)</span><input id="opsSigArtWords" type="text" maxlength="80" autocomplete="off"></label>
+              <label class="ops-product"><input id="opsSigArtFrame" type="checkbox"><span class="ops-product__text"><span id="opsSigArtFrameLabel" class="ops-product__name">Frame</span></span></label>
+              <label class="ops-product"><input id="opsSigArtMark" type="checkbox" checked><span class="ops-product__text"><span id="opsSigArtMarkLabel" class="ops-product__name">DanzStak mark</span></span></label>
+              <canvas id="opsSigArtCanvas" class="ops-sig__art-canvas" width="1024" height="1024" hidden></canvas>
+              <p id="opsSigArtPhotoStatus" class="ops-give__status" aria-live="polite"></p>
+              <button type="submit" id="opsSigArtPhotoGo" class="ds-btn ds-btn--go ops-give__send">Save</button>
+            </form>
           </div>
         </div>
         <p id="opsSigTaskCount" class="ops-member-count" aria-live="polite"></p>
