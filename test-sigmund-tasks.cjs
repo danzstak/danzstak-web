@@ -356,6 +356,10 @@ const fs = require("node:fs");
   assert.match(grant, /Resource = "arn:aws:dynamodb:us-west-1:\$\(\$identity\.Account\):table\/DANZSTAK-Sigmund"\n/);
   assert.match(grant, /Condition = @\{ "ForAllValues:StringEquals" = @\{ "dynamodb:LeadingKeys" = @\("settings", "outreach"\) \} \}/, "only the settings and outreach partitions");
   assert.ok(!/DeleteItem|Scan|BatchGetItem|BatchWriteItem/.test(grant), "no other way into his memory");
+  // The one delete: a failed outreach send gives its asked marker back, in the outreach partition only.
+  const putBack = (deployScript.split('Sid = "SigmundOutreachPutBack"')[1] || "").split("\n      }")[0];
+  assert.match(putBack, /Action = @\("dynamodb:DeleteItem"\)/);
+  assert.match(putBack, /"dynamodb:LeadingKeys" = @\("outreach"\)/, "deletes only in the outreach partition, never settings or his memory");
 
   // --- Run now (finder.md Part 4): one run at once, the manual event, only while he is switched on, at most once in 15
   // minutes, with an admin-log line. The finder keeps its own run and day caps.
