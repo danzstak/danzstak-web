@@ -40,6 +40,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.equal((await handle(event("GET", null, "https://evil.example"), "GET", E.EVAL_PATH)).statusCode, 403, "DanzStak's own pages only");
   const start = JSON.parse((await handle(event("GET"), "GET", E.EVAL_PATH)).body);
   assert.equal(start.ids.length, 55); assert.equal(start.pass, 50); assert.equal(start.date, "2026-12-19");
+  assert.equal(start.paceMs, 8000, "questions go 8 seconds apart: Bedrock allows this account 10 Haiku requests a minute");
 
   for (const id of [1, 2]) {
     const out = await handle(event("POST", { action: "question", id, date: start.date }), "POST", E.EVAL_PATH);
@@ -75,6 +76,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.match(ops, /assets\/ops-sigmund-eval\.js\?v=\d+/);
   assert.match(fs.readFileSync("assets/ops-sigmund.js", "utf8"), /window\.danzstakOpsSigmundEval\?\.open\(askReauth\)/);
   const page = fs.readFileSync("assets/ops-sigmund-eval.js", "utf8");
+  assert.match(page, /start\.paceMs/, "the page waits the gap the server gives between questions");
   assert.match(page, /const PATH = "\/ops\/sigmund\/eval"/);
   assert.match(page, /Tap again to run the test/, "a second tap confirms");
   for (const lang of ["it", "fr", "es"]) assert.match(page, new RegExp(`${lang}: \\{ "The listing test"`));
