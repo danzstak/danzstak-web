@@ -175,8 +175,8 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     const stale = setup({ signedInAgo: 16 * 60 });
     const draft = await stale.outreach.addDraft(missing());
     const yes = await stale.act("yes", draft.id);
-    assert.equal(yes.status, 403); assert.equal(yes.data.reauthenticationRequired, true);
-    assert.equal(stale.mails.length, 0, "no send without a fresh sign-in");
+    assert.notEqual(yes.data.reauthenticationRequired, true, "Owner 18 Dec 2026: Admin works until he signs out: an older sign-in (still signed in) is never asked to sign in again"); assert.equal(yes.status, 200, JSON.stringify(yes.data));
+    assert.equal(stale.mails.length, 1, "his Yes sends that one email");
     assert.equal((await t.outreach.handle({ headers: { origin: "https://evil.example", user: OWNER } }, "GET", O.OUTREACH_PATH)).statusCode, 403, "another site's page gets nothing");
     assert.equal(t.mails.length, 0);
   }

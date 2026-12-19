@@ -43,11 +43,10 @@ export function giftPlan(product, quantity) {
 // Act on a member (spec 49 part 2; owner 2026-12-06: "the admin panel should be able to restrict an account and reject a
 // member"). Pause: the member can still sign in, read and download their data, but can't post, message or sell. Resume
 // undoes it. Sign out everywhere ends every signed-in device. Remove waits for the Delete my account eraser (ACCT), so
-// the server refuses it until then. Each action needs a reason from this list (a note is optional) and a sign-in in the
-// last 15 minutes, and writes one line to the admin log.
+// the server refuses it until then. Each action needs a reason from this list (a note is optional) and writes one line
+// to the admin log. No sign-in-again: Admin works until the owner signs out (owner 18 Dec 2026).
 export const MEMBER_ACTIONS = Object.freeze(["pause", "resume", "signout", "remove"]);
 export const ACTION_REASONS = Object.freeze(["spam", "harassment", "scam", "impersonation", "copyright", "underage", "requested", "other"]);
-export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 export const RESTRICTION_PREFIX = "restrict#";
 export const LOG_LIMIT = 100;
 // Reports queue (spec 49 part 3): open reports, the ones waiting over a day first (oldest at the top), then the other
@@ -504,8 +503,6 @@ export function createOps({
     // tap never gives twice, and every gift is written to the admin log with who gave it.
     let body = {};
     try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return reply(400, { error: "Bad request." }); }
-    // Every admin action asks for a fresh sign-in when the last one is older than 15 minutes.
-    if (!(Number(session.authenticatedAt) > nowSeconds() - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
     if (path === "/ops/action") return await memberAction(body, session, reply);
     if (path === "/ops/report") return await reportAction(body, session, reply);
     if (path === "/ops/waitlist") return await waitlistAction(body, session, reply);

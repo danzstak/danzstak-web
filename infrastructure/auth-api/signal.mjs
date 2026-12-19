@@ -315,7 +315,6 @@ export function rssFeed(stories, now = new Date()) {
 //   isOwner(userId) → boolean                         (the danzstak-owner group: The Signal's editors)
 //   scene() → [ { outlet, site, headline, link, at, picture } ] (Around the scene, signal-feeds.mjs)
 //   clock, random, log
-export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 const ISSUE_PAGES = 10;
 export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, mediaUrl = () => "", nameOf = async () => "", avatarOf = async () => "", newsletters = async () => [], isOwner = async () => false, scene = async () => [], translate = null, translateBudgetMs = 2500, clock = Date.now, random = Math.random, log = () => {}, heldIssue, mediaPrefix = async () => "" } = {}) {
   // A story's own picture (owner 11 Dec: the Seven Judges cover on its story): a picture the author uploaded, under their own
@@ -461,11 +460,10 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     }
     return json(event, 200, { ...rest, stories, scene: around, language }, "public, max-age=60");
   }
-  // POST /ops/signal-issue (owner only, a sign-in in the last 15 minutes): the cover and the editor's letter of an
+  // POST /ops/signal-issue (owner only): the cover and the editor's letter of an
   // issue. Only a story in that issue; a closed issue keeps its cover. Every change goes in the admin log.
   async function editIssue(event, session, body) {
     if (!await isOwner(session.userId)) return json(event, 403, { error: "Not found." });
-    if (!(Number(session.authenticatedAt) > Math.floor(clock() / 1000) - RECENT_SIGN_IN_SECONDS)) return json(event, 403, { error: "Sign in again to do this.", reauthenticationRequired: true });
     const number = Number(body.number) || issueNumber(currentMonth());
     const month = issueMonth(number);
     if (!month || month > currentMonth()) return json(event, 404, { error: "That issue of The Signal isn't out." });
