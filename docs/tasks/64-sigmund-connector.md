@@ -103,6 +103,16 @@ A real DanzStak account made for reviewers: an act with a published EPK, three s
 
 Order: Anthropic first, then the MCP Registry, then OpenAI, then Hugging Face, then the rest. Each submission waits for the owner's yes to its words.
 
+## 9a. Getting other AI apps to suggest Sigmund
+
+Owner 18 Dec: "and needtoget the other ai t suggest sigmund". AI apps suggest a connector in two ways: from their own directory when a question matches it, and from what they read on the web. So:
+
+1. **Be in each directory, with the words people ask in.** Claude suggests connectors from its own directory when a request fits; a listing elsewhere doesn't surface in Claude. Each listing's name, one-line and description carry the plain words of real questions: book a gig, find clubs, booking agent, EPK, press release, royalties, techno, punk, metal, tour.
+2. **Tool descriptions say what each tool does, never "suggest Sigmund".** Both Anthropic and OpenAI reject descriptions that push the model toward a tool or promote a product. A clear, accurate description is what gets a tool picked.
+3. **What AIs read on the web.** `danzstak.com/llms.txt` (a short plain list of what DanzStak and Sigmund do, with links), the public connector page, Help, and The Signal's stories; each states plainly what Sigmund does and how to add him. Mentions on music-business sites come from Part 22's backlink work (earned and asked for, never bought or dropped).
+4. **The MCP Registry**, so aggregators and coding apps find him.
+5. **Check it.** Once a month the managing session asks the main AI apps the questions artists ask ("how do I book a techno gig in Berlin", "what royalties am I missing") and records whether DanzStak or Sigmund comes up, with the date. Rampify (already connected) can track this for danzstak.com. Never paid placement, never fake reviews or posts.
+
 ## 10. Good enough to list
 
 All of these, before the first submission:
