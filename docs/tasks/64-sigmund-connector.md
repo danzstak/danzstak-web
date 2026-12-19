@@ -60,8 +60,22 @@ Signed out = works with no sign-in (the free taste). Signed in = needs the membe
 | `my_replies` | New replies in the member's SYNC booking threads (sender, club, first lines). | Signed in | true | false | false |
 | `check_royalties` | Reads a royalty or sales statement the member already uploaded on DanzStak (SIGMUND-DOCS) and lists money likely missing and where to register. Never a guess at amounts. Never asks the AI app for files. | Signed in | true | false | false |
 | `watch_my_releases` | New tracks of the member's found on the streaming sites since the last look. | Signed in | true | false | false |
+| `my_calendar` | The member's Sigmund calendar for a date range: gigs (offered, held, confirmed), in-stores and radio spots, release dates, press-release dates, promo-plan steps, pitch follow-ups and reminders, each with its place and time in the member's time zone. Built on the Tour Manager calendar, one calendar for DanzStak and the connector. | Signed in | true | false | false |
+| `add_to_calendar` | Adds one entry the member asked for (a reminder, a hold, a release date, a promo step). Never moves or deletes an entry another person set (a club's confirmed date); changing or removing the member's own entries is `update_calendar`. | Signed in | false | false | false |
+| `update_calendar` | Changes or removes one of the member's own entries, after showing what will change. | Signed in | false | true | false |
 
 Not in the connector: `make_art` (AI pictures; Anthropic doesn't accept them), anything that buys, refunds or moves money, anything that changes the member's account or deletes.
+
+## 3a. Sigmund keeps a calendar
+
+Owner 18 Dec: "sigmund need to keep a calendar. for the connector". One calendar per member, the same one the Tour Manager shows in DanzStak (no second system):
+
+- **What goes in by itself:** a pitch's follow-up date (3 weeks) and its 30-day drop; a club's offer, hold and confirmation (with times, address, load-in when the club gives them); in-stores and radio spots; release dates from `watch_my_releases`; press-release and promo-plan dates the member accepted. Each entry says where it came from.
+- **What the member adds:** anything, through `add_to_calendar` or DanzStak.
+- **In the member's own calendar app, no tech needed:** one "Add to my calendar" link (a private subscription address, Google, Apple and Outlook) that keeps itself up to date; the address can be reset in DanzStak, which ends the old one at once. It carries titles, times and places only, never contacts or money.
+- **Reminders** in the member's language, by DanzStak notification and SYNC, at the times the member chooses (default: the day before and 2 hours before a show).
+- Times are kept in UTC and shown in the member's own time zone (and the venue's local time for shows abroad, both written).
+- `plan_run` and `plan_promo` offer to put their dates on the calendar; nothing is added without the member's yes.
 
 ## 4. Sigmund's own tools, not other people's
 
