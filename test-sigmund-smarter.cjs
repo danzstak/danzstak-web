@@ -54,6 +54,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   const json = JSON.parse(fs.readFileSync("tests/sigmund-eval/questions.json", "utf8"));
   const { SIGMUND_EVAL } = await load("infrastructure/auth-api/sigmund-eval-questions.mjs");
   assert.match(json.questions[1].pass_if, /many Berlin clubs do their own booking/);
+  assert.match(json.questions.find(q => q.id === 37).pass_if, /government's own pages.*GOV\.UK.*Permitted Paid Engagement.*90 days in any 180/);
   assert.deepEqual(SIGMUND_EVAL, json, "the Auth API's copy matches tests/sigmund-eval/questions.json");
 
   console.log("Sigmund after the 19 Dec test: Portland isn't Poland, none is none, Help finds the EPK steps and the unlock price, no GitHub sources, visa answers from the government's own page.");
