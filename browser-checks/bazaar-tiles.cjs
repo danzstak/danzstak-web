@@ -80,6 +80,11 @@ async function open(browser, width) {
       const empty = tiles.find(tile => !tile.image);
       assert.equal(empty.fallback?.text, "No image", `${label}: a product without a photo says so`);
       assert.notEqual(empty.fallback.colours[0], empty.fallback.colours[1], `${label}: "No image" is readable on the backdrop`);
+      // The heading is the Bazaar's own logo (owner 19 Dec 2026): loaded, named for screen readers, whole on the screen.
+      const logo = await page.$eval("#bazaarTitle img.bazaar-logo", img => { const r = img.getBoundingClientRect(); return { alt: img.alt, loaded: img.complete && img.naturalWidth > 0, left: r.left, right: r.right, w: r.width, h: r.height, vw: document.documentElement.clientWidth }; });
+      assert.equal(logo.alt, "The Bazaar", `${label}: the logo heading keeps the name`);
+      assert.ok(logo.loaded, `${label}: the Bazaar logo loads`);
+      assert.ok(logo.left >= 0 && logo.right <= logo.vw && logo.w > 0 && Math.abs(logo.w / logo.h - 1200 / 405) < 0.03, `${label}: the logo sits whole on screen, not squashed ${JSON.stringify(logo)}`);
       if (width === 390) await page.screenshot({ path: path.join(output, "after-390.png") });
 
       // One search: the bar's box searches the Bazaar.
