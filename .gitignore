@@ -166,3 +166,4 @@ mailer.config.json
 for-bouncer*.csv
 bouncer-*.csv
 mailer-export*.csv
+.context/

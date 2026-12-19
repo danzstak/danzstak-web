@@ -23,7 +23,7 @@ assert.ok(jpg.length < 300000, "card stays small");
 
 assert.match(page, /href="https:\/\/danzstak\.com\/\?from=xmas-card"/, "Claim your place goes to sign-up");
 assert.doesNotMatch(page + script, /\{\{|unsubscribe|token=|mailto:|@[a-z0-9-]+\.[a-z]{2,}/i, "nothing personal or from the mail template");
-assert.match(page, /Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:\/\/api\.danzstak\.com;/);
+assert.match(page, /Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:\/\/api\.danzstak\.com https:\/\/www\.rampify\.dev;/);
 assert.doesNotMatch(page, /<script>|style="/, "no inline script or style under the page's CSP");
 
 const keys = [...page.matchAll(/data-t="([a-z0-9]+)"/g)].map(match => match[1]);
