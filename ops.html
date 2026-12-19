@@ -19,7 +19,7 @@
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
   <script src="assets/ops-sigmund-outreach.js?v=1" defer></script>
-  <script src="assets/ops-sigmund-art.js?v=5" defer></script>
+  <script src="assets/ops-sigmund-art.js?v=6" defer></script>
   <script src="assets/ops-sigmund.js?v=20" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
@@ -224,12 +224,46 @@
             <!-- Owner 18 Dec 2026: "Should have the option to select use profile name or something else". -->
             <label class="ops-give__field"><span id="opsSigArtNameUseLabel" class="ops-give__label">Name on it</span><select id="opsSigArtNameUse" class="ops-ad__select"><option value="brief">From what I wrote</option><option value="profile">Profile name (DanzStak)</option><option value="other">Something else</option></select></label>
             <label id="opsSigArtNameField" class="ops-give__field" hidden><span id="opsSigArtNameLabel" class="ops-give__label">Name</span><input id="opsSigArtName" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+            <!-- Owner 18 Dec 2026: "No font selection as well". -->
+            <label class="ops-give__field"><span id="opsSigArtFontLabel" class="ops-give__label">Font</span><select id="opsSigArtFont" class="ops-ad__select"></select></label>
             <label class="ops-give__field"><span id="opsSigArtSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtSize" class="ops-ad__select"></select></label>
             <p id="opsSigArtRules" class="ops-sig__note">Never a real person, another company's logo or character, or an artist's style. A logo for your own name is fine: Sigmund draws the art and the page sets the name in clean letters. DanzStak's mark is added by the page. Every picture is marked Made with AI and waits here for you.</p>
             <p id="opsSigArtMakeStatus" class="ops-give__status" aria-live="polite"></p>
             <button type="submit" id="opsSigArtMakeGo" class="ds-btn ds-btn--go ops-give__send">Make it</button>
             <ul id="opsSigArtNew" class="ops-sig__art-list ops-sig__art-new" hidden></ul>
           </form>
+        </div>
+        <!-- Saved media, right under Create Logo/Flyer (owner 18 Dec 2026: "Saved images go under the image maker"; and: "folders for connectors logs and saved Media sigmund needs an upload button. To
+             view documents and images for flyers and such"): closed on load like Connectors. Upload pictures and PDFs;
+             Sigmund's pictures, uploads and framed photos, each to view or delete everywhere. assets/ops-sigmund-art.js. -->
+        <div id="opsSigMedia" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigMediaToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigMediaBody"><span class="ops-sig__fold-text"><span id="opsSigMediaTitle" class="ops-sig__fold-name">Saved media</span><span id="opsSigMediaSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigMediaBody" class="ops-sig__fold-body" hidden>
+            <p id="opsSigMediaNote" class="ops-sig__note">Pictures and documents for flyers and such. Only you see them.</p>
+            <label class="ops-give__field"><span id="opsSigMediaFileLabel" class="ops-give__label">Upload a picture or a PDF (up to 20 MB)</span><input id="opsSigMediaFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
+            <p id="opsSigMediaStatus" class="ops-give__status" aria-live="polite"></p>
+            <ul id="opsSigArtList" class="ops-sig__art-list"></ul>
+          </div>
+        </div>
+        <!-- Words on a photo, right under Saved media (owner 18 Dec 2026: "No where to upload a image and have text put over it"; and "Two boxes, rest folded"): the owner's own photo, cut to size on this device
+             with no AI; a folder, closed on load. assets/ops-sigmund-art.js. -->
+        <div id="opsSigFrame" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigFrameToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigFrameBody"><span class="ops-sig__fold-text"><span id="opsSigArtPhotoTitle" class="ops-sig__fold-name">Words on a photo</span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigFrameBody" class="ops-sig__fold-body" hidden>
+            <form id="opsSigArtPhoto" class="ops-sig__art-form ops-sig__art-form--fold" novalidate>
+              <p id="opsSigArtPhotoNote" class="ops-sig__note">Your own photo, cut to size on this device. No AI.</p>
+              <label class="ops-give__field"><span id="opsSigArtFileLabel" class="ops-give__label">Photo</span><input id="opsSigArtFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              <label class="ops-give__field"><span id="opsSigArtPhotoSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtPhotoSize" class="ops-ad__select"></select></label>
+              <label class="ops-give__field"><span id="opsSigArtZoomLabel" class="ops-give__label">Zoom</span><input id="opsSigArtZoom" type="range" min="1" max="3" step="0.05" value="1"></label>
+              <label class="ops-give__field"><span id="opsSigArtWordsLabel" class="ops-give__label">Words (optional)</span><input id="opsSigArtWords" type="text" maxlength="80" autocomplete="off"></label>
+              <label class="ops-give__field"><span id="opsSigArtWordsFontLabel" class="ops-give__label">Font</span><select id="opsSigArtWordsFont" class="ops-ad__select"></select></label>
+              <label class="ops-product"><input id="opsSigArtFrame" type="checkbox"><span class="ops-product__text"><span id="opsSigArtFrameLabel" class="ops-product__name">Frame</span></span></label>
+              <label class="ops-product"><input id="opsSigArtMark" type="checkbox" checked><span class="ops-product__text"><span id="opsSigArtMarkLabel" class="ops-product__name">DanzStak mark</span></span></label>
+              <canvas id="opsSigArtCanvas" class="ops-sig__art-canvas" width="1024" height="1024" hidden></canvas>
+              <p id="opsSigArtPhotoStatus" class="ops-give__status" aria-live="polite"></p>
+              <button type="submit" id="opsSigArtPhotoGo" class="ds-btn ds-btn--go ops-give__send">Save</button>
+            </form>
+          </div>
         </div>
         <!-- Sigmund, the finder (owner 18 Dec 2026, "Need to make the Sigmund admin page cleaner": only Ask Sigmund and
              Create Logo/Flyer stay open; the rest are folders, closed on load): his switch, Run now and today's lines. -->
@@ -254,18 +288,6 @@
           <div id="opsSigConBody" class="ops-sig__fold-body" hidden>
             <p id="opsSigConNote" class="ops-sig__note">Every service Sigmund goes out to has its own switch. Off, he doesn't go. Keys stay in AWS, never here.</p>
             <ul id="opsSigConList" class="ops-sig__conlist"></ul>
-          </div>
-        </div>
-        <!-- Saved media (owner 18 Dec 2026: "folders for connectors logs and saved Media sigmund needs an upload button. To
-             view documents and images for flyers and such"): closed on load like Connectors. Upload pictures and PDFs;
-             Sigmund's pictures, uploads and framed photos, each to view or delete everywhere. assets/ops-sigmund-art.js. -->
-        <div id="opsSigMedia" class="ops-codes__make ops-sig__connectors" hidden>
-          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigMediaToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigMediaBody"><span class="ops-sig__fold-text"><span id="opsSigMediaTitle" class="ops-sig__fold-name">Saved media</span><span id="opsSigMediaSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
-          <div id="opsSigMediaBody" class="ops-sig__fold-body" hidden>
-            <p id="opsSigMediaNote" class="ops-sig__note">Pictures and documents for flyers and such. Only you see them.</p>
-            <label class="ops-give__field"><span id="opsSigMediaFileLabel" class="ops-give__label">Upload a picture or a PDF (up to 20 MB)</span><input id="opsSigMediaFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
-            <p id="opsSigMediaStatus" class="ops-give__status" aria-live="polite"></p>
-            <ul id="opsSigArtList" class="ops-sig__art-list"></ul>
           </div>
         </div>
         <!-- Backlinks (SIGMUND-BACKLINKS step 1, owner 18 Dec 2026; finder.md Part 22): Sigmund's drafts behind his
@@ -309,25 +331,6 @@
             <p id="opsSigSecurityLine" class="ops-sig__line"></p>
             <ul id="opsSigSecurityList" class="ops-sig__mentionlist"></ul>
           </div>
-          </div>
-        </div>
-        <!-- Frame a photo (owner 18 Dec 2026: "Two boxes, rest folded"): the owner's own photo, cut to size on this device
-             with no AI; a folder, closed on load. assets/ops-sigmund-art.js. -->
-        <div id="opsSigFrame" class="ops-codes__make ops-sig__connectors" hidden>
-          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigFrameToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigFrameBody"><span class="ops-sig__fold-text"><span id="opsSigArtPhotoTitle" class="ops-sig__fold-name">Frame a photo</span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
-          <div id="opsSigFrameBody" class="ops-sig__fold-body" hidden>
-            <form id="opsSigArtPhoto" class="ops-sig__art-form ops-sig__art-form--fold" novalidate>
-              <p id="opsSigArtPhotoNote" class="ops-sig__note">Your own photo, cut to size on this device. No AI.</p>
-              <label class="ops-give__field"><span id="opsSigArtFileLabel" class="ops-give__label">Photo</span><input id="opsSigArtFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
-              <label class="ops-give__field"><span id="opsSigArtPhotoSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtPhotoSize" class="ops-ad__select"></select></label>
-              <label class="ops-give__field"><span id="opsSigArtZoomLabel" class="ops-give__label">Zoom</span><input id="opsSigArtZoom" type="range" min="1" max="3" step="0.05" value="1"></label>
-              <label class="ops-give__field"><span id="opsSigArtWordsLabel" class="ops-give__label">Words (optional)</span><input id="opsSigArtWords" type="text" maxlength="80" autocomplete="off"></label>
-              <label class="ops-product"><input id="opsSigArtFrame" type="checkbox"><span class="ops-product__text"><span id="opsSigArtFrameLabel" class="ops-product__name">Frame</span></span></label>
-              <label class="ops-product"><input id="opsSigArtMark" type="checkbox" checked><span class="ops-product__text"><span id="opsSigArtMarkLabel" class="ops-product__name">DanzStak mark</span></span></label>
-              <canvas id="opsSigArtCanvas" class="ops-sig__art-canvas" width="1024" height="1024" hidden></canvas>
-              <p id="opsSigArtPhotoStatus" class="ops-give__status" aria-live="polite"></p>
-              <button type="submit" id="opsSigArtPhotoGo" class="ds-btn ds-btn--go ops-give__send">Save</button>
-            </form>
           </div>
         </div>
         <p id="opsSigTaskCount" class="ops-member-count" aria-live="polite"></p>
