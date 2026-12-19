@@ -44,8 +44,8 @@
   };
   // DanzStak's own house ads (Claude's words, spec 59): they fill every space no advertiser has today. Each carries the
   // logo of the product it names (owner 19 Dec 2026: "Always have the logo when mentioning products"): The Signal's mast
-  // for The Signal, the stall for the Bazaar (owner 19 Dec: "Make a logo for the bazaar", picked "The tent looking").
-  const LOGOS = { signal: { src: "/assets/signal/the-signal-mark.png", alt: "The Signal" }, bazaar: { src: "/assets/bazaar/the-bazaar-mark.svg", alt: "The Bazaar" } };
+  // for The Signal, the arch from the owner's own Bazaar logo (sent 19 Dec, shown without the white).
+  const LOGOS = { signal: { src: "/assets/signal/the-signal-mark.png", alt: "The Signal" }, bazaar: { src: "/assets/bazaar/the-bazaar-mark.png", alt: "The Bazaar" } };
   const HOUSE = {
     signal: [
       { logo: "signal", headline: "Your band here.", line: "Advertise in The Signal: one spot per section, seen by the scene, never tracked.", button: "Advertise with us", href: "advertise.html" },

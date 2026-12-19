@@ -41,7 +41,7 @@
 .ad-tile .ad-tile__label{position:static;order:2;margin:0;color:#a5a7ab;font:800 17px/normal "JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
 .ad-tile .ad-tile__line{order:3}
 /* A house ad's product logo (owner 19 Dec 2026: "Always have the logo when mentioning products"): the whole mark,
-   never cropped, centred on its own colour (Signal red behind the mast, near-black behind the Bazaar's stall). */
+   never cropped, centred on its own colour (Signal red behind the mast, near-black behind the Bazaar's arch). */
 .ad-box .ad-box__pic--logo .ad-box__logo{object-fit:contain}
 .ad-box .ad-box__pic--signal{background:#e10600}
 .ad-box .ad-box__pic--bazaar{background:#141416}
