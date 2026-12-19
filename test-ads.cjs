@@ -225,6 +225,18 @@ const { spawnSync } = require("node:child_process");
     for (const text of english) assert.ok(block.includes(`"${text}":`), `house ad words "${text}" in ${code}`);
   }
   assert.match(fs.readFileSync("assets/ad-box.css", "utf8"), /height:250px/, "a 300×250 block on a phone");
+  // Owner 19 Dec 2026: "Always have the logo when mentioning products". Every house ad carries the logo of the product it
+  // names: The Signal's mast for The Signal, the stall for the Bazaar; drawn whole, never cropped.
+  const houses = [...box.matchAll(/\{ (logo: "([a-z]+)", )?headline: "([^"]+)"/g)];
+  assert.ok(houses.length >= 7);
+  for (const [, , logo, headline] of houses) {
+    assert.ok(logo, `the house ad "${headline}" has a logo`);
+    assert.equal(logo, /Signal/.test(headline) || /^(Your band here|Record shops)/.test(headline) ? "signal" : "bazaar", headline);
+  }
+  for (const file of ["assets/signal/the-signal-mark.png", "assets/bazaar/the-bazaar-mark.svg"]) assert.ok(box.includes(`"/${file}"`) && fs.existsSync(file), file);
+  const css = fs.readFileSync("assets/ad-box.css", "utf8");
+  assert.match(css, /\.ad-box \.ad-box__pic--logo \.ad-box__logo\{object-fit:contain\}/, "a logo is never cropped");
+  assert.match(css, /\.ad-box \.ad-box__pic--signal\{background:#e10600\}/, "the mast sits on Signal red");
 
   // --- Deploy wiring: every route is created and the smoke check reaches it signed out.
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), smoke = fs.readFileSync("scripts/deploy-smoke.cjs", "utf8");

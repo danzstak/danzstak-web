@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Anton;src:url(anton.woff2)}@font-face{font-family:Oswald;src:url(oswald.woff2)}
+body{margin:0;background:#888}
+.tile{width:820px;height:360px;display:flex;align-items:center;justify-content:center;position:relative}
+.dark{background:#141416;color:#f4f1ec}.light{background:#f4f1ec;color:#0b0b0c}
+.sq{width:360px}
+.tag{position:absolute;left:12px;top:8px;font:600 14px Oswald;letter-spacing:.2em;color:#888}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <g id="stall">
+  <path d="M0 0 H160 V34 Q150 52 140 34 Q130 52 120 34 Q110 52 100 34 Q90 52 80 34 Q70 52 60 34 Q50 52 40 34 Q30 52 20 34 Q10 52 0 34 Z" fill="#ff5a1f"/>
+  <path d="M20 0 h20 v34 Q30 52 20 34 Z M60 0 h20 v34 Q70 52 60 34 Z M100 0 h20 v34 Q110 52 100 34 Z M140 0 h20 v34 Q150 52 140 34 Z" fill="currentColor"/>
+  <circle cx="80" cy="96" r="48" fill="#0b0b0c" stroke="currentColor" stroke-width="5"/>
+  <circle cx="80" cy="96" r="37" fill="none" stroke="#2f2f34" stroke-width="2"/><circle cx="80" cy="96" r="29" fill="none" stroke="#2f2f34" stroke-width="2"/>
+  <circle cx="80" cy="96" r="17" fill="#ff5a1f"/><circle cx="80" cy="96" r="4" fill="#0b0b0c"/>
+ </g>
+</defs></svg>
+<template id="A"><svg viewBox="0 0 760 200" width="760">
+ <use href="#stall" transform="translate(0,26)"/>
+ <text x="196" y="52" font-family="Oswald" font-weight="700" font-size="26" letter-spacing="6" fill="currentColor">THE</text>
+ <text x="192" y="164" font-family="Anton" font-size="126" letter-spacing="0" fill="currentColor">BAZAAR<tspan fill="#ff5a1f">.</tspan></text>
+ <text x="196" y="196" font-family="Oswald" font-weight="600" font-size="20" letter-spacing="7" fill="#8a8580">BY DANZSTAK</text>
+</svg></template>
+<template id="B"><svg viewBox="0 0 200 200" width="280"><rect width="200" height="200" fill="#141416"/><g color="#f4f1ec"><use href="#stall" transform="translate(20,26)"/></g></svg></template>
+<template id="C"><svg viewBox="0 0 490 220" width="640">
+ <path d="M80 20 H470 V200 H80 L16 110 Z" fill="#ff5a1f"/>
+ <circle cx="70" cy="110" r="13" fill="var(--bg)"/>
+ <path d="M58 110 C 34 110, 22 70, 0 58" stroke="currentColor" stroke-width="5" fill="none"/>
+ <text x="110" y="58" font-family="Oswald" font-weight="700" font-size="22" letter-spacing="6" fill="#0b0b0c">THE</text>
+ <text x="106" y="164" font-family="Anton" font-size="112" fill="#0b0b0c">BAZAAR</text>
+ <text x="110" y="190" font-family="Oswald" font-weight="600" font-size="16" letter-spacing="5" fill="#0b0b0c">BY DANZSTAK</text>
+</svg></template>
+<div id="out"></div>
+<script>
+const out=document.getElementById('out');
+for (const [id,cls] of [["A","dark"],["A","light"],["B","dark sq"],["C","dark"]]) {
+  const d=document.createElement('div'); d.className='tile '+cls; d.style.setProperty('--bg', cls.includes('dark')?'#141416':'#f4f1ec');
+  d.innerHTML=`<span class=tag>${id}</span>`+document.getElementById(id).innerHTML; out.append(d);
+}
+</script></body></html>

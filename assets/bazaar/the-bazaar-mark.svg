@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="The Bazaar">
+  <!-- The Bazaar's mark (owner 19 Dec 2026: "Make a logo for the bazaar", picked "The tent looking"): a market stall's awning over a record. -->
+  <rect width="200" height="200" fill="#141416"/>
+  <g transform="translate(20,26)">
+    <path d="M0 0H160V34Q150 52 140 34Q130 52 120 34Q110 52 100 34Q90 52 80 34Q70 52 60 34Q50 52 40 34Q30 52 20 34Q10 52 0 34Z" fill="#ff5a1f"/>
+    <path d="M20 0h20v34Q30 52 20 34ZM60 0h20v34Q70 52 60 34ZM100 0h20v34Q110 52 100 34ZM140 0h20v34Q150 52 140 34Z" fill="#f4f1ec"/>
+    <circle cx="80" cy="96" r="48" fill="#0b0b0c" stroke="#f4f1ec" stroke-width="5"/>
+    <circle cx="80" cy="96" r="37" fill="none" stroke="#2f2f34" stroke-width="2"/>
+    <circle cx="80" cy="96" r="29" fill="none" stroke="#2f2f34" stroke-width="2"/>
+    <circle cx="80" cy="96" r="17" fill="#ff5a1f"/>
+    <circle cx="80" cy="96" r="4" fill="#0b0b0c"/>
+  </g>
+</svg>
