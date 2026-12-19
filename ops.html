@@ -19,7 +19,7 @@
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
   <script src="assets/ops-sigmund-outreach.js?v=1" defer></script>
-  <script src="assets/ops-sigmund-art.js?v=4" defer></script>
+  <script src="assets/ops-sigmund-art.js?v=5" defer></script>
   <script src="assets/ops-sigmund.js?v=20" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
   <script src="assets/ops-campaigns.js?v=1" defer></script>
@@ -221,7 +221,9 @@
           <form id="opsSigArtMake" class="ops-sig__art-form" novalidate>
             <h3 id="opsSigArtMakeTitle" class="ops-give__label">Make a picture</h3>
             <label class="ops-give__field"><span id="opsSigArtBriefLabel" class="ops-give__label">What should it show?</span><textarea id="opsSigArtBrief" rows="3" maxlength="500" autocomplete="off"></textarea></label>
-            <label class="ops-give__field"><span id="opsSigArtNameLabel" class="ops-give__label">Name on it (optional)</span><input id="opsSigArtName" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+            <!-- Owner 18 Dec 2026: "Should have the option to select use profile name or something else". -->
+            <label class="ops-give__field"><span id="opsSigArtNameUseLabel" class="ops-give__label">Name on it</span><select id="opsSigArtNameUse" class="ops-ad__select"><option value="brief">From what I wrote</option><option value="profile">Profile name (DanzStak)</option><option value="other">Something else</option></select></label>
+            <label id="opsSigArtNameField" class="ops-give__field" hidden><span id="opsSigArtNameLabel" class="ops-give__label">Name</span><input id="opsSigArtName" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
             <label class="ops-give__field"><span id="opsSigArtSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtSize" class="ops-ad__select"></select></label>
             <p id="opsSigArtRules" class="ops-sig__note">Never a real person, another company's logo or character, or an artist's style. A logo for your own name is fine: Sigmund draws the art and the page sets the name in clean letters. DanzStak's mark is added by the page. Every picture is marked Made with AI and waits here for you.</p>
             <p id="opsSigArtMakeStatus" class="ops-give__status" aria-live="polite"></p>

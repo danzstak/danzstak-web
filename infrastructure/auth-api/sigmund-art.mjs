@@ -189,9 +189,24 @@ export function logoBrief(text, field) {
   return { name, rule: briefRule(rest) };
 }
 
-// What the model is asked for a logo: the name and the brief, and no lettering anywhere.
+// The brief with the name taken out, so the model has no name to write (owner 18 Dec 2026: the logo came back with
+// "DanzStak" drawn by the model and again set by the page).
+export function withoutName(name, brief) {
+  let rest = String(brief || "");
+  const clean = cleanName(name);
+  if (clean) rest = rest.replace(new RegExp(clean.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), " ");
+  return rest.replace(/["“”'‘’]\s*["“”'‘’]/g, " ")
+    .replace(/\b(?:for|called|named)(?:\s+(?:my|our|the))?\s*(?=[,.;:!?]|$)/gi, " ")
+    .replace(/\b(?:called|named)\s+(?=(?:in|with|that|using|on|as|and|which|where|by)\b)/gi, " ")
+    .replace(/\s+([,.;:!?])/g, "$1").replace(/([,;:])(?=[,.;:!?]|$)/g, "").replace(/\s+/g, " ").trim().replace(/^[,.;:!?]\s*/, "");
+}
+
+// What the model is asked for a picture the page names: the brief without the name, and no lettering anywhere. The
+// page sets the name once, in clean letters.
 export function logoPrompt(name, brief) {
-  return `Logo artwork for a music act called ${name}. ${brief}. A bold, simple emblem that fits the name, centred on a plain background, with no lettering, letters or words anywhere: the name is added later.`;
+  const rest = withoutName(name, brief).replace(/[.!?\s]+$/, "");
+  const art = LOGO_ASK.test(brief) ? `Logo artwork for a music act${rest ? `: ${rest}` : ""}. A bold, simple emblem, centred on a plain background` : (rest || "A picture");
+  return `${art}. No text, no lettering, no letters, no words and no name anywhere in the picture.`;
 }
 
 // A JPEG's width and height from its frame header, or null.

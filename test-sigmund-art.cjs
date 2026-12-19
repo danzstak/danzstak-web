@@ -381,7 +381,18 @@ const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n"); // Wi
     const made = await call("POST", OWNER, { action: "make", brief: "draw a logo for my band fart r us", size: "post" });
     assert.equal(made.status, 200, JSON.stringify(made.data));
     assert.equal(made.data.picture.name, "fart r us"); assert.equal(made.data.png, PNG.toString("base64"), "the art comes back for the page to name");
-    assert.match(painted[0].brief, /^Logo artwork for a music act called fart r us\. .*no lettering/, "the model is asked for a logo for the name");
+    assert.match(painted[0].brief, /^Logo artwork for a music act: draw a logo for my band\. .*no name anywhere/, "the model is asked for a logo");
+    assert.doesNotMatch(painted[0].brief, /fart r us/i, "the model never gets the name: the page sets it once (owner 18 Dec: the name came out twice)");
+    for (const [name, brief, starts] of [["DanzStak", "A logo for DanzStak, gothic style with roses", /^Logo artwork for a music act: A logo, gothic style with roses\./],
+      ["DanzStak", 'A gothic "DanzStak" logo', /^Logo artwork for a music act: A gothic logo\./], ["Night Owls", "logo for my band called Night Owls in neon", /^Logo artwork for a music act: logo for my band in neon\./],
+      ["DanzStak", "Christmas flyer with snow", /^Christmas flyer with snow\. No text/]]) {
+      const prompt = A.logoPrompt(name, brief);
+      assert.match(prompt, starts, brief); assert.equal(prompt.toLowerCase().includes(name.toLowerCase()), false, brief);
+    }
+    const chosen = await call("POST", OWNER, { action: "make", brief: "A logo for DanzStak, gothic style with roses", name: "DanzStak", size: "post" });
+    assert.equal(chosen.status, 200, JSON.stringify(chosen.data)); assert.equal(chosen.data.picture.name, "DanzStak", "the chosen name goes on it");
+    assert.doesNotMatch(painted[1].brief, /danzstak/i, "the profile name is not sent to the model either");
+    painted.splice(1, 1);
     assert.equal(painted[0].negative, A.LOGO_NEGATIVE); assert.match(A.LOGO_NEGATIVE, /letters/); assert.doesNotMatch(A.LOGO_NEGATIVE, /\blogo\b/);
     const plain = await call("POST", OWNER, { action: "make", brief: "A neon dancefloor at night", size: "post" });
     assert.equal(plain.data.png, undefined, "only a logo carries its picture back"); assert.equal(painted[1].negative, A.NEGATIVE_PROMPT);
