@@ -60,8 +60,34 @@ Signed out = works with no sign-in (the free taste). Signed in = needs the membe
 | `my_replies` | New replies in the member's SYNC booking threads (sender, club, first lines). | Signed in | true | false | false |
 | `check_royalties` | Reads a royalty or sales statement the member already uploaded on DanzStak (SIGMUND-DOCS) and lists money likely missing and where to register. Never a guess at amounts. Never asks the AI app for files. | Signed in | true | false | false |
 | `watch_my_releases` | New tracks of the member's found on the streaming sites since the last look. | Signed in | true | false | false |
+| `my_calendar` | The member's Sigmund calendar for a date range: gigs (offered, held, confirmed), in-stores and radio spots, release dates, press-release dates, promo-plan steps, pitch follow-ups and reminders, each with its place and time in the member's time zone. Built on the Tour Manager calendar, one calendar for DanzStak and the connector. | Signed in | true | false | false |
+| `add_to_calendar` | Adds one entry the member asked for (a reminder, a hold, a release date, a promo step). Never moves or deletes an entry another person set (a club's confirmed date); changing or removing the member's own entries is `update_calendar`. | Signed in | false | false | false |
+| `update_calendar` | Changes or removes one of the member's own entries, after showing what will change. | Signed in | false | true | false |
+| `draft_event` | Drafts a DanzStak event for a confirmed show: name, date and time, venue (from the directory or the calendar), lineup, description in the member's language, ticket price and how tickets are sold (DanzStak tickets or the promoter's own outside link), named tickets on or off. A draft on the member's account; nothing public. | Signed in | false | false | false |
+| `publish_event` | Publishes one drafted event after the member has read it: it goes on DanzStak's Events, the member's calendar and the town's listings; with DanzStak tickets on, tickets go on sale on danzstak.com at the member's price. Returns the event's link to share. | Signed in | false | false | false |
+| `make_flyer` | Offers to make the flyer: returns a link that opens DanzStak's flyer maker with the event's words already in (pictures are made inside DanzStak, never in the connector: Anthropic doesn't accept AI picture tools). The flyer then goes on the event. | Signed in | true | false | false |
 
 Not in the connector: `make_art` (AI pictures; Anthropic doesn't accept them), anything that buys, refunds or moves money, anything that changes the member's account or deletes.
+
+## 3a. Sigmund keeps a calendar
+
+Owner 18 Dec: "sigmund need to keep a calendar. for the connector". One calendar per member, the same one the Tour Manager shows in DanzStak (no second system):
+
+- **What goes in by itself:** a pitch's follow-up date (3 weeks) and its 30-day drop; a club's offer, hold and confirmation (with times, address, load-in when the club gives them); in-stores and radio spots; release dates from `watch_my_releases`; press-release and promo-plan dates the member accepted. Each entry says where it came from.
+- **What the member adds:** anything, through `add_to_calendar` or DanzStak.
+- **In the member's own calendar app, no tech needed:** one "Add to my calendar" link (a private subscription address, Google, Apple and Outlook) that keeps itself up to date; the address can be reset in DanzStak, which ends the old one at once. It carries titles, times and places only, never contacts or money.
+- **Reminders** in the member's language, by DanzStak notification and SYNC, at the times the member chooses (default: the day before and 2 hours before a show).
+- Times are kept in UTC and shown in the member's own time zone (and the venue's local time for shows abroad, both written).
+- `plan_run` and `plan_promo` offer to put their dates on the calendar; nothing is added without the member's yes.
+
+## 3b. Flyers, events and tickets
+
+Owner 18 Dec: "sigmund offers to make flyers and an event on danzstak and sells tickets". When a show is confirmed (a club's yes in SYNC, or the member says so), Sigmund offers, in one line each: "Want a flyer?", "Want me to put it on DanzStak as an event?", "Sell tickets on DanzStak?".
+
+- **Event:** `draft_event` then `publish_event` after the member's yes. Everything in the Events rules holds: flyer or a video of 15 seconds or less, the promoter sets the price, named non-transferable tickets by default (the promoter may turn that off), general admission unless they set up seating, or an outside ticket link with no DanzStak cut.
+- **Tickets are bought on danzstak.com, never inside the AI app.** OpenAI's directory allows only physical goods to be sold inside ChatGPT and no checkout links, so in every app the connector shares the event's DanzStak page; fans buy there. The buyer pays the knowledge base's fee; money is held until after the show (Marketplace rules). DanzStak ticket sales go live only once ticket checkout and payouts are built and Stripe is live; until then `draft_event` offers an outside ticket link or "tickets at the door".
+- **Flyer:** `make_flyer` hands the member to DanzStak's flyer maker (SIGMUND-ART: FLUX schnell for the picture, the act's name, date, venue and price set as real text by the page, never drawn by the model), then it goes on the event. The connector itself makes no pictures.
+- **Then:** Sigmund offers the share link for the member's socials, a newsletter to their fans, and a press release for the show (`write_press_release`); each waits for a yes. The event's date, doors and set time go on the calendar (3a).
 
 ## 4. Sigmund's own tools, not other people's
 

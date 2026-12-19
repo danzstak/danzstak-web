@@ -42,7 +42,7 @@ const crypto = require("node:crypto");
   assert.deepEqual(data.waiting.map(row => row.email), ["first@example.test", "second@example.test"], "oldest first");
   assert.deepEqual(data.letIn.map(row => row.email), ["old@example.test"], "people already let in are listed apart");
 
-  assert.equal(json(await call("POST", owner, ask(), Math.floor(Date.now() / 1000) - 16 * 60)).reauthenticationRequired, true, "a fresh sign-in is needed");
+  assert.notEqual(json(await call("POST", owner, ask({ requestId: "x" }), Math.floor(Date.now() / 1000) - 16 * 60)).reauthenticationRequired, true, "Owner 18 Dec 2026: Admin works until he signs out: an older sign-in (still signed in) is never asked to sign in again");
   for (const [bad, status] of [[{ action: "invite" }, 400], [{ id: "x" }, 400], [{ requestId: "x" }, 400], [{ id: hash("zzz") }, 404], [{ id: hash("c") }, 409]]) assert.equal((await call("POST", owner, ask(bad))).statusCode, status, JSON.stringify(bad));
   assert.equal(done.length, 0);
 
