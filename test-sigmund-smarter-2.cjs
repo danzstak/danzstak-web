@@ -39,7 +39,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
 
   // Questions 2, 13, 41, 48: the owner's words in the rules.
   for (const rule of [/France: SACEM for songwriters and publishers, SCPP and SPPF for record labels, ADAMI and SPEDIDAM for performers \(owner 19 Dec\)/, /Germany: GEMA for songwriters and publishers, GVL for performers and record labels \(owner 19 Dec\)/, /Italy: SIAE and Soundreef for songwriters and publishers, SCF for record labels, Nuovo IMAIE and Itsright for performers and producers \(owner 19 Dec\)/,
-    /For any other country, name a society only when the <web> or <help> items name it; never from memory/, /many Berlin clubs do their own booking/, /Never mention a <web> result that has nothing to do with the question/])
+    /For any other country, name a society only when the <web> or <help> items name it; never from memory/, /many Berlin clubs do their own booking/, /the tracks must be declared to SACEM before the plant will press them/, /Never mention a <web> result that has nothing to do with the question/])
     assert.match(source, rule);
 
   // Question 13: the pass rule in the owner's words, the same in both copies.
