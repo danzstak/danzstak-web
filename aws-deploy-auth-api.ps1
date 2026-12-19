@@ -320,6 +320,16 @@ try {
         Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query", "dynamodb:TransactWriteItems")
         Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Sigmund"
         Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("settings", "outreach") } }
+      },
+      @{
+        Sid = "SigmundOutreachPutBack"
+        Effect = "Allow"
+        # When a send fails, sigmund-outreach.mjs gives the ask back in one transaction: it deletes the place's asked
+        # marker, takes one off the day's count and puts the draft back to waiting. Only the outreach partition; his
+        # settings and memory are never deleted from here (test-iam-table-grants.cjs found the missing delete, 19 Dec).
+        Action = @("dynamodb:DeleteItem")
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Sigmund"
+        Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("outreach") } }
       }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $sigTablePolicy -Encoding ascii
