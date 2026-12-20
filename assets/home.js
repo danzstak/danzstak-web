@@ -97,6 +97,7 @@ waitlist?.addEventListener("submit", async event => {
   try {
     const response = await homeFetch("/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, language: document.documentElement.lang || navigator.language || "en", ...(visitSource ? { source: visitSource } : {}) }) });
     if (!response.ok) throw new Error("waitlist");
+    window.danzstakConversion?.("waitlist"); // Rampify conversion: the label only
     waitlistStatus.textContent = "You're on the list. We'll write once when places open.";
     field.value = ""; field.disabled = true;
   } catch { waitlistStatus.textContent = "That didn't save. Check your connection and try again."; button.disabled = false; }

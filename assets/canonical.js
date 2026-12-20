@@ -17,11 +17,17 @@
     return;
   }
   const page = location.pathname.split("/").pop() || "";
-  if (!/^[a-z0-9-]+\.html$/.test(page) || document.querySelector('link[rel="canonical"]')) return;
+  // store.html carries a fixed self-canonical for crawlers that run no script (Rampify spec b12e72ef, owner 19 Dec),
+  // marked data-keep-query: a member's shop (store.html?member=…) gets its own query written into that tag, so it stays
+  // its own page. Any other fixed tag is left exactly as it is.
+  const existing = document.querySelector('link[rel="canonical"]');
+  if (!/^[a-z0-9-]+\.html$/.test(page)) return;
+  if (existing && !(existing.hasAttribute && existing.hasAttribute("data-keep-query"))) return;
   const query = new URLSearchParams(location.search);
   for (const name of [...query.keys()]) if (/^(utm_.*|src|from|ref|fbclid|gclid|mc_cid|mc_eid)$/i.test(name)) query.delete(name);
   const url = new URL(`https://danzstak.com/${page}`);
   url.search = query.toString();
+  if (existing) { if (url.search) existing.href = url.href; return; }
   const link = document.createElement("link");
   link.rel = "canonical";
   link.href = url.href;

@@ -72,6 +72,7 @@
       try {
         const result = await call(`/marketplace/purchases/${orderId}`);
         if (result.ok && result.data?.order?.status && result.data.order.status !== "pending") {
+          try { const key = `danzstak_paid_${orderId}`; if (!sessionStorage.getItem(key)) { sessionStorage.setItem(key, "1"); window.danzstakConversion?.("purchase"); } } catch {}
           status.textContent = "";
           status.append(el("strong", "", t("Paid! {shop} will ship it.", { shop: result.data.order.shopName })), " ");
           const link = el("a", "shop-buy__link", t("Your orders")); link.href = "orders.html"; status.append(link);

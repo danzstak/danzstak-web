@@ -56,8 +56,8 @@
   },
   {
     "source": "/signal/",
-    "target": "/signal.html",
-    "status": "200"
+    "target": "/signal",
+    "status": "301"
   },
   {
     "source": "/signal/issue/<n>",
