@@ -28,7 +28,9 @@ const runtime = [
 // token logo", "link to app.sfscoop.com"): the Share sheet has an SFScoop button beside Facebook, WhatsApp and the rest.
 // It is a plain outbound link. Everything else stays as it was: no SFScoop login, API, token or billing anywhere, nothing
 // on the server, nothing in any page's own markup.
-const sfscoopAllowed = new Set(["assets/post-sharing.js", "assets/i18n.js", "assets/help-content.en.js", "assets/help-content.it.js", "assets/help-content.fr.js", "assets/help-content.es.js", "infrastructure/auth-api/sigmund-help.mjs"]);
+const sfscoopAllowed = new Set(["assets/post-sharing.js", "assets/i18n.js", "assets/help-content.en.js", "assets/help-content.it.js", "assets/help-content.fr.js", "assets/help-content.es.js", "infrastructure/auth-api/sigmund-help.mjs", "infrastructure/auth-api/sigmund.mjs"]);
+// sigmund.mjs: one rule in words only (owner 2026-12-20: "If some questions about playlists or streaming direct them to
+// SFScoop where they can earn tokens and submit music to playlist curators"). No SFScoop address or call in it (checked below).
 // sigmund-help.mjs is Help's own answers copied as plain text for Ask Sigmund (scripts/make-sigmund-help.cjs); it holds
 // no code that talks to SFScoop (test-sigmund-help.cjs keeps it equal to the Help files).
 const mentions = [];
@@ -38,11 +40,16 @@ for (const name of fs.readdirSync(root).filter(file => /\.html$/i.test(file))) i
 assert.deepEqual(mentions.filter(file => !sfscoopAllowed.has(file)), [], "SFScoop appears only as the Share sheet's outbound button (and its words and Help line)");
 const sharing = read("assets/post-sharing.js");
 assert.deepEqual([...sharing.matchAll(/https?:\/\/[^'"\s]*sfscoop[^'"\s]*/gi)].map(match => match[0]), ["https://app.sfscoop.com/"], "one SFScoop address: the page the button opens");
+{ const sig = read("infrastructure/auth-api/sigmund.mjs"); assert.doesNotMatch(sig, /https?:\/\/[^'"\s]*sfscoop|sfscoop\.com/i, "Sigmund names SFScoop in words only, no address"); assert.equal((sig.match(/sfscoop/gi) || []).length, 3, "SFScoop only in the one playlists rule"); }
 assert.doesNotMatch(sharing, /(?:fetch|sendBeacon|XMLHttpRequest|WebSocket|EventSource)\([^)]*SFSCOOP_URL|(?:fetch|sendBeacon)\([^)]*sfscoop/i, "the button is a link: nothing is sent to SFScoop by the page");
 assert.match(sharing, /sfs\.href = SFSCOOP_URL; sfs\.target = '_blank'; sfs\.rel = 'noopener noreferrer'/, "it opens SFScoop in a new tab, with no link back to the page that opened it");
 // Ask Sigmund's copy of Help (plain text, one Help answer about the Share sheet's SFScoop button) is the one exception.
 const { SIGMUND_HELP_FILE = "infrastructure/auth-api/sigmund-help.mjs" } = {};
-assert.doesNotMatch(readTree("infrastructure").split(read(SIGMUND_HELP_FILE)).join(""), /sfscoop/i, "the server never talks to SFScoop");
+// And Sigmund's one playlists rule, in words (owner 2026-12-20, quoted in it). Nothing else on the server names SFScoop.
+const playlistRule = read("infrastructure/auth-api/sigmund.mjs").split("\n").find(line => line.includes("Playlists and streaming (owner 20 Dec")) || "";
+assert.ok(playlistRule, "Sigmund's playlists rule is there");
+assert.doesNotMatch(playlistRule, /https?:|sfscoop\.com|fetch\(/i, "the playlists rule is words only");
+assert.doesNotMatch(readTree("infrastructure").split(read(SIGMUND_HELP_FILE)).join("").split(playlistRule).join(""), /sfscoop/i, "the server never talks to SFScoop");
 assert.doesNotMatch(read(SIGMUND_HELP_FILE), /https?:\/\/[^"\s]*sfscoop|fetch\(/i, "Sigmund's Help copy holds words only, no SFScoop address or request");
 
 const readme = read("README.md");
