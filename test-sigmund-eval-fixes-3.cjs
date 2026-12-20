@@ -53,5 +53,12 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   const tickets = S.searchHelp("en", "how do event tickets work").find(item => item.id === "products-tickets");
   assert.ok(tickets && /^Price: 6%\./.test(tickets.a) && /You keep the full ticket price; the buyer pays the fee/.test((S.searchHelp("en", "how do i sell tickets").find(item => item.id === "events-sell") || {}).a || ""));
 
+  // #48 (the 8:38 p.m. run): a French question got an English answer that talked about languages. The question's own
+  // language wins; the app's setting is only the fallback; he never comments on it.
+  assert.match(S.RULES, /Answer in the language the <question> is written in/);
+  assert.match(S.RULES, /<language> is only the app's setting, used when the question's own language isn't clear/);
+  assert.match(S.RULES, /or that it differs from the app's setting: just answer in it/);
+  assert.doesNotMatch(S.RULES, /Answer in the member's language \(given as <language>\)/);
+
   console.log("sigmund eval fixes 3: ok");
 })().catch(error => { console.error(error); process.exit(1); });
