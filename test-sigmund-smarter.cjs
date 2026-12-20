@@ -52,9 +52,11 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
 
   // Question 2: the pass rule in the owner's words, the same in both copies.
   const json = JSON.parse(fs.readFileSync("tests/sigmund-eval/questions.json", "utf8"));
+  // The pass rules below are set 1's (questions 1-55, kept as questions-set-1.json since set 2 went in on 20 Dec).
+  const set1 = JSON.parse(fs.readFileSync("tests/sigmund-eval/questions-set-1.json", "utf8"));
   const { SIGMUND_EVAL } = await load("infrastructure/auth-api/sigmund-eval-questions.mjs");
-  assert.match(json.questions[1].pass_if, /many Berlin clubs do their own booking/);
-  assert.match(json.questions.find(q => q.id === 37).pass_if, /government's own pages.*GOV\.UK.*Permitted Paid Engagement.*90 days in any 180/);
+  assert.match(set1.questions[1].pass_if, /many Berlin clubs do their own booking/);
+  assert.match(set1.questions.find(q => q.id === 37).pass_if, /government's own pages.*GOV\.UK.*Permitted Paid Engagement.*90 days in any 180/);
   assert.deepEqual(SIGMUND_EVAL, json, "the Auth API's copy matches tests/sigmund-eval/questions.json");
 
   console.log("Sigmund after the 19 Dec test: Portland isn't Poland, none is none, Help finds the EPK steps and the unlock price, no GitHub sources, visa answers from the government's own page.");

@@ -83,7 +83,7 @@ export function createSigmundEval({ authenticate, isOwner, corsHeaders, allowedO
         try { record = text ? JSON.parse(text) : null; } catch { record = null; }
         if (record?.id === question.id) answers.push(record); else missing.push(question.id);
       }
-      const file = { about: SIGMUND_EVAL.about, date, pass: EVAL_PASS, streak: EVAL_STREAK, total: questions.length, answered: answers.filter(item => item.status === 200).length, missing, savedAt: new Date(clock()).toISOString(), questions: answers };
+      const file = { about: SIGMUND_EVAL.about, date, pass: EVAL_PASS, streakNeeded: EVAL_STREAK, total: questions.length, answered: answers.filter(item => item.status === 200).length, missing, savedAt: new Date(clock()).toISOString(), questions: answers };
       await putObject(evalFile(date), JSON.stringify(file, null, 1));
       await putObject(evalRunFile(file.savedAt), JSON.stringify(file, null, 1));
       log("sigmund eval saved", { date, answered: file.answered, missing: missing.length });
