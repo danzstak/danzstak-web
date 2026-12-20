@@ -243,6 +243,20 @@ const fs = require("node:fs");
   const named = S.articlePage({ ...videoStory, body: "Ask Sigmund about it.\n\nAnd find the record in the Bazaar." }).body;
   assert.ok(named.includes('<span class="sg-art__mark sg-art__mark--sigmund"><img src="https://danzstak.com/assets/sigmund-connector/icon-192.png"'), "Sigmund's phone icon at the end");
   assert.ok(named.includes('sg-art__mark--bazaar"><img src="https://danzstak.com/assets/bazaar/the-bazaar-mark.png"'), "the Bazaar's icon at the end");
+  assert.ok(named.includes('icon-192.png" alt="Sigmund" width="60" height="60" decoding="async"></span>'), "just the icon at the end, no words under it");
+  // Owner 20 Dec: "Every product article should have this". SYNC and the Store: icon and name at the top, icon at the end.
+  const prodPage = body => S.articlePage({ ...videoStory, body }).body;
+  const sync = prodPage("Their track went out on SYNC by DanzStak this week, and the DanzStak Store has the shirt.");
+  assert.ok(sync.includes('<span class="sg-art__lockup sg-art__lockup--sync"><img src="https://danzstak.com/assets/sync-icon-192.png"') && sync.includes("<span>SYNC by DanzStak</span>"), "SYNC's icon and name at the top");
+  assert.ok(sync.includes('sg-art__mark--sync"><img src="https://danzstak.com/assets/sync-icon-192.png" alt="SYNC by DanzStak"'), "SYNC's icon at the end");
+  assert.ok(sync.includes('sg-art__lockup--store"><img src="https://danzstak.com/assets/shop-icon-192.png"') && sync.includes('sg-art__mark--store"><img src="https://danzstak.com/assets/shop-icon-192.png"'), "the Store's icon at the top and the end");
+  const licence = prodPage("She signed a sync licence for a film and opened a store downtown.");
+  assert.ok(!licence.includes("sg-art__brand") && !licence.includes("sg-art__marks"), "a sync licence or any store is not our product");
+  const three = prodPage("Book it on The Stage, send your AI EPK, and tell fans in DanzStak Newsletters.");
+  for (const id of ["stage", "epk", "newsletters"]) assert.ok(three.includes(`sg-art__lockup--${id}"><img src="https://danzstak.com/assets/products/${id}-icon-192.png"`) && three.includes(`sg-art__mark--${id}"><img src="https://danzstak.com/assets/products/${id}-icon-192.png"`), `${id}: icon at the top and the end`);
+  assert.equal((three.match(/sg-art__mark--epk"/g) || []).length, 1, "EPK and AI EPK share one icon");
+  const plainWords = prodPage("She wrote a newsletter and took the stage at an epk-free show.");
+  assert.ok(!plainWords.includes("sg-art__marks"), "plain words are not our products");
   // The full logos at the beginning (owner 20 Dec: "the full logo at the beginning of the article and the small icon at
   // the end of the article").
   assert.ok(named.includes('<img class="sg-art__brandlogo sg-art__brandlogo--sigmund sg-art__brandlogo--face" src="https://danzstak.com/assets/sigmund-face.jpg" alt="Sigmund"'), "Sigmund's face at the beginning");

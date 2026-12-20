@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>The Stage</title><rect width="512" height="512" fill="#0b0b0c"/><g transform="translate(256 256) scale(.78) translate(-256 -256)">
+<path d="M96 96h320v28H96z" fill="#ff5a1f"/>
+<path d="M96 124h70c-6 90-2 170 22 250H96z" fill="#ff5a1f"/><path d="M416 124h-70c6 90 2 170-22 250h92z" fill="#ff5a1f"/>
+<path d="M256 150l-62 214h124z" fill="#ff5a1f" opacity=".35"/>
+<rect x="248" y="250" width="16" height="110" rx="8" fill="#ff5a1f"/><rect x="232" y="214" width="48" height="56" rx="24" fill="#ff5a1f"/>
+<rect x="72" y="374" width="368" height="34" rx="6" fill="#ff5a1f"/></g></svg>

@@ -210,13 +210,25 @@ const shareBar = (url, title, words) => `<nav class="sg-sharebar" aria-label="${
 export const SIGNAL_ICON = `${SIGNAL_SITE}/assets/signal/the-signal-i.svg`;
 export const PRODUCT_MARKS = [
   { id: "sigmund", name: "Sigmund", test: /\bSigmund\b/i, logo: `${SIGNAL_SITE}/assets/sigmund-face.jpg`, logoSize: [120, 120], logoRound: true, src: `${SIGNAL_SITE}/assets/sigmund-connector/icon-192.png` },
-  { id: "bazaar", name: "DanzStak Bazaar", test: /\bBazaar\b/i, logo: `${SIGNAL_SITE}/assets/bazaar/the-bazaar-logo.png`, logoSize: [1200, 405], src: `${SIGNAL_SITE}/assets/bazaar/the-bazaar-mark.png` }
+  { id: "bazaar", name: "DanzStak Bazaar", test: /\bBazaar\b/i, logo: `${SIGNAL_SITE}/assets/bazaar/the-bazaar-logo.png`, logoSize: [1200, 405], src: `${SIGNAL_SITE}/assets/bazaar/the-bazaar-mark.png` },
+  // Owner 20 Dec: "Every product article should have this". SYNC and the Store have a phone icon but no wide logo, so the
+  // top shows the icon beside the product's name. SYNC matches only in capitals or as "DanzStak Sync", so a story about
+  // a sync licence doesn't count; the Store only as "DanzStak Store" or "DanzStak Shop".
+  { id: "sync", name: "SYNC by DanzStak", test: /\bSYNC\b|\bDanzStak Sync\b/, src: `${SIGNAL_SITE}/assets/sync-icon-192.png` },
+  { id: "store", name: "DanzStak Store", test: /\bDanzStak (?:Store|Shop)\b/i, src: `${SIGNAL_SITE}/assets/shop-icon-192.png` },
+  // Owner 20 Dec: "You can make logos & icons for the other products", "EPK and Ai EPK don't need 2 logos just the one
+  // for both", "Yes use the logos and icons for the articles. Need to get users to recognize the icons". Same family as
+  // SYNC and the Store: orange on black. The Stage and EPK match only as written (capitals); newsletters only with
+  // DanzStak in front, so the plain word doesn't count.
+  { id: "stage", name: "The Stage", test: /\bThe Stage\b/, src: `${SIGNAL_SITE}/assets/products/stage-icon-192.png` },
+  { id: "epk", name: "EPK", test: /\bEPKs?\b/, src: `${SIGNAL_SITE}/assets/products/epk-icon-192.png` },
+  { id: "newsletters", name: "Newsletters", test: /\bDanzStak Newsletters?\b/i, src: `${SIGNAL_SITE}/assets/products/newsletters-icon-192.png` }
 ];
 // Owner 20 Dec: "The product article should have the full logo at the beginning of the article and the small icon at the
 // end of the article."
 const brandHtml = story => {
   const marks = productMarks(story);
-  return marks.length ? `<p class="sg-art__brand">${marks.map(mark => `<img class="sg-art__brandlogo sg-art__brandlogo--${mark.id}${mark.logoRound ? " sg-art__brandlogo--face" : ""}" src="${escapeHtml(mark.logo)}" alt="${escapeHtml(mark.name)}" width="${mark.logoSize[0]}" height="${mark.logoSize[1]}" decoding="async">`).join("")}</p>` : "";
+  return marks.length ? `<p class="sg-art__brand">${marks.map(mark => (mark.logo ? `<img class="sg-art__brandlogo sg-art__brandlogo--${mark.id}${mark.logoRound ? " sg-art__brandlogo--face" : ""}" src="${escapeHtml(mark.logo)}" alt="${escapeHtml(mark.name)}" width="${mark.logoSize[0]}" height="${mark.logoSize[1]}" decoding="async">` : `<span class="sg-art__lockup sg-art__lockup--${mark.id}"><img src="${escapeHtml(mark.src)}" alt="" width="56" height="56" decoding="async"><span>${escapeHtml(mark.name)}</span></span>`)).join("")}</p>` : "";
 };
 export function productMarks(story) {
   const text = [story?.headline, story?.deck, story?.body].filter(Boolean).join("\n");
@@ -224,7 +236,7 @@ export function productMarks(story) {
 }
 const marksHtml = story => {
   const marks = productMarks(story);
-  return marks.length ? `<p class="sg-art__marks">${marks.map(mark => `<span class="sg-art__mark sg-art__mark--${mark.id}"><img src="${escapeHtml(mark.src)}" alt="" width="60" height="60" decoding="async"><span>${escapeHtml(mark.name)}</span></span>`).join("")}</p>` : "";
+  return marks.length ? `<p class="sg-art__marks">${marks.map(mark => `<span class="sg-art__mark sg-art__mark--${mark.id}"><img src="${escapeHtml(mark.src)}" alt="${escapeHtml(mark.name)}" width="60" height="60" decoding="async"></span>`).join("")}</p>` : "";
 };
 
 // The article page for GET /share/signal/<id> (danzstak.com/signal/<id> through an Amplify 200 rewrite): the article

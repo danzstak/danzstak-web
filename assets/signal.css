@@ -463,8 +463,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 /* Products a story names, with their logos, at the end of the article (owner 20 Dec: "put Sigmunds logo at the end of the
    article that mentioned Sigmund", "And products logos on others"). */
 .sg-art__marks{display:flex;flex-wrap:wrap;gap:12px 20px;margin:24px 0 0;padding-top:16px;border-top:1px solid var(--rule)}
-.sg-art__mark{display:inline-flex;flex-direction:column;align-items:center;gap:6px;width:76px;font:600 12px/1.2 var(--sans);color:var(--ink);text-align:center}
+.sg-art__mark{display:inline-flex}
 .sg-art__mark img{flex:none;width:60px;height:60px;object-fit:contain;border-radius:22%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.06)}
+.sg-art__lockup{display:inline-flex;align-items:center;gap:12px;font:800 22px/1.1 var(--sans);color:var(--ink)}
+.sg-art__lockup img{flex:none;width:56px;height:56px;border-radius:22%}
 .sg-art__brandlogo--face{width:72px;height:72px;object-fit:cover;border-radius:50%}
 .sg-art__brand{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:14px 0 4px}
 .sg-art__brandlogo{display:block;width:auto;height:56px;max-width:100%;object-fit:contain}
