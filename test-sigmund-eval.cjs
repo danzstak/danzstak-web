@@ -15,6 +15,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.deepEqual(JSON.parse(JSON.stringify(Q.SIGMUND_EVAL)), json, "the Auth API's copy equals tests/sigmund-eval/questions.json: copy it again after a change");
   assert.equal(json.questions.length, 55);
   assert.equal(E.EVAL_PASS, 50);
+  assert.equal(E.EVAL_STREAK, 7, "owner 20 Dec: 50 of 55 for 7 tests in a row");
   assert.equal(json.questions.filter(q => q.area === "database").length, 5, "five database questions");
 
   // The run's date: today or yesterday in San Francisco, else today.
@@ -60,6 +61,10 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.equal(saved.answered, 1); assert.equal(saved.missing.length, 53);
   const file = JSON.parse(stored.get("sigmund-eval/2026-12-19.json"));
   assert.equal(file.total, 55); assert.equal(file.pass, 50); assert.equal(file.questions.length, 2); assert.equal(file.date, "2026-12-19");
+  assert.equal(file.streak, 7);
+  // Every save is also kept on its own, so two runs on one day are both there to count toward 7 in a row.
+  assert.match(saved.run, /^sigmund-eval\/runs\/\d{8}T\d{6}\d*Z\.json$/);
+  assert.deepEqual(JSON.parse(stored.get(saved.run)), file, "the run's own copy equals the day's file");
 
   // Wiring: the route, the grant (that prefix only), the page.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");

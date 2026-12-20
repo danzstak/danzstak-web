@@ -53,5 +53,19 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   const tickets = S.searchHelp("en", "how do event tickets work").find(item => item.id === "products-tickets");
   assert.ok(tickets && /^Price: 6%\./.test(tickets.a) && /You keep the full ticket price; the buyer pays the fee/.test((S.searchHelp("en", "how do i sell tickets").find(item => item.id === "events-sell") || {}).a || ""));
 
+  // #48 (the 8:38 p.m. run): a French question got an English answer that talked about languages. The question's own
+  // language wins; the app's setting is only the fallback; he never comments on it.
+  assert.match(S.RULES, /Answer in the language the <question> is written in/);
+  assert.match(S.RULES, /<language> is only the app's setting, used when the question's own language isn't clear/);
+  assert.match(S.RULES, /or that it differs from the app's setting: just answer in it/);
+  assert.doesNotMatch(S.RULES, /Answer in the member's language \(given as <language>\)/);
+
+  // Owner 20 Dec: playlists and streaming questions go to SFScoop (earn tokens, submit to playlist curators).
+  assert.match(S.RULES, /Playlists and streaming[^\n]*send them to SFScoop, where they can earn tokens and submit their music to playlist curators/);
+  assert.match(S.RULES, /Never promise placements or stream counts, and never invent SFScoop prices, curators or token amounts/);
+  assert.doesNotMatch(S.RULES, /sfscoop\.com/i);
+  assert.match(S.RULES, /members never pay for streams or pay to get tracks on playlists/);
+  assert.match(S.RULES, /buying streams or paid playlist placement breaks Spotify's and other outlets' rules, and never suggest either/);
+
   console.log("sigmund eval fixes 3: ok");
 })().catch(error => { console.error(error); process.exit(1); });

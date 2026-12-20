@@ -69,7 +69,7 @@ const settle = async (page, posts, test) => { for (let tries = 0; tries < 50 && 
       await page.waitForSelector("#opsSigEval:not([hidden])");
       assert.ok(await page.evaluate(() => { const order = [...document.querySelectorAll("#opsSigmund > *")].map(node => node.id); return order.indexOf("opsSigEval") === order.indexOf("opsSigOut") + 1; }), `${label}: right after Backlinks`);
       assert.equal(await page.$eval("#opsSigEvalTitle", node => node.textContent), it ? "Il test delle risposte" : "The listing test");
-      assert.match(await page.$eval("#opsSigEvalNote", node => node.textContent), it ? /50 è la sufficienza/ : /50 is a pass/);
+      assert.match(await page.$eval("#opsSigEvalNote", node => node.textContent), it ? /50 su 55 per 7 volte di fila è la sufficienza/ : /50 of 55 on 7 runs in a row is a pass/);
       const run = "#opsSigEvalRun";
       assert.equal(await page.$eval(run, node => node.textContent), it ? "Avvia il test" : "Run the test");
       assert.ok(await page.$eval(run, node => { const r = node.getBoundingClientRect(); return r.height >= 44 && r.width >= 44; }), `${label}: Run the test is 44px`);

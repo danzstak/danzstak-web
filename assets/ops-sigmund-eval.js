@@ -1,7 +1,7 @@
 // Admin → Sigmund → The listing test (finder.md Part 24; owner 18 Dec 2026; the server is
 // infrastructure/auth-api/sigmund-eval.mjs). Run the test (a second tap confirms) asks the server for the questions'
 // numbers, then has Sigmund answer them one at a time, each saved in the private bucket as it comes, and at the end
-// gathers them into sigmund-eval/<date>.json. Claude grades the answers in the managing session: 50 is a pass. A
+// gathers them into sigmund-eval/<date>.json. Claude grades the answers in the managing session: 50 of 55 on 7 runs in a row is a pass. A
 // question that fails is skipped and named at the end; Run the test again answers them all again.
 (() => {
   "use strict";
@@ -10,15 +10,15 @@
   const byId = id => document.getElementById(id);
   const WORDS = {
     it: { "The listing test": "Il test delle risposte", "Run the test": "Avvia il test", "Tap again to run the test": "Tocca di nuovo per avviare il test",
-      "Sigmund answers the listing test's questions, one after another. His answers are saved in the private bucket. Claude grades them; 50 is a pass. Keep this page open until it says saved.": "Sigmund risponde alle domande del test, una dopo l'altra. Le sue risposte vengono salvate nell'archivio privato. Claude le valuta; 50 è la sufficienza. Tieni aperta questa pagina finché non dice salvato.",
+      "Sigmund answers the listing test's questions, one after another. His answers are saved in the private bucket. Claude grades them; 50 of 55 on 7 runs in a row is a pass. Keep this page open until it says saved.": "Sigmund risponde alle domande del test, una dopo l'altra. Le sue risposte vengono salvate nell'archivio privato. Claude le valuta; 50 su 55 per 7 volte di fila è la sufficienza. Tieni aperta questa pagina finché non dice salvato.",
       "Answering {done} of {total}…": "Risposta {done} di {total}…", "Saving…": "Salvataggio…", "Saved: {answered} of {total} answered. Claude grades them next.": "Salvato: {answered} di {total} con risposta. Ora li valuta Claude.",
       "Not answered: {list}.": "Senza risposta: {list}.", "Couldn't load. Try again.": "Impossibile caricare. Riprova.", "That didn't work. Try again.": "Non ha funzionato. Riprova." },
     fr: { "The listing test": "Le test des réponses", "Run the test": "Lancer le test", "Tap again to run the test": "Touche encore pour lancer le test",
-      "Sigmund answers the listing test's questions, one after another. His answers are saved in the private bucket. Claude grades them; 50 is a pass. Keep this page open until it says saved.": "Sigmund répond aux questions du test, l'une après l'autre. Ses réponses sont enregistrées dans le stockage privé. Claude les note ; 50 suffit pour réussir. Garde cette page ouverte jusqu'à ce qu'elle dise enregistré.",
+      "Sigmund answers the listing test's questions, one after another. His answers are saved in the private bucket. Claude grades them; 50 of 55 on 7 runs in a row is a pass. Keep this page open until it says saved.": "Sigmund répond aux questions du test, l'une après l'autre. Ses réponses sont enregistrées dans le stockage privé. Claude les note ; 50 sur 55, 7 fois de suite, suffit pour réussir. Garde cette page ouverte jusqu'à ce qu'elle dise enregistré.",
       "Answering {done} of {total}…": "Réponse {done} sur {total}…", "Saving…": "Enregistrement…", "Saved: {answered} of {total} answered. Claude grades them next.": "Enregistré : {answered} sur {total} avec une réponse. Claude les note ensuite.",
       "Not answered: {list}.": "Sans réponse : {list}.", "Couldn't load. Try again.": "Chargement impossible. Réessaie.", "That didn't work. Try again.": "Ça n'a pas marché. Réessaie." },
     es: { "The listing test": "La prueba de respuestas", "Run the test": "Hacer la prueba", "Tap again to run the test": "Toca otra vez para hacer la prueba",
-      "Sigmund answers the listing test's questions, one after another. His answers are saved in the private bucket. Claude grades them; 50 is a pass. Keep this page open until it says saved.": "Sigmund responde las preguntas de la prueba, una tras otra. Sus respuestas se guardan en el almacenamiento privado. Claude las califica; 50 es el aprobado. Deja esta página abierta hasta que diga guardado.",
+      "Sigmund answers the listing test's questions, one after another. His answers are saved in the private bucket. Claude grades them; 50 of 55 on 7 runs in a row is a pass. Keep this page open until it says saved.": "Sigmund responde las preguntas de la prueba, una tras otra. Sus respuestas se guardan en el almacenamiento privado. Claude las califica; 50 de 55 en 7 pruebas seguidas es el aprobado. Deja esta página abierta hasta que diga guardado.",
       "Answering {done} of {total}…": "Respondiendo {done} de {total}…", "Saving…": "Guardando…", "Saved: {answered} of {total} answered. Claude grades them next.": "Guardado: {answered} de {total} con respuesta. Después las califica Claude.",
       "Not answered: {list}.": "Sin respuesta: {list}.", "Couldn't load. Try again.": "No se pudo cargar. Inténtalo de nuevo.", "That didn't work. Try again.": "No funcionó. Inténtalo de nuevo." }
   };
@@ -83,7 +83,7 @@
     if (built) return; built = true;
     const card = byId("opsSigEval");
     if (!card) return;
-    for (const [id, text] of [["opsSigEvalTitle", "The listing test"], ["opsSigEvalNote", "Sigmund answers the listing test's questions, one after another. His answers are saved in the private bucket. Claude grades them; 50 is a pass. Keep this page open until it says saved."], ["opsSigEvalRun", "Run the test"]]) byId(id).textContent = t(text);
+    for (const [id, text] of [["opsSigEvalTitle", "The listing test"], ["opsSigEvalNote", "Sigmund answers the listing test's questions, one after another. His answers are saved in the private bucket. Claude grades them; 50 of 55 on 7 runs in a row is a pass. Keep this page open until it says saved."], ["opsSigEvalRun", "Run the test"]]) byId(id).textContent = t(text);
     byId("opsSigEvalRun").addEventListener("click", tap);
     card.hidden = false;
   }
