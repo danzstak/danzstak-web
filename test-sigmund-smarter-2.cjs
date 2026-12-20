@@ -44,9 +44,11 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
 
   // Question 13: the pass rule in the owner's words, the same in both copies.
   const json = JSON.parse(fs.readFileSync("tests/sigmund-eval/questions.json", "utf8"));
+  // The pass rules below are set 1's (questions 1-55, kept as questions-set-1.json since set 2 went in on 20 Dec).
+  const set1 = JSON.parse(fs.readFileSync("tests/sigmund-eval/questions-set-1.json", "utf8"));
   const { SIGMUND_EVAL } = await load("infrastructure/auth-api/sigmund-eval-questions.mjs");
-  assert.match(json.questions.find(q => q.id === 13).pass_if, /SIAE and Soundreef.*SCF.*Nuovo IMAIE and Itsright/);
-  assert.match(json.questions.find(q => q.id === 48).pass_if, /SACEM/);
+  assert.match(set1.questions.find(q => q.id === 13).pass_if, /SIAE and Soundreef.*SCF.*Nuovo IMAIE and Itsright/);
+  assert.match(set1.questions.find(q => q.id === 48).pass_if, /SACEM/);
   assert.deepEqual(SIGMUND_EVAL, json, "the Auth API's copy matches tests/sigmund-eval/questions.json");
 
   console.log("Sigmund after the second test: no cut-off answers, government pages read first, the AI EPK with the EPK steps, SACEM and Italy's societies, Berlin's own booking.");

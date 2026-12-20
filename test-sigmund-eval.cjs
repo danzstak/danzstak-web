@@ -16,7 +16,8 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.equal(json.questions.length, 55);
   assert.equal(E.EVAL_PASS, 50);
   assert.equal(E.EVAL_STREAK, 7, "owner 20 Dec: 50 of 55 for 7 tests in a row");
-  assert.equal(json.questions.filter(q => q.area === "database").length, 5, "five database questions");
+  assert.ok(json.questions.filter(q => q.area === "database").length >= 5, "at least five database questions");
+  assert.equal(new Set(json.questions.map(q => q.question.toLowerCase())).size, 55, "no question asked twice");
 
   // The run's date: today or yesterday in San Francisco, else today.
   const now = Date.parse("2026-12-19T09:00:00Z"); // 1 a.m. 19 Dec in San Francisco
@@ -29,7 +30,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   let owner = true;
   const handle = E.createSigmundEval({
     authenticate: async () => ({ userId: "owner" }), isOwner: async () => owner, corsHeaders: () => ({}), allowedOrigins: new Set(["https://danzstak.com"]),
-    answer: async request => { asked.push(request); return request.question.includes("leeds") ? { status: 502, data: { error: "Sigmund couldn't answer." } } : { status: 200, data: { answer: "Answer.", confidence: "checked", sources: [{ kind: "web", title: "T", url: "https://x.example" }], cards: [{ kind: "club", title: "Fabric", subtitle: "London", url: "https://fabric.example", facts: "checked", email: "no@x" }] } }; },
+    answer: async request => { asked.push(request); return request.question === json.questions[0].question ? { status: 502, data: { error: "Sigmund couldn't answer." } } : { status: 200, data: { answer: "Answer.", confidence: "checked", sources: [{ kind: "web", title: "T", url: "https://x.example" }], cards: [{ kind: "club", title: "Fabric", subtitle: "London", url: "https://fabric.example", facts: "checked", email: "no@x" }] } }; },
     putObject: async (key, body) => { stored.set(key, body); }, getObject: async key => { if (!stored.has(key)) throw new Error("NoSuchKey"); return stored.get(key); },
     clock: () => now
   });
@@ -43,25 +44,26 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.equal(start.ids.length, 55); assert.equal(start.pass, 50); assert.equal(start.date, "2026-12-19");
   assert.equal(start.paceMs, 8000, "questions go 8 seconds apart: Bedrock allows this account 10 Haiku requests a minute");
 
-  for (const id of [1, 2]) {
+  for (const id of json.questions.slice(0, 2).map(q => q.id)) {
     const out = await handle(event("POST", { action: "question", id, date: start.date }), "POST", E.EVAL_PATH);
     assert.equal(out.statusCode, 200);
   }
   assert.equal((await handle(event("POST", { action: "question", id: 999 }), "POST", E.EVAL_PATH)).statusCode, 400);
   assert.deepEqual(asked.map(request => request.signedIn), [true, true], "answered as a signed-in member would be");
   assert.ok(asked.every(request => request.language === "en"));
-  const one = JSON.parse(stored.get("sigmund-eval/2026-12-19/2.json"));
+  const one = JSON.parse(stored.get(`sigmund-eval/2026-12-19/${json.questions[1].id}.json`));
   assert.equal(one.question, json.questions[1].question); assert.equal(one.pass_if, json.questions[1].pass_if);
   assert.equal(one.status, 200); assert.equal(one.cards[0].title, "Fabric");
   assert.ok(!JSON.stringify(one).includes("no@x"), "only the card's public fields are kept");
-  assert.equal(JSON.parse(stored.get("sigmund-eval/2026-12-19/1.json")).status, 502, "a failed answer is kept as failed, to be graded so");
+  assert.equal(JSON.parse(stored.get(`sigmund-eval/2026-12-19/${json.questions[0].id}.json`)).status, 502, "a failed answer is kept as failed, to be graded so");
 
   const saved = JSON.parse((await handle(event("POST", { action: "save", date: start.date }), "POST", E.EVAL_PATH)).body);
   assert.equal(saved.saved, "sigmund-eval/2026-12-19.json");
   assert.equal(saved.answered, 1); assert.equal(saved.missing.length, 53);
   const file = JSON.parse(stored.get("sigmund-eval/2026-12-19.json"));
   assert.equal(file.total, 55); assert.equal(file.pass, 50); assert.equal(file.questions.length, 2); assert.equal(file.date, "2026-12-19");
-  assert.equal(file.streak, 7);
+  assert.equal(file.streakNeeded, 7, "the runs in a row needed to pass: a target, not a count");
+  assert.equal(file.streak, undefined, "no field that reads like a count of runs passed");
   // Every save is also kept on its own, so two runs on one day are both there to count toward 7 in a row.
   assert.match(saved.run, /^sigmund-eval\/runs\/\d{8}T\d{6}\d*Z\.json$/);
   assert.deepEqual(JSON.parse(stored.get(saved.run)), file, "the run's own copy equals the day's file");

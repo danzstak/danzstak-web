@@ -39,8 +39,16 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.match(S.RULES, /no 'the owner', 'the owner's list'/);
   // #23: genre fit only from the item's own genres.
   assert.match(S.RULES, /call a <danzstak> item a fit for a genre only when its own facts list that genre/);
-  // #44: one ticket fee, paid by the buyer.
-  assert.match(S.RULES, /the 6% in Help is the ticket fee, and the buyer pays it/);
+  // #44 (19 Dec, then 20 Dec): the buyer pays 6% plus $1 under $30, as fees.mjs charges; both parts, with the total worked out.
+  assert.match(S.RULES, /the buyer pays 6% of the price plus \$1 when the order is under \$30/);
+  assert.match(S.RULES, /\$20 \+ \$1\.20 \+ \$1 = \$22\.20/);
+  assert.ok(!/the 6% in Help is the ticket fee/.test(S.RULES), "the 19 Dec rule that dropped the $1 is gone");
+  const { buyerFees } = await import(require("url").pathToFileURL(require("path").resolve("infrastructure/auth-api/fees.mjs")).href);
+  assert.equal(buyerFees(2000), 220, "the worked example matches fees.mjs: $1.20 + $1 on a $20 ticket");
+  // 20 Dec #23/#47 kind fit, #54 one station once and no talk of rows, #42 today's names.
+  assert.match(S.RULES, /a hostel, bar, restaurant or hotel listed under radio is not a radio station/);
+  assert.match(S.RULES, /count it once\. Never explain an answer with talk of database rows/);
+  assert.match(S.RULES, /exactly as the <help> items name them today/);
   // #50: never say a named place is missing unless DanzStak was searched for it; the sorter looks it up by name.
   assert.match(S.RULES, /not on DanzStak only when the <danzstak> items were searched for it and came back empty/);
   assert.match(S.CLASSIFY_SYSTEM, /names one club, promoter, shop or station \(even to ask for its email or booker\), pick its kind and put its name in query/);
