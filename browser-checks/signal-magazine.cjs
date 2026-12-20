@@ -189,6 +189,27 @@ const contrastFailures = page => page.evaluate(() => {
         if (width >= 900) assert.ok(mag.width <= 520.5, `${where}: the cover is at most 520px wide`);
         assert.equal(await page.locator("#sgMagHeadline").textContent(), "This is The Signal", `${where}: the cover line is the headline before its colon`);
         assert.equal(await page.locator("#sgMagSide .sg-mag__line").count(), 2, `${where}: two cover lines, never the cover story again`);
+        // Owner 20 Dec ("The lay out is whacked", a 360px phone): with the real long cover line and deck, the cover lines,
+        // the cover story and the issue line never overlap and nothing runs off the cover.
+        const crowded = await page.evaluate(() => {
+          const h = document.getElementById("sgMagHeadline"), d = document.getElementById("sgMagDeck");
+          const was = [h.textContent, h.className, d.textContent];
+          h.textContent = "DanzStak launches The Signal, a music news outlet and press wire"; h.classList.add("sg-mag__h--long");
+          d.textContent = "DanzStak has launched The Signal, a music news section where the people behind the music publish the news themselves.";
+          const box = node => node.getBoundingClientRect();
+          const mag = box(document.getElementById("sgMag")), side = document.getElementById("sgMagSide"), cl = box(document.querySelector(".sg-mag__cl"));
+          const mi = [...document.querySelectorAll(".sg-mag__mi > span")].map(box), mt = box(document.querySelector(".sg-mag__mt"));
+          const shown = getComputedStyle(side).display !== "none", s = box(side);
+          const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+          const out = r => r.left < mag.left - 1 || r.right > mag.right + 1 || r.top < mag.top - 1 || r.bottom > mag.bottom + 1;
+          const found = {
+            sideOverStory: shown && hit(s, cl), sideOffCover: shown && out(s), storyOffCover: out(cl), issueLineOff: mi.some(out),
+            storyOverIssueLine: mi.some(r => hit(r, cl)), storyOverMasthead: hit(mt, cl), sideOverIssueLine: shown && mi.some(r => hit(r, s))
+          };
+          h.textContent = was[0]; h.className = was[1]; d.textContent = was[2];
+          return Object.entries(found).filter(([, bad]) => bad).map(([name]) => name);
+        });
+        assert.deepEqual(crowded, [], `${where}: the cover is laid out cleanly with a long cover line: ${crowded.join(", ")}`);
         assert.equal(await page.locator("#sgToc li").count(), 4, `${where}: the contents list the issue`);
         assert.equal(await page.locator("#sgToc .sg-toc__h").first().textContent(), letter.headline, `${where}: the cover first`);
         assert.equal(await page.locator("#sgToc .sg-toc__n").first().textContent(), "01");
