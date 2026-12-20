@@ -206,6 +206,51 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .sg-row__h{display:block;margin:6px 0;font:800 clamp(19px,3.6vw,24px)/1.12 var(--display);letter-spacing:-.015em;overflow-wrap:anywhere}
 .sg-row__d{display:block;color:var(--body);font:15px/1.45 var(--sans)}
 
+/* The issue as a music magazine (owner 20 Dec: "more like SPIN"; "Build this layout"): the lead across the page, "Just in"
+   beside it on a wide screen and under it on a phone, three top stories, then a block for each section. */
+#signalList.sg-river--mag{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+#signalList.sg-river--mag>.sg-row--lead{grid-column:1 / -1}
+.sg-topgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 24px}
+.sg-topgrid>.sg-row:first-child{border-top:1px solid var(--rule)}
+.sg-justin{padding:14px 0 4px;border-top:6px solid var(--red)}
+.sg-justin__h{margin:0 0 6px;font:900 22px/1.1 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.sg-justin__list{list-style:none;margin:0;padding:0}
+.sg-justin__item{border-top:1px solid var(--rule)}
+.sg-justin__item:first-child{border-top:0}
+.sg-justin__link{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;min-height:44px;padding:10px 0;color:var(--ink);text-decoration:none}
+.sg-justin__link:hover .sg-justin__t{text-decoration:underline}
+.sg-justin__n{font:900 26px/1 var(--display);color:var(--red)}
+.sg-justin__t{font:700 16px/1.3 var(--sans);overflow-wrap:anywhere}
+.sg-block{grid-column:1 / -1;padding-top:10px;border-top:6px solid var(--ink)}
+.sg-block__head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.sg-block__h{margin:0;font:900 clamp(24px,5vw,32px)/1.05 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.sg-block__all{flex:none;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font:700 14px/1 var(--sans);text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+.sg-block__all:hover{color:var(--red)}
+.sg-block__body{display:grid;grid-template-columns:minmax(0,1fr);gap:0 28px}
+.sg-block .sg-row--big{border-top:0}
+.sg-row--small .sg-row__link{grid-template-columns:112px minmax(0,1fr);align-items:start;gap:14px;padding:14px 0}
+.sg-row--small .sg-row__pic{aspect-ratio:1/1}
+.sg-row--small .sg-row__h{font-size:18px}
+.sg-row--small .sg-row__d{display:none}
+@media (min-width:700px){
+  .sg-topgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sg-topgrid>.sg-row:first-child{border-top:0}
+  .sg-block__body{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+  .sg-block .sg-row--big .sg-row__h{font-size:clamp(26px,3vw,34px)}
+  .sg-block .sg-row--big .sg-row__pic{aspect-ratio:16/10}
+  .sg-block__body--solo{grid-template-columns:minmax(0,1fr)}
+  .sg-block__body--solo .sg-row--big .sg-row__link{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:28px}
+  .sg-block__list>.sg-row--small:first-child{border-top:0}
+  .sg-row--small .sg-row__link{padding:12px 0}
+}
+@media (min-width:1000px){
+  #signalList.sg-river--mag{grid-template-columns:minmax(0,1fr) 300px;column-gap:32px}
+  #signalList.sg-river--mag>.sg-row--lead{grid-column:1;grid-row:1}
+  #signalList.sg-river--mag>.sg-justin{grid-column:2;grid-row:1 / span 2;align-self:start}
+  #signalList.sg-river--mag>.sg-topgrid{grid-column:1;grid-row:2}
+  #signalList.sg-river--mag>.sg-row--lead .sg-row__link{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+}
+
 /* Around the scene: outlets' headlines, linking to their own pages */
 .sg-wire__list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 .sg-wire__row{margin:0;padding:0}
@@ -414,3 +459,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .signal-mine__pic{width:72px;height:72px;object-fit:cover;background:var(--ink);flex:none}
 
 .sg-iss__pdf{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font:700 12px/1 "JetBrains Mono",ui-monospace,monospace;color:#111;text-decoration:underline}
+
+/* Products a story names, with their logos, at the end of the article (owner 20 Dec: "put Sigmunds logo at the end of the
+   article that mentioned Sigmund", "And products logos on others"). */
+.sg-art__marks{display:flex;flex-wrap:wrap;gap:12px 20px;margin:24px 0 0;padding-top:16px;border-top:1px solid var(--rule)}
+.sg-art__mark{display:inline-flex;align-items:center;gap:10px;font:700 15px/1.2 var(--sans);color:var(--ink)}
+.sg-art__mark img{flex:none;width:48px;height:48px;object-fit:contain;border-radius:10px}
+.sg-art__mark--sigmund img{object-fit:cover;border-radius:50%}
+.sg-art__brand{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:14px 0 4px}
+.sg-art__brandlogo{display:block;width:auto;height:56px;max-width:100%;object-fit:contain}
+.sg-art__mark--bazaar img{object-fit:contain;border-radius:0}
+.sg-art__logo--mark{object-fit:contain;padding:6px;background:#fff;border:2px solid var(--ink);box-sizing:border-box}

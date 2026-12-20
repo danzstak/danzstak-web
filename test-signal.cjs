@@ -237,6 +237,23 @@ const fs = require("node:fs");
   const videoStory = S.publicStory(videoItem);
   assert.equal(videoStory.picture, "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg", "a video story without a photo shows its video's frame");
   const videoPage = S.articlePage(videoStory).body;
+  // Products a story names end the article with their logos (owner 20 Dec: "put Sigmunds logo at the end of the article
+  // that mentioned Sigmund", "And products logos on others").
+  assert.ok(!videoPage.includes("sg-art__marks"), "no product named, no logos");
+  const named = S.articlePage({ ...videoStory, body: "Ask Sigmund about it.\n\nAnd find the record in the Bazaar." }).body;
+  assert.ok(named.includes('<span class="sg-art__mark sg-art__mark--sigmund"><img src="https://danzstak.com/assets/sigmund-face.jpg"'), "Sigmund's face at the end");
+  assert.ok(named.includes('sg-art__mark--bazaar"><img src="https://danzstak.com/assets/bazaar/the-bazaar-mark.png"'), "the Bazaar's icon at the end");
+  // The full logos at the beginning (owner 20 Dec: "the full logo at the beginning of the article and the small icon at
+  // the end of the article").
+  assert.ok(named.includes('<img class="sg-art__brandlogo sg-art__brandlogo--sigmund" src="https://danzstak.com/assets/sigmund-connector/logo-wide.png" alt="Sigmund"'), "Sigmund's full logo at the beginning");
+  assert.ok(named.includes('sg-art__brandlogo--bazaar" src="https://danzstak.com/assets/bazaar/the-bazaar-logo.png" alt="DanzStak Bazaar"'), "the Bazaar's full logo at the beginning");
+  assert.ok(named.indexOf("sg-art__brand") > named.indexOf("signal-headline") && named.indexOf("sg-art__brand") < named.indexOf("signal-body"), "after the headline, before the story");
+  assert.ok(!videoPage.includes("sg-art__brand"), "no product named, no full logo");
+  const plain = S.articlePage(S.publicStory({ ...videoItem, kind: { S: "news" }, link: { S: "" } })).body;
+  assert.ok(plain.includes('<img class="sg-art__logo sg-art__logo--mark" src="https://danzstak.com/assets/signal/the-signal-i.svg"'), "no picture of its own: The Signal's transmitting I in the byline circle, not the share card");
+  assert.ok(named.indexOf("sg-art__marks") > named.indexOf("signal-body") && named.indexOf("sg-art__marks") < named.indexOf("sg-sharebar__l"), "after the story, before the share bar");
+  assert.deepEqual(S.productMarks({ headline: "SIGMUND helps", body: "" }).map(mark => mark.id), ["sigmund"], "any case");
+  assert.deepEqual(S.productMarks({ headline: "Sigmundsen live", body: "" }), [], "a whole word only");
   assert.ok(videoPage.includes('<meta property="og:image" content="https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg">'), "and shares with that frame");
   assert.ok(videoPage.includes('class="sg-sharebar"') && videoPage.includes("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fdanzstak.com%2Fsignal%2F0mxgr0000-aaaaaaaa"), "the article has share links");
   assert.ok(videoPage.includes("https://wa.me/?text=") && videoPage.includes("https://x.com/intent/post?url=") && videoPage.includes("mailto:?subject="), "WhatsApp, X and email");
