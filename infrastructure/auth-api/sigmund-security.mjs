@@ -30,6 +30,7 @@ export const REGIONS = Object.freeze(["us-west-1", "us-east-1"]);
 export const BACKUP_VAULT = "danzstak-backups";
 // Roles whose policies only the owner changes: the Auth API, call-signaling and the GitHub deploy role.
 export const WATCHED_ROLES = Object.freeze([/^DANZSTAK-Auth-API-role/, /^DANZSTAK-Call-Signaling-/, /^DanzStak-GitHub-Deploy$/]);
+export const DEPLOY_ROLE = "DanzStak-GitHub-Deploy";
 export const ROLE_POLICY_EVENTS = Object.freeze(["PutRolePolicy", "AttachRolePolicy", "DetachRolePolicy", "DeleteRolePolicy", "UpdateAssumeRolePolicy", "PutRolePermissionsBoundary", "DeleteRolePermissionsBoundary"]);
 export const OWN_NAME = /^danzstak/i;
 // Admin-log lines written by DanzStak itself rather than a person (a sign-up's founding gift, Code's one-time pass), and
@@ -104,8 +105,11 @@ async function iamLines(aws, since) {
 }
 async function rolePolicyLine(aws, since) {
   const events = await aws.trailEvents({ source: "iam.amazonaws.com", since });
-  const hits = events.filter(event => ROLE_POLICY_EVENTS.includes(event.name) && WATCHED_ROLES.some(pattern => pattern.test(String(event.roleName || "")))).map(event => event.roleName);
-  return hits.length ? line("aws", "role-policies", "red", { count: hits.length, names: names(hits) }) : line("aws", "role-policies", "green");
+  const watched = events.filter(event => ROLE_POLICY_EVENTS.includes(event.name) && WATCHED_ROLES.some(pattern => pattern.test(String(event.roleName || ""))));
+  // A change made by the GitHub deploy role is a deploy the owner approved in GitHub (owner 20 Dec). Only a change by
+  // anyone else is red.
+  const deploys = watched.filter(event => event.by === DEPLOY_ROLE), hits = watched.filter(event => event.by !== DEPLOY_ROLE).map(event => event.roleName);
+  return hits.length ? line("aws", "role-policies", "red", { count: hits.length, names: names(hits) }) : deploys.length ? line("aws", "role-policies", "green", { note: "DEPLOYS", count: deploys.length }) : line("aws", "role-policies", "green");
 }
 // Console sign-ins: a root sign-in is red; a sign-in from a network not seen before is red. Places are kept as hashes of
 // the network's first two parts (IPv4) or first three (IPv6), never the address.
