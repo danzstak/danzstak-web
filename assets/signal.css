@@ -465,7 +465,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .sg-art__marks{display:flex;flex-wrap:wrap;gap:12px 20px;margin:24px 0 0;padding-top:16px;border-top:1px solid var(--rule)}
 .sg-art__mark{display:inline-flex;align-items:center;gap:10px;font:700 15px/1.2 var(--sans);color:var(--ink)}
 .sg-art__mark img{flex:none;width:48px;height:48px;object-fit:contain;border-radius:10px}
-.sg-art__mark--sigmund img{object-fit:cover;border-radius:50%}
+.sg-art__mark--wide img{width:auto;height:48px;max-width:100%;border-radius:0}
+.sg-art__brandlogo--face{width:72px;height:72px;object-fit:cover;border-radius:50%}
 .sg-art__brand{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:14px 0 4px}
 .sg-art__brandlogo{display:block;width:auto;height:56px;max-width:100%;object-fit:contain}
 .sg-art__mark--bazaar img{object-fit:contain;border-radius:0}

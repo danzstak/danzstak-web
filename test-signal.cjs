@@ -241,11 +241,11 @@ const fs = require("node:fs");
   // that mentioned Sigmund", "And products logos on others").
   assert.ok(!videoPage.includes("sg-art__marks"), "no product named, no logos");
   const named = S.articlePage({ ...videoStory, body: "Ask Sigmund about it.\n\nAnd find the record in the Bazaar." }).body;
-  assert.ok(named.includes('<span class="sg-art__mark sg-art__mark--sigmund"><img src="https://danzstak.com/assets/sigmund-face.jpg"'), "Sigmund's face at the end");
+  assert.ok(named.includes('<span class="sg-art__mark sg-art__mark--sigmund sg-art__mark--wide"><img src="https://danzstak.com/assets/sigmund-logo-wide.png" alt="Sigmund"'), "Sigmund's logo at the end");
   assert.ok(named.includes('sg-art__mark--bazaar"><img src="https://danzstak.com/assets/bazaar/the-bazaar-mark.png"'), "the Bazaar's icon at the end");
   // The full logos at the beginning (owner 20 Dec: "the full logo at the beginning of the article and the small icon at
   // the end of the article").
-  assert.ok(named.includes('<img class="sg-art__brandlogo sg-art__brandlogo--sigmund" src="https://danzstak.com/assets/sigmund-connector/logo-wide.png" alt="Sigmund"'), "Sigmund's full logo at the beginning");
+  assert.ok(named.includes('<img class="sg-art__brandlogo sg-art__brandlogo--sigmund sg-art__brandlogo--face" src="https://danzstak.com/assets/sigmund-face.jpg" alt="Sigmund"'), "Sigmund's face at the beginning");
   assert.ok(named.includes('sg-art__brandlogo--bazaar" src="https://danzstak.com/assets/bazaar/the-bazaar-logo.png" alt="DanzStak Bazaar"'), "the Bazaar's full logo at the beginning");
   assert.ok(named.indexOf("sg-art__brand") > named.indexOf("signal-headline") && named.indexOf("sg-art__brand") < named.indexOf("signal-body"), "after the headline, before the story");
   assert.ok(!videoPage.includes("sg-art__brand"), "no product named, no full logo");
