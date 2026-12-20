@@ -209,7 +209,7 @@ const shareBar = (url, title, words) => `<nav class="sg-sharebar" aria-label="${
 // Sigmunds logo at the end of the article that mentioned Sigmund"). Only products with a logo of their own are listed.
 export const SIGNAL_ICON = `${SIGNAL_SITE}/assets/signal/the-signal-i.svg`;
 export const PRODUCT_MARKS = [
-  { id: "sigmund", name: "Sigmund", test: /\bSigmund\b/i, logo: `${SIGNAL_SITE}/assets/sigmund-face.jpg`, logoSize: [120, 120], logoRound: true, src: `${SIGNAL_SITE}/assets/sigmund-logo-wide.png`, srcSize: [2172, 724] },
+  { id: "sigmund", name: "Sigmund", test: /\bSigmund\b/i, logo: `${SIGNAL_SITE}/assets/sigmund-face.jpg`, logoSize: [120, 120], logoRound: true, src: `${SIGNAL_SITE}/assets/sigmund-connector/icon-192.png` },
   { id: "bazaar", name: "DanzStak Bazaar", test: /\bBazaar\b/i, logo: `${SIGNAL_SITE}/assets/bazaar/the-bazaar-logo.png`, logoSize: [1200, 405], src: `${SIGNAL_SITE}/assets/bazaar/the-bazaar-mark.png` }
 ];
 // Owner 20 Dec: "The product article should have the full logo at the beginning of the article and the small icon at the
@@ -224,7 +224,7 @@ export function productMarks(story) {
 }
 const marksHtml = story => {
   const marks = productMarks(story);
-  return marks.length ? `<p class="sg-art__marks">${marks.map(mark => (mark.srcSize ? `<span class="sg-art__mark sg-art__mark--${mark.id} sg-art__mark--wide"><img src="${escapeHtml(mark.src)}" alt="${escapeHtml(mark.name)}" width="${mark.srcSize[0]}" height="${mark.srcSize[1]}" decoding="async"></span>` : `<span class="sg-art__mark sg-art__mark--${mark.id}"><img src="${escapeHtml(mark.src)}" alt="" width="48" height="48" decoding="async"><span>${escapeHtml(mark.name)}</span></span>`)).join("")}</p>` : "";
+  return marks.length ? `<p class="sg-art__marks">${marks.map(mark => `<span class="sg-art__mark sg-art__mark--${mark.id}"><img src="${escapeHtml(mark.src)}" alt="" width="60" height="60" decoding="async"><span>${escapeHtml(mark.name)}</span></span>`).join("")}</p>` : "";
 };
 
 // The article page for GET /share/signal/<id> (danzstak.com/signal/<id> through an Amplify 200 rewrite): the article

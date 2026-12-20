@@ -241,7 +241,7 @@ const fs = require("node:fs");
   // that mentioned Sigmund", "And products logos on others").
   assert.ok(!videoPage.includes("sg-art__marks"), "no product named, no logos");
   const named = S.articlePage({ ...videoStory, body: "Ask Sigmund about it.\n\nAnd find the record in the Bazaar." }).body;
-  assert.ok(named.includes('<span class="sg-art__mark sg-art__mark--sigmund sg-art__mark--wide"><img src="https://danzstak.com/assets/sigmund-logo-wide.png" alt="Sigmund"'), "Sigmund's logo at the end");
+  assert.ok(named.includes('<span class="sg-art__mark sg-art__mark--sigmund"><img src="https://danzstak.com/assets/sigmund-connector/icon-192.png"'), "Sigmund's phone icon at the end");
   assert.ok(named.includes('sg-art__mark--bazaar"><img src="https://danzstak.com/assets/bazaar/the-bazaar-mark.png"'), "the Bazaar's icon at the end");
   // The full logos at the beginning (owner 20 Dec: "the full logo at the beginning of the article and the small icon at
   // the end of the article").
