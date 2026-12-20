@@ -152,7 +152,7 @@ const jpegSize = buffer => {
   const article = await call("GET", `/share/signal/${letter.id}`);
   assert.match(article.body, /class="signal-kicker sg-art__kicker">Cover story · From the editors/);
   assert.match(article.body, /Issue 1, December 2026/);
-  assert.match(article.body, /class="sg-art__logo" src="https:\/\/danzstak\.com\/assets\/signal\/the-signal-mark\.png"/, "the logo circle");
+  assert.match(article.body, /class="sg-art__logo sg-art__logo--mark" src="https:\/\/danzstak\.com\/assets\/signal\/the-signal-i\.svg"/, "the logo circle: just the transmitting I (owner 20 Dec)");
   assert.match(article.body, /More from Issue 1/);
   assert.ok(!/<script(?! type="application\/ld\+json")/.test(article.body), "no script");
   assert.match(article.headers["content-security-policy"], /font-src https:\/\/danzstak\.com/, "the magazine's fonts may load");
