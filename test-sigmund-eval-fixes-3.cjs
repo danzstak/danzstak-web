@@ -60,11 +60,11 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.match(S.RULES, /or that it differs from the app's setting: just answer in it/);
   assert.doesNotMatch(S.RULES, /Answer in the member's language \(given as <language>\)/);
 
-  // Owner 20 Dec: SFScoop is a proof-of-engagement site: artists promote there, people earn SFS tokens by engaging.
-  // It never sends music to playlist curators, is never part of DanzStak, and only comes up in playlist/stream answers.
+  // Owner 20 Dec: SFScoop is a proof-of-engagement site: artists send pitches to playlist curators and promote there,
+  // people earn SFS tokens by engaging with artists. Never part of DanzStak; only in playlist/stream/promotion answers.
   assert.match(S.RULES, /Playlists and streaming[^\n]*people earn SFS tokens by engaging with artists' promotions/);
-  assert.match(S.RULES, /Never say SFScoop sends music to playlist curators, never call it part of DanzStak, and leave it out of every answer that isn't about playlists, streams or promotion/);
-  assert.doesNotMatch(S.RULES, /submit (?:their |your )?music to playlist curators/);
+  assert.match(S.RULES, /artists send pitches to playlist curators and promote their music/);
+  assert.match(S.RULES, /Never call SFScoop part of DanzStak[^\n]*leave it out of every answer that isn't about playlists, streams or promotion/);
   assert.match(S.RULES, /Never promise placements or stream counts, and never invent SFScoop prices or token amounts/);
   assert.doesNotMatch(S.RULES, /sfscoop\.com/i);
   assert.match(S.RULES, /members never pay for streams or pay to get tracks on playlists/);
