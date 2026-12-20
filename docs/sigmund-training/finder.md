@@ -1456,7 +1456,7 @@ Today Ask Sigmund looks up four kinds (`SIGMUND_DATA_KINDS` in `sigmund-data.mjs
 
 ## Part 25: Fixing the red, and keeping up (owner 20 Dec: "after sigmunds security check needs to fix the red. sigmund must know the code to danzstak well to fix it", "sigmund must learn new security proceduers, and stay up todate on pentrations methods to secure the site"; asked whether Sigmund fixes a red alone or proposes the fix: "Propose for my yes")
 
-Queue row SIGMUND-SECURITY-FIX. Today the morning check (Part 20's companion, finder.md "The security check's connectors") only says red, amber or green. From now on, every red also gets a cause and a proposed fix, and **nothing changes until the owner says yes**. The steps below are Claude's proposal.
+Queue row SIGMUND-SECURITY-FIX. Today the morning check (Part 20's companion, finder.md "The security check's connectors") only says red, amber or green. From now on, every red also gets a cause and a proposed fix, and **nothing changes until the owner says yes**. The steps below were Claude's proposal; the owner said yes on 20 Dec ("Yes to the plan").
 
 **1. A code map for security (`sigmund-security-map.mjs`, made from the code by a script, never by hand).** It has one entry per check line, for example `role-policies`, `root-sign-in`, `public-buckets` or `ses-dkim`. Each entry says:
 - which part of DanzStak owns it: the stack or template, the file, and the role that changes it;
