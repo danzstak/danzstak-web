@@ -28,7 +28,8 @@ const runtime = [
 // token logo", "link to app.sfscoop.com"): the Share sheet has an SFScoop button beside Facebook, WhatsApp and the rest.
 // It is a plain outbound link. Everything else stays as it was: no SFScoop login, API, token or billing anywhere, nothing
 // on the server, nothing in any page's own markup.
-const sfscoopAllowed = new Set(["assets/post-sharing.js", "assets/i18n.js", "assets/help-content.en.js", "assets/help-content.it.js", "assets/help-content.fr.js", "assets/help-content.es.js", "infrastructure/auth-api/sigmund-help.mjs", "infrastructure/auth-api/sigmund.mjs"]);
+const sfscoopAllowed = new Set(["assets/post-sharing.js", "assets/i18n.js", "assets/help-content.en.js", "assets/help-content.it.js", "assets/help-content.fr.js", "assets/help-content.es.js", "infrastructure/auth-api/sigmund-help.mjs", "infrastructure/auth-api/sigmund.mjs", "infrastructure/auth-api/sigmund-eval-questions.mjs"]);
+// sigmund-eval-questions.mjs: the owner's private listing test asks Sigmund "is sfscoop part of danzstak" (set 2, #107), words only.
 // sigmund.mjs: one rule in words only (owner 2026-12-20: "If some questions about playlists or streaming direct them to
 // SFScoop", corrected 20 Dec: "a proof of Engagement platform", "Artist send pitches to playlist curators. Users engage with artists to earn"). No SFScoop address or call in it (checked below).
 // sigmund-help.mjs is Help's own answers copied as plain text for Ask Sigmund (scripts/make-sigmund-help.cjs); it holds
@@ -49,7 +50,9 @@ const { SIGMUND_HELP_FILE = "infrastructure/auth-api/sigmund-help.mjs" } = {};
 const playlistRule = read("infrastructure/auth-api/sigmund.mjs").split("\n").find(line => line.includes("Playlists and streaming (owner 20 Dec")) || "";
 assert.ok(playlistRule, "Sigmund's playlists rule is there");
 assert.doesNotMatch(playlistRule, /https?:|sfscoop\.com|fetch\(/i, "the playlists rule is words only");
-assert.doesNotMatch(readTree("infrastructure").split(read(SIGMUND_HELP_FILE)).join("").split(playlistRule).join(""), /sfscoop/i, "the server never talks to SFScoop");
+const evalQuestions = read("infrastructure/auth-api/sigmund-eval-questions.mjs");
+assert.doesNotMatch(evalQuestions, /https?:\/\/[^"\s]*sfscoop|sfscoop\.com|fetch\(/i, "the test's SFScoop question is words only");
+assert.doesNotMatch(readTree("infrastructure").split(read(SIGMUND_HELP_FILE)).join("").split(playlistRule).join("").split(evalQuestions).join(""), /sfscoop/i, "the server never talks to SFScoop");
 assert.doesNotMatch(read(SIGMUND_HELP_FILE), /https?:\/\/[^"\s]*sfscoop|fetch\(/i, "Sigmund's Help copy holds words only, no SFScoop address or request");
 
 const readme = read("README.md");
