@@ -63,7 +63,7 @@
         { soon: "Les articles des boutiques ne peuvent pas encore être achetés." } ] },
       { id: "tickets", q: "Comment marchent les billets d'événements ?", a: [
         { price: "6 %" },
-        "Un organisateur publie un événement avec un flyer ou une vidéo de 15 secondes et vend les billets sur DanzStak, ou met un lien vers une billetterie extérieure. Chaque billet porte le nom de l'acheteur, sauf si l'organisateur le désactive. L'argent des billets est gardé jusqu'après le concert.",
+        "Un organisateur publie un événement avec un flyer ou une vidéo de 15 secondes et vend les billets sur DanzStak, ou met un lien vers une billetterie extérieure. Chaque billet porte le nom de l'acheteur, sauf si l'organisateur le désactive. L'argent des billets est gardé jusqu'après le concert. L'organisateur reçoit le prix complet du billet ; l'acheteur paie le prix plus les frais DanzStak (6 %, plus 1 $ pour les commandes de moins de 30 $).",
         { soon: "Les billets ne peuvent pas encore être achetés sur DanzStak." } ] },
       { id: "pivot", q: "C'est quoi Pivot ?", a: [
         { price: "Gratuit" },
@@ -186,7 +186,7 @@
       { id: "whatEpk", q: "C'est quoi, un EPK ?", a: [
         "Un dossier de presse électronique : une page qu'un club ou un promoteur ouvre pour voir qui tu es, t'écouter et te regarder, et savoir comment te booker. En créer un sur DanzStak est gratuit." ] },
       { id: "build", q: "Comment créer mon EPK ?", a: [
-        { steps: ["Menu → Créateur d'EPK. Le guide se fait en cinq étapes : nom, accroche ou bio, un lien musique, une photo de presse, un contact booking.", "Ajoute ce que tu as d'autre : sorties, concerts, liens vidéo, fichiers de presse, plan de scène et riders.", "Choisis un look (Techno, Punk, Metal, House / EDM ou Fêtes). Changer de look ne change jamais tes textes.", "Touche Enregistrer le brouillon privé quand tu veux. Personne ne voit un brouillon."] },
+        { steps: ["Menu → Créateur d'EPK. Le guide se fait en cinq étapes : nom, accroche ou bio, un lien musique, une photo de presse, un contact booking.", "Ajoute ce que tu as d'autre : sorties, concerts, liens vidéo, fichiers de presse, plan de scène et riders.", "Choisis un look : Techno, Punk, Metal, House / EDM, ou un look de fêtes et de saisons (Saisonnier, qui change avec le calendrier, Noël, Réveillon, Saint-Valentin et d'autres). Changer de look ne change jamais tes textes.", "Touche Enregistrer le brouillon privé quand tu veux. Personne ne voit un brouillon."] },
         "DanzStak n'héberge pas de musique : ajoute des liens vers Bandcamp, SoundCloud, Spotify, YouTube et d'autres.",
         "Sous Sorties, Trouver les pochettes sur mes liens récupère la pochette de chaque disque depuis tes liens Bandcamp, Spotify, Apple Music, Tidal, Deezer et autres. Confirme qu'elles sont à toi et elles vont sur leurs sorties.", "Une sortie qui porte le même nom qu'un de tes liens Écouter a un bouton lecture sur sa pochette : il ouvre le lecteur du site (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak ne garde jamais ta musique." ] },
       { id: "verifyAct", q: "Pourquoi je ne peux pas encore publier ?", a: [
