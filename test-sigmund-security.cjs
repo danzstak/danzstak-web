@@ -115,6 +115,14 @@ const find = (report, check) => report.lines.find(item => item.check === check);
     assert.equal(find(await Sec.runSecurityCheck({ io, on: allOn, baseline: first.baseline, clock: () => NOW + DAY }), "iam-roles").state, "amber", "a new role of DanzStak's own is amber");
   }
   assert.deepEqual((await redWith(io => { io.aws.trailEvents = async () => [{ name: "AttachRolePolicy", roleName: "DanzStak-GitHub-Deploy" }]; }, "role-policies")).names, ["DanzStak-GitHub-Deploy"]);
+  // Owner 20 Dec ("Need to fix the red"): a watched role changed by the GitHub deploy role is an approved deploy, green;
+  // the same change by anyone else stays red.
+  {
+    const io = healthy(); io.aws.trailEvents = async () => [{ name: "AttachRolePolicy", roleName: "DANZSTAK-Auth-API-role-x", by: "DanzStak-GitHub-Deploy" }, { name: "DeleteRolePolicy", roleName: "DANZSTAK-Auth-API-role-x", by: "DanzStak-GitHub-Deploy" }];
+    const item = find(await Sec.runSecurityCheck({ io, on: allOn, baseline: first.baseline, clock: () => NOW + DAY }), "role-policies");
+    assert.equal(item.state, "green", JSON.stringify(item)); assert.equal(item.note, "DEPLOYS"); assert.equal(item.count, 2);
+  }
+  assert.deepEqual((await redWith(io => { io.aws.trailEvents = async () => [{ name: "AttachRolePolicy", roleName: "DANZSTAK-Auth-API-role-x", by: "Root" }, { name: "PutRolePolicy", roleName: "DANZSTAK-Auth-API-role-x", by: "DanzStak-GitHub-Deploy" }]; }, "role-policies")).count, 1);
   await redWith(io => { io.aws.consoleSignIns = async () => [{ at: ago(HOUR - DAY), root: true, ip: "203.0.113.10" }]; }, "root-sign-in");
   const place = await redWith(io => { io.aws.consoleSignIns = async () => [{ at: ago(HOUR - DAY), root: false, ip: "198.51.100.7" }]; }, "sign-in-places");
   assert.ok(!JSON.stringify(place).includes("198.51"), "a new place is counted, never shown");
