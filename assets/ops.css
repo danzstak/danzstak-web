@@ -297,13 +297,18 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-sig__buttons{display:flex;flex:1 0 100%;flex-wrap:wrap;gap:8px;margin-top:8px}
 .ds .ops-sig__task .ops-give__status{flex:1 0 100%;margin:4px 0 0}
 .ds .ops-sig__status .ops-give__status:empty,.ds .ops-sig__task .ops-give__status:empty{min-height:0;margin:0}
-.ds .ops-sig__conlist{list-style:none;margin:var(--ds-space-12) 0 0;padding:0}
-.ds .ops-sig__con{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--ds-hairline)}
-.ds .ops-sig__con:first-child{border-top:0}
-.ds .ops-sig__con-text{flex:1 1 180px;min-width:0}
+/* Owner 20 Dec: "the lay out of this page can be better". Each connector is a card: name and its switch on top, what
+   it does under it, then a small on/off badge. Two columns from 760px, so the list is half as long. */
+.ds .ops-sig__conlist{list-style:none;margin:var(--ds-space-12) 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:760px){.ds .ops-sig__conlist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ds .ops-sig__con{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 12px;padding:12px 14px;border:1px solid var(--ds-hairline);border-radius:12px;min-width:0}
+.ds .ops-sig__con-text{grid-column:1;min-width:0}
 .ds .ops-sig__con-name{display:block;font-weight:600;overflow-wrap:anywhere}
 .ds .ops-sig__con .ops-sig__line{display:block;margin-top:2px}
-.ds .ops-sig__con-state.is-on{color:var(--ds-ink);font-weight:600}
+.ds .ops-sig__con-state{display:flex!important;align-items:center;gap:6px;width:fit-content;max-width:100%;margin-top:8px!important;padding:2px 10px;border-radius:999px;border:1px solid var(--ds-hairline);font-size:13px;line-height:20px}
+.ds .ops-sig__con-state::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ds-muted)}
+.ds .ops-sig__con-state.is-on{color:var(--ds-ink);font-weight:600;border-color:#16a34a}
+.ds .ops-sig__con-state.is-on::before{background:#16a34a}
 .ds .ops-sig__con-ask{font-style:italic;color:var(--ds-ink)}
 /* CONNECTORS-FOLDER (owner 17 Dec: "put all the connecters in a folder"): one row, closed on load, a tap opens it. */
 .ds .ops-sig__fold-head{margin:0}
@@ -317,9 +322,11 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-sig__fold[aria-expanded="true"] .ops-sig__fold-chev{margin-bottom:-4px;transform:rotate(-135deg)}
 @media (prefers-color-scheme:dark){.ds .ops-sig__fold-wait{color:#fbbf24}.ds .ops-sig__fold-red{color:#f87171}}
 @media (prefers-reduced-motion:reduce){.ds .ops-sig__fold-chev{transition:none}}
-.ds .ops-sig__con .ds-btn{flex:none;min-height:44px}
+.ds .ops-sig__con .ds-btn{grid-column:2;grid-row:1;min-height:44px;padding-inline:14px;font-size:14px;white-space:nowrap}
 .ds .ops-sig__connectors .ops-give__status:empty{min-height:0;margin:0}
-.ds .ops-sig__con-status{flex:1 0 100%;margin:0}
+.ds .ops-sig__con-status{grid-column:1 / -1;margin:0}
+/* On a phone the switch goes under the words, so the answer to a tap shows right under the button that was tapped. */
+@media (max-width:519px){.ds .ops-sig__con{grid-template-columns:minmax(0,1fr)}.ds .ops-sig__con .ds-btn{grid-column:1;grid-row:auto;justify-self:start}}
 .ds .ops-sig__con-status:empty{display:none}
 .ds .ops-sig__mentionlist{list-style:none;margin:var(--ds-space-12) 0 0;padding:0}
 .ds .ops-sig__mention{padding:10px 0;border-top:1px solid var(--ds-hairline);min-width:0}
