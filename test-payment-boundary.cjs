@@ -30,7 +30,7 @@ const runtime = [
 // on the server, nothing in any page's own markup.
 const sfscoopAllowed = new Set(["assets/post-sharing.js", "assets/i18n.js", "assets/help-content.en.js", "assets/help-content.it.js", "assets/help-content.fr.js", "assets/help-content.es.js", "infrastructure/auth-api/sigmund-help.mjs", "infrastructure/auth-api/sigmund.mjs"]);
 // sigmund.mjs: one rule in words only (owner 2026-12-20: "If some questions about playlists or streaming direct them to
-// SFScoop where they can earn tokens and submit music to playlist curators"). No SFScoop address or call in it (checked below).
+// SFScoop", corrected 20 Dec: "a proof of Engagement platform", "Engage with the artists promotions earn SFS tokens"). No SFScoop address or call in it (checked below).
 // sigmund-help.mjs is Help's own answers copied as plain text for Ask Sigmund (scripts/make-sigmund-help.cjs); it holds
 // no code that talks to SFScoop (test-sigmund-help.cjs keeps it equal to the Help files).
 const mentions = [];
