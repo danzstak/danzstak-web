@@ -137,7 +137,13 @@ const find = (report, check) => report.lines.find(item => item.check === check);
   assert.deepEqual((await redWith(io => { const list = io.aws.sesIdentities; io.aws.sesIdentities = async region => [...await list(region), ...(region === "us-west-1" ? [{ region, name: "lookalike.example", type: "DOMAIN", dkim: "SUCCESS" }] : [])]; }, "ses-domains")).names, ["us-west-1 lookalike.example"]);
   const address = await redWith(io => { const list = io.aws.sesIdentities; io.aws.sesIdentities = async region => [...await list(region), { region, name: "new" + "@" + "example.org", type: "EMAIL_ADDRESS" }]; }, "ses-addresses");
   assert.equal(address.names, undefined, "a single address is counted, never shown");
-  await redWith(io => { io.aws.sesIdentities = async region => [{ region, name: "danzstak.com", type: "DOMAIN", dkim: "FAILED" }]; }, "ses-dkim", {});
+  assert.deepEqual((await redWith(io => { io.aws.sesIdentities = async region => [{ region, name: "danzstak.com", type: "DOMAIN", dkim: "FAILED" }]; }, "ses-dkim", {})).names, ["danzstak.com FAILED"], "a failed DKIM is red, with its status");
+  for (const status of ["PENDING", "TEMPORARY_FAILURE"]) {
+    const io = healthy(); io.aws.sesIdentities = async region => (region === "us-east-1" ? [{ region, name: "danzstak.com", type: "DOMAIN", dkim: "SUCCESS" }, { region, name: "inbox.danzstak.com", type: "DOMAIN", dkim: status }] : []);
+    const dkimLine = find(await Sec.runSecurityCheck({ io, on: allOn, baseline: first.baseline, clock: () => NOW + DAY }), "ses-dkim");
+    assert.equal(dkimLine.state, "amber", `${status} is SES still checking: amber, not red`);
+    assert.deepEqual(dkimLine.names, [`inbox.danzstak.com ${status}`], "the status is named so the owner sees what SES said");
+  }
   assert.equal((await redWith(io => { io.stripe.mode = async () => "live"; }, "mode")).note, "LIVE_EARLY", "live before Mon 21 Dec 10:00 a.m. San Francisco time is red");
   {
     const io = healthy(); io.stripe.mode = async () => "live";

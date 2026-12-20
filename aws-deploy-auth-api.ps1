@@ -465,7 +465,8 @@ try {
     Statement = @(
       @{ Sid = "OwnerGroup"; Effect = "Allow"; Action = @("cognito-idp:ListUsersInGroup"); Resource = "arn:aws:cognito-idp:us-east-1:$($identity.Account):userpool/*" },
       @{ Sid = "HealthMetrics"; Effect = "Allow"; Action = @("cloudwatch:GetMetricData"); Resource = "*" },
-      @{ Sid = "AlarmStates"; Effect = "Allow"; Action = @("cloudwatch:DescribeAlarms"); Resource = @("arn:aws:cloudwatch:us-west-1:$($identity.Account):alarm:DanzStak-*", "arn:aws:cloudwatch:us-east-1:$($identity.Account):alarm:DanzStak-*") },
+      # DescribeAlarms can't be narrowed to named alarms (AWS reads it against every alarm), so it is "*": it only reads alarm states.
+      @{ Sid = "AlarmStates"; Effect = "Allow"; Action = @("cloudwatch:DescribeAlarms"); Resource = "*" },
       @{
         Sid = "MemberNames"
         Effect = "Allow"
