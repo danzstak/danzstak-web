@@ -186,11 +186,17 @@ async function sesLines(aws, baseline) {
   const identities = (await Promise.all(REGIONS.map(region => aws.sesIdentities(region)))).flat();
   // Domains are named; a single address is only counted (never an address in a report).
   const domains = identities.filter(identity => identity.type === "DOMAIN"), addresses = identities.filter(identity => identity.type !== "DOMAIN");
-  const badDkim = domains.filter(identity => identity.dkim && identity.dkim !== "SUCCESS").map(identity => identity.name);
+  // SES says FAILED only once DKIM has been broken for days; PENDING or TEMPORARY_FAILURE is a check in flight, which
+  // SES settles by itself within hours. Those are amber, with the status named, so a passing blip is never a red.
+  const unsettled = domains.filter(identity => identity.dkim && identity.dkim !== "SUCCESS");
+  const badDkim = unsettled.filter(identity => identity.dkim === "FAILED").map(identity => `${identity.name} ${identity.dkim}`);
+  const waitDkim = unsettled.filter(identity => identity.dkim !== "FAILED").map(identity => `${identity.name} ${identity.dkim}`);
   return [
     compareList("mail", "ses-domains", baseline, "sesDomains", domains.map(identity => `${identity.region} ${identity.name}`)),
     compareList("mail", "ses-addresses", baseline, "sesAddresses", addresses.map(identity => `${identity.region} ${identity.name}`), { show: false }),
-    badDkim.length ? line("mail", "ses-dkim", "red", { count: badDkim.length, names: names(badDkim) }) : line("mail", "ses-dkim", "green", { count: domains.length })
+    badDkim.length ? line("mail", "ses-dkim", "red", { count: badDkim.length, names: names(badDkim) })
+      : waitDkim.length ? line("mail", "ses-dkim", "amber", { note: "CHECKING", count: waitDkim.length, names: names(waitDkim) })
+      : line("mail", "ses-dkim", "green", { count: domains.length })
   ];
 }
 
