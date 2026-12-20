@@ -69,7 +69,7 @@
         { soon: "Shop items can't be bought yet." } ] },
       { id: "tickets", q: "How do event tickets work?", a: [
         { price: "6%" },
-        "A promoter posts an event with a flyer or a 15-second video and sells tickets on DanzStak, or links an outside ticket site. Each ticket carries the buyer's name unless the promoter turns that off. Ticket money is held until after the show.",
+        "A promoter posts an event with a flyer or a 15-second video and sells tickets on DanzStak, or links an outside ticket site. Each ticket carries the buyer's name unless the promoter turns that off. Ticket money is held until after the show. The promoter keeps the full ticket price; the buyer pays the price plus the DanzStak fee (6%, plus $1 on orders under $30).",
         { soon: "Tickets can't be bought on DanzStak yet." } ] },
       { id: "pivot", q: "What is Pivot?", a: [
         { price: "Free" },
@@ -192,7 +192,7 @@
       { id: "whatEpk", q: "What is an EPK?", a: [
         "An electronic press kit: one page a club or promoter opens to see who you are, hear and watch you, and find out how to book you. Building one on DanzStak is free." ] },
       { id: "build", q: "How do I build my EPK?", a: [
-        { steps: ["Menu → EPK Builder. The guide takes five steps: name, pitch or bio, a music link, a press photo, a booking contact.", "Add what else you have: releases, shows, video links, press files, stage plot and riders.", "Pick a look (Techno, Punk, Metal, House / EDM or Holiday). Changing the look never changes your words.", "Tap Save private draft whenever you like. Nobody sees a draft."] },
+        { steps: ["Menu → EPK Builder. The guide takes five steps: name, pitch or bio, a music link, a press photo, a booking contact.", "Add what else you have: releases, shows, video links, press files, stage plot and riders.", "Pick a look: Techno, Punk, Metal, House / EDM, or a holiday or season look (Seasonal, which changes with the calendar, Christmas, New Year's Eve, Valentine's and more). Changing the look never changes your words.", "Tap Save private draft whenever you like. Nobody sees a draft."] },
         "DanzStak doesn't host music: add links to Bandcamp, SoundCloud, Spotify, YouTube and others.",
         "Under Releases, Find covers on my links pulls each record's cover from your Bandcamp, Spotify, Apple Music, Tidal, Deezer and other release links. Tick that they're yours and they go on their releases.", "A release whose name matches one of your Listen links gets a play button on its sleeve: it opens that site's own player (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak never stores your music." ] },
       { id: "verifyAct", q: "Why can't I publish yet?", a: [

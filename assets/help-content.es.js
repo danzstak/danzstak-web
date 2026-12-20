@@ -63,7 +63,7 @@
         { soon: "Los artículos de las tiendas todavía no se pueden comprar." } ] },
       { id: "tickets", q: "¿Cómo funcionan las entradas de eventos?", a: [
         { price: "6 %" },
-        "Un promotor publica un evento con un flyer o un vídeo de 15 segundos y vende entradas en DanzStak, o pone el enlace a una web de entradas externa. Cada entrada lleva el nombre de quien la compra, salvo que el promotor lo desactive. El dinero de las entradas se guarda hasta después del concierto.",
+        "Un promotor publica un evento con un flyer o un vídeo de 15 segundos y vende entradas en DanzStak, o pone el enlace a una web de entradas externa. Cada entrada lleva el nombre de quien la compra, salvo que el promotor lo desactive. El dinero de las entradas se guarda hasta después del concierto. El promotor recibe el precio completo de la entrada; quien compra paga el precio más la comisión de DanzStak (6 %, más $1 en pedidos de menos de $30).",
         { soon: "Las entradas todavía no se pueden comprar en DanzStak." } ] },
       { id: "pivot", q: "¿Qué es Pivot?", a: [
         { price: "Gratis" },
@@ -186,7 +186,7 @@
       { id: "whatEpk", q: "¿Qué es un EPK?", a: [
         "Un dosier de prensa electrónico: una página que una sala o un promotor abre para ver quién eres, escucharte y verte, y saber cómo contratarte. Crear uno en DanzStak es gratis." ] },
       { id: "build", q: "¿Cómo creo mi EPK?", a: [
-        { steps: ["Menú → Creador de EPK. La guía tiene cinco pasos: nombre, propuesta o bio, un enlace de música, una foto de prensa, un contacto de contratación.", "Añade lo demás que tengas: lanzamientos, conciertos, enlaces de video, archivos de prensa, plano de escenario y riders.", "Elige un estilo (Techno, Punk, Metal, House / EDM o Holiday). Cambiar el estilo nunca cambia tus palabras.", "Toca Guardar borrador privado cuando quieras. Nadie ve un borrador."] },
+        { steps: ["Menú → Creador de EPK. La guía tiene cinco pasos: nombre, propuesta o bio, un enlace de música, una foto de prensa, un contacto de contratación.", "Añade lo demás que tengas: lanzamientos, conciertos, enlaces de video, archivos de prensa, plano de escenario y riders.", "Elige un estilo: Techno, Punk, Metal, House / EDM, o un estilo de fiestas y estaciones (De temporada, que cambia con el calendario, Navidad, Nochevieja, San Valentín y otros). Cambiar el estilo nunca cambia tus palabras.", "Toca Guardar borrador privado cuando quieras. Nadie ve un borrador."] },
         "DanzStak no aloja música: añade enlaces a Bandcamp, SoundCloud, Spotify, YouTube y otros.",
         "En Lanzamientos, Buscar portadas en mis enlaces trae la portada de cada disco desde tus enlaces de Bandcamp, Spotify, Apple Music, Tidal, Deezer y otros. Confirma que son tuyas y van a sus lanzamientos.", "Un lanzamiento con el mismo nombre que uno de tus enlaces de Escuchar tiene un botón de play en su portada: abre el reproductor del sitio (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak nunca guarda tu música." ] },
       { id: "verifyAct", q: "¿Por qué todavía no puedo publicar?", a: [

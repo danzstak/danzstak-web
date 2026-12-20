@@ -63,7 +63,7 @@
         { soon: "Gli articoli dei negozi non si possono ancora comprare." } ] },
       { id: "tickets", q: "Come funzionano i biglietti degli eventi?", a: [
         { price: "6%" },
-        "Un promoter pubblica un evento con un flyer o un video di 15 secondi e vende i biglietti su DanzStak, oppure mette il link a un sito di biglietti esterno. Ogni biglietto porta il nome di chi lo compra, a meno che il promoter non lo disattivi. I soldi dei biglietti restano fermi fino a dopo il concerto.",
+        "Un promoter pubblica un evento con un flyer o un video di 15 secondi e vende i biglietti su DanzStak, oppure mette il link a un sito di biglietti esterno. Ogni biglietto porta il nome di chi lo compra, a meno che il promoter non lo disattivi. I soldi dei biglietti restano fermi fino a dopo il concerto. Il promoter riceve il prezzo pieno del biglietto; chi compra paga il prezzo più la commissione di DanzStak (6%, più $1 sugli ordini sotto i $30).",
         { soon: "I biglietti non si possono ancora comprare su DanzStak." } ] },
       { id: "pivot", q: "Cos'è Pivot?", a: [
         { price: "Gratis" },
@@ -186,7 +186,7 @@
       { id: "whatEpk", q: "Che cos'è un EPK?", a: [
         "Un press kit elettronico: una pagina che un locale o un promoter apre per vedere chi sei, ascoltarti e guardarti, e capire come ingaggiarti. Crearne uno su DanzStak è gratis." ] },
       { id: "build", q: "Come creo il mio EPK?", a: [
-        { steps: ["Menu → Crea EPK. La guida ha cinque passi: nome, presentazione o bio, un link alla musica, una foto stampa, un contatto booking.", "Aggiungi il resto che hai: uscite, concerti, link video, file stampa, stage plot e rider.", "Scegli uno stile (Techno, Punk, Metal, House / EDM o Feste). Cambiare stile non cambia mai le tue parole.", "Tocca Salva bozza privata quando vuoi. Una bozza non la vede nessuno."] },
+        { steps: ["Menu → Crea EPK. La guida ha cinque passi: nome, presentazione o bio, un link alla musica, una foto stampa, un contatto booking.", "Aggiungi il resto che hai: uscite, concerti, link video, file stampa, stage plot e rider.", "Scegli uno stile: Techno, Punk, Metal, House / EDM, o uno stile per feste e stagioni (Stagionale, che cambia con il calendario, Natale, Capodanno, San Valentino e altri). Cambiare stile non cambia mai le tue parole.", "Tocca Salva bozza privata quando vuoi. Una bozza non la vede nessuno."] },
         "DanzStak non ospita musica: aggiungi link a Bandcamp, SoundCloud, Spotify, YouTube e altri.",
         "Sotto Uscite, Trova le copertine dai miei link prende la copertina di ogni disco dai tuoi link di Bandcamp, Spotify, Apple Music, Tidal, Deezer e altri. Conferma che sono tue e finiscono sulle loro uscite.", "Un'uscita con lo stesso nome di uno dei tuoi link in Ascolta ha un tasto play sulla copertina: apre il lettore del sito (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak non conserva mai la tua musica." ] },
       { id: "verifyAct", q: "Perché non posso ancora pubblicare?", a: [
