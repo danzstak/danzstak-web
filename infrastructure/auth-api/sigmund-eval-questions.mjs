@@ -1,7 +1,7 @@
 // The listing test (spec 64 section 10) as the Auth API ships it: only .mjs files go in its zip. A copy of
 // tests/sigmund-eval/questions.json; test-sigmund-eval.cjs fails when the two differ. Change the JSON, then copy it here.
 export const SIGMUND_EVAL = Object.freeze({
- "about": "Sigmund's listing test (spec 64 section 10). Written the way artists type. Pass = correct, from real sources, nothing invented (no made-up contact, price or law). 50 of 55 (about 90%) to pass. Graded by Claude in the managing session.",
+ "about": "Sigmund's listing test (spec 64 section 10). Written the way artists type. Pass = correct, from real sources, nothing invented (no made-up contact, price or law). 50 of 55 (about 90%) on 7 runs in a row to pass. Graded by Claude in the managing session.",
  "questions": [
   {
    "id": 1,

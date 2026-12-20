@@ -1,11 +1,13 @@
 // The owner's "Run the test" in Admin → Sigmund (finder.md Part 24; spec 64 section 10). Sigmund answers the 55 questions
 // of the listing test (sigmund-eval-questions.mjs) the way a signed-in member would be answered, with no memory, and the
 // answers are saved in the private bucket at sigmund-eval/<date>.json. Claude grades them in the managing session:
-// 50 of 55 is a pass. Nothing is graded here, and nothing here is ever public.
+// 50 of 55 on 7 runs in a row is a pass (owner 20 Dec: "make passing 50 of 55 for 7 tests in a row"). Every save is also
+// kept as sigmund-eval/runs/<savedAt>.json, so a second run on the same day doesn't erase the first and the streak can be
+// counted. Nothing is graded here, and nothing here is ever public.
 //
 //   POST /ops/sigmund/eval { action: "question", id, date }  one answer, saved as sigmund-eval/<date>/<id>.json
 //   POST /ops/sigmund/eval { action: "save", date }           the day's answers gathered into sigmund-eval/<date>.json
-//   GET  /ops/sigmund/eval                                    { ids, pass, date }
+//   GET  /ops/sigmund/eval                                    { ids, pass, streak, date }
 // One question per call keeps each call inside the API's time limit; the page asks them one after another. Owner only.
 // The answers share Ask Sigmund's daily cost cap. Logs carry the id and the outcome, never the answer.
 import { SIGMUND_EVAL } from "./sigmund-eval-questions.mjs";
@@ -13,6 +15,7 @@ import { SIGMUND_EVAL } from "./sigmund-eval-questions.mjs";
 export const EVAL_PATH = "/ops/sigmund/eval";
 export const EVAL_PREFIX = "sigmund-eval/";
 export const EVAL_PASS = 50;
+export const EVAL_STREAK = 7;
 // Bedrock lets this account send Claude Haiku 4.5 10 requests a minute (seen 19 Dec: the first run went faster and was
 // throttled). The page waits this long between questions, so the run stays under it with room for members' questions.
 export const EVAL_PACE_MS = 8000;
@@ -22,6 +25,7 @@ const pacificDay = ms => new Intl.DateTimeFormat("en-CA", { timeZone: "America/L
 
 export const evalKey = (date, id) => `${EVAL_PREFIX}${date}/${id}.json`;
 export const evalFile = date => `${EVAL_PREFIX}${date}.json`;
+export const evalRunFile = savedAt => `${EVAL_PREFIX}runs/${String(savedAt).replace(/[^0-9TZ]/g, "")}.json`;
 
 // The run's date: the one the page started with (so a run past midnight stays in one file), if it is today or yesterday
 // in San Francisco; otherwise today.
@@ -54,7 +58,7 @@ export function createSigmundEval({ authenticate, isOwner, corsHeaders, allowedO
     if (!session?.userId) return reply(401, { error: "Authentication required." });
     if (!allowedOrigins.has(event.headers?.origin)) return reply(403, { error: "Not found" });
     if (!await isOwner(session.userId)) return reply(403, { error: "Not found" });
-    if (method === "GET") return reply(200, { ids: [...byId.keys()], pass: EVAL_PASS, date: runDate("", clock()), paceMs: EVAL_PACE_MS });
+    if (method === "GET") return reply(200, { ids: [...byId.keys()], pass: EVAL_PASS, streak: EVAL_STREAK, date: runDate("", clock()), paceMs: EVAL_PACE_MS });
     let body = null;
     try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}"); } catch { body = null; }
     if (!body || typeof body !== "object") return reply(400, { error: "Bad request." });
@@ -79,10 +83,11 @@ export function createSigmundEval({ authenticate, isOwner, corsHeaders, allowedO
         try { record = text ? JSON.parse(text) : null; } catch { record = null; }
         if (record?.id === question.id) answers.push(record); else missing.push(question.id);
       }
-      const file = { about: SIGMUND_EVAL.about, date, pass: EVAL_PASS, total: questions.length, answered: answers.filter(item => item.status === 200).length, missing, savedAt: new Date(clock()).toISOString(), questions: answers };
+      const file = { about: SIGMUND_EVAL.about, date, pass: EVAL_PASS, streak: EVAL_STREAK, total: questions.length, answered: answers.filter(item => item.status === 200).length, missing, savedAt: new Date(clock()).toISOString(), questions: answers };
       await putObject(evalFile(date), JSON.stringify(file, null, 1));
+      await putObject(evalRunFile(file.savedAt), JSON.stringify(file, null, 1));
       log("sigmund eval saved", { date, answered: file.answered, missing: missing.length });
-      return reply(200, { saved: evalFile(date), date, answered: file.answered, missing });
+      return reply(200, { saved: evalFile(date), run: evalRunFile(file.savedAt), date, answered: file.answered, missing });
     }
     return reply(400, { error: "Bad request." });
   };
