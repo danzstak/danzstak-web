@@ -1,5 +1,5 @@
 "use strict";
-// Sigmund's fixes after test set 6 (20 Dec, 51 of 55): each miss has a check here.
+// Sigmund's fixes after test sets 6 and 7 (20 Dec, 51 of 55 each): each miss has a check here.
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
@@ -8,6 +8,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
 
 (async () => {
   const S = await load("infrastructure/auth-api/sigmund.mjs");
+  const D = await load("infrastructure/auth-api/sigmund-data.mjs");
   const source = fs.readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8").replace(/\r\n/g, "\n");
   const help = q => S.withHelpAsks("en", q, S.withPlatforms("en", q, S.withNotOpenYet("en", q, S.withHelpPairs("en", S.withContactUnlock("en", q, S.searchHelp("en", q)))))).map(item => item.id);
 
@@ -34,6 +35,26 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   for (const q of ["how do i download music", "what is a radius clause", "save my spot at the show"]) {
     assert.ok(!S.withHelpAsks("en", q, []).length, q);
   }
+
+  // Set 7, #370, #373, #376: post length, bio length and proving you're the real artist bring their Help answers first.
+  for (const q of ["how long can a post be on danzstak", "whats the character limit for posts"]) assert.equal(help(q)[0], "mix-post", q);
+  for (const q of ["how long can my bio be", "bio character limit"]) assert.equal(help(q)[0], "profile-edit", q);
+  for (const q of ["how do i verify that im the real artist", "how do i prove its me on my epk"]) assert.equal(help(q)[0], "epk-verifyAct", q);
+  for (const q of ["how do i verify my phone", "how long should my tour be"]) {
+    assert.ok(!S.withHelpAsks("en", q, []).some(item => ["epk-verifyAct", "profile-edit", "mix-post"].includes(item.id)), q);
+  }
+
+  // Set 7, #378: a street named after a town never places a club there; the town part of the address still counts.
+  const rows = [
+    { kind: "club", name: "Rebellion", locality: "Manchester", address: "2B Whitworth St W, Manchester, M1 5WZ", genres: ["metal"], tier: "found" },
+    { kind: "club", name: "Music Hall", locality: "Lexington, KY", address: "899 Manchester St.", genres: ["metal"], tier: "found" },
+    { kind: "club", name: "Olympia", address: "Dame St, Dublin", genres: ["rock"], tier: "found" },
+    { kind: "club", name: "Casa", address: "Av. da Boavista 604, 4149-071 Porto", genres: ["rock"], tier: "found" }
+  ];
+  assert.deepEqual(D.rankClubs(rows, { kind: "clubs", query: "metal", place: "Manchester" }).map(row => row.name), ["Rebellion"]);
+  assert.equal(D.countPlaces(rows, { kind: "clubs", query: "metal", place: "Manchester" }).count, 1);
+  assert.deepEqual(D.rankClubs(rows, { kind: "clubs", query: "", place: "Dublin" }).map(row => row.name), ["Olympia"]);
+  assert.deepEqual(D.rankClubs(rows, { kind: "clubs", query: "", place: "Porto" }).map(row => row.name), ["Casa"]);
 
   console.log("sigmund eval fixes 8: ok");
 })().catch(error => { console.error(error); process.exit(1); });

@@ -296,16 +296,21 @@ export function withPlatforms(language, question, items) {
 // Questions whose Help answer search ranks too low always bring it first (eval 20 Dec set 4: #211 "download everything
 // i posted" missed data-download; #212 "how many booking emails can i send in a day" missed booking-limits).
 // Set 6: #329 "can i back up my danzstak account" missed data-download; #320 "how do i talk to a real person at
-// danzstak" missed data-support.
+// danzstak" missed data-support. Set 7: #370 post length missed mix-post; #373 bio length missed profile-edit; #376
+// "verify that im the real artist" missed epk-verifyAct.
 export const HELP_ASKS = Object.freeze([
   [/\b(download|export|back ?up|backup|copy|save)\b[^?.!]{0,40}\b(my data|everything|all my|my (danzstak |whole )?(posts|photos|videos|messages|account|profile|stuff)|i posted)\b|\bback ?up\b[^?.!]{0,30}\bdanzstak\b/i, "data-download"],
+  [/\b(how long|how many (characters|words)|max(imum)?|limit)\b[^?.!]{0,40}\bposts?\b|\bposts?\b[^?.!]{0,30}\b(length|characters|how long)\b/i, "mix-post"],
+  [/\b(how long|how many (characters|words)|max(imum)?|limit)\b[^?.!]{0,30}\bbio\b|\bbio\b[^?.!]{0,30}\b(length|characters|how long|limit)\b/i, "profile-edit"],
+  [/\b(verify|prove|claim)\b[^?.!]{0,40}\b(real artist|the artist|my (act|band|artist name|epk)|it'?s (me|us)|i'?m (the|really))\b|\b(artist|act) verification\b/i, "epk-verifyAct"],
   [/\b(real|actual|live) (person|human)\b|\b(talk|speak|chat|get) to (a |an |some ?one )?(human|person|someone|support|staff|team)\b|\bcontact (danzstak|support)\b|\bcustomer (service|support)\b/i, "data-support"],
   [/\b(how many|limit|limits|cap|max(imum)?)\b[^?.!]{0,40}\b(booking emails?|pitch(es)?)\b|\b(booking emails?|pitch(es)?)\b[^?.!]{0,40}\b(a|per|each|in a) (day|week)\b/i, "booking-limits"]
 ]);
 export function withHelpAsks(language, question, items) {
   const all = SIGMUND_HELP[helpLanguage(language)] || SIGMUND_HELP.en;
-  const want = HELP_ASKS.filter(([pattern, id]) => pattern.test(String(question || "")) && !items.some(item => item.id === id)).map(([, id]) => all.find(item => item.id === id)).filter(Boolean);
-  return [...want, ...items];
+  // A matched answer comes first even when search already found it lower down (set 7: "bio character limit").
+  const want = HELP_ASKS.filter(([pattern]) => pattern.test(String(question || ""))).map(([, id]) => all.find(item => item.id === id)).filter(Boolean);
+  return [...want, ...items.filter(item => !want.some(first => first.id === item.id))];
 }
 
 // The answer as the member sees it: plain text, no links (sources carry them), only sources that were given.
