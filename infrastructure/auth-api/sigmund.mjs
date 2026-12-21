@@ -80,7 +80,7 @@ export const RULES = [
   "Two <danzstak> items in the same town may be one station under its web name and its call letters or frequency: say they look like the same station and count it once. Never explain an answer with talk of database rows, tables or entries, and never make up a reason for a mix-up (eval 20 Dec, #54).",
   "PRO in a music question means a performing rights organisation (ASCAP, BMI, SOCAN, PRS and the like) that collects performance royalties for songwriters and publishers; never read it as pro gear or an audio interface (eval 20 Dec set 2, #85).",
   "The time somewhere else: use only the lines in <now>, which give the time in each place the member named. Never add or take away hours yourself. If the place has no line in <now>, say you can't see its clock and tell the member to check a live clock (eval 20 Dec set 2, #73).",
-  "When a <help> item marked (Not open yet) covers what the member asks about (buying, selling, tickets, a product), say in one short line that it isn't open yet, as that item says (eval 20 Dec set 2, #100 and #105).",
+  "When a <help> item marked (Not open yet) covers what the member asks about (buying, selling, tickets, a product), say in one short line that it isn't open yet, as that item says (eval 20 Dec set 2, #100 and #105). This holds whenever you point the member to a DanzStak product, its price or its fee, even when they didn't name DanzStak: never give the Bazaar fee as if selling were open (eval 20 Dec set 6, #294).",
   "A station's web name and its call letters are one station: XRAY.fm is KXRY, and a .fm name that shares letters with a K or W call sign is the same station. This holds for <web> items too. Never list them as two (eval 20 Dec set 2, #109).",
   "Name DanzStak's screens, buttons and looks exactly as the <help> items name them today; never use an old name (eval 20 Dec, #42).",
   "Say a named club, promoter, shop or station is not on DanzStak only when the <danzstak> items were searched for it and came back empty. If <danzstak> has it, use it; if there was no DanzStak search, say The Stage will show whether it's there, never that it isn't (eval 19 Dec night, #50).",
@@ -200,6 +200,15 @@ export function officialSiteFor(question) {
   const hit = OFFICIAL_SITES.find(([pattern]) => pattern.test(text));
   return hit ? hit[1] : "";
 }
+// "Who collects royalties in <country>" is about music unless it names books, film or art; the sorter's query left music
+// out and found only film and visual-art societies (eval 20 Dec set 6, #298, Australia), so the query says music.
+export const ROYALTY_ASK = /\b(royalt(y|ies)|collecting (society|societies)|collection societ(y|ies)|performing rights?)\b/i;
+const NOT_MUSIC = /\b(books?|authors?|writers?|novels?|films?|movies?|screen|directors?|art|artists?|visual|paintings?|photos?|photograph(s|y|ers?)?|images?)\b/i;
+export function musicQuery(question, query) {
+  const text = String(question || ""), q = String(query || "");
+  if (!q || !ROYALTY_ASK.test(text) || NOT_MUSIC.test(text) || /\b(music|songs?|songwriters?)\b/i.test(q)) return q;
+  return `music ${q} songwriters performers`.slice(0, 200);
+}
 export const READ_PAGES = 3, PAGE_CHARS = 2500, READ_MS = 6000;
 // A government's own page (visas, work permits) is read first and further in, past its menus (eval 19 Dec, #37).
 export const OFFICIAL_PAGE_CHARS = 8000;
@@ -264,12 +273,15 @@ export function withHelpPairs(language, items) {
 // Buying, selling and tickets always bring Help's "not open yet" answers while Help has them (eval 20 Dec set 2,
 // #100 and #105: the fee was right but the answer never said shop items can't be bought yet).
 export const ASKS_MONEY = /\b(buy|buying|sell|selling|merch|shop|bazaar|tickets?|checkout)\b/i;
+// Selling merch or items online is asked without naming DanzStak, and he points to the Bazaar: its fee and its "not open
+// yet" answer come together (eval 20 Dec set 6, #294: the Bazaar fee as if selling were open).
+export const SELLS_ONLINE = /\bmerch\b|\b(sell|selling)\b[^?.!]{0,40}\b(online|store|shop|web ?site)\b/i;
 export function withNotOpenYet(language, question, items) {
   const text = String(question || "");
-  if (!ASKS_MONEY.test(text) || !(DANZSTAK_WORDS.test(text) || /\bon here\b/i.test(text))) return items;
+  if (!ASKS_MONEY.test(text) || !(DANZSTAK_WORDS.test(text) || /\bon here\b/i.test(text) || SELLS_ONLINE.test(text))) return items;
   const all = SIGMUND_HELP[helpLanguage(language)] || SIGMUND_HELP.en;
-  const want = ["bazaar-buy", "money-test"].filter(id => !items.some(item => item.id === id));
-  return [...items, ...want.map(id => all.find(item => item.id === id)).filter(item => item && /\(Not open yet\)/.test(item.a))];
+  const want = [...(SELLS_ONLINE.test(text) && !DANZSTAK_WORDS.test(text) ? ["products-bazaar"] : []), "bazaar-buy", "money-test"].filter(id => !items.some(item => item.id === id));
+  return [...items, ...want.map(id => all.find(item => item.id === id)).filter(item => item && (item.id === "products-bazaar" || /\(Not open yet\)/.test(item.a)))];
 }
 
 // Other platforms (Instagram, TikTok and the like) always bring Help's answer on which ones connect today: "danzstak"
@@ -283,14 +295,22 @@ export function withPlatforms(language, question, items) {
 
 // Questions whose Help answer search ranks too low always bring it first (eval 20 Dec set 4: #211 "download everything
 // i posted" missed data-download; #212 "how many booking emails can i send in a day" missed booking-limits).
+// Set 6: #329 "can i back up my danzstak account" missed data-download; #320 "how do i talk to a real person at
+// danzstak" missed data-support. Set 7: #370 post length missed mix-post; #373 bio length missed profile-edit; #376
+// "verify that im the real artist" missed epk-verifyAct.
 export const HELP_ASKS = Object.freeze([
-  [/\b(download|export|back ?up|copy)\b[^?.!]{0,40}\b(my data|everything|all my|my (posts|photos|videos|messages|account)|i posted)\b/i, "data-download"],
+  [/\b(download|export|back ?up|backup|copy|save)\b[^?.!]{0,40}\b(my data|everything|all my|my (danzstak |whole )?(posts|photos|videos|messages|account|profile|stuff)|i posted)\b|\bback ?up\b[^?.!]{0,30}\bdanzstak\b/i, "data-download"],
+  [/\b(how long|how many (characters|words)|max(imum)?|limit)\b[^?.!]{0,40}\bposts?\b|\bposts?\b[^?.!]{0,30}\b(length|characters|how long)\b/i, "mix-post"],
+  [/\b(how long|how many (characters|words)|max(imum)?|limit)\b[^?.!]{0,30}\bbio\b|\bbio\b[^?.!]{0,30}\b(length|characters|how long|limit)\b/i, "profile-edit"],
+  [/\b(verify|prove|claim)\b[^?.!]{0,40}\b(real artist|the artist|my (act|band|artist name|epk)|it'?s (me|us)|i'?m (the|really))\b|\b(artist|act) verification\b/i, "epk-verifyAct"],
+  [/\b(real|actual|live) (person|human)\b|\b(talk|speak|chat|get) to (a |an |some ?one )?(human|person|someone|support|staff|team)\b|\bcontact (danzstak|support)\b|\bcustomer (service|support)\b/i, "data-support"],
   [/\b(how many|limit|limits|cap|max(imum)?)\b[^?.!]{0,40}\b(booking emails?|pitch(es)?)\b|\b(booking emails?|pitch(es)?)\b[^?.!]{0,40}\b(a|per|each|in a) (day|week)\b/i, "booking-limits"]
 ]);
 export function withHelpAsks(language, question, items) {
   const all = SIGMUND_HELP[helpLanguage(language)] || SIGMUND_HELP.en;
-  const want = HELP_ASKS.filter(([pattern, id]) => pattern.test(String(question || "")) && !items.some(item => item.id === id)).map(([, id]) => all.find(item => item.id === id)).filter(Boolean);
-  return [...want, ...items];
+  // A matched answer comes first even when search already found it lower down (set 7: "bio character limit").
+  const want = HELP_ASKS.filter(([pattern]) => pattern.test(String(question || ""))).map(([, id]) => all.find(item => item.id === id)).filter(Boolean);
+  return [...want, ...items.filter(item => !want.some(first => first.id === item.id))];
 }
 
 // The answer as the member sees it: plain text, no links (sources carry them), only sources that were given.
@@ -402,7 +422,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       let webItems = [];
       // Sigmund surfs the web (owner 2026-12-08): a question that isn't a DanzStak how-to is searched even when the
       // sorter left the query empty, and the top pages are opened and read, not only their snippets.
-      const query = clean(classify.json?.search, 200) || (!aboutDanzStak(question, history) && !helpItems.length ? clean(question, 200) : "");
+      const query = musicQuery(question, clean(classify.json?.search, 200) || (!aboutDanzStak(question, history) && !helpItems.length ? clean(question, 200) : ""));
       const searcher = query ? await resolve(search) : null;
       if (searcher) {
         try {

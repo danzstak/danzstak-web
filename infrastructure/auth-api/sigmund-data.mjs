@@ -28,7 +28,11 @@ export function cleanSiteAsk(raw) {
 
 const words = value => searchText(value).split(" ").filter(word => word.length > 1).slice(0, 6);
 const has = (text, word) => text.split(" ").some(part => part.startsWith(word));
-const whereOf = record => `${record.locality || ""} ${record.address || ""} ${record.country || ""} ${list(record.regions).join(" ")}`;
+// The street parts of an address never place a club in a town: "899 Manchester St." in Lexington, KY counted as a
+// Manchester club (eval 20 Dec set 7, #378). Parts with a street word are left out; the town and postcode parts stay.
+const STREET = /\b(st|street|ave?|avenue|road|rd|blvd|boulevard|lane|ln|way|drive|dr|rue|via|viale|calle|carrer|rua|strasse|straße|str|straat|gasse|weg|place|pl|square|sq|highway|hwy|parkway|pkwy|terrace|ct|court)\b\.?/i;
+const townPart = address => String(address || "").split(",").filter(part => !STREET.test(part)).join(" ");
+const whereOf = record => `${record.locality || ""} ${townPart(record.address)} ${record.country || ""} ${list(record.regions).join(" ")}`;
 const whatOf = record => searchText(`${record.name} ${list(record.categories).join(" ")} ${list(record.genres).join(" ")} ${String(record.outletKind || "").replace(/_/g, " ")}`);
 // A query word that names a genre matches any of its other spellings (dnb, drum n bass, drum and bass).
 const matchesWord = (what, word) => has(what, word) || (GENRES[genreOf(word)] || []).some(alias => what.includes(searchText(alias)));
