@@ -59,7 +59,7 @@
         if (out?.reauth) { askReauth(status); return; }
       }
       status.textContent = t("Saving…");
-      const saved = await call({ action: "save", date });
+      const saved = await call({ action: "save", date, set: start.set });
       if (!saved || saved.reauth) { status.textContent = t("That didn't work. Try again."); return; }
       status.textContent = t("Saved: {answered} of {total} answered. Claude grades them next.", { answered: num(saved.answered), total: num(ids.length) })
         + (saved.missing?.length ? ` ${t("Not answered: {list}.", { list: saved.missing.join(", ") })}` : "");
