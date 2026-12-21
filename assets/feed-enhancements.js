@@ -2124,6 +2124,64 @@ function renderWorkspace(name) {
     signOutOthers.textContent = feedTranslate("Sign out other devices");
     signOutOthers.hidden = true;
     securityPanel.append(securityHeading, securityStatus, securityDevices, signOutOthers);
+    // Sigmund sign-in (spec 64 section 5): AI apps connected to this account. Shown only once the API offers it (a 404
+    // while sign-in is switched off keeps it hidden). Disconnect ends the app's access at once.
+    const appsSection = document.createElement("div");
+    appsSection.className = "account-connected-apps";
+    appsSection.hidden = true;
+    const appsHeading = document.createElement("h4");
+    appsHeading.textContent = feedTranslate("Connected apps");
+    const appsStatus = document.createElement("p");
+    appsStatus.className = "account-security-status";
+    appsStatus.setAttribute("role", "status");
+    appsStatus.setAttribute("aria-live", "polite");
+    const appsList = document.createElement("div");
+    appsList.className = "account-security-devices";
+    appsSection.append(appsHeading, appsStatus, appsList);
+    securityPanel.append(appsSection);
+    async function loadConnectedApps() {
+      let response, data;
+      try {
+        response = await fetch("https://api.danzstak.com/auth/connected-apps", { credentials: "include", cache: "no-store" });
+        data = await response.json().catch(() => ({}));
+      } catch { return; }
+      if (response.status === 404) { appsSection.hidden = true; return; }
+      appsSection.hidden = false;
+      appsList.replaceChildren();
+      if (!response.ok) { appsStatus.textContent = data.error || feedTranslate("Account security could not be updated."); return; }
+      const apps = Array.isArray(data.apps) ? data.apps : [];
+      appsStatus.textContent = apps.length ? "" : feedTranslate("No apps connected.");
+      for (const app of apps) {
+        const row = document.createElement("div");
+        row.className = "account-security-device";
+        const copy = document.createElement("span");
+        copy.className = "account-security-device-copy";
+        const name = document.createElement("strong");
+        name.textContent = String(app.app || feedTranslate("An AI app"));
+        const detail = document.createElement("small");
+        const when = app.connectedAt ? new Date(app.connectedAt).toLocaleDateString(document.documentElement.lang || undefined) : "";
+        detail.textContent = [app.host, when && feedFormat("Connected {date}", { date: when })].filter(Boolean).join(" · ");
+        copy.append(name, detail);
+        const disconnect = document.createElement("button");
+        disconnect.type = "button";
+        disconnect.className = "secondary";
+        disconnect.textContent = feedTranslate("Disconnect");
+        disconnect.addEventListener("click", async () => {
+          if (!(await window.danzstakConfirm(feedFormat("{app} won't be able to use your DanzStak account any more.", { app: String(app.app || feedTranslate("This app")) }), {
+            title: feedTranslate("Disconnect this app?"),
+            confirmLabel: feedTranslate("Disconnect"),
+            danger: true
+          }))) return;
+          disconnect.disabled = true;
+          try {
+            await accountSecurityFetch("/auth/connected-apps/revoke", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: String(app.id || "") }) });
+            await loadConnectedApps();
+          } catch (error) { appsStatus.textContent = error.message; disconnect.disabled = false; }
+        });
+        row.append(copy, disconnect);
+        appsList.append(row);
+      }
+    }
 
     async function accountSecurityFetch(path, options = {}) {
       const controller = new AbortController();
@@ -2208,7 +2266,7 @@ function renderWorkspace(name) {
     securityButton.addEventListener("click", () => {
       securityPanel.hidden = !securityPanel.hidden;
       securityButton.setAttribute("aria-expanded", String(!securityPanel.hidden));
-      if (!securityPanel.hidden) loadAccountSessions();
+      if (!securityPanel.hidden) { loadAccountSessions(); loadConnectedApps(); }
     });
     signOutOthers.addEventListener("click", async () => {
       if (!(await window.danzstakConfirm(feedTranslate("This ends every other active DanzStak session. Your current session stays signed in."), {

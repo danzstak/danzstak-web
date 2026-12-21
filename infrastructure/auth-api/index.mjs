@@ -39,6 +39,7 @@ import { createAccountDeletion, CONFIRM_WORD as deleteConfirmWord } from "./acco
 import { createAccountEraser, dynamoStore, eraseMediaPrefixes } from "./account-eraser.mjs";
 import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage, seatId as signupSeatId } from "./signup-cap.mjs";
 import { MCP_PATH, createSigmundMcp } from "./sigmund-mcp.mjs";
+import { createSigmundOauth } from "./sigmund-oauth.mjs";
 import { createFoundingGift, isFoundingInvoke, FOUNDING_PARTITION, FOUNDING_NOTICE_PRODUCT, foundingTourId, foundingNoticeId } from "./founding-gift.mjs";
 import { createReferral, cleanCode as cleanReferralCode, REF_SOURCE, referralNoticeFields } from "./referral.mjs";
 import { createBookedNews, bookedNoticeFields } from "./booked-news.mjs";
@@ -464,6 +465,18 @@ const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
   ask: question => sigmundHandler().answer(question),
   write: request => sigmundHandler().draft(request),
   foundingOpen: () => sigmundCached(mcpFoundingCache, async () => Boolean((await signupCap.status()).open)),
+  salt: process.env.AWS_LAMBDA_FUNCTION_NAME || "danzstak",
+  log: (message, details) => console.log(message, details)
+});
+// Sigmund sign-in (spec 64 section 5, part A): off until SIGMUND_SIGNIN=on (owner's yes after the 24 Dec submissions).
+const sigmundOauth = createSigmundOauth({
+  db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, UpdateItemCommand, QueryCommand },
+  sessionsTable: tableName, grantsTable: toursTable,
+  sessionOf: async event => (session => session ? { userId: session.userId, authenticatedAt: Number(session.authenticatedAt) || 0 } : null)(await getAuthenticatedSession(event, { touch: false })),
+  // A paused account, or one waiting to be deleted, can't connect apps or use them.
+  blocked: async userId => Boolean(await accountRestriction(userId)) || Boolean((await accountDeletion.status(userId))?.pending),
+  cors: origin => corsHeaders(origin), siteUrl,
+  enabled: () => process.env.SIGMUND_SIGNIN === "on",
   salt: process.env.AWS_LAMBDA_FUNCTION_NAME || "danzstak",
   log: (message, details) => console.log(message, details)
 });
@@ -1104,6 +1117,8 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 function safeReturnPath(value) {
   const path = String(value || "");
   if (path === "/ops.html" || path === "/redeem.html") return path;
+  // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
+  if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   return /^\/messages\.html\?invite=[A-Za-z0-9_-]{43}$/.test(path) ? path : "";
 }
 
@@ -1381,6 +1396,7 @@ const opsMemberActions = {
     return new Set(found.Item?.paused?.SS || []);
   },
   async setRestriction(entry) {
+    if (entry.paused) await sigmundOauth.disconnectAll(entry.accountId); // a pause ends connected AI apps too
     const key = { sessionId: { S: restrictionKey(entry.accountId) } }, index = { sessionId: { S: RESTRICTION_INDEX } };
     await db.send(new TransactWriteItemsCommand({ TransactItems: entry.paused ? [
       { Put: { TableName: tableName, Item: { ...key, type: { S: "account_restriction" }, status: { S: "paused" }, userId: { S: entry.accountId }, reason: { S: entry.reason }, at: { S: entry.at }, by: { S: entry.by } } } },
@@ -1396,6 +1412,7 @@ const opsMemberActions = {
   // The log line is written first and only once, so a double tap never runs it twice.
   async signOutEverywhere(entry) {
     await db.send(new PutItemCommand(opsLogLine(entry).Put));
+    await sigmundOauth.disconnectAll(entry.accountId); // and every AI app connected with Sigmund sign-in
     let devices = 0, start;
     do {
       const page = await db.send(new QueryCommand({ TableName: sessionDevicesTable, KeyConditionExpression: "userId = :u", ExpressionAttributeValues: { ":u": { S: entry.accountId } }, ConsistentRead: true, ...(start ? { ExclusiveStartKey: start } : {}) }));
@@ -2355,6 +2372,7 @@ async function joinWaitlist(event) {
 const accountDeletion = createAccountDeletion({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, toursTable, sessionsTable: tableName });
 
 async function revokeEverySession(userId) {
+  await sigmundOauth.disconnectAll(userId); // AI apps connected with Sigmund sign-in end too
   let start, revoked = 0;
   do {
     const page = await db.send(new QueryCommand({ TableName: sessionDevicesTable, KeyConditionExpression: "userId = :userId", ExpressionAttributeValues: { ":userId": { S: userId } }, ConsistentRead: true, ...(start ? { ExclusiveStartKey: start } : {}) }));
@@ -8216,6 +8234,7 @@ async function revokeOtherAccountSessions(event) {
   if (!authenticated) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
   const reauthentication = recentAuthenticationRequired(authenticated, headers);
   if (reauthentication) return reauthentication;
+  await sigmundOauth.disconnectAll(authenticated.userId); // "Sign out other devices" ends connected AI apps too
   const result = await db.send(new QueryCommand({
     TableName: sessionDevicesTable,
     KeyConditionExpression: "userId = :userId",
@@ -8457,6 +8476,7 @@ async function routeRequest(event) {
     }
     // Sigmund, the connector: no cookies, no origin check (AI apps call it from their own servers); see sigmund-mcp.mjs.
     if (path === MCP_PATH) return await sigmundMcp().handle(event);
+    if (path?.startsWith("/.well-known/oauth-") || path?.startsWith("/oauth/") || path?.startsWith("/auth/connected-apps")) { const oauthResponse = await sigmundOauth.handle(event, method, path); if (oauthResponse) return oauthResponse; }
     if (path === "/shop/ai" || path?.startsWith("/shop/ai/")) {
       const aiShopResponse = await (await aiShopHandler())(event);
       if (aiShopResponse) return aiShopResponse;
@@ -8544,7 +8564,9 @@ async function routeRequest(event) {
       const authenticated = await getAuthenticatedSession(event, { touch: false });
       if (!authenticated) return redirect(siteUrl + "/?signin=required");
       // The admin page asks for a fresh sign-in before an action and comes back to itself afterwards.
-      return await startLogin("reauth", "", event.queryStringParameters?.next === "ops" ? "/ops.html" : event.queryStringParameters?.next === "signal" ? "/signal.html" : "", requestLanguage(event));
+      // Sigmund sign-in sends a member back to the connect screen after a fresh sign-in (safeReturnPath checks the shape).
+      const next = event.queryStringParameters?.next;
+      return await startLogin("reauth", "", next === "ops" ? "/ops.html" : next === "signal" ? "/signal.html" : /^\/connect\.html\?req=/.test(String(next || "")) ? next : "", requestLanguage(event));
     }
 
     if (method === "GET" && path === "/auth/sessions") {

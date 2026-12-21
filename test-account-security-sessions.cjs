@@ -59,7 +59,7 @@ class DeleteItemCommand { constructor(input) { this.input = input; } }
 let authenticatedAt = 950;
 let queryItems = [];
 let foundItem = null;
-const deletes = [];
+const deletes = [], disconnected = [];
 const context = vm.createContext({
   allowedOrigins: new Set(["https://danzstak.com"]),
   corsHeaders: () => ({ "content-type": "application/json" }),
@@ -76,6 +76,8 @@ const context = vm.createContext({
   tableName: "sessions",
   recentAuthenticationSeconds: 600,
   sessionLifetimeSeconds: 2592000,
+  // Sigmund sign-in: "Sign out other devices" also ends connected AI apps (test-sigmund-oauth.cjs covers the rest).
+  sigmundOauth: { disconnectAll: async userId => { disconnected.push(userId); return 0; } },
   now: () => 1000,
   QueryCommand,
   GetItemCommand,
@@ -129,6 +131,7 @@ const item = (deviceId, lastUsedAt, expiresAt = 5000) => ({
   const allOthers = await vm.runInContext("revokeOtherAccountSessions(event)", context);
   assert.equal(JSON.parse(allOthers.body).revoked, 1);
   assert.equal(deletes.length, 2);
+  assert.deepEqual(disconnected, ["owner-1"], "connected AI apps end too");
   assert.ok(deletes.every(entry => entry.Key?.userId?.S === "owner-1" || entry.ExpressionAttributeValues?.[":userId"]?.S === "owner-1"));
 
   console.log("Account security session checks passed: private device registry, fixed expiry, recent-auth gate, scoped remote revocation, UI controls, and protected infrastructure.");

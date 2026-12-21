@@ -5,7 +5,11 @@ const assert = require("assert");
 const read = f => fs.readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const TAG = '<script defer src="https://www.rampify.dev/tracker.js" data-site-id="39463432-b561-4909-918a-8720e4f656aa"></script>';
 const HOST = "https://www.rampify.dev";
-const pages = fs.readdirSync(".").filter(f => f.endsWith(".html")).concat(["sync/index.html"]);
+// connect.html, Sigmund sign-in's connect screen (21 Dec), runs no third-party script: a script there could press Allow
+// for the member. It is noindex, so Rampify has nothing to find on it.
+const NO_TRACKER = new Set(["connect.html"]);
+const pages = fs.readdirSync(".").filter(f => f.endsWith(".html") && !NO_TRACKER.has(f)).concat(["sync/index.html"]);
+assert.ok(!fs.readFileSync("connect.html", "utf8").includes("rampify"), "connect.html: no tracker");
 assert.ok(pages.length >= 40, "found the site pages");
 for (const f of pages) {
   const s = read(f);
