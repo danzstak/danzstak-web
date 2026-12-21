@@ -41,6 +41,11 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://danzstak.com/sigmund-connector.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://danzstak.com/uk.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
