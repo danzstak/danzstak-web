@@ -325,6 +325,26 @@ export function withHelpAsks(language, question, items) {
   return [...want, ...items.filter(item => !want.some(first => first.id === item.id))];
 }
 
+// He never invents a DanzStak row (listing test 20 Dec: a "Worcester row" that the lookup never returned). A sentence
+// that says a named place is on DanzStak stays only when that name came back from this turn's DanzStak lookup (or the
+// member wrote it in the question, like the town asked about); otherwise the sentence is taken out before the answer
+// goes out.
+const ON_DANZSTAK = /\b(on|in) DanzStak\b|\bDanzStak(?:'s)? (?:directory|listings?|database|rows?)\b|\b(?:row|listing) on DanzStak\b/i;
+const NOT_NAMES = new Set(["DanzStak", "Sigmund", "The", "A", "An", "Help", "SYNC", "EPK", "EPKs", "Bazaar", "Booking", "Agent", "Tour", "Manager", "Signal", "Mix", "Roll", "Pivot", "Stage", "Admin", "I", "It", "They", "There", "This", "That", "These", "Those", "You", "Your", "We", "Yes", "No", "If", "When", "Only", "Here", "On", "In", "For", "And", "But", "Or", "So", "AI"]);
+const plainWords = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+export function dropInventedPlaces(answer, siteItems = [], question = "") {
+  const known = plainWords(`${siteItems.map(item => `${item?.title || ""} ${item?.subtitle || ""} ${item?.facts || ""}`).join(" ")} ${question}`);
+  const keep = sentence => {
+    if (!ON_DANZSTAK.test(sentence)) return true;
+    const names = (sentence.match(/\b[A-Z][\p{L}0-9'&.-]*(?:\s+[A-Z][\p{L}0-9'&.-]*)*/gu) || [])
+      .map(name => name.split(/\s+/).filter(word => !NOT_NAMES.has(word.replace(/[.']+$/, ""))).join(" "))
+      .filter(name => name.length > 1);
+    return names.every(name => ` ${known} `.includes(` ${plainWords(name)} `));
+  };
+  return String(answer || "").split(/\n/).map(line => (line.match(/[^.!?]+[.!?]*\s*/g) || [line]).filter(keep).join("").trimEnd())
+    .join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 // The answer as the member sees it: plain text, no links (sources carry them), only sources that were given.
 export function cleanAnswer(raw, sourceCount) {
   const answer = clean(String(raw?.answer || "").replace(/\r/g, ""), 4000).replace(/https?:\/\/\S+/g, "").replace(/\n{3,}/g, "\n\n").trim();
@@ -495,6 +515,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const result = await ai.complete({ purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\n${dataKnowledge()}`, user, schema: ANSWER_SCHEMA, maxTokens: ANSWER_MAX_TOKENS });
       spent += costCents(result);
       const out = cleanAnswer(result.json, sources.length);
+      out.answer = dropInventedPlaces(out.answer, siteItems, question);
       if (!out.answer) throw new Error("The answer was empty.");
       await addCost(spent).catch(() => {});
       log("sigmund answer", { inputTokens: (classify.usage?.input || 0) + (result.usage?.input || 0), outputTokens: (classify.usage?.output || 0) + (result.usage?.output || 0), searched: Boolean(searcher), siteKind: siteAsk?.kind || "", siteHits: siteItems.length, helpHits: helpItems.length, webHits: webItems.length, privatePrompt: Boolean(privatePrompt), ms: clock() - started });

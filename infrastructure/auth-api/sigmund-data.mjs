@@ -37,6 +37,41 @@ const whatOf = record => searchText(`${record.name} ${list(record.categories).jo
 // A query word that names a genre matches any of its other spellings (dnb, drum n bass, drum and bass).
 const matchesWord = (what, word) => has(what, word) || (GENRES[genreOf(word)] || []).some(alias => what.includes(searchText(alias)));
 
+// A row whose own words say it is lodging (hostel, hotel, B&B) is never shown or counted as a radio station, club or
+// promoter, and one that says it is a venue or club is never shown as a promoter (listing test 20 Dec). Display and
+// count only: the stored rows are fixed by hand, never here.
+const LODGING = /\b(hostel|hostels|hotel|hotels|b ?& ?b|b and b|bed and breakfast|guesthouse|guest house|auberge de jeunesse|ostello)\b/i;
+const VENUE = /\b(venue|live venue|music venue|club|nightclub|night club|concert hall)\b/i;
+export function wrongKind(record) {
+  const kind = record?.kind || "club";
+  const said = `${record?.name || ""} ${list(record?.categories).join(" ")}`;
+  if (["radio", "club", "promoter"].includes(kind) && LODGING.test(said)) return true;
+  if (kind === "promoter" && VENUE.test(list(record?.categories).join(" "))) return true;
+  return false;
+}
+
+// One radio station listed twice (XRAY.fm and KXRY, listing test 20 Dec): rows with the same website domain, or the
+// same frequency in the same town, show once, with both names.
+const hostOf = value => { try { return new URL(String(value || "")).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; } };
+const FREQUENCY = /\b(\d{2,3}[.,]\d{1,2})\s*(?:fm|mhz|am)?\b/i;
+const frequencyOf = record => {
+  const found = FREQUENCY.exec(`${record?.name || ""} ${list(record?.categories).join(" ")}`);
+  return found ? found[1].replace(",", ".") : "";
+};
+const townOf = record => searchText(record?.locality || townPart(record?.address) || "");
+export function mergeRadioTwins(records) {
+  const out = [];
+  for (const record of records) {
+    if ((record?.kind || "club") !== "radio") { out.push(record); continue; }
+    const host = hostOf(record.website), freq = frequencyOf(record), town = townOf(record);
+    const twin = out.find(other => (other.kind || "club") === "radio" && ((host && hostOf(other.website) === host) || (freq && town && frequencyOf(other) === freq && townOf(other) === town)));
+    if (!twin) { out.push(record); continue; }
+    const names = String(twin.name || "").split(" / ");
+    if (record.name && !names.some(name => searchText(name) === searchText(record.name))) out[out.indexOf(twin)] = { ...twin, name: [...names, record.name].join(" / ") };
+  }
+  return out;
+}
+
 // Directory places of one kind: every word of the place must be in the town, address, country or regions (accents, a
 // known other spelling and a small typo still match); query words count for name, kind of place and genres.
 export function rankClubs(records, { kind, query, place }, limit = SIGMUND_DATA_LIMIT) {
@@ -49,7 +84,7 @@ export function rankClubs(records, { kind, query, place }, limit = SIGMUND_DATA_
   for (const record of records) {
     if ((record.kind || "club") !== wanted) continue;
     const shown = shownRow({ ...record, kind: record.kind || "club" });
-    if (!shown) continue;
+    if (!shown || wrongKind(shown)) continue;
     if (placeWords.length && !townMatches(placeWords, whereOf(shown))) continue;
     const what = whatOf(shown);
     const hits = queryWords.filter(word => matchesWord(what, word)).length;
@@ -57,8 +92,9 @@ export function rankClubs(records, { kind, query, place }, limit = SIGMUND_DATA_
     if (!placeWords.length && !queryWords.length) continue;
     out.push({ record: shown, score: hits, fits: genre ? matchesWord(what, genre) : true });
   }
-  return out.sort((a, b) => (b.fits - a.fits) || (TIER_RANK[a.record.tier] ?? 2) - (TIER_RANK[b.record.tier] ?? 2) || b.score - a.score || (b.record.contactVerdict === "verified") - (a.record.contactVerdict === "verified") || (b.record.bookings || 0) - (a.record.bookings || 0) || a.record.name.localeCompare(b.record.name))
-    .slice(0, limit).map(item => item.record);
+  const ranked = out.sort((a, b) => (b.fits - a.fits) || (TIER_RANK[a.record.tier] ?? 2) - (TIER_RANK[b.record.tier] ?? 2) || b.score - a.score || (b.record.contactVerdict === "verified") - (a.record.contactVerdict === "verified") || (b.record.bookings || 0) - (a.record.bookings || 0) || a.record.name.localeCompare(b.record.name))
+    .map(item => item.record);
+  return mergeRadioTwins(ranked).slice(0, limit);
 }
 
 // About how many places of a kind are in a town (and genre) on DanzStak: for a signed-in member's answer only, never
@@ -69,13 +105,15 @@ export function countPlaces(records, { kind, query, place }) {
   if (!wanted || !placeWords.length) return null;
   const genre = genreOf(query);
   let count = 0;
+  const matched = [];
   for (const record of records) {
     if ((record.kind || "club") !== wanted) continue;
     const shown = shownRow({ ...record, kind: record.kind || "club" });
-    if (!shown || !townMatches(placeWords, whereOf(shown))) continue;
+    if (!shown || wrongKind(shown) || !townMatches(placeWords, whereOf(shown))) continue;
     if (genre && !matchesWord(whatOf(shown), genre)) continue;
-    count += 1;
+    matched.push(shown);
   }
+  count = mergeRadioTwins(matched).length;
   return { kind: wanted, place: clean(place, 60), genre, count };
 }
 
