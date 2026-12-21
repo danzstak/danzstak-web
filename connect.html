@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121418">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <title>Connect an app | DanzStak</title>
+  <link rel="canonical" href="https://danzstak.com/connect.html">
+  <script src="assets/canonical.js?v=3"></script>
+  <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
+  <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
+  <link rel="stylesheet" href="assets/ds.css?v=11">
+  <link rel="stylesheet" href="assets/connect.css?v=1">
+  <script src="assets/connect.js?v=1" defer></script>
+</head>
+<body class="connect-page">
+  <!-- Sigmund sign-in (spec 64 section 5, part A): an AI app asks to connect to the member's account. Words approved by
+       the owner 21 Dec ("Approve screen words OK"). No third-party scripts on this page. -->
+  <div class="ds ds-page">
+    <main id="connectMain" class="ds-page__main connect" tabindex="-1">
+      <img class="connect__logo" src="/assets/danzstak-logo.png" width="64" height="64" alt="DanzStak">
+      <section id="connectAsk" class="connect__card" hidden>
+        <h1 class="connect__title">Connect <span class="connect-app"></span> to your DanzStak account?</h1>
+        <p id="connectHost" class="connect__host"></p>
+        <p class="connect__lead">Sigmund in <span class="connect-app"></span> will be able to:</p>
+        <ul id="connectScopes" class="connect__scopes"></ul>
+        <p class="connect__note"><span class="connect-app"></span> never sees your password. You can disconnect it any time in Settings, under Connected apps.</p>
+        <p id="connectStatus" class="connect__status" aria-live="polite"></p>
+        <div class="connect__buttons">
+          <button type="button" id="connectAllow" class="ds-btn ds-btn--go" disabled>Allow</button>
+          <button type="button" id="connectDeny" class="ds-btn ds-btn--quiet" disabled>Not now</button>
+        </div>
+      </section>
+      <section id="connectGone" class="connect__card" hidden>
+        <p id="connectGoneText" class="connect__lead"></p>
+        <a class="ds-btn ds-btn--quiet" href="/sigmund-connector.html">How to add Sigmund</a>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

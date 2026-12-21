@@ -190,6 +190,7 @@ export function createAccountEraser(deps) {
         await store.del(tours, { userId: row.userId, tourId: row.tourId }); m.count("fanOf");
       }
       for (const partition of [`epkv#${m.userId}`, `ALBUMS#${m.userId}`, `call-translate#${m.userId}`, `news#${m.userId}`, `medash#${m.userId}`, `sigmund-art#${m.userId}`, `event-art#${m.userId}`]) if (!(await wipe(partition))) return false;
+      if (!(await wipe(`mcp-grants#${m.userId}`))) return false; // AI apps connected with Sigmund sign-in
       for (const partition of ["news-gate", "news-waiting"]) for (const row of await store.query(tours, { pk: ["userId", partition], sk: ["tourId", m.userId] })) { if (!more()) return false; await store.del(tours, { userId: row.userId, tourId: row.tourId }); }
       // Public copies of the member's EPKs and share cards.
       for (const partition of ["epk-public", "epk-private-share", "epk-outreach-share", "epk-share-card", "news-mix", "signal"]) {

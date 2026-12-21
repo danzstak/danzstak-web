@@ -235,6 +235,11 @@
     "status": "301"
   },
   {
+    "source": "/connect.html/",
+    "target": "/connect.html",
+    "status": "301"
+  },
+  {
     "source": "/redeem.html/",
     "target": "/redeem.html",
     "status": "301"
