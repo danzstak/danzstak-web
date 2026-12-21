@@ -69,6 +69,7 @@ import { createSigmundMemory } from "./sigmund-memory.mjs";
 import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
+import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createShopOrders, saleNotice, saleNoticeFields } from "./shop-orders.mjs";
@@ -428,6 +429,22 @@ const sigmundData = () => sigmundDataInstance ||= createSigmundData({
   searchEpks: async query => (await epkSearchService()(query)).body?.results || [],
   log: (message, details) => console.warn(message, details)
 });
+// SIGMUND-DOCS part 1 (sigmund-docs.mjs): files a member attaches in Ask Sigmund, behind his `docs` connector (off until the
+// owner's tap), kept in the member's own users/<prefix>/sigmund/ folder (SigmundDocsWrite in aws-deploy-auth-api.ps1).
+let sigmundDocsInstance = null;
+const sigmundDocs = () => sigmundDocsInstance ||= createSigmundDocs({
+  db, commands: { GetItemCommand, UpdateItemCommand }, memoryTable: "DANZSTAK-Sigmund", tableName: toursTable,
+  mediaPrefixOf: userId => mediaOwnerPrefixForUser(userId),
+  signPut: (key, contentType, seconds) => signedMediaPut(key, seconds),
+  async headObject(key) {
+    try { const head = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key })); return { bytes: Number(head.ContentLength || 0), contentType: head.ContentType || "" }; }
+    catch (error) { if (error?.name === "NotFound" || error?.$metadata?.httpStatusCode === 404) return null; throw error; }
+  },
+  getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: mediaBucket, Key: key }))).Body.transformToByteArray(),
+  deletePrefix: prefix => eraseMediaPrefixes({ s3, bucket: mediaBucket, ListObjectVersionsCommand, DeleteObjectsCommand, prefixes: [prefix] }),
+  randomId: () => randomUUID(),
+  log: (message, details) => console.warn(message, details)
+});
 const sigmundHandler = () => sigmund ||= createSigmund({
   db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable,
   enabled: String(process.env.SIGMUND_ENABLED || "true").trim().toLowerCase() !== "false",
@@ -438,6 +455,7 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   findOnDanzStak: (...args) => sigmundData()(...args),
   countOnDanzStak: ask => sigmundData().count(ask),
   loadPrompt: sigmundPrompt,
+  docs: sigmundDocs(),
   log: (message, details) => console.log(message, details)
 });
 // The owner's "Run the test" (sigmund-eval.mjs, finder.md Part 24): the 55 listing questions answered as a signed-in
@@ -902,6 +920,19 @@ function signedMediaUrl(key, expires = 900, responseHeaders = {}) {
   const responseQuery = Object.entries(responseHeaders).filter(([name, value]) => /^response-[a-z-]+$/.test(name) && value);
   const query = [["X-Amz-Algorithm", "AWS4-HMAC-SHA256"], ["X-Amz-Credential", `${access}/${scope}`], ["X-Amz-Date", stamp], ["X-Amz-Expires", String(expires)], ["X-Amz-Security-Token", token], ["X-Amz-SignedHeaders", "host"], ...responseQuery].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([name, value]) => `${encodeAws(name)}=${encodeAws(value)}`).join("&");
   const canonical = `GET\n${uri}\n${query}\nhost:${host}\n\nhost\nUNSIGNED-PAYLOAD`, toSign = `AWS4-HMAC-SHA256\n${stamp}\n${scope}\n${sha256(canonical)}`;
+  const signing = hmac(hmac(hmac(hmac("AWS4" + secret, day), region), "s3"), "aws4_request"), signature = hmac(signing, toSign, "hex");
+  return `https://${host}${uri}?${query}&X-Amz-Signature=${signature}`;
+}
+
+// A signed upload (PUT) into the media bucket, the same signature as signedMediaUrl: only the Auth API's own folders
+// for it (SIGMUND-DOCS: users/<prefix>/sigmund/). The browser sends the file's type; the server checks it when it reads.
+function signedMediaPut(key, expires = 900) {
+  if (!mediaBucket || !key) return "";
+  const region = process.env.AWS_REGION, access = process.env.AWS_ACCESS_KEY_ID, secret = process.env.AWS_SECRET_ACCESS_KEY, token = process.env.AWS_SESSION_TOKEN;
+  const date = new Date(), stamp = date.toISOString().replace(/[:-]|\.\d{3}/g, ""), day = stamp.slice(0, 8), scope = `${day}/${region}/s3/aws4_request`;
+  const host = `${mediaBucket}.s3.${region}.amazonaws.com`, uri = "/" + key.split("/").map(encodeAws).join("/");
+  const query = [["X-Amz-Algorithm", "AWS4-HMAC-SHA256"], ["X-Amz-Credential", `${access}/${scope}`], ["X-Amz-Date", stamp], ["X-Amz-Expires", String(expires)], ["X-Amz-Security-Token", token], ["X-Amz-SignedHeaders", "host"]].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([name, value]) => `${encodeAws(name)}=${encodeAws(value)}`).join("&");
+  const canonical = `PUT\n${uri}\n${query}\nhost:${host}\n\nhost\nUNSIGNED-PAYLOAD`, toSign = `AWS4-HMAC-SHA256\n${stamp}\n${scope}\n${sha256(canonical)}`;
   const signing = hmac(hmac(hmac(hmac("AWS4" + secret, day), region), "s3"), "aws4_request"), signature = hmac(signing, toSign, "hex");
   return `https://${host}${uri}?${query}&X-Amz-Signature=${signature}`;
 }

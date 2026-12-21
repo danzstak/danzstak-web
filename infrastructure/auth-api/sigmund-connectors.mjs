@@ -17,6 +17,8 @@
 // photo edits wait for his tap. The press reply
 // `outreach-mail` (SIGMUND-BACKLINKS, sigmund-outreach.mjs, finder.md Part 22; owner 18 Dec) starts off: one email per
 // owner's Yes, so it waits for his tap. The press reply
+// `docs` (SIGMUND-DOCS, sigmund-docs.mjs; owner 18 and 21 Dec) starts off: members' files in Ask Sigmund wait for his
+// tap. The press reply
 // store and Chrome join this list when they are built (finder.md Part 8); a connector isn't listed before it works.
 // No imports: the Auth API (sigmund-tasks.mjs) and the finder (sigmund-finder-lambda.mjs) both read it.
 
@@ -36,7 +38,8 @@ export const CONNECTORS = Object.freeze([
   Object.freeze({ name: "dns", start: true }),
   Object.freeze({ name: "stripe-read", start: false }),
   Object.freeze({ name: "art", start: false }),
-  Object.freeze({ name: "outreach-mail", start: false })
+  Object.freeze({ name: "outreach-mail", start: false }),
+  Object.freeze({ name: "docs", start: false })
 ]);
 export const CONNECTOR_NAMES = Object.freeze(CONNECTORS.map(connector => connector.name));
 export const CONNECTOR_PK = "settings";
