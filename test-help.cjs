@@ -188,5 +188,17 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
     assert.ok(fs.existsSync(path.join(__dirname, file.slice(1))), `${file} exists`);
   }
   for (const [code, word] of [["it", "Come funziona DanzStak"], ["fr", "Comment marche DanzStak"], ["es", "Cómo funciona DanzStak"]]) assert.ok(read("assets/i18n.js").includes(`"How DanzStak works":"${word}"`), `${code}: the Menu says ${word}`);
+  // The buyer's fee in every language (listing test 20 Dec): 6%, plus $1 on orders under $30, in the Bazaar, ticket and
+  // fee answers. A translation that drops the $1 fails here.
+  for (const code of ["en", "it", "fr", "es"]) {
+    for (const [topic, id] of [["products", "bazaar"], ["products", "tickets"], ["money", "fee"]]) {
+      const item = help[code].sections.find(section => section.id === topic)?.articles.find(article => article.id === id);
+      assert.ok(item, `${code}: ${topic}/${id} exists`);
+      const text = JSON.stringify(item.a);
+      assert.match(text, /6\s?%/, `${code}: ${id} gives the 6%`);
+      assert.match(text, /(\$1\b|\b1\s?\$)/, `${code}: ${id} gives the $1`);
+      assert.match(text, /(\$30\b|\b30\s?\$)/, `${code}: ${id} says under $30`);
+    }
+  }
   console.log(`help: ok (${en.sections.length} topics, ${articles} answers, 4 languages)`);
 })().catch(error => { console.error(error); process.exit(1); });
