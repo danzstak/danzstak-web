@@ -25,3 +25,32 @@
 .artist-hq-tool{display:inline-flex;align-items:center;flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(239,108,32,.12);color:#9a3412;font-weight:700;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 .artist-hq-tool:active{background:rgba(239,108,32,.22);transform:scale(.97)}
 .artist-hq-pivot .artist-hq-action,.artist-hq-tools .artist-hq-tool{width:auto!important}
+/* Gig calendar in Music HQ (OWN-SHOWS; owner 21 Dec 2026: "this should go in the hq"). Gigs and the band's own dates. */
+.gig-calendar{display:grid;gap:8px;margin-top:6px;padding:12px 14px;border-radius:14px;background:#f4f5f7}
+.gig-calendar-title{margin:0;font-size:1.05rem;font-weight:900;color:#16191f}
+.gig-calendar-tools{display:flex;flex-wrap:wrap;gap:8px}
+.gig-calendar-add,.gig-calendar-ics,.gig-calendar-save,.gig-calendar-cancel,.gig-calendar-edit,.gig-calendar-delete{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:64px;padding:0 16px;box-sizing:border-box;border:0;border-radius:999px;font:inherit;font-weight:800;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gig-calendar-add,.gig-calendar-save{background:#c2410c;color:#fff}
+.gig-calendar-ics,.gig-calendar-cancel,.gig-calendar-edit{background:rgba(239,108,32,.12);color:#9a3412}
+.gig-calendar-delete{background:#fff;color:#b42318;border:1px solid #f1c3bd}
+.gig-calendar-add:focus-visible,.gig-calendar-ics:focus-visible,.gig-calendar button:focus-visible,.gig-calendar-venue:focus-visible{outline:2px solid #ef6c20;outline-offset:2px}
+.gig-calendar [hidden]{display:none!important}
+.gig-calendar-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.gig-calendar-row{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:10px 12px;border-left:4px solid #9ca3af;border-radius:10px;background:#fff}
+.gig-calendar-row.is-confirmed{border-left-color:#15803d}.gig-calendar-row.is-hold{border-left-color:#b45309}.gig-calendar-row.is-offer{border-left-color:#1d4ed8}
+.gig-calendar-date{font-size:.85rem;font-weight:800;color:#4b5563}
+.gig-calendar-venue{font-weight:800;color:#16191f;overflow-wrap:anywhere}
+a.gig-calendar-venue{display:inline-flex;align-items:center;min-height:44px;color:#174f9c;text-decoration:none}
+.gig-calendar-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.85rem;color:#4b5563}
+.gig-calendar-state{font-weight:800}
+.gig-calendar-row.is-confirmed .gig-calendar-state{color:#15803d}.gig-calendar-row.is-hold .gig-calendar-state{color:#b45309}.gig-calendar-row.is-offer .gig-calendar-state{color:#1d4ed8}
+.gig-calendar-outside{font-style:italic}
+.gig-calendar-clash{color:#b42318;font-weight:800}
+.gig-calendar-row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.gig-calendar-empty{padding:6px 0;color:#4b5563}
+.gig-calendar-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:10px;background:#fff}
+.gig-calendar-field{display:grid;gap:4px;min-width:0;font-size:.85rem;font-weight:700;color:#374151}
+.gig-calendar-field input,.gig-calendar-field select,.gig-calendar-field textarea{box-sizing:border-box;width:100%;min-height:44px;padding:8px 10px;border:1px solid #b9c4d2;border-radius:9px;font:inherit;font-size:16px;background:#fff;color:#16191f}
+.gig-calendar-field:has(textarea),.gig-calendar-field:nth-child(2),.gig-calendar-field:nth-child(5),.gig-calendar-form-actions{grid-column:1/-1}
+.gig-calendar-form-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:360px){.gig-calendar-form{grid-template-columns:1fr}.gig-calendar-form-actions button{flex:1 1 100%}}

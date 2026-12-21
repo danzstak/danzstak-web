@@ -244,7 +244,7 @@
         "It keeps your run in one place: each club's status from Not contacted to Confirmed and Played, a calendar of dated shows with a warning for open nights, and a budget (fuel, hotels, meals, crew) against confirmed fees.",
         "When replies are in, Suggest dates proposes an order that keeps the driving short. Nothing changes until you tap Accept these dates." ] },
       { id: "hq", q: "What is Music HQ?", a: [
-        "Your dashboard: next gigs, booking replies waiting for an answer, EPK opens, email credits and follow-ups due. Its main button is always your next step: Build EPK, Publish EPK or Send a pitch." ] }
+        "Your dashboard: next gigs, booking replies waiting for an answer, EPK opens, email credits and follow-ups due. Its main button is always your next step: Build EPK, Publish EPK or Send a pitch. Its calendar shows your gigs: a DanzStak booking appears by itself once it has a date and is offered or confirmed. Tap Add a show to put your own dates there too (date, venue, times, fee, ticket link); they are marked Booked outside DanzStak and nothing is sent to the venue. Add to calendar saves them to your phone. From Events (the calendar tab), My calendar opens it." ] }
     ] },
     { id: "events", title: "Events and tickets", articles: [
       { id: "createEvent", q: "How do I post an event?", a: [

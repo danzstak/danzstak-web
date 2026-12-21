@@ -238,7 +238,7 @@
         "Tiene il tuo giro in un posto solo: lo stato di ogni locale da Non contattato a Confermato e Suonato, un calendario dei concerti con data che ti avvisa delle serate libere, e un budget (carburante, hotel, pasti, crew) messo a confronto con i cachet confermati.",
         "Quando sono arrivate le risposte, Suggerisci date propone un ordine che tiene corti i viaggi in auto. Niente cambia finché non tocchi Accetta queste date." ] },
       { id: "hq", q: "Che cos'è Music HQ?", a: [
-        "La tua dashboard: prossimi concerti, risposte di booking che aspettano una tua risposta, aperture dell'EPK, crediti email e solleciti da fare. Il pulsante principale è sempre il tuo prossimo passo: Crea EPK, Pubblica EPK o Invia una proposta." ] }
+        "La tua dashboard: prossimi concerti, risposte di booking che aspettano una tua risposta, aperture dell'EPK, crediti email e solleciti da fare. Il pulsante principale è sempre il tuo prossimo passo: Crea EPK, Pubblica EPK o Invia una proposta. Il suo calendario mostra i tuoi concerti: un booking DanzStak appare da solo quando ha una data ed è offerto o confermato. Tocca Aggiungi un concerto per mettere anche le tue date (data, locale, orari, compenso, link biglietti); sono segnate come Prenotato fuori da DanzStak e al locale non viene inviato nulla. Aggiungi al calendario le salva sul telefono. Da Eventi (la scheda del calendario), Il mio calendario lo apre." ] }
     ] },
     { id: "events", title: "Eventi e biglietti", articles: [
       { id: "createEvent", q: "Come pubblico un evento?", a: [

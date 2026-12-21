@@ -60,6 +60,8 @@
     return link;
   }
   function upcomingGigs(workspace) {
+    // OWN-SHOWS (owner 21 Dec 2026): the band's own confirmed shows count as gigs too (gig-calendar.js reads both).
+    if (window.danzstakGigCalendar?.upcomingConfirmed) return window.danzstakGigCalendar.upcomingConfirmed(workspace);
     const today = new Date().toISOString().slice(0, 10);
     const venues = Array.isArray(workspace?.venues) ? workspace.venues : [];
     return venues.filter(venue => {
@@ -77,7 +79,10 @@
     // Music HQ = EPK, The Stage, Record shops (+ Radio stations once that directory exists): one row of shortcuts.
     const tools = node("nav", "", "artist-hq-tools"); tools.setAttribute("aria-label", tr("Music HQ tools"));
     for (const [label, href] of [["EPK", "epk.html"], ["The Stage", "booking.html"], ["Record shops", "record-stores.html"], ["Newsletters", "newsletters.html"]]) { const link = node("a", tr(label), "artist-hq-tool"); link.href = href; tools.append(link); }
-    root.append(primary, grid, tools); // owner 2026-11-18: no Pivot card on Music HQ (Pivot lives in Menu)
+    // Owner 21 Dec 2026: "make the calendar so that when band s get a gig they can see it on the calendar they should be
+    // able to put thier own dates on there as well", "this should go in the hq". Gigs and the band's own dates, one store.
+    const calendar = node("section", "", "gig-calendar");
+    root.append(primary, grid, tools, calendar); // owner 2026-11-18: no Pivot card on Music HQ (Pivot lives in Menu)
     const [epkResult, outreachResult, bookingResult, creditsResult] = await Promise.allSettled([get("/epk"), get("/tour-manager/outreach"), get("/booking-pipeline"), get("/tour-manager/credits")]);
     if (!isCurrent()) return;
     // One primary action: build the EPK, publish the draft, or send a pitch.
@@ -86,6 +91,18 @@
     grid.replaceChildren();
     const workspace = bookingResult.status === "fulfilled" ? bookingResult.value : null;
     grid.append(tile("Next gigs", workspace ? upcomingGigs(workspace) : "—", "booking-selections.html#selectedVenueCards"));
+    if (window.danzstakGigCalendar?.render) {
+      window.danzstakGigCalendar.render(calendar, workspace, { act: String(workspace?.artist?.name || epk?.kit?.artistName || "") });
+      calendar.addEventListener("gig-calendar-change", event => {
+        const next = grid.querySelector(".artist-hq-tile"), metric = next?.querySelector(".artist-hq-metric");
+        if (metric) { const count = upcomingGigs(event.detail.workspace); metric.textContent = String(count); next.setAttribute("aria-label", `${tr("Next gigs")}: ${count}`); }
+      });
+      // From the calendar tab (Events → My calendar) or a #hq-calendar link: open straight on the calendar.
+      if (window.danzstakOpenGigCalendar || location.hash === "#hq-calendar") {
+        window.danzstakOpenGigCalendar = false;
+        requestAnimationFrame(() => calendar.scrollIntoView({ block: "start" }));
+      }
+    } else calendar.remove();
     if (outreachResult.status === "fulfilled") {
       const data = outreachResult.value, messages = Array.isArray(data.messages) ? data.messages : [], replies = Array.isArray(data.replies) ? data.replies : [], needs = latestNeedsReply(messages, replies);
       grid.append(tile("Booking replies", needs.length, needs.length === 1 ? bookingInboxHref(needs[0].id) : bookingInboxHref(), { hot: needs.length > 0, name: needs.length === 1 ? tr("Answer venue") : "" }));
