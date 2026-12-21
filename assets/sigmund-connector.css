@@ -1,0 +1,4 @@
+/* The Sigmund connector page, sigmund-connector.html: the EPK how-to look plus Sigmund's logo and the address box. */
+.connector-top{display:flex;align-items:center;justify-content:space-between}
+.connector-logo{display:block;width:72px;height:auto;border-radius:50%}
+.howto code{padding:2px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:16px;overflow-wrap:anywhere}

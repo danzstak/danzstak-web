@@ -295,6 +295,21 @@
     "status": "301"
   },
   {
+    "source": "/sigmund-connector.html/",
+    "target": "/sigmund-connector.html",
+    "status": "301"
+  },
+  {
+    "source": "/sigmund-connector",
+    "target": "/sigmund-connector.html",
+    "status": "301"
+  },
+  {
+    "source": "/sigmund-connector/",
+    "target": "/sigmund-connector.html",
+    "status": "301"
+  },
+  {
     "source": "/<*>",
     "target": "/index.html",
     "status": "404-200"

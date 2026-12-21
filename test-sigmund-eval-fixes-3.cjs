@@ -52,10 +52,11 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   // #50: never say a named place is missing unless DanzStak was searched for it; the sorter looks it up by name.
   assert.match(S.RULES, /not on DanzStak only when the <danzstak> items were searched for it and came back empty/);
   assert.match(S.CLASSIFY_SYSTEM, /names one club, promoter, shop or station \(even to ask for its email or booker\), pick its kind and put its name in query/);
-  // #41: plain words about other AI apps, and where to find him on DanzStak; the show only when asked.
-  assert.match(S.RULES, /inside ChatGPT, Claude or another AI app is not open to members yet/);
+  // #41: plain words about other AI apps, and where to find him on DanzStak; the show only when asked. Since 21 Dec
+  // (owner: "Submit without sign-in") the answer is how to add him, from the connector page.
+  assert.match(S.RULES, /Adding you to Claude, ChatGPT or another AI app.{0,80}danzstak\.com\/sigmund-connector\.html shows how/);
   assert.match(S.RULES, /tap your face beside the search bar at the top/);
-  assert.match(S.RULES, /Never say plugin, connector, MCP, server or app store/);
+  assert.match(S.RULES, /Never say plugin, MCP, server or app store/);
   assert.match(S.RULES, /Mention your show only when asked about you or your show/);
   // The ticket rule agrees with Help.
   const tickets = S.searchHelp("en", "how do event tickets work").find(item => item.id === "products-tickets");
