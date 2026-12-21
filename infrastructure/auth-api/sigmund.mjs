@@ -297,12 +297,18 @@ export function withPlatforms(language, question, items) {
 // i posted" missed data-download; #212 "how many booking emails can i send in a day" missed booking-limits).
 // Set 6: #329 "can i back up my danzstak account" missed data-download; #320 "how do i talk to a real person at
 // danzstak" missed data-support. Set 7: #370 post length missed mix-post; #373 bio length missed profile-edit; #376
-// "verify that im the real artist" missed epk-verifyAct.
+// "verify that im the real artist" missed epk-verifyAct. Set 8: #413 "build my email list" missed products-newsletter;
+// #421 "write it with ai" missed profile-aiprofile; #423 reactions missed mix-react; #431 "create an event" missed
+// events-createEvent.
 export const HELP_ASKS = Object.freeze([
   [/\b(download|export|back ?up|backup|copy|save)\b[^?.!]{0,40}\b(my data|everything|all my|my (danzstak |whole )?(posts|photos|videos|messages|account|profile|stuff)|i posted)\b|\bback ?up\b[^?.!]{0,30}\bdanzstak\b/i, "data-download"],
   [/\b(how long|how many (characters|words)|max(imum)?|limit)\b[^?.!]{0,40}\bposts?\b|\bposts?\b[^?.!]{0,30}\b(length|characters|how long)\b/i, "mix-post"],
   [/\b(how long|how many (characters|words)|max(imum)?|limit)\b[^?.!]{0,30}\bbio\b|\bbio\b[^?.!]{0,30}\b(length|characters|how long|limit)\b/i, "profile-edit"],
   [/\b(verify|prove|claim)\b[^?.!]{0,40}\b(real artist|the artist|my (act|band|artist name|epk)|it'?s (me|us)|i'?m (the|really))\b|\b(artist|act) verification\b/i, "epk-verifyAct"],
+  [/\b(email|mailing|fan|newsletter) list\b|\bnewsletters?\b/i, "products-newsletter"],
+  [/\bwrite it with ai\b/i, "profile-aiprofile"],
+  [/\breactions?\b[^?.!]{0,40}\b(danzstak|posts?|mix|here)\b|\b(danzstak|posts?|mix)\b[^?.!]{0,40}\breactions?\b|\bemoji\b[^?.!]{0,30}\bposts?\b/i, "mix-react"],
+  [/\b(create|make|post|add|set up|list)\b[^?.!]{0,20}\b(an? )?(event|show listing|gig listing)\b(?! (poster|flyer|plan|budget))/i, "events-createEvent"],
   [/\b(real|actual|live) (person|human)\b|\b(talk|speak|chat|get) to (a |an |some ?one )?(human|person|someone|support|staff|team)\b|\bcontact (danzstak|support)\b|\bcustomer (service|support)\b/i, "data-support"],
   [/\b(how many|limit|limits|cap|max(imum)?)\b[^?.!]{0,40}\b(booking emails?|pitch(es)?)\b|\b(booking emails?|pitch(es)?)\b[^?.!]{0,40}\b(a|per|each|in a) (day|week)\b/i, "booking-limits"]
 ]);
