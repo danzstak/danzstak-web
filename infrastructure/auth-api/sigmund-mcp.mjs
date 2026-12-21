@@ -14,6 +14,7 @@
 import { createHash } from "node:crypto";
 import { searchText } from "./epk-search.mjs";
 import { DACH_PLACE, hostOf, isDachPlace } from "./sigmund-finder.mjs";
+import { WWW_AUTHENTICATE } from "./sigmund-oauth.mjs";
 
 export const MCP_PATH = "/mcp";
 export const MCP_PROTOCOLS = Object.freeze(["2025-06-18", "2025-03-26", "2024-11-05"]);
@@ -272,6 +273,54 @@ export const TOOLS = Object.freeze([
   }
 ]);
 
+// Sign-in, part B (spec 64 section 3): tools that read the member's own DanzStak account. They are listed and answered
+// only while sign-in is on (SIGMUND_SIGNIN=on, the owner's yes after the 24 Dec submissions), and only with an access
+// token from the sign-in (sigmund-oauth.mjs checkBearer) that carries the tool's scope. No token: HTTP 401 with the
+// WWW-Authenticate line that points the AI app at the sign-in; a token without the scope: HTTP 403 insufficient_scope.
+export const MEMBER_TOOLS = Object.freeze([
+  {
+    name: "my_epk",
+    title: "See my EPKs",
+    scope: "epk.read",
+    description: "Lists the signed-in artist's own EPKs on DanzStak: each one's name, whether it is published, its public link, and what is still missing before it can go with a pitch (a photo, a bio, a music link, a live video or photo, a booking contact). Reads only the artist's own account; changes nothing.",
+    inputSchema: { type: "object", properties: { language: LANGUAGE_FIELD }, additionalProperties: false },
+    annotations: { title: "See my EPKs", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+  }
+]);
+const MEMBER_SCOPE = Object.freeze(Object.fromEntries(MEMBER_TOOLS.map(tool => [tool.name, tool.scope])));
+// What tools/list shows: the tool without the scope field, which is the server's own.
+const listed = tool => { const { scope: _scope, ...shown } = tool; return { ...shown, annotations: { ...tool.annotations } }; };
+
+// Words for the signed-in answers (owner's OK pending, as all connector copy). Missing parts use epkGate's keys.
+const MEMBER_SAY = {
+  en: { signIn: "Sign in with your DanzStak account to use this.", scope: "Sign in again and allow Sigmund to see your EPKs.", none: "You don't have an EPK on DanzStak yet. Make one in the EPK builder.", head: "Your EPKs:", published: "published", draft: "not published yet", ready: "ready to pitch", needs: "still needs", publish: "publish it",
+    parts: { name: "the act name", photo: "a photo", bio: "a bio", music: "a music link", live: "a live video or photo", contact: "a booking email or phone" } },
+  it: { signIn: "Accedi con il tuo account DanzStak per usarlo.", scope: "Accedi di nuovo e consenti a Sigmund di vedere i tuoi EPK.", none: "Non hai ancora un EPK su DanzStak. Creane uno nell'EPK builder.", head: "I tuoi EPK:", published: "pubblicato", draft: "non ancora pubblicato", ready: "pronto per le proposte", needs: "manca ancora", publish: "pubblicalo",
+    parts: { name: "il nome dell'artista", photo: "una foto", bio: "una bio", music: "un link alla musica", live: "un video o una foto dal vivo", contact: "un'email o un telefono per il booking" } },
+  fr: { signIn: "Connecte-toi avec ton compte DanzStak pour l'utiliser.", scope: "Reconnecte-toi et autorise Sigmund à voir tes EPK.", none: "Tu n'as pas encore d'EPK sur DanzStak. Crée-en un dans l'EPK builder.", head: "Tes EPK :", published: "publié", draft: "pas encore publié", ready: "prêt pour les propositions", needs: "il manque encore", publish: "le publier",
+    parts: { name: "le nom de l'artiste", photo: "une photo", bio: "une bio", music: "un lien vers la musique", live: "une vidéo ou une photo en live", contact: "un e-mail ou un téléphone de booking" } },
+  es: { signIn: "Inicia sesión con tu cuenta de DanzStak para usarlo.", scope: "Vuelve a iniciar sesión y permite que Sigmund vea tus EPK.", none: "Todavía no tienes un EPK en DanzStak. Crea uno en el EPK builder.", head: "Tus EPK:", published: "publicado", draft: "aún sin publicar", ready: "listo para proponer", needs: "aún falta", publish: "publicarlo",
+    parts: { name: "el nombre del artista", photo: "una foto", bio: "una bio", music: "un enlace a la música", live: "un vídeo o una foto en directo", contact: "un email o un teléfono de booking" } }
+};
+export const MEMBER_WORDS = MEMBER_SAY;
+const EPK_PARTS = Object.freeze(["name", "photo", "bio", "music", "live", "contact"]);
+
+// One EPK as the connector shows it: only what the artist would see on My EPKs. Never the booking email or phone
+// themselves, never a private share link, never a file key.
+export function epkCard(row = {}) {
+  const missing = (Array.isArray(row.missing) ? row.missing : []).filter(part => EPK_PARTS.includes(part));
+  const published = row.published === true;
+  return {
+    name: clean(row.label || row.artistName, 120) || "EPK",
+    artistName: clean(row.artistName, 120),
+    published,
+    link: published && /^https:\/\/[^\s"'<>]{4,300}$/.test(String(row.link || "")) ? String(row.link) : "",
+    missing,
+    ready: published && !missing.length,
+    updatedAt: /^\d{4}-\d{2}-\d{2}/.test(String(row.updatedAt || "")) ? String(row.updatedAt).slice(0, 10) : ""
+  };
+}
+
 // A real calendar date, year-month-day; "" when none was given; null when it isn't one.
 export function dayOf(raw) {
   const value = String(raw ?? "").trim();
@@ -316,9 +365,11 @@ export function draftRequest(name, args = {}) {
 const DRAFT_TOOLS = new Set(["review_epk", "plan_run", "write_press_release", "plan_promo"]);
 // loadDirectory: the directory rows (index.mjs gives a cached read). ask: Ask Sigmund's answer ({ question, language }) →
 // { status, data }. foundingOpen: whether founding places are open. db/commands/tableName: limits and counts.
-export function createSigmundMcp({ db, commands, tableName, loadDirectory = async () => [], ask = null, write = null, foundingOpen = async () => false, salt = "", clock = Date.now, log = () => {} }) {
+export function createSigmundMcp({ db, commands, tableName, loadDirectory = async () => [], ask = null, write = null, foundingOpen = async () => false, member = null, salt = "", clock = Date.now, log = () => {} }) {
   const { UpdateItemCommand } = commands;
-  const headers = { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-expose-headers": "mcp-protocol-version" };
+  // Signed-in tools: member = { enabled(), bearer(event) -> { userId, scopes } | null, epks(userId) -> rows }.
+  const memberOn = () => Boolean(member?.enabled?.());
+  const headers = { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-expose-headers": "mcp-protocol-version, www-authenticate" };
   const http = (statusCode, data) => ({ statusCode, headers, body: data === null ? "" : JSON.stringify(data) });
   const rpc = (id, result) => http(200, { jsonrpc: "2.0", id, result });
   const rpcError = (id, code, message) => http(200, { jsonrpc: "2.0", id: id ?? null, error: { code, message } });
@@ -388,6 +439,20 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
     return { result: text(say.unknown, null, true), outcome: "unknown" };
   }
 
+  async function callMemberTool(name, args, who) {
+    const lang = language(args?.language), words = MEMBER_SAY[lang];
+    if (name === "my_epk") {
+      const cards = (await member.epks(who.userId)).slice(0, 20).map(epkCard);
+      if (!cards.length) return { result: text(words.none, { epks: [] }), outcome: "empty" };
+      const line = card => {
+        const needs = [...card.missing.map(part => words.parts[part]), ...(card.published ? [] : [words.publish])];
+        return `- ${card.name}${card.artistName && card.artistName !== card.name ? ` (${card.artistName})` : ""}: ${card.published ? words.published : words.draft}${card.link ? ` ${card.link}` : ""}; ${card.ready ? words.ready : `${words.needs}: ${needs.join(", ")}`}`;
+      };
+      return { result: text([words.head, cards.map(line).join("\n")].join("\n\n"), { epks: cards }), outcome: "ok" };
+    }
+    return { result: text(SAY[lang].unknown, null, true), outcome: "unknown" };
+  }
+
   async function handle(event) {
     const method = event.requestContext?.http?.method || event.httpMethod;
     if (method === "OPTIONS") return { statusCode: 204, headers: { ...headers, "access-control-allow-methods": "POST, GET, OPTIONS", "access-control-allow-headers": "content-type, authorization, mcp-protocol-version, mcp-session-id, accept" }, body: "" };
@@ -408,19 +473,35 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
       });
     }
     if (call === "ping") return rpc(id, {});
-    if (call === "tools/list") return rpc(id, { tools: TOOLS.map(tool => ({ ...tool, annotations: { ...tool.annotations } })) });
+    if (call === "tools/list") return rpc(id, { tools: [...TOOLS, ...(memberOn() ? MEMBER_TOOLS : [])].map(listed) });
     if (call === "tools/call") {
       const name = String(params?.name || "");
-      if (!TOOLS.some(tool => tool.name === name)) return rpcError(id, -32602, `Sigmund has no tool called ${clean(name, 40) || "that"}.`);
+      const memberTool = memberOn() && Object.hasOwn(MEMBER_SCOPE, name);
+      if (!memberTool && !TOOLS.some(tool => tool.name === name)) return rpcError(id, -32602, `Sigmund has no tool called ${clean(name, 40) || "that"}.`);
       const started = clock();
-      const limit = await underLimit(event.requestContext?.http?.sourceIp || event.requestContext?.identity?.sourceIp || "");
+      let who = null;
+      if (memberTool) {
+        const words = MEMBER_SAY[language(params?.arguments?.language)];
+        try { who = await member.bearer(event); } catch { who = null; }
+        if (!who?.userId) {
+          await count(name, app, "signed_out");
+          return { ...rpcError(id, -32001, words.signIn), statusCode: 401, headers: { ...headers, "www-authenticate": WWW_AUTHENTICATE } };
+        }
+        if (!Array.isArray(who.scopes) || !who.scopes.includes(MEMBER_SCOPE[name])) {
+          await count(name, app, "scope");
+          return { ...rpcError(id, -32001, words.scope), statusCode: 403, headers: { ...headers, "www-authenticate": `Bearer error="insufficient_scope", scope="${MEMBER_SCOPE[name]}", ${WWW_AUTHENTICATE.slice("Bearer ".length)}` } };
+        }
+      }
+      // Signed in: the member's own counter (the hashed account), not the network address.
+      const limit = await underLimit(who ? `member:${who.userId}` : event.requestContext?.http?.sourceIp || event.requestContext?.identity?.sourceIp || "");
       if (!limit.ok) {
         await count(name, app, "limited");
         log("sigmund mcp", { tool: name, app, outcome: "limited", caller: limit.who.slice(0, 12) });
         return rpc(id, text(SAY[language(params?.arguments?.language)][limit.which], null, true));
       }
       let out;
-      try { out = await callTool(name, params?.arguments && typeof params.arguments === "object" ? params.arguments : {}, app); }
+      const args = params?.arguments && typeof params.arguments === "object" ? params.arguments : {};
+      try { out = who ? await callMemberTool(name, args, who) : await callTool(name, args, app); }
       catch (error) { log("sigmund mcp failed", { tool: name, reason: error?.name || "Error" }); out = { result: text(SAY[language(params?.arguments?.language)].cantWrite, null, true), outcome: "failed" }; }
       await count(name, app, out.outcome);
       log("sigmund mcp", { tool: name, app, outcome: out.outcome, caller: limit.who.slice(0, 12), ms: clock() - started });
