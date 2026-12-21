@@ -2,8 +2,8 @@
  "release": "2026-12-21",
  "format": "FOR IMMEDIATE RELEASE",
  "headline": {
-  "v1": "DanzStak Opens Its Music Business Assistant, Sigmund, to Other AI Apps",
-  "v2-booking-agent-tool": "DanzStak Opens Sigmund, Its Booking Agent Tool and Music Business Assistant, to Other AI Apps"
+  "v1": "first headline (release-en-v1.json in the private bucket)",
+  "v2-booking-agent-tool": "the owner's 21 Dec headline (release-en.json in the private bucket)"
  },
  "wire": "The Signal by DanzStak <invites@signal.danzstak.com>, Reply-To press@danzstak.com",
  "sentBy": "Claude (managing session), owner's yes 21 Dec 2026",
