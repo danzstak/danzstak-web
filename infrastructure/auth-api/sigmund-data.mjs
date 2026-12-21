@@ -38,6 +38,9 @@ const matchesWord = (what, word) => has(what, word) || (GENRES[genreOf(word)] ||
 export function rankClubs(records, { kind, query, place }, limit = SIGMUND_DATA_LIMIT) {
   const wanted = PLACE_KINDS[kind] || "club";
   const placeWords = townWords(place), queryWords = words(query);
+  // A genre asked for in a town: the places that list it come first, before tier (eval 20 Dec set 5, #267: "about 8
+  // metal clubs in Paris", but two of the five cards were higher-tier clubs that don't list metal).
+  const genre = placeWords.length ? genreOf(query) : "";
   const out = [];
   for (const record of records) {
     if ((record.kind || "club") !== wanted) continue;
@@ -48,9 +51,9 @@ export function rankClubs(records, { kind, query, place }, limit = SIGMUND_DATA_
     const hits = queryWords.filter(word => matchesWord(what, word)).length;
     if (!placeWords.length && queryWords.length && !hits) continue;
     if (!placeWords.length && !queryWords.length) continue;
-    out.push({ record: shown, score: hits });
+    out.push({ record: shown, score: hits, fits: genre ? matchesWord(what, genre) : true });
   }
-  return out.sort((a, b) => (TIER_RANK[a.record.tier] ?? 2) - (TIER_RANK[b.record.tier] ?? 2) || b.score - a.score || (b.record.contactVerdict === "verified") - (a.record.contactVerdict === "verified") || (b.record.bookings || 0) - (a.record.bookings || 0) || a.record.name.localeCompare(b.record.name))
+  return out.sort((a, b) => (b.fits - a.fits) || (TIER_RANK[a.record.tier] ?? 2) - (TIER_RANK[b.record.tier] ?? 2) || b.score - a.score || (b.record.contactVerdict === "verified") - (a.record.contactVerdict === "verified") || (b.record.bookings || 0) - (a.record.bookings || 0) || a.record.name.localeCompare(b.record.name))
     .slice(0, limit).map(item => item.record);
 }
 
@@ -74,13 +77,14 @@ export function countPlaces(records, { kind, query, place }) {
 
 const KIND_WORD = { club: "club", promoter: "promoter", record_shop: "record shop", radio: "radio", outlet: "press" };
 // What Sigmund and the card may say about a place: public facts and its status in plain words, no contact details.
+// Every genre the count matched on is shown (up to 8), so a place counted for a genre never looks like it lacks it.
 export function clubCard(record, now = Date.now()) {
   return {
     kind: KIND_WORD[record.kind] || "club",
     title: clean(record.name, 120),
     subtitle: clean(record.locality || record.address || list(record.regions)[0], 120),
     url: https(record.website),
-    facts: [clean(record.locality, 80), clean(record.address, 160), list(record.categories).slice(0, 3).join(", "), list(record.genres).slice(0, 3).join(", "), clean(String(record.outletKind || "").replace(/_/g, " "), 30), plainStatus(record, now)].filter(Boolean).join(" · ")
+    facts: [clean(record.locality, 80), clean(record.address, 160), list(record.categories).slice(0, 4).join(", "), list(record.genres).slice(0, 8).join(", "), clean(String(record.outletKind || "").replace(/_/g, " "), 30), plainStatus(record, now)].filter(Boolean).join(" · ")
   };
 }
 
