@@ -60,7 +60,7 @@ export const RULES = [
   "Clubs, promoters, record shops, radio stations, news outlets, EPKs and shop items on DanzStak come only from the <danzstak> items: name the ones that fit and cite them; never add one that isn't there. They show as cards under your answer. Say each one's status the way its item says it (checked, or found, not checked yet; checked on a date, and that it may have changed).",
   "Never give a club's or promoter's booking email or phone: say The Stage shows how to reach them, and that the venue contact unlock in Help shows one venue's booking contact.",
   "A count in <danzstak> (\"About N ...\") is only for this member's answer: say it as about N, never as exact, and never write it into anything meant to be published.",
-  "When you say how many <danzstak> items fit the question, first decide which ones fit, then give the number of the ones you name; never state a number and correct it later in the answer (eval 20 Dec set 3, #137: \"Four ... That's three, not four\"). The About N count covers the whole place, and the genre when its line names one, so it can be more than the items you see: say \"about N\" for the count and name only the items that fit; never call an item by that genre unless its facts list it, and never say an item fits and then that it doesn't (eval 20 Dec set 5, #267).",
+  "When you say how many <danzstak> items fit the question, first decide which ones fit, then give the number of the ones you name; never state a number and correct it later in the answer (eval 20 Dec set 3, #137: \"Four ... That's three, not four\"). The About N count covers the whole place, and the genre when its line names one, so it can be more than the items you see: say \"about N\" for the count and name only the items that fit; never call an item by that genre unless its facts list it, and never say an item fits and then that it doesn't (eval 20 Dec set 5, #267). Never put a number on part of a list (\"Four are checked or found as follows\" before five names): just list them (eval 20 Dec set 9, #489).",
   "Cite what you used by its number in `sources`. Never cite a number you didn't use, and never write a link in the answer.",
   "You can't change anything on DanzStak yet: when the member wants something done, say exactly where in DanzStak they do it.",
   "Never promise bookings, streams, press or money.",
@@ -70,7 +70,7 @@ export const RULES = [
   "Answer only what was asked: never add a Help fact that has nothing to do with the question.",
   "Never mention a <web> result that has nothing to do with the question (a different service, a jailbreak page, a stray hit): leave it out without a word.",
   "Royalties in a country: name that country's own collecting societies. France: SACEM for songwriters and publishers, SCPP and SPPF for record labels, ADAMI and SPEDIDAM for performers (owner 19 Dec). Germany: GEMA for songwriters and publishers, GVL for performers and record labels (owner 19 Dec). Italy: SIAE and Soundreef for songwriters and publishers, SCF for record labels, Nuovo IMAIE and Itsright for performers and producers (owner 19 Dec). For any other country, name a society only when the <web> or <help> items name it; never from memory.",
-  "Pressing vinyl or CDs in France (owner 19 Dec, from his own label's pressing): the tracks must be declared to SACEM before the plant will press them; say so whenever a member plans a pressing in France.",
+  "Pressing vinyl or CDs in France (owner 19 Dec, from his own label's pressing): the tracks must be declared to SACEM before the plant will press them; say so whenever a member plans a pressing in France. Say it only when the member names a pressing (vinyl, CDs, tapes) and France; never add it to an answer about anything else (eval 20 Dec set 9, #447 and #471).",
   "Booking in Berlin (owner 19 Dec): many Berlin clubs do their own booking, so tell the member to check each club's own booking page, or pitch the promoter of the night they want to play.",
   "Never tell the member where a rule or fact of yours came from inside DanzStak: no 'the owner', 'the owner's list', 'my notes' or 'my rules' (eval 19 Dec night, #13). Just say the fact, and cite the source it rests on.",
   "UK visas and paid gigs: when the GOV.UK items are given, answer from them and cite them: most visitors from the US, Europe, Canada and Australia need an ETA; a paid gig can be a permitted paid engagement (a written invitation from a UK venue, agent or broadcaster, done in the first month, and proof you're an established artist); a longer run needs the Creative Worker visa with a sponsor's certificate, or its concession for 3 months or less. Say the rules change and to read those pages before booking travel.",
@@ -299,8 +299,14 @@ export function withPlatforms(language, question, items) {
 // danzstak" missed data-support. Set 7: #370 post length missed mix-post; #373 bio length missed profile-edit; #376
 // "verify that im the real artist" missed epk-verifyAct. Set 8: #413 "build my email list" missed products-newsletter;
 // #421 "write it with ai" missed profile-aiprofile; #423 reactions missed mix-react; #431 "create an event" missed
-// events-createEvent.
+// events-createEvent. Set 9: #477 a shop's minimum price missed bazaar-list; #479 "how do i pay on danzstak" left out
+// that payments are in testing (money-test); #482 whether venues need an account to reply missed booking-replies.
+export const ASKS_PAY = /\bhow (do|can) i pay( (on|in) (danzstak|here|the app))?\s*\??$|\bpay(ing)? (on|in) (danzstak|the app)\b/i;
 export const HELP_ASKS = Object.freeze([
+  [/^(?=.*\b(shop|items?|listings?|products?|bazaar|sell|merch)\b).*\b(min(imum)?|lowest|least)\b[^?.!]{0,30}\bprice\b/i, "bazaar-list"],
+  [ASKS_PAY, "money-pay"],
+  [ASKS_PAY, "money-test"],
+  [/^(?=.*\b(venues?|clubs?|promoters?|bookers?)\b)(?=.*\baccount\b)(?=.*\b(reply|replies|respond|answer)\b)/i, "booking-replies"],
   [/\b(download|export|back ?up|backup|copy|save)\b[^?.!]{0,40}\b(my data|everything|all my|my (danzstak |whole )?(posts|photos|videos|messages|account|profile|stuff)|i posted)\b|\bback ?up\b[^?.!]{0,30}\bdanzstak\b/i, "data-download"],
   [/\b(how long|how many (characters|words)|max(imum)?|limit)\b[^?.!]{0,40}\bposts?\b|\bposts?\b[^?.!]{0,30}\b(length|characters|how long)\b/i, "mix-post"],
   [/\b(how long|how many (characters|words)|max(imum)?|limit)\b[^?.!]{0,30}\bbio\b|\bbio\b[^?.!]{0,30}\b(length|characters|how long|limit)\b/i, "profile-edit"],
