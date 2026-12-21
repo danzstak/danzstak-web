@@ -79,7 +79,7 @@ const path = require("path");
   assert.equal(S.aboutDanzStak("Best lasagne recipe?"), false);
   assert.ok(S.searchHelp("en", "How do I delete a post").length > 0, "Help answers how to delete a post");
   const sigmundSource = fs.readFileSync("infrastructure/auth-api/sigmund.mjs", "utf8");
-  assert.match(sigmundSource, /music === false && !aboutDanzStak\(question, history\) && !SHOW_ASK\.test\(question\) && !helpItems\.length/, "refused only when it isn't about DanzStak and Help has nothing");
+  assert.match(sigmundSource, /music === false && !aboutDanzStak\(question, history\) && !SHOW_ASK\.test\(question\) && !MUSIC_BUSINESS\.test\(question\) && !helpItems\.length/, "refused only when it isn't about DanzStak and Help has nothing");
   assert.match(sigmundSource, /Every question about using DanzStak is true/);
   // Owner 2026-12-08: "Sigmund should also know publishing weather that's books, music, trademarks, and how royalties work".
   assert.match(sigmundSource, /publishing \(music publishing and book publishing/); assert.match(sigmundSource, /royalties of every kind/);

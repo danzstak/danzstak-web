@@ -12,7 +12,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
 
   // #67: "who are you" is never turned away as off topic.
   assert.ok(S.SHOW_ASK.test("who are you"));
-  assert.match(source, /!aboutDanzStak\(question, history\) && !SHOW_ASK\.test\(question\) && !helpItems\.length/);
+  assert.match(source, /!aboutDanzStak\(question, history\) && !SHOW_ASK\.test\(question\) && !MUSIC_BUSINESS\.test\(question\) && !helpItems\.length/);
   assert.match(S.CLASSIFY_SYSTEM, /A question about Sigmund himself[^.]*is on topic/);
 
   // #72: a Canadian work-permit question also searches canada.ca, and canada.ca counts as official.

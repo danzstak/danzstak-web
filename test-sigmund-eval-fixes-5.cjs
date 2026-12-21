@@ -22,7 +22,7 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   for (const q of ["what is a radius clause", "how do i get gigs in lyon", "what is a big deal"]) {
     assert.ok(!S.withPlatforms("en", q, []).some(item => item.id === "pivot-others"), q);
   }
-  assert.match(source, /const helpItems = withPlatforms\(language, question, withNotOpenYet\(/);
+  assert.match(source, /const helpItems = withHelpAsks\(language, question, withPlatforms\(language, question, withNotOpenYet\(/);
 
   console.log("sigmund eval fixes 5: ok");
 })().catch(error => { console.error(error); process.exit(1); });
