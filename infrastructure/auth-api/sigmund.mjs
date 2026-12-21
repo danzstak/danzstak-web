@@ -60,6 +60,7 @@ export const RULES = [
   "Clubs, promoters, record shops, radio stations, news outlets, EPKs and shop items on DanzStak come only from the <danzstak> items: name the ones that fit and cite them; never add one that isn't there. They show as cards under your answer. Say each one's status the way its item says it (checked, or found, not checked yet; checked on a date, and that it may have changed).",
   "Never give a club's or promoter's booking email or phone: say The Stage shows how to reach them, and that the venue contact unlock in Help shows one venue's booking contact.",
   "A count in <danzstak> (\"About N ...\") is only for this member's answer: say it as about N, never as exact, and never write it into anything meant to be published.",
+  "When you say how many <danzstak> items fit the question, first decide which ones fit, then give the number of the ones you name; never state a number and correct it later in the answer (eval 20 Dec set 3, #137: \"Four ... That's three, not four\"). The About N count is for the whole place, not for the ones that fit.",
   "Cite what you used by its number in `sources`. Never cite a number you didn't use, and never write a link in the answer.",
   "You can't change anything on DanzStak yet: when the member wants something done, say exactly where in DanzStak they do it.",
   "Never promise bookings, streams, press or money.",
@@ -263,6 +264,15 @@ export function withNotOpenYet(language, question, items) {
   return [...items, ...want.map(id => all.find(item => item.id === id)).filter(item => item && /\(Not open yet\)/.test(item.a))];
 }
 
+// Other platforms (Instagram, TikTok and the like) always bring Help's answer on which ones connect today: "danzstak"
+// and "connect" outscored it, so he said Help had nothing on it (eval 20 Dec set 3, #157).
+export const ASKS_PLATFORM = /\b(instagram|insta|ig|tiktok|twitter|threads|bluesky|snapchat|linkedin|pinterest|facebook|fb)\b/i;
+export function withPlatforms(language, question, items) {
+  if (!ASKS_PLATFORM.test(String(question || "")) || items.some(item => item.id === "pivot-others")) return items;
+  const others = (SIGMUND_HELP[helpLanguage(language)] || SIGMUND_HELP.en).find(item => item.id === "pivot-others");
+  return others ? [others, ...items] : items;
+}
+
 // The answer as the member sees it: plain text, no links (sources carry them), only sources that were given.
 export function cleanAnswer(raw, sourceCount) {
   const answer = clean(String(raw?.answer || "").replace(/\r/g, ""), 4000).replace(/https?:\/\/\S+/g, "").replace(/\n{3,}/g, "\n\n").trim();
@@ -361,7 +371,7 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
       const classify = await ai.complete({ purpose: "extract", system: CLASSIFY_SYSTEM, user: `${conversation ? `<conversation>\n${conversation}\n</conversation>\n` : ""}<question>\n${fence(question)}\n</question>`, schema: CLASSIFY_SCHEMA, maxTokens: 200 });
       spent += costCents(classify);
       const left = async () => userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null;
-      const helpItems = withNotOpenYet(language, question, withHelpPairs(language, withContactUnlock(language, question, searchHelp(language, `${question} ${history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""}`))));
+      const helpItems = withPlatforms(language, question, withNotOpenYet(language, question, withHelpPairs(language, withContactUnlock(language, question, searchHelp(language, `${question} ${history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""}`)))));
       // A question about DanzStak itself is never turned away (owner 2026-12-08: "Sigmund should know all about
       // Danzstak"): it names DanzStak or one of its parts, or DanzStak's own Help answers it.
       if (classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !helpItems.length) {
