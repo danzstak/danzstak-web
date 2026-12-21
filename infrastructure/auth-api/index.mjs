@@ -469,7 +469,8 @@ const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
   member: {
     enabled: () => process.env.SIGMUND_SIGNIN === "on",
     bearer: event => sigmundOauth.checkBearer(event),
-    epks: userId => connectorEpks(userId)
+    epks: userId => connectorEpks(userId),
+    pitches: userId => connectorPitches(userId)
   },
   salt: process.env.AWS_LAMBDA_FUNCTION_NAME || "danzstak",
   log: (message, details) => console.log(message, details)
@@ -488,6 +489,24 @@ async function connectorEpks(userId) {
     const shown = gate.published && publicId && item.impersonationHold?.BOOL !== true;
     return { label: item.label?.S || "", artistName: item.artistName?.S || epkKitOf(item)?.artistName || "", published: gate.published, link: shown ? epkShareLink(publicId) : "", missing: gate.missing.map(label => keyOf.get(label)).filter(Boolean), updatedAt: item.updatedAt?.S || "" };
   });
+}
+// my_pitches (part B): the member's first pitches (not follow-ups) that went out, newest first, with whether the EPK
+// link was opened, a reply came, and the place's stage on The Stage. Only the place's name and dates leave here: never
+// the recipient address, the subject or the message.
+async function connectorPitches(userId) {
+  const sent = new Set(["provider_accepted", "sent", "delivered", "bounced", "complained", "replied", "opted_out"]);
+  const [sends, workspace, opened] = await Promise.all([
+    queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :user AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":user": { S: userId }, ":prefix": { S: "TOUR_MANAGER#EMAIL_SEND#" } }, ProjectionExpression: "tourId, venueKey, venueName, #status, sentAt, providerAcceptedAt, createdAt, followUpTo, repliedAt", ExpressionAttributeNames: { "#status": "status" }, ConsistentRead: true }, 500),
+    db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ProjectionExpression: "#plan", ExpressionAttributeNames: { "#plan": "plan" }, ConsistentRead: true })).then(result => result.Item || null),
+    openedOutreachIds(userId)
+  ]);
+  let venues = [];
+  try { venues = JSON.parse(workspace?.plan?.S || "{}").venues || []; } catch { venues = []; }
+  const stages = new Map((Array.isArray(venues) ? venues : []).map(venue => [String(venue?.venueKey || ""), stageOf(venue?.booking?.status)]));
+  return sends.filter(item => !item.followUpTo?.S && sent.has(item.status?.S || "")).map(item => ({
+    venueName: item.venueName?.S || "", sentAt: item.sentAt?.S || item.providerAcceptedAt?.S || item.createdAt?.S || "", status: item.status?.S || "",
+    replied: Boolean(item.repliedAt?.S), opened: Boolean(opened?.has(item.tourId.S.slice("TOUR_MANAGER#EMAIL_SEND#".length))), stage: stages.get(item.venueKey?.S || "") || ""
+  })).sort((a, b) => b.sentAt.localeCompare(a.sentAt));
 }
 // Sigmund sign-in (spec 64 section 5, part A): off until SIGMUND_SIGNIN=on (owner's yes after the 24 Dec submissions).
 const sigmundOauth = createSigmundOauth({
