@@ -93,7 +93,7 @@ import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTI
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
-import { EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
+import { EPK_REQUIREMENTS, EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
 import { MAX_ROUTE_STOPS, cleanDateOptions, planRouteDates, withRoadLegs } from "./booking-route-dates.mjs";
 import { VENUE_REPORT_OWNER, cleanReport, freshness, signalFromItem, signalUpdate, sortByFreshness, validSignalVenueKey, venueSignalKey } from "./booking-venue-signals.mjs";
 import { createMarketplace, bazaarProductView } from "./marketplace.mjs";
@@ -465,9 +465,30 @@ const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
   ask: question => sigmundHandler().answer(question),
   write: request => sigmundHandler().draft(request),
   foundingOpen: () => sigmundCached(mcpFoundingCache, async () => Boolean((await signupCap.status()).open)),
+  // Sign-in, part B: the signed-in tools, only while SIGMUND_SIGNIN=on and only with the sign-in's own access token.
+  member: {
+    enabled: () => process.env.SIGMUND_SIGNIN === "on",
+    bearer: event => sigmundOauth.checkBearer(event),
+    epks: userId => connectorEpks(userId)
+  },
   salt: process.env.AWS_LAMBDA_FUNCTION_NAME || "danzstak",
   log: (message, details) => console.log(message, details)
 });
+// my_epk (part B): each of the member's EPKs as My EPKs shows it, with what epkGate says is still missing. The public
+// link only for a published EPK that isn't held for review; never the kit's booking email or phone themselves.
+async function connectorEpks(userId) {
+  const [main, others] = await Promise.all([
+    db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: EPK_WORKSPACE_KEY } }, ConsistentRead: true })).then(result => result.Item || null),
+    queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :user AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":user": { S: userId }, ":prefix": { S: epkRecordPrefix } }, ConsistentRead: true }, 50)
+  ]);
+  const rows = [...(main ? [["main", main]] : []), ...others.map(item => [item.tourId.S.slice(epkRecordPrefix.length), item]).filter(([id]) => epkIdPattern.test(id))];
+  const keyOf = new Map(EPK_REQUIREMENTS.map(([key, label]) => [label, key]));
+  return rows.map(([, item]) => {
+    const gate = epkGate(item), publicId = validEpkId(item.publicId?.S) ? item.publicId.S : "";
+    const shown = gate.published && publicId && item.impersonationHold?.BOOL !== true;
+    return { label: item.label?.S || "", artistName: item.artistName?.S || epkKitOf(item)?.artistName || "", published: gate.published, link: shown ? epkShareLink(publicId) : "", missing: gate.missing.map(label => keyOf.get(label)).filter(Boolean), updatedAt: item.updatedAt?.S || "" };
+  });
+}
 // Sigmund sign-in (spec 64 section 5, part A): off until SIGMUND_SIGNIN=on (owner's yes after the 24 Dec submissions).
 const sigmundOauth = createSigmundOauth({
   db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, UpdateItemCommand, QueryCommand },
