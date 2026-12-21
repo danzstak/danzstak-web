@@ -285,6 +285,14 @@ export const MEMBER_TOOLS = Object.freeze([
     description: "Lists the signed-in artist's own EPKs on DanzStak: each one's name, whether it is published, its public link, and what is still missing before it can go with a pitch (a photo, a bio, a music link, a live video or photo, a booking contact). Reads only the artist's own account; changes nothing.",
     inputSchema: { type: "object", properties: { language: LANGUAGE_FIELD }, additionalProperties: false },
     annotations: { title: "See my EPKs", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+  },
+  {
+    name: "my_pitches",
+    title: "See my pitches",
+    scope: "epk.read",
+    description: "Lists the signed-in artist's own booking pitches sent through DanzStak's The Stage, newest first: the club or promoter, the day it went out, and how far it got (sent, EPK opened, replied, booked, or bounced), with totals. Never shows the club's email address. Reads only the artist's own account; changes nothing.",
+    inputSchema: { type: "object", properties: { language: LANGUAGE_FIELD }, additionalProperties: false },
+    annotations: { title: "See my pitches", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
   }
 ]);
 const MEMBER_SCOPE = Object.freeze(Object.fromEntries(MEMBER_TOOLS.map(tool => [tool.name, tool.scope])));
@@ -293,17 +301,34 @@ const listed = tool => { const { scope: _scope, ...shown } = tool; return { ...s
 
 // Words for the signed-in answers (owner's OK pending, as all connector copy). Missing parts use epkGate's keys.
 const MEMBER_SAY = {
-  en: { signIn: "Sign in with your DanzStak account to use this.", scope: "Sign in again and allow Sigmund to see your EPKs.", none: "You don't have an EPK on DanzStak yet. Make one in the EPK builder.", head: "Your EPKs:", published: "published", draft: "not published yet", ready: "ready to pitch", needs: "still needs", publish: "publish it",
+  en: { pitchNone: "You haven't sent a pitch from DanzStak yet. Pitches go out from The Stage.", pitchHead: "Your pitches:", pitchTotals: t => `${t.sent} sent, ${t.opened} EPK opened, ${t.replied} replied, ${t.booked} booked.`, states: { sent: "sent", opened: "EPK opened", replied: "replied", booked: "booked", bounced: "didn't arrive" }, signIn: "Sign in with your DanzStak account to use this.", scope: "Sign in again and allow Sigmund to see your EPKs.", none: "You don't have an EPK on DanzStak yet. Make one in the EPK builder.", head: "Your EPKs:", published: "published", draft: "not published yet", ready: "ready to pitch", needs: "still needs", publish: "publish it",
     parts: { name: "the act name", photo: "a photo", bio: "a bio", music: "a music link", live: "a live video or photo", contact: "a booking email or phone" } },
-  it: { signIn: "Accedi con il tuo account DanzStak per usarlo.", scope: "Accedi di nuovo e consenti a Sigmund di vedere i tuoi EPK.", none: "Non hai ancora un EPK su DanzStak. Creane uno nell'EPK builder.", head: "I tuoi EPK:", published: "pubblicato", draft: "non ancora pubblicato", ready: "pronto per le proposte", needs: "manca ancora", publish: "pubblicalo",
+  it: { pitchNone: "Non hai ancora inviato proposte da DanzStak. Le proposte partono da The Stage.", pitchHead: "Le tue proposte:", pitchTotals: t => `${t.sent} inviate, ${t.opened} EPK aperti, ${t.replied} risposte, ${t.booked} date confermate.`, states: { sent: "inviata", opened: "EPK aperto", replied: "ha risposto", booked: "data confermata", bounced: "non è arrivata" }, signIn: "Accedi con il tuo account DanzStak per usarlo.", scope: "Accedi di nuovo e consenti a Sigmund di vedere i tuoi EPK.", none: "Non hai ancora un EPK su DanzStak. Creane uno nell'EPK builder.", head: "I tuoi EPK:", published: "pubblicato", draft: "non ancora pubblicato", ready: "pronto per le proposte", needs: "manca ancora", publish: "pubblicalo",
     parts: { name: "il nome dell'artista", photo: "una foto", bio: "una bio", music: "un link alla musica", live: "un video o una foto dal vivo", contact: "un'email o un telefono per il booking" } },
-  fr: { signIn: "Connecte-toi avec ton compte DanzStak pour l'utiliser.", scope: "Reconnecte-toi et autorise Sigmund à voir tes EPK.", none: "Tu n'as pas encore d'EPK sur DanzStak. Crée-en un dans l'EPK builder.", head: "Tes EPK :", published: "publié", draft: "pas encore publié", ready: "prêt pour les propositions", needs: "il manque encore", publish: "le publier",
+  fr: { pitchNone: "Tu n'as pas encore envoyé de proposition depuis DanzStak. Les propositions partent de The Stage.", pitchHead: "Tes propositions :", pitchTotals: t => `${t.sent} envoyées, ${t.opened} EPK ouverts, ${t.replied} réponses, ${t.booked} dates confirmées.`, states: { sent: "envoyée", opened: "EPK ouvert", replied: "a répondu", booked: "date confirmée", bounced: "n'est pas arrivée" }, signIn: "Connecte-toi avec ton compte DanzStak pour l'utiliser.", scope: "Reconnecte-toi et autorise Sigmund à voir tes EPK.", none: "Tu n'as pas encore d'EPK sur DanzStak. Crée-en un dans l'EPK builder.", head: "Tes EPK :", published: "publié", draft: "pas encore publié", ready: "prêt pour les propositions", needs: "il manque encore", publish: "le publier",
     parts: { name: "le nom de l'artiste", photo: "une photo", bio: "une bio", music: "un lien vers la musique", live: "une vidéo ou une photo en live", contact: "un e-mail ou un téléphone de booking" } },
-  es: { signIn: "Inicia sesión con tu cuenta de DanzStak para usarlo.", scope: "Vuelve a iniciar sesión y permite que Sigmund vea tus EPK.", none: "Todavía no tienes un EPK en DanzStak. Crea uno en el EPK builder.", head: "Tus EPK:", published: "publicado", draft: "aún sin publicar", ready: "listo para proponer", needs: "aún falta", publish: "publicarlo",
+  es: { pitchNone: "Todavía no has enviado propuestas desde DanzStak. Las propuestas salen de The Stage.", pitchHead: "Tus propuestas:", pitchTotals: t => `${t.sent} enviadas, ${t.opened} EPK abiertos, ${t.replied} respuestas, ${t.booked} fechas confirmadas.`, states: { sent: "enviada", opened: "EPK abierto", replied: "ha respondido", booked: "fecha confirmada", bounced: "no llegó" }, signIn: "Inicia sesión con tu cuenta de DanzStak para usarlo.", scope: "Vuelve a iniciar sesión y permite que Sigmund vea tus EPK.", none: "Todavía no tienes un EPK en DanzStak. Crea uno en el EPK builder.", head: "Tus EPK:", published: "publicado", draft: "aún sin publicar", ready: "listo para proponer", needs: "aún falta", publish: "publicarlo",
     parts: { name: "el nombre del artista", photo: "una foto", bio: "una bio", music: "un enlace a la música", live: "un vídeo o una foto en directo", contact: "un email o un teléfono de booking" } }
 };
 export const MEMBER_WORDS = MEMBER_SAY;
 const EPK_PARTS = Object.freeze(["name", "photo", "bio", "music", "live", "contact"]);
+
+// One pitch as the connector shows it: the place, the day it went out and how far it got. Never the address it went
+// to, the subject or the message. `stage` is the booking pipeline's stage for that place.
+const PITCH_STATES = Object.freeze(["sent", "opened", "replied", "booked", "bounced"]);
+export function pitchCard(row = {}) {
+  const stage = String(row.stage || "");
+  const state = ["confirmed", "played"].includes(stage) ? "booked"
+    : row.replied === true || ["replied", "offer"].includes(stage) ? "replied"
+    : row.status === "bounced" ? "bounced"
+    : row.opened === true ? "opened" : "sent";
+  return { place: clean(row.venueName, 120) || "Venue", sentOn: /^\d{4}-\d{2}-\d{2}/.test(String(row.sentAt || "")) ? String(row.sentAt).slice(0, 10) : "", state };
+}
+export function pitchTotals(cards = []) {
+  const at = state => cards.filter(card => card.state === state).length;
+  const booked = at("booked"), replied = at("replied") + booked;
+  return { sent: cards.length, opened: at("opened") + replied, replied, booked };
+}
 
 // One EPK as the connector shows it: only what the artist would see on My EPKs. Never the booking email or phone
 // themselves, never a private share link, never a file key.
@@ -367,7 +392,7 @@ const DRAFT_TOOLS = new Set(["review_epk", "plan_run", "write_press_release", "p
 // { status, data }. foundingOpen: whether founding places are open. db/commands/tableName: limits and counts.
 export function createSigmundMcp({ db, commands, tableName, loadDirectory = async () => [], ask = null, write = null, foundingOpen = async () => false, member = null, salt = "", clock = Date.now, log = () => {} }) {
   const { UpdateItemCommand } = commands;
-  // Signed-in tools: member = { enabled(), bearer(event) -> { userId, scopes } | null, epks(userId) -> rows }.
+  // Signed-in tools: member = { enabled(), bearer(event) -> { userId, scopes } | null, epks(userId), pitches(userId) -> rows }.
   const memberOn = () => Boolean(member?.enabled?.());
   const headers = { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*", "access-control-expose-headers": "mcp-protocol-version, www-authenticate" };
   const http = (statusCode, data) => ({ statusCode, headers, body: data === null ? "" : JSON.stringify(data) });
@@ -449,6 +474,13 @@ export function createSigmundMcp({ db, commands, tableName, loadDirectory = asyn
         return `- ${card.name}${card.artistName && card.artistName !== card.name ? ` (${card.artistName})` : ""}: ${card.published ? words.published : words.draft}${card.link ? ` ${card.link}` : ""}; ${card.ready ? words.ready : `${words.needs}: ${needs.join(", ")}`}`;
       };
       return { result: text([words.head, cards.map(line).join("\n")].join("\n\n"), { epks: cards }), outcome: "ok" };
+    }
+    if (name === "my_pitches") {
+      const all = (await member.pitches(who.userId)).map(pitchCard), cards = all.slice(0, 25);
+      if (!all.length) return { result: text(words.pitchNone, { pitches: [], totals: pitchTotals([]) }), outcome: "empty" };
+      const totals = pitchTotals(all);
+      const line = card => `- ${card.place}${card.sentOn ? `, ${card.sentOn}` : ""}: ${words.states[card.state]}`;
+      return { result: text([words.pitchHead, cards.map(line).join("\n"), words.pitchTotals(totals)].join("\n\n"), { pitches: cards, totals }), outcome: "ok" };
     }
     return { result: text(SAY[lang].unknown, null, true), outcome: "unknown" };
   }
