@@ -96,7 +96,7 @@ const fs = require("fs");
 
   // Wiring: the connector's member tools ride the sign-in switch and checkBearer; my_epk reads the kit through epkGate.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
-  assert.match(index, /member: \{\n\s+enabled: \(\) => process\.env\.SIGMUND_SIGNIN === "on",\n\s+bearer: event => sigmundOauth\.checkBearer\(event\),\n\s+epks: userId => connectorEpks\(userId\)/);
+  assert.match(index, /member: \{\r?\n\s+enabled: \(\) => process\.env\.SIGMUND_SIGNIN === "on",\r?\n\s+bearer: event => sigmundOauth\.checkBearer\(event\),\r?\n\s+epks: userId => connectorEpks\(userId\)/);
   const reader = index.slice(index.indexOf("async function connectorEpks"), index.indexOf("// Sigmund sign-in"));
   assert.match(reader, /epkGate\(item\)/);
   assert.match(reader, /item\.impersonationHold\?\.BOOL !== true/);
