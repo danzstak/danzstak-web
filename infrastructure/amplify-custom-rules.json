@@ -150,6 +150,11 @@
     "status": "301"
   },
   {
+    "source": "/how-to-make-an-epk.html/",
+    "target": "/how-to-make-an-epk.html",
+    "status": "301"
+  },
+  {
     "source": "/signal-bot.html/",
     "target": "/signal-bot.html",
     "status": "301"

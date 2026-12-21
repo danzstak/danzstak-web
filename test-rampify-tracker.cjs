@@ -24,7 +24,7 @@ for (const f of pages) {
 // Sitemap: the public pages are listed; no noindex or robots-blocked page is.
 const sitemap = read("sitemap.xml"), robots = read("robots.txt");
 const locs = [...sitemap.matchAll(/<loc>https:\/\/danzstak\.com\/([^<]*)<\/loc>/g)].map(m => m[1]);
-for (const p of ["", "signal", "booking.html", "store.html", "bazaar.html", "support.html", "eu.html", "uk.html", "advertise.html", "record-stores.html", "sync.html", "moving-day.html", "help.html", "help-it.html", "help-fr.html", "help-es.html", "signal-bot.html", "privacy.html", "terms.html"])
+for (const p of ["", "signal", "booking.html", "store.html", "bazaar.html", "support.html", "eu.html", "uk.html", "how-to-make-an-epk.html", "advertise.html", "record-stores.html", "sync.html", "moving-day.html", "help.html", "help-it.html", "help-fr.html", "help-es.html", "signal-bot.html", "privacy.html", "terms.html"])
   assert.ok(locs.includes(p), `sitemap lists /${p}`);
 assert.strictEqual(new Set(locs).size, locs.length, "no page twice");
 const blocked = [...robots.split("User-agent: *")[1].matchAll(/Disallow: \/(\S+)/g)].map(m => m[1]);
