@@ -46,7 +46,7 @@ const { pathToFileURL } = require("node:url");
 
   // llms.txt and server.json say the same.
   const llms = fs.readFileSync("llms.txt", "utf8");
-  assert.ok(llms.startsWith("# DanzStak\n"));
+  assert.match(llms, /^# DanzStak\r?\n/, "llms.txt starts with its title (any line ending: CI checks out on Windows)");
   assert.ok(llms.includes(address) && llms.includes("https://danzstak.com/sigmund-connector.html"));
   const server = JSON.parse(fs.readFileSync("server.json", "utf8"));
   assert.equal(server.name, M.MCP_SERVER.name);
