@@ -39,15 +39,16 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   assert.match(S.CLASSIFY_SYSTEM, /PRO means a performing rights organisation/);
   assert.match(S.RULES, /PRO in a music question means a performing rights organisation/);
 
-  // #100 and #105: buying, selling and tickets on DanzStak bring Help's answers on whether shops sell and payments are real.
+  // #100 and #105: buying, selling and tickets on DanzStak brought Help's "not open yet" answers while Help had them.
+  // STRIPE-LIVE (owner 14 Dec): Help says payments are real, so nothing "not open yet" is added.
   for (const q of ["does danzstak take a cut of my merch sales", "im a tattoo artist can i sell flash sheets on danzstak", "if i buy a $20 ticket on danzstak what do i pay in total"]) {
     const ids = S.withNotOpenYet("en", q, []).map(item => item.id);
-    assert.deepEqual(ids, ["bazaar-buy", "money-test"], q);
+    assert.deepEqual(ids, [], q);
   }
   for (const q of ["how do i price my paintings for a first show", "how do i sell my paintings"]) {
     assert.deepEqual(S.withNotOpenYet("en", q, []), [], q);
   }
-  assert.equal(S.withNotOpenYet("it", "posso vendere merch sul bazaar", []).length, 2);
+  assert.equal(S.withNotOpenYet("it", "posso vendere merch sul bazaar", []).length, 0);
   assert.match(S.RULES, /When a <help> item marked \(Not open yet\) covers what the member asks about/);
 
   // #109: a station's web name and call letters are one station, in <web> items too.

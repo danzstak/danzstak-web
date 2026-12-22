@@ -18,7 +18,8 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
     assert.equal(ids[0], "money-pay", q);
     assert.equal(ids[1], "money-test", q);
   }
-  assert.match(S.withHelpAsks("en", "how do i pay on danzstak", [])[1].a, /Payments are real/);
+  // STRIPE-LIVE (owner 14 Dec): payments are real, and the answer it brings says so.
+  assert.match(S.withHelpAsks("en", "how do i pay on danzstak", [])[1].a, /^Yes\. Payments are real/);
   for (const q of ["how do i pay my band", "how do i get paid", "whats the minimum price for a gig", "how do i reply to a venue", "should i make an account on bandcamp"]) {
     assert.ok(!S.withHelpAsks("en", q, []).some(item => ["bazaar-list", "money-pay", "money-test", "booking-replies"].includes(item.id)), q);
   }

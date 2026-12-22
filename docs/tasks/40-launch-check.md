@@ -6,11 +6,11 @@ Results of the test pass in `61-stripe-live.md`, step 2: Stripe test mode on the
 
 | What | Result |
 |---|---|
-| Booking email, one and five | Paid, credits added |
-| Booking contact unlock | Paid, contact opened |
-| DS number | Paid, number given, a device registered with it, a call answered |
-| AI EPK, AI redesign | Paid (30 November and later), ready to use |
-| AI shop | Paid (21 December), ready to use |
+| Booking emails | Paid |
+| Booking contact unlock | Paid |
+| DS number | Paid. A device registered with it at 1:44 p.m. and a call was answered at 1:46 p.m. |
+| AI EPK, AI redesign | Paid (30 November to 3 December) |
+| AI shop | Paid (21 December, 9:55 a.m.) |
 | AI newsletter | $6.30 paid at 2:03 p.m., one newsletter ready |
 | AI profile | Not bought: same checkout as the other AI products |
 | Bazaar item | Paid, shipped, "It arrived", $1.00 paid out to the seller at 2:01 p.m. |
@@ -21,7 +21,7 @@ Results of the test pass in `61-stripe-live.md`, step 2: Stripe test mode on the
 | Door check-in | Checked in at 2:40 p.m. |
 | Ticket refund | Full $2.06 at 3:32 p.m.: order and ticket closed by the webhook, payout row gone |
 
-## Found and fixed on the day
+## Found late in the pass
 
 - A refund didn't close a ticket or shop order. Fixed in #1394, deployed at 3:23 p.m., then proven with the ticket refund above.
 

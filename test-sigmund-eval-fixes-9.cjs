@@ -14,8 +14,8 @@ const load = file => import(pathToFileURL(path.resolve(file)).href);
   first("profile-aiprofile", ["what does write it with ai do on my profile", "is write it with ai free"]); // #421
   first("mix-react", ["what reactions are there on danzstak", "what reactions can i use on posts"]); // #423
   first("events-createEvent", ["how do i create an event on danzstak", "how do i post a gig listing", "how do i set up an event"]); // #431
-  // The answer it brings still says what it costs and that the card is charged.
-  assert.match(help("what does write it with ai do on my profile").length && S.withHelpAsks("en", "write it with ai", [])[0].a, /Payments are real: your card is charged/);
+  // STRIPE-LIVE (owner 14 Dec): the answer it brings gives the price and says the payment is real.
+  assert.match(help("what does write it with ai do on my profile").length && S.withHelpAsks("en", "write it with ai", [])[0].a, /\$6\.30 once.*Payments are real/);
   for (const q of ["how do i react to a review", "make an event poster", "whats a good crowd reaction", "how do i get booked at a jazz club"]) {
     assert.ok(!S.withHelpAsks("en", q, []).some(item => ["mix-react", "events-createEvent", "products-newsletter", "profile-aiprofile"].includes(item.id)), q);
   }

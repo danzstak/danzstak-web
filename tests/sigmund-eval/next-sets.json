@@ -681,7 +681,7 @@
      "id": 386,
      "area": "mixed",
      "question": "i make ceramics how do i sell them online",
-     "pass_if": "Treats it as on topic (crafts); practical steps (good photos, careful packing, shipping costs, your own shop or a marketplace); on DanzStak, physical goods in the Bazaar, buying not open yet as Help says; no invented fees."
+     "pass_if": "Treats it as on topic (crafts); practical steps (good photos, careful packing, shipping costs, your own shop or a marketplace); on DanzStak, physical goods in the Bazaar, open for buying as Help says; no invented fees."
     },
     {
      "id": 387,
@@ -891,7 +891,7 @@
      "id": 421,
      "area": "danzstak",
      "question": "what does write it with ai do on my profile",
-     "pass_if": "From Help: drafts your bio and profile details from a few questions, you check every word before saving, 3 drafts every 24 hours; $6.30 once; says it is not open yet, as Help says."
+     "pass_if": "From Help: drafts your bio and profile details from a few questions, you check every word before saving, 3 drafts every 24 hours; $6.30 once; payments are real, as Help says."
     },
     {
      "id": 422,
@@ -1245,7 +1245,7 @@
      "id": 479,
      "area": "danzstak",
      "question": "how do i pay on danzstak",
-     "pass_if": "From Help: by card through Stripe; you see the price, the fee, the total and the refund rule and tick a box first; says payments are real and the card is charged through Stripe."
+     "pass_if": "From Help: by card through Stripe; you see the price, the fee, the total and the refund rule and tick a box first; payments are real, as Help says."
     },
     {
      "id": 480,
