@@ -1,6 +1,6 @@
 "use strict";
 // The Stage → Pipeline on the shared look (owner 21 Dec 2026: "you can do better with this page. It looks different
-// than the rest of the site"). 320-430px phones: kit canvas and cards, one booking-email count, a labelled Refresh, no
+// than the rest of the site"). 320-430px phones: kit canvas and hairline sections, one booking-email count, a labelled Refresh, no
 // stray EPK line when the EPK is published, centre taps on Refresh and Buy credits, no overflow.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
@@ -45,7 +45,7 @@ async function centreTap(page, locator, label) {
           scrollWidth:document.documentElement.scrollWidth, bodyWidth:document.body.scrollWidth,
           canvas:style(document.body).backgroundColor, motif:style(document.body).backgroundImage.includes("url("),
           font:style(document.querySelector("main h1")).fontFamily, h1:style(document.querySelector("main h1")).fontSize,
-          card:{ bg:style(panel).backgroundColor, radius:style(panel).borderRadius },
+          card:{ left:style(panel).borderLeftWidth, top:style(panel).borderTopWidth, radius:style(panel).borderRadius },
           countsShown:[...panel.querySelectorAll("#bookingCreditBalance, .buy-credits__count")].filter(element => element.getClientRects().length).length,
           refresh:document.getElementById("loadBookingAccount").textContent.trim(),
           status:document.getElementById("bookingAccountStatus").textContent
@@ -55,7 +55,7 @@ async function centreTap(page, locator, label) {
       assert.equal(state.canvas, "rgb(244, 244, 242)", `${width}px kit canvas`);
       assert.equal(state.motif, false, `${width}px no motif behind the page`);
       assert.match(state.font, /^Archivo/, `${width}px kit type`); assert.equal(state.h1, "28px");
-      assert.deepEqual(state.card, { bg:"rgb(255, 255, 255)", radius:"16px" }, `${width}px sections are kit cards`);
+      assert.deepEqual(state.card, { left:"0px", top:"1px", radius:"0px" }, `${width}px sections keep 15-D's hairlines, no boxes`);
       assert.equal(state.countsShown, 1, `${width}px one booking-email count`);
       assert.equal(state.refresh, "Refresh", `${width}px Refresh keeps its word`);
       assert.doesNotMatch(state.status, /Publish your EPK|Finding your published EPK/, `${width}px stray EPK line with a published EPK`);

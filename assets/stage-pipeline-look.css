@@ -1,5 +1,5 @@
 /* The Stage → Pipeline on the site's shared look (owner 21 Dec 2026: "you can do better with this page. It looks
-   different than the rest of the site"). Kit tokens from ds-tokens.css, the same canvas, type scale and cards as Music
+   different than the rest of the site"). Kit tokens from ds-tokens.css: the same canvas, type scale and hairlines as Music
    HQ, the EPK Builder and the venue map. Layout and words are unchanged; only the look moves. */
 body:has(main .credit-panel){
   --stage-canvas:#F4F4F2;--stage-surface:#fff;--stage-ink:#0B0B0C;--stage-muted:#62656C;--stage-line:rgb(201 204 209 / .6);
@@ -15,13 +15,9 @@ body:has(main .credit-panel) main h2{font:800 22px/28px Archivo,system-ui,sans-s
 body:has(main .credit-panel) main h3{font:800 17px/22px Archivo,system-ui,sans-serif}
 body:has(main .credit-panel) main .eyebrow{font:700 12px/16px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.08em}
 body:has(main .credit-panel) main .intro{margin:0 0 12px;font-size:15px;line-height:22px;color:var(--stage-muted)}
-/* One card per section, like Music HQ's tiles and the EPK Builder: white on the canvas, hairline, 16px corners. Panels
-   inside a section stay flat (owner 15-D: no boxes inside boxes). */
-body:has(main .credit-panel) main>:is(.artist-workspace,.credit-panel,.tour-manager-dashboard,.pitch-stats,.route-dates,.selection-toolbar,.selected-venue-grid>.venue-card){
-  margin:12px 0;padding:16px;border:1px solid var(--stage-line);border-radius:16px;background:var(--stage-surface);box-shadow:none
-}
-body:has(main .credit-panel) main>.selected-venue-grid{gap:12px}
-body:has(main .credit-panel) main>.selected-venue-grid>.venue-card{border:1px solid var(--stage-line);border-radius:16px;background:var(--stage-surface);padding:0}
+/* Sections stay one fluid page with hairlines between them (owner 15-D: no boxes), now on the kit canvas and hairline. */
+body:has(main .credit-panel) main>:is(.artist-workspace,.credit-panel,.tour-manager-dashboard,.pitch-stats,.route-dates){margin:0;padding:16px 0;border:0;border-top:1px solid var(--stage-line);border-radius:0;background:transparent;box-shadow:none}
+body:has(main .credit-panel) main>.artist-workspace{border-top:0;padding-top:4px}
 body:has(main .credit-panel) .tour-stat strong{font-size:22px;line-height:28px}
 body:has(main .credit-panel) .tour-stat span{font-size:13px}
 body:has(main .credit-panel) #bookingAccountStatus{margin:8px 0 0;font-size:13px;line-height:18px;color:var(--stage-muted)}
