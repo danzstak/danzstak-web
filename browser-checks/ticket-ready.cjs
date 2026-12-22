@@ -29,6 +29,9 @@ const ORDER = "33333333-3333-4333-8333-333333333333", GIG = "11111111-1111-4111-
       const { context, page, state } = await open({ width, locale, query: `&order=${ORDER}` });
       await page.locator(".ticket-order.is-ready .ticket-stub img").waitFor({ state: "visible" });
       await page.waitForFunction(text => document.querySelector(".ticket-order p").textContent === text, ready);
+      // The email can land in spam (owner's test, 2026-12-22), so the page says where to look, in the buyer's language.
+      const spam = { en: "Check your spam folder.", it: "Controlla la cartella spam.", es: "Revisa tu carpeta de spam.", fr: "Vérifie tes spams." }[locale.slice(0, 2)];
+      await page.waitForFunction(text => [...document.querySelectorAll(".ticket-order .ticket-note")].some(node => node.textContent.endsWith(text)), spam);
       await page.waitForTimeout(400);
       const seen = await page.evaluate(() => { const box = s => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width }; }; const img = document.querySelector(".ticket-stub img"); return { qr: box(".ticket-stub img"), code: box(".ticket-stub strong"), text: document.querySelector(".ticket-stub strong").textContent, name: document.querySelector(".ticket-stub-name").textContent, loaded: img.naturalWidth, page: document.documentElement.scrollWidth, nav: Math.min(innerHeight, ...[...document.querySelectorAll("nav")].map(n => n.getBoundingClientRect()).filter(r => r.height && r.top > innerHeight / 2).map(r => r.top)) }; });
       assert.equal(seen.loaded > 100, true, "the QR draws"); assert.ok(Math.abs((seen.qr.left + seen.qr.right) / 2 - (seen.code.left + seen.code.right) / 2) < 3 && Math.abs((seen.qr.left + seen.qr.right) / 2 - width / 2) < 12, `centred at ${width}px`); assert.ok(seen.qr.width >= 200, `the QR is big enough at ${width}px`);

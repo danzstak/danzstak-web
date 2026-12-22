@@ -37,6 +37,7 @@ async function open(browser, { width, locale, file, orders }) {
         { type: "shop_shipped", title: "TEST", quantity: 1, orderId: ORDER, name: "DanzStak", createdAt: ago(1), unread: true },
         { type: "ticket_bought", title: "TEST night", quantity: 1, orderId: ORDER, ticketEventId: EVENT, name: "DanzStak", createdAt: ago(5), unread: true },
         { type: "gig_message", title: "Old show", name: "Pat Promoter", memberId: "77777777-7777-4777-8777-777777777777", preview: "We're back in March", ticketEventId: EVENT, orderId: ORDER, gigs: [{ id: LATER, title: "March show", startsAt: ago(-900), timezone: "UTC" }], createdAt: ago(2), unread: true },
+        { type: "ticket_sold", title: "TEST night", quantity: 2, orderId: LATER, ticketEventId: GIG, name: "DanzStak", createdAt: ago(4), unread: true },
         { type: "purchase", product: "dsNumber", quantity: 1, name: "DanzStak", createdAt: ago(6), unread: true }] : [] }
       : p === "/conversations" ? { conversations: [] } : p === "/friends" ? { friends: [] } : p === "/calls/directory" ? { users: [] }
       : p === "/notifications" ? { notifications: [] } : p === "/secure-posts" ? { posts: [] } : p === "/stories" ? { stories: [], reels: [] } : {};
@@ -138,9 +139,21 @@ async function centreTap(s, locator) {
     const text = s.page.locator('.notification-row[data-kind="gig_message"]');
     assert.equal((await text.locator(".ds-row__text").innerText()).trim(), "Pat Promoter · Old show: We're back in March");
     assert.match(await text.locator(".ds-row__target").getAttribute("href"), /messages\.html\?section=orders$/);
+    const sale = s.page.locator('.notification-row[data-kind="ticket_sold"]');
+    assert.equal((await sale.locator(".ds-row__text").innerText()).trim(), "Tickets sold for TEST night: 2");
+    const gigHref = await sale.locator(".ds-row__target").getAttribute("href");
+    assert.ok(gigHref.endsWith(`messages.html?section=orders&gig=${GIG}`), gigHref);
     await s.page.screenshot({ path: "docs/screenshots/notifications-orders-390.png" });
     assert.deepEqual(s.errors, []);
     await s.context.close();
+    // The promoter's notice opens that night's folder in SYNC; a gig that isn't theirs opens the folders.
+    for (const [id, title] of [[GIG, "TEST night"], [EVENT, "Orders"], ["", "Orders"]]) {
+      s = await open(browser, { width: 390, locale: "en-US", file: `messages.html?section=orders${id && `&gig=${id}`}`, orders: true });
+      await s.page.waitForFunction(text => document.body.classList.contains("is-orders-thread") && document.getElementById("conversationName").innerText.trim() === text, title, { timeout: 20000 });
+      if (id === GIG) await s.page.getByText("Cy Fox").first().waitFor({ state: "visible" });
+      assert.deepEqual(s.errors, []);
+      await s.context.close();
+    }
     // The event page: the buyer's newsletter option names the promoter, is never ticked for them, and goes with the order only when ticked.
     for (const [width, locale] of [[320, "en-US"], [390, "it-IT"]]) {
       const context = await browser.newContext({ viewport: { width, height: 844 }, locale, hasTouch: true, isMobile: true, serviceWorkers: "block" }), page = await context.newPage(), bodies = [];
