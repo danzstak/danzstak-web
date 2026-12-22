@@ -127,6 +127,55 @@ export const OFF_TOPIC = Object.freeze({
   fr: "Je parle d'art et de création sous toutes leurs formes. Demande-moi de la musique, de l'art, de l'artisanat, des livres, du cinéma, de la scène, comment vendre ce que tu fais, le booking ou n'importe quoi sur DanzStak.",
   es: "Hablo de arte y creación de todo tipo. Pregúntame por música, arte, artesanía, libros, cine, espectáculos en vivo, vender lo que haces, booking o cualquier cosa de DanzStak."
 });
+// Thanks, hello or goodbye on its own (owner 21 Dec 2026: "his response to thanks was to mechanical"; the words and
+// "keep free": "Words OK, keep free"): a short warm reply before the topic check, with no model call and no question
+// spent. Only a whole message that is one of these, with at most a short lead-in ("ok", "great") or his name; anything
+// more ("thanks, but what about my contract?", "thank you for the music") goes through the normal check.
+export const SMALL_TALK = Object.freeze({
+  thanks: Object.freeze({ en: "You're welcome. Good luck with it. I'm here when you need me.", it: "Prego. In bocca al lupo. Sono qui quando ti serve.", fr: "Avec plaisir. Bonne chance. Je suis là quand tu as besoin de moi.", es: "De nada. Mucha suerte. Aquí estoy cuando me necesites." }),
+  hello: Object.freeze({ en: "Hey! What are you working on?", it: "Ciao! A cosa stai lavorando?", fr: "Salut ! Tu travailles sur quoi ?", es: "¡Hola! ¿En qué estás trabajando?" }),
+  bye: Object.freeze({ en: "See you. Good luck out there.", it: "A presto. In bocca al lupo.", fr: "À plus. Bonne chance pour la suite.", es: "Nos vemos. Mucha suerte." })
+});
+const SMALL_TALK_PHRASES = {
+  thanks: {
+    en: ["thanks", "thank you", "thanks a lot", "thanks so much", "thank you so much", "thank you very much", "thanks very much", "thanks again", "thank you again", "many thanks", "thx", "ty", "tysm", "cheers", "appreciate it", "much appreciated", "i appreciate it"],
+    it: ["grazie", "grazie mille", "grazie tante", "grazie ancora", "ti ringrazio"],
+    fr: ["merci", "merci beaucoup", "merci bien", "merci mille fois", "merci encore"],
+    es: ["gracias", "muchas gracias", "mil gracias", "gracias de nuevo"]
+  },
+  hello: {
+    en: ["hi", "hey", "hello", "hi there", "hey there", "hello there", "yo", "good morning", "good afternoon", "good evening"],
+    it: ["buongiorno", "buonasera", "salve"],
+    fr: ["bonjour", "bonsoir", "coucou"],
+    es: ["hola", "buenos dias", "buenas tardes", "buenas"]
+  },
+  bye: {
+    en: ["bye", "bye bye", "goodbye", "see you", "see ya", "see you later", "see you soon", "later", "catch you later", "take care", "good night", "goodnight"],
+    it: ["arrivederci", "a presto", "ci vediamo", "buonanotte"],
+    fr: ["au revoir", "a plus", "a bientot", "bonne nuit"],
+    es: ["adios", "hasta luego", "hasta pronto", "nos vemos"]
+  }
+};
+// Words that greet at the start of a talk and say goodbye later in it: hello with no talk yet, goodbye after.
+const SMALL_TALK_EITHER = { ciao: "it", salut: "fr", chao: "es", "buenas noches": "es" };
+const SMALL_TALK_LEAD = /^(?:(?:ok|okay|oh|ah|great|cool|perfect|awesome|nice|super|perfetto|parfait|genial|perfecto)\s+)?/;
+const smallTalkText = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z\s']/g, " ").replace(/'/g, "").replace(/\s+/g, " ").trim()
+  .replace(/\s+(?:sigmund|man|mate)$/, "").replace(SMALL_TALK_LEAD, "");
+// { kind, language, answer } for a whole message that is only a thanks, hello or goodbye; else null. The reply is in
+// the language of the words used.
+export function smallTalk(question, { talking = false } = {}) {
+  const raw = String(question || "").trim();
+  if (!raw || raw.length > 40 || /\?/.test(raw)) return null;
+  const text = smallTalkText(raw);
+  if (!text) return null;
+  const answer = (kind, lang) => ({ kind, language: lang, answer: SMALL_TALK[kind][lang] });
+  if (SMALL_TALK_EITHER[text]) return answer(talking ? "bye" : "hello", SMALL_TALK_EITHER[text]);
+  for (const [kind, byLanguage] of Object.entries(SMALL_TALK_PHRASES)) {
+    for (const [lang, phrases] of Object.entries(byLanguage)) if (phrases.includes(text)) return answer(kind, lang);
+  }
+  return null;
+}
 const WORDS = {
   en: { off: "Sigmund is coming soon.", ask: "Ask Sigmund a question about music, art, crafts, books, film or live shows.", busy: "Sigmund is resting for today. Ask again tomorrow.", limit: n => `That's ${n} questions today. Ask again tomorrow.`, failed: "Sigmund couldn't answer just now. It wasn't counted. Try again." },
   it: { off: "Sigmund arriva presto.", ask: "Fai a Sigmund una domanda su musica, arte, artigianato, libri, film o spettacoli dal vivo.", busy: "Sigmund oggi riposa. Chiedi di nuovo domani.", limit: n => `Sono ${n} domande oggi. Chiedi di nuovo domani.`, failed: "Sigmund non è riuscito a rispondere. Non è stata contata. Riprova." },
@@ -425,6 +474,12 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     // With memory, the talk so far is the member's own stored chat (on any device), not what the page sends.
     const stored = memory ? await memory.history(userId).catch(() => null) : null;
     const history = cleanHistory(stored || body.history);
+    // A thanks, hello or goodbye on its own: his short reply, no model and no question spent (owner 21 Dec).
+    const small = Array.isArray(body.files) && body.files.length ? null : smallTalk(question, { talking: history.length > 0 });
+    if (small) {
+      if (memory) await memory.save(userId, question, small.answer).catch(error => log("sigmund chat not saved", { reason: error?.name || "error" }));
+      return reply(event, 200, { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)) });
+    }
     const notes = memory ? await memory.notes(userId).catch(() => []) : [];
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
     // Files attached (SIGMUND-DOCS): only with the connector on, only the member's own, checked before the ask counts.
@@ -457,6 +512,9 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   // One answer: Ask Sigmund in DanzStak (userId set: his daily asks, memory) and the Sigmund connector (userId null:
   // no memory, no per-member count; the connector keeps its own per-network limits). Shares the daily cost cap.
   async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId) }) {
+    // The connector's thanks, hello or goodbye gets the same short reply (Ask Sigmund's is answered before the count).
+    const small = files.length ? null : smallTalk(question, { talking: history.length > 0 });
+    if (small) return { status: 200, data: { answer: small.answer, sources: [], smallTalk: true, asksLeftToday: userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null } };
     const say = words(language), ai = await resolve(llm);
     if (!ai) return { status: 503, data: { error: say.off, comingSoon: true } };
     const started = clock();
