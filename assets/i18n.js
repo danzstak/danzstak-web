@@ -1666,6 +1666,11 @@
  // SYNC's DS number card and header (owner 2026-12-22).
  const dsNumberLines={
   "Your own number inside SYNC, like DS-123-1234. It isn't a real phone number.":["Il tuo numero dentro SYNC, come DS-123-1234. Non è un vero numero di telefono.","Ton propre numéro dans SYNC, comme DS-123-1234. Ce n’est pas un vrai numéro de téléphone.","Tu propio número dentro de SYNC, como DS-123-1234. No es un número de teléfono real."],
+  "It turns on calls and voice messages on this device, with no text code.":["Attiva chiamate e messaggi vocali su questo dispositivo, senza codice via SMS.","Il active les appels et les messages vocaux sur cet appareil, sans code par SMS.","Activa las llamadas y los mensajes de voz en este dispositivo, sin código por SMS."],
+  "Turn on calls with my DS number":["Attiva le chiamate con il mio numero DS","Activer les appels avec mon numéro DS","Activar llamadas con mi número DS"],
+  "Turning on calls on this device…":["Attivazione delle chiamate su questo dispositivo…","Activation des appels sur cet appareil…","Activando las llamadas en este dispositivo…"],
+  "This account has no DS number.":["Questo account non ha un numero DS.","Ce compte n’a pas de numéro DS.","Esta cuenta no tiene un número DS."],
+  "Your number is taking longer than usual. Reload SYNC in a minute.":["Il tuo numero ci sta mettendo più del solito. Ricarica SYNC tra un minuto.","Ton numéro met plus de temps que d’habitude. Recharge SYNC dans une minute.","Tu número está tardando más de lo normal. Vuelve a cargar SYNC en un minuto."],
   "It doesn't turn on calls on this device yet: calls still need a text code.":["Per ora non attiva le chiamate su questo dispositivo: serve ancora un codice via SMS.","Il n’active pas encore les appels sur cet appareil : il faut toujours un code par SMS.","Todavía no activa las llamadas en este dispositivo: sigue haciendo falta un código por SMS."],
   "Get a DS number · $4.18 incl. fees":["Prendi un numero DS · $4.18 commissioni incluse","Prendre un numéro DS · $4.18 frais inclus","Conseguir un número DS · $4.18 con comisiones"],
   "· Test Mode":["· Modalità di prova","· Mode test","· Modo de prueba"],

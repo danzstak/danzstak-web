@@ -5,6 +5,14 @@
   const buy = document.getElementById("buySyncNetworkNumber");
   if (!status || !buy) return;
   const own = document.getElementById("syncOwnNumber"), t = value => window.danzstakTranslate?.(value) || value;
+  const use = document.getElementById("useSyncNetworkNumber"), calls = document.getElementById("syncNetworkNumberCalls");
+  let owned = false;
+  // The call service says when it accepts a DS number for calls; until then the card keeps saying a text code is needed.
+  function showCalls() {
+    const on = window.danzstakDsNumberCalls?.() === true;
+    if (calls) calls.textContent = t(on ? "It turns on calls and voice messages on this device, with no text code." : "It doesn't turn on calls on this device yet: calls still need a text code.");
+    if (use) use.hidden = !(on && owned);
+  }
   let loading = false, wantsNumber = new URLSearchParams(location.search).get("ds") === "1", testMode = false;
   // STRIPE-LIVE: the "Test Mode" words show only while the server says checkout runs in Stripe test mode.
   const section = status.closest(".sync-network-number");
@@ -37,6 +45,8 @@
       own.hidden = !active;
     }
     status.textContent = active ? `${t("Your DS number is")} ${data.alias}` : data?.checkoutAvailable === false ? "DS number checkout isn't open right now." : "No DS number is assigned to this account yet.";
+    owned = active;
+    showCalls();
     buy.hidden = active || data?.checkoutAvailable === false;
     buy.disabled = false;
     // Arrived from the "No phone number? Get a DS number" notification: show the button.
@@ -82,12 +92,30 @@
     }
   });
 
+  use?.addEventListener("click", async () => {
+    use.disabled = true;
+    status.dataset.state = "active";
+    status.textContent = t("Turning on calls on this device…");
+    try { await window.danzstakRegisterWithDsNumber(); }
+    catch (error) { status.dataset.state = "error"; status.textContent = t(error.message); }
+    finally { use.disabled = false; }
+  });
+  window.addEventListener?.("danzstak:call-device-state", showCalls);
+  // Back from Stripe: the number arrives with Stripe's confirmation, usually within seconds. Then open the card.
+  async function waitForNumber() {
+    for (let tries = 0; tries < 15 && !owned; tries += 1) {
+      if (tries) await new Promise(resolve => setTimeout(resolve, 2000));
+      await request("/sync-network-number/entitlement").then(data => { if (data?.entitled === true) render(data); }).catch(() => {});
+    }
+    if (!owned) { status.textContent = t("Your number is taking longer than usual. Reload SYNC in a minute."); return; }
+    if (window.danzstakSyncDeviceRegistered?.() !== true) window.danzstakOpenCallingDevices?.();
+  }
   document.addEventListener("danzstak:calling-devices-opened", load);
   // call-devices.js shows this card only while the device is not registered.
   document.addEventListener("danzstak:ds-number-shown", showWanted);
   document.addEventListener("DOMContentLoaded", () => {
     const result = new URLSearchParams(location.search).get("sync-number");
-    if (result === "payment-success") status.textContent = "Payment received. Waiting for your DS number…";
+    if (result === "payment-success") { status.textContent = "Payment received. Waiting for your DS number…"; waitForNumber(); return; }
     else if (result === "payment-cancelled") status.textContent = "Checkout cancelled. No DS number was assigned.";
     load();
   });
