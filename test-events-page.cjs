@@ -58,6 +58,18 @@ ev.saveTickets({ orderId: "not-an-id", tickets: [{ code: "X" }] });
 assert.equal(JSON.parse(store.get("danzstak_my_tickets_v1")).length, 2, "invalid orders are ignored");
 assert.match(read("assets/event-tickets.js"), /window\.danzstakEvents\?\.saveTickets\(\{ orderId, eventId: event\.id/, "the order page saves tickets for offline use");
 
+// The promoter's own cut-off for ticket sales (owner 2026-12-22): checked before publishing.
+{
+  const local = hours => new Date(Date.now() + hours * 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const night = extra => ev.validate({ ...ev.newDraft(), media: {}, title: "Gig", venue: "Hall", price: "10", startsLocal: local(48), certified: true, sections: [{ name: "GA" }], ...extra });
+  assert.equal(ev.newDraft().salesStop, "end", "sales run until the event ends unless the promoter says otherwise");
+  assert.equal(night({}).ok, true); assert.equal(night({ salesStop: "start" }).ok, true);
+  assert.equal(night({ salesStop: "time", salesLocal: local(50) }).ok, true, "after the start is fine");
+  assert.equal(night({ salesStop: "time", salesLocal: local(55) }).ok, false, "not after the event is over");
+  assert.equal(night({ salesStop: "time", salesLocal: local(51), endsLocal: local(50) }).ok, false, "not after its own end time");
+  assert.equal(night({ salesStop: "time", salesLocal: local(-1) }).ok, false); assert.equal(night({ salesStop: "time" }).ok, false);
+}
+
 // Wiring.
 const feed = read("feed.html"), eventPage = read("event.html"), worker = read("service-worker.js"), enhancements = read("assets/feed-enhancements.js");
 assert.match(enhancements, /window\.danzstakEvents\.render\(workspace, \{ isCurrent: isCurrentWorkspace, postActionFetch \}\)/, "the Events workspace renders the new page");

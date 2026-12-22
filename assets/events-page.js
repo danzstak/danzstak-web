@@ -57,7 +57,7 @@
   // Tonight and this weekend: from now to the end of the coming Sunday. If that is empty, the next few nights.
   function tonightAndWeekend(events, now = new Date()) {
     const end = new Date(now); const toSunday = (7 - end.getDay()) % 7; end.setDate(end.getDate() + toSunday); end.setHours(23, 59, 59, 999);
-    const upcoming = events.filter(e => new Date(e.startsAt).getTime() >= now.getTime() - 3 * 3600000).sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)));
+    const upcoming = events.filter(e => (new Date(e.endsAt || "").getTime() || new Date(e.startsAt).getTime() + 6 * 3600000) > now.getTime()).sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)));
     const soon = upcoming.filter(e => new Date(e.startsAt) <= end);
     return { soon: soon.length > 0, list: (soon.length ? soon : upcoming).slice(0, MAX_TONIGHT) };
   }
@@ -89,8 +89,10 @@
 
   // ---------- Creator state, validation and publishing (no DOM: unit-tested) ----------
   function newDraft() {
-    return { media: null, title: "", startsLocal: "", endsLocal: "", venue: "", address: "", sellTickets: true, price: "", lineup: "", sections: [], namedTickets: true, outsideUrl: "", audience: "public", sectionSize: "100", certified: false };
+    return { media: null, title: "", startsLocal: "", endsLocal: "", venue: "", address: "", sellTickets: true, price: "", lineup: "", sections: [], namedTickets: true, outsideUrl: "", audience: "public", sectionSize: "100", certified: false, salesStop: "end", salesLocal: "" };
   }
+  // When sales stop: "" means when the event ends (owner 2026-12-22: "i would leave the cut off time up to the promoter").
+  function salesStopTime(draft) { return draft.salesStop === "start" ? draft.startsLocal : draft.salesStop === "time" ? draft.salesLocal : ""; }
   function ticketList(draft) {
     const first = { name: draft.sections[0]?.name || "General admission", price: draft.price, size: draft.sectionSize };
     return [first, ...draft.sections.slice(1)].map(s => ({ name: String(s.name || "").trim(), priceCents: parsePrice(s.price), size: Number(s.size) }));
@@ -106,6 +108,11 @@
     if (outside) { let ok = false; try { const u = new URL(outside); ok = u.protocol === "https:" && !u.username && !u.password; } catch {} if (!ok) return { ok: false, step: "more", message: "Outside ticket links must start with https://" }; }
     if (draft.sellTickets) {
       if (draft.audience !== "public") return { ok: false, step: "more", message: "Ticketed nights must be Public so buyers can open the event page." };
+      if (draft.salesStop === "time") {
+        const stop = new Date(draft.salesLocal).getTime(), end = draft.endsLocal ? new Date(draft.endsLocal).getTime() : new Date(draft.startsLocal).getTime() + 6 * 3600000;
+        if (!stop) return { ok: false, step: "more", message: "Pick when ticket sales stop." };
+        if (stop <= Date.now() || stop > end) return { ok: false, step: "more", message: "Ticket sales must stop between now and the end of the event." };
+      }
       for (const [i, t] of ticketList(draft).entries()) {
         if (!t.name) return { ok: false, step: i ? "more" : 3, message: "Every ticket needs a name." };
         if (t.priceCents === null || t.priceCents < 50) return { ok: false, step: i ? "more" : 3, message: "Ticket prices start at $0.50." };
@@ -133,7 +140,7 @@
       const media = { mediaKey: upload.mediaKey, mediaType: draft.media.type, ...(draft.media.type === "video" ? { mediaSeconds: draft.media.seconds } : {}) };
       onStatus("Publishing your night…");
       const startsAt = new Date(draft.startsLocal), endsAt = draft.endsLocal ? new Date(draft.endsLocal) : null;
-      const eventResponse = await postActionFetch("/marketplace/events", { method: "POST", credentials: "include", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientEventId: ids.event, title: draft.title.trim(), description: draft.lineup.trim(), venueName: draft.venue.trim(), venueAddress: draft.address.trim(), startsAt: startsAt.toISOString(), endsAt: endsAt?.toISOString() || "", timezone, capacity, status: draft.audience === "public" ? "published" : "draft", ticketSalesEnabled: draft.sellTickets, namedTickets: draft.namedTickets, ticketUrl: draft.outsideUrl.trim(), ...media }) });
+      const eventResponse = await postActionFetch("/marketplace/events", { method: "POST", credentials: "include", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientEventId: ids.event, title: draft.title.trim(), description: draft.lineup.trim(), venueName: draft.venue.trim(), venueAddress: draft.address.trim(), startsAt: startsAt.toISOString(), endsAt: endsAt?.toISOString() || "", salesEndsAt: draft.sellTickets && salesStopTime(draft) ? new Date(salesStopTime(draft)).toISOString() : "", timezone, capacity, status: draft.audience === "public" ? "published" : "draft", ticketSalesEnabled: draft.sellTickets, namedTickets: draft.namedTickets, ticketUrl: draft.outsideUrl.trim(), ...media }) });
       const eventData = await eventResponse.json().catch(() => ({}));
       if (!eventResponse.ok) throw new Error(eventData.error || "Event details could not be saved.");
       uploadedKey = "";
@@ -186,6 +193,7 @@
     }
     const mine = readTickets();
     const myTickets = el("section", { className: "ev-block ev-mine" }, el("h2", { className: "ev-h2", textContent: "My tickets" }),
+      el("a", { className: "ev-all-shows", href: "shows.html", textContent: "All my shows and past tickets" }),
       mine.length ? ticketStubs(mine) : el("p", { className: "ev-muted", textContent: "Tickets you buy show up here with their door code, even offline." }));
     const tonightList = el("div", { className: "ev-nights" }, el("p", { className: "ev-muted", textContent: "Loading nights…" }));
     const tonightHeading = el("h2", { className: "ev-h2", textContent: "Tonight & this weekend" });
@@ -416,8 +424,25 @@
       drawStubs();
       const addSection = el("button", { type: "button", className: "ds-btn ds-btn--quiet ev-add-section" }, icon("plus"), el("span", { textContent: "Add a ticket section" }));
       addSection.addEventListener("click", () => { draft.sections.push({ name: "", price: "", size: "50" }); ids.tiers.push(crypto.randomUUID()); drawStubs(); stubs.lastChild?.querySelector("input")?.focus(); });
+      // When sales stop is the promoter's call.
+      const stopIn = el("input", { type: "datetime-local", lang: locale() || "" }), stopField = field("Sales stop at", stopIn);
+      stopField.classList.add("ds-field--fixed"); stopField.hidden = true;
+      stopIn.addEventListener("input", () => { draft.salesLocal = stopIn.value; });
+      const stopList = el("div", { className: "ev-sales-stop" });
+      stopList.setAttribute("role", "radiogroup"); stopList.setAttribute("aria-label", "When do ticket sales stop?");
+      const stopChoices = [["end", "When the event ends", "People in line can still buy. No end time? 6 hours after the start."], ["start", "When the event starts", ""], ["time", "At a time I choose", ""]].map(([key, label, sub]) => {
+        const choice = el("button", { type: "button", className: "ds-choice" }, icon(key === "end" ? "ticket" : key === "start" ? "music" : "clock"), el("span", { className: "ds-choice__text" }, el("strong", { textContent: label }), sub ? el("small", { textContent: sub }) : null), el("span", { className: "ds-choice__check" }, icon("check")));
+        choice.dataset.stop = key; choice.setAttribute("role", "radio"); choice.setAttribute("aria-checked", String(draft.salesStop === key));
+        choice.addEventListener("click", () => {
+          draft.salesStop = key; stopChoices.forEach(other => other.setAttribute("aria-checked", String(other === choice))); stopField.hidden = key !== "time";
+          if (key === "time" && !stopIn.value) { stopIn.value = draft.startsLocal; draft.salesLocal = stopIn.value; }
+        });
+        return choice;
+      });
+      stopList.append(...stopChoices);
       const selling = el("div", { className: "ds-stack ev-selling" }, stubs, payout, addSection,
         switchRow(namedIn, "Named tickets", "Each ticket carries the buyer's legal name and can't be resold. Turn it off if your door doesn't check names."),
+        el("p", { className: "ev-sales-title", textContent: "When do ticket sales stop?" }), stopList, stopField,
         el("p", { className: "ds-note", textContent: "Every buyer gets an email with a QR code and a plain-text ticket code. You get a printable door list." }));
       const doneButton = el("button", { type: "button", className: "ds-btn ds-btn--go ds-btn--block" }, el("span", { textContent: "Done" }));
       const ticketsBody = el("div", { className: "ds-stack ev-tickets-sheet" }, ticketsError,

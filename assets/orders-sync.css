@@ -49,3 +49,5 @@ body.is-orders-thread #closeConversation{min-width:44px;min-height:44px}
 .dark-mode .orders-date small{color:#ff9a6b}.dark-mode .orders-in{color:#6ee7a0}.dark-mode .orders-link{color:#9cc9ff}
 /* No "Online" line under this name, so it takes the header's full height. */
 body.messages-page.is-orders-thread .conversation-header .conversation-name{grid-row:1 / span 2!important;align-self:center!important}
+.orders-pass{display:grid;justify-items:center;gap:6px;margin:12px 0;padding:14px;border:2px solid #15803d;border-radius:12px;background:#fff;color:#121418;text-align:center}
+.orders-pass img{display:block;width:min(200px,60vw);height:auto;image-rendering:pixelated}.orders-pass strong{font:700 28px/1 "JetBrains Mono",ui-monospace,monospace}.orders-pass span{overflow-wrap:anywhere}.orders-pass small{color:#15803d;font-weight:700}

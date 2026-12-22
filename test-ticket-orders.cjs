@@ -32,6 +32,14 @@ const crypto = require("node:crypto");
   r = await orders(ev({ tierId: tier, quantity: 2, attendees: ["Ana Rossi"] })); assert.equal(r.statusCode, 400, "every named ticket needs a legal name");
   r = await orders(ev({ tierId: tier, quantity: 2, attendees: ["Ana Rossi", "Luca Bianchi"] })); assert.equal(r.statusCode, 409, "unverified promoters cannot sell");
   assert.match(JSON.parse(r.body).error, /payout verification/);
+  // Tickets sell until the event ends (owner 2026-12-22: "Sell until it ends"); without an end time, 6 hours after the start.
+  const gigRow = items["EVENT#11111111-1111-4111-8111-111111111111|META"], startsAt = gigRow.startsAt, hours = n => S(new Date((t + n * 3600) * 1000).toISOString());
+  for (const [start, end, open, stop] of [[-1, 2, true], [-8, 1, true], [-3, -1, false], [-5, null, true], [-7, null, false], [-1, 2, true, 1], [-1, 2, false, -1], [2, 4, false, -1], [-3, -1, false, 5]]) {
+    gigRow.startsAt = hours(start); gigRow.endsAt = end === null ? S("") : hours(end); gigRow.salesEndsAt = stop === undefined ? S("") : hours(stop);
+    r = await orders(ev({ tierId: tier, quantity: 1, attendees: ["Ana Rossi"] }));
+    assert.match(JSON.parse(r.body).error, open ? /payout verification/ : (stop < 0 ? /^Ticket sales have closed\.$/ : /^This event is over\.$/), `started ${-start} h ago, end ${end}`);
+  }
+  gigRow.startsAt = startsAt; delete gigRow.endsAt; delete gigRow.salesEndsAt;
   // webhook: bad signature rejected, other kinds ignored
   const wh = (payload, header) => ({ requestContext: { http: { method: "POST" } }, rawPath: "/marketplace/stripe/webhook", headers: { "stripe-signature": header }, body: payload });
   r = await orders(wh(body, `t=${t},v1=deadbeef`)); assert.equal(r.statusCode, 400);
@@ -48,7 +56,21 @@ const crypto = require("node:crypto");
     r = await paid(wh(event, `t=${t},v1=${crypto.createHmac("sha256", secret).update(`${t}.${event}`).digest("hex")}`));
     assert.equal(r.statusCode, 200, "neither a name nor a newsletter list that fails can fail a paid order");
     assert.equal(writes[0].TransactItems[0].Update.ExpressionAttributeValues[":name"].S, nameFails ? "" : "Mary Jones");
+    const kept = writes[0].TransactItems.map(item => item.Put?.Item).find(item => item?.pk.S === "BUYER#buyer-12345");
+    assert.ok(kept.sk.S.startsWith("TICKET#") && kept.orderId.S === id && kept.eventId.S === gig && kept.environment.S === "test", "the buyer's history of shows gets the ticket with the payment");
     assert.deepEqual(joins, ticked ? [["promoter-1234", "buyer-12345", "it"]] : [], "paying alone never joins a list");
+  }
+  // The buyer's own order page carries the same QR as the email (owner 2026-12-22); a QR that fails still leaves the code
+  for (const broken of [false, true]) {
+    const id = "33333333-3333-4333-8333-333333333333", gig = "11111111-1111-4111-8111-111111111111", asked = [];
+    const rows = { [`ORDER#${id}`]: { buyerId: S("buyer-12345"), eventId: S(gig), status: S("held"), quantity: { N: "1" }, ticketCodes: { L: [S("AB2C-9XYZ")] } }, [`EVENT#${gig}`]: { code: S("AB2C-9XYZ"), attendee: S("Ana Rossi"), status: S("valid"), tierName: S("GA") } };
+    let who = "buyer-12345";
+    const view = m.createTicketOrders({ db: { send: async c => ({ Item: rows[c.input.Key.pk.S] }) }, commands: { GetItemCommand }, authenticate: async () => who, corsHeaders: () => ({}), tableName: "T", getStripeKey: async () => "sk_test_x", getWebhookSecret: async () => secret, emailForUser: async () => "", sendTicketEmail: async () => {}, renderQr: async text => { asked.push(text); if (broken) throw new Error("no"); return Buffer.from("png"); }, clock: () => t * 1000 });
+    const ask = async () => view({ requestContext: { http: { method: "GET" } }, rawPath: `/marketplace/orders/${id}`, headers: {} });
+    const ticket = JSON.parse((await ask()).body).order.tickets[0];
+    assert.equal(ticket.code, "AB2C-9XYZ"); assert.equal(ticket.qr, broken ? undefined : `data:image/png;base64,${Buffer.from("png").toString("base64")}`);
+    assert.deepEqual(asked, [`DANZSTAK-TICKET:${gig}:AB2C-9XYZ`]);
+    who = "someone-else"; assert.equal((await ask()).statusCode, 404, "nobody else gets the ticket");
   }
   console.log("Ticket order checks passed: buyer-paid 6% fee (+$1 under $30), 3-day release, named tickets, verified promoters only, signed webhooks, door-readable codes.");
 })().catch(e => { console.error(e); process.exit(1); });

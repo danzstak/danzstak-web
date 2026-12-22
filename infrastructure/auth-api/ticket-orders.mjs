@@ -6,6 +6,7 @@
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { FEE_PERCENT, SMALL_ORDER_FEE_CENTS, SMALL_ORDER_LIMIT_CENTS, buyerFees } from "./fees.mjs";
 import { sellerPayoutKey, sellerReady, stripeKeyEnvironment } from "./payouts.mjs";
+import { eventEnd, salesEnd } from "./ticketing.mjs";
 import { ticketPaymentKey, ticketReleaseKey, validPaymentIntent } from "./ticket-release.mjs";
 export const FEE_LINE_NAME = "DanzStak fee";
 
@@ -45,7 +46,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, memberName = async () => "", gigBuyers, joinNewsletter = async () => {}, renderQr, otherStripeEvents = async () => false, ticketDispute = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, memberName = async () => "", gigBuyers, joinNewsletter = async () => {}, renderQr, signMedia = () => "", otherStripeEvents = async () => false, ticketDispute = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
@@ -86,7 +87,8 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     const [ev, tier] = await Promise.all([get(eventKey(eventId)), get(tierKey(eventId, tierId))]);
     if (!ev || ev.status?.S !== "published" || ev.ticketSalesEnabled?.BOOL !== true) return json(404, { error: "Tickets are not on sale for this event." }, headers);
     if (!tier || tier.status?.S !== "on_sale") return json(409, { error: "That ticket type is not on sale." }, headers);
-    if (new Date(ev.startsAt?.S || 0).getTime() <= clock()) return json(409, { error: "This event has already started." }, headers);
+    if (eventEnd(ev.startsAt?.S, ev.endsAt?.S) <= clock()) return json(409, { error: "This event is over." }, headers);
+    if (salesEnd(ev.startsAt?.S, ev.endsAt?.S, ev.salesEndsAt?.S) <= clock()) return json(409, { error: "Ticket sales have closed." }, headers);
     const named = ev.namedTickets?.BOOL !== false;
     let attendees = [];
     if (named) {
@@ -161,6 +163,9 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
       // and the payment is linked to the order so a card dispute can freeze it.
       ...(order.releaseAfter?.S ? [{ Put: { TableName: tableName, Item: { ...ticketReleaseKey(order.releaseAfter.S, orderId), orderId: S(orderId) } } }] : []),
       ...(validPaymentIntent(session.payment_intent) ? [{ Put: { TableName: tableName, Item: { ...ticketPaymentKey(session.payment_intent), orderId: S(orderId) } } }] : []),
+      // The buyer's own history of shows (owner 2026-12-22: "concert goers will have a history of show they have seen"), with what a
+      // keepsake needs even if the promoter later removes the event. The eraser removes it with the buyer's account.
+      { Put: { TableName: tableName, Item: { pk: S(`BUYER#${order.buyerId.S}`), sk: S(`TICKET#${at}#${orderId}`), entityType: S("ticket_history"), orderId: S(orderId), eventId: S(order.eventId.S), environment: S(order.environment?.S || "test"), title: S(ev?.title?.S || ""), venueName: S(ev?.venueName?.S || ""), startsAt: S(ev?.startsAt?.S || ""), timezone: S(ev?.timezone?.S || "UTC") } } },
       ...tickets.map(t => ({ Put: { TableName: tableName, Item: { pk: S(`EVENT#${order.eventId.S}`), sk: S(`TICKET#${t.code}`), entityType: S("ticket"), code: S(t.code), orderId: S(orderId), tierName: S(tier?.name?.S || "Ticket"), attendee: S(t.name), named: { BOOL: named }, status: S("valid"), issuedAt: S(at) }, ConditionExpression: "attribute_not_exists(pk)" } }))
     ] }));
     try {
@@ -196,7 +201,36 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     const codes = (order.ticketCodes?.L || []).map(v => v.S);
     const tickets = [];
     for (const code of codes) { const t = await get({ pk: S(`EVENT#${order.eventId.S}`), sk: S(`TICKET#${code}`) }); if (t) tickets.push({ code, name: t.attendee?.S || "", status: t.status?.S || "valid", tier: t.tierName?.S || "" }); }
+    // Owner 2026-12-22: "after paying the purchase is ready to use": the same QR as the email, on the buyer's own order page.
+    await Promise.all(tickets.map(async ticket => {
+      try { const png = await renderQr(`DANZSTAK-TICKET:${order.eventId.S}:${ticket.code}`); if (png?.length) ticket.qr = `data:image/png;base64,${Buffer.from(png).toString("base64")}`; }
+      catch (error) { console.error("Ticket QR failed", orderId, error?.name || "error"); } // the code alone still opens the door
+    }));
     return json(200, { order: { id: orderId, status: order.status?.S, quantity: num(order, "quantity"), subtotalCents: num(order, "subtotalCents"), feeCents: num(order, "feeCents"), totalCents: num(order, "subtotalCents") + num(order, "feeCents"), named: order.named?.BOOL !== false, tickets } }, headers);
+  }
+
+  // The buyer's own shows (owner 2026-12-22: "concert goers will have a history of show they have seen with the tickets they can
+  // print for memrabilia"). Newest first; refunded tickets, and test tickets once the site sells for real money, stay out.
+  async function shows(event) {
+    const { headers, userId } = await signedIn(event);
+    if (!userId) return json(401, { error: "Authentication required." }, headers);
+    const environment = stripeKeyEnvironment(await stripeKey()), rows = []; let from;
+    do {
+      const page = await db.send(new commands.QueryCommand({ TableName: tableName, KeyConditionExpression: "pk = :pk AND begins_with(sk, :t)", ExpressionAttributeValues: { ":pk": S(`BUYER#${userId}`), ":t": S("TICKET#") }, ScanIndexForward: false, ConsistentRead: true, ...(from ? { ExclusiveStartKey: from } : {}) }));
+      rows.push(...(page.Items || [])); from = page.LastEvaluatedKey;
+    } while (from && rows.length < 300);
+    const one = async row => {
+      const eventId = row.eventId?.S || "", order = await get(orderKey(row.orderId?.S || ""));
+      if (order?.buyerId?.S !== userId || (order.environment?.S || "test") !== environment) return null;
+      const [ev, ...found] = await Promise.all([get(eventKey(eventId)), ...(order.ticketCodes?.L || []).map(code => get({ pk: S(`EVENT#${eventId}`), sk: S(`TICKET#${code.S}`) }))]);
+      const tickets = found.filter(ticket => ["valid", "checked_in"].includes(ticket?.status?.S)).map(ticket => ({ code: ticket.code?.S || "", name: ticket.attendee?.S || "", tier: ticket.tierName?.S || "", in: ticket.status.S === "checked_in" }));
+      if (!tickets.length) return null;
+      const flyer = ev?.mediaKey?.S && !/^video/i.test(ev.mediaType?.S || "") ? signMedia(ev.mediaKey.S) || "" : "";
+      return { orderId: row.orderId.S, eventId, title: ev?.title?.S || row.title?.S || "", venueName: ev?.venueName?.S || row.venueName?.S || "", startsAt: ev?.startsAt?.S || row.startsAt?.S || "", timezone: ev?.timezone?.S || row.timezone?.S || "UTC", flyer, tickets };
+    };
+    const list = [];
+    for (let i = 0; i < rows.length; i += 25) list.push(...await Promise.all(rows.slice(i, i + 25).map(one)));
+    return json(200, { shows: list.filter(Boolean) }, headers);
   }
 
   async function doorList(event, eventId) {
@@ -225,6 +259,7 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
   return async function ticketOrders(event) {
     const method = event?.requestContext?.http?.method || "", path = event?.rawPath || "";
     if (path === "/marketplace/stripe/webhook" && method === "POST") return webhook(event);
+    if (path === "/marketplace/shows" && method === "GET") return shows(event);
     let m = path.match(/^\/marketplace\/events\/([a-f0-9-]{36})\/checkout$/i); if (m && method === "POST") return checkout(event, m[1]);
     m = path.match(/^\/marketplace\/events\/([a-f0-9-]{36})\/door$/i); if (m && method === "GET") return doorList(event, m[1]);
     m = path.match(/^\/marketplace\/events\/([a-f0-9-]{36})\/door\/([A-Z0-9]{4}-[A-Z0-9]{4})$/); if (m && method === "POST") return checkIn(event, m[1], m[2]);

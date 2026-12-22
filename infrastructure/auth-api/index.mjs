@@ -807,6 +807,7 @@ const ticketOrders = createTicketOrders({
   gigBuyers,
   joinNewsletter: (artistId, memberId, language) => fanList.forMember(artistId, memberId, { join: true, language }),
   renderQr: value => QRCode.toBuffer(value, { type: "png", width: 400, margin: 2, errorCorrectionLevel: "M" }),
+  signMedia: key => signedMediaUrl(key, 3600),
   otherStripeEvents: payload => shopOrders.stripeEvent(payload),
   ticketDispute: payload => ticketRelease.dispute(payload)
 });
