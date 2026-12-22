@@ -11,14 +11,14 @@ const ORDER = "33333333-3333-4333-8333-333333333333", GIG = "11111111-1111-4111-
   try { QR = await require("../infrastructure/auth-api/node_modules/qrcode").toBuffer(`DANZSTAK-TICKET:${GIG}:AB2C-9XYZ`, { type: "png", width: 400, margin: 2 }); } catch { QR = require("node:fs").readFileSync("assets/favicon-192.png"); }
   QR = `data:image/png;base64,${QR.toString("base64")}`;
   const channel = process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", browser = await chromium.launch({ headless: true, ...(channel === "bundled" ? {} : { channel }) });
-  async function open({ width, locale = "en-US", organizer = false, paidAfter = 2, query = "" }) {
+  async function open({ width, locale = "en-US", organizer = false, paidAfter = 2, ticket = "valid", query = "" }) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, locale, serviceWorkers: "block" }), page = await context.newPage(), state = { asks: 0, door: [], errors: [] };
     page.on("pageerror", error => state.errors.push(error.message));
     await context.addInitScript(code => { try { localStorage.setItem("danzstak_language", code); } catch {} }, locale.slice(0, 2));
     await page.route("https://api.danzstak.com/**", route => {
       const p = new URL(route.request().url()).pathname, headers = { "access-control-allow-origin": base, "access-control-allow-credentials": "true", "access-control-allow-headers": "content-type" };
       const event = { id: GIG, title: "TEST night", description: "A night. ".repeat(60), venueName: "The Hall", venueAddress: "1 Main St", startsAt: new Date(Date.now() + 36e5).toISOString(), endsAt: new Date(Date.now() + 14e6).toISOString(), timezone: "UTC", status: "published", ticketSalesEnabled: true, namedTickets: true, ...(organizer ? { organizerId: "promoter-1" } : {}), tiers: [{ id: TIER, name: "GA", description: "", priceCents: 1000, currency: "usd", available: 9, status: "on_sale" }] };
-      const body = p.endsWith("/door") ? { event: {}, tickets: state.door } : p === `/marketplace/orders/${ORDER}` ? { order: { id: ORDER, named: true, tickets: ++state.asks > paidAfter ? [{ code: "AB2C-9XYZ", name: "Mary Jones", tier: "GA", status: "valid", qr: QR }] : [] } } : p.startsWith("/marketplace/events/") ? { event } : p === "/auth/session" ? { authenticated: true } : {};
+      const body = p.endsWith("/door") ? { event: {}, tickets: state.door } : p === `/marketplace/orders/${ORDER}` ? { order: { id: ORDER, named: true, tickets: ++state.asks > paidAfter ? [{ code: "AB2C-9XYZ", name: "Mary Jones", tier: "GA", status: ticket, qr: QR }] : [] } } : p.startsWith("/marketplace/events/") ? { event } : p === "/auth/session" ? { authenticated: true } : {};
       return route.fulfill({ status: 200, contentType: "application/json", headers, body: JSON.stringify(body) });
     });
     await page.goto(`${base}/event.html?id=${GIG}${query}`, { waitUntil: "domcontentloaded" });
@@ -52,7 +52,20 @@ const ORDER = "33333333-3333-4333-8333-333333333333", GIG = "11111111-1111-4111-
     await page.locator(".door-list input").fill("bo l");
     await page.locator(".door-row", { hasText: "Bo Lee" }).waitFor({ state: "visible", timeout: 4000 });
     assert.equal(await page.locator(".door-list input").inputValue(), "bo l", "typing isn't lost"); assert.deepEqual(state.errors, []);
+    // A refunded ticket can't be checked in and isn't counted as sold.
+    state.door = [state.door[0], { ...state.door[1], status: "refunded" }];
+    await page.locator(".door-row.is-refunded button:disabled", { hasText: "Refunded" }).waitFor({ state: "visible", timeout: 15000 });
+    await page.getByText("1 tickets · 0 in").waitFor({ state: "visible" });
     await context.close();
-    console.log("PASS a paid ticket opens on its QR and code, and the open door list gets new buyers by itself");
+    // The buyer's own page says so too: no QR, in their language, and the copy kept on the phone goes.
+    for (const [width, locale, words, tag] of [[320, "en-US", "This order was refunded.", "Refunded"], [390, "it-IT", "Questo ordine è stato rimborsato.", "Rimborsato"], [430, "es-ES", "Este pedido se reembolsó.", "Reembolsado"], [360, "fr-FR", "Cette commande a été remboursée.", "Remboursé"]]) {
+      const back = await open({ width, locale, query: `&order=${ORDER}`, paidAfter: 0, ticket: "refunded" });
+      await back.page.waitForFunction(([words, tag]) => document.querySelector(".ticket-order p")?.textContent === words && document.querySelector(".ticket-stub em")?.textContent === tag, [words, tag]);
+      assert.equal(await back.page.locator(".ticket-stub img").count(), 0, "no QR on a refunded ticket");
+      assert.equal(await back.page.evaluate(() => window.danzstakEvents.readTickets().length), 0);
+      assert.ok(await back.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `nothing is cut at ${width}px`);
+      assert.deepEqual(back.state.errors, []); await back.context.close();
+    }
+    console.log("PASS a paid ticket opens on its QR and code, and the open door list gets new buyers by itself; a refunded ticket shows no QR and can't be checked in");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

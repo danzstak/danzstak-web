@@ -46,7 +46,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, memberName = async () => "", gigBuyers, joinNewsletter = async () => {}, renderQr, signMedia = () => "", otherStripeEvents = async () => false, ticketDispute = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, memberName = async () => "", gigBuyers, joinNewsletter = async () => {}, renderQr, signMedia = () => "", otherStripeEvents = async () => false, ticketDispute = async () => false, ticketRefund = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
@@ -189,6 +189,8 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     const object = payload?.data?.object || {};
     // A card dispute on a ticket order freezes its payout (ticket-release.mjs); any other dispute goes on to Bazaar.
     if (/^charge\.dispute\./.test(String(payload?.type || "")) && await ticketDispute(payload)) return json(200, { received: true });
+    // Money given back closes the ticket order (ticket-release.mjs) or the Bazaar order (shop-orders.mjs).
+    if (payload?.type === "charge.refunded") return json(200, (await ticketRefund(payload)) || (await otherStripeEvents(payload)) ? { received: true } : { received: true, ignored: true });
     // Bazaar orders (shop-orders.mjs) arrive on the same signed endpoint; the signature was checked above.
     if (object?.metadata?.danzstak_kind !== "event_tickets") return json(200, (await otherStripeEvents(payload)) ? { received: true } : { received: true, ignored: true });
     if (payload.type === "checkout.session.completed" || payload.type === "checkout.session.async_payment_succeeded") await fulfil(object);
@@ -244,7 +246,7 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     const { tickets: items, buyers, buyerOf } = await gigBuyers(eventId);
     // `buyer` is a number for this answer only, so one person's tickets sit together; no account id leaves the server.
     const tickets = items.map(t => { const buyer = buyerOf(t.orderId?.S); return { code: t.code?.S, name: t.attendee?.S || "", tier: t.tierName?.S || "", status: t.status?.S || "valid", checkedInAt: t.checkedInAt?.S || "", buyer: buyers.indexOf(buyer), buyerName: buyer?.name || "" }; }).sort((a, b) => (a.name || a.code).localeCompare(b.name || b.code));
-    return json(200, { event: { title: ev.title?.S, named: ev.namedTickets?.BOOL !== false }, tickets, people: buyers.filter(buyer => buyer.id && buyer.id !== userId).length }, headers);
+    return json(200, { event: { title: ev.title?.S, named: ev.namedTickets?.BOOL !== false }, tickets, people: buyers.filter(buyer => buyer.id && buyer.id !== userId && !buyer.refunded).length }, headers);
   }
 
   async function checkIn(event, eventId, code) {

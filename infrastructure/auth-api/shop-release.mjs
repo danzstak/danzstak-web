@@ -27,7 +27,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createShopRelease({ db, commands, tableName, getStripeKey, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createShopRelease({ db, commands, tableName, getStripeKey, refund = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand } = commands;
   const get = async key => (await db.send(new GetItemCommand({ TableName: tableName, Key: key, ConsistentRead: true }))).Item;
   const drop = key => db.send(new DeleteItemCommand({ TableName: tableName, Key: key })).catch(() => {});
@@ -57,11 +57,16 @@ export function createShopRelease({ db, commands, tableName, getStripeKey, fetch
     if (!sellerReady(seller, environment)) return "waiting";
     const amount = num(order, "payoutCents");
     if (!Number.isInteger(amount) || amount < 1 || amount > num(order, "amountTotal")) { console.error("Shop payout amount refused", orderId); return "refused"; }
-    const paymentIntent = await stripe("GET", `/v1/payment_intents/${encodeURIComponent(text(order, "paymentIntent"))}`);
-    const charge = typeof paymentIntent?.latest_charge === "string" ? paymentIntent.latest_charge : paymentIntent?.latest_charge?.id;
-    if (paymentIntent?.status !== "succeeded" || !/^(ch|py)_[A-Za-z0-9]{8,64}$/.test(String(charge || ""))) return "waiting";
+    const paymentIntent = await stripe("GET", `/v1/payment_intents/${encodeURIComponent(text(order, "paymentIntent"))}?expand[]=latest_charge`);
+    const charge = paymentIntent?.latest_charge && typeof paymentIntent.latest_charge === "object" ? paymentIntent.latest_charge : null;
+    if (paymentIntent?.status !== "succeeded" || !/^(ch|py)_[A-Za-z0-9]{8,64}$/.test(String(charge?.id || ""))) return "waiting";
+    // The same rules as ticket payouts: a charge the bank is disputing waits, and money already given back is never paid out.
+    // A full refund whose event never arrived closes the order here too.
+    if (charge.disputed === true) return "waiting";
+    if (charge.refunded === true) await refund({ type: "charge.refunded", data: { object: { ...charge, payment_intent: text(order, "paymentIntent"), livemode: environment === "live" } } });
+    if (charge.refunded === true || Number(charge.amount_refunded || 0) > 0) { await drop({ pk: row.pk, sk: row.sk }); return "refunded"; }
     const transfer = await stripe("POST", "/v1/transfers", {
-      amount, currency: "usd", destination: text(seller, "accountId"), transfer_group: `ORDER_${orderId}`, source_transaction: charge,
+      amount, currency: "usd", destination: text(seller, "accountId"), transfer_group: `ORDER_${orderId}`, source_transaction: charge.id,
       metadata: { danzstak_order: orderId, danzstak_kind: "shop_payout" }
     }, `shop-release-${orderId}`);
     const at = new Date(clock()).toISOString();
@@ -74,7 +79,7 @@ export function createShopRelease({ db, commands, tableName, getStripeKey, fetch
 
   // Due rows only (sorted by date); stops before the deadline and carries on next hour.
   async function releaseDue({ deadline = Date.now() + 10000 } = {}) {
-    const counts = { released: 0, waiting: 0, skipped: 0, refused: 0, bad: 0, otherMode: 0, failed: 0 };
+    const counts = { released: 0, waiting: 0, skipped: 0, refunded: 0, refused: 0, bad: 0, otherMode: 0, failed: 0 };
     const now = new Date(clock()).toISOString();
     const result = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "pk = :pk AND sk <= :now", ExpressionAttributeValues: { ":pk": S("SHOP_RELEASE"), ":now": S(`${now}#~`) }, Limit: RELEASE_BATCH, ConsistentRead: true }));
     for (const row of result.Items || []) {

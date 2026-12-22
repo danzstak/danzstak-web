@@ -20,12 +20,12 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
 
   let clockMs = Date.parse("2026-12-15T10:00:00Z");
   const clock = () => clockMs;
-  let transfers = [], refundedPi = new Set(), disputedPi = new Set();
+  let transfers = [], refundedPi = new Set(), disputedPi = new Set(), fullyRefunded = new Set();
   const fetchImpl = async (url, options) => {
     if (url.includes("/v1/payment_intents/")) {
       const pi = decodeURIComponent(url.split("/v1/payment_intents/")[1].split("?")[0]);
       assert.match(url, /expand\[\]=latest_charge/, "the charge comes back with the payment, to see refunds and disputes");
-      return { ok: true, json: async () => ({ id: pi, status: "succeeded", latest_charge: { id: `ch_${pi.slice(3)}`, refunded: false, amount_refunded: refundedPi.has(pi) ? 500 : 0, disputed: disputedPi.has(pi) } }) };
+      return { ok: true, json: async () => ({ id: pi, status: "succeeded", latest_charge: { id: `ch_${pi.slice(3)}`, refunded: fullyRefunded.has(pi), amount_refunded: refundedPi.has(pi) ? 500 : 0, disputed: disputedPi.has(pi) } }) };
     }
     if (url.endsWith("/v1/transfers")) {
       transfers.push({ form: new URLSearchParams(options.body), key: options.headers["Idempotency-Key"], auth: options.headers.Authorization });
@@ -35,7 +35,7 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   };
   const secret = "whsec_tickets";
   const releaser = (key = "sk_test_abc", env = {}) => release.createTicketRelease({ db, commands, tableName: "T", getStripeKey: async () => key, fetchImpl, clock, env });
-  const hooks = tickets.createTicketOrders({ db, commands, authenticate: async () => "", corsHeaders: () => ({}), tableName: "T", getStripeKey: async () => "sk_test_abc", getWebhookSecret: async () => secret, emailForUser: async () => "", sendTicketEmail: async () => {}, renderQr: async () => Buffer.from(""), ticketDispute: payload => releaser().dispute(payload), fetchImpl, clock });
+  const hooks = tickets.createTicketOrders({ db, commands, authenticate: async () => "", corsHeaders: () => ({}), tableName: "T", getStripeKey: async () => "sk_test_abc", getWebhookSecret: async () => secret, emailForUser: async () => "", sendTicketEmail: async () => {}, renderQr: async () => Buffer.from(""), ticketDispute: payload => releaser().dispute(payload), ticketRefund: payload => releaser().refund(payload), fetchImpl, clock });
   const signed = payload => { const raw = JSON.stringify(payload), ts = Math.floor(clockMs / 1000); return { requestContext: { http: { method: "POST" } }, rawPath: "/marketplace/stripe/webhook", headers: { "stripe-signature": `t=${ts},v1=${crypto.createHmac("sha256", secret).update(`${ts}.${raw}`).digest("hex")}` }, body: raw }; };
   const job = (key, env) => releaser(key, env).releaseDue({ deadline: Date.now() + 60000 });
   const order = id => db.get(release.ticketOrderKey(id));
@@ -137,6 +137,31 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   counts = await job();
   assert.equal(counts.released, 1);
 
+  // A full refund closes the order: its tickets stop opening the door, the unused ones go back on sale, the promoter isn't paid.
+  const refund = (pi, extra = {}) => hooks(signed({ type: "charge.refunded", data: { object: { id: `ch_${pi.slice(3)}`, payment_intent: pi, refunded: true, livemode: false, ...extra } } }));
+  const passes = o => order(o.orderId).ticketCodes.L.map(code => db.get({ pk: S(`EVENT#${eventId}`), sk: S(`TICKET#${code.S}`) }));
+  const sold = () => Number(db.get({ pk: S(`EVENT#${eventId}`), sk: S(`TIER#${tierId}`) }).sold.N);
+  const door = tickets.createTicketOrders({ db, commands, authenticate: async () => promoter, corsHeaders: () => ({ "access-control-allow-origin": "x" }), tableName: "T", getStripeKey: async () => "sk_test_abc", clock });
+  const checkIn = code => door({ requestContext: { http: { method: "POST" } }, rawPath: `/marketplace/events/${eventId}/door/${code}`, headers: {} });
+  const r1 = await paidOrder(), soldBefore = sold(), [used, unused] = passes(r1).map(ticket => ticket.code.S);
+  assert.equal((await checkIn(used)).statusCode, 200);
+  await refund(r1.pi, { refunded: false, amount_refunded: 100 });
+  await refund(r1.pi, { livemode: true });
+  assert.equal(order(r1.orderId).status.S, "held", "part of the money back, or a refund in the other mode, changes nothing");
+  assert.equal((await refund(r1.pi)).statusCode, 200);
+  assert.equal(order(r1.orderId).status.S, "refunded");
+  assert.deepEqual(passes(r1).map(ticket => ticket.status.S), ["refunded", "refunded"]);
+  assert.equal((await checkIn(unused)).statusCode, 409, "a refunded ticket doesn't open the door");
+  assert.equal(sold(), soldBefore - 1, "only the ticket nobody used goes back on sale");
+  assert.ok(!queued().includes(r1.orderId), "the promoter is never paid for it");
+  await refund(r1.pi);
+  assert.equal(sold(), soldBefore - 1, "the same event twice changes nothing");
+  // The event never arrived: the payout job closes the order the same way.
+  const r2 = await paidOrder(), beforeRefund = transfers.length; fullyRefunded.add(r2.pi);
+  assert.equal((await job()).refunded, 1);
+  assert.equal(transfers.length, beforeRefund);
+  assert.deepEqual([order(r2.orderId).status.S, ...passes(r2).map(ticket => ticket.status.S)], ["refunded", "refunded", "refunded"]);
+
   // A cancelled event's money goes back to buyers, never to the promoter.
   const g = await paidOrder();
   db.put({ ...db.get({ pk: S(`EVENT#${eventId}`), sk: S("META") }), status: S("cancelled") });
@@ -212,6 +237,7 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   assert.match(hourly, /ticketPayouts = await ticketRelease\.releaseDue\(\{ deadline: start \+ 19000 \}\)/);
   assert.ok(hourly.indexOf("shopRelease.releaseDue") < hourly.indexOf("ticketRelease.releaseDue") && hourly.indexOf("ticketRelease.releaseDue") < hourly.indexOf("tightStore().daily"));
   assert.match(hourly, /return \{ erase, payouts, ticketPayouts, signups, tight, pickup \}/);
+  assert.match(index, /ticketRefund: payload => ticketRelease\.refund\(payload\)/);
   assert.match(index, /ticketDispute: payload => ticketRelease\.dispute\(payload\)/);
   console.log("Ticket payout checks passed: held until 3 days after the event, the full ticket price to the verified promoter from the order's own charge, once; disputes freeze, refunds and cancelled events never pay; test and live never mix.");
 })().catch(error => { console.error(error); process.exit(1); });
