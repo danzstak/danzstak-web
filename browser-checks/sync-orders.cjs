@@ -29,6 +29,7 @@ async function open(browser, { width, locale, file, orders }) {
       : p === "/marketplace/purchases" ? { orders: orders ? [{ id: ORDER, status, title: "TEST", shopName: "Second shop", quantity: 1, carrier: "", tracking: "", paidAt: ago(3), shippedAt: ago(1), receivedAt: status === "received" ? ago(0) : "" }] : [] }
       : p === "/marketplace/sales" ? { orders: [] }
       : p === "/marketplace/events" ? { events: orders ? [gig(LATER, "February night", 40, 0), gig(PAST, "Old night", -30, 5), gig(GIG, "TEST night", 10, 3)] : [] }
+      : p === `/marketplace/orders/${ORDER}` ? { order: { id: ORDER, tickets: [{ code: "DDDD-1111", name: "Mary Jones", tier: "GA", status: "valid", qr: QR }] } }
       : p === `/marketplace/events/${GIG}/door` ? { people: 2, tickets: [
         { code: "AAAA-1111", name: "Mary Jones", tier: "GA", status: "checked_in", buyer: 0, buyerName: "Mary Jones" }, { code: "AAAA-2222", name: "Bo Lee", tier: "GA", status: "valid", buyer: 0, buyerName: "Mary Jones" },
         { code: "BBBB-1111", name: "Cy Fox", tier: "VIP", status: "valid", buyer: 1, buyerName: "Cy Fox" }] }
@@ -44,6 +45,7 @@ async function open(browser, { width, locale, file, orders }) {
   await page.goto(`${base}/${file}`, { waitUntil: "domcontentloaded" });
   return { context, page, errors, posts, sent, touch };
 }
+const QR = `data:image/png;base64,${require("node:fs").readFileSync("assets/favicon-192.png").toString("base64")}`;
 const touch = width => width < 900;
 async function centreTap(s, locator) {
   await locator.evaluate(node => node.scrollIntoView({ block: "center" }));
@@ -90,6 +92,8 @@ async function centreTap(s, locator) {
       assert.match(await page.locator("#messageList").innerText(), /Pat Promoter: We're back in March/);
       assert.equal(await page.locator(`.orders-link[href="event.html?id=${LATER}"]`).count(), 1, "the promoter's next gig");
       const join = page.locator(".orders-quiet", { hasText: "newsletter" }); await join.waitFor({ state: "visible" });
+      await page.locator(".orders-pass img").waitFor({ state: "visible" });
+      assert.match(await page.locator(".orders-pass").innerText(), /DDDD-1111[\s\S]*Mary Jones/, `${label}: the ticket itself is in SYNC`);
       await fits("tickets"); await shot("my-tickets");
       assert.equal(s.posts.length, 1, `${label}: nobody joins a newsletter without a tap`);
       await centreTap(s, join); await join.waitFor({ state: "detached" });

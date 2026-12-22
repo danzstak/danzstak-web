@@ -73,15 +73,40 @@ const captureDir = process.env.DANZSTAK_CAPTURE_DIR ? path.resolve(process.env.D
       if (captureDir && [390, 1366].includes(width)) await page.screenshot({ path: path.join(captureDir, `sync-own-number-${width}.png`) });
       // The call service accepts DS numbers: one tap turns on calls, with no phone number asked or sent.
       serverAccepts = true;
-      await page.goto(`${baseUrl}/messages.html?sync-number=payment-success`, { waitUntil: 'domcontentloaded' });
-      const use = page.locator('#useSyncNetworkNumber');
-      await use.waitFor({ state: 'visible' });
-      assert.match(await page.locator('#syncNetworkNumberCalls').innerText(), /with no text code/, `the card says a DS number turns on calls at ${width}px`);
+      const fitsOne = async selector => assert.ok(await page.locator(selector).evaluate(node => { const r = node.getBoundingClientRect(); return r.height >= 44 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && node.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), `${selector} is on screen, 44px and tappable without scrolling at ${width}px`);
+      await page.goto(`${baseUrl}/messages.html`, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => window.danzstakDsNumberReady?.() === true);
+      // SYNC's own line turns calls on right there.
+      const line = page.locator('.call-alerts-prompt[data-reason="unregistered"] .primary');
+      await line.waitFor({ state: 'visible' }); assert.equal((await line.innerText()).trim(), 'Turn on calls');
+      if (captureDir && width === 390) await page.screenshot({ path: path.join(captureDir, 'ds-line-390.png') });
+      // The card: the number and one button; the text code is one tap away.
+      await page.evaluate(() => window.danzstakOpenCallingDevices());
+      const use = page.locator('#useSyncNetworkNumber'); await use.waitFor({ state: 'visible' });
+      assert.equal((await page.locator('#syncNetworkNumberTitle').innerText()).trim(), 'DS-454-1234');
+      assert.equal((await page.locator('#callingDevicesTitle').innerText()).trim(), 'Turn on calls');
+      assert.match(await page.locator('#syncNetworkNumberCalls').innerText(), /with no text code/);
+      assert.equal(await page.locator('#syncPhoneNumber').isVisible(), false, `the phone form waits at ${width}px`);
       assert.equal(await page.locator('#buySyncNetworkNumber').isVisible(), false, `an owned number isn't sold again at ${width}px`);
-      if (captureDir && width === 390) { await use.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(captureDir, 'ds-turn-on-calls-390.png') }); }
-      await use.click();
+      await fitsOne('#useSyncNetworkNumber'); await fitsOne('#useTextCode');
+      if (captureDir && width === 390) await page.screenshot({ path: path.join(captureDir, 'ds-turn-on-calls-390.png') });
+      await page.locator('#useTextCode').click();
+      assert.equal(await page.locator('#callingDevicesTitle').innerText(), 'Verify this device by SMS');
+      assert.equal(await page.locator('.sync-phone-verification').isVisible(), true, `the text code is still there at ${width}px`);
+      assert.equal(registerBody, null, 'nothing registers without a tap');
+      await page.locator('#closeCallingDevices').click();
+      await line.click();
       await page.waitForFunction(() => document.body.classList.contains('sync-device-registered'));
       assert.equal(registerBody.method, 'ds_number');
+      // Owner 2026-12-22: "It should come back from stripe ready to use": no tap at all after paying.
+      registerBody = null; await context.clearCookies(); await page.evaluate(() => new Promise(done => { const r = indexedDB.open('danzstak-call-device'); r.onsuccess = () => { const tx = r.result.transaction('credentials', 'readwrite'); tx.objectStore('credentials').clear(); tx.oncomplete = () => { r.result.close(); done(); }; }; }));
+      await page.goto(`${baseUrl}/messages.html?sync-number=payment-success`, { waitUntil: 'domcontentloaded' });
+      const note = page.locator('.ds-number-ready'); await note.waitFor({ state: 'visible' });
+      assert.equal(await note.innerText(), 'DS-454-1234 is ready. Calls are on.');
+      assert.equal(registerBody.method, 'ds_number'); assert.equal(await dialog.isVisible(), false);
+      assert.equal(await page.evaluate(() => document.body.classList.contains('sync-device-registered')), true);
+      assert.doesNotMatch(page.url(), /sync-number/, 'a reload never registers again by itself');
+      if (captureDir && width === 390) await page.screenshot({ path: path.join(captureDir, 'ds-back-from-stripe-390.png') });
       assert.equal(await page.locator('.sync-network-number').isVisible(), false, `the card goes once the device is registered at ${width}px`);
       await context.close();
     }

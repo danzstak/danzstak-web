@@ -47,6 +47,29 @@
     margin-right: 14px;
   }
 }
+/* Owner 2026-12-22: with a DS number, the number and one button come first; the text code is one tap away. */
+.sync-network-number-status:empty { display: none; }
+.ds-first .sync-phone-verification, .ds-first #callingDeviceReason { display: none !important; }
+.ds-first .sync-network-number { margin-top: 18px; padding-top: 0; border-top: 0; }
+.ds-first #syncNetworkNumberTitle + p { display: none; }
+.ds-first #syncNetworkNumberTitle { font-size: 1.6rem; white-space: nowrap; }
+.sync-network-number #useSyncNetworkNumber { width: 100%; min-height: 52px; font-size: 1.05rem; }
+.calling-devices-dialog #useTextCode { margin-bottom: 12px; }
+.ds-number-ready {
+  position: fixed;
+  z-index: 1200;
+  right: 16px;
+  bottom: calc(158px + env(safe-area-inset-bottom));
+  left: 16px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #166534;
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}
 .sync-own-number {
   margin: 2px 0 0;
   color: #1557a0;

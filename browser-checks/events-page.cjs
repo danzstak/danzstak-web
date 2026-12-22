@@ -184,7 +184,16 @@ function fixture(pathname, method) {
       await tap(tickets.locator(".ev-add-section"));
       const stub = tickets.locator(".ev-stub").nth(1);
       await stub.getByLabel("Ticket").fill("Balcony"); await stub.getByLabel("Price").fill("25"); await stub.getByLabel("How many").fill("20");
+      // The promoter picks when sales stop: when it ends unless they say otherwise.
+      assert.equal(await tickets.locator('.ev-sales-stop [aria-checked="true"]').getAttribute("data-stop"), "end");
+      await tap(tickets.locator('[data-stop="time"]'));
+      assert.ok(await tickets.locator(".ev-sales-stop .ds-choice__text").evaluateAll(nodes => nodes.every(node => node.getBoundingClientRect().width > node.closest("button").getBoundingClientRect().width * .6)), "the choices use the row's full width");
+      const stopAt = tickets.getByLabel("Sales stop at");
+      await stopAt.waitFor({ state: "visible" });
+      assert.equal(await stopAt.inputValue(), await screen.getByLabel("Start date and time").inputValue(), "it starts from the event's own start");
       await page.evaluate(() => document.activeElement?.blur());
+      await stopAt.scrollIntoViewIfNeeded();
+      if (process.env.STOP_SHOT) await page.screenshot({ path: `${process.env.STOP_SHOT}-${page.viewportSize().width}.png` });
       await layout("tickets");
       await shot("composer-tickets", null);
       await tap(tickets.getByRole("button", { name: "Done" }));
