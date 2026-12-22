@@ -71,3 +71,4 @@
    UI kit now (tools/ui-kit/components.css .ds-form-screen, CLAUDE.md F10). */
 .ev-search{gap:8px}
 .ev-add{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:0;background:var(--sk-accent);color:#0b0b0c;cursor:pointer}
+.ev-all-shows{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700}

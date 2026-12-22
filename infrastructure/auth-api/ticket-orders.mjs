@@ -45,7 +45,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, memberName = async () => "", gigBuyers, joinNewsletter = async () => {}, renderQr, otherStripeEvents = async () => false, ticketDispute = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, memberName = async () => "", gigBuyers, joinNewsletter = async () => {}, renderQr, signMedia = () => "", otherStripeEvents = async () => false, ticketDispute = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
@@ -207,6 +207,30 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     return json(200, { order: { id: orderId, status: order.status?.S, quantity: num(order, "quantity"), subtotalCents: num(order, "subtotalCents"), feeCents: num(order, "feeCents"), totalCents: num(order, "subtotalCents") + num(order, "feeCents"), named: order.named?.BOOL !== false, tickets } }, headers);
   }
 
+  // The buyer's own shows (owner 2026-12-22: "concert goers will have a history of show they have seen with the tickets they can
+  // print for memrabilia"). Newest first; refunded tickets, and test tickets once the site sells for real money, stay out.
+  async function shows(event) {
+    const { headers, userId } = await signedIn(event);
+    if (!userId) return json(401, { error: "Authentication required." }, headers);
+    const environment = stripeKeyEnvironment(await stripeKey()), rows = []; let from;
+    do {
+      const page = await db.send(new commands.QueryCommand({ TableName: tableName, KeyConditionExpression: "pk = :pk AND begins_with(sk, :t)", ExpressionAttributeValues: { ":pk": S(`BUYER#${userId}`), ":t": S("TICKET#") }, ScanIndexForward: false, ConsistentRead: true, ...(from ? { ExclusiveStartKey: from } : {}) }));
+      rows.push(...(page.Items || [])); from = page.LastEvaluatedKey;
+    } while (from && rows.length < 300);
+    const one = async row => {
+      const eventId = row.eventId?.S || "", order = await get(orderKey(row.orderId?.S || ""));
+      if (order?.buyerId?.S !== userId || (order.environment?.S || "test") !== environment) return null;
+      const [ev, ...found] = await Promise.all([get(eventKey(eventId)), ...(order.ticketCodes?.L || []).map(code => get({ pk: S(`EVENT#${eventId}`), sk: S(`TICKET#${code.S}`) }))]);
+      const tickets = found.filter(ticket => ["valid", "checked_in"].includes(ticket?.status?.S)).map(ticket => ({ code: ticket.code?.S || "", name: ticket.attendee?.S || "", tier: ticket.tierName?.S || "", in: ticket.status.S === "checked_in" }));
+      if (!tickets.length) return null;
+      const flyer = ev?.mediaKey?.S && !/^video/i.test(ev.mediaType?.S || "") ? signMedia(ev.mediaKey.S) || "" : "";
+      return { orderId: row.orderId.S, eventId, title: ev?.title?.S || row.title?.S || "", venueName: ev?.venueName?.S || row.venueName?.S || "", startsAt: ev?.startsAt?.S || row.startsAt?.S || "", timezone: ev?.timezone?.S || row.timezone?.S || "UTC", flyer, tickets };
+    };
+    const list = [];
+    for (let i = 0; i < rows.length; i += 25) list.push(...await Promise.all(rows.slice(i, i + 25).map(one)));
+    return json(200, { shows: list.filter(Boolean) }, headers);
+  }
+
   async function doorList(event, eventId) {
     const { headers, userId } = await signedIn(event);
     if (!userId) return json(401, { error: "Authentication required." }, headers);
@@ -233,6 +257,7 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
   return async function ticketOrders(event) {
     const method = event?.requestContext?.http?.method || "", path = event?.rawPath || "";
     if (path === "/marketplace/stripe/webhook" && method === "POST") return webhook(event);
+    if (path === "/marketplace/shows" && method === "GET") return shows(event);
     let m = path.match(/^\/marketplace\/events\/([a-f0-9-]{36})\/checkout$/i); if (m && method === "POST") return checkout(event, m[1]);
     m = path.match(/^\/marketplace\/events\/([a-f0-9-]{36})\/door$/i); if (m && method === "GET") return doorList(event, m[1]);
     m = path.match(/^\/marketplace\/events\/([a-f0-9-]{36})\/door\/([A-Z0-9]{4}-[A-Z0-9]{4})$/); if (m && method === "POST") return checkIn(event, m[1], m[2]);

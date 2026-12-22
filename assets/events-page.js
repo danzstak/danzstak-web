@@ -186,6 +186,7 @@
     }
     const mine = readTickets();
     const myTickets = el("section", { className: "ev-block ev-mine" }, el("h2", { className: "ev-h2", textContent: "My tickets" }),
+      el("a", { className: "ev-all-shows", href: "shows.html", textContent: "All my shows and past tickets" }),
       mine.length ? ticketStubs(mine) : el("p", { className: "ev-muted", textContent: "Tickets you buy show up here with their door code, even offline." }));
     const tonightList = el("div", { className: "ev-nights" }, el("p", { className: "ev-muted", textContent: "Loading nights…" }));
     const tonightHeading = el("h2", { className: "ev-h2", textContent: "Tonight & this weekend" });
