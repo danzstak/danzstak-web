@@ -84,7 +84,7 @@
         box.append(stub);
       }
       if (order.named) box.append(el("p", { className: "ticket-note", textContent: "Named tickets are non-transferable. Bring photo ID that matches the name." }));
-      box.append(el("p", { className: "ticket-note", textContent: "We emailed you a copy too." }));
+      box.append(el("p", { className: "ticket-note", textContent: "We emailed you a copy too. Check your spam folder." }));
       return;
     }
     const again = el("button", { type: "button", className: "ticket-buy-button", textContent: "Check again" });
