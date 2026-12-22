@@ -6,6 +6,7 @@
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { FEE_PERCENT, SMALL_ORDER_FEE_CENTS, SMALL_ORDER_LIMIT_CENTS, buyerFees } from "./fees.mjs";
 import { sellerPayoutKey, sellerReady, stripeKeyEnvironment } from "./payouts.mjs";
+import { eventEnd, salesEnd } from "./ticketing.mjs";
 import { ticketPaymentKey, ticketReleaseKey, validPaymentIntent } from "./ticket-release.mjs";
 export const FEE_LINE_NAME = "DanzStak fee";
 
@@ -86,7 +87,8 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     const [ev, tier] = await Promise.all([get(eventKey(eventId)), get(tierKey(eventId, tierId))]);
     if (!ev || ev.status?.S !== "published" || ev.ticketSalesEnabled?.BOOL !== true) return json(404, { error: "Tickets are not on sale for this event." }, headers);
     if (!tier || tier.status?.S !== "on_sale") return json(409, { error: "That ticket type is not on sale." }, headers);
-    if (new Date(ev.startsAt?.S || 0).getTime() <= clock()) return json(409, { error: "This event has already started." }, headers);
+    if (eventEnd(ev.startsAt?.S, ev.endsAt?.S) <= clock()) return json(409, { error: "This event is over." }, headers);
+    if (salesEnd(ev.startsAt?.S, ev.endsAt?.S, ev.salesEndsAt?.S) <= clock()) return json(409, { error: "Ticket sales have closed." }, headers);
     const named = ev.namedTickets?.BOOL !== false;
     let attendees = [];
     if (named) {

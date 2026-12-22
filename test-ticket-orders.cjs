@@ -32,6 +32,14 @@ const crypto = require("node:crypto");
   r = await orders(ev({ tierId: tier, quantity: 2, attendees: ["Ana Rossi"] })); assert.equal(r.statusCode, 400, "every named ticket needs a legal name");
   r = await orders(ev({ tierId: tier, quantity: 2, attendees: ["Ana Rossi", "Luca Bianchi"] })); assert.equal(r.statusCode, 409, "unverified promoters cannot sell");
   assert.match(JSON.parse(r.body).error, /payout verification/);
+  // Tickets sell until the event ends (owner 2026-12-22: "Sell until it ends"); without an end time, 6 hours after the start.
+  const gigRow = items["EVENT#11111111-1111-4111-8111-111111111111|META"], startsAt = gigRow.startsAt, hours = n => S(new Date((t + n * 3600) * 1000).toISOString());
+  for (const [start, end, open, stop] of [[-1, 2, true], [-8, 1, true], [-3, -1, false], [-5, null, true], [-7, null, false], [-1, 2, true, 1], [-1, 2, false, -1], [2, 4, false, -1], [-3, -1, false, 5]]) {
+    gigRow.startsAt = hours(start); gigRow.endsAt = end === null ? S("") : hours(end); gigRow.salesEndsAt = stop === undefined ? S("") : hours(stop);
+    r = await orders(ev({ tierId: tier, quantity: 1, attendees: ["Ana Rossi"] }));
+    assert.match(JSON.parse(r.body).error, open ? /payout verification/ : (stop < 0 ? /^Ticket sales have closed\.$/ : /^This event is over\.$/), `started ${-start} h ago, end ${end}`);
+  }
+  gigRow.startsAt = startsAt; delete gigRow.endsAt; delete gigRow.salesEndsAt;
   // webhook: bad signature rejected, other kinds ignored
   const wh = (payload, header) => ({ requestContext: { http: { method: "POST" } }, rawPath: "/marketplace/stripe/webhook", headers: { "stripe-signature": header }, body: payload });
   r = await orders(wh(body, `t=${t},v1=deadbeef`)); assert.equal(r.statusCode, 400);

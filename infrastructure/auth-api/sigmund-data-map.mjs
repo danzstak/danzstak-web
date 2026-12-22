@@ -101,7 +101,7 @@ export const SIGMUND_DATA_MAP = Object.freeze([
     source: "a member creates the event",
     fields: Object.freeze({
       id: ["the event's page id", PUBLIC], title: ["the event", PUBLIC], description: ["what it is", PUBLIC], venueName: ["where", PUBLIC],
-      venueAddress: ["the venue's address", PUBLIC], startsAt: ["starts", PUBLIC], endsAt: ["ends", PUBLIC], timezone: ["its time zone", PUBLIC],
+      venueAddress: ["the venue's address", PUBLIC], startsAt: ["starts", PUBLIC], endsAt: ["ends", PUBLIC], salesEndsAt: ["ticket sales stop", PUBLIC], timezone: ["its time zone", PUBLIC],
       status: ["draft, published or cancelled; only published is shown", PUBLIC], capacity: ["how many it holds", PRIVATE],
       ticketSalesEnabled: ["tickets on sale on DanzStak", PUBLIC], ticketUrl: ["tickets sold elsewhere", PUBLIC], tiers: ["ticket types and prices", PUBLIC],
       namedTickets: ["tickets carry the buyer's name", PRIVATE], mediaType: ["picture or video", PUBLIC], mediaUrl: ["its picture or video", PUBLIC],

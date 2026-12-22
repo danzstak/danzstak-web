@@ -14,6 +14,8 @@
 
   function buyControls(card, event, tier) {
     const host = card.querySelector(".ticket-tier-main") || card;
+    const end = new Date(event.endsAt || "").getTime() || new Date(event.startsAt).getTime() + 6 * 3600000, stop = new Date(event.salesEndsAt || "").getTime() || end;
+    if (Math.min(end, stop) <= Date.now()) { host.append(el("p", { className: "ticket-note", textContent: "Ticket sales have closed." })); return; }
     if (tier.available < 1) { host.append(el("p", { className: "ticket-note", textContent: "Sold out." })); return; }
     const form = el("form", { className: "ticket-buy" });
     const qty = el("select", { "aria-label": `How many ${tier.name} tickets` });
