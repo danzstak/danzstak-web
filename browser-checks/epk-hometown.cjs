@@ -98,7 +98,8 @@ async function painted(page, root) {
       assert.equal(await page.locator('input[name="hometownMode"][value="auto"]').isChecked(), true, "old kits act as auto");
       assert.equal(await page.locator("#hometownAutoCity").textContent(), "(Tacoma)");
       assert.equal(await page.locator("#hometownCityPick").isVisible(), false, "the city search only shows for Another city");
-      assert.match(await page.locator("#hometownVibe").textContent(), /Tacoma · Puget Sound grey, mill steam/);
+      // The page says "Making the look of your town…" until the town's look answers; wait for the answer, then the local match shows.
+      await page.waitForFunction(() => document.querySelector("#hometownVibe")?.textContent.includes("Tacoma · Puget Sound grey, mill steam"));
       await page.waitForFunction(() => document.querySelector(".epk-laminate__city")?.textContent.includes("47.25° N"));
       // Owner 2026-11-24 (phone screenshot, "Epk is tweaked with the new update"): the 15-D "no panels" rules took the
       // paper away from the 5-minute checklist, so its dark ink sat on the dark page, and stacked a big laminate under the
