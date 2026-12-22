@@ -6,23 +6,24 @@
 // - One invite per outlet, ever. The outlet record is marked invited before the email goes, with a condition, so two taps
 //   (or two staff) can't send twice. A send that fails on our side gives the invite back.
 // - Only to an address the outlet publishes on its own site (contactEmail, kept with the page it came from), only on the
-//   email channel, never to an address on the suppression list (the one list shared with booking mail), and never to
-//   Germany or Austria (prior consent needed even between businesses): those get "Use their form" instead.
+//   email channel, never to an address on the suppression list (the one list shared with booking mail). Germany and
+//   Austria got "Use their form" instead until the lawyer said yes (owner 19 Dec 2026); now only while DACH_HOLD is on.
 // - Each email carries its own link token (48 random bytes as hex); only its hash is stored, 30 days.
 // - Opening a link (a GET, as mail scanners do) changes nothing: it shows one button; the button's POST acts.
 //   Yes: the outlet joins (weekly digest by default). No: the address goes on the suppression list for good and the
 //   outlet leaves. "Changed your mind?" on the No page opens Yes, until Remove has been tapped.
 // - List-Unsubscribe with a one-click HTTPS link (RFC 8058) that does what No does.
+import { DACH_HOLD } from "./dach-hold.mjs";
 import { createHash, randomBytes } from "node:crypto";
 
 export const INVITE_SITE = "https://api.danzstak.com";
 export const INVITE_DAYS = 30;
 export const INVITE_FROM = "invites@signal.danzstak.com";
 export const INVITE_FROM_NAME = "The Signal by DanzStak";
-export const INVITE_REPLY_TO = "support@danzstak.com";
+export const INVITE_REPLY_TO = "press@danzstak.com";
 export const POSTAL_ADDRESS = "DanzStak LLC, 2063 Main St. #237, Oakley, CA 94561, USA";
-// Prior consent is needed for business email there, so no invite goes out (spec 53 Part 2, compliance).
-export const NO_EMAIL_TLDS = new Set(["de", "at"]);
+// Germany and Austria: held for prior consent (spec 53 Part 2) until the lawyer said yes (owner 19 Dec 2026).
+export const NO_EMAIL_TLDS = new Set(DACH_HOLD ? ["de", "at"] : []);
 
 export const newInviteToken = () => randomBytes(48).toString("hex");
 export const validInviteToken = token => /^[a-f0-9]{96}$/.test(String(token || ""));
@@ -84,6 +85,28 @@ const WORDS = {
     doneYes: "El canal de {outlet} está en marcha. Recibiréis un resumen semanal de noticias de artistas independientes. Cada correo tiene un enlace para cambiarlo o salir.",
     askNo: "¿Quitar a {outlet} de The Signal? No volveremos a escribir a esta dirección.", remove: "Quitar", changed: "¿Habéis cambiado de idea? Sí, enviadnos noticias",
     doneNo: "Hecho. No volveremos a escribir a esta dirección.", expired: "Este enlace ha caducado.", home: "Visitar DanzStak"
+  },
+  de: {
+    subject: "News von unabhängigen Künstlern für {outlet}?", preheader: "Neuerscheinungen, Tourneen und Shows der Künstler von DanzStak, kostenlos. Ein Klick, ja oder nein.",
+    line: "Neue Veröffentlichungen, Tourneen und Shows, mit Pressemappe, Fotos und Links. Kostenlos für Redaktionen. Sie wählen die Genres und wie oft.",
+    yes: "Ja, schicken Sie uns News", no: "Nein, danke", once: "Eine E-Mail, einmal. Ohne Antwort schreiben wir nicht wieder.",
+    about: "The Signal by DanzStak: News von unabhängigen Künstlern, kostenlos für Redaktionen. Wir haben diese Adresse auf {page} gefunden, wo {outlet} um News und Einsendungen bittet.",
+    unsubscribe: "Abmelden", privacy: "Datenschutz",
+    title: "The Signal by DanzStak", askYes: "Ein Klick startet den Kanal von {outlet}. Bis dahin wird nichts gesendet.", start: "Meinen Kanal starten",
+    doneYes: "Der Kanal von {outlet} ist aktiv. Sie erhalten wöchentlich News von unabhängigen Künstlern. Jede E-Mail hat einen Link zum Ändern oder Abmelden.",
+    askNo: "{outlet} von The Signal entfernen? Wir schreiben dieser Adresse nicht wieder.", remove: "Entfernen", changed: "Doch anders entschieden? Ja, schicken Sie uns News",
+    doneNo: "Erledigt. Wir schreiben dieser Adresse nicht wieder.", expired: "Dieser Link ist abgelaufen.", home: "DanzStak besuchen"
+  },
+  nl: {
+    subject: "Nieuws van onafhankelijke artiesten voor {outlet}?", preheader: "Releases, tours en shows van de artiesten van DanzStak, gratis. Eén klik, ja of nee.",
+    line: "Nieuwe releases, tours en shows, met perskit, foto's en links. Gratis voor media. U kiest de genres en hoe vaak.",
+    yes: "Ja, stuur ons nieuws", no: "Nee, bedankt", once: "Eén e-mail, één keer. Zonder antwoord schrijven we niet opnieuw.",
+    about: "The Signal by DanzStak: nieuws van onafhankelijke artiesten, gratis voor media. We vonden dit adres op {page}, waar {outlet} om nieuws en inzendingen vraagt.",
+    unsubscribe: "Afmelden", privacy: "Privacy",
+    title: "The Signal by DanzStak", askYes: "Eén klik start het kanaal van {outlet}. Tot dan wordt er niets verstuurd.", start: "Mijn kanaal starten",
+    doneYes: "Het kanaal van {outlet} staat aan. U krijgt wekelijks nieuws van onafhankelijke artiesten. Elke e-mail heeft een link om het te wijzigen of af te melden.",
+    askNo: "{outlet} uit The Signal halen? We schrijven dit adres niet meer.", remove: "Verwijderen", changed: "Toch van gedachten veranderd? Ja, stuur ons nieuws",
+    doneNo: "Klaar. We schrijven dit adres niet meer.", expired: "Deze link is verlopen.", home: "DanzStak bezoeken"
   }
 };
 export const INVITE_LANGUAGES = Object.keys(WORDS);
@@ -91,7 +114,9 @@ export const INVITE_LANGUAGES = Object.keys(WORDS);
 export function inviteLanguage(outlet = {}) {
   for (const code of outlet.languages || []) { const two = String(code).toLowerCase().slice(0, 2); if (WORDS[two]) return two; }
   const tld = String(outlet.host || "").toLowerCase().split(".").pop();
-  return { it: "it", fr: "fr", be: "fr", es: "es", mx: "es", ar: "es", cl: "es", co: "es" }[tld] || "en";
+  // Belgium and the Netherlands in Dutch, Germany, Austria and Switzerland in German (owner 19 Dec 2026: "and dutch for
+  // holland and belgium"); a Belgian outlet that lists French gets French from its languages above.
+  return { it: "it", fr: "fr", be: "nl", nl: "nl", de: "de", at: "de", ch: "de", li: "de", es: "es", mx: "es", ar: "es", cl: "es", co: "es" }[tld] || "en";
 }
 export const browserLanguage = value => { for (const part of String(value || "").toLowerCase().split(",")) { const two = part.trim().slice(0, 2); if (WORDS[two]) return two; } return "en"; };
 

@@ -1,0 +1,33 @@
+/* Invite friends (REFERRAL): the panel on the Control Panel and in the menu's dialog. One fixed palette, so the words
+   read the same in Day and Night (browser-checks/referral.cjs measures the contrast). */
+.referral{box-sizing:border-box;display:grid;gap:12px;margin:16px 0;padding:18px 16px;border:1px solid #3b2a57;border-radius:14px;background:linear-gradient(160deg,#1d1430 0%,#131018 70%);color:#f4f1fa;text-align:left}
+.referral[hidden]{display:none}
+.referral__title{margin:0;color:#fff;font-size:1.25rem;line-height:1.25}
+.referral__lead,.referral__note,.referral__loading,.referral__count,.referral__status{margin:0;color:#e4def0;line-height:1.45}
+.referral__note{color:#cfc6de;font-size:.92rem}
+.referral__status:empty{display:none}
+.referral__code{display:grid;gap:6px}
+.referral__code-label{color:#d9c8ff;font-size:.85rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.referral__code-value{color:#fff;font:800 2rem/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.18em;overflow-wrap:anywhere}
+.referral__link{box-sizing:border-box;width:100%;min-height:44px;padding:10px 12px;border:1px solid #4c3a66;border-radius:10px;background:#0d0b12;color:#f4f1fa;font:inherit;font-size:.9rem}
+.referral__actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.referral__btn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border:0;border-radius:12px;background:#9d65f5;color:#fff;font:700 1rem/1.2 inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.referral__btn:focus-visible,.referral__close:focus-visible,.referral__link:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.referral__share{background:#2a1f3d;border:1px solid #6d4bb0}
+.referral__btn .ds-action-icon,.referral__btn svg{width:20px;height:20px;flex:none}
+.referral__bar{height:10px;border-radius:999px;background:#2b2338;overflow:hidden}
+.referral__bar>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9d65f5,#ff7ab6)}
+.referral__count{font-weight:700;color:#fff}
+.referral-dialog{box-sizing:border-box;width:min(440px,calc(100vw - 20px));max-height:calc(100dvh - 20px);margin:auto;padding:0;border:0;border-radius:16px;background:transparent;color:#f4f1fa;overflow:auto}
+.referral-dialog::backdrop{background:rgba(6,4,10,.72)}
+.referral-dialog .referral{margin:0;padding-top:20px}
+.referral__close{position:absolute;top:8px;right:8px;z-index:1;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:transparent;color:#f5f5f5;font-size:1.6rem;line-height:1;cursor:pointer}
+.referral-dialog .referral__title{margin-right:44px}
+@media (max-width:359px){.referral__actions{grid-template-columns:1fr}.referral__code-value{font-size:1.7rem}}
+/* LAUNCH-KIT: "Share that you're on DanzStak" (share-card.js draws the pictures). */
+.referral__card{display:grid;gap:10px;margin-top:4px;padding-top:14px;border-top:1px solid #3a3150}
+.referral__card:empty{display:none}
+.referral__card-title{margin:0;color:#fff;font-size:1.05rem;line-height:1.3}
+/* LAUNCH-KIT: the share card's buttons in the card's own zine colours (red, and paper with black ink). */
+.referral__card .referral__card-tall{background:#b3001b;border:2px solid #b3001b;color:#fff}
+.referral__card .referral__card-wide{background:#f1e9d8;border:2px solid #f1e9d8;color:#111}

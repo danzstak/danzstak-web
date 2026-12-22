@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // Sigmund finds the assets (docs/sigmund-training/finder.md; spec 53 Part 1b). The finder's core, run offline with
 // fakes: own-site only, the four-part contact test, a person's or free-mail address never kept, Germany and Austria
 // held, caps, the kill switch, the brain, the ledger, a dry run that writes nothing, and a run log with counts only.
@@ -102,6 +103,13 @@ const fs = require("node:fs");
   for (const local of ["prensa", "presse", "editorinchief", "tipsa", "production", "programdirector", "contactus", "eventos"]) assert.equal(cls(`${local}@mag.example`, "mag.example", "outlet"), "role", local);
   for (const local of ["prenumeration", "newsletter", "prayer", "mailorder", "abonnement"]) assert.equal(cls(`${local}@mag.example`, "mag.example", "outlet"), "not-desk", local);
   assert.equal(cls("priya@mag.example", "mag.example", "outlet"), "maybe-person", "pr@ is a desk, priya@ is a person");
+  // Promotion desks in other languages (measured 15 Dec: a Polish station's promocja@ was a desk to the Day Verifier and a
+  // person to Sigmund). Named words, never "promo" plus anything: promod@ stays a person.
+  for (const local of ["promocja", "promozione", "promozioni", "promocion", "promocao", "promotie"]) {
+    assert.equal(cls(`${local}@radio.example`, "radio.example", "radio"), "role", local);
+    assert.equal(cls(`${local}@club.example`), "role", `${local} (club)`);
+  }
+  assert.equal(cls("promod@radio.example", "radio.example", "radio"), "maybe-person", "a first name that starts with promo is a person");
 
   // The four-part test.
   const verdict = (emails, extra = {}) => S.contactVerdict({ emails, siteHost: "club.example", kind: "club", foundOn: "https://club.example/contact", ...extra });
@@ -127,6 +135,29 @@ const fs = require("node:fs");
   assert.equal(S.preJudge({ host: "club.example", html: '<time datetime="2026-11-30">Sat</time>', nowMs: NOW }), "", "a <time datetime> counts");
   assert.equal(S.newestDate("Dec 5, 2026 and 01/02/2026 and 2026-13-40", NOW), Date.UTC(2026, 11, 5), "impossible dates are ignored");
   assert.equal(S.newestDate("2031-01-01", NOW), null, "a date years ahead is not a sign of life");
+  // Dates as places really write them (18 Dec checks of live club, shop and radio home pages): most were missed.
+  const fri = (html, why) => assert.equal(S.preJudge({ host: "club.example", html, nowMs: NOW }), "", why);
+  fri("<li>Fri 18 Dec</li><li>Sat 19 Dec</li>", "a calendar's days with no year count");
+  fri("<p>Fri, Jan 22 Shabazz Palaces</p>", "month then day, no year");
+  fri("<p>Dec. 25 Holiday hours</p>", "a short month with a full stop");
+  fri("<p>FR 18.12. 23:00 Techno</p>", "the German and Dutch day.month.");
+  fri("<p>Vie. 18. Dic Nitsa</p>", "Spanish short month");
+  fri("<p>jusqu'au 17 décembre inclus</p>", "French month");
+  fri("<p>maandag 20 juni</p>", "Dutch month");
+  fri("<p>News (2026/12/09)</p>", "a year/month/day with slashes");
+  fri('<meta property="article:modified_time" content="2026-12-10T07:36:20Z">', "a meta tag's date");
+  fri('<script type="application/ld+json">{"dateModified":"2026-12-01T17:25:23+01:00"}</script>', "structured data's date");
+  fri('<time datetime="2026-12-12T22:00:00+01:00">Sat</time>', "a <time> with a time of day");
+  assert.equal(S.newestDate("Fri 18 Dec", NOW), Date.UTC(2026, 11, 18), "no year: the nearest such day");
+  assert.equal(S.newestDate("Jan 9", NOW), Date.UTC(2027, 0, 9), "no year: next month is next year");
+  assert.equal(S.newestDate("Nov 26", NOW), Date.UTC(2026, 10, 26), "no year: last month is this year");
+  assert.equal(S.newestDate("23 de diciembre de 2025", NOW), Date.UTC(2025, 11, 23), "a year written out is kept");
+  assert.equal(S.newestDate("18. Dezember 2024", NOW), Date.UTC(2024, 11, 18));
+  assert.equal(S.newestDate("Dec 18, 2019 and 18 December 2019 and 18.12. 2019", NOW), Date.UTC(2019, 11, 18), "a dated day is never read as this year's");
+  assert.equal(S.preJudge({ host: "club.example", html: "<p>Our last night was 18 December 2019</p>", nowMs: NOW }), "STALE");
+  for (const words of ["Set 1 and Set 2", "Check out 12 new records", "you may 2 guests", "31 Feb", "version 1.2.3", "doors 22.30.", "2 days ago 5 people", "Room 18:00"]) {
+    assert.equal(S.newestDate(words, NOW), null, `not a date: ${words}`);
+  }
 
   // The budget: per-run caps, the day's Brave cap and the day's dollars, and the clock.
   let t = NOW;
@@ -198,25 +229,32 @@ const fs = require("node:fs");
   assert.equal(report.skipped.exists, 1);
   assert.ok(report.skipped.platform >= 1);
   assert.equal(fetched.filter(url => url === "https://club-a.example/").length, 1, "one host is read once a run");
-  const keys = store.rows.map(row => row.venueKey).sort();
-  assert.deepEqual(keys, ["club:berlin-club.example", "club:club-a.example", "club:club-b.example", "outlet:mag.example"]);
-  const rowA = store.rows.find(row => row.venueKey === "club:club-a.example");
-  assert.equal(rowA.contactVerdict, "dach-held", "found by a Berlin search: held, its address never read");
-  assert.equal(rowA.coldEmailBlocked, true);
-  assert.equal(rowA.sourceUrl, "https://club-a.example/", "the row says which own page it came from");
-  assert.equal(rowA.contactCheckedBy, "sigmund-finder");
+  // The night shift: a find from a Berlin search is held, its address never read, and never goes into the directory.
+  // Owner 19 Dec: "Hunt DACH clubs". The three clubs judged OK go into the directory with name, town and website only:
+  // contactVerdict "dach-held", no address read, no contact stored, counted as saved and as dach, never as verified.
+  assert.deepEqual(store.rows.map(row => row.venueKey).sort(), ["club:berlin-club.example", "club:club-a.example", "club:club-b.example"]);
+  for (const row of store.rows) {
+    assert.equal(row.contactVerdict, "dach-held");
+    assert.equal(row.locality, "Berlin");
+    assert.ok(!("contactFoundOn" in row) && !("verifiedAt" in row), "no address page, never verified");
+    assert.ok(!/@/.test(JSON.stringify(row)));
+  }
+  assert.deepEqual(report.dach, { club: 3 });
+  assert.deepEqual(report.verified, {});
+  assert.deepEqual(store.bumps, [["club", false], ["club", false], ["club", false]], "the totals move, the verified count doesn't");
+  assert.deepEqual(report.held, { "dach-held": 1 }, "the outlet judged OK stays a candidate");
+  const heldLooks = store.looks.filter(look => look.contactVerdict).map(look => [look.host, look.contactVerdict]).sort();
+  assert.deepEqual(heldLooks, [["berlin-club.example", "dach-held"], ["club-a.example", "dach-held"], ["club-b.example", "dach-held"], ["mag.example", "dach-held"]], "each is kept in his memory with its verdict, the search was for Berlin whatever the outlet's own country");
+  assert.equal(store.looks.find(look => look.host === "club-a.example").readOn, "https://club-a.example/", "the own page it was read on");
   assert.deepEqual(store.contacts, [], "nothing from Germany goes into the contact store");
-  for (const row of store.rows) assert.ok(!JSON.stringify(row).match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i), `no address on the directory row ${row.venueKey}`);
-  const mag = store.rows.find(row => row.venueKey === "outlet:mag.example");
-  assert.equal(mag.contactVerdict, "dach-held", "the search was for Berlin, so the outlet is held whatever its own country");
-  assert.equal(store.rows.find(row => row.venueKey === "club:club-b.example").contactVerdict, "dach-held");
+  assert.ok(!/@/.test(JSON.stringify(store.looks)), "no address in his memory's looks");
   assert.ok(judged.some(([model, host]) => model === "sonnet" && host === "club-b.example"), "an unsure Haiku asks Sonnet");
-  assert.ok(!store.rows.some(row => /redirect|elsewhere|old\.example|person\.example/.test(row.venueKey)), "a redirect off-site, a stale site and a person are never saved");
+  assert.ok(!store.looks.some(look => /redirect|elsewhere|old\.example|person\.example/.test(look.host) && look.contactVerdict), "a redirect off-site, a stale site and a person are never candidates");
   assert.equal(report.codes.STALE, 1);
   assert.equal(report.codes.PERSON, 1);
   assert.equal(report.flagged, 1);
   assert.equal(report.skipped.unread, 1, "the redirect to another site is not read");
-  assert.deepEqual(store.bumps.map(([kind]) => kind).sort(), ["club", "club", "club", "outlet"]);
+  assert.equal(store.bumps.length, 3, "the totals move only for what went in");
   assert.ok(store.writes.some(([what, host, code]) => what === "seen" && host === "old.example" && code === "STALE"), "the ledger keeps what was judged");
   assert.ok(store.writes.some(([what, host, code]) => what === "seen" && host === "known.example" && code === "DUPLICATE"));
   assert.equal(store.runs.length, 1);
@@ -243,10 +281,16 @@ const fs = require("node:fs");
   const paris = await S.createSigmundFinder({ ...parisDeps, dryRun: false }).run();
   const parisA = parisStore.rows.find(row => row.venueKey === "club:club-a.example");
   assert.equal(parisA.contactVerdict, "verified");
+  assert.equal(parisA.verifiedAt, new Date(NOW).toISOString(), "a row says when it was verified");
+  assert.equal(parisA.sourceUrl, "https://club-a.example/", "the row says which own page it came from");
+  assert.equal(parisA.contactCheckedBy, "sigmund-finder");
   assert.equal(parisA.contactFoundOn, "https://club-a.example/contact", "the page the address was read on is kept with the row");
   assert.ok(!("coldEmailBlocked" in parisA));
   assert.deepEqual(parisStore.contacts.map(contact => [contact.key, contact.to, contact.foundOn]), [["club:club-a.example", "booking@club-a.example", "https://club-a.example/contact"]], "only the verified desk is kept, in the private store");
-  assert.equal(parisStore.rows.find(row => row.venueKey === "club:club-b.example").contactVerdict, "free-mail", "a free-mail address is never kept");
+  assert.deepEqual(parisStore.rows.map(row => row.venueKey), ["club:club-a.example"], "only the verified find goes in");
+  assert.equal(parisStore.looks.find(look => look.host === "club-b.example" && look.contactVerdict).contactVerdict, "free-mail", "a free-mail find stays a candidate in his memory; its address is never kept");
+  assert.deepEqual(paris.held, { "free-mail": 1 });
+  for (const row of parisStore.rows) assert.ok(!JSON.stringify(row).match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i), `no address on the directory row ${row.venueKey}`);
   assert.deepEqual(mxAsked, ["club-a.example"]);
   assert.deepEqual(paris.verified, { club: 1 });
   assert.ok(!/@/.test(JSON.stringify(paris)));
@@ -269,12 +313,12 @@ const fs = require("node:fs");
   assert.deepEqual(asked, [{ tag: "house", countrycode: "FR", limit: S.STATION_RESULTS }, { tag: "techno", countrycode: "FR", limit: S.STATION_RESULTS }], "cursor 5 of 2 lookups starts at the second");
   assert.equal(stationOut.searches, searched.length, "a lookup is never counted as a Brave search");
   assert.equal(stationStore.day[0].brave, searched.length, "the day's Brave spend holds the searches only");
-  assert.deepEqual(stationStore.rows.map(row => row.venueKey).sort(), ["radio:radio-a.example", "radio:radio-b.example"]);
+  assert.deepEqual(stationStore.rows.map(row => row.venueKey).sort(), ["radio:radio-a.example"], "only the verified station goes in");
   const radioA = stationStore.rows.find(row => row.venueKey === "radio:radio-a.example");
   assert.equal(radioA.kind, "radio");
   assert.equal(radioA.locality, "Paris", "the town comes from the station's own site");
   assert.equal(radioA.contactVerdict, "verified");
-  assert.equal(stationStore.rows.find(row => row.venueKey === "radio:radio-b.example").contactVerdict, "free-mail");
+  assert.equal(stationStore.looks.find(look => look.host === "radio-b.example" && look.contactVerdict).contactVerdict, "free-mail", "the free-mail station stays a candidate");
   assert.deepEqual(stationStore.contacts.map(contact => contact.key), ["radio:radio-a.example"]);
   assert.ok(judged.some(([tag, host, city, lane, kind]) => tag === "station" && host === "radio-a.example" && city === "" && lane === "radio" && kind === "radio"), "the judge is told no city for a lookup");
   assert.ok(stationOut.skipped.platform >= 1, "the directory's own pages are never a station's site");
@@ -300,7 +344,8 @@ const fs = require("node:fs");
   assert.deepEqual(dry.writes, [], "no row, contact, ledger, counter or cursor in a dry run");
   assert.equal(dry.runs.length, 1);
   assert.equal(dry.day.length, 1);
-  assert.ok(Object.keys(dryReport.saved).length > 0, "the dry run still says what it would have saved");
+  assert.deepEqual(dryReport.held, { "dach-held": 1 }, "the dry run still says what it would have held");
+  assert.deepEqual(dryReport.dach, { club: 3 }, "and the DACH clubs it would have saved");
 
   // The kill switch, the brain, the ledger and the suppression list are read first; without one, nothing runs.
   for (const [label, store, expected] of [["off", makeStore({ enabled: false }), "OFF"], ["no brain", makeStore({ brainValue: null }), "NO_BRAIN"], ["empty brain", makeStore({ brainValue: { lanes: {}, cities: [] } }), "NO_BRAIN"], ["no ledger", makeStore({ dayUsed: null }), "NO_LEDGER"]]) {
@@ -498,7 +543,7 @@ const fs = require("node:fs");
   const linkOut = await S.createSigmundFinder({ ...linkDeps(linkStore), dryRun: false }).run();
   assert.equal(linkOut.stopped, "DONE");
   assert.deepEqual(linkStore.rows.map(row => row.venueKey).sort(), ["club:club-p.example", "promoter:crew-p.example", "record_shop:shop-p.example"], "a crew is saved as a promoter, a shop as a record shop; a site that is none of the lanes is not saved");
-  assert.deepEqual(linkOut.links, { found: 4, read: 3, saved: 2 }, "the known place costs no read; the platform is never a pointer");
+  assert.deepEqual(linkOut.links, { found: 4, read: 3, saved: 2, held: 0 }, "the known place costs no read; the platform is never a pointer");
   assert.ok(!fetched.includes("https://deep.example/"), "one hop: a place found through a link adds no links of its own");
   assert.ok(!fetched.includes("https://known.example/"));
   const crewJudge = linkJudged.find(call => call.host === "crew-p.example");
@@ -521,7 +566,10 @@ const fs = require("node:fs");
   berlinDeps.judge = async ({ host }) => ({ code: "OK", sure: true, kind: host === "crew-p.example" ? "crew" : host === "shop-p.example" ? "record_shop" : host === "club-p.example" ? "club" : "", name: host, city: "", country: "" });
   mxAsked.length = 0;
   await S.createSigmundFinder({ ...berlinDeps, dryRun: false }).run();
-  assert.equal(berlinLinks.rows.find(row => row.venueKey === "promoter:crew-p.example").contactVerdict, "dach-held");
+  // A club or crew linked from Berlin goes in with no address (owner 19 Dec: "Hunt DACH clubs"); the record shop stays a candidate.
+  assert.deepEqual(berlinLinks.rows.map(row => row.venueKey).sort(), ["club:club-p.example", "promoter:crew-p.example"]);
+  assert.ok(berlinLinks.rows.every(row => row.contactVerdict === "dach-held" && !("contactFoundOn" in row)));
+  assert.equal(berlinLinks.looks.find(look => look.host === "shop-p.example" && look.contactVerdict).contactVerdict, "dach-held", "the shop stays a candidate in his memory");
   assert.deepEqual(berlinLinks.contacts, [], "nothing linked from Germany goes into the contact store");
   assert.deepEqual(mxAsked, [], "no address is even looked at");
 
@@ -728,7 +776,7 @@ const fs = require("node:fs");
   const FUTURE = "2027-02-01T00:00:00.000Z";
   const lessonBrain = { cities: [{ name: "Paris", country: "France" }, { name: "Lyon", country: "France" }], lanes: { club: { queries: ["techno club {city}", "club night {city}"] } } };
   assert.deepEqual(S.laneQueries(lessonBrain, "club", 9).map(item => [item.query, item.template, item.step]), [["techno club Paris", "techno club {city}", 1], ["club night Paris", "club night {city}", 2], ["techno club Lyon", "techno club {city}", 3], ["club night Lyon", "club night {city}", 4]], "each search carries its template and how far past the cursor it is");
-  const lessonPages = { "https://new-a.example/": { body: "<h1>Salle A</h1><p>2026-12-10</p>" } };
+  const lessonPages = { "https://new-a.example/": { body: "<h1>Salle A</h1><p>2026-12-10</p><p>booking@new-a.example</p>" } };
   const lessonStore = ({ searchRest = "", seenExtra = {} } = {}) => {
     const store = makeStore({ brainValue: JSON.parse(JSON.stringify(lessonBrain)) });
     store.used = []; store.cities = []; store.sites = [];
@@ -759,7 +807,7 @@ const fs = require("node:fs");
   assert.equal(taughtOut.lessons.ownerSaid, 1);
   assert.deepEqual(taught.sites, [["refuse.example", "refused"]], "a site that refused us is kept as its lesson (it rests 90 days in his memory)");
   assert.equal(taughtOut.lessons.sitesNoted, 1);
-  assert.deepEqual(taught.used, [{ lane: "club", city: "Paris", template: "club night {city}", found: 2, kept: 1 }], "the search's lesson: two places new to him (the one already listed, the resting and the owner's are not), one kept");
+  assert.deepEqual(taught.used, [{ lane: "club", city: "Paris", template: "club night {city}", found: 2, kept: 1 }], "the search's lesson: two places new to him (the one already listed, the resting and the owner's are not), one verified and kept");
   assert.equal(taughtOut.lessons.searchesKept, 1);
   assert.deepEqual(taught.cities, [{ lane: "club", city: "Paris", searches: 1, found: 2, usedUp: false }], "Paris still has a search that doesn't rest");
   assert.doesNotThrow(() => memoryTable.guardItem(memoryTable.runLogItem(taughtOut.at, taughtOut)), "the lesson counts pass his memory's guard");

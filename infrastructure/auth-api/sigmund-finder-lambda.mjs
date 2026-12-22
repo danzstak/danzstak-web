@@ -17,6 +17,11 @@ import { samePlaceKey } from "./place-key.mjs";
 import { CONNECTOR_NAMES, connectorStates, connectorsOff } from "./sigmund-connectors.mjs";
 import { KINDS as MEMORY_KINDS, MEMORY_TABLE, MemoryRefused, createSigmundMemory, dynamoMemoryStore, keys as memoryKeys, mayRead } from "./sigmund-memory-table.mjs";
 import { INBOX_SECRET, createInboxStep, zohoReader } from "./sigmund-inbox.mjs";
+import { createBrandStep } from "./sigmund-brand.mjs";
+import { isSecurityEvent } from "./sigmund-security.mjs";
+import { addRun, parseNight } from "./sigmund-night.mjs";
+import { securityRunFromAws } from "./sigmund-security-aws.mjs";
+import { OWNER_NAMES_KEY, PAGE_RULES, RECENT_MENTIONS, TOUCHED_KEY, createWatchStep, createWebMentionStep, mergeChanges, mergeMentioned, queuePickups } from "./sigmund-watch.mjs";
 
 // ops#sigmund in the sessions table keeps the lanes' cursors, the verify and site passes' positions and the last run
 // for Admin → Sigmund. The switch, the ledger and the run log are in his own table (Part 3b): settings / switch,
@@ -46,12 +51,23 @@ const N = value => ({ N: String(value) });
 export const isFinderEvent = event => Boolean(event) && !event.requestContext && ((event.source === "aws.events" && event["detail-type"] === "Scheduled Event") || event.source === "danzstak.manual");
 export const dryRunFrom = value => String(value ?? "1").trim() !== "0";
 
+// A bot check (a captcha or "checking your browser" page) answers 200, but it is a refusal like a 403: Sigmund leaves it
+// alone and never reads it as a page with no desk on it. Measured 15 Dec: a host's captcha page (169 bytes, a refresh to
+// /.well-known/sgcaptcha/) came out "none-on-site" for a promoter the Day Verifier had verified, and a verdict is never
+// written over. Only small pages count (a real page can mention a firewall); a page that merely loads Cloudflare's
+// background script (/cdn-cgi/challenge-platform/) is an ordinary page.
+const BOT_CHECK = /\/\.well-known\/sgcaptcha\/|_cf_chl_opt|<title>\s*Just a moment\.\.\.\s*<\/title>|_Incapsula_Resource|sucuri_cloudproxy_js|Sucuri WebSite Firewall - Access Denied|<title>\s*DDoS-Guard\s*<\/title>|gokuProps|awswaf\.com/i;
+export const botCheckPage = body => String(body || "").length < 60000 && BOT_CHECK.test(String(body || ""));
+
 // A raw page reader for the finder: https and public addresses only (the same SSRF guard as the AI EPK), robots.txt
 // obeyed for DanzStakSigmund and *, at most 3 redirects, a size cap and a timeout. It keeps the HTML, because the
-// contact reader needs mailto: links and the contact page's link.
+// contact reader needs mailto: links and the contact page's link. fetchPage(url, { feed: true }) reads a feed instead
+// (RSS, Atom or other XML; the watch, sigmund-watch.mjs), and fetchPage(url, { json: true }) a JSON answer (crt.sh, the
+// lookalike check, sigmund-brand.mjs), under the same rules.
+const PAGE_TYPES = /text\/html|text\/plain|application\/xhtml/i, FEED_TYPES = /xml|rss|atom|text\/plain/i, JSON_TYPES = /json/i;
 export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs = 8000, maxBytes = 3000000, userAgent = "DanzStakSigmund/1.0 (+https://danzstak.com)" } = {}) {
   const robots = new Map();
-  async function get(url, accept) {
+  async function get(url, accept, types = PAGE_TYPES) {
     let current = await safePublicUrl(url, resolver);
     for (let hop = 0; current && hop < 4; hop += 1) {
       const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -59,7 +75,7 @@ export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs
         const response = await fetcher(current.href, { redirect: "manual", signal: controller.signal, headers: { accept, "user-agent": userAgent } });
         if (response.status >= 300 && response.status < 400) { current = await safePublicUrl(new URL(response.headers.get("location") || "", current).href, resolver); continue; }
         if (!response.ok) return { status: response.status };
-        if (!/text\/html|text\/plain|application\/xhtml/i.test(String(response.headers.get("content-type") || ""))) return { status: 415 };
+        if (!types.test(String(response.headers.get("content-type") || ""))) return { status: 415 };
         const body = (await response.text()).slice(0, maxBytes);
         return { status: response.status, url: current.href, body };
       } catch { return null; } finally { clearTimeout(timer); }
@@ -79,13 +95,14 @@ export function finderPageReader({ fetcher = fetch, resolver = lookup, timeoutMs
     }
     return ok;
   };
-  return async function fetchPage(url) {
+  return async function fetchPage(url, { feed = false, json = false } = {}) {
     const safe = await safePublicUrl(url, resolver);
     if (!safe) return { ok: false, reason: "not_public" };
     if (!robots.has(safe.origin)) { const page = await get(`${safe.origin}/robots.txt`, "text/plain"); robots.set(safe.origin, page?.body || ""); }
     if (!allowed(robots.get(safe.origin), safe.pathname)) return { ok: false, reason: "robots" };
-    const page = await get(safe.href, "text/html,text/plain");
-    if (!page || !page.body) return { ok: false, reason: [401, 403, 429, 503].includes(page?.status) ? "refused" : "unreachable" };
+    const page = json ? await get(safe.href, "application/json", JSON_TYPES) : feed ? await get(safe.href, "application/rss+xml,application/atom+xml,application/xml,text/xml", FEED_TYPES) : await get(safe.href, "text/html,text/plain");
+    if (!page || !page.body) return { ok: false, reason: [401, 403, 429, 503].includes(page?.status) ? "refused" : "unreachable", status: Number(page?.status) || 0 };
+    if (!json && botCheckPage(page.body)) return { ok: false, reason: "refused" };
     return { ok: true, url: page.url, body: page.body };
   };
 }
@@ -147,7 +164,9 @@ export const JUDGE_SCHEMA = Object.freeze({
 });
 const LANE_WORDS = {
   club: "a club or music venue that books live music or DJs",
-  outlet: "a music, arts or culture outlet (magazine, blog, zine, paper or its arts desk) that covers independent music",
+  // Every outlet counts, music or not (owner 18 Dec: "keep all outlets the signal is not just a music news outlet but a
+  // new outlet").
+  outlet: "a news outlet of any kind, music or not (newspaper, magazine, news site, blog, zine, or a broadcaster's news desk)",
   radio: "a radio station or online radio that plays independent or electronic music",
   record_shop: "an independent record shop",
   crew: "a crew, collective or promoter that puts on music nights"
@@ -158,7 +177,8 @@ export function judgePrompt(lane, extra = "") {
   return [
     `You check one website for DanzStak. Decide whether it is ${LANE_WORDS[lane] || LANE_WORDS.club}, active, and open to music.`,
     "Answer with one code:",
-    "OK: the right kind of place, active, takes music. OFF_TOPIC: not this kind of place. MAINSTREAM: a major chain or national outlet outside the scene.",
+    "OK: the right kind of place, active, takes music (an outlet: takes news tips, pitches or press releases). OFF_TOPIC: not this kind of place.",
+    "MAINSTREAM: a major chain outside the scene; never for an outlet, as every news outlet counts, however big.",
     "NO_INTAKE: takes no pitches or bookings, or you cannot tell. REFUSES: says it takes no unsolicited mail. BAD_NAME: no usable name.",
     "PERSON: a person's own site, not an organisation. NOT_CREW: (crews only) not a crew. PLATFORM, PARKED, HIJACKED, STALE, NO_DATE, DUPLICATE: only if plainly so.",
     "sure: false when you are not sure. name: the place's own name as the site gives it. city and country: from the site only, empty if it does not say.",
@@ -315,9 +335,11 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     // Each look: place#<host> / now, and a log# line kept 2 years. What kind the lane looked for and how the place was
     // found (a search, a station, a link from another place's site, an owner's task) go with it; never a name or page.
     // False when the guard refuses it (the run goes on; nothing is kept).
-    async markSeen(host, code, recheckAfter, { kind = "", via = "search" } = {}) {
+    // A place judged OK comes here once its contact is checked, with the verdict and the own page read: a find that
+    // isn't verified stays a candidate here, in his memory, and not in the directory (the night shift).
+    async markSeen(host, code, recheckAfter, { kind = "", via = "search", contactVerdict = "", contactCheckedAt = "", readOn = "" } = {}) {
       try {
-        await memory.rememberLook({ host, code, recheckAfter, kind: MEMORY_KINDS.includes(kind) ? kind : "", foundVia: via || "search" });
+        await memory.rememberLook({ host, code, recheckAfter, kind: MEMORY_KINDS.includes(kind) ? kind : "", foundVia: via || "search", contactVerdict, contactCheckedAt, readOn });
         return true;
       } catch (error) {
         if (error instanceof MemoryRefused) return false;
@@ -392,6 +414,83 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     },
     replySeen: fp => memory.replySeen(fp),
     keepReply: reply => guarded(() => memory.keepReply(reply)),
+    // The watch (sigmund-watch.mjs; finder.md Part 13). The touched-hosts snapshot the managing session writes (missing:
+    // the step says NO_TOUCHED_LIST), and the owner's names list (missing: only DanzStak is watched).
+    // The sites the weekly web search found (Part 5, "mentioned us") join it from his settings record.
+    async touchedList() {
+      const snapshot = await readJson(buckets.contacts, TOUCHED_KEY);
+      if (!snapshot || typeof snapshot !== "object") return snapshot;
+      let mentioned = [];
+      try { mentioned = JSON.parse((await getSettings()).watchMentioned?.S || "[]"); } catch { mentioned = []; }
+      return { ...snapshot, mentioned: Array.isArray(mentioned) ? mentioned : [] };
+    },
+    async ownerNames() {
+      try {
+        const list = await readJson(buckets.contacts, OWNER_NAMES_KEY), names = Array.isArray(list) ? list : list?.names;
+        return Array.isArray(names) ? names.map(name => String(name || "").trim()).filter(name => name.length >= 3 && name.length <= 80).slice(0, 200) : [];
+      } catch { return []; }
+    },
+    // When each site was last read, how it went and its change flag (site#<host> / now), whether it rests (lesson#site /
+    // <host>), and the own page its verified desk was read on (place#<host> / now, Part 4's desk check): one read of each,
+    // in batches of 100, eight at a time.
+    async siteReads(hosts) {
+      const wanted = [];
+      for (const host of hosts) { try { wanted.push(memoryKeys.siteNow(host), memoryKeys.lessonSite(host), memoryKeys.placeNow(host)); } catch (error) { if (!(error instanceof MemoryRefused)) throw error; } }
+      const slices = [];
+      for (let start = 0; start < wanted.length; start += 800) slices.push(wanted.slice(start, start + 800));
+      const found = [];
+      for (let start = 0; start < slices.length; start += 8) found.push(...(await Promise.all(slices.slice(start, start + 8).map(slice => memoryStore.getMany(slice)))).flat());
+      const reads = new Map();
+      for (const item of found) {
+        const pk = String(item?.pk || "");
+        const host = pk === "lesson#site" ? item.sk : pk.startsWith("site#") ? pk.slice(5) : pk.startsWith("place#") && item.sk === "now" ? pk.slice(6) : "";
+        if (!host) continue;
+        const read = reads.get(host) || {};
+        if (pk === "lesson#site") read.restUntil = item.restUntil || "";
+        else if (pk.startsWith("place#")) read.deskPage = item.contactVerdict === "verified" ? String(item.readOn || "") : "";
+        else Object.assign(read, { lastReadAt: item.lastReadAt || "", mentions: Number(item.mentions) || 0, state: item.state || "", change: item.change || "", changeWhy: item.changeWhy || "", changedAt: item.changedAt || "" });
+        reads.set(host, read);
+      }
+      return reads;
+    },
+    saveWatchedSite: site => guarded(() => memory.watchedSite(site)),
+    async keepMention(row) { try { return await memory.keepMention(row); } catch (error) { if (error instanceof MemoryRefused) return ""; throw error; } },
+    // The week's watch for Admin → Sigmund, on ops#sigmund: counts, and the newest mentions (host, page, title, term,
+    // date), newest first. No address, person or page text. Also the pickups the Auth API's hourly pass writes into the
+    // press rows (Part 3b, sigmund-watch.mjs queuePickups): this run's first, then the ones before. And the flagged sites
+    // for the day pass's four-part test (Part 4, mergeChanges): host, change, reason, date; a read that cleared one drops it.
+    async saveWatchSummary(summary, fresh = [], pickups = [], { changes = [], cleared = [] } = {}) {
+      let before = [], queued = [], flagged = [];
+      try { const saved = JSON.parse((await getSettings()).watch?.S || "{}"); before = saved.recent || []; queued = saved.pickups || []; flagged = saved.changes || []; } catch { before = []; queued = []; flagged = []; }
+      const recent = [...fresh.map(({ host, page, title, term, foundAt }) => ({ host, page, title, term, foundAt })), ...(Array.isArray(before) ? before : [])]
+        .filter((row, at, all) => row?.page && all.findIndex(other => other?.page === row.page) === at)
+        .sort((a, b) => String(b.foundAt).localeCompare(String(a.foundAt))).slice(0, RECENT_MENTIONS);
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET watch = :w", ExpressionAttributeValues: { ":w": S(JSON.stringify({ ...summary, recent, pickups: queuePickups(queued, pickups), changes: mergeChanges(flagged, changes, cleared) })) } }));
+    },
+    // The weekly web search (Part 5): when it last ran, and what it kept. Read fresh, not from the run's first read, so the
+    // watch summary this run already wrote isn't lost: the new mentions join the list Admin shows, the pickups join the
+    // Auth API's queue, and the sites found join the touched list (watchMentioned, host and first day only).
+    async webSearchedAt() { return String((await getSettings()).watchWebAt?.S || ""); },
+    async saveWebMentions({ at, fresh = [], pickups = [], mentioned = [] }) {
+      const item = (await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) } }))).Item || {};
+      let saved = {}, sites = [];
+      try { saved = JSON.parse(item.watch?.S || "{}") || {}; } catch { saved = {}; }
+      try { sites = JSON.parse(item.watchMentioned?.S || "[]"); } catch { sites = []; }
+      const recent = [...fresh.map(({ host, page, title, term, foundAt }) => ({ host, page, title, term, foundAt })), ...(Array.isArray(saved.recent) ? saved.recent : [])]
+        .filter((row, index, all) => row?.page && all.findIndex(other => other?.page === row.page) === index)
+        .sort((a, b) => String(b.foundAt).localeCompare(String(a.foundAt))).slice(0, RECENT_MENTIONS);
+      const watch = { ...saved, recent, pickups: queuePickups(Array.isArray(saved.pickups) ? saved.pickups : [], pickups) };
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET watch = :w, watchWebAt = :a, watchMentioned = :m", ExpressionAttributeValues: { ":w": S(JSON.stringify(watch)), ":a": S(at), ":m": S(JSON.stringify(mergeMentioned(sites, mentioned))) } }));
+    },
+    // The day's lookalike check (SIGMUND-BRAND part 1): when it last answered, and the hosts kept (host, the day its
+    // first certificate was logged, the day he found it, and "danzstak" or "name": never the name itself).
+    async brandCheckedAt() { return String((await getSettings()).brandAt?.S || ""); },
+    async brandFinds() {
+      try { const rows = JSON.parse((await getSettings()).brandFinds?.S || "[]"); return Array.isArray(rows) ? rows : []; } catch { return []; }
+    },
+    async saveBrandFinds({ at, finds = [] }) {
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET brandAt = :a, brandFinds = :f", ExpressionAttributeValues: { ":a": S(at), ":f": S(JSON.stringify(finds)) } }));
+    },
     async saveCursor(lane, n) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET #c = :n", ExpressionAttributeNames: { "#c": `cursor_${lane}` }, ExpressionAttributeValues: { ":n": N(n) } }));
     },
@@ -441,6 +540,17 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
     async saveLastRun(summary) {
       await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET lastRun = :r", ExpressionAttributeValues: { ":r": S(JSON.stringify(summary)) } }));
     },
+    // The night's runs (sigmund-night.mjs), counts only: a new night starts afresh. One run an hour, so the read and the
+    // write never race.
+    async saveNight(run) {
+      const item = await db.send(new GetItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, ProjectionExpression: "nightShift" }));
+      const night = addRun(parseNight(item.Item?.nightShift?.S), run);
+      if (night) await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET nightShift = :n", ExpressionAttributeValues: { ":n": S(JSON.stringify(night)) } }));
+    },
+    // The day's lookalike check, apart from the last run (a later run of the night finds it not due), counts only.
+    async saveBrandRun(summary) {
+      await db.send(new UpdateItemCommand({ TableName: tables.ops, Key: { sessionId: S(SETTINGS_ID) }, UpdateExpression: "SET brandRun = :r", ExpressionAttributeValues: { ":r": S(JSON.stringify(summary)) } }));
+    },
     // A verdict on an existing row, only where there is none: the write is refused if another check got there first.
     async saveVerdict(key, fields) {
       const names = { "#vk": "venueKey" }, values = {}, sets = [];
@@ -482,6 +592,8 @@ export function createFinderStore({ db, s3, commands, tables, buckets, clock = D
 // The Lambda. Everything it needs from AWS is built here, inside the call, so the module loads without the SDK.
 export function createFinderHandler(deps) {
   return async (event, context = {}) => {
+    // The morning security check and the save (SIGMUND-SECURITY): its own rule, its own run (sigmund-security-aws.mjs).
+    if (isSecurityEvent(event)) return deps.security ? deps.security(event) : securityRunFromAws(deps.env || process.env, deps.clock || Date.now)();
     if (!isFinderEvent(event)) return { ok: false, reason: "not_a_schedule" };
     const env = deps.env || process.env;
     const built = await deps.build(env);
@@ -499,11 +611,17 @@ export function createFinderHandler(deps) {
       const parts = await built.inbox().catch(() => null);
       inbox = createInboxStep({ reader: parts?.reader || null, suppress: parts?.suppress, knownHost: host => built.store.exists(host), store: built.store, clock, log });
     }
+    // The watch (finder.md Part 13): built only while its switch and the web's are on.
+    const watch = on("watch") && on("web") && typeof built.watchPage === "function" ? createWatchStep({ fetchPage: built.watchPage, store: built.store, clock, log }) : null;
+    // The week's web search for mentions (Part 13 point 4): built only while the watch, the web and web search are on.
+    const webMentions = watch && on("web-search") ? createWebMentionStep({ fetchPage: built.watchPage, store: built.store, clock, log }) : null;
+    // The day's lookalike-address check (Part 13 point 5): built only while `brand-watch` and the web are on.
+    const brandWatch = on("brand-watch") && on("web") && typeof built.brandPage === "function" ? createBrandStep({ fetchJson: url => built.brandPage(url, { json: true }), store: built.store, clock, log }) : null;
     const finder = createSigmundFinder({
       search: on("web-search") && judging ? built.search : null,
       stations: on("radio-browser") && judging ? built.stations || null : null,
       maps: { google: on("google-places") ? built.maps?.google || null : null, osm: on("openstreetmap") ? built.maps?.osm || null : null },
-      fetchPage: built.fetchPage, connectors, inbox,
+      fetchPage: built.fetchPage, connectors, inbox, watch, webMentions, brandWatch,
       judge: createJudge({ haiku: built.haiku, sonnet: built.sonnet, brain: await built.store.brain().catch(() => null) }),
       mx: built.mx, suppressed: () => built.store.suppressed(), store: built.store, clock,
       dryRun: dryRunFrom(env.DRY_RUN), log
@@ -511,7 +629,7 @@ export function createFinderHandler(deps) {
     const left = typeof context.getRemainingTimeInMillis === "function" ? context.getRemainingTimeInMillis() : 900000;
     const report = await finder.run({ stopByMs: clock() + left - 30000 });
     // Counts only: never an address, a page or a key.
-    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd, inbox: report.inbox && { stopped: report.inbox.stopped, read: report.inbox.read || 0, suppressed: report.inbox.suppressed || 0, flagged: report.inbox.flagged || 0 } });
+    console.log("Sigmund finder run", { stopped: report.stopped, dryRun: report.dryRun, searches: report.searches, stations: report.stations, fetches: report.fetches, saved: report.saved, verified: report.verified, verify: report.verify.rows, verifyVerdicts: report.verify.verdicts, site: report.site, tasks: report.tasks.length, usd: report.usd, inbox: report.inbox && { stopped: report.inbox.stopped, read: report.inbox.read || 0, suppressed: report.inbox.suppressed || 0, flagged: report.inbox.flagged || 0 }, watch: report.watch && { stopped: report.watch.stopped, picked: report.watch.picked || 0, read: report.watch.read || 0, blocked: report.watch.blocked || 0, newMentions: report.watch.newMentions || 0, pickups: report.watch.pickups || 0 }, brand: report.brand && { stopped: report.brand.stopped, lookups: report.brand.lookups || 0, answered: report.brand.answered || 0, hosts: report.brand.hosts || 0, finds: report.brand.finds || 0, newFinds: report.brand.newFinds || 0 } });
     return { ok: true, stopped: report.stopped, dryRun: report.dryRun };
   };
 }
@@ -549,6 +667,10 @@ async function buildFromAws(env) {
     // 14 Dec 2026), with DanzStak's Places key (none: Google is skipped).
     maps: { google: GOOGLE_PLACES_ON ? googlePlaces({ apiKey: placesKey }) : null, osm: openStreetMap({ host: env.OVERPASS_HOST || OVERPASS_HOST }) },
     fetchPage: finderPageReader(),
+    // The watch's own reader (PRESS-PICKUP's rules: 15 s and 2 MB a page), with its own robots.txt memory.
+    watchPage: finderPageReader(PAGE_RULES),
+    // The lookalike check's reader for crt.sh's JSON answers: slow (30 s), same robots.txt and refusal rules.
+    brandPage: finderPageReader({ timeoutMs: 30000, maxBytes: 3000000 }),
     haiku: ai.bedrockLlm({ client: new BedrockRuntimeClient({ region: env.AI_BEDROCK_REGION || region, maxAttempts: 1 }), Command: ConverseCommand, extractModel: ai.BEDROCK_MODELS.haiku }),
     sonnet: ai.anthropicLlm({ apiKey: anthropicKey, writeModel: env.JUDGE_SONNET_MODEL || "claude-sonnet-5-5" }),
     mx: mxCheck(),

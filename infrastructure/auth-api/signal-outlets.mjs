@@ -7,8 +7,9 @@ import { lookup } from "node:dns/promises";
 import { fetchPublicPage } from "./promoter-contact.mjs";
 import { safePublicUrl } from "./link-preview.mjs";
 import { robotsAllows, decodeHtml } from "./ai-epk.mjs";
+import { storyLink } from "./sigmund-finder.mjs";
 
-export const OUTLET_KINDS = Object.freeze(["magazine", "blog", "regional", "radio_station", "radio_show", "podcast"]);
+export const OUTLET_KINDS = Object.freeze(["magazine", "blog", "regional", "radio_station", "radio_show", "podcast", "news"]);
 export const OUTLET_CHANNELS = Object.freeze(["email", "form_only", "paid_platform", "none"]);
 export const OUTLET_STATUSES = Object.freeze(["candidate", "invited", "joined", "paused", "left", "closed?"]);
 export const RECHECK_DAYS = 60;
@@ -56,7 +57,11 @@ export function outletLinks(html, base) {
     let url; try { url = new URL(decodeHtml(match[1]), base); } catch { continue; }
     if (PAID_PLATFORMS.some(host => bare(url.hostname) === host || bare(url.hostname).endsWith(`.${host}`))) { if (!paid && url.protocol === "https:") paid = url.href; continue; }
     if (url.protocol !== "https:" || bare(url.hostname) !== bare(home.hostname) || url.href === base) continue;
-    const label = `${url.pathname} ${match[2].replace(/<[^>]+>/g, " ")}`.toLowerCase();
+    // A news site's home page links its stories, and a headline's slug ("diplomatic-contacts", lrt.lt 17 Dec) once took
+    // the contact page's place, so a story was saved as the submission link. A link that looks like a story counts only
+    // when its own short words name the page: the finder's rule (storyLink, 14 Dec).
+    const words = match[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const label = (storyLink(url.pathname) ? (words.length <= 40 ? words : "") : `${url.pathname} ${words}`).toLowerCase();
     if (!submit && SUBMIT_WORDS.test(label)) submit = url.href;
     else if (!contact && CONTACT_WORDS.test(label)) contact = url.href;
   }
@@ -219,7 +224,9 @@ export function siteSignals(pages, now = Date.now()) {
 // Part 1c: the owner pastes outlet names, one genre and kind at a time. The names stay on the owner's device and come
 // here 10 at a time; each is searched, the outlet's own site is opened, and only what that site says is kept.
 export const PASTE_MAX_NAMES = 500, PASTES_PER_DAY = 20, NAMES_PER_DAY = 1000, NAMES_PER_CALL = 10, ACTIVE_DAYS = 183;
-export const PASTE_KINDS = Object.freeze(["magazine", "blog", "regional", "radio_station"]);
+// "news" (owner 17 Dec: "they are news it can be any type of news"): papers, news channels and wires of any beat. They
+// skip the music-or-arts test; every other test (own site, active in 6 months, takes submissions) still holds.
+export const PASTE_KINDS = Object.freeze(["magazine", "blog", "regional", "radio_station", "news"]);
 // Sites that are never an outlet's own: social media, stores, streaming, encyclopaedias, directories and paid platforms.
 const NOT_OWN_SITE = /(^|\.)(facebook|instagram|x|twitter|tiktok|youtube|youtu|linkedin|reddit|pinterest|threads|bsky|soundcloud|bandcamp|spotify|apple|deezer|tidal|discogs|wikipedia|wikidata|amazon|ebay|imdb|last|allmusic|musicbrainz|tumblr|medium|substack|linktr|yelp|tripadvisor|google|bing|duckduckgo|submithub|groover|musosoup|indiebible|feedspot|muckrack)\.[a-z.]+$/i;
 const tokens = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").split(/[^a-z0-9]+/).filter(word => word.length > 1 && !["the", "and", "of", "magazine", "mag", "blog", "radio", "fm", "online", "zine", "music", "news"].includes(word));
@@ -245,7 +252,7 @@ export function pickOutletSite(results = [], name) {
 export async function checkOutletName(name, { genre = "", kind = "magazine" } = {}, { search, read, now = Date.now() }) {
   const clean = text(name, 160);
   if (tokens(clean).length === 0) return { status: "not_found" };
-  const label = { magazine: "magazine", blog: "music blog", regional: "arts entertainment newspaper", radio_station: "radio station" }[kind] || "";
+  const label = { magazine: "magazine", blog: "music blog", regional: "arts entertainment newspaper", radio_station: "radio station", news: "news" }[kind] || "";
   let results = [];
   try { results = await search(`"${clean}" ${genre} ${label}`.trim(), 8); } catch { return { status: "later" }; }
   const site = pickOutletSite(results, clean);
@@ -253,7 +260,8 @@ export async function checkOutletName(name, { genre = "", kind = "magazine" } = 
   const found = await read(site);
   if (!found?.readable) return { status: "not_found" };
   if (found.refuses) return { status: "no_submissions" };
-  if (!found.music) return { status: "not_music" };
+  // Every outlet is kept, music or not (owner 18 Dec: "keep all outlets the signal is not just a music news outlet but a
+  // new outlet"); the other tests still hold.
   if (!found.activeAt || now - found.activeAt > ACTIVE_DAYS * 86400000) return { status: "inactive" };
   if (found.channel === "none") return { status: "no_submissions" };
   const genreWord = text(genre, 40).toLowerCase();

@@ -45,7 +45,8 @@ async function open(browser, width, locale, status) {
       const where = `${width}px ${locale}`;
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${where}: nothing sideways`);
       assert.equal(await page.locator("h1").textContent(), italian ? "Lascia quelle piattaforme." : "Pivot off those platforms.", `${where}: title`);
-      assert.match(await page.locator("#ukPlaces").textContent(), italian ? /219 posti su 250/ : /219 of 250 places left/, `${where}: places left`);
+      // The founding member gift while places are open (FOUNDING-GIFT, owner 2026-12-17): no count, no price.
+      assert.match(await page.locator("#ukPlaces").textContent(), italian ? /^I membri fondatori ricevono gratis un AI EPK e un profilo AI\. Iscriviti gratis\.$/ : /^Founding members get a free AI EPK and AI profile\. Sign up free\.$/, `${where}: the founding member gift`);
       assert.equal(await page.evaluate(() => !!document.querySelector("img.uk-logo")?.naturalWidth), true, `${where}: logo loads`);
       if (width === 390 || width === 1280) await page.screenshot({ path: path.join(output, `uk-${width}-${locale.slice(0, 2)}.png`), fullPage: true });
       for (const index of [0, 1]) {
@@ -68,7 +69,7 @@ async function open(browser, width, locale, status) {
       const { context, page, errors } = await open(browser, 390, locale, { open: false, left: 0 });
       const italian = locale.startsWith("it");
       for (const text of await page.locator(".uk-go").allTextContents()) assert.equal(text, italian ? "Entra in lista d'attesa" : "Join the waitlist", `${locale}: full doors say waitlist`);
-      assert.match(await page.locator("#ukPlaces").textContent(), italian ? /250 posti sono presi/ : /250 places are taken/, `${locale}: full line`);
+      assert.match(await page.locator("#ukPlaces").textContent(), italian ? /posti sono tutti presi/ : /Every place is taken/, `${locale}: full line`);
       if (!italian) await page.screenshot({ path: path.join(output, "uk-390-full.png"), fullPage: true });
       assert.deepEqual(errors, []);
       await context.close();

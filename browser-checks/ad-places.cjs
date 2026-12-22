@@ -11,7 +11,7 @@
 // - a centre tap on the banner's button opens the ad's /ads/go link in a new tab; a centre tap on the house ad's
 //   button goes to advertise.html; the shown count is sent once, with no sign-in;
 // advertise.html
-// - every space shows a price (from assets/ad-prices.js), the page reads in Italian, nothing sideways, "Write to us"
+// - every space shows a price (from assets/ad-prices.js), no member count, the page reads in Italian, nothing sideways, "Write to us"
 //   is 44px and its centre reaches it.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -153,6 +153,19 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       await empty.page.waitForTimeout(300);
       assert.deepEqual((await rect(empty.page, "#bazaarAd")).slice(2), after.banner.slice(2), `${label}: with no ad the box keeps its size`);
       assert.equal((await contrast(empty.page, "#bazaarAd .ad-box__label")).text, words.ad);
+      // Owner 19 Dec 2026: "Always have the logo when mentioning products". The house ad shows its product's logo, loaded,
+      // whole inside its frame, named for screen readers; the house tile does too.
+      await empty.page.waitForFunction(() => [...document.querySelectorAll("[data-ad-place] .ad-box__logo")].every(img => img.complete), null, { timeout: 5000 });
+      const logos = await empty.page.$$eval("[data-ad-place]", boxes => boxes.map(box => {
+        const img = box.querySelector(".ad-box__logo"), frame = img?.parentElement, a = img?.getBoundingClientRect(), f = frame?.getBoundingClientRect();
+        return { place: box.dataset.adPlace, head: (box.querySelector(".ad-box__head,.ad-tile__head")?.textContent || "").trim(), alt: img?.alt || "", loaded: Boolean(img && img.naturalWidth > 0), fit: img ? getComputedStyle(img).objectFit : "",
+          inside: Boolean(a && f && a.width >= 40 && a.left >= f.left - 1 && a.right <= f.right + 1 && a.top >= f.top - 1 && a.bottom <= f.bottom + 1) };
+      }));
+      for (const logo of logos) {
+        assert.ok(logo.loaded && logo.inside && logo.fit === "contain", `${label}: the ${logo.place} house ad "${logo.head}" shows its logo whole ${JSON.stringify(logo)}`);
+        assert.equal(logo.alt, /Signal/.test(logo.head) ? "The Signal" : "The Bazaar", `${label}: ${logo.head}`);
+      }
+      if (width === 360 && scheme === "dark") await empty.page.locator("#bazaarAd").screenshot({ path: path.join(output, `house-ad-logo-${lang}.png`) });
       const houseHref = await empty.page.$eval("#bazaarAd .ad-box__go", element => element.getAttribute("href"));
       await centreTap(empty.page, "#bazaarAd .ad-box__go", touch);
       await empty.page.waitForURL(/\/(advertise|signal|store)\.html/, { timeout: 5000 });
@@ -168,8 +181,8 @@ const sideways = page => page.evaluate(() => document.documentElement.scrollWidt
       assert.ok(prices.every(text => /\$|US\$|USD/.test(text) && /\d/.test(text)), `${label}: every space shows its price ${JSON.stringify(prices)}`);
       assert.ok(prices[0].includes(lang === "it" ? "al mese" : "a month") && prices[5].includes(lang === "it" ? "a settimana" : "a week"), `${label}: per month, per week`);
       assert.equal(await adv.page.$eval("h1", h => h.textContent.trim()), lang === "it" ? "Pubblicità come in una fanzine, non come su Facebook." : "Ads like a zine, not like Facebook.");
-      await adv.page.waitForSelector("#advReach:not([hidden])");
-      assert.match(await adv.page.$eval("#advReach", line => line.textContent), /38/, `${label}: members from the server (250 − 212)`);
+      assert.equal(await adv.page.$("#advReach"), null, `${label}: no member count on advertise.html`);
+      assert.ok(!/\b38\b|\b212\b|members so far|membri finora/.test(await adv.page.$eval("main", m => m.textContent)), `${label}: advertise.html prints no member number`);
       assert.ok(await sideways(adv.page) <= 0, `${label}: advertise.html nothing sideways`);
       const write = await adv.page.$eval(".adv-hero .adv-go", element => element.getBoundingClientRect().height);
       assert.ok(write >= 44, `${label}: Write to us is 44px`);

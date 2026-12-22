@@ -54,8 +54,8 @@ for (const language of expectedLanguages) {
   assert.ok(values.every(value => String(value).trim()), `${language} block-management translations must not be blank`);
 }
 
-assert.match(feed, /assets\/feed-enhancements\.css\?v=537/);
-assert.match(feed, /assets\/i18n\.js\?v=451/);
-assert.match(feed, /assets\/feed-enhancements\.js\?v=616/);
+assert.match(feed, /assets\/feed-enhancements\.css\?v=538/);
+assert.match(feed, /assets\/i18n\.js\?v=455/);
+assert.match(feed, /assets\/feed-enhancements\.js\?v=621/);
 
 console.log("Account-blocking checks passed: atomic ownership, discovery/contact denial, feed/media filtering, Settings recovery, privacy, localization, and mobile controls.");

@@ -10,7 +10,7 @@ const crypto = require("node:crypto");
   const items = new Map([
     [`EVENT#${eventId}|META`, { status: S("published"), ticketSalesEnabled: { BOOL: true }, namedTickets: { BOOL: false }, organizerId: S("promoter-1234"), startsAt: S("2099-01-01T20:00:00.000Z"), title: S("Gig") }],
     [`EVENT#${eventId}|TIER#${tierId}`, { status: S("on_sale"), capacity: N(100), sold: N(0), reserved: N(0), priceCents: N(1250), name: S("GA") }],
-    ["SELLER#promoter-1234|PAYOUTS", { status: S("active") }]
+    ["SELLER#promoter-1234|PAYOUTS", { status: S("active"), accountId: S("acct_test12345678") }]
   ]);
   const key = k => `${k.pk.S}|${k.sk.S}`;
   const writes = [];
@@ -38,6 +38,7 @@ const crypto = require("node:crypto");
   assert.equal(form.get("line_items[1][price_data][product_data][name]"), "DanzStak fee", "the fee is its own receipt line");
   assert.equal(form.get("line_items[1][price_data][unit_amount]"), "250");
   assert.equal(form.get("line_items[1][quantity]"), "1");
+  assert.equal(form.get("managed_payments[enabled]"), "false", "Stripe's Managed Payments refuses transfer_group, so it is off for ticket checkout");
   const order = items.get(`ORDER#${out.orderId}|META`);
   assert.deepEqual([order.subtotalCents.N, order.feeCents.N, order.totalCents.N, order.payoutCents.N], ["2500", "250", "2750", "2500"], "promoter payout is the full ticket price");
 

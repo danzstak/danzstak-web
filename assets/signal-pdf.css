@@ -1,0 +1,33 @@
+/* The Signal as a downloadable zine (owner 16 Dec 2026). The button row on the page; the zine itself only in print. */
+.sg-pdf-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 16px}
+.sg-pdf-row[hidden]{display:none}
+.sg-pdf{min-height:44px;padding:0 18px;border:2px solid #111;border-radius:999px;background:#fff;color:#111;font:700 14px/1 "Archivo",system-ui,sans-serif;cursor:pointer}
+.sg-pdf:disabled{opacity:.6;cursor:progress}
+.sg-pdf:focus-visible{outline:3px solid #ff5a1f;outline-offset:2px}
+.sg-pdf-note{margin:0;font-size:13px;line-height:1.35;color:#555}
+.sg-zine{display:none}
+
+@media print{
+  /* The page body is replaced by the zine only when the reader asked for it; a plain print of the page is untouched. */
+  body.sg-zine-on > :not(#sgZine){display:none !important}
+  body.sg-zine-on{background:#fff;margin:0}
+  body.sg-zine-on .sg-zine{display:block;color:#111;font:11pt/1.5 "Source Serif 4",Georgia,serif}
+  @page{margin:14mm}
+  .sg-zine__cover{break-after:page;text-align:center;padding-top:8mm}
+  .sg-zine__mast{width:70%;max-width:150mm;height:auto}
+  .sg-zine__line{font:700 9pt/1.2 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;margin:4mm 0 8mm}
+  .sg-zine__coverpic{display:block;width:100%;max-height:150mm;object-fit:cover;margin:0 0 6mm}
+  .sg-zine__coverh{font:800 26pt/1.1 "Archivo",system-ui,sans-serif;margin:0 0 4mm}
+  .sg-zine__deck{font-style:italic;font-size:13pt;margin:0}
+  .sg-zine__contents,.sg-zine__scene{break-after:page}
+  .sg-zine__h2{font:800 18pt/1.15 "Archivo",system-ui,sans-serif;border-bottom:3px solid #d00;padding-bottom:2mm;margin:0 0 5mm}
+  .sg-zine__toc{margin:0;padding-left:6mm}
+  .sg-zine__toc li{margin:0 0 3mm}
+  .sg-zine__story{break-before:page}
+  .sg-zine__h{font:800 20pt/1.12 "Archivo",system-ui,sans-serif;margin:0 0 2mm}
+  .sg-zine__by{font:700 9pt/1.2 "JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;color:#d00;margin:0 0 4mm}
+  .sg-zine__pic{display:block;width:100%;max-height:110mm;object-fit:cover;margin:0 0 5mm;break-inside:avoid}
+  .sg-zine__p{margin:0 0 3mm;orphans:3;widows:3}
+  .sg-zine__url{font:9pt/1.3 "JetBrains Mono",ui-monospace,monospace;color:#555;margin:4mm 0 0}
+  .sg-zine__backpage{break-before:page;text-align:center;font:700 12pt/1.3 "Archivo",system-ui,sans-serif;padding-top:100mm}
+}

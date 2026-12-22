@@ -27,7 +27,7 @@ h1{color:#f4efe6;font:700 92px/1 Georgia,serif;margin-top:8px}
 </style></head><body><svg width="1200" height="630">${flakes}</svg><div class="card"><div class="bar"></div><div class="in">
 <img src="data:image/png;base64,${logo}" alt="">
 <p class="k">✦ All access · Holiday 2026 ✦</p><h1>Merry Christmas</h1><p class="s">and a loud, happy New Year</p>
-<p class="go">The first 250 members get in now</p></div><p class="u">danzstak.com/christmas.html</p></div></body></html>`;
+<p class="go">The first members get in now</p></div><p class="u">danzstak.com/christmas.html</p></div></body></html>`;
 
 (async () => {
   const browser = await chromium.launch();

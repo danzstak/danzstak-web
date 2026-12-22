@@ -49,7 +49,7 @@ assert.match(hostingHeaders, /Cache-Control'[\s\S]*public, max-age=300, must-rev
 assert.doesNotMatch(hostingHeaders, /s-maxage\s*=\s*31536000/i, "the app shell must not receive a one-year shared-cache lifetime");
 
 for (const [file, expected] of [
-  ["index.html", "assets/home.js?v=322"],
+  ["index.html", "assets/home.js?v=325"],
   ["feed.html", "assets/soft-ui.css?v=431"],
   ["messages.html", "assets/soft-ui.css?v=431"],
   ["profile.html", "assets/soft-ui.css?v=431"],
@@ -60,7 +60,7 @@ for (const [file, expected] of [
   ["epk.html", "assets/mobile-design-system.css?v=25"],
   ["profile.html", "assets/mobile-design-system.css?v=25"],
   ["record-stores.html", "assets/mobile-design-system.css?v=25"],
-  ["feed.html", "assets/feed-enhancements.css?v=537"],
+  ["feed.html", "assets/feed-enhancements.css?v=538"],
   ["feed.html", "assets/pwa.js?v=437"],
   ["messages.html", "assets/pwa.js?v=437"],
   ["profile.html", "assets/pwa.js?v=437"],
@@ -69,7 +69,7 @@ for (const [file, expected] of [
   ["feed.html", "assets/identity-media.js?v=2"],
   ["messages.html", "assets/identity-media.js?v=2"],
   ["profile.html", "assets/identity-media.js?v=2"],
-  ["feed.html", "assets/feed-enhancements.js?v=616"],
+  ["feed.html", "assets/feed-enhancements.js?v=621"],
   ["feed.html", "assets/profile-onboarding.js?v=12"],
   ["feed.html", "assets/post-sharing.js?v=423"],
   ["feed.html", "assets/people-search.js?v=424"],
@@ -78,7 +78,7 @@ for (const [file, expected] of [
   ["profile.html", "assets/media-visibility.js?v=406"],
   ["messages.html", "assets/chat.js?v=487"],
   ["messages.html", "assets/chat.css?v=474"],
-  ["messages.html", "assets/direct-messages.js?v=526"],
+  ["messages.html", "assets/direct-messages.js?v=527"],
   ["profile.html", "assets/profile-sharing.js?v=422"],
   ["profile.html", "assets/profile-interactions.css?v=5"],
   ["profile.html", "assets/profile-interactions.js?v=5"],

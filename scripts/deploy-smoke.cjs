@@ -33,7 +33,9 @@ const checks = [
   // Ad spaces (spec 59): a tap on an ad that doesn't exist answers our own JSON 404, never API Gateway's "Not Found".
   { name: "Auth API (Ad tap route reaches the function)", path: "/ads/go/ad-00000000000f", status: code => code === 404, expected: "our own 404", body: json => json?.error === "That ad isn't running." },
   { name: "Auth API (Newsletter tap route reaches the function)", path: "/fans/go/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/smoke0000/track/0", status: code => code === 404, expected: "our own 404", body: json => json?.error === "That link isn't here." },
-  ...[["Live translation", "/call-translate"], ["AI profile", "/profile/ai"], ["AI shop", "/shop/ai"], ["Albums", "/albums"], ["Follow", "/follows"], ["Delete my account", "/account/deletion"], ["EPK covers", "/epk/covers/picture"], ["EPK mixes", "/epk/mixes"], ["EPK import", "/epk/import"], ["EPK from Facebook", "/epk/facebook"], ["EPK best photo", "/epk/best-photo"], ["EPK song previews", "/epk/player"], ["EPK SoundCloud pictures", "/epk/preview"], ["Hometown look", "/hometown-look"], ["Owner dashboard", "/ops/summary"], ["Our assets", "/ops/assets"], ["Signal outlets", "/ops/outlets"], ["Press results", "/ops/press"], ["Your dashboard", "/me/dashboard"], ["Gift codes", "/gift/redeem"], ["Card credit", "/card-credit"], ["Ask Sigmund", "/sigmund"], ["Fan email lists", "/fans/count"], ["Fan newsletters", "/fans/newsletter"], ["Newsletter senders", "/fans/senders"], ["The Signal writer", "/signal/mine"], ["Ad spaces", "/ads"], ["Admin ads", "/ops/ads"], ["Admin Sigmund", "/ops/sigmund"], ["Bazaar orders", "/marketplace/purchases"]].map(([label, path]) => ({
+  // SIGMUND-BACKLINKS: an unknown unsubscribe link answers our own page, never API Gateway's "Not Found".
+  { name: "Auth API (outreach unsubscribe route reaches the function)", path: `/outreach/unsubscribe/${"0".repeat(96)}`, status: code => code === 404, expected: "our own 404 page", body: (json, text) => /This link has expired\./.test(text) },
+  ...[["Live translation", "/call-translate"], ["AI profile", "/profile/ai"], ["AI shop", "/shop/ai"], ["Albums", "/albums"], ["Follow", "/follows"], ["Delete my account", "/account/deletion"], ["Sigmund pictures", "/sigmund/art"], ["Event flyers and logos", "/sigmund/event-art"], ["Sigmund outreach", "/sigmund/outreach"], ["EPK covers", "/epk/covers/picture"], ["EPK mixes", "/epk/mixes"], ["EPK import", "/epk/import"], ["EPK from Facebook", "/epk/facebook"], ["EPK best photo", "/epk/best-photo"], ["EPK song previews", "/epk/player"], ["EPK SoundCloud pictures", "/epk/preview"], ["Hometown look", "/hometown-look"], ["Owner dashboard", "/ops/summary"], ["Our assets", "/ops/assets"], ["Signal outlets", "/ops/outlets"], ["Press results", "/ops/press"], ["Press replies", "/ops/press/replies"], ["Campaign results", "/ops/campaigns"], ["Your dashboard", "/me/dashboard"], ["Gift codes", "/gift/redeem"], ["Card credit", "/card-credit"], ["Ask Sigmund", "/sigmund"], ["Fan email lists", "/fans/count"], ["Fan newsletters", "/fans/newsletter"], ["Newsletter senders", "/fans/senders"], ["The Signal writer", "/signal/mine"], ["Ad spaces", "/ads"], ["Admin ads", "/ops/ads"], ["Admin Sigmund", "/ops/sigmund"], ["Bazaar orders", "/marketplace/purchases"], ["Founding gift", "/founding"], ["Invite friends", "/referral"], ["Booked news draft", "/booked-news/draft"], ["Sigmund connector", "/mcp"]].map(([label, path]) => ({
     name: `Auth API (${label} route reaches the function)`,
     path,
     // Our own code answers a signed-out visitor (401, or 403/400 from a guard) with {"error": …}; API Gateway's own
@@ -91,6 +93,15 @@ const checks = [
     status: 200,
     body: (json, text) => /<h1>THE SIGNAL<\/h1>/.test(text) && !/<form/.test(text),
   },
+  // The Sigmund connector at its own address (spec 64, section 11, step 1): mcp.danzstak.com reaches the same function,
+  // and a plain visit gets our own 405 telling apps where to connect.
+  {
+    name: "Sigmund connector (its own address, mcp.danzstak.com)",
+    url: "https://mcp.danzstak.com/mcp",
+    status: 405,
+    expected: "our own 405",
+    body: json => /https:\/\/mcp\.danzstak\.com\/mcp/.test(json?.error || ""),
+  },
   {
     name: "Call-signaling (signed-out directory)",
     path: "/calls/directory",
@@ -104,7 +115,7 @@ async function once(check) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const started = Date.now();
   try {
-    const response = await fetch(`${apiBase}${check.path}`, {
+    const response = await fetch(check.url || `${apiBase}${check.path}`, {
       headers: { origin: "https://danzstak.com", "user-agent": "DANZSTAK-deploy-smoke/1.0" },
       signal: controller.signal,
     });
@@ -132,9 +143,9 @@ async function main() {
       if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, pauseMs));
     }
     if (!result.ok) failed++;
-    const line = `${result.ok ? "PASS" : "FAIL"}  ${check.name}: GET ${check.path} -> ${result.status} (expected ${check.expected || check.status}), ${result.ms} ms`;
+    const line = `${result.ok ? "PASS" : "FAIL"}  ${check.name}: GET ${check.url || check.path} -> ${result.status} (expected ${check.expected || check.status}), ${result.ms} ms`;
     console.log(line);
-    lines.push(`| ${result.ok ? "pass" : "**FAIL**"} | ${check.name} | \`GET ${check.path}\` | ${result.status} | ${result.ms} ms |`);
+    lines.push(`| ${result.ok ? "pass" : "**FAIL**"} | ${check.name} | \`GET ${check.url || check.path}\` | ${result.status} | ${result.ms} ms |`);
   }
   if (process.env.GITHUB_STEP_SUMMARY) {
     require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY,

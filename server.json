@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.danzstak/sigmund",
+  "title": "Sigmund by DanzStak",
+  "description": "Connects artists with clubs, press and radio, and answers the music business questions.",
+  "version": "1.0.0",
+  "websiteUrl": "https://danzstak.com/sigmund-connector.html",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.danzstak.com/mcp"
+    }
+  ]
+}

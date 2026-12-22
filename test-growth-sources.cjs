@@ -10,7 +10,7 @@ const read = file => fs.readFileSync(file, "utf8");
 (async () => {
   const O = await import("./infrastructure/auth-api/ops.mjs");
   // Tags.
-  for (const tag of ["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu"]) assert.equal(O.sourceTag(tag), tag);
+  for (const tag of ["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu", "prlog"]) assert.equal(O.sourceTag(tag), tag);
   assert.equal(O.sourceTag("SHOP"), "shop", "case is ignored");
   assert.equal(O.sourceTag(" Shop "), "shop");
   assert.equal(O.sourceTag("newsletter"), "other", "an unknown tag counts as other");
@@ -53,11 +53,12 @@ const read = file => fs.readFileSync(file, "utf8");
   assert.match(home, /params\.get\("src"\) \|\| params\.get\("from"\)/, "?src=, or ?from= on older links");
   assert.match(home, /sessionStorage\.setItem\("danzstak_src", tag\)/, "kept for the visit only");
   assert.ok(!/localStorage\.setItem\("danzstak_src"|document\.cookie/.test(home), "no cookie, nothing kept past the visit");
-  assert.match(home, /window\.location\.assign\(withSource\(signupBtn\.dataset\.signupUrl\)\)/);
+  assert.match(home, /window\.location\.assign\(withInvite\(withSource\(signupBtn\.dataset\.signupUrl\)\)\)/);
   assert.match(home, /\.\.\.\(visitSource \? \{ source: visitSource \} : \{\}\)/);
   assert.match(index, /if \(mode === "signup"\) pendingItem\.source = \{ S: sourceTag\(source\) \};/);
-  assert.match(index, /startLogin\("signup", acceptanceId, event\.queryStringParameters\?\.next, requestLanguage\(event\), passed \? passCode : "", event\.queryStringParameters\?\.src\)/);
-  assert.match(index, /if \(seat\.existing === false\) \{ await ops\.bump\(\{ signups: 1 \}\); if \(pending\.source\?\.S\) await ops\.source\("signup", pending\.source\.S\); \}/, "only a new account counts");
+  assert.match(index, /startLogin\("signup", acceptanceId, event\.queryStringParameters\?\.next, requestLanguage\(event\), passed \? passCode : "", event\.queryStringParameters\?\.src, event\.queryStringParameters\?\.ref\)/);
+  // A friend who came with an invite code counts under "ref" (REFERRAL); every other new account keeps its own src tag.
+  assert.match(index, /if \(seat\.existing === false\) \{ await ops\.bump\(\{ signups: 1 \}\); if \(brought === "attached"\) await ops\.source\("signup", REF_SOURCE\); else if \(pending\.source\?\.S\) await ops\.source\("signup", pending\.source\.S\); \}/, "only a new account counts");
   const join = index.slice(index.indexOf("async function joinWaitlist"), index.indexOf("async function joinWaitlist") + 2600);
   assert.ok(join.indexOf('await ops.source("waitlist", data.source)') > join.indexOf("The waitlist is full for now"), "counted only after the name is on the list");
   const ui = read("assets/ops.js");

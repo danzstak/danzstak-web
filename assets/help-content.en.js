@@ -30,7 +30,7 @@
         { soon: "Shop Manager AI isn't on sale yet." } ] },
       { id: "email", q: "What does a booking email cost?", a: [
         { price: "$3.65" },
-        "From the Booking Agent you pick clubs, record shops, radio or press, and each gets a one-to-one email with a private link to your EPK. Replies come back to you in SYNC.",
+        "From The Stage you pick clubs, record shops, radio or press, and each gets a one-to-one email with a private link to your EPK. Replies come back to you in SYNC.",
         "One email is one credit. The credit is spent only when the venue opens your EPK; if it isn't opened in 30 days, it comes back." ] },
       { id: "packs", q: "What are the Starter, Club and Tour Packs?", a: [
         { price: "$22.20+" },
@@ -69,7 +69,7 @@
         "Payments are real: buyers pay by card through Stripe." ] },
       { id: "tickets", q: "How do event tickets work?", a: [
         { price: "6%" },
-        "A promoter posts an event with a flyer or a 15-second video and sells tickets on DanzStak, or links an outside ticket site. Each ticket carries the buyer's name unless the promoter turns that off. Ticket money is held until after the show.",
+        "A promoter posts an event with a flyer or a 15-second video and sells tickets on DanzStak, or links an outside ticket site. Each ticket carries the buyer's name unless the promoter turns that off. Ticket money is held until after the show. The promoter keeps the full ticket price; the buyer pays the price plus the DanzStak fee (6%, plus $1 on orders under $30).",
         "Payments are real: buyers pay by card through Stripe." ] },
       { id: "pivot", q: "What is Pivot?", a: [
         { price: "Free" },
@@ -82,6 +82,10 @@
       { id: "join", q: "How do I join?", a: [
         { steps: ["Open danzstak.com and tick the box to accept the Terms of Service and the Privacy Policy.", "Tap Sign Up and create your account with an email and a password.", "Choose your name and your @username. Everyone picks these before using DanzStak; both must be unique.", "DanzStak then offers to set up SYNC on this device. You can do it now or tap \"Later — text only\"."] },
         "DanzStak is in testing with a limited number of accounts. When every place is taken, the page says \"Testing is full\": leave your email on the waitlist and we write once when places open." ] },
+      { id: "founding", q: "What is the founding member gift?", a: [
+        "Founding members get a free AI EPK and AI profile. Sign up free.",
+        "It comes by itself when you join while places are open, and members who were already in get it too. The bell tells you, and Mix shows a card until you build your AI EPK or close the card.",
+        "The AI EPK comes with what a bought one comes with: its AI redesigns and one booking email." ] },
       { id: "install", q: "How do I put DanzStak on my phone?", a: [
         { list: ["Android: open danzstak.com in Chrome and tap Install for Android (or Chrome's ⋮ menu, then Install app).", "iPhone and iPad: open danzstak.com in Safari, tap Share, then Add to Home Screen."] },
         "DuckDuckGo and the browsers inside Facebook, Instagram or TikTok can't install the app. DanzStak shows Open in Chrome (Android) or Copy link (iPhone, then paste it in Safari).",
@@ -188,7 +192,7 @@
       { id: "whatEpk", q: "What is an EPK?", a: [
         "An electronic press kit: one page a club or promoter opens to see who you are, hear and watch you, and find out how to book you. Building one on DanzStak is free." ] },
       { id: "build", q: "How do I build my EPK?", a: [
-        { steps: ["Menu → EPK Builder. The guide takes five steps: name, pitch or bio, a music link, a press photo, a booking contact.", "Add what else you have: releases, shows, video links, press files, stage plot and riders.", "Pick a look (Techno, Punk, Metal, House / EDM or Holiday). Changing the look never changes your words.", "Tap Save private draft whenever you like. Nobody sees a draft."] },
+        { steps: ["Menu → EPK Builder. The guide takes five steps: name, pitch or bio, a music link, a press photo, a booking contact.", "Add what else you have: releases, shows, video links, press files, stage plot and riders.", "Pick a look: Techno, Punk, Metal, House / EDM, or a holiday or season look (Seasonal, which changes with the calendar, Christmas, New Year's Eve, Valentine's and more). Changing the look never changes your words.", "Tap Save private draft whenever you like. Nobody sees a draft."] },
         "DanzStak doesn't host music: add links to Bandcamp, SoundCloud, Spotify, YouTube and others.",
         "Under Releases, Find covers on my links pulls each record's cover from your Bandcamp, Spotify, Apple Music, Tidal, Deezer and other release links. Tick that they're yours and they go on their releases.", "A release whose name matches one of your Listen links gets a play button on its sleeve: it opens that site's own player (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak never stores your music." ] },
       { id: "verifyAct", q: "Why can't I publish yet?", a: [
@@ -216,12 +220,12 @@
         "It looks on Mixcloud and many stores and streaming sites too. To take out a wrong page, tap Something wrong? Check the pages before you build.",
         "It costs $6.30 ($5 + fee). Payments are real: your card is charged." ] }
     ] },
-    { id: "booking", title: "Booking Agent", articles: [
+    { id: "booking", title: "The Stage", articles: [
       { id: "how", q: "How does booking work?", a: [
-        { steps: ["Menu → Booking Agent. Say where you want to play, in one sentence, and tap Plan my run.", "Tap Find clubs and add the ones you like to your booking list.", "Open Review selected clubs. For each club, apply a pitch, fill it in and tap Preview exact email.", "Tap Approve and send. Each email carries a private link to your EPK for that club."] },
+        { steps: ["Menu → The Stage. Say where you want to play, in one sentence, and tap Plan my run.", "Tap Find clubs and add the ones you like to your booking list.", "Open Review selected clubs. For each club, apply a pitch, fill it in and tap Preview exact email.", "Tap Approve and send. Each email carries a private link to your EPK for that club."] },
         "You need a published EPK with a name, a photo, a bio, a music link, a live video or photo and a booking contact. Nothing is ever sent without your approval." ] },
       { id: "credits", q: "What does a booking email cost?", a: [
-        "One booking email uses one credit. A credit is $3.65 all-in ($2.50 plus the DanzStak fee). Tap Buy credits at the top of the Booking Agent or your booking dashboard to buy 1, 5, 10 or 20.",
+        "One booking email uses one credit. A credit is $3.65 all-in ($2.50 plus the DanzStak fee). Tap Buy credits at the top of The Stage or your booking dashboard to buy 1, 5, 10 or 20.",
         "If the club doesn't open your EPK within 30 days, or the address bounces, the credit comes back to your balance." ] },
       { id: "limits", q: "Are there limits on sending?", a: [
         { list: ["At most 20 new pitches in 24 hours.", "The same contact can't get a new pitch for 30 days.", "One follow-up per pitch, after 5 days with no reply. Only you can send it."] },
@@ -240,7 +244,7 @@
         "It keeps your run in one place: each club's status from Not contacted to Confirmed and Played, a calendar of dated shows with a warning for open nights, and a budget (fuel, hotels, meals, crew) against confirmed fees.",
         "When replies are in, Suggest dates proposes an order that keeps the driving short. Nothing changes until you tap Accept these dates." ] },
       { id: "hq", q: "What is Music HQ?", a: [
-        "Your dashboard: next gigs, booking replies waiting for an answer, EPK opens, email credits and follow-ups due. Its main button is always your next step: Build EPK, Publish EPK or Send a pitch." ] }
+        "Your dashboard: next gigs, booking replies waiting for an answer, EPK opens, email credits and follow-ups due. Its main button is always your next step: Build EPK, Publish EPK or Send a pitch. Its calendar shows your gigs: a DanzStak booking appears by itself once it has a date and is offered or confirmed. Tap Add a show to put your own dates there too (date, venue, times, fee, ticket link); they are marked Booked outside DanzStak and nothing is sent to the venue. Add to calendar saves them to your phone. From Events (the calendar tab), My calendar opens it." ] }
     ] },
     { id: "events", title: "Events and tickets", articles: [
       { id: "createEvent", q: "How do I post an event?", a: [

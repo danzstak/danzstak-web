@@ -6,23 +6,29 @@
   <meta name="theme-color" content="#121418">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; style-src 'self'; script-src 'self'; img-src 'self' data: blob: https://dk7kawr758jtd.cloudfront.net https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://www.rampify.dev; style-src 'self'; script-src 'self' https://www.rampify.dev; img-src 'self' data: blob: https://dk7kawr758jtd.cloudfront.net https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
   <title>Admin | DanzStak</title>
   <link rel="canonical" href="https://danzstak.com/ops.html">
-  <script src="assets/canonical.js?v=2"></script>
+  <script src="assets/canonical.js?v=3"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
-  <link rel="stylesheet" href="assets/ops.css?v=13">
+  <link rel="stylesheet" href="assets/ops.css?v=25">
   <script src="assets/languages.js?v=231" defer></script>
   <script src="assets/ops-ads.js?v=1" defer></script>
-  <script src="assets/ops-sigmund.js?v=6" defer></script>
+  <script src="assets/ops-sigmund-eval.js?v=3" defer></script>
+  <script src="assets/ops-sigmund-outreach.js?v=1" defer></script>
+  <script src="assets/ops-sigmund-art.js?v=6" defer></script>
+  <script src="assets/ops-sigmund.js?v=23" defer></script>
   <script src="assets/ops-press.js?v=4" defer></script>
-  <script src="assets/ops.js?v=20" defer></script>
+  <script src="assets/ops-campaigns.js?v=1" defer></script>
+  <script src="assets/ops.js?v=23" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
 <script src="assets/ds-looks.js?v=1"></script>
+<script src="assets/rampify-conversions.js?v=1" defer></script>
+<script defer src="https://www.rampify.dev/tracker.js" data-site-id="39463432-b561-4909-918a-8720e4f656aa"></script>
 </head>
 <body class="ops-page">
   <!-- Owner dashboard, part 1: Watch (owner 2026-12-01: "a dashboard to moniter the site"; docs/tasks/49-ops-and-admin.md).
@@ -37,13 +43,14 @@
     <main id="opsMain" class="ds-page__main" tabindex="-1" aria-busy="true">
       <div id="opsTab" class="ops-tabs" role="tablist" aria-label="Admin">
         <button type="button" role="tab" id="opsTabWatch" class="ops-tab" aria-selected="true" aria-controls="opsBody">Watch</button>
+        <!-- Owner 18 Dec 2026: "Watch, outlets, Sigmund, members". -->
+        <button type="button" role="tab" id="opsTabOutlets" class="ops-tab" aria-selected="false" aria-controls="opsOutlets">Outlets</button>
+        <button type="button" role="tab" id="opsTabSigmund" class="ops-tab" aria-selected="false" aria-controls="opsSigmund">Sigmund</button>
         <button type="button" role="tab" id="opsTabMembers" class="ops-tab" aria-selected="false" aria-controls="opsMembers">Members</button>
         <button type="button" role="tab" id="opsTabReports" class="ops-tab" aria-selected="false" aria-controls="opsReports">Reports<span id="opsReportBadge" class="ops-tab__badge" hidden></span></button>
         <button type="button" role="tab" id="opsTabWaitlist" class="ops-tab" aria-selected="false" aria-controls="opsWaitlist">Waitlist</button>
         <button type="button" role="tab" id="opsTabCodes" class="ops-tab" aria-selected="false" aria-controls="opsCodes">Codes</button>
-        <button type="button" role="tab" id="opsTabOutlets" class="ops-tab" aria-selected="false" aria-controls="opsOutlets">Outlets</button>
         <button type="button" role="tab" id="opsTabAds" class="ops-tab" aria-selected="false" aria-controls="opsAds">Ads</button>
-        <button type="button" role="tab" id="opsTabSigmund" class="ops-tab" aria-selected="false" aria-controls="opsSigmund">Sigmund</button>
         <button type="button" role="tab" id="opsTabLog" class="ops-tab" aria-selected="false" aria-controls="opsLog">Log</button>
       </div>
       <section id="opsMembers" class="ops-members" role="tabpanel" aria-labelledby="opsTabMembers" hidden>
@@ -122,11 +129,12 @@
         </form>
         <form id="opsOutletPaste" class="ops-codes__make" novalidate>
           <h2 id="opsPasteTitle" class="ops-section__title">Add by name</h2>
-          <p id="opsPasteNote" class="ops-codes__note">One genre and kind at a time: paste up to 500 outlet names, one per line. Sigmund looks each one up and keeps only what the outlet's own website says. The names stay on this device.</p>
-          <label class="ops-give__field"><span id="opsPasteGenreLabel" class="ops-give__label">Genre</span><input id="opsPasteGenre" type="text" maxlength="40" autocomplete="off" list="opsPasteGenres" placeholder="techno"></label>
+          <p id="opsPasteNote" class="ops-codes__note">One kind at a time, a genre if you like: paste outlet names, one per line, or upload files. Sigmund looks each one up and keeps only what the outlet's own website says. News outlets can cover any kind of news. The names stay on this device.</p>
+          <label class="ops-give__field"><span id="opsPasteGenreLabel" class="ops-give__label">Genre (optional)</span><input id="opsPasteGenre" type="text" maxlength="40" autocomplete="off" list="opsPasteGenres" placeholder="techno"></label>
           <datalist id="opsPasteGenres"></datalist>
           <fieldset class="ops-products ops-outlet__group"><legend id="opsPasteKindLegend" class="ops-give__label">Kind</legend><div id="opsPasteKinds" class="ops-pills"></div></fieldset>
           <label class="ops-give__field"><span id="opsPasteNamesLabel" class="ops-give__label">Outlet names, one per line</span><textarea id="opsPasteNames" rows="6" autocomplete="off" spellcheck="false"></textarea></label>
+          <div class="ops-paste__file"><input id="opsPasteFile" type="file" accept=".txt,.csv,text/plain,text/csv" multiple hidden><button type="button" id="opsPasteFileBtn" class="ds-btn ds-btn--quiet ops-give__send">Upload files</button><span id="opsPasteFileNote" class="ops-codes__note">One or more .txt or .csv files, one outlet per line. They are read on this device only.</span></div>
           <p id="opsPasteStatus" class="ops-give__status" aria-live="polite"></p>
           <button type="submit" id="opsPasteGo" class="ds-btn ds-btn--go ops-give__send">Check these names</button>
           <div id="opsPasteRun" class="ops-paste__run" hidden>
@@ -178,24 +186,8 @@
       <!-- Admin → Sigmund (owner 13 Dec 2026: "i will need a place to prompt sigmund"): tell the finder what to do in
            plain words, check the task card and its cost, then Start. His switch and today's spend sit on top. -->
       <section id="opsSigmund" class="ops-members" role="tabpanel" aria-labelledby="opsTabSigmund" hidden>
-        <div class="ops-codes__make ops-sig__status">
-          <h2 id="opsSigTitle" class="ops-section__title">Sigmund, the finder</h2>
-          <p id="opsSigState" class="ops-sig__line" aria-live="polite"></p>
-          <p id="opsSigLast" class="ops-sig__line"></p>
-          <p id="opsSigToday" class="ops-sig__line"></p>
-          <p id="opsSigInbox" class="ops-sig__line" hidden></p>
-          <button type="button" id="opsSigSwitch" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
-          <button type="button" id="opsSigRun" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
-          <p id="opsSigSwitchStatus" class="ops-give__status" aria-live="polite"></p>
-        </div>
-        <!-- Connectors (finder.md Part 8; owner 14 Dec 2026: "store the switches so sigmund can travel in and out of the
-             site give sigmund connectors"): every outside service he goes out to, with its own switch. -->
-        <div id="opsSigConnectors" class="ops-codes__make ops-sig__connectors" hidden>
-          <h2 id="opsSigConTitle" class="ops-section__title">Connectors</h2>
-          <p id="opsSigConNote" class="ops-sig__note">Every service Sigmund goes out to has its own switch. Off, he doesn't go. Keys stay in AWS, never here.</p>
-          <ul id="opsSigConList" class="ops-sig__conlist"></ul>
-          <p id="opsSigConStatus" class="ops-give__status" aria-live="polite"></p>
-        </div>
+        <!-- Ask Sigmund stays first (owner 18 Dec: "lock create a task to the top. So I don't have to scroll through all the
+             connectors and logs"). -->
         <form id="opsSigAskForm" class="ops-codes__make ops-sig__ask" novalidate>
           <h2 id="opsSigAskTitle" class="ops-section__title">Ask Sigmund</h2>
           <label class="ops-give__field"><span id="opsSigAskLabel" class="ops-give__label">What should Sigmund do?</span><textarea id="opsSigAsk" rows="3" maxlength="500" autocomplete="off" placeholder="Find 50 techno clubs in Lisbon and Porto"></textarea></label>
@@ -220,6 +212,140 @@
           <p id="opsSigCardStatus" class="ops-give__status" aria-live="polite"></p>
           <div class="ops-ad__buttons"><button type="submit" id="opsSigStart" class="ds-btn ds-btn--go ops-give__send">Start</button><button type="button" id="opsSigCardCancel" class="ds-btn ds-btn--quiet">Cancel</button></div>
         </form>
+        <!-- Words and pictures (SIGMUND-ART, sigmund-art.mjs; owner 17 Dec 2026; placed 18 Dec 2026: "the connector should
+             be under the first test box", "The images are way down the scroll needs to be placed better", titled "Create Logo/Flyer"): right under
+             Ask Sigmund, its switch still under Connectors. Make pictures for DanzStak's own work from a brief (AI, marked
+             "Made with AI", nothing posted), the newest shown right under Make it; frame your own photos on this device
+             with no AI. assets/ops-sigmund-art.js fills it. -->
+        <div id="opsSigArt" class="ops-codes__make ops-sig__art" hidden>
+          <h2 id="opsSigArtTitle" class="ops-section__title">Create Logo/Flyer</h2>
+          <p id="opsSigArtState" class="ops-sig__line" aria-live="polite"></p>
+          <p id="opsSigArtSpend" class="ops-sig__line"></p>
+          <form id="opsSigArtMake" class="ops-sig__art-form" novalidate>
+            <h3 id="opsSigArtMakeTitle" class="ops-give__label">Make a picture</h3>
+            <label class="ops-give__field"><span id="opsSigArtBriefLabel" class="ops-give__label">What should it show?</span><textarea id="opsSigArtBrief" rows="3" maxlength="500" autocomplete="off"></textarea></label>
+            <!-- Owner 18 Dec 2026: "Should have the option to select use profile name or something else". -->
+            <label class="ops-give__field"><span id="opsSigArtNameUseLabel" class="ops-give__label">Name on it</span><select id="opsSigArtNameUse" class="ops-ad__select"><option value="brief">From what I wrote</option><option value="profile">Profile name (DanzStak)</option><option value="other">Something else</option></select></label>
+            <label id="opsSigArtNameField" class="ops-give__field" hidden><span id="opsSigArtNameLabel" class="ops-give__label">Name</span><input id="opsSigArtName" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
+            <!-- Owner 18 Dec 2026: "No font selection as well". -->
+            <label class="ops-give__field"><span id="opsSigArtFontLabel" class="ops-give__label">Font</span><select id="opsSigArtFont" class="ops-ad__select"></select></label>
+            <label class="ops-give__field"><span id="opsSigArtSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtSize" class="ops-ad__select"></select></label>
+            <p id="opsSigArtRules" class="ops-sig__note">Never a real person, another company's logo or character, or an artist's style. A logo for your own name is fine: Sigmund draws the art and the page sets the name in clean letters. DanzStak's mark is added by the page. Every picture is marked Made with AI and waits here for you.</p>
+            <p id="opsSigArtMakeStatus" class="ops-give__status" aria-live="polite"></p>
+            <button type="submit" id="opsSigArtMakeGo" class="ds-btn ds-btn--go ops-give__send">Make it</button>
+            <ul id="opsSigArtNew" class="ops-sig__art-list ops-sig__art-new" hidden></ul>
+          </form>
+        </div>
+        <!-- Saved media, right under Create Logo/Flyer (owner 18 Dec 2026: "Saved images go under the image maker"; and: "folders for connectors logs and saved Media sigmund needs an upload button. To
+             view documents and images for flyers and such"): closed on load like Connectors. Upload pictures and PDFs;
+             Sigmund's pictures, uploads and framed photos, each to view or delete everywhere. assets/ops-sigmund-art.js. -->
+        <div id="opsSigMedia" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigMediaToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigMediaBody"><span class="ops-sig__fold-text"><span id="opsSigMediaTitle" class="ops-sig__fold-name">Saved media</span><span id="opsSigMediaSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigMediaBody" class="ops-sig__fold-body" hidden>
+            <p id="opsSigMediaNote" class="ops-sig__note">Pictures and documents for flyers and such. Only you see them.</p>
+            <label class="ops-give__field"><span id="opsSigMediaFileLabel" class="ops-give__label">Upload a picture or a PDF (up to 20 MB)</span><input id="opsSigMediaFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
+            <p id="opsSigMediaStatus" class="ops-give__status" aria-live="polite"></p>
+            <ul id="opsSigArtList" class="ops-sig__art-list"></ul>
+          </div>
+        </div>
+        <!-- Words on a photo, right under Saved media (owner 18 Dec 2026: "No where to upload a image and have text put over it"; and "Two boxes, rest folded"): the owner's own photo, cut to size on this device
+             with no AI; a folder, closed on load. assets/ops-sigmund-art.js. -->
+        <div id="opsSigFrame" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigFrameToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigFrameBody"><span class="ops-sig__fold-text"><span id="opsSigArtPhotoTitle" class="ops-sig__fold-name">Words on a photo</span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigFrameBody" class="ops-sig__fold-body" hidden>
+            <form id="opsSigArtPhoto" class="ops-sig__art-form ops-sig__art-form--fold" novalidate>
+              <p id="opsSigArtPhotoNote" class="ops-sig__note">Your own photo, cut to size on this device. No AI.</p>
+              <label class="ops-give__field"><span id="opsSigArtFileLabel" class="ops-give__label">Photo</span><input id="opsSigArtFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              <label class="ops-give__field"><span id="opsSigArtPhotoSizeLabel" class="ops-give__label">Size</span><select id="opsSigArtPhotoSize" class="ops-ad__select"></select></label>
+              <label class="ops-give__field"><span id="opsSigArtZoomLabel" class="ops-give__label">Zoom</span><input id="opsSigArtZoom" type="range" min="1" max="3" step="0.05" value="1"></label>
+              <label class="ops-give__field"><span id="opsSigArtWordsLabel" class="ops-give__label">Words (optional)</span><input id="opsSigArtWords" type="text" maxlength="80" autocomplete="off"></label>
+              <label class="ops-give__field"><span id="opsSigArtWordsFontLabel" class="ops-give__label">Font</span><select id="opsSigArtWordsFont" class="ops-ad__select"></select></label>
+              <label class="ops-product"><input id="opsSigArtFrame" type="checkbox"><span class="ops-product__text"><span id="opsSigArtFrameLabel" class="ops-product__name">Frame</span></span></label>
+              <label class="ops-product"><input id="opsSigArtMark" type="checkbox" checked><span class="ops-product__text"><span id="opsSigArtMarkLabel" class="ops-product__name">DanzStak mark</span></span></label>
+              <canvas id="opsSigArtCanvas" class="ops-sig__art-canvas" width="1024" height="1024" hidden></canvas>
+              <p id="opsSigArtPhotoStatus" class="ops-give__status" aria-live="polite"></p>
+              <button type="submit" id="opsSigArtPhotoGo" class="ds-btn ds-btn--go ops-give__send">Save</button>
+            </form>
+          </div>
+        </div>
+        <!-- Sigmund, the finder (owner 18 Dec 2026, "Need to make the Sigmund admin page cleaner": only Ask Sigmund and
+             Create Logo/Flyer stay open; the rest are folders, closed on load): his switch, Run now and today's lines. -->
+        <div id="opsSigFinder" class="ops-codes__make ops-sig__connectors">
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigFinderToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigFinderBody"><span class="ops-sig__fold-text"><span id="opsSigTitle" class="ops-sig__fold-name">Sigmund, the finder</span><span id="opsSigFinderSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigFinderBody" class="ops-sig__fold-body ops-sig__status" hidden>
+          <p id="opsSigState" class="ops-sig__line" aria-live="polite"></p>
+          <p id="opsSigLast" class="ops-sig__line"></p>
+          <p id="opsSigToday" class="ops-sig__line"></p>
+          <p id="opsSigInbox" class="ops-sig__line" hidden></p>
+          <p id="opsSigWatch" class="ops-sig__line" hidden></p>
+          <p id="opsSigBrandLine" class="ops-sig__line" hidden></p>
+          <button type="button" id="opsSigSwitch" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
+          <button type="button" id="opsSigRun" class="ds-btn ds-btn--quiet ops-sig__switch" hidden></button>
+          <p id="opsSigSwitchStatus" class="ops-give__status" aria-live="polite"></p>
+          </div>
+        </div>
+        <!-- Connectors (finder.md Part 8; owner 14 Dec 2026: "store the switches so sigmund can travel in and out of the
+             site give sigmund connectors"): every outside service he goes out to, with its own switch. -->
+        <div id="opsSigConnectors" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigConToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigConBody"><span class="ops-sig__fold-text"><span id="opsSigConTitle" class="ops-sig__fold-name">Connectors</span><span id="opsSigConSummary" class="ops-sig__fold-sum"></span><span id="opsSigConWaiting" class="ops-sig__fold-wait" hidden></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigConBody" class="ops-sig__fold-body" hidden>
+            <p id="opsSigConNote" class="ops-sig__note">Every service Sigmund goes out to has its own switch. Off, he doesn't go. Keys stay in AWS, never here.</p>
+            <ul id="opsSigConList" class="ops-sig__conlist"></ul>
+          </div>
+        </div>
+        <!-- Backlinks (SIGMUND-BACKLINKS step 1, owner 18 Dec 2026; finder.md Part 22): Sigmund's drafts behind his
+             `outreach-mail` connector. Full text before Yes; Yes sends that one email, No never sends.
+             assets/ops-sigmund-outreach.js fills it; infrastructure/auth-api/sigmund-outreach.mjs is the server. -->
+        <div id="opsSigOut" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigOutToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigOutBody"><span class="ops-sig__fold-text"><span id="opsSigOutTitle" class="ops-sig__fold-name">Backlinks</span><span id="opsSigOutSummary" class="ops-sig__fold-sum"></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigOutBody" class="ops-sig__fold-body" hidden>
+            <p id="opsSigOutNote" class="ops-sig__note">Sigmund's drafts: asks to add a link to danzstak.com, and pitches to roundups. Each goes only after your Yes, one at a time.</p>
+            <p id="opsSigOutCounts" class="ops-sig__line"></p>
+            <p id="opsSigOutState" class="ops-sig__line" aria-live="polite"></p>
+            <ul id="opsSigOutList" class="ops-sig__out-list"></ul>
+          </div>
+        </div>
+        <!-- The listing test (finder.md Part 24, owner 18 Dec): Run the test asks Sigmund the 55 questions of
+             the next set not yet run in full (set 5 in tests/sigmund-eval/questions.json, then sets 6-9 in next-sets.json) one after another, as a signed-in member would ask them, and saves his answers
+             in the private bucket at sigmund-eval/<date>.json. Claude grades them; 50 is a pass. Owner only.
+             assets/ops-sigmund-eval.js fills it; infrastructure/auth-api/sigmund-eval.mjs is the server. -->
+        <div id="opsSigEval" class="ops-codes__make ops-sig__eval" hidden>
+          <h2 id="opsSigEvalTitle" class="ops-section__title">The listing test</h2>
+          <p id="opsSigEvalNote" class="ops-sig__note">Sigmund answers the listing test's questions, one after another. His answers are saved in the private bucket. Claude grades them; 50 is a pass. Keep this page open until it says saved.</p>
+          <p id="opsSigEvalState" class="ops-sig__line" aria-live="polite"></p>
+          <div class="ops-ad__buttons"><button type="button" id="opsSigEvalRun" class="ds-btn ds-btn--go">Run the test</button></div>
+        </div>
+        <!-- Logs (owner 18 Dec: "the logs need a folder"): mentions, names and brands, the night shift and the security check
+             in one folder, closed when the page opens, like Connectors. A red line shows on the closed row. -->
+        <div id="opsSigLogs" class="ops-codes__make ops-sig__connectors" hidden>
+          <h2 class="ops-section__title ops-sig__fold-head"><button id="opsSigLogToggle" class="ops-sig__fold" type="button" aria-expanded="false" aria-controls="opsSigLogBody"><span class="ops-sig__fold-text"><span id="opsSigLogTitle" class="ops-sig__fold-name">Logs</span><span id="opsSigLogSummary" class="ops-sig__fold-sum"></span><span id="opsSigLogRed" class="ops-sig__fold-red" hidden></span></span><span class="ops-sig__fold-chev" aria-hidden="true"></span></button></h2>
+          <div id="opsSigLogBody" class="ops-sig__fold-body" hidden>
+          <!-- The watch's newest mentions (finder.md Part 13, point 4): each links to the page on the site it was found on. -->
+          <div id="opsSigMentions" class="ops-codes__make ops-sig__mentions" hidden>
+            <h2 id="opsSigMentionTitle" class="ops-section__title">New mentions</h2>
+            <ul id="opsSigMentionList" class="ops-sig__mentionlist"></ul>
+          </div>
+          <!-- Names and brands (finder.md Part 13 point 5, SIGMUND-BRAND part 2): web addresses carrying DanzStak or the owner's
+               names, from the public certificate logs. Each links to its certificate on crt.sh, never to the address itself. -->
+          <div id="opsSigBrand" class="ops-codes__make ops-sig__mentions" hidden>
+            <h2 id="opsSigBrandTitle" class="ops-section__title">Names and brands</h2>
+            <p id="opsSigBrandNote" class="ops-sig__note">Web addresses that carry DanzStak or your names, from the public certificate logs. Your own sites show up here too, until you can mark them as yours. Open the certificate, not the address.</p>
+            <ul id="opsSigBrandList" class="ops-sig__mentionlist"></ul>
+          </div>
+          <!-- The morning security check (SIGMUND-SECURITY; CLAUDE.md daily routine steps 5 and 6): the day's counts and the
+               lines to look at, red first. Read only. Never a key's value, an address or a member's data. -->
+          <div id="opsSigNight" class="ops-codes__make ops-sig__mentions" hidden>
+            <h2 id="opsSigNightTitle" class="ops-section__title">Night shift</h2>
+            <p id="opsSigNightLine" class="ops-sig__line"></p>
+            <ul id="opsSigNightList" class="ops-sig__mentionlist"></ul>
+          </div>
+          <div id="opsSigSecurity" class="ops-codes__make ops-sig__mentions" hidden>
+            <h2 id="opsSigSecurityTitle" class="ops-section__title">Security check</h2>
+            <p id="opsSigSecurityLine" class="ops-sig__line"></p>
+            <ul id="opsSigSecurityList" class="ops-sig__mentionlist"></ul>
+          </div>
+          </div>
+        </div>
         <p id="opsSigTaskCount" class="ops-member-count" aria-live="polite"></p>
         <ul id="opsSigList" class="ops-member-list"></ul>
       </section>

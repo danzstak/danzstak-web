@@ -22,6 +22,7 @@
 import { JUDGE_CODES, LANES, RECHECK_DAYS as CODE_RECHECK_DAYS, VERIFY_KINDS, baseDomain, hostOf, notOwnSite } from "./sigmund-finder.mjs";
 import { CONNECTOR_NAMES, connectorKey } from "./sigmund-connectors.mjs";
 import { ANSWERS, DID } from "./sigmund-inbox.mjs";
+import { pathFingerprint as pathFingerprintOf } from "./sigmund-watch.mjs";
 
 export const MEMORY_TABLE = "DANZSTAK-Sigmund";
 export const TEXT_MAX = 500; // the longest string an item may hold; anything longer is page text
@@ -122,6 +123,14 @@ export const keys = Object.freeze({
   reply: fp => {
     if (!REPLY_FP.test(String(fp || ""))) throw new MemoryRefused("bad reply fingerprint");
     return { pk: "reply", sk: fp };
+  },
+  // site#<host> / now: one site DanzStak touched, as the watch last read it (sigmund-watch.mjs; finder.md Part 13).
+  siteNow: host => ({ pk: `site#${hostKey(host)}`, sk: "now" }),
+  // mention#<host> / path#<fingerprint>: one page on that site that names DanzStak or the owner. The fingerprint is 16
+  // hex characters of a hash of the page's address, so a page is kept once.
+  mention: (host, fp) => {
+    if (!REPLY_FP.test(String(fp || ""))) throw new MemoryRefused("bad page fingerprint");
+    return { pk: `mention#${hostKey(host)}`, sk: `path#${fp}` };
   }
 });
 
@@ -142,6 +151,8 @@ function keyShape(pk, sk) {
   if (/^run#\d{4}-\d{2}-\d{2}$/.test(pk)) return ISO.test(sk) && sk.startsWith(pk.slice(4));
   if (pk === "settings") return sk === "switch" || (sk.startsWith("connector#") && CONNECTOR_NAMES.includes(sk.slice(10)));
   if (pk === "reply") return REPLY_FP.test(sk);
+  if (pk.startsWith("site#")) return HOST.test(pk.slice(5)) && sk === "now";
+  if (pk.startsWith("mention#")) return HOST.test(pk.slice(8)) && sk.startsWith("path#") && REPLY_FP.test(sk.slice(5));
   return false;
 }
 
@@ -279,6 +290,30 @@ export function replyItem({ fp, at, place = "", answer, did = [], dach = false, 
 }
 
 // ---- Rest ---------------------------------------------------------------------------------------------------------
+// site#<host> / now: the kinds of touch, first and last dates, the last read, how it went (read, blocked, down, moved),
+// the site it moved to, how many mentions he has kept there, and its desk-change flag (Part 13 point 3: moved, closed or
+// desk, a reason word and the day first seen; sigmund-watch.mjs siteChange). No address, person or page text.
+const WATCH_STATE = /^(?:read|blocked|down|moved)$/, TOUCH_KIND = /^[a-z]{1,20}$/;
+const SITE_CHANGE = { moved: ["home"], closed: ["down-twice", "parked"], desk: ["gone", "moved", "no-address"] };
+export function siteNowItem({ host, kinds = [], firstAt = "", lastAt = "", lastReadAt, state, movedTo = "", mentions = 0, change = "", changeWhy = "", changedAt = "" }) {
+  if (!WATCH_STATE.test(String(state || ""))) throw new MemoryRefused("unknown watch state");
+  const list = (Array.isArray(kinds) ? kinds : []).map(String);
+  if (list.length > 10 || list.some(kind => !TOUCH_KIND.test(kind))) throw new MemoryRefused("bad touch kinds");
+  const moved = movedTo ? hostOf(movedTo) : "";
+  if (movedTo && !moved) throw new MemoryRefused("moved to something that is not a host");
+  if (change && !(Object.hasOwn(SITE_CHANGE, change) && SITE_CHANGE[change].includes(changeWhy))) throw new MemoryRefused("unknown site change");
+  return { ...keys.siteNow(host), host: hostOf(host), kinds: list, firstAt: firstAt ? iso(firstAt) : "", lastAt: lastAt ? iso(lastAt) : "", lastReadAt: iso(lastReadAt), state, movedTo: moved, mentions: count(mentions),
+    change: change || "", changeWhy: change ? changeWhy : "", changedAt: change ? iso(changedAt || lastReadAt) : "" };
+}
+// mention#<host> / path#<fp>: the page (the site's own https address), its own title cut to 120 characters, which term
+// matched and when he found it. No quote from the page.
+export function mentionItem({ host, fp, page, title = "", term, foundAt }) {
+  const site = hostKey(host);
+  const own = String(page || "");
+  if (!/^https:\/\//i.test(own) || !hostOf(own) || baseDomain(hostOf(own)) !== baseDomain(site)) throw new MemoryRefused("a page that is not the site's own");
+  return { ...keys.mention(site, fp), host: site, page: own.slice(0, 400), title: String(title || "").replace(/\s+/g, " ").trim().slice(0, 120), term: part(term, "term", 80), foundAt: iso(foundAt) };
+}
+
 export const resting = (lesson, now) => Boolean(lesson?.restUntil) && Date.parse(lesson.restUntil) > toMs(now);
 // lesson#search: how often a search was used, what it found and kept, when. 3 uses in a row with nothing new: 60 days off.
 export function searchLesson(prev, { lane, city, template, at, found = 0, kept = 0 }) {
@@ -366,6 +401,15 @@ export function createSigmundMemory({ store, clock = Date.now }) {
     // The inbox (sigmund-inbox.mjs): a reply already read, and what he kept of one.
     replySeen: async fp => Boolean(await store.get(keys.reply(fp))),
     keepReply: async reply => write(replyItem({ ...reply, at: reply.at ?? clock() })),
+    // The watch (sigmund-watch.mjs): a site as he last read it, and a mention: "new" when kept now, "known" when he had it.
+    // A title his guard refuses (an address or a phone in it) is dropped and the mention kept without it.
+    watchedSite: async site => write(siteNowItem(site)),
+    async keepMention({ host, page, title = "", term, foundAt }) {
+      const item = mentionItem({ host, fp: pathFingerprintOf(page), page, title, term, foundAt: foundAt ?? clock() });
+      if (await store.get({ pk: item.pk, sk: item.sk })) return "known";
+      try { await write(item); } catch (error) { if (!(error instanceof MemoryRefused) || !item.title) throw error; await write({ ...item, title: "" }); }
+      return "new";
+    },
     logs: (host, limit = 50) => store.query(keys.placeNow(host).pk, { prefix: "log#", limit }),
     ties: (host, limit = 100) => store.query(keys.placeNow(host).pk, { prefix: "tie#", limit })
   };

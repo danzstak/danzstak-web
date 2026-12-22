@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // The site pass's map leads (docs/sigmund-training/finder.md Part 4c; owner 13 Dec: "hyou also have access to
 // googleopen maps"). Offline, with fakes: the name-and-place match, the Google Places and OpenStreetMap adapters (the
 // calls they make and what they read back), and whole runs where a map names a site no search finds, Google says a

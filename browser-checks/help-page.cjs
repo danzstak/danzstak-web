@@ -42,6 +42,7 @@ async function centreTap(page, selector) {
         page.on("pageerror", error => errors.push(error.message));
         await page.route("**/*", route => {
           const url = new URL(route.request().url());
+          if (url.origin === "https://www.rampify.dev") return route.abort(); // the Rampify tracker (owner 19 Dec), the one allowed outside host
           if (url.origin !== base) { outside.push(url.href); return route.abort(); }
           const file = path.join(process.cwd(), decodeURIComponent(url.pathname));
           if (!file.startsWith(process.cwd()) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: "" });

@@ -85,8 +85,8 @@ const { spawnSync } = require("node:child_process");
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
   assert.equal((await call("GET", "/ops/ads", { origin: "https://evil.example" })).statusCode, 403, "another site's page gets 403");
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 20 * 60 };
-  refused = await call("POST", "/ops/ads", { body: { action: "save", requestId: "req-aaaaaaaa", ad: good } });
-  assert.equal(refused.statusCode, 403); assert.equal(json(refused).reauthenticationRequired, true, "a sign-in older than 15 minutes must sign in again");
+  refused = await call("POST", "/ops/ads", { body: { action: "save", requestId: "x", ad: good } });
+  assert.notEqual(json(refused).reauthenticationRequired, true, "Owner 18 Dec 2026: Admin works until he signs out: an older sign-in (still signed in) is never asked to sign in again"); assert.equal(refused.statusCode, 400, "a bad request id still stops it");
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
   const bad = async (patch, words) => { const response = await call("POST", "/ops/ads", { body: { action: "save", requestId: `req-${Math.random().toString(36).slice(2, 12)}`, ad: { ...good, ...patch } } }); assert.equal(response.statusCode, 400, words); assert.match(json(response).error, /\w/); };
   await bad({ link: "http://waxhut.example" }, "an http link is refused");
@@ -201,13 +201,16 @@ const { spawnSync } = require("node:child_process");
   assert.ok(!/\$\s?\d|€\s?\d|\d\s?€/.test(page.replace(/<!--[\s\S]*?-->/g, "")), "advertise.html types no price by hand");
   for (const rate of rates) assert.ok(page.includes(`data-price="${rate.key}"`), `advertise.html shows ${rate.key}`);
   assert.match(page, /mailto:support@danzstak\.com/, "Write to us");
-  assert.match(page, /default-src 'self'/); assert.ok(!/<script[^>]+src="https?:/.test(page), "no third-party script");
+  assert.match(page, /default-src 'self'/); assert.ok(!/<script[^>]+src="https?:/.test(page.replace(/<script defer src="https:\/\/www\.rampify\.dev\/tracker\.js" data-site-id="[0-9a-f-]+"><\/script>/, "")), "no third-party script (only the Rampify tracker, owner 19 Dec)");
   const advertise = fs.readFileSync("assets/advertise.js", "utf8");
   for (const code of ["it", "fr", "es", "de"]) assert.ok(new RegExp(`\\b${code}: \\{ stamp:`).test(advertise), `advertise page reads in ${code}`);
+  // No member count in print (owner 2026-12-15): the page shows no number of members and asks the server for none.
+  assert.ok(!/advReach|signup\/status|\breach:|members so far|membri finora|membres pour|miembros por|Mitglieder/.test(advertise + page), "advertise page shows no member count");
+  assert.ok(!/fetch\(/.test(advertise) && /connect-src 'self' https:\/\/www\.rampify\.dev;/.test(page), "advertise page fetches nothing (only the Rampify tracker beacon)");
   const keys = [...page.matchAll(/data-t="(\w+)"/g)].map(match => match[1]);
   for (const code of ["it", "fr", "es", "de"]) {
     const block = advertise.slice(advertise.indexOf(`${code}: { stamp:`));
-    for (const word of new Set(keys)) assert.ok(new RegExp(`\\b${word}: "`).test(block.slice(0, block.indexOf("reach:") + 200)), `advertise.html "${word}" is translated in ${code}`);
+    for (const word of new Set(keys)) assert.ok(new RegExp(`\\b${word}: "`).test(block.slice(0, block.indexOf("allIn:") + 120)), `advertise.html "${word}" is translated in ${code}`);
   }
 
   // --- The reader's box: nothing about the reader leaves the page; every word translated.
@@ -222,6 +225,18 @@ const { spawnSync } = require("node:child_process");
     for (const text of english) assert.ok(block.includes(`"${text}":`), `house ad words "${text}" in ${code}`);
   }
   assert.match(fs.readFileSync("assets/ad-box.css", "utf8"), /height:250px/, "a 300×250 block on a phone");
+  // Owner 19 Dec 2026: "Always have the logo when mentioning products". Every house ad carries the logo of the product it
+  // names: The Signal's mast for The Signal, the arch from the owner's Bazaar logo; drawn whole, never cropped.
+  const houses = [...box.matchAll(/\{ (logo: "([a-z]+)", )?headline: "([^"]+)"/g)];
+  assert.ok(houses.length >= 7);
+  for (const [, , logo, headline] of houses) {
+    assert.ok(logo, `the house ad "${headline}" has a logo`);
+    assert.equal(logo, /Signal/.test(headline) || /^(Your band here|Record shops)/.test(headline) ? "signal" : "bazaar", headline);
+  }
+  for (const file of ["assets/signal/the-signal-mark.png", "assets/bazaar/the-bazaar-mark.png"]) assert.ok(box.includes(`"/${file}"`) && fs.existsSync(file), file);
+  const css = fs.readFileSync("assets/ad-box.css", "utf8");
+  assert.match(css, /\.ad-box \.ad-box__pic--logo \.ad-box__logo\{object-fit:contain\}/, "a logo is never cropped");
+  assert.match(css, /\.ad-box \.ad-box__pic--signal\{background:#e10600\}/, "the mast sits on Signal red");
 
   // --- Deploy wiring: every route is created and the smoke check reaches it signed out.
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), smoke = fs.readFileSync("scripts/deploy-smoke.cjs", "utf8");

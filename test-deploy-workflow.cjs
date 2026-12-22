@@ -37,9 +37,11 @@ const uses = [...workflow.matchAll(/uses: ([^\s#]+)/g)].map(match => match[1]);
 assert.ok(uses.length >= 3, "checkout, setup-node and the AWS sign-in");
 for (const ref of uses) assert.match(ref, /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/, `${ref} is pinned to a full commit SHA`);
 assert.ok(uses.some(ref => ref.startsWith("aws-actions/configure-aws-credentials@")), "AWS sign-in uses aws-actions/configure-aws-credentials");
-assert.match(workflow, /role-to-assume: arn:aws:iam::\$\{\{ vars\.AWS_ACCOUNT_ID \}\}:role\/DanzStak-GitHub-Deploy\n/, "the role comes from the AWS_ACCOUNT_ID repository variable (not a secret, not hard-coded)");
+assert.match(workflow, /role-to-assume: arn:aws:iam::\$\{\{ secrets\.AWS_ACCOUNT_ID \}\}:role\/DanzStak-GitHub-Deploy\n/, "the role's account number comes from the production environment's AWS_ACCOUNT_ID secret, so logs show *** (not a variable, not hard-coded)");
+assert.match(workflow, /AWS_ACCOUNT_ID: \$\{\{ secrets\.AWS_ACCOUNT_ID \}\}\n/, "the settings check reads the same secret");
+assert.doesNotMatch(workflow, /vars\.AWS_ACCOUNT_ID/, "the account number is no longer read from a repository variable (it would print in the public logs)");
 assert.match(workflow, /persist-credentials: false/, "the checkout doesn't keep a GitHub token on disk");
-assert.doesNotMatch(workflow, /secrets\./, "the deploy workflow uses no secrets at all");
+assert.deepEqual([...new Set([...workflow.matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map(match => match[1]))], ["AWS_ACCOUNT_ID"], "the deploy workflow's one secret is the account number: no AWS key, no other secret");
 
 // 6. Order and dry run: tests first, then sign-in, call-signaling before the Auth API (which reads its outputs), smoke last.
 const at = text => { const index = workflow.indexOf(text); assert.ok(index > 0, `the workflow has: ${text}`); return index; };

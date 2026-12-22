@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // Admin → Sigmund (owner 13 Dec 2026: "i will need a place to prompt sigmund", "that should be in the admin ops"):
 // - plain words become a task card (job, kinds, places, genres, count) without the model, and the model can't take a
 //   rule away: an ask to send, to keep a person's details, to use a listing site or paid list, to collect email
@@ -75,6 +76,15 @@ const fs = require("node:fs");
   assert.ok(card.genres.every(genre => !/[<>]/.test(genre)), "no markup in a genre");
   assert.equal(S.normalizeCard({ places: Array.from({ length: 40 }, (_, i) => `City ${i}`) }).places.length, S.TASK_LIMITS.places);
   assert.equal(S.normalizeCard({ places: ["x".repeat(200)] }).places[0].length, S.TASK_LIMITS.place);
+  // A word for everywhere is not a place (17 Dec: the model's card had places ["everywhere"], and the task searched
+  // "music magazine everywhere" 3 times and was used up). No places means everywhere, by the finder's lanes and towns.
+  for (const word of ["everywhere", "Everywhere.", "worldwide", "the world", "the whole world", "all over the world", "around the world", "Global", "internationally", "anywhere", "every country", "all cities", "every where"]) assert.equal(S.isEverywhere(word), true, `"${word}" means everywhere`);
+  for (const place of ["Lisbon", "Paris", "World's End", "Globe Theatre", "Everywhere Records"]) assert.equal(S.isEverywhere(place), false, `"${place}" is a place`);
+  assert.deepEqual(S.normalizeCard({ places: ["everywhere", "Paris", "worldwide", "Everywhere."] }).places, ["Paris"]);
+  const everywhereCard = S.normalizeCard({ job: "find", kinds: ["outlet"], places: ["everywhere"], genres: [], count: 5 });
+  assert.deepEqual(everywhereCard.places, [], "the 17 Dec card: no places");
+  assert.equal(S.taskCost(everywhereCard).searches, 5, "priced as everywhere (one search for each place asked for), not as one town named \"everywhere\" (3)");
+  assert.deepEqual(S.readAsk("find 20 radio stations worldwide").places, [], "the plain reader keeps no place for \"worldwide\" either");
 
   // --- Cost: the finder's own prices; a check costs nothing but runs.
   assert.deepEqual(S.taskCost({ job: "find", kinds: ["club"], places: ["Lisbon"], genres: ["techno"], count: 50 }), { searches: 3, calls: 15, pages: 0, usd: 0.05, runs: 1 });
@@ -156,6 +166,7 @@ const fs = require("node:fs");
   let data = json(status);
   assert.equal(data.enabled, false, "the finder starts switched off");
   assert.equal(data.lastRun, null);
+  assert.equal(data.brandRun, null, "no lookalike check yet");
   assert.deepEqual(data.today, { searches: 0, usd: 0, caps: { brave: 400, usd: 3 } });
   assert.deepEqual(data.tasks, []);
 
@@ -188,6 +199,10 @@ const fs = require("node:fs");
   assert.deepEqual(data.card.places, ["Lisbon"], "an address the model left in a place is dropped");
   assert.deepEqual(data.card.genres, ["techno"], "the reader fills what the model left empty");
   assert.equal(data.card.count, 50);
+  model = { async complete() { return { json: { job: "find", kinds: ["outlet"], places: ["everywhere"], genres: [], count: 5, rule: "none" } }; } };
+  data = json(await call("POST", { body: { action: "ask", text: "go find news outlets to add to the dbase" } }));
+  assert.deepEqual(data.card, { job: "find", kinds: ["outlet"], places: [], genres: [], count: 5 }, "\"everywhere\" from the model is no place");
+  assert.equal(data.cost.searches, 5);
   model = { async complete() { return { json: { job: "find", kinds: ["club"], places: ["Lisbon"], genres: [], count: 10, rule: "send" } }; } };
   data = json(await call("POST", { body: { action: "ask", text: "clubs in Lisbon, write to each" } }));
   assert.equal(data.rule, "send", "the model can add a rule");
@@ -207,11 +222,11 @@ const fs = require("node:fs");
   const writes = sent.filter(command => command.kind === "transact").length;
   assert.equal(writes, 0, "asking and pricing write nothing");
 
-  // --- A stale sign-in can't start, pause, resume, cancel, switch or set a connector.
+  // --- Owner 18 Dec 2026: Admin works until he signs out: an older sign-in (still signed in) is never asked to sign in again; a bad request id still stops every action.
   const good = { job: "find", kinds: ["club"], places: ["Lisbon"], genres: ["techno"], count: 50 };
   for (const body of [{ action: "start", card: good }, { action: "pause", id: "aaaaaaaaaaa1" }, { action: "switch", on: true }, { action: "connector", name: "web-search", on: false }]) {
-    const refused = await call("POST", { body: { ...body, requestId: rid() } });
-    assert.equal(refused.statusCode, 403); assert.equal(json(refused).reauthenticationRequired, true);
+    const answer = await call("POST", { body: { ...body, requestId: "bad id" } });
+    assert.notEqual(json(answer).reauthenticationRequired, true, body.action); assert.notEqual(answer.statusCode, 403, body.action);
   }
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
   assert.equal((await call("POST", { body: { action: "start", card: good, requestId: "bad id" } })).statusCode, 400, "a request id is required");
@@ -333,16 +348,21 @@ const fs = require("node:fs");
   assert.equal((await call("POST", { body: { action: "connector", name: "web", on: false, requestId: rid() } })).statusCode, 403, "only the owner");
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
   assert.ok(!memory.has("settings|connector#web"));
-  // The Auth API may read and write that one item in his table, and nothing else there (aws-deploy-auth-api.ps1).
+  // The Auth API may read and write that one item in his table and the outreach partition (SIGMUND-BACKLINKS), and
+  // nothing else there (aws-deploy-auth-api.ps1).
   const deployScript = require("node:fs").readFileSync("aws-deploy-auth-api.ps1", "utf8").replace(/\r\n/g, "\n");
   const grant = (deployScript.split('Sid = "SigmundSwitch"')[1] || "").split("\n      }")[0];
-  assert.match(grant, /Action = @\("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:TransactWriteItems"\)/, "read the switch, write it whole in the logged transaction");
+  assert.match(grant, /Action = @\("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query", "dynamodb:TransactWriteItems"\)/, "read the switch, write it whole in the logged transaction; the outreach drafts and counts");
   assert.match(grant, /Resource = "arn:aws:dynamodb:us-west-1:\$\(\$identity\.Account\):table\/DANZSTAK-Sigmund"\n/);
-  assert.match(grant, /Condition = @\{ "ForAllValues:StringEquals" = @\{ "dynamodb:LeadingKeys" = @\("settings"\) \} \}/, "only the settings item");
-  assert.ok(!/UpdateItem|DeleteItem|Scan|Query|BatchGetItem/.test(grant), "no other way into his memory");
+  assert.match(grant, /Condition = @\{ "ForAllValues:StringEquals" = @\{ "dynamodb:LeadingKeys" = @\("settings", "outreach"\) \} \}/, "only the settings and outreach partitions");
+  assert.ok(!/DeleteItem|Scan|BatchGetItem|BatchWriteItem/.test(grant), "no other way into his memory");
+  // The one delete: a failed outreach send gives its asked marker back, in the outreach partition only.
+  const putBack = (deployScript.split('Sid = "SigmundOutreachPutBack"')[1] || "").split("\n      }")[0];
+  assert.match(putBack, /Action = @\("dynamodb:DeleteItem"\)/);
+  assert.match(putBack, /"dynamodb:LeadingKeys" = @\("outreach"\)/, "deletes only in the outreach partition, never settings or his memory");
 
   // --- Run now (finder.md Part 4): one run at once, the manual event, only while he is switched on, at most once in 15
-  // minutes, with a fresh sign-in and an admin-log line. The finder keeps its own run and day caps.
+  // minutes, with an admin-log line. The finder keeps its own run and day caps.
   const runNow = () => call("POST", { body: { action: "run", requestId: rid() } });
   let ran = await runNow();
   assert.equal(ran.statusCode, 409, "switched off: no run");
@@ -350,7 +370,7 @@ const fs = require("node:fs");
   assert.equal(runs.length, 0);
   await call("POST", { body: { action: "switch", on: true, requestId: rid() } });
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 3600 };
-  assert.equal(json(await runNow()).reauthenticationRequired, true, "an old sign-in can't start a run");
+  assert.notEqual(json(await call("POST", { body: { action: "run", requestId: "x" } })).reauthenticationRequired, true, "an older sign-in isn't asked again (owner 18 Dec 2026: Admin works until he signs out)");
   session = { userId: OWNER, authenticatedAt: Math.floor(NOW / 1000) - 60 };
   assert.equal((await call("POST", { body: { action: "run", requestId: "x" } })).statusCode, 400, "a request id is needed");
   assert.equal(runs.length, 0);
@@ -395,7 +415,74 @@ const fs = require("node:fs");
   data = json(status);
   assert.deepEqual(data.lastRun, { at: "2026-12-13T09:51:00Z", dryRun: true, searches: 40, saved: 12, verified: 7, usd: 0.61, stopped: "" }, "only the counts, never anything else on the record");
   assert.deepEqual(data.today, { searches: 120, usd: 0.9, caps: { brave: 400, usd: 3 } });
+  // The night shift: a run's finds and the ones held back show with the run; the night's record shows as its steps.
+  sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, lastRun: { S: JSON.stringify({ at: "2026-12-13T12:00:00Z", dryRun: false, searches: 40, saved: 2, verified: 2, found: 5, held: 3, usd: 0.4, stopped: "DONE" }) },
+    nightShift: { S: JSON.stringify({ night: "2026-12-13", runs: [{ at: "2026-12-13T10:00:01.000Z", stopped: "DONE", dryRun: false, found: 5, verified: 2, held: 3, added: 2, byKind: { club: 2 } }] }) } });
+  data = json(await call("GET"));
+  assert.equal(data.lastRun.found, 5);
+  assert.equal(data.lastRun.held, 3);
+  assert.equal(typeof data.night?.night, "string", "the night shows on Admin → Sigmund");
+  assert.deepEqual(data.night.lines.map(line => line.step), ["stalk", "verify", "insert"]);
   noAddress(status);
+  assert.deepEqual(data.mentions, [], "no watch yet: no mentions");
+  assert.deepEqual(data.lookalikes, [], "no lookalike check yet: no finds");
+  // The watch's part (SIGMUND-WATCH): counts only on the last run, and the newest mentions, each on its own site's https page.
+  sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, lastRun: { S: JSON.stringify({ at: "2026-12-13T09:51:00Z", dryRun: false, searches: 1, saved: 0, verified: 0, usd: 0, stopped: "", watch: { stopped: "DONE", read: 3, newMentions: 1, behind: -4, page: "https://x.example/", email: "x@y.example" } }) },
+    watch: { S: JSON.stringify({ read: 3, recent: [
+      { host: "zine.example", page: "https://news.zine.example/a", title: "DanzStak <b>opens</b>", term: "DanzStak", foundAt: "2026-12-15T10:00:00Z", quote: "never" },
+      { host: "zine.example", page: "https://evil.example/a", title: "Off site", term: "DanzStak", foundAt: "2026-12-15T10:00:00Z" },
+      { host: "zine.example", page: "javascript:alert(1)", title: "Script", term: "DanzStak", foundAt: "2026-12-15T10:00:00Z" },
+      { host: "desk@zine.example", page: "https://zine.example/b", title: "Address", term: "DanzStak", foundAt: "2026-12-15T10:00:00Z" }
+    ] }) } });
+  status = await call("GET");
+  data = json(status);
+  assert.deepEqual(data.lastRun.watch, { stopped: "DONE", listed: 0, picked: 0, read: 3, blocked: 0, down: 0, moved: 0, behind: 0, mentions: 0, newMentions: 1, pickups: 0, readThisWeek: 0, changed: 0, newChanges: 0 }, "counts only, never a page or an address");
+  assert.deepEqual(data.mentions, [{ host: "zine.example", page: "https://news.zine.example/a", title: "DanzStak  b opens /b", term: "DanzStak", foundAt: "2026-12-15T10:00:00.000Z" }].map(row => ({ ...row, title: row.title.replace(/\s+/g, " ") })), "only a page on its own site, https, with no markup");
+  noAddress(status);
+  // The lookalike check's part (SIGMUND-BRAND part 2): counts only on the last run, and each find as its host, the day of
+  // its first certificate, the day found and which kind it carries; never the name, and a bad row never reaches Admin.
+  sessions.set(S.SETTINGS_ID, { sessionId: { S: S.SETTINGS_ID }, lastRun: { S: JSON.stringify({ at: "2026-12-17T10:20:00Z", dryRun: false, searches: 1, saved: 0, verified: 0, usd: 0, stopped: "", brand: { stopped: "NO_ANSWER", lookups: 2, finds: 3, newFinds: 1, name: "Someone", hosts: ["x.example"] } }) },
+    brandRun: { S: JSON.stringify({ at: "2026-12-17T10:00:37Z", dryRun: false, stopped: "DONE", lookups: 9, answered: 9, hosts: 41, finds: 2, newFinds: 1, name: "Someone", list: ["x.example"] }) },
+    brandFinds: { S: JSON.stringify([
+      { host: "danzstak-login.example", seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00Z", kind: "danzstak", name: "never" },
+      { host: "shop.example", seenAt: "", foundAt: "2026-12-16T10:20:00Z", kind: "other" },
+      { host: "bad host.example", seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00Z", kind: "name" },
+      { host: "x@y.example", seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00Z", kind: "name" },
+      { host: "soon.example", seenAt: "soon", foundAt: "2026-12-17T10:20:00Z", kind: "name" },
+      { host: "nofound.example", seenAt: "2026-12-10", kind: "name" }
+    ]) } });
+  status = await call("GET");
+  data = json(status);
+  assert.deepEqual(data.lastRun.brand, { stopped: "NO_ANSWER", lookups: 2, finds: 3, newFinds: 1 }, "counts only, never a name or a host");
+  assert.deepEqual(data.brandRun, { at: "2026-12-17T10:00:37.000Z", dryRun: false, stopped: "DONE", lookups: 9, finds: 2, newFinds: 1, answered: 9, hosts: 41 }, "the day's check apart from the last run: its time and counts, never a name or a host");
+  assert.deepEqual(data.lookalikes, [
+    { host: "danzstak-login.example", seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00.000Z", kind: "danzstak" },
+    { host: "shop.example", seenAt: "", foundAt: "2026-12-16T10:20:00.000Z", kind: "name" }
+  ], "a host, two days and a kind; nothing else");
+  noAddress(status);
+  assert.equal(S.lookalikeFinds(JSON.stringify(Array.from({ length: 60 }, (_, i) => ({ host: `d${i}.example`, seenAt: "2026-12-10", foundAt: "2026-12-17T10:20:00Z", kind: "name" })))).length, S.BRAND_SHOWN, "at most BRAND_SHOWN reach Admin");
+  assert.deepEqual(S.lookalikeFinds("not json"), []);
+  // GitHub is never a mention (owner 17 Dec): stored GitHub rows never reach Admin.
+  assert.deepEqual(S.recentMentions(JSON.stringify({ recent: [
+    { host: "github.com", page: "https://github.com/danzstak/danzstak-web/issues/30", title: "An issue", term: "SYNC", foundAt: "2026-12-17T10:02:25Z" },
+    { host: "zine.example", page: "https://zine.example/a", title: "DanzStak opens", term: "DanzStak", foundAt: "2026-12-17T10:02:25Z" }
+  ] })).map(row => row.host), ["zine.example"]);
+  // answered and hosts (17 Dec 2026): counts that tell "nothing out there" from "crt.sh didn't say"; only from runs that
+  // kept them, and hosts is a count, never a list of addresses.
+  assert.deepEqual(S.brandSummary({ stopped: "DONE", lookups: 9, answered: 9, hosts: 41, finds: 0, newFinds: 0 }), { stopped: "DONE", lookups: 9, finds: 0, newFinds: 0, answered: 9, hosts: 41 });
+  assert.deepEqual(S.brandSummary({ stopped: "DONE", lookups: 9, answered: 0, hosts: ["x.example"], finds: 0, newFinds: 0 }), { stopped: "DONE", lookups: 9, finds: 0, newFinds: 0, answered: 0, hosts: 0 }, "a list of hosts never passes as a count");
+  assert.deepEqual(S.brandSummary({ stopped: "DONE", lookups: 9, answered: "7", hosts: [41] }), { stopped: "DONE", lookups: 9, finds: 0, newFinds: 0, answered: 7, hosts: 0 }, "a one-item list never passes as a count");
+  assert.equal("answered" in S.brandSummary({ stopped: "DONE", lookups: 9, finds: 0, newFinds: 0 }), false, "an older run has no answered count, so Admin never shows 0 answered");
+  // The day's check (settings `brandRun`, 17 Dec 2026): the 3, 4 and 5 a.m. runs find it not due, so Admin shows the run
+  // that looked. Only a run that looked, with a time that parses; a practice run only when it says so.
+  assert.deepEqual(S.brandRunSummary(JSON.stringify({ at: "2026-12-18T10:00:37Z", dryRun: true, stopped: "NO_ANSWER", lookups: 9, answered: 0, hosts: 0 })), { at: "2026-12-18T10:00:37.000Z", dryRun: true, stopped: "NO_ANSWER", lookups: 9, finds: 0, newFinds: 0, answered: 0, hosts: 0 });
+  assert.equal(S.brandRunSummary(JSON.stringify({ at: "2026-12-18T10:00:37Z", dryRun: "yes", stopped: "DONE", lookups: 1 })).dryRun, false, "only true is a practice run");
+  assert.equal(S.brandRunSummary(JSON.stringify({ at: "2026-12-18T11:00:37Z", stopped: "NOT_DUE" })), null, "a run that didn't look is never the day's check");
+  assert.equal(S.brandRunSummary(JSON.stringify({ stopped: "DONE", lookups: 9 })), null, "no time, not shown");
+  assert.equal(S.brandRunSummary(JSON.stringify({ at: "soon", stopped: "DONE" })), null);
+  assert.equal(S.brandRunSummary(JSON.stringify([{ at: "2026-12-18T10:00:37Z", stopped: "DONE" }])), null);
+  assert.equal(S.brandRunSummary("not json"), null);
+  assert.equal(S.brandRunSummary(""), null);
   assert.equal(data.tasks[0].card.places[0], `Town ${S.TASK_LIMITS.kept - 1}`, "newest first");
 
   // --- A failure answers plainly and logs only the error's name.
@@ -409,14 +496,18 @@ const fs = require("node:fs");
   // Read as LF: the Windows runners check files out with CRLF.
   const read = file => fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   const html = read("ops.html"), page = read("assets/ops-sigmund.js"), ops = read("assets/ops.js");
+  // Owner 18 Dec 2026: "Watch, outlets, Sigmund, members": the first four Admin tabs, in that order.
+  assert.deepEqual([...html.matchAll(/role="tab" id="(opsTab\w+)"/g)].map(match => match[1]).slice(0, 4), ["opsTabWatch", "opsTabOutlets", "opsTabSigmund", "opsTabMembers"], "Admin tabs: Watch, Outlets, Sigmund, Members");
   for (const id of ["opsTabSigmund", "opsSigmund", "opsSigAsk", "opsSigAskForm", "opsSigCard", "opsSigSwitch", "opsSigList", "opsSigTaskCount", "opsSigCost", "opsSigStart"]) assert.ok(html.includes(`id="${id}"`), `ops.html has #${id}`);
-  assert.match(html, /<script src="assets\/ops-sigmund\.js\?v=\d+" defer><\/script>\s*(?:<script src="assets\/ops-press\.js[^"]*" defer><\/script>\s*)?<script src="assets\/ops\.js/, "the Sigmund script loads before ops.js");
+  assert.match(html, /<script src="assets\/ops-sigmund\.js\?v=\d+" defer><\/script>\s*(?:<script src="assets\/ops-press\.js[^"]*" defer><\/script>\s*)?(?:<script src="assets\/ops-campaigns\.js[^"]*" defer><\/script>\s*)?<script src="assets\/ops\.js/, "the Sigmund script loads before ops.js");
   assert.match(html, /<textarea id="opsSigAsk"[^>]*maxlength="500"/, "the ask box takes 500 characters, as the server does");
   assert.match(ops, /if \(name === "sigmund"\) window\.danzstakOpsSigmund\?\.open\(askReauth(?:, \{ openTaskList: \(task, title\) => openList\("", title, task\) \})?\)/);
   assert.match(ops, /location\.hash === "#sigmund"/);
   assert.match(ops, /sigmund_\(task_\(start\|pause\|resume\|cancel\)\|on\|off\|connector_\(on\|off\)\)/, "the admin log names Sigmund's actions, his connectors' too");
   assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(page), "the page never writes HTML from text");
-  assert.deepEqual([...new Set([...page.matchAll(/https:\/\/([a-z0-9.-]+)/g)].map(match => match[1]))], ["api.danzstak.com"], "the page talks only to DanzStak");
+  assert.deepEqual([...new Set([...page.matchAll(/https:\/\/([a-z0-9.-]+)/g)].map(match => match[1]))], ["api.danzstak.com", "crt.sh"], "the page talks only to DanzStak; crt.sh is only a link the owner opens");
+  assert.equal([...page.matchAll(/https:\/\/crt\.sh/g)].length, 1, "crt.sh once");
+  assert.match(page, /link\.href = `https:\/\/crt\.sh\/\?q=\$\{encodeURIComponent\(find\.host\)\}`; link\.target = "_blank"; link\.rel = "noopener noreferrer";/, "crt.sh only as the link to a find's certificate, opened apart; the find's own address is never a link");
   // Every word the page shows has Italian, French and Spanish.
   const vm = require("node:vm");
   const words = vm.runInNewContext(`(${page.slice(page.indexOf("const WORDS = ") + 14, page.indexOf(";\n  const JOBS"))})`);
@@ -436,5 +527,5 @@ const fs = require("node:fs");
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8"), smoke = fs.readFileSync("scripts/deploy-smoke.cjs", "utf8");
   for (const route of ["GET /ops/sigmund", "POST /ops/sigmund"]) assert.ok(deploy.includes(`"${route}"`), `deploy creates ${route}`);
   assert.ok(smoke.includes('["Admin Sigmund", "/ops/sigmund"]'), "the smoke check reaches /ops/sigmund signed out");
-  console.log("Admin → Sigmund: plain words to a task card, rules before any card, owner-only with a fresh sign-in and a log line.");
+  console.log("Admin → Sigmund: plain words to a task card, rules before any card, owner-only with a log line, no sign-in-again (owner 18 Dec 2026).");
 })().catch(error => { console.error(error); process.exit(1); });

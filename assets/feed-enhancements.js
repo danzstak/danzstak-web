@@ -137,9 +137,11 @@ const GIFT_NOTICE_TEMPLATES = Object.freeze({
   aiProfile: "Gift from {name}: AI profile",
   aiShop: "Gift from {name}: AI shop × {count}",
   bookingEmails: "Gift from {name}: booking emails × {count}",
-  signalSends: "Gift from {name}: press release sends × {count}"
+  signalSends: "Gift from {name}: press release sends × {count}",
+  // The founding member gift (founding-gift.mjs): one notice for the AI EPK and the AI profile.
+  founding: "Founding member gift: a free AI EPK and AI profile"
 });
-const GIFT_NOTICE_PAGES = Object.freeze({ translationMinutes: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html", bookingEmails: "booking.html", signalSends: "signal.html#distribution" });
+const GIFT_NOTICE_PAGES = Object.freeze({ translationMinutes: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html", bookingEmails: "booking.html", signalSends: "signal.html#distribution", founding: "epk.html" });
 function socialBadgeCount(notices) {
   return (Array.isArray(notices) ? notices : []).filter(notice => notice && notice.type !== "friend_accepted").length;
 }
@@ -986,6 +988,9 @@ function renderWorkspace(name) {
         window.danzstakRenderSharedPost?.(article, post);
         window.danzstakRenderMediaTags?.(article, post);
         target.appendChild(article);
+        // Owner 12 Dec ("UNISON throughout"): a Tribe post works and looks like a Mix post: the same saved reactions,
+        // comments, share, save and delete, with the kit's drawn icons (it kept a ♡ and a 💬 that only changed locally).
+        addReactionButton(article); addShareButton(article); addSaveButton(article); addPostDeleteButton(article); describePostControls(article); fillOwnAuthor(article);
       }
     }
 
@@ -1163,7 +1168,11 @@ function renderWorkspace(name) {
           mediaTools.querySelectorAll('input[type="file"]').forEach(fileInput => { fileInput.value = ""; });
         };
         const addMediaPicker = (label, accept, kind) => {
-          const button = document.createElement("button"); button.type = "button"; button.className = "secondary"; button.textContent = label;
+          // Owner 12 Dec ("UNISON throughout"): as in Mix's composer, a drawn icon with its word, 44px, no grey box.
+          const button = document.createElement("button"); button.type = "button"; button.className = "tribe-composer-shortcut";
+          const word = document.createElement("span"); word.className = "tribe-composer-word"; word.textContent = label;
+          if (window.danzstakPostIcon) button.append(window.danzstakPostIcon(kind === "image" ? "image" : "video"));
+          button.append(word);
           const fileInput = document.createElement("input"); fileInput.type = "file"; fileInput.accept = accept; fileInput.hidden = true; if (kind === "image") fileInput.dataset.trimScreenshots = "";
           button.addEventListener("click", () => fileInput.click());
           fileInput.addEventListener("change", () => {
@@ -1182,8 +1191,8 @@ function renderWorkspace(name) {
         };
         addMediaPicker("Photo", "image/jpeg,image/png,image/webp,image/gif", "image");
         addMediaPicker("Video", "video/mp4,video/webm,video/quicktime", "video");
-        const certify = document.createElement("label"); const checkbox = document.createElement("input"); checkbox.type = "checkbox"; certify.append(checkbox, document.createTextNode(" This is my original content."));
-        const publish = document.createElement("button"); publish.type = "button"; publish.className = "primary"; publish.textContent = "Post";
+        const certify = document.createElement("label"); certify.className = "tribe-composer-certify"; const checkbox = document.createElement("input"); checkbox.type = "checkbox"; certify.append(checkbox, document.createTextNode(" This is my original content."));
+        const publish = document.createElement("button"); publish.type = "button"; publish.className = "primary tribe-composer-post"; publish.textContent = "Post";
         const status = document.createElement("p"); status.className = "muted"; status.setAttribute("role", "status");
         publish.addEventListener("click", async () => {
           const content = input.value.trim(); if (!content && !selectedMedia) return input.focus(); if (!checkbox.checked) { status.textContent = "Confirm that this is your original content."; return checkbox.focus(); }
@@ -1583,11 +1592,15 @@ function renderWorkspace(name) {
           const displayName = person?.name || feedTranslate("DanzStak member");
           const memberId = String(person?.memberId || "").trim();
           const profileHref = memberId ? `profile.html?member=${encodeURIComponent(memberId)}` : "";
-          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment", "gift", "shop_sale"].includes(notice.type) ? notice.type : "friend_request";
+          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment", "gift", "shop_sale", "referral", "booked-news"].includes(notice.type) ? notice.type : "friend_request";
           // One running sentence, the name in bold (F8). Every template goes through the translation layer.
           const say = (template, values = {}, bold = ["name"]) => kit.sentence(feedTranslate(template), { name: displayName, ...values }, bold);
           const text = kind === "shop_sale" ? say(Number(notice.quantity) > 1 ? "You sold {item} × {count}. Ship it from My shop." : "You sold {item}. Ship it from My shop.", { item: String(notice.title || feedTranslate("an item")), count: Math.max(1, Number(notice.quantity) || 1) }, ["item"])
             : kind === "gift" ? say(GIFT_NOTICE_TEMPLATES[notice.product] || "Gift from {name}", { name: "DanzStak", count: Math.max(1, Number(notice.quantity) || 1) }, ["name"])
+            // REFERRAL: a friend who joined with your invite code reached 75% (the server counted them and added credits).
+            : kind === "referral" ? say(Number(notice.quantity) > 1 ? "{name} joined with your code: {count} booking email credits" : "{name} joined with your code: 1 booking email credit", { count: Math.max(1, Number(notice.quantity) || 1) })
+            // LAUNCH-KIT: an artist said yes to "Tell DanzStak you're booked?"; the owner's Signal draft is ready to check.
+            : kind === "booked-news" ? kit.sentence(feedTranslate("A booking to share: {headline}. Your Signal draft is ready to check.").replace("{headline}", String(notice.preview || "").slice(0, 160)))
             : kind === "booking_reply"
             ? kit.sentence(`{venue} ${feedTranslate(notice.verb || "answered your pitch")}${notice.proposedDate ? ` (${notice.proposedDate})` : ""}${notice.preview ? `: ${notice.preview}` : ""}`, { venue: notice.venueName || feedTranslate("A venue") }, ["venue"])
             : kind === "plan" ? kit.sentence(String(notice.preview || ""))
@@ -1602,6 +1615,8 @@ function renderWorkspace(name) {
           // Where a tap on the row goes: the post, the booking thread, the Tribe, the chat or the person.
           const open = kind === "shop_sale" ? { href: "store.html?manage=1#sales" }
             : kind === "gift" ? { href: GIFT_NOTICE_PAGES[notice.product] || "feed.html" }
+            : kind === "referral" ? { href: "dashboard.html#dashInvite" }
+            : kind === "booked-news" ? { href: /^[a-f0-9]{24}$/.test(String(notice.draftId || "")) ? `signal.html?draft=${notice.draftId}` : "signal.html" }
             : kind === "booking_reply"
             ? { href: /^[a-zA-Z0-9_-]{16,100}$/.test(String(notice.outreachId || "")) ? `messages.html?section=bookings&outreach=${encodeURIComponent(notice.outreachId)}` : "messages.html?section=bookings" }
             : kind === "group_everyone"
@@ -1936,6 +1951,20 @@ function renderWorkspace(name) {
     workspace.classList.add("events-workspace");
     if (typeof window.danzstakEvents?.render !== "function") { featureText.textContent = "Events could not load. Reload and try again."; return; }
     window.danzstakEvents.render(workspace, { isCurrent: isCurrentWorkspace, postActionFetch });
+    // OWN-SHOWS (owner 21 Dec 2026: "I don't see a calendar"): the calendar tab opens Events, so its first line takes the
+    // member to their gig calendar in Music HQ (one calendar, one store; Events stays where tickets and nights live).
+    const calendarLink = document.createElement("a");
+    calendarLink.className = "events-my-calendar";
+    calendarLink.href = "feed.html?view=hq#hq-calendar";
+    calendarLink.textContent = feedTranslate("My calendar");
+    calendarLink.addEventListener("click", event => {
+      const hqTab = document.querySelector('.topnav [data-feature="HQ"]');
+      if (!hqTab) return;
+      event.preventDefault();
+      window.danzstakOpenGigCalendar = true;
+      hqTab.click();
+    });
+    workspace.prepend(calendarLink);
     return;
   }
 
@@ -2109,6 +2138,64 @@ function renderWorkspace(name) {
     signOutOthers.textContent = feedTranslate("Sign out other devices");
     signOutOthers.hidden = true;
     securityPanel.append(securityHeading, securityStatus, securityDevices, signOutOthers);
+    // Sigmund sign-in (spec 64 section 5): AI apps connected to this account. Shown only once the API offers it (a 404
+    // while sign-in is switched off keeps it hidden). Disconnect ends the app's access at once.
+    const appsSection = document.createElement("div");
+    appsSection.className = "account-connected-apps";
+    appsSection.hidden = true;
+    const appsHeading = document.createElement("h4");
+    appsHeading.textContent = feedTranslate("Connected apps");
+    const appsStatus = document.createElement("p");
+    appsStatus.className = "account-security-status";
+    appsStatus.setAttribute("role", "status");
+    appsStatus.setAttribute("aria-live", "polite");
+    const appsList = document.createElement("div");
+    appsList.className = "account-security-devices";
+    appsSection.append(appsHeading, appsStatus, appsList);
+    securityPanel.append(appsSection);
+    async function loadConnectedApps() {
+      let response, data;
+      try {
+        response = await fetch("https://api.danzstak.com/auth/connected-apps", { credentials: "include", cache: "no-store" });
+        data = await response.json().catch(() => ({}));
+      } catch { return; }
+      if (response.status === 404) { appsSection.hidden = true; return; }
+      appsSection.hidden = false;
+      appsList.replaceChildren();
+      if (!response.ok) { appsStatus.textContent = data.error || feedTranslate("Account security could not be updated."); return; }
+      const apps = Array.isArray(data.apps) ? data.apps : [];
+      appsStatus.textContent = apps.length ? "" : feedTranslate("No apps connected.");
+      for (const app of apps) {
+        const row = document.createElement("div");
+        row.className = "account-security-device";
+        const copy = document.createElement("span");
+        copy.className = "account-security-device-copy";
+        const name = document.createElement("strong");
+        name.textContent = String(app.app || feedTranslate("An AI app"));
+        const detail = document.createElement("small");
+        const when = app.connectedAt ? new Date(app.connectedAt).toLocaleDateString(document.documentElement.lang || undefined) : "";
+        detail.textContent = [app.host, when && feedFormat("Connected {date}", { date: when })].filter(Boolean).join(" · ");
+        copy.append(name, detail);
+        const disconnect = document.createElement("button");
+        disconnect.type = "button";
+        disconnect.className = "secondary";
+        disconnect.textContent = feedTranslate("Disconnect");
+        disconnect.addEventListener("click", async () => {
+          if (!(await window.danzstakConfirm(feedFormat("{app} won't be able to use your DanzStak account any more.", { app: String(app.app || feedTranslate("This app")) }), {
+            title: feedTranslate("Disconnect this app?"),
+            confirmLabel: feedTranslate("Disconnect"),
+            danger: true
+          }))) return;
+          disconnect.disabled = true;
+          try {
+            await accountSecurityFetch("/auth/connected-apps/revoke", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: String(app.id || "") }) });
+            await loadConnectedApps();
+          } catch (error) { appsStatus.textContent = error.message; disconnect.disabled = false; }
+        });
+        row.append(copy, disconnect);
+        appsList.append(row);
+      }
+    }
 
     async function accountSecurityFetch(path, options = {}) {
       const controller = new AbortController();
@@ -2193,7 +2280,7 @@ function renderWorkspace(name) {
     securityButton.addEventListener("click", () => {
       securityPanel.hidden = !securityPanel.hidden;
       securityButton.setAttribute("aria-expanded", String(!securityPanel.hidden));
-      if (!securityPanel.hidden) loadAccountSessions();
+      if (!securityPanel.hidden) { loadAccountSessions(); loadConnectedApps(); }
     });
     signOutOthers.addEventListener("click", async () => {
       if (!(await window.danzstakConfirm(feedTranslate("This ends every other active DanzStak session. Your current session stays signed in."), {
@@ -2924,14 +3011,16 @@ if (composerActions && publishButton) {
       const like = document.createElement("button");
       like.type = "button";
       like.className = "likeBtn";
-      like.textContent = "♡";
+      // Owner 12 Dec ("you find a funky button change it"): the kit's drawn icons, as in Mix, not ♡ and 💬 text.
+      const drawn = name => { const span = document.createElement("span"); span.className = "reaction-icon"; span.setAttribute("aria-hidden", "true"); if (window.danzstakPostIcon) span.append(window.danzstakPostIcon(name)); return span; };
+      like.append(drawn("thumbs-up"));
       like.setAttribute("aria-label", "Like post");
       like.setAttribute("aria-pressed", "false");
       like.title = "Like post";
       const comment = document.createElement("button");
       comment.type = "button";
       comment.className = "commentBtn";
-      comment.textContent = "💬";
+      comment.append(drawn("message-circle"));
       comment.setAttribute("aria-label", "Comment on post");
       comment.title = "Comment on post";
       actions.append(like, comment);

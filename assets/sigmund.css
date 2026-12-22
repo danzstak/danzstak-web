@@ -51,6 +51,8 @@ html.sigmund-open{overflow:hidden}
 @media(prefers-reduced-motion:no-preference){.sigmund-thinking .sigmund-text{animation:sigmund-pulse 1.2s ease-in-out infinite}}
 @keyframes sigmund-pulse{50%{opacity:.45}}
 .sigmund-sources{margin-top:8px;padding-top:8px;border-top:1px solid var(--sig-line)}
+.sigmund-sure{margin:6px 0 0;padding-left:8px;border-left:3px solid var(--sig-muted);font-size:13px;line-height:1.35;color:var(--sig-muted)}
+.sigmund-sure-guess{border-left-color:#c2410c}
 .sigmund-sources-title{margin:0 0 4px;font:700 11px/1.2 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--sig-muted)}
 .sigmund-sources ul{margin:0;padding:0;list-style:none}
 .sigmund-sources a{display:flex;align-items:center;min-height:44px;color:#c2410c;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
@@ -73,6 +75,18 @@ a.sigmund-card:focus-visible{outline:2px solid #ff5a1f;outline-offset:2px}
 .sigmund-form textarea:focus{outline:2px solid #ff5a1f;outline-offset:0;border-color:transparent}
 .sigmund-send{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#15803d;color:#fff;cursor:pointer}
 .sigmund-send:disabled,.sigmund-form textarea:disabled{opacity:.5;cursor:default}
+/* SIGMUND-DOCS part 1: the 44px paperclip left of the box, and the picked files above it. */
+.sigmund-attach{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:var(--sig-ink);cursor:pointer}
+.sigmund-attach[hidden],.sigmund-chips[hidden]{display:none}
+.sigmund-attach:hover{background:var(--sig-canvas)}
+.sigmund-attach:focus-within{outline:2px solid #ff5a1f;outline-offset:2px}
+.sigmund-file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sigmund-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:8px 12px 0;list-style:none;background:var(--sig-surface);border-top:1px solid var(--sig-line)}
+.sigmund-chip{display:flex;align-items:center;gap:2px;max-width:100%;min-width:0;padding-left:12px;border:1px solid var(--sig-line);border-radius:22px;background:var(--sig-canvas);color:var(--sig-ink);font-size:14px}
+.sigmund-chip-name{overflow:hidden;min-width:0;text-overflow:ellipsis;white-space:nowrap}
+.sigmund-chip .sigmund-chip-remove{flex:none;width:44px;height:44px}
+.sigmund-chips:not([hidden])+.sigmund-form{border-top:0}
+.sigmund-memory-on .sigmund-chips{display:none}
 .sigmund-status,.sigmund-note{margin:0;padding:0 14px;background:var(--sig-surface);color:var(--sig-muted);font-size:12px;line-height:1.4}
 .sigmund-status:empty{display:none}
 .sigmund-note{padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}

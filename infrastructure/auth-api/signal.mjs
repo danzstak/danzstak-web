@@ -149,7 +149,7 @@ export const coverLine = headline => { const head = String(headline || "").split
 // SVG, so it scales with the wordmark; the same drawing is in signal.html.
 export const MAST_SVG = '<svg class="sg-mastI" viewBox="-30 -8 180 208" aria-hidden="true" focusable="false"><path d="M44 200 L50 70 H70 L76 200 Z" fill="currentColor"/><circle cx="60" cy="48" r="17" fill="#e10600"/><path d="M31 20a40 40 0 0 0 0 56M89 20a40 40 0 0 1 0 56" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M10 2a66 66 0 0 0 0 92M110 2a66 66 0 0 1 0 92" stroke="#e10600" stroke-width="12" fill="none" stroke-linecap="round" opacity=".55"/></svg>';
 const WORDMARK = `<span class="sg-wm" translate="no">The S${MAST_SVG}<span class="sg-sr">i</span>gnal<span class="sg-dot">.</span></span>`;
-export const SIGNAL_CSS = `${SIGNAL_SITE}/assets/signal.css?v=13`;
+export const SIGNAL_CSS = `${SIGNAL_SITE}/assets/signal.css?v=15`;
 
 // The NewsArticle structured data; every value is also on the visible page (Google's rule for structured data).
 export function articleJsonLd(story) {
@@ -204,6 +204,41 @@ const shareBar = (url, title, words) => `<nav class="sg-sharebar" aria-label="${
   + shareLinks(url, title).map(([id, name, href]) => `<a class="sg-sharebar__a sg-sharebar__a--${id}" href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(name || words.email)}</a>`).join("")
   + `</nav>`;
 
+// Products a story names, each with its own logo at the end of the article (owner 19 Dec: "Always have the logo when
+// mentioning products"; 20 Dec: "use Sigmunds face when Sigmund is mentioned", "And products logos on others. And put
+// Sigmunds logo at the end of the article that mentioned Sigmund"). Only products with a logo of their own are listed.
+export const SIGNAL_ICON = `${SIGNAL_SITE}/assets/signal/the-signal-i.svg`;
+export const PRODUCT_MARKS = [
+  { id: "sigmund", name: "Sigmund", test: /\bSigmund\b/i, logo: `${SIGNAL_SITE}/assets/sigmund-face.jpg`, logoSize: [120, 120], logoRound: true, src: `${SIGNAL_SITE}/assets/sigmund-connector/icon-192.png` },
+  { id: "bazaar", name: "DanzStak Bazaar", test: /\bBazaar\b/i, logo: `${SIGNAL_SITE}/assets/bazaar/the-bazaar-logo.png`, logoSize: [1200, 405], src: `${SIGNAL_SITE}/assets/bazaar/the-bazaar-mark.png` },
+  // Owner 20 Dec: "Every product article should have this". SYNC and the Store have a phone icon but no wide logo, so the
+  // top shows the icon beside the product's name. SYNC matches only in capitals or as "DanzStak Sync", so a story about
+  // a sync licence doesn't count; the Store only as "DanzStak Store" or "DanzStak Shop".
+  { id: "sync", name: "SYNC by DanzStak", test: /\bSYNC\b|\bDanzStak Sync\b/, src: `${SIGNAL_SITE}/assets/sync-icon-192.png` },
+  { id: "store", name: "DanzStak Store", test: /\bDanzStak (?:Store|Shop)\b/i, src: `${SIGNAL_SITE}/assets/shop-icon-192.png` },
+  // Owner 20 Dec: "You can make logos & icons for the other products", "EPK and Ai EPK don't need 2 logos just the one
+  // for both", "Yes use the logos and icons for the articles. Need to get users to recognize the icons". Same family as
+  // SYNC and the Store: orange on black. The Stage and EPK match only as written (capitals); newsletters only with
+  // DanzStak in front, so the plain word doesn't count.
+  { id: "stage", name: "The Stage", test: /\bThe Stage\b/, src: `${SIGNAL_SITE}/assets/products/stage-icon-192.png` },
+  { id: "epk", name: "EPK", test: /\bEPKs?\b/, src: `${SIGNAL_SITE}/assets/products/epk-icon-192.png` },
+  { id: "newsletters", name: "Newsletters", test: /\bDanzStak Newsletters?\b/i, src: `${SIGNAL_SITE}/assets/products/newsletters-icon-192.png` }
+];
+// Owner 20 Dec: "The product article should have the full logo at the beginning of the article and the small icon at the
+// end of the article."
+const brandHtml = story => {
+  const marks = productMarks(story);
+  return marks.length ? `<p class="sg-art__brand">${marks.map(mark => (mark.logo ? `<img class="sg-art__brandlogo sg-art__brandlogo--${mark.id}${mark.logoRound ? " sg-art__brandlogo--face" : ""}" src="${escapeHtml(mark.logo)}" alt="${escapeHtml(mark.name)}" width="${mark.logoSize[0]}" height="${mark.logoSize[1]}" decoding="async">` : `<span class="sg-art__lockup sg-art__lockup--${mark.id}"><img src="${escapeHtml(mark.src)}" alt="" width="56" height="56" decoding="async"><span>${escapeHtml(mark.name)}</span></span>`)).join("")}</p>` : "";
+};
+export function productMarks(story) {
+  const text = [story?.headline, story?.deck, story?.body].filter(Boolean).join("\n");
+  return PRODUCT_MARKS.filter(mark => mark.test.test(text));
+}
+const marksHtml = story => {
+  const marks = productMarks(story);
+  return marks.length ? `<p class="sg-art__marks">${marks.map(mark => `<span class="sg-art__mark sg-art__mark--${mark.id}"><img src="${escapeHtml(mark.src)}" alt="${escapeHtml(mark.name)}" width="60" height="60" decoding="async"></span>`).join("")}</p>` : "";
+};
+
 // The article page for GET /share/signal/<id> (danzstak.com/signal/<id> through an Amplify 200 rewrite): the article
 // itself, readable by people and by crawlers, not a redirect. story: publicStory() or null. context: { cover, editor,
 // month, more } from the story's issue.
@@ -223,7 +258,11 @@ export function articlePage(story, context = {}) {
     title: `${story.headline} | The Signal by DanzStak`, description, url: story.url, image: story.picture, type: "article", imageAlt: `${story.act}: ${story.headline}`,
     extra: `<meta property="article:published_time" content="${escapeHtml(story.createdAt)}"><meta property="article:modified_time" content="${escapeHtml(story.updatedAt || story.createdAt)}"><script type="application/ld+json">${articleJsonLd(story)}</script>`
   });
-  const badge = story.logo || story.picture;
+  // A story with no logo or photo of its own wears The Signal's transmitting I in the byline circle, never the wide share card
+  // squeezed into it (owner 20 Dec, of that circle: "You can do better").
+  // Owner 20 Dec: "Just the I transmitting the signal should be the icon".
+  const badge = story.logo || ([SIGNAL_CARD, SIGNAL_MARK].includes(story.picture) ? SIGNAL_ICON : story.picture);
+  const badgeClass = badge === SIGNAL_ICON ? "sg-art__logo sg-art__logo--mark" : "sg-art__logo";
   const where = [story.city, `${fill(words.issue, { n: story.issue })}, ${monthName(month, story.language)}`].filter(Boolean).join(" · ");
   const links = [
     story.epk ? `<a class="signal-button signal-button--go" href="${escapeHtml(story.epk)}">${escapeHtml(say(words.book, story.act))}</a>` : "",
@@ -238,9 +277,11 @@ export function articlePage(story, context = {}) {
     + `<h1 class="signal-headline">${escapeHtml(story.headline)}</h1>`
     + (story.deck ? `<p class="sg-art__deck">${escapeHtml(story.deck)}</p>` : "")
     + (story.translatedFrom ? `<p class="sg-art__tr">${escapeHtml(fill(words.translatedFrom, { language: languageName(story.translatedFrom, story.language) }))} · <a href="${escapeHtml(`${SIGNAL_API}/share/signal/${story.id}?original=1`)}" lang="${escapeHtml(story.translatedFrom)}">${escapeHtml(pageWords(story.translatedFrom).readOriginal)}</a></p>` : "")
-    + `<div class="signal-meta sg-art__by"><img class="sg-art__logo" src="${escapeHtml(badge)}" alt="" width="56" height="56"><span><span class="signal-meta__by">${escapeHtml(say(words.by, story.act))}</span><span class="sg-art__where">${escapeHtml(where)} · <time datetime="${escapeHtml(story.createdAt)}">${escapeHtml(longDate(story.createdAt, story.language))}</time></span></span></div>`
+    + brandHtml(story)
+    + `<div class="signal-meta sg-art__by"><img class="${badgeClass}" src="${escapeHtml(badge)}" alt="" width="56" height="56"><span><span class="signal-meta__by">${escapeHtml(say(words.by, story.act))}</span><span class="sg-art__where">${escapeHtml(where)} · <time datetime="${escapeHtml(story.createdAt)}">${escapeHtml(longDate(story.createdAt, story.language))}</time></span></span></div>`
     + (story.photo && !story.byline ? `<figure class="signal-photo sg-art__photo"><img src="${escapeHtml(story.photo)}" alt="${escapeHtml(story.act)}"><figcaption>${escapeHtml(say(words.courtesy, story.act))}</figcaption></figure>` : "")
     + `<div class="signal-body">${bodyHtml}</div>`
+    + marksHtml(story)
     + (links ? `<p class="signal-links">${links}</p>` : "")
     + shareBar(story.url, story.headline, words)
     + `<p class="signal-published">${escapeHtml(words.published)}</p>`
@@ -315,7 +356,6 @@ export function rssFeed(stories, now = new Date()) {
 //   isOwner(userId) → boolean                         (the danzstak-owner group: The Signal's editors)
 //   scene() → [ { outlet, site, headline, link, at, picture } ] (Around the scene, signal-feeds.mjs)
 //   clock, random, log
-export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 const ISSUE_PAGES = 10;
 export function createSignal({ db, commands, tableName, authenticate, corsHeaders, allowedOrigins, epkOf, paused = async () => false, readMedia = async () => null, mediaUrl = () => "", nameOf = async () => "", avatarOf = async () => "", newsletters = async () => [], isOwner = async () => false, scene = async () => [], translate = null, translateBudgetMs = 2500, clock = Date.now, random = Math.random, log = () => {}, heldIssue, mediaPrefix = async () => "" } = {}) {
   // A story's own picture (owner 11 Dec: the Seven Judges cover on its story): a picture the author uploaded, under their own
@@ -461,11 +501,10 @@ export function createSignal({ db, commands, tableName, authenticate, corsHeader
     }
     return json(event, 200, { ...rest, stories, scene: around, language }, "public, max-age=60");
   }
-  // POST /ops/signal-issue (owner only, a sign-in in the last 15 minutes): the cover and the editor's letter of an
+  // POST /ops/signal-issue (owner only): the cover and the editor's letter of an
   // issue. Only a story in that issue; a closed issue keeps its cover. Every change goes in the admin log.
   async function editIssue(event, session, body) {
     if (!await isOwner(session.userId)) return json(event, 403, { error: "Not found." });
-    if (!(Number(session.authenticatedAt) > Math.floor(clock() / 1000) - RECENT_SIGN_IN_SECONDS)) return json(event, 403, { error: "Sign in again to do this.", reauthenticationRequired: true });
     const number = Number(body.number) || issueNumber(currentMonth());
     const month = issueMonth(number);
     if (!month || month > currentMonth()) return json(event, 404, { error: "That issue of The Signal isn't out." });

@@ -137,8 +137,8 @@ const jpegSize = buffer => {
   session = null;
   assert.equal((await call("POST", "/ops/signal-issue", { number: 1, cover: letter.id })).statusCode, 401);
   session = { userId: owner, authenticatedAt: Math.floor(now / 1000) - 3600 };
-  const stale = await call("POST", "/ops/signal-issue", { number: 1, cover: letter.id });
-  assert.equal(stale.statusCode, 403); assert.equal(json(stale).reauthenticationRequired, true, "a stale sign-in is asked to sign in again");
+  const stale = await call("POST", "/ops/signal-issue", { number: 1, cover: letter.id }, { origin: "https://evil.test" });
+  assert.notEqual(json(stale).reauthenticationRequired, true, "Owner 18 Dec 2026: Admin works until he signs out: an older sign-in (still signed in) is never asked to sign in again"); assert.equal(stale.statusCode, 403, "only from DanzStak's pages");
   session = { userId: owner, authenticatedAt: Math.floor(now / 1000) };
   assert.equal((await call("POST", "/ops/signal-issue", { number: 1, cover: letter.id }, { origin: "https://evil.test" })).statusCode, 403, "only from DanzStak's pages");
   assert.equal((await call("POST", "/ops/signal-issue", { number: 1, cover: "000000000-00000000" })).statusCode, 400, "a story that isn't in the issue is refused");
@@ -152,7 +152,7 @@ const jpegSize = buffer => {
   const article = await call("GET", `/share/signal/${letter.id}`);
   assert.match(article.body, /class="signal-kicker sg-art__kicker">Cover story · From the editors/);
   assert.match(article.body, /Issue 1, December 2026/);
-  assert.match(article.body, /class="sg-art__logo" src="https:\/\/danzstak\.com\/assets\/signal\/the-signal-mark\.png"/, "the logo circle");
+  assert.match(article.body, /class="sg-art__logo sg-art__logo--mark" src="https:\/\/danzstak\.com\/assets\/signal\/the-signal-i\.svg"/, "the logo circle: just the transmitting I (owner 20 Dec)");
   assert.match(article.body, /More from Issue 1/);
   assert.ok(!/<script(?! type="application\/ld\+json")/.test(article.body), "no script");
   assert.match(article.headers["content-security-policy"], /font-src https:\/\/danzstak\.com/, "the magazine's fonts may load");
@@ -224,26 +224,20 @@ const jpegSize = buffer => {
   assert.ok(index.includes('if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path)'), "the owner route goes to The Signal");
   assert.ok(index.includes('isOwner: userId => ops.isOwner(userId)'));
 
-  // The platform spots: every amount equals the knowledge base.
-  const kb = fs.readFileSync("docs/KNOWLEDGE-BASE.md", "utf8");
-  const product = name => kb.split("\n").find(line => line.startsWith(`| ${name} |`) || line.startsWith(`| **${name}** |`));
+  // The platform spots carry no prices or costs (owner 16 Dec: "no prices in ads").
   const spots = JSON.parse(fs.readFileSync("assets/signal-spots.json", "utf8"));
+  assert.ok(!("distribution" in spots) && !("free" in spots), "no price tables in the spots file");
   for (const spot of spots.spots) {
-    const { kb: row, amount } = spot.price;
-    if (row === "Sigmund") { assert.match(kb, /30 questions a member a day, free/, "Sigmund is free"); assert.equal(amount, "Free"); continue; }
-    if (row === "Sign-up limit") { assert.match(product("Sign-up limit"), /250 accounts/); continue; }
-    const line = product(row);
-    assert.ok(line, `${spot.id}: "${row}" is in the knowledge base`);
-    if (row === "Fee") { assert.ok(line.includes(amount), `${spot.id}: ${amount} is the knowledge base's fee`); continue; }
-    const allIn = line.split("|")[4].replace(/\*/g, "").trim();
-    assert.equal(amount, allIn, `${spot.id}: ${amount} is the knowledge base's all-in price`);
+    assert.ok(!("price" in spot), `${spot.id}: no price`);
     for (const language of ["en", "it", "fr", "es", "de"]) {
-      assert.ok(spot.words[language]?.name && spot.words[language]?.copy && spot.words[language]?.go, `${spot.id}: words in ${language}`);
-      if (spot.price.format) assert.ok(spot.price.format[language]?.includes("{amount}"), `${spot.id}: price line in ${language}`);
+      const words = spot.words[language];
+      assert.ok(words?.name && words?.copy && words?.go, `${spot.id}: words in ${language}`);
+      for (const text of Object.values(words)) assert.doesNotMatch(String(text), /[$€£]\s?\d|\d\s?[$€£]|\d+(?:[.,]\d+)?\s?%|\bper (?:send|month)\b/i, `${spot.id} ${language}: no price or cost in "${text}"`);
     }
   }
-  assert.match(product("SYNC Translation, 30 min"), /10 free test minutes/, "SYNC's free minutes");
-  for (const amount of Object.values(spots.distribution)) assert.ok(kb.includes(amount), `distribution ${amount} is in the knowledge base`);
+  const page = fs.readFileSync("assets/signal.js", "utf8");
+  assert.doesNotMatch(page, /distPrice|spot\.price/, "the page prints no price");
+  assert.doesNotMatch(fs.readFileSync("signal.html", "utf8"), /sgDistPrice/, "no price line in the distribution box");
   assert.equal(spots.spots.length, 8, "eight spots: four after the cover, four after the distribution box");
   console.log("The Signal issue checks passed.");
 })().catch(error => { console.error(error); process.exit(1); });

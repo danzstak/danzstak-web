@@ -27,7 +27,8 @@ export const TEST_PHONE_NUMBER_PRODUCT_ID = "prod_VZBuoQg7RrEZFZ";
 export const SYNC_NETWORK_NUMBER_UNIT_CENTS = 300;
 export const TEST_SYNC_NETWORK_NUMBER_PRICE_ID = "price_1UadinDoNxcsrqZsYdYyJxAB";
 export const TEST_SYNC_NETWORK_NUMBER_PRODUCT_ID = "prod_VbrRRYRnBc56Qt";
-// Live DANZSTAK catalog (acct_1UXmCbDoNxcsrqZs), created 2026-11-15. Network-number live checkout is not wired yet.
+// Live DANZSTAK catalog (acct_1UXmCbDoNxcsrqZs), created 2026-11-15. The live network-number product id isn't recorded here,
+// so a live DS number checkout is matched on its live price id (unique to the account), amount, currency and quantity.
 export const LIVE_SYNC_NETWORK_NUMBER_PRICE_ID = "price_1UcAtrDoNxcsrqZshxzN5BEz";
 export const LIVE_AI_EPK_PRICE_ID = "price_1UcAtrDoNxcsrqZsBC7FoNy8";
 export const LIVE_AI_EPK_REDESIGN_PRICE_ID = "price_1UcAtrDoNxcsrqZs48r658a1";
@@ -45,6 +46,8 @@ const TEST_SYNC_NETWORK_CATALOG = Object.freeze({
   priceId: TEST_SYNC_NETWORK_NUMBER_PRICE_ID,
   productId: TEST_SYNC_NETWORK_NUMBER_PRODUCT_ID
 });
+const LIVE_SYNC_NETWORK_CATALOG = Object.freeze({ priceId: LIVE_SYNC_NETWORK_NUMBER_PRICE_ID, productId: "" });
+function syncNetworkCatalog(livemode) { return livemode ? LIVE_SYNC_NETWORK_CATALOG : TEST_SYNC_NETWORK_CATALOG; }
 // Stripe Managed Payments is on for the DANZSTAK account: every product in a Checkout session needs a tax code,
 // or Stripe refuses the session (AI-1, 2026-11-23). Inline lines use the same code as the catalog products.
 export const STRIPE_SERVICE_TAX_CODE = "txcd_10000000";
@@ -170,7 +173,11 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
   const liveKey = () => /^(?:sk|rk)_live_/.test(env.STRIPE_SECRET_KEY || "");
   const paymentsAllowed = () => Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_TOUR_MANAGER_WEBHOOK_SECRET) && (testMode() || (env.TOUR_MANAGER_LIVE_PAYMENTS === "true" && liveKey()));
   const expectedStripeAccountId = () => String(env.STRIPE_EXPECTED_ACCOUNT_ID || "").trim();
-  const syncNetworkPaymentsAllowed = () => env.SYNC_NETWORK_NUMBER_TEST_CHECKOUT_ENABLED === "true" && testMode() && paymentsAllowed() && env.STRIPE_SYNC_NETWORK_WEBHOOK_SECRET?.startsWith("whsec_") && /^acct_[a-zA-Z0-9]+$/.test(expectedStripeAccountId());
+  // STRIPE-LIVE (owner 14 Dec: live on 21 Dec): test mode keeps its own switch; on a live key the DS number sells only
+  // when live payments are on (TOUR_MANAGER_LIVE_PAYMENTS=true), like every other DanzStak product.
+  const syncNetworkPaymentsAllowed = () => (testMode() ? env.SYNC_NETWORK_NUMBER_TEST_CHECKOUT_ENABLED === "true" : liveKey()) && paymentsAllowed() && env.STRIPE_SYNC_NETWORK_WEBHOOK_SECRET?.startsWith("whsec_") && /^acct_[a-zA-Z0-9]+$/.test(expectedStripeAccountId());
+  // A Checkout session id must match the key that made it: cs_test_ on a test key, cs_live_ on a live key.
+  const sessionIdForKey = id => (testMode() ? /^cs_test_[a-zA-Z0-9]+$/ : /^cs_live_[a-zA-Z0-9]+$/).test(id || "");
   const nowIso = () => new Date(clock()).toISOString();
   const browserHeaders = event => corsHeaders(event.headers?.origin || event.headers?.Origin);
   let verifiedStripeAccountId = "";
@@ -395,42 +402,44 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
   async function syncNetworkCheckout(event) {
     const headers = browserHeaders(event);
     if (!headers?.["access-control-allow-origin"]) return response(403, { error: "Forbidden origin" }, headers);
-    if (!syncNetworkPaymentsAllowed()) return response(503, { error: "DanzStak Network number checkout is available in Test Mode only." }, headers);
+    if (!syncNetworkPaymentsAllowed()) return response(503, { error: "DanzStak Network number checkout isn't open right now." }, headers);
     if (!await stripeAccountMatches()) return response(503, { error: "DanzStak payments are not connected to the approved Stripe account." }, headers);
     const userId = await authenticate(event);
     if (!validUserId(userId)) return response(401, { error: "Authentication required." }, headers);
     const entitlement = await db.send(new GetItemCommand({ TableName: tableName, Key: syncNetworkEntitlementKey(userId), ConsistentRead: true }));
     if (entitlement.Item?.status?.S === "active" && validSyncNetworkAlias(entitlement.Item?.alias?.S)) {
-      return response(200, { entitled: true, status: "active", alias: entitlement.Item.alias.S, testMode: true }, headers);
+      return response(200, { entitled: true, status: "active", alias: entitlement.Item.alias.S, testMode: testMode() }, headers);
     }
     const returnBaseUrl = /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(String(env.SYNC_NETWORK_NUMBER_RETURN_BASE_URL || ""))
       ? String(env.SYNC_NETWORK_NUMBER_RETURN_BASE_URL).replace(/\/$/, "")
       : "https://danzstak.com";
+    const syncCatalog = syncNetworkCatalog(!testMode());
     const form = new URLSearchParams({
       mode: "payment",
       ...REFUND_NOTICE,
-      "line_items[0][price]": TEST_SYNC_NETWORK_CATALOG.priceId,
+      "line_items[0][price]": syncCatalog.priceId,
       "line_items[0][quantity]": "1",
       ...feeLineForm(1, SYNC_NETWORK_NUMBER_UNIT_CENTS),
       client_reference_id: userId,
       "metadata[product]": SYNC_NETWORK_PRODUCT,
       "metadata[userId]": userId,
-      "metadata[priceId]": TEST_SYNC_NETWORK_CATALOG.priceId,
+      "metadata[priceId]": syncCatalog.priceId,
       success_url: `${returnBaseUrl}/messages.html?sync-number=payment-success`,
       cancel_url: `${returnBaseUrl}/messages.html?sync-number=payment-cancelled`
     });
     const session = await stripe("/checkout/sessions", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "idempotency-key": `sync-network-number-${userId}` }, body: form.toString() });
-    if (!/^cs_test_[a-zA-Z0-9]+$/.test(session.id || "") || !session.url?.startsWith("https://checkout.stripe.com/")) throw new Error("Stripe returned an invalid Checkout session");
+    if (!sessionIdForKey(session.id) || !session.url?.startsWith("https://checkout.stripe.com/")) throw new Error("Stripe returned an invalid Checkout session");
     const existingCheckout = await db.send(new GetItemCommand({ TableName: tableName, Key: checkoutKey(userId, session.id), ConsistentRead: true }));
     if (!existingCheckout.Item) {
-      await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, product: { S: SYNC_NETWORK_PRODUCT }, priceId: { S: TEST_SYNC_NETWORK_CATALOG.priceId }, environment: { S: "test" }, createdAt: { S: nowIso() } }, ConditionExpression: "attribute_not_exists(userId)" }));
-    } else if (existingCheckout.Item.product?.S !== SYNC_NETWORK_PRODUCT || existingCheckout.Item.priceId?.S !== TEST_SYNC_NETWORK_CATALOG.priceId) {
+      await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, product: { S: SYNC_NETWORK_PRODUCT }, priceId: { S: syncCatalog.priceId }, environment: { S: testMode() ? "test" : "live" }, createdAt: { S: nowIso() } }, ConditionExpression: "attribute_not_exists(userId)" }));
+    } else if (existingCheckout.Item.product?.S !== SYNC_NETWORK_PRODUCT || existingCheckout.Item.priceId?.S !== syncCatalog.priceId) {
       throw new Error("Stored Checkout binding does not match the DanzStak Network number product");
     }
-    return response(200, { checkoutUrl: session.url, unitAmountCents: SYNC_NETWORK_NUMBER_UNIT_CENTS, ...priced(SYNC_NETWORK_NUMBER_UNIT_CENTS), currency: "usd", testMode: true }, headers);
+    return response(200, { checkoutUrl: session.url, unitAmountCents: SYNC_NETWORK_NUMBER_UNIT_CENTS, ...priced(SYNC_NETWORK_NUMBER_UNIT_CENTS), currency: "usd", testMode: testMode() }, headers);
   }
 
-  // AI EPK ($5 + fees = $6.30). The price is sent inline (no live Stripe product is used) and checked again in the webhook.
+  // AI EPK ($5 + fees = $6.30). The price is sent inline (no Stripe catalog product is used) and checked again in the webhook.
+  // It sells on a test key, or on a live key once live payments are on (TOUR_MANAGER_LIVE_PAYMENTS=true; STRIPE-LIVE).
   async function aiEpkCheckout(event) {
     const headers = browserHeaders(event);
     if (!headers?.["access-control-allow-origin"]) return response(403, { error: "Forbidden origin" }, headers);
@@ -439,7 +448,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     const kind = ["redesign", "profile", "shop", "news"].includes(parseBody(event)?.kind) ? parseBody(event).kind : "build";
     const ready = await aiEpkReady(userId, kind);
     if (!ready?.ok) return response(503, { error: ready?.error || "AI builder coming soon", comingSoon: true }, headers);
-    if (!paymentsAllowed() || !testMode()) return response(503, { error: "AI EPK checkout runs in Stripe Test Mode until the owner approves live payments." }, headers);
+    if (!paymentsAllowed()) return response(503, { error: "AI EPK checkout isn't open right now. Nothing was charged." }, headers);
     if (!await stripeAccountMatches()) return response(503, { error: "DanzStak payments are not connected to the approved Stripe account." }, headers);
     const returnBaseUrl = /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(String(env.AI_EPK_RETURN_BASE_URL || "")) ? String(env.AI_EPK_RETURN_BASE_URL).replace(/\/$/, "") : "https://danzstak.com";
     const requestId = randomUUID();
@@ -466,9 +475,9 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     });
     const credit = await applyCardCredit(userId, AI_EPK_TOTAL_CENTS, form);
     const session = await createSession(userId, credit, `ai-epk-${userId}-${requestId}`, form);
-    if (!/^cs_test_[a-zA-Z0-9]+$/.test(session.id || "") || !session.url?.startsWith("https://checkout.stripe.com/")) throw new Error("Stripe returned an invalid Checkout session");
-    await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, product: { S: AI_EPK_PRODUCT }, kind: { S: kind }, amountCents: { N: String(AI_EPK_TOTAL_CENTS) }, environment: { S: "test" }, createdAt: { S: nowIso() }, ...creditFields(credit) }, ConditionExpression: "attribute_not_exists(userId)" }));
-    return response(200, { checkoutUrl: session.url, priceCents: AI_EPK_PRICE_CENTS, feeCents: AI_EPK_FEE_CENTS, totalCents: AI_EPK_TOTAL_CENTS, ...creditReply(credit, AI_EPK_TOTAL_CENTS), currency: "usd", testMode: true }, headers);
+    if (!sessionIdForKey(session.id) || !session.url?.startsWith("https://checkout.stripe.com/")) throw new Error("Stripe returned an invalid Checkout session");
+    await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, product: { S: AI_EPK_PRODUCT }, kind: { S: kind }, amountCents: { N: String(AI_EPK_TOTAL_CENTS) }, environment: { S: testMode() ? "test" : "live" }, createdAt: { S: nowIso() }, ...creditFields(credit) }, ConditionExpression: "attribute_not_exists(userId)" }));
+    return response(200, { checkoutUrl: session.url, priceCents: AI_EPK_PRICE_CENTS, feeCents: AI_EPK_FEE_CENTS, totalCents: AI_EPK_TOTAL_CENTS, ...creditReply(credit, AI_EPK_TOTAL_CENTS), currency: "usd", testMode: testMode() }, headers);
   }
 
   async function syncNetworkEntitlement(event) {
@@ -487,11 +496,11 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       receivesSms: false,
       emergencyCalling: false,
       deviceOtpRequired: true,
-      checkoutAvailable: env.SYNC_NETWORK_NUMBER_TEST_CHECKOUT_ENABLED === "true",
+      checkoutAvailable: liveKey() ? Boolean(syncNetworkPaymentsAllowed()) : env.SYNC_NETWORK_NUMBER_TEST_CHECKOUT_ENABLED === "true",
       unitAmountCents: SYNC_NETWORK_NUMBER_UNIT_CENTS,
       currency: "usd",
-      testMode: true,
-      priceId: TEST_SYNC_NETWORK_CATALOG.priceId
+      testMode: !liveKey(),
+      priceId: syncNetworkCatalog(liveKey()).priceId
     }, headers);
   }
 
@@ -774,24 +783,23 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
   }
 
   async function loadVerifiedSyncNetworkSession(session, expectedLive) {
-    if (expectedLive) return null;
-    const userId = session.client_reference_id, metadata = session.metadata || {}, paid = paidLines(session, TEST_SYNC_NETWORK_CATALOG.priceId, SYNC_NETWORK_NUMBER_UNIT_CENTS), line = paid?.line;
-    const valid = session.mode === "payment" && session.livemode === false && validUserId(userId) && metadata.product === SYNC_NETWORK_PRODUCT && metadata.userId === userId && metadata.priceId === TEST_SYNC_NETWORK_CATALOG.priceId && Number(line?.quantity) === 1 && line?.price?.id === TEST_SYNC_NETWORK_CATALOG.priceId && line?.price?.product === TEST_SYNC_NETWORK_CATALOG.productId && line?.price?.currency === "usd" && Number(line?.price?.unit_amount) === SYNC_NETWORK_NUMBER_UNIT_CENTS && session.currency === "usd" && paid !== null;
+    const catalog = syncNetworkCatalog(expectedLive), environment = expectedLive ? "live" : "test";
+    const userId = session.client_reference_id, metadata = session.metadata || {}, paid = paidLines(session, catalog.priceId, SYNC_NETWORK_NUMBER_UNIT_CENTS), line = paid?.line;
+    const valid = session.mode === "payment" && session.livemode === expectedLive && validUserId(userId) && metadata.product === SYNC_NETWORK_PRODUCT && metadata.userId === userId && metadata.priceId === catalog.priceId && Number(line?.quantity) === 1 && line?.price?.id === catalog.priceId && (!catalog.productId || line?.price?.product === catalog.productId) && line?.price?.currency === "usd" && Number(line?.price?.unit_amount) === SYNC_NETWORK_NUMBER_UNIT_CENTS && session.currency === "usd" && paid !== null;
     if (!valid) return null;
     const pending = await db.send(new GetItemCommand({ TableName: tableName, Key: checkoutKey(userId, session.id), ConsistentRead: true })), item = pending.Item;
-    return item?.sessionId?.S === session.id && item.product?.S === SYNC_NETWORK_PRODUCT && item.priceId?.S === TEST_SYNC_NETWORK_CATALOG.priceId && item.environment?.S === "test" ? { session, userId, product: SYNC_NETWORK_PRODUCT } : null;
+    return item?.sessionId?.S === session.id && item.product?.S === SYNC_NETWORK_PRODUCT && item.priceId?.S === catalog.priceId && item.environment?.S === environment ? { session, userId, product: SYNC_NETWORK_PRODUCT } : null;
   }
 
   async function loadVerifiedAiEpkSession(session, expectedLive) {
-    if (expectedLive) return null;
     const userId = session.client_reference_id, metadata = session.metadata || {}, lines = Array.isArray(session.line_items?.data) ? session.line_items.data : [];
     const amounts = lines.map(line => Number(line?.amount_total)).sort((a, b) => a - b);
-    const valid = session.mode === "payment" && session.livemode === false && validUserId(userId) && metadata.product === AI_EPK_PRODUCT && metadata.userId === userId && ["build", "redesign", "profile", "shop", "news"].includes(metadata.kind)
+    const valid = session.mode === "payment" && session.livemode === expectedLive && validUserId(userId) && metadata.product === AI_EPK_PRODUCT && metadata.userId === userId && ["build", "redesign", "profile", "shop", "news"].includes(metadata.kind)
       && session.currency === "usd" && Number(session.amount_total) === AI_EPK_TOTAL_CENTS && lines.length === 2 && lines.every(line => Number(line?.quantity) === 1)
       && amounts[0] === AI_EPK_FEE_CENTS && amounts[1] === AI_EPK_PRICE_CENTS;
     if (!valid) return null;
     const pending = await db.send(new GetItemCommand({ TableName: tableName, Key: checkoutKey(userId, session.id), ConsistentRead: true })), item = pending.Item;
-    return item?.sessionId?.S === session.id && item.product?.S === AI_EPK_PRODUCT && Number(item.amountCents?.N) === AI_EPK_TOTAL_CENTS && item.environment?.S === "test" && (item.kind?.S || "build") === metadata.kind ? { session, userId, product: AI_EPK_PRODUCT, kind: metadata.kind } : null;
+    return item?.sessionId?.S === session.id && item.product?.S === AI_EPK_PRODUCT && Number(item.amountCents?.N) === AI_EPK_TOTAL_CENTS && item.environment?.S === (expectedLive ? "live" : "test") && (item.kind?.S || "build") === metadata.kind ? { session, userId, product: AI_EPK_PRODUCT, kind: metadata.kind } : null;
   }
 
   // One build credit, plus the one free booking pitch send that comes with every paid AI EPK (owner 2026-11-16).
@@ -910,7 +918,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
           { Put: { TableName: tableName, Item: { ...eventKey(notification.id), sessionId: { S: verified.session.id }, eventType: { S: notification.type }, processedAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId)" } },
           { Update: { TableName: tableName, Key: checkoutKey(verified.userId, verified.session.id), UpdateExpression: "SET #status = :paid, paidAt = :paidAt", ConditionExpression: "#status <> :paid AND sessionId = :sessionId", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":paid": { S: "paid" }, ":paidAt": { S: processedAt }, ":sessionId": { S: verified.session.id } } } },
           { Put: { TableName: tableName, Item: { ...syncNetworkAliasKey(alias), alias: { S: alias }, ownerUserId: { S: verified.userId }, status: { S: "active" }, assignedAt: { S: processedAt }, paymentReference: { S: verified.session.id } }, ConditionExpression: "attribute_not_exists(userId) AND attribute_not_exists(tourId)" } },
-          { Put: { TableName: tableName, Item: { ...syncNetworkEntitlementKey(verified.userId), alias: { S: alias }, status: { S: "active" }, network: { S: "sync_only" }, paymentMethod: { S: "stripe" }, paymentReference: { S: verified.session.id }, priceId: { S: TEST_SYNC_NETWORK_CATALOG.priceId }, purchasedAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId) AND attribute_not_exists(tourId)" } },
+          { Put: { TableName: tableName, Item: { ...syncNetworkEntitlementKey(verified.userId), alias: { S: alias }, status: { S: "active" }, network: { S: "sync_only" }, paymentMethod: { S: "stripe" }, paymentReference: { S: verified.session.id }, priceId: { S: syncNetworkCatalog(verified.session.livemode === true).priceId }, purchasedAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId) AND attribute_not_exists(tourId)" } },
           { Put: { TableName: tableName, Item: { ...ledgerKey(verified.userId, processedAt, notification.id), entryType: { S: "sync_network_alias_purchase" }, paymentMethod: { S: "stripe" }, paymentReference: { S: verified.session.id }, delta: { N: "0" }, status: { S: "active" }, description: { S: "DanzStak Network number assigned for SYNC-only use" }, alias: { S: alias }, createdAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId)" } }
         ] }));
         return { granted: true, alias, duplicatePurchase: false };

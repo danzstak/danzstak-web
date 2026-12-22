@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com; style-src 'self'; script-src 'self'; img-src 'self' data: blob: https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://www.rampify.dev; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com; style-src 'self'; script-src 'self' https://www.rampify.dev; img-src 'self' data: blob: https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <title>The Signal by DanzStak · Independent music, monthly</title>
-  <meta name="description" content="The Signal by DanzStak: a monthly music magazine of independent artists and their scenes. New releases, tours, videos and signings, straight from the acts, and the newsletters DanzStak members make public.">
+  <meta name="description" content="The Signal by DanzStak: a monthly magazine of independent artists and their scenes, with new releases, tours, videos and signings straight from the acts.">
   <link rel="canonical" href="https://danzstak.com/signal">
-  <script src="assets/canonical.js?v=2"></script>
+  <script src="assets/canonical.js?v=3"></script>
   <link rel="alternate" type="application/rss+xml" title="The Signal by DanzStak" href="https://api.danzstak.com/signal/rss">
   <link rel="icon" href="/assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
   <!-- Link preview (spec 53 Part 4). Static tags, read by crawlers with no server route. -->
@@ -27,9 +27,14 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="The Signal by DanzStak">
   <meta name="twitter:image" content="https://danzstak.com/assets/signal-share-card.jpg">
-  <link rel="stylesheet" href="/assets/signal.css?v=13">
-  <script src="/assets/signal.js?v=17" defer></script>
+  <link rel="stylesheet" href="/assets/signal.css?v=15">
+  <script src="/assets/signal.js?v=20" defer></script>
+  <script src="/assets/booked-news.js?v=1" defer></script>
   <script src="/assets/signal-advent.js?v=2" defer></script>
+  <link rel="stylesheet" href="/assets/signal-pdf.css?v=2">
+  <script src="/assets/signal-pdf.js?v=2" defer></script>
+<script src="assets/rampify-conversions.js?v=1" defer></script>
+<script defer src="https://www.rampify.dev/tracker.js" data-site-id="39463432-b561-4909-918a-8720e4f656aa"></script>
 </head>
 <body class="signal-page sg">
   <!-- The Signal, a monthly music magazine (spec 58; owner 9 Dec 2026: "like a spin and rollingstone cross", "the signal
@@ -191,14 +196,14 @@
           <li data-t="distReview">You write it, preview every word, then tap Send.</li>
           <li data-t="distWhere">Radio, Press, or Everywhere that fits.</li>
         </ul>
-        <p class="sg-dist__price" id="sgDistPrice"></p>
         <button type="button" class="sg-go" id="sgDistJoin" data-t="distJoin">Get on the list</button>
         <p class="sg-note" id="sgDistNote" role="status" hidden></p>
       </aside>
     </section>
     <section class="signal-about" id="contact" aria-labelledby="signalContactTitle">
       <h2 class="signal-section" id="signalContactTitle" data-t="contactTitle">Contact</h2>
-      <p><span data-t="contact1">News tips, corrections and press questions:</span> <a href="mailto:support@danzstak.com">support@danzstak.com</a></p>
+      <p><span data-t="contact1">News tips, corrections and press questions:</span> <a href="mailto:press@danzstak.com">press@danzstak.com</a></p>
+      <div class="sg-pdf-row" id="sgPdfRow" hidden><button type="button" class="sg-pdf" id="sgPdf">Download this issue (PDF)</button><p class="sg-pdf-note" id="sgPdfNote" role="status" aria-live="polite"></p></div>
       <p class="signal-note">DanzStak LLC · danzstak.com</p>
     </section>
   </main>

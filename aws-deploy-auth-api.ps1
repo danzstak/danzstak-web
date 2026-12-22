@@ -145,49 +145,49 @@ try {
         Sid = "PostRecords"
         Effect = "Allow"
         Action = @("dynamodb:Scan", "dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Posts"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Posts"
       },
       @{
         Sid = "FriendAudienceChecks"
         Effect = "Allow"
         Action = @("dynamodb:BatchGetItem", "dynamodb:GetItem", "dynamodb:ConditionCheckItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Friends"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Friends"
       },
       @{
         Sid = "ResolveAccountEmail"
         Effect = "Allow"
         Action = @("cognito-idp:ListUsers")
-        Resource = "arn:aws:cognito-idp:us-east-1:635288116224:userpool/us-east-1_qA4B46ilc"
+        Resource = "arn:aws:cognito-idp:us-east-1:$($identity.Account):userpool/us-east-1_qA4B46ilc"
       },
       @{
         Sid = "DurableGroups"
         Effect = "Allow"
         Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Scan")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-GroupMembers"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-GroupMembers"
       },
       @{
         Sid = "ProfileVideoSettings"
         Effect = "Allow"
         Action = @("dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:ConditionCheckItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DanzStak-UserSettings"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DanzStak-UserSettings"
       },
       @{
         Sid = "AccountSessionDevices"
         Effect = "Allow"
         Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:UpdateItem", "dynamodb:Query")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/$SessionDevicesTable"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/$SessionDevicesTable"
       },
       @{
         Sid = "PostDailies"
         Effect = "Allow"
         Action = @("dynamodb:PutItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Stories"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Stories"
       },
       @{
         Sid = "DeletePostStoryReferences"
         Effect = "Allow"
         Action = @("dynamodb:Scan", "dynamodb:DeleteItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Stories"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Stories"
       },
       @{
         Sid = "DeleteReplacedProfileVideo"
@@ -199,19 +199,19 @@ try {
         Sid = "SupportTickets"
         Effect = "Allow"
         Action = @("dynamodb:PutItem", "dynamodb:UpdateItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-SupportTickets"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-SupportTickets"
       },
       @{
         Sid = "SupportMailNotification"
         Effect = "Allow"
         Action = @("ses:SendEmail")
         Resource = @(
-          "arn:aws:ses:us-west-1:635288116224:identity/danzstak.com",
-          "arn:aws:ses:us-west-1:635288116224:configuration-set/DanzStakTourManager",
-          "arn:aws:ses:us-east-1:635288116224:identity/danzstak.com",
-          "arn:aws:ses:us-east-1:635288116224:identity/support@danzstak.com",
-          "arn:aws:ses:us-east-1:635288116224:identity/signal.danzstak.com",
-          "arn:aws:ses:us-east-1:635288116224:configuration-set/DanzStakTourManager"
+          "arn:aws:ses:us-west-1:$($identity.Account):identity/danzstak.com",
+          "arn:aws:ses:us-west-1:$($identity.Account):configuration-set/DanzStakTourManager",
+          "arn:aws:ses:us-east-1:$($identity.Account):identity/danzstak.com",
+          "arn:aws:ses:us-east-1:$($identity.Account):identity/support@danzstak.com",
+          "arn:aws:ses:us-east-1:$($identity.Account):identity/signal.danzstak.com",
+          "arn:aws:ses:us-east-1:$($identity.Account):configuration-set/DanzStakTourManager"
         )
       },
       @{
@@ -227,19 +227,19 @@ try {
         # booking-email send checks the suppression list and opt-out token inside its transaction (L1, 2026-11-19).
         # BatchGetItem: venue freshness signals are read 100 at a time for every club search (denied until 2026-11-30).
         Action = @("dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:DeleteItem", "dynamodb:TransactWriteItems", "dynamodb:ConditionCheckItem", "dynamodb:UpdateItem", "dynamodb:Scan")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Tours"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Tours"
       },
       @{
         Sid = "DanzStakStripeSecrets"
         Effect = "Allow"
         Action = @("secretsmanager:GetSecretValue")
         Resource = @(
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/secret-key-*",
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/webhook-secret-*",
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/sync-network-webhook-secret-*",
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/live-secret-key-*",
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/live-webhook-secret-*",
-          "arn:aws:secretsmanager:us-west-1:635288116224:secret:danzstak/stripe/live-sync-network-webhook-secret-*"
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/secret-key-*",
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/webhook-secret-*",
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/sync-network-webhook-secret-*",
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/live-secret-key-*",
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/live-webhook-secret-*",
+          "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/stripe/live-sync-network-webhook-secret-*"
         )
       },
       @{
@@ -247,13 +247,13 @@ try {
         Effect = "Allow"
         # UpdateItem: the club database keeps every club a search finds (owner 2026-11-16).
         Action = @("dynamodb:Scan", "dynamodb:GetItem", "dynamodb:UpdateItem")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-VenueDirectory"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-VenueDirectory"
       },
       @{
         Sid = "MemberReviews"
         Effect = "Allow"
         Action = @("dynamodb:BatchGetItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:TransactWriteItems")
-        Resource = "arn:aws:dynamodb:us-west-1:635288116224:table/DANZSTAK-Reviews"
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Reviews"
       },
       @{
         Sid = "MarketplaceCatalog"
@@ -291,15 +291,6 @@ try {
         )
       },
       @{
-        Sid = "SigmundSwitch"
-        Effect = "Allow"
-        # Admin -> Sigmund: the finder's kill switch, settings / switch in his own table (docs/sigmund-training/finder.md
-        # Part 3b), read and written whole in the same transaction as its admin-log line. Only that item.
-        Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:TransactWriteItems")
-        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Sigmund"
-        Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("settings") } }
-      },
-      @{
         Sid = "SigmundRunNow"
         Effect = "Allow"
         # Admin -> Sigmund -> Run now (finder.md Part 4): start one finder run, the manual event, without waiting. Only
@@ -309,6 +300,64 @@ try {
       }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $Policy -Encoding ascii
+
+  # Sigmund's own table (DANZSTAK-Sigmund), its own managed policy: DanzStakAuthApiAccess is near its 6,144-character
+  # quota (test-infrastructure.ps1 keeps it under 5,800). Created, attached, and updated in place when it changes,
+  # before DanzStakAuthApiAccess drops its old SigmundSwitch copy, so the switch never lapses.
+  $sigTablePolicyName = "DanzStakSigmundTable"
+  $sigTablePolicyArn = "arn:aws:iam::$($identity.Account):policy/$sigTablePolicyName"
+  $sigTablePolicy = Join-Path $TempRoot "danzstak-sigmund-table-policy.json"
+  @{
+    Version = "2012-10-17"
+    Statement = @(
+      @{
+        Sid = "SigmundSwitch"
+        Effect = "Allow"
+        # Admin -> Sigmund: the finder's kill switch, settings / switch in his own table (docs/sigmund-training/finder.md
+        # Part 3b), read and written whole in the same transaction as its admin-log line. SIGMUND-BACKLINKS
+        # (sigmund-outreach.mjs): the "outreach" partition too, its drafts, asked markers, day counts and unsubscribe
+        # links (deploy run 159: the unsubscribe page answered 500, AccessDenied on GetItem). Only those two partitions.
+        Action = @("dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query", "dynamodb:TransactWriteItems")
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Sigmund"
+        Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("settings", "outreach") } }
+      },
+      @{
+        Sid = "SigmundOutreachPutBack"
+        Effect = "Allow"
+        # When a send fails, sigmund-outreach.mjs gives the ask back in one transaction: it deletes the place's asked
+        # marker, takes one off the day's count and puts the draft back to waiting. Only the outreach partition; his
+        # settings and memory are never deleted from here (test-iam-table-grants.cjs found the missing delete, 19 Dec).
+        Action = @("dynamodb:DeleteItem")
+        Resource = "arn:aws:dynamodb:us-west-1:$($identity.Account):table/DANZSTAK-Sigmund"
+        Condition = @{ "ForAllValues:StringEquals" = @{ "dynamodb:LeadingKeys" = @("outreach") } }
+      }
+    )
+  } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $sigTablePolicy -Encoding ascii
+  $sigTableLive = aws iam get-policy --policy-arn $sigTablePolicyArn --output json 2>$null | ConvertFrom-Json
+  $sigTablePolicyExists = $LASTEXITCODE -eq 0
+  $global:LASTEXITCODE = 0
+  if (-not $sigTablePolicyExists) { Invoke-Change "Create managed policy $sigTablePolicyName (Sigmund's settings and outreach)" {
+    aws iam create-policy --policy-name $sigTablePolicyName --policy-document "file://$sigTablePolicy" --output json | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Sigmund table policy could not be created." }
+  } } else {
+    $sigTableLiveDocument = aws iam get-policy-version --policy-arn $sigTablePolicyArn --version-id $sigTableLive.Policy.DefaultVersionId --query 'PolicyVersion.Document' --output json | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0) { throw "Sigmund table policy could not be read." }
+    $sigTableWanted = Get-StatementMap (Get-Content -LiteralPath $sigTablePolicy -Raw | ConvertFrom-Json)
+    $sigTableHave = Get-StatementMap $sigTableLiveDocument
+    $sigTableSame = $sigTableWanted.Count -eq $sigTableHave.Count -and -not @($sigTableWanted.Keys | Where-Object { $sigTableHave[$_] -ne $sigTableWanted[$_] }).Count
+    if (-not $sigTableSame) { Invoke-Change "Update managed policy $sigTablePolicyName" {
+      $versions = @(aws iam list-policy-versions --policy-arn $sigTablePolicyArn --query 'Versions[?IsDefaultVersion==`false`]' --output json | ConvertFrom-Json | Sort-Object CreateDate)
+      if ($versions.Count -ge 4) { aws iam delete-policy-version --policy-arn $sigTablePolicyArn --version-id $versions[0].VersionId }
+      aws iam create-policy-version --policy-arn $sigTablePolicyArn --policy-document "file://$sigTablePolicy" --set-as-default --output json | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "Sigmund table policy could not be updated." }
+    } }
+  }
+  $sigTableAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
+  if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
+  if ($sigTableAttached -notcontains $sigTablePolicyArn) { Invoke-Change "Attach $sigTablePolicyName to the Auth API role" {
+    aws iam attach-role-policy --role-name $RoleName --policy-arn $sigTablePolicyArn
+    if ($LASTEXITCODE -ne 0) { throw "Sigmund table policy could not be attached to the Auth API role." }
+  } }
 
   # The role's inline policies share one 10,240-character quota, and with the others this one outgrew it (deploy
   # 2026-11-20: LimitExceeded on PutRolePolicy). It is a managed policy now, with its own 6,144-character quota (about
@@ -416,7 +465,8 @@ try {
     Statement = @(
       @{ Sid = "OwnerGroup"; Effect = "Allow"; Action = @("cognito-idp:ListUsersInGroup"); Resource = "arn:aws:cognito-idp:us-east-1:$($identity.Account):userpool/*" },
       @{ Sid = "HealthMetrics"; Effect = "Allow"; Action = @("cloudwatch:GetMetricData"); Resource = "*" },
-      @{ Sid = "AlarmStates"; Effect = "Allow"; Action = @("cloudwatch:DescribeAlarms"); Resource = @("arn:aws:cloudwatch:us-west-1:$($identity.Account):alarm:DanzStak-*", "arn:aws:cloudwatch:us-east-1:$($identity.Account):alarm:DanzStak-*") },
+      # DescribeAlarms can't be narrowed to named alarms (AWS reads it against every alarm), so it is "*": it only reads alarm states.
+      @{ Sid = "AlarmStates"; Effect = "Allow"; Action = @("cloudwatch:DescribeAlarms"); Resource = "*" },
       @{
         Sid = "MemberNames"
         Effect = "Allow"
@@ -471,22 +521,93 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Google Places key policy could not be attached to the Auth API role." }
   } }
 
+  # Brave Search (the AI builders' web research, the promoter and venue search): the key lives in Secrets Manager
+  # danzstak/ai/brave-search-key (JSON {"apiKey": ...}); this managed policy lets the Auth API read that one secret.
+  $bravePolicyName = "DanzStakBraveKeyRead"
+  $bravePolicyArn = "arn:aws:iam::$($identity.Account):policy/$bravePolicyName"
+  $bravePolicy = Join-Path $TempRoot "danzstak-brave-key-policy.json"
+  @{
+    Version = "2012-10-17"
+    Statement = @(@{ Sid = "BraveSearchKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/ai/brave-search-key-*" })
+  } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $bravePolicy -Encoding ascii
+  aws iam get-policy --policy-arn $bravePolicyArn --output json 2>$null | Out-Null
+  $bravePolicyExists = $LASTEXITCODE -eq 0
+  $global:LASTEXITCODE = 0
+  if (-not $bravePolicyExists) { Invoke-Change "Create managed policy $bravePolicyName (read danzstak/ai/brave-search-key)" {
+    aws iam create-policy --policy-name $bravePolicyName --policy-document "file://$bravePolicy" --output json | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Brave Search key policy could not be created." }
+  } }
+  $braveAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
+  if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
+  if ($braveAttached -notcontains $bravePolicyArn) { Invoke-Change "Attach $bravePolicyName to the Auth API role" {
+    aws iam attach-role-policy --role-name $RoleName --policy-arn $bravePolicyArn
+    if ($LASTEXITCODE -ne 0) { throw "Brave Search key policy could not be attached to the Auth API role." }
+  } }
+
+  # SIGMUND-ART (owner 18 Dec 2026: "Hugging Face schnell"): Sigmund's pictures come from FLUX.1-schnell through Hugging
+  # Face Inference Providers. The token lives in Secrets Manager danzstak/huggingface/sigmund-art (JSON {"apiKey": ...},
+  # saved by the owner in CloudShell); this managed policy lets the Auth API read that one secret.
+  $fluxPolicyName = "DanzStakHuggingFaceKeyRead"
+  $fluxPolicyArn = "arn:aws:iam::$($identity.Account):policy/$fluxPolicyName"
+  $fluxPolicy = Join-Path $TempRoot "danzstak-huggingface-key-policy.json"
+  @{
+    Version = "2012-10-17"
+    Statement = @(@{ Sid = "HuggingFaceKey"; Effect = "Allow"; Action = @("secretsmanager:GetSecretValue"); Resource = "arn:aws:secretsmanager:us-west-1:$($identity.Account):secret:danzstak/huggingface/sigmund-art-*" })
+  } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $fluxPolicy -Encoding ascii
+  aws iam get-policy --policy-arn $fluxPolicyArn --output json 2>$null | Out-Null
+  $fluxPolicyExists = $LASTEXITCODE -eq 0
+  $global:LASTEXITCODE = 0
+  if (-not $fluxPolicyExists) { Invoke-Change "Create managed policy $fluxPolicyName (read danzstak/huggingface/sigmund-art)" {
+    aws iam create-policy --policy-name $fluxPolicyName --policy-document "file://$fluxPolicy" --output json | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Hugging Face key policy could not be created." }
+  } }
+  $artAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
+  if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
+  if ($artAttached -notcontains $fluxPolicyArn) { Invoke-Change "Attach $fluxPolicyName to the Auth API role" {
+    aws iam attach-role-policy --role-name $RoleName --policy-arn $fluxPolicyArn
+    if ($LASTEXITCODE -ne 0) { throw "Hugging Face key policy could not be attached to the Auth API role." }
+  } }
+  # Stability retired its image API on 10 Dec 2026, so the role no longer needs its key: the old policy comes off. The
+  # policy and the secret themselves are left for the owner to delete.
+  $stabilityPolicyArn = "arn:aws:iam::$($identity.Account):policy/DanzStakStabilityKeyRead"
+  if ($artAttached -contains $stabilityPolicyArn) { Invoke-Change "Detach the retired DanzStakStabilityKeyRead from the Auth API role" {
+    aws iam detach-role-policy --role-name $RoleName --policy-arn $stabilityPolicyArn
+    if ($LASTEXITCODE -ne 0) { throw "The retired Stability key policy could not be detached from the Auth API role." }
+  } }
+
   # Ask Sigmund (spec 51): his instructions are DanzStak's own and never in the public repository. They live in the private
   # bucket danzstak-sigmund-private under sigmund/; this managed policy lets the Auth API read only those objects.
+  # The owner's "Run the test" (sigmund-eval.mjs, finder.md Part 24) writes Sigmund's answers to the listing test under
+  # sigmund-eval/ in the same bucket and reads them back to gather the day's file: that prefix only, read and write.
   $sigmundPolicyName = "DanzStakSigmundPromptRead"
   $sigmundPolicyArn = "arn:aws:iam::$($identity.Account):policy/$sigmundPolicyName"
   $sigmundPolicy = Join-Path $TempRoot "danzstak-sigmund-prompt-policy.json"
   @{
     Version = "2012-10-17"
-    Statement = @(@{ Sid = "SigmundPrompt"; Effect = "Allow"; Action = @("s3:GetObject"); Resource = "arn:aws:s3:::danzstak-sigmund-private/sigmund/*" })
+    Statement = @(
+      @{ Sid = "SigmundPrompt"; Effect = "Allow"; Action = @("s3:GetObject"); Resource = "arn:aws:s3:::danzstak-sigmund-private/sigmund/*" },
+      @{ Sid = "SigmundEval"; Effect = "Allow"; Action = @("s3:GetObject", "s3:PutObject"); Resource = "arn:aws:s3:::danzstak-sigmund-private/sigmund-eval/*" }
+    )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $sigmundPolicy -Encoding ascii
-  aws iam get-policy --policy-arn $sigmundPolicyArn --output json 2>$null | Out-Null
+  $sigmundLive = aws iam get-policy --policy-arn $sigmundPolicyArn --output json 2>$null | ConvertFrom-Json
   $sigmundPolicyExists = $LASTEXITCODE -eq 0
   $global:LASTEXITCODE = 0
-  if (-not $sigmundPolicyExists) { Invoke-Change "Create managed policy $sigmundPolicyName (read danzstak-sigmund-private/sigmund/*)" {
+  if (-not $sigmundPolicyExists) { Invoke-Change "Create managed policy $sigmundPolicyName (read danzstak-sigmund-private/sigmund/*, read and write sigmund-eval/*)" {
     aws iam create-policy --policy-name $sigmundPolicyName --policy-document "file://$sigmundPolicy" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Sigmund prompt policy could not be created." }
-  } }
+  } } else {
+    $sigmundLiveDocument = aws iam get-policy-version --policy-arn $sigmundPolicyArn --version-id $sigmundLive.Policy.DefaultVersionId --query 'PolicyVersion.Document' --output json | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0) { throw "Sigmund prompt policy could not be read." }
+    $sigmundWanted = Get-StatementMap (Get-Content -LiteralPath $sigmundPolicy -Raw | ConvertFrom-Json)
+    $sigmundHave = Get-StatementMap $sigmundLiveDocument
+    $sigmundSame = $sigmundWanted.Count -eq $sigmundHave.Count -and -not @($sigmundWanted.Keys | Where-Object { $sigmundHave[$_] -ne $sigmundWanted[$_] }).Count
+    if (-not $sigmundSame) { Invoke-Change "Update managed policy $sigmundPolicyName" {
+      $versions = @(aws iam list-policy-versions --policy-arn $sigmundPolicyArn --query 'Versions[?IsDefaultVersion==`false`]' --output json | ConvertFrom-Json | Sort-Object CreateDate)
+      if ($versions.Count -ge 4) { aws iam delete-policy-version --policy-arn $sigmundPolicyArn --version-id $versions[0].VersionId }
+      aws iam create-policy-version --policy-arn $sigmundPolicyArn --policy-document "file://$sigmundPolicy" --set-as-default --output json | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "Sigmund prompt policy could not be updated." }
+    } }
+  }
   $sigmundAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
   if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
   if ($sigmundAttached -notcontains $sigmundPolicyArn) { Invoke-Change "Attach $sigmundPolicyName to the Auth API role" {
@@ -496,7 +617,11 @@ try {
 
   # Delete my account (ACCT part 2, owner 2026-11-30; account-eraser.mjs): seven days after a member asks, the eraser
   # removes everything they made or that names them, across the Auth API's tables and SYNC's, every version of their
-  # media under their own four folders, and last the sign-in itself. Money records are kept without the name.
+  # media under their own folders, and last the sign-in itself. Money records are kept without the name. SIGMUND-ART
+  # (sigmund-art.mjs) keeps pictures under sigmund/art/: the Auth API writes them there, and a member's own edits sit in
+  # sigmund/art/<their prefix>/, erased with the rest. SIGMUND-DOCS (sigmund-docs.mjs): the files a member attaches in Ask
+  # Sigmund are uploaded with the Auth API's signature into users/<their prefix>/sigmund/ only, erased with users/.
+  # The policy is updated in place when it changes.
   $eraserPolicyName = "DanzStakAccountEraser"
   $eraserPolicyArn = "arn:aws:iam::$($identity.Account):policy/$eraserPolicyName"
   $eraserPolicy = Join-Path $TempRoot "danzstak-account-eraser-policy.json"
@@ -512,19 +637,35 @@ try {
         Action = @("dynamodb:Query", "dynamodb:Scan", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:UpdateItem")
         Resource = @($eraserTables | ForEach-Object { "arn:aws:dynamodb:us-west-1:$($identity.Account):table/$_"; "arn:aws:dynamodb:us-west-1:$($identity.Account):table/$_/index/*" })
       },
-      @{ Sid = "ListMemberMediaVersions"; Effect = "Allow"; Action = @("s3:ListBucketVersions"); Resource = "arn:aws:s3:::$eraserBucket"; Condition = @{ StringLike = @{ "s3:prefix" = @("users/*", "stories/*", "messages/*", "epk/*") } } },
-      @{ Sid = "EraseMemberMedia"; Effect = "Allow"; Action = @("s3:DeleteObject", "s3:DeleteObjectVersion"); Resource = @("arn:aws:s3:::$eraserBucket/users/*", "arn:aws:s3:::$eraserBucket/stories/*", "arn:aws:s3:::$eraserBucket/messages/*", "arn:aws:s3:::$eraserBucket/epk/*") },
+      @{ Sid = "ListMemberMediaVersions"; Effect = "Allow"; Action = @("s3:ListBucketVersions"); Resource = "arn:aws:s3:::$eraserBucket"; Condition = @{ StringLike = @{ "s3:prefix" = @("users/*", "stories/*", "messages/*", "epk/*", "sigmund/art/*") } } },
+      @{ Sid = "EraseMemberMedia"; Effect = "Allow"; Action = @("s3:DeleteObject", "s3:DeleteObjectVersion"); Resource = @("arn:aws:s3:::$eraserBucket/users/*", "arn:aws:s3:::$eraserBucket/stories/*", "arn:aws:s3:::$eraserBucket/messages/*", "arn:aws:s3:::$eraserBucket/epk/*", "arn:aws:s3:::$eraserBucket/sigmund/art/*") },
+      @{ Sid = "SigmundArtWrite"; Effect = "Allow"; Action = @("s3:PutObject"); Resource = "arn:aws:s3:::$eraserBucket/sigmund/art/*" },
+      @{ Sid = "SigmundDocsWrite"; Effect = "Allow"; Action = @("s3:PutObject"); Resource = "arn:aws:s3:::$eraserBucket/users/*/sigmund/*" },
       @{ Sid = "EraseSignIn"; Effect = "Allow"; Action = @("cognito-idp:AdminDeleteUser", "cognito-idp:ListUsers"); Resource = "arn:aws:cognito-idp:us-east-1:$($identity.Account):userpool/*" },
+      # SIGNUP-TIMEOUT (owner 2026-12-21): clear sign-ups that never entered their email code, on the one member pool only.
+      @{ Sid = "SignupTimeout"; Effect = "Allow"; Action = @("cognito-idp:ListUsers", "cognito-idp:AdminGetUser", "cognito-idp:AdminDeleteUser"); Resource = "arn:aws:cognito-idp:us-east-1:$($identity.Account):userpool/us-east-1_qA4B46ilc" },
       @{ Sid = "DropCachedMedia"; Effect = "Allow"; Action = @("cloudfront:CreateInvalidation"); Resource = "arn:aws:cloudfront::$($identity.Account):distribution/*" }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $eraserPolicy -Encoding ascii
-  aws iam get-policy --policy-arn $eraserPolicyArn --output json 2>$null | Out-Null
+  $eraserLive = aws iam get-policy --policy-arn $eraserPolicyArn --output json 2>$null | ConvertFrom-Json
   $eraserPolicyExists = $LASTEXITCODE -eq 0
   $global:LASTEXITCODE = 0
   if (-not $eraserPolicyExists) { Invoke-Change "Create managed policy $eraserPolicyName (erase a deleted account)" {
     aws iam create-policy --policy-name $eraserPolicyName --policy-document "file://$eraserPolicy" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Account eraser policy could not be created." }
-  } }
+  } } else {
+    $eraserLiveDocument = aws iam get-policy-version --policy-arn $eraserPolicyArn --version-id $eraserLive.Policy.DefaultVersionId --query 'PolicyVersion.Document' --output json | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0) { throw "Account eraser policy could not be read." }
+    $eraserWanted = Get-StatementMap (Get-Content -LiteralPath $eraserPolicy -Raw | ConvertFrom-Json)
+    $eraserHave = Get-StatementMap $eraserLiveDocument
+    $eraserSame = $eraserWanted.Count -eq $eraserHave.Count -and -not @($eraserWanted.Keys | Where-Object { $eraserHave[$_] -ne $eraserWanted[$_] }).Count
+    if (-not $eraserSame) { Invoke-Change "Update managed policy $eraserPolicyName" {
+      $versions = @(aws iam list-policy-versions --policy-arn $eraserPolicyArn --query 'Versions[?IsDefaultVersion==`false`]' --output json | ConvertFrom-Json | Sort-Object CreateDate)
+      if ($versions.Count -ge 4) { aws iam delete-policy-version --policy-arn $eraserPolicyArn --version-id $versions[0].VersionId }
+      aws iam create-policy-version --policy-arn $eraserPolicyArn --policy-document "file://$eraserPolicy" --set-as-default --output json | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "Account eraser policy could not be updated." }
+    } }
+  }
   $eraserAttached = @(aws iam list-attached-role-policies --role-name $RoleName --query 'AttachedPolicies[].PolicyArn' --output json | ConvertFrom-Json)
   if ($LASTEXITCODE -ne 0) { throw "Auth API role policies could not be read." }
   if ($eraserAttached -notcontains $eraserPolicyArn) { Invoke-Change "Attach $eraserPolicyName to the Auth API role" {
@@ -728,6 +869,37 @@ try {
     throw "Auth API deployment status is $($configuration.LastUpdateStatus)."
   }
 
+  # The payments function runs this same code (handler index.handler): it serves both Stripe webhooks, booking-credit and
+  # contact-unlock checkout and booking-email sends. Every deploy uploads the same bundle to it, so it never falls behind
+  # again (it ran 11 Dec code until 15 Dec). Code only: its settings (Stripe keys, the live switch, memory) stay exactly as
+  # they are and change only from CloudShell. test-deploy-payments-function.cjs checks this block.
+  $PaymentsFunctionName = "DANZSTAK-TourManager-Stripe-Test"
+  $previousErrorPreference = $ErrorActionPreference
+  $ErrorActionPreference = "SilentlyContinue"
+  $paymentsJson = aws lambda get-function-configuration --region $Region --function-name $PaymentsFunctionName --output json 2>$null
+  $paymentsReadExit = $LASTEXITCODE
+  $ErrorActionPreference = $previousErrorPreference
+  if ($paymentsReadExit -ne 0) {
+    Write-Host "::warning::SKIP  Payments function code: this account can't reach $PaymentsFunctionName yet, so it keeps its current code. Update the deploy role (docs/DEPLOY.md, Payments function) or run this script from CloudShell."
+  } else {
+    $paymentsConfiguration = $paymentsJson | ConvertFrom-Json
+    if ($paymentsConfiguration.Handler -ne "index.handler") { throw "Payments function handler is $($paymentsConfiguration.Handler), not index.handler, so its code was left alone." }
+    Invoke-Change "Upload the same code to the payments function $PaymentsFunctionName (code only, settings unchanged)" {
+      aws lambda update-function-code `
+        --region $Region `
+        --function-name $PaymentsFunctionName `
+        --zip-file "fileb://$Bundle" `
+        --output json | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "Payments function code deployment failed." }
+      aws lambda wait function-updated --region $Region --function-name $PaymentsFunctionName
+      if ($LASTEXITCODE -ne 0) { throw "Payments function did not finish updating." }
+      $paymentsAfter = aws lambda get-function-configuration --region $Region --function-name $PaymentsFunctionName --output json | ConvertFrom-Json
+      if ($LASTEXITCODE -ne 0 -or $paymentsAfter.LastUpdateStatus -ne "Successful") { throw "Payments function deployment status is $($paymentsAfter.LastUpdateStatus)." }
+      if ($paymentsAfter.CodeSha256 -ne $configuration.CodeSha256) { throw "Payments function code differs from the Auth API code after the upload." }
+      Write-Host "Payments function $PaymentsFunctionName runs the same code as the Auth API."
+    }
+  }
+
   $sesTopicName = "DANZSTAK-TourManager-SES-Events"
   if (-not $DryRun) {
     $sesTopicArn = aws sns create-topic --region $Region --name $sesTopicName --query TopicArn --output text
@@ -815,7 +987,7 @@ try {
     aws apigatewayv2 create-route --region $Region --api-id $ApiId --route-key "POST /tour/route" --target "integrations/$AuthIntegrationId" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Tour route API creation failed." }
   } }
-  foreach ($routeKey in @("GET /club-directory/contacts", "POST /club-directory/contacts", "POST /tour-manager/stripe/webhook", "POST /sync-network-number/stripe/webhook", "POST /tour-manager/checkout", "GET /tour-manager/credits", "GET /tour-manager/refunds", "POST /tour-manager/refunds/quote", "POST /tour-manager/refunds/accept", "GET /tour-manager/outreach", "POST /tour-manager/outreach/preflight", "POST /tour-manager/opt-out", "POST /tour-manager/reply", "POST /tour-manager/outreach/reply", "POST /tour-manager/outreach/use-date", "POST /tour-manager/outreach/use-status", "POST /tour-manager/contact-unlock/checkout", "GET /tour-manager/contact-unlocks", "POST /phone-number/checkout", "GET /phone-number/entitlement", "POST /sync-network-number/checkout", "GET /sync-network-number/entitlement", "POST /tour-manager/emails/send", "POST /venues/search", "POST /tour/manual-venue", "POST /record-stores/search", "GET /record-store-workspace", "POST /record-store-workspace", "GET /booking-pipeline", "POST /booking-pipeline", "PATCH /booking-pipeline/identity", "GET /epk", "POST /epk", "DELETE /epk", "POST /epk/qr", "POST /epk/share", "POST /epk/outreach-share", "GET /epk/outreach-share", "POST /epk/outreach/{shareId}", "GET /epk/public/{publicId}", "GET /epk/search", "GET /mix/slots", "POST /epk/covers", "GET /epk/covers/picture", "PATCH /comments/{commentId}", "POST /epk/mixes", "GET /epk/mixes", "POST /epk/import", "GET /epk/import", "POST /epk/facebook", "GET /epk/facebook", "POST /epk/best-photo", "GET /epk/best-photo", "GET /epk/player", "GET /epk/preview", "POST /hometown-look", "GET /hometown-look", "GET /sigmund", "POST /sigmund/chat", "POST /sigmund/forget", "GET /ops/summary", "GET /ops/me", "GET /ops/members", "GET /ops/account", "POST /ops/credits", "POST /ops/action", "GET /ops/log", "GET /ops/reports", "POST /ops/report", "GET /ops/waitlist", "POST /ops/waitlist", "GET /ops/codes", "POST /ops/codes", "GET /ops/assets", "POST /ops/assets", "GET /ops/outlets", "POST /ops/outlets", "GET /signal-invite/{kind}/{token}", "POST /signal-invite/{kind}/{token}", "GET /gift/redeem", "POST /gift/redeem", "GET /card-credit", "POST /card-credit/claim", "GET /ops/ads", "POST /ops/ads", "GET /ops/sigmund", "POST /ops/sigmund", "GET /ops/press", "GET /me/dashboard", "POST /me/dashboard", "GET /me/campaigns", "GET /ads", "POST /ads/seen", "GET /ads/go/{adId}", "POST /fans/join", "GET /fans/me", "POST /fans/me", "GET /fans/count", "GET /fans/confirm/{token}", "POST /fans/confirm/{token}", "GET /fans/u/{token}", "POST /fans/u/{token}", "GET /fans/newsletter", "POST /fans/newsletter", "POST /fans/newsletter/test", "POST /fans/newsletter/ai", "POST /fans/newsletter/templates", "GET /fans/img/{artistId}/{newsId}/{index}", "GET /fans/view/{artistId}/{newsId}", "GET /fans/newsletter/history", "GET /fans/o/{artistId}/{newsId}", "GET /fans/go/{artistId}/{newsId}/{kind}/{index}", "GET /fans/senders", "POST /fans/senders", "GET /signal/stories", "POST /signal/stories", "DELETE /signal/stories/{storyId}", "POST /signal/stories/{storyId}", "GET /signal/story/{storyId}", "GET /signal/mine", "GET /signal/rss", "GET /signal/videos", "GET /share/signal/{storyId}", "GET /share/signal/{storyId}/{picture}", "POST /epk/shared/{publicId}", "POST /epk/share-card", "GET /share/epk/{publicId}", "GET /share/epk/{publicId}/card", "GET /share/post/{postId}", "GET /share/post/{postId}/card", "GET /share/post/{postId}/data", "GET /mail/u/{token}", "POST /mail/u/{token}", "GET /mail/yes/{token}", "POST /mail/yes/{token}", "GET /signup/status", "POST /waitlist", "GET /account/deletion", "POST /account/deletion", "POST /account/deletion/keep", "GET /epk/ai", "POST /epk/ai/identify", "POST /epk/ai/confirm", "POST /epk/ai/build", "POST /epk/ai/step", "POST /epk/ai/review", "POST /epk/ai/rewrite", "GET /epk/ai/picture/{index}", "GET /profile/ai", "POST /profile/ai/draft", "GET /shop/ai", "POST /shop/ai/setup", "POST /shop/ai/listing", "GET /epk/verify", "POST /epk/verify/code", "POST /epk/verify/check", "POST /epk/verify/review", "POST /epk/verify/report", "GET /epk/verify/reviews", "POST /epk/verify/reviews", "POST /tour-manager/ai-epk/checkout", "GET /follows", "POST /follows", "DELETE /follows/{memberId}", "GET /albums", "POST /albums", "GET /albums/{albumId}", "PATCH /albums/{albumId}", "DELETE /albums/{albumId}", "POST /albums/{albumId}/items", "DELETE /albums/{albumId}/items/{itemId}", "GET /review-targets", "GET /reviews", "POST /reviews", "PATCH /reviews/{reviewId}", "DELETE /reviews/{reviewId}", "GET /tours", "POST /tours", "DELETE /tours/{tourId}", "GET /marketplace/store", "GET /marketplace/bazaar", "GET /marketplace/bazaar/{productId}", "POST /marketplace/bazaar/{productId}/checkout", "GET /marketplace/purchases", "GET /marketplace/purchases/{orderId}", "POST /marketplace/purchases/{orderId}/received", "GET /marketplace/sales", "POST /marketplace/sales/{orderId}/ship", "PUT /marketplace/store", "GET /marketplace/shop", "PUT /marketplace/shop", "GET /marketplace/shop/{memberId}", "POST /marketplace/products", "POST /marketplace/products/import", "PATCH /marketplace/products/{productId}", "DELETE /marketplace/products/{productId}", "POST /marketplace/store/products", "PATCH /marketplace/store/products/{productId}", "DELETE /marketplace/store/products/{productId}", "GET /marketplace/events", "POST /marketplace/events", "GET /marketplace/events/{eventId}", "PATCH /marketplace/events/{eventId}", "POST /marketplace/events/{eventId}/tiers", "GET /auth/reset-password", "GET /auth/sessions", "DELETE /auth/sessions/{deviceId}", "POST /auth/sessions/revoke-others", "GET /auth/reauth", "POST /groups/{groupId}/everyone", "GET /call-translate", "POST /call-translate/stream", "POST /call-translate/minute", "POST /call-translate/text", "GET /signal/issue/{issue}", "GET /signal/issues", "POST /ops/signal-issue", "GET /share/signal/issue/{number}")) {
+  foreach ($routeKey in @("GET /club-directory/contacts", "POST /club-directory/contacts", "POST /tour-manager/stripe/webhook", "POST /sync-network-number/stripe/webhook", "POST /tour-manager/checkout", "GET /tour-manager/credits", "GET /tour-manager/refunds", "POST /tour-manager/refunds/quote", "POST /tour-manager/refunds/accept", "GET /tour-manager/outreach", "POST /tour-manager/outreach/preflight", "POST /tour-manager/opt-out", "POST /tour-manager/reply", "POST /tour-manager/outreach/reply", "POST /tour-manager/outreach/use-date", "POST /tour-manager/outreach/use-status", "POST /tour-manager/contact-unlock/checkout", "GET /tour-manager/contact-unlocks", "POST /phone-number/checkout", "GET /phone-number/entitlement", "POST /sync-network-number/checkout", "GET /sync-network-number/entitlement", "POST /tour-manager/emails/send", "POST /venues/search", "POST /tour/manual-venue", "POST /record-stores/search", "GET /record-store-workspace", "POST /record-store-workspace", "GET /booking-pipeline", "POST /booking-pipeline", "PATCH /booking-pipeline/identity", "GET /epk", "POST /epk", "DELETE /epk", "POST /epk/qr", "POST /epk/share", "POST /epk/outreach-share", "GET /epk/outreach-share", "POST /epk/outreach/{shareId}", "GET /epk/public/{publicId}", "GET /epk/search", "GET /mix/slots", "POST /epk/covers", "GET /epk/covers/picture", "PATCH /comments/{commentId}", "POST /epk/mixes", "GET /epk/mixes", "POST /epk/import", "GET /epk/import", "POST /epk/facebook", "GET /epk/facebook", "POST /epk/best-photo", "GET /epk/best-photo", "GET /epk/player", "GET /epk/preview", "POST /hometown-look", "GET /hometown-look", "GET /sigmund", "POST /sigmund/chat", "POST /sigmund/forget", "POST /sigmund/upload", "GET /ops/summary", "GET /ops/me", "GET /ops/members", "GET /ops/account", "POST /ops/credits", "POST /ops/action", "GET /ops/log", "GET /ops/reports", "POST /ops/report", "GET /ops/waitlist", "POST /ops/waitlist", "GET /ops/codes", "POST /ops/codes", "GET /ops/assets", "POST /ops/assets", "GET /ops/outlets", "POST /ops/outlets", "GET /signal-invite/{kind}/{token}", "POST /signal-invite/{kind}/{token}", "GET /gift/redeem", "POST /gift/redeem", "GET /card-credit", "POST /card-credit/claim", "GET /ops/ads", "POST /ops/ads", "GET /ops/sigmund", "POST /ops/sigmund", "GET /ops/press", "GET /ops/press/replies", "POST /ops/press/replies", "POST /ops/press/reply-tokens", "GET /ops/campaigns", "GET /me/dashboard", "POST /me/dashboard", "GET /me/campaigns", "GET /ads", "POST /ads/seen", "GET /ads/go/{adId}", "POST /fans/join", "GET /fans/me", "POST /fans/me", "GET /fans/count", "GET /fans/confirm/{token}", "POST /fans/confirm/{token}", "GET /fans/u/{token}", "POST /fans/u/{token}", "GET /fans/newsletter", "POST /fans/newsletter", "POST /fans/newsletter/test", "POST /fans/newsletter/ai", "POST /fans/newsletter/templates", "GET /fans/img/{artistId}/{newsId}/{index}", "GET /fans/view/{artistId}/{newsId}", "GET /fans/newsletter/history", "GET /fans/o/{artistId}/{newsId}", "GET /fans/go/{artistId}/{newsId}/{kind}/{index}", "GET /fans/senders", "POST /fans/senders", "GET /signal/stories", "POST /signal/stories", "DELETE /signal/stories/{storyId}", "POST /signal/stories/{storyId}", "GET /signal/story/{storyId}", "GET /signal/mine", "GET /signal/rss", "GET /signal/videos", "GET /share/signal/{storyId}", "GET /share/signal/{storyId}/{picture}", "POST /epk/shared/{publicId}", "POST /epk/share-card", "GET /share/epk/{publicId}", "GET /share/epk/{publicId}/card", "GET /share/post/{postId}", "GET /share/post/{postId}/card", "GET /share/post/{postId}/data", "GET /mail/u/{token}", "POST /mail/u/{token}", "GET /mail/yes/{token}", "POST /mail/yes/{token}", "GET /signup/status", "POST /waitlist", "GET /account/deletion", "POST /account/deletion", "POST /account/deletion/keep", "GET /epk/ai", "POST /epk/ai/identify", "POST /epk/ai/confirm", "POST /epk/ai/build", "POST /epk/ai/step", "POST /epk/ai/review", "POST /epk/ai/rewrite", "GET /epk/ai/picture/{index}", "GET /profile/ai", "POST /profile/ai/draft", "GET /shop/ai", "POST /shop/ai/setup", "POST /shop/ai/listing", "GET /epk/verify", "POST /epk/verify/code", "POST /epk/verify/check", "POST /epk/verify/review", "POST /epk/verify/report", "GET /epk/verify/reviews", "POST /epk/verify/reviews", "POST /tour-manager/ai-epk/checkout", "GET /follows", "POST /follows", "DELETE /follows/{memberId}", "GET /albums", "POST /albums", "GET /albums/{albumId}", "PATCH /albums/{albumId}", "DELETE /albums/{albumId}", "POST /albums/{albumId}/items", "DELETE /albums/{albumId}/items/{itemId}", "GET /review-targets", "GET /reviews", "POST /reviews", "PATCH /reviews/{reviewId}", "DELETE /reviews/{reviewId}", "GET /tours", "POST /tours", "DELETE /tours/{tourId}", "GET /marketplace/store", "GET /marketplace/bazaar", "GET /marketplace/bazaar/{productId}", "POST /marketplace/bazaar/{productId}/checkout", "GET /marketplace/purchases", "GET /marketplace/purchases/{orderId}", "POST /marketplace/purchases/{orderId}/received", "GET /marketplace/sales", "POST /marketplace/sales/{orderId}/ship", "PUT /marketplace/store", "GET /marketplace/shop", "PUT /marketplace/shop", "GET /marketplace/shop/{memberId}", "POST /marketplace/products", "POST /marketplace/products/import", "PATCH /marketplace/products/{productId}", "DELETE /marketplace/products/{productId}", "POST /marketplace/store/products", "PATCH /marketplace/store/products/{productId}", "DELETE /marketplace/store/products/{productId}", "GET /marketplace/events", "POST /marketplace/events", "GET /marketplace/events/{eventId}", "PATCH /marketplace/events/{eventId}", "POST /marketplace/events/{eventId}/tiers", "GET /auth/reset-password", "GET /auth/sessions", "DELETE /auth/sessions/{deviceId}", "POST /auth/sessions/revoke-others", "GET /auth/reauth", "POST /groups/{groupId}/everyone", "GET /call-translate", "POST /call-translate/stream", "POST /call-translate/minute", "POST /call-translate/text", "GET /signal/issue/{issue}", "GET /signal/issues", "POST /ops/signal-issue", "GET /share/signal/issue/{number}", "POST /ops/founding-backfill", "GET /founding", "POST /founding", "GET /referral", "POST /referral/check", "POST /referral/welcome", "POST /booked-news", "GET /booked-news/draft", "GET /sigmund/art", "POST /sigmund/art", "GET /sigmund/event-art", "POST /sigmund/event-art", "GET /sigmund/outreach", "POST /sigmund/outreach", "GET /outreach/unsubscribe/{token}", "POST /outreach/unsubscribe/{token}", "GET /mcp", "POST /mcp")) {
     $existing = ($routes.Items | Where-Object { $_.RouteKey -eq $routeKey } | Select-Object -First 1).RouteId
     if ([string]::IsNullOrWhiteSpace([string]$existing)) { Invoke-Change "Create API route $routeKey" {
       if ($routeState.Count -ge 300) {
@@ -868,51 +1040,51 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Obsolete native authentication API permission could not be removed." }
   } }
   if ($permission -notmatch "AllowTourRouteFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowTourRouteFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourRouteFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/POST/tour/route" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourRouteFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/POST/tour/route" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Tour route API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowVenueSearchFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowVenueSearchFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowVenueSearchFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/POST/venues/search" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowVenueSearchFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/POST/venues/search" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Venue search API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowManualVenueFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowManualVenueFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowManualVenueFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/POST/tour/manual-venue" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowManualVenueFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/POST/tour/manual-venue" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Manual venue API invoke permission failed." }
   } }
   if ($permission -notmatch "api-club-directory-contacts") { Invoke-Change "Allow API Gateway to invoke the Auth API (api-club-directory-contacts)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id api-club-directory-contacts --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/club-directory/contacts" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id api-club-directory-contacts --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/club-directory/contacts" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Trusted contacts API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowRecordStoresFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowRecordStoresFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowRecordStoresFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/POST/record-stores/search" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowRecordStoresFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/POST/record-stores/search" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Record store API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowRecordStoreWorkspaceFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowRecordStoreWorkspaceFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowRecordStoreWorkspaceFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/record-store-workspace" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowRecordStoreWorkspaceFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/record-store-workspace" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Record-store workspace API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowAlbumsFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowAlbumsFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowAlbumsFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/albums*" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowAlbumsFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/albums*" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Albums API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowEpkFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowEpkFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowEpkFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/epk*" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowEpkFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/epk*" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "EPK API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowTourPlansFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowTourPlansFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourPlansFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/tours*" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourPlansFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/tours*" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Tour plans API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowBookingPipelineFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowBookingPipelineFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowBookingPipelineFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/booking-pipeline" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowBookingPipelineFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/booking-pipeline" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Booking pipeline API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowReviewsFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowReviewsFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowReviewsFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/review*" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowReviewsFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/review*" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Reviews API invoke permission failed." }
   } }
   if ($permission -notmatch "AllowTourManagerBillingFromApiGateway") { Invoke-Change "Allow API Gateway to invoke the Auth API (AllowTourManagerBillingFromApiGateway)" {
-    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourManagerBillingFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:635288116224:${ApiId}/*/*/tour-manager/*" --output json | Out-Null
+    aws lambda add-permission --region $Region --function-name $FunctionName --statement-id AllowTourManagerBillingFromApiGateway --action lambda:InvokeFunction --principal apigateway.amazonaws.com --source-arn "arn:aws:execute-api:${Region}:$($identity.Account):${ApiId}/*/*/tour-manager/*" --output json | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Tour Manager billing API invoke permission failed." }
   } }
   # Owner 2026-11-26 (two phones: "Live translation isn't available right now"): the /call-translate routes were created,

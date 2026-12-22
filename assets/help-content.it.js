@@ -24,7 +24,7 @@
         { soon: "Shop Manager AI non è ancora in vendita." } ] },
       { id: "email", q: "Quanto costa un'email di booking?", a: [
         { price: "$3.65" },
-        "Dal Booking Agent scegli locali, negozi di dischi, radio o stampa, e ognuno riceve un'email personale con un link privato al tuo EPK. Le risposte ti arrivano in SYNC.",
+        "Dal Palco scegli locali, negozi di dischi, radio o stampa, e ognuno riceve un'email personale con un link privato al tuo EPK. Le risposte ti arrivano in SYNC.",
         "Un'email è un credito. Il credito viene usato solo quando il locale apre il tuo EPK; se non lo apre entro 30 giorni, ti torna indietro." ] },
       { id: "packs", q: "Cosa sono i pacchetti Starter, Club e Tour?", a: [
         { price: "$22.20+" },
@@ -63,7 +63,7 @@
         "I pagamenti sono reali: chi compra paga con carta tramite Stripe." ] },
       { id: "tickets", q: "Come funzionano i biglietti degli eventi?", a: [
         { price: "6%" },
-        "Un promoter pubblica un evento con un flyer o un video di 15 secondi e vende i biglietti su DanzStak, oppure mette il link a un sito di biglietti esterno. Ogni biglietto porta il nome di chi lo compra, a meno che il promoter non lo disattivi. I soldi dei biglietti restano fermi fino a dopo il concerto.",
+        "Un promoter pubblica un evento con un flyer o un video di 15 secondi e vende i biglietti su DanzStak, oppure mette il link a un sito di biglietti esterno. Ogni biglietto porta il nome di chi lo compra, a meno che il promoter non lo disattivi. I soldi dei biglietti restano fermi fino a dopo il concerto. Il promoter riceve il prezzo pieno del biglietto; chi compra paga il prezzo più la commissione di DanzStak (6%, più $1 sugli ordini sotto i $30).",
         "I pagamenti sono reali: chi compra paga con carta tramite Stripe." ] },
       { id: "pivot", q: "Cos'è Pivot?", a: [
         { price: "Gratis" },
@@ -76,6 +76,10 @@
       { id: "join", q: "Come mi iscrivo?", a: [
         { steps: ["Apri danzstak.com e spunta la casella per accettare i Termini di servizio e l'Informativa sulla privacy.", "Tocca Registrati e crea il tuo account con un'email e una password.", "Scegli il tuo nome e il tuo @username. Tutti li scelgono prima di usare DanzStak; devono essere unici tutti e due.", "DanzStak ti propone poi di configurare SYNC su questo dispositivo. Puoi farlo subito o toccare \"Più tardi — solo messaggi\"."] },
         "DanzStak è in prova con un numero limitato di account. Quando tutti i posti sono presi, la pagina dice \"I posti di prova sono finiti\": lascia la tua email in lista d'attesa e ti scriviamo una volta quando si aprono i posti." ] },
+      { id: "founding", q: "Cos'è il regalo per i membri fondatori?", a: [
+        "I membri fondatori ricevono gratis un AI EPK e un profilo AI. Iscriviti gratis.",
+        "Arriva da solo quando ti iscrivi mentre ci sono posti liberi, e lo ricevono anche i membri che erano già dentro. Te lo dice la campanella, e Mix mostra una scheda finché non crei il tuo AI EPK o chiudi la scheda.",
+        "L'AI EPK include quello che include uno acquistato: i suoi restyling AI e un'email di booking." ] },
       { id: "install", q: "Come metto DanzStak sul telefono?", a: [
         { list: ["Android: apri danzstak.com in Chrome e tocca Installa per Android (oppure il menu ⋮ di Chrome, poi Installa app).", "iPhone e iPad: apri danzstak.com in Safari, tocca Condividi, poi Aggiungi alla schermata Home."] },
         "DuckDuckGo e i browser dentro Facebook, Instagram o TikTok non possono installare l'app. DanzStak mostra Apri in Chrome (Android) o Copia link (iPhone, poi incollalo in Safari).",
@@ -182,7 +186,7 @@
       { id: "whatEpk", q: "Che cos'è un EPK?", a: [
         "Un press kit elettronico: una pagina che un locale o un promoter apre per vedere chi sei, ascoltarti e guardarti, e capire come ingaggiarti. Crearne uno su DanzStak è gratis." ] },
       { id: "build", q: "Come creo il mio EPK?", a: [
-        { steps: ["Menu → Crea EPK. La guida ha cinque passi: nome, presentazione o bio, un link alla musica, una foto stampa, un contatto booking.", "Aggiungi il resto che hai: uscite, concerti, link video, file stampa, stage plot e rider.", "Scegli uno stile (Techno, Punk, Metal, House / EDM o Feste). Cambiare stile non cambia mai le tue parole.", "Tocca Salva bozza privata quando vuoi. Una bozza non la vede nessuno."] },
+        { steps: ["Menu → Crea EPK. La guida ha cinque passi: nome, presentazione o bio, un link alla musica, una foto stampa, un contatto booking.", "Aggiungi il resto che hai: uscite, concerti, link video, file stampa, stage plot e rider.", "Scegli uno stile: Techno, Punk, Metal, House / EDM, o uno stile per feste e stagioni (Stagionale, che cambia con il calendario, Natale, Capodanno, San Valentino e altri). Cambiare stile non cambia mai le tue parole.", "Tocca Salva bozza privata quando vuoi. Una bozza non la vede nessuno."] },
         "DanzStak non ospita musica: aggiungi link a Bandcamp, SoundCloud, Spotify, YouTube e altri.",
         "Sotto Uscite, Trova le copertine dai miei link prende la copertina di ogni disco dai tuoi link di Bandcamp, Spotify, Apple Music, Tidal, Deezer e altri. Conferma che sono tue e finiscono sulle loro uscite.", "Un'uscita con lo stesso nome di uno dei tuoi link in Ascolta ha un tasto play sulla copertina: apre il lettore del sito (Bandcamp, Spotify, Apple Music, SoundCloud, Deezer, Tidal). DanzStak non conserva mai la tua musica." ] },
       { id: "verifyAct", q: "Perché non posso ancora pubblicare?", a: [
@@ -210,12 +214,12 @@
         "Cerca anche su Mixcloud e su molti negozi e siti di streaming. Per togliere una pagina sbagliata, tocca Qualcosa non va? Controlla le pagine prima della creazione.",
         "Costa $6.30 ($5 + commissione). I pagamenti sono reali: l'importo viene addebitato sulla tua carta." ] }
     ] },
-    { id: "booking", title: "Booking Agent", articles: [
+    { id: "booking", title: "Il Palco", articles: [
       { id: "how", q: "Come funziona il booking?", a: [
-        { steps: ["Menu → Booking Agent. Scrivi dove vuoi suonare, in una frase, e tocca Pianifica il giro.", "Tocca Trova locali e aggiungi alla tua lista di booking quelli che ti piacciono.", "Apri Controlla i locali scelti. Per ogni locale applica una proposta, completala e tocca Anteprima dell'email esatta.", "Tocca Approva e invia. Ogni email contiene un link privato al tuo EPK per quel locale."] },
+        { steps: ["Menu → Il Palco. Scrivi dove vuoi suonare, in una frase, e tocca Pianifica il giro.", "Tocca Trova locali e aggiungi alla tua lista di booking quelli che ti piacciono.", "Apri Controlla i locali scelti. Per ogni locale applica una proposta, completala e tocca Anteprima dell'email esatta.", "Tocca Approva e invia. Ogni email contiene un link privato al tuo EPK per quel locale."] },
         "Ti serve un EPK pubblicato con un nome, una foto, una bio, un link alla musica, un video o una foto dal vivo e un contatto booking. Niente viene mai inviato senza la tua approvazione." ] },
       { id: "credits", q: "Quanto costa un'email di booking?", a: [
-        "Un'email di booking usa un credito. Un credito costa $3.65 tutto incluso ($2.50 più la commissione DanzStak). Tocca Compra crediti in alto nel Booking Agent o nella tua dashboard di booking per comprarne 1, 5, 10 o 20.",
+        "Un'email di booking usa un credito. Un credito costa $3.65 tutto incluso ($2.50 più la commissione DanzStak). Tocca Compra crediti in alto nel Palco o nella tua dashboard di booking per comprarne 1, 5, 10 o 20.",
         "Se il locale non apre il tuo EPK entro 30 giorni, o l'indirizzo non è raggiungibile, il credito torna nel tuo saldo." ] },
       { id: "limits", q: "Ci sono limiti agli invii?", a: [
         { list: ["Al massimo 20 nuove proposte in 24 ore.", "Lo stesso contatto non può ricevere una nuova proposta per 30 giorni.", "Un solo sollecito per proposta, dopo 5 giorni senza risposta. Solo tu puoi inviarlo."] },
@@ -234,7 +238,7 @@
         "Tiene il tuo giro in un posto solo: lo stato di ogni locale da Non contattato a Confermato e Suonato, un calendario dei concerti con data che ti avvisa delle serate libere, e un budget (carburante, hotel, pasti, crew) messo a confronto con i cachet confermati.",
         "Quando sono arrivate le risposte, Suggerisci date propone un ordine che tiene corti i viaggi in auto. Niente cambia finché non tocchi Accetta queste date." ] },
       { id: "hq", q: "Che cos'è Music HQ?", a: [
-        "La tua dashboard: prossimi concerti, risposte di booking che aspettano una tua risposta, aperture dell'EPK, crediti email e solleciti da fare. Il pulsante principale è sempre il tuo prossimo passo: Crea EPK, Pubblica EPK o Invia una proposta." ] }
+        "La tua dashboard: prossimi concerti, risposte di booking che aspettano una tua risposta, aperture dell'EPK, crediti email e solleciti da fare. Il pulsante principale è sempre il tuo prossimo passo: Crea EPK, Pubblica EPK o Invia una proposta. Il suo calendario mostra i tuoi concerti: un booking DanzStak appare da solo quando ha una data ed è offerto o confermato. Tocca Aggiungi un concerto per mettere anche le tue date (data, locale, orari, compenso, link biglietti); sono segnate come Prenotato fuori da DanzStak e al locale non viene inviato nulla. Aggiungi al calendario le salva sul telefono. Da Eventi (la scheda del calendario), Il mio calendario lo apre." ] }
     ] },
     { id: "events", title: "Eventi e biglietti", articles: [
       { id: "createEvent", q: "Come pubblico un evento?", a: [

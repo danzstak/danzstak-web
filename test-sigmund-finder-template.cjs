@@ -4,8 +4,13 @@
 // own memory table (DANZSTAK-Sigmund): point-in-time recovery, TTL, retained, and the role reaches only its items.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const t = fs.readFileSync("infrastructure/sigmund-finder/template.yaml", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
-assert.match(t, /ScheduleExpression: cron\(0 10-13 \? \* \* \*\)/, "four runs a night, 2-5 am Pacific (owner 14 Dec)");
+const whole = fs.readFileSync("infrastructure/sigmund-finder/template.yaml", "utf8").replace(/\r\n/g, "\n"); // Windows checkouts use CRLF
+// The security check's read-only audit role (DANZSTAK-Sigmund-Audit) has its own test, test-sigmund-audit-policy.cjs: it
+// lists by nature ("*"), so the finder's own rules below are checked on the template without it.
+const auditStart = whole.indexOf("\n  AuditRole:\n"), auditEnd = whole.indexOf("\n  FinderFunction:\n");
+assert.ok(auditStart > 0 && auditEnd > auditStart, "the audit role sits just before the finder function");
+const t = whole.slice(0, auditStart) + whole.slice(auditEnd);
+assert.match(t, /ScheduleExpression: cron\(0 10-13 \? \* \* \*\)/, "four runs a night, 2-5 am Pacific (owner 18 Dec)");
 assert.match(t, /State: DISABLED/, "the schedule is created switched off");
 assert.ok(!/State: ENABLED/.test(t));
 assert.match(t, /ReservedConcurrentExecutions: 1/, "one run at a time");
@@ -69,8 +74,9 @@ assert.match(memory, /Effect: Allow\n\s+Action: \['dynamodb:GetItem', 'dynamodb:
 assert.ok(!/Scan|Delete|CreateTable|UpdateTable|TimeToLive|Backup|Export|Restore|Stream|\/index\//.test(memory), "never a scan, a delete or the table itself");
 assert.ok(!/DeleteTable|DeleteItem|dynamodb:\*/.test(t), "nothing is ever deleted, and no wildcard on DynamoDB");
 const sids = [...t.matchAll(/- Sid: (\w+)/g)].map(match => match[1]);
-assert.equal(sids.length, 13, "the 11 statements it had and the inbox's two (its key, and the suppression list)");
+assert.equal(sids.length, 15, "the 11 statements it had, the inbox's two (its key, and the suppression list) and the security check's two (take the audit role, read the two watch keys)");
 assert.equal(new Set(sids).size, sids.length);
+for (const sid of ["TakeAuditRole", "WatchKeys"]) assert.ok(sids.includes(sid), sid);
 for (const sid of ["OwnOpsRecords", "OwnMemoryTable", "DirectoryCandidates", "VerdictOnUncheckedRows", "SiteOnRowsWithoutOne", "Brain", "ContactSnapshots", "OwnContactsFile", "OwnContactsFileMissingAnswer", "SearchAndJudgeKeys", "HaikuJudge", "InboxKey", "SuppressOptOuts"]) assert.ok(sids.includes(sid), sid);
 const tables = [...t.matchAll(/table\/([A-Za-z-]+)/g)].map(match => match[1]);
 assert.deepEqual([...new Set(tables)].sort(), ["DANZSTAK-Sessions", "DANZSTAK-Sigmund", "DANZSTAK-VenueDirectory"], "its own table, the sessions table and the directory: no other table");
@@ -78,4 +84,9 @@ assert.equal(tables.filter(name => name === "DANZSTAK-Sigmund").length, 1, "the 
 const statement = sid => (t.split(`Sid: ${sid}`)[1] || "").split("- Sid:")[0];
 assert.match(statement("OwnOpsRecords"), /Action: \['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem'\]/, "the sessions grants stay as they are until 3b");
 for (const sid of ["DirectoryCandidates", "VerdictOnUncheckedRows", "SiteOnRowsWithoutOne"]) assert.match(statement(sid), /table\/DANZSTAK-VenueDirectory'/);
+// The watch (finder.md Part 13) reads two more snapshots, read only: the touched hosts and the owner's names list.
+const snapshots = statement("ContactSnapshots");
+assert.match(snapshots, /Action: \['s3:GetObject'\]/);
+for (const key of ["contacts/touched-hosts.json", "contacts/owner-names.json"]) assert.ok(snapshots.includes(`\${ContactsBucket}/${key}'`), key);
+assert.ok(!/(touched-hosts|owner-names)\.json/.test(t.split("Sid: ContactSnapshots")[0] + (t.split("Sid: ContactSnapshots")[1] || "").split("- Sid:").slice(1).join("- Sid:")), "and nothing else may touch them");
 console.log("test-sigmund-finder-template: all checks passed");

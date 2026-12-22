@@ -1,6 +1,6 @@
 # Issue #24 — Make Plans MVP review evidence
 
-**Branch:** `codex/issue-24-release`
+**Branch:** `issue-24-release`
 **Status:** DEPLOYED — implementation, full regression testing, reviewed AWS infrastructure deployment and live responsive browser verification pass. Production evidence is recorded in the central development report.
 
 ## Audit
