@@ -6,7 +6,10 @@
 //   spill sideways;
 // - a centre tap opens the panel to a text box that says "Ask Sigmund" (Italian "Chiedi a Sigmund");
 // - a question gets the answer and its sources as links; the ✕, Esc and (on phones) a swipe down close it;
-// - a visitor who isn't signed in to Sigmund gets "Sign up free to ask Sigmund", a green 44px link.
+// - a visitor who isn't signed in to Sigmund gets "Sign up free to ask Sigmund", a green 44px link;
+// - SIGMUND-DOCS part 1: no paperclip while his docs connector is off; on, a 44px paperclip beside the box at 320-1280,
+//   a centre tap opens the file chooser, a PDF and a photo go up with the signed upload and come back answered, a music
+//   file is refused in words.
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -15,6 +18,8 @@ const { chromium } = require("playwright");
 const base = "https://review.danzstak.test";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const output = path.resolve("docs/screenshots/sigmund");
+// Signed uploads go to the media bucket's own host, the one the pages' connect-src already allows.
+const MEDIA_HOST = new URL(fs.readFileSync("epk.html", "utf8").match(/connect-src[^;"]*?(https:\/\/[a-z0-9-]+\.s3\.[a-z0-9-]+\.amazonaws\.com)/)[1]).hostname;
 const launch = () => chromium.launch(process.env.DANZSTAK_BROWSER_CHANNEL === "bundled" ? { headless: true } : { channel: process.env.DANZSTAK_BROWSER_CHANNEL || "msedge", headless: true });
 const ANSWER = { confidence: "checked", answer: "Send a short, personal email to the booker with your EPK link, two shows you've played and the dates you want.\n\nFollow up once after a week.", sources: [{ title: "How do I pitch a club?", url: "https://danzstak.com/help.html#booking-pitch", kind: "help" }, { title: "Club Example: booking", url: "https://club.example/booking", kind: "web" }],
   cards: [{ kind: "club", title: "Proven Hall With A Very Long Name That Must Not Spill Out Of The Card", subtitle: "San Francisco", url: "https://proven.example/" }, { kind: "shop", title: "Latch-On 12 inch vinyl", subtitle: "Eroticon · $25.00", url: "https://danzstak.com/product.html?id=11111111-1111-4111-8111-111111111111", picture: "https://review.danzstak.test/assets/sigmund-face.jpg" }], asksLeftToday: 29 };
@@ -28,7 +33,7 @@ async function centreTap(page, selector) {
   if (page.viewportSize().width < 900) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
 }
 
-async function open(browser, { file, width, lang, signedOut = false, memory = null }) {
+async function open(browser, { file, width, lang, signedOut = false, memory = null, docs = null }) {
   const touch = width < 900;
   const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, isMobile: touch, hasTouch: touch, locale: lang, serviceWorkers: "block" });
   await context.addInitScript(l => { try { Object.defineProperty(navigator, "languages", { get: () => [l] }); } catch {} }, lang);
@@ -42,9 +47,17 @@ async function open(browser, { file, width, lang, signedOut = false, memory = nu
       if (signedOut && url.pathname === "/auth/refresh") return route.fulfill({ status: 401, headers: cors, body: '{"error":"Authentication required."}' });
       if (memory && url.pathname === "/sigmund/forget") { const sent = JSON.parse(route.request().postData() || "{}"); memory.forgets.push(sent); if (sent.all) { memory.notes = []; memory.history = []; } else memory.notes = memory.notes.filter(n => n.id !== sent.note); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ notes: memory.notes }) }); }
       if (memory && url.pathname === "/sigmund") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ enabled: true, available: true, dailyAsks: 30, asksLeftToday: 30, memory: true, history: memory.history, notes: memory.notes }) });
+      if (docs && url.pathname === "/sigmund") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ enabled: true, available: true, dailyAsks: 30, asksLeftToday: 30, files: { perQuestion: 3, perDay: 10, maxBytes: 10485760, maxImageBytes: 5242880, maxPages: 10, leftToday: 10, types: ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "text/markdown", "text/csv"] } }) });
+      if (docs && url.pathname === "/sigmund/upload") { const sent = JSON.parse(route.request().postData() || "{}"); docs.signed.push(sent); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ uploads: sent.files.map((file, n) => ({ key: `users/${"a".repeat(24)}/sigmund/00000000-0000-4000-8000-00000000000${n + 1}.${file.type === "application/pdf" ? "pdf" : "png"}`, url: `https://${MEDIA_HOST}/users/sigmund-upload-${n + 1}?signed` })) }) }); }
+      if (docs && url.pathname === "/sigmund/chat") { const sent = JSON.parse(route.request().postData() || "{}"); asked.push(sent); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ answer: "It's a performance offer: a guarantee versus a door split.\n\nThese are suggestions, not legal advice. Have a music lawyer check it before you sign.", sources: [], confidence: "checked", asksLeftToday: 29 }) }); }
       if (url.pathname === "/sigmund") return route.fulfill(signedOut ? { status: 401, headers: cors, body: '{"error":"Authentication required."}' } : { status: 200, headers: cors, body: JSON.stringify({ enabled: true, available: true, dailyAsks: 30, asksLeftToday: 30 }) });
       if (url.pathname === "/sigmund/chat") { asked.push(JSON.parse(route.request().postData() || "{}")); return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(ANSWER) }); }
       return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(url.pathname === "/auth/session" ? { authenticated: true, user: { email: "a@example.test" } } : url.pathname === "/profiles" ? { profile: { memberId: "m1", name: "Night Shift", handle: "nightshift", isOwner: true, cloudProfile: true } } : url.pathname === "/secure-posts" ? { posts: [] } : url.pathname === "/stories" ? { stories: [], reels: [] } : {}) });
+    }
+    if (docs && url.hostname === MEDIA_HOST) {
+      const cors = { "access-control-allow-origin": base, "access-control-allow-methods": "PUT", "access-control-allow-headers": "content-type" };
+      if (route.request().method() === "PUT") docs.put.push({ path: url.pathname, type: route.request().headers()["content-type"], bytes: (route.request().postDataBuffer() || Buffer.alloc(0)).length });
+      return route.fulfill({ status: 200, headers: cors, body: "" });
     }
     if (url.origin !== base) return route.abort();
     const local = path.join(process.cwd(), decodeURIComponent(url.pathname));
@@ -184,6 +197,55 @@ async function open(browser, { file, width, lang, signedOut = false, memory = nu
       assert.deepEqual(errors.filter(message => /sigmund/i.test(message)), [], `${where}: no Sigmund errors`);
       await context.close();
     }
-    console.log("PASS Ask Sigmund: his face right of the search, opens to Ask Sigmund, answers with sources, closes, signed-out teaser, remembers and forgets");
+    // SIGMUND-DOCS part 1: off by default (every fixture above has no files in his state): no paperclip.
+    {
+      const { context, page } = await open(browser, { file: "epk.html", width: 390, lang: "en-US" });
+      await centreTap(page, ".sigmund-button"); await page.waitForSelector(".sigmund-panel[open]");
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator(".sigmund-attach").isVisible(), false, "no paperclip while his docs connector is off");
+      await context.close();
+    }
+    const PDF = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Pages /Count 1 >> endobj\n2 0 obj << /Type /Page /Parent 1 0 R >> endobj\n%%EOF", "latin1");
+    const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    for (const [width, lang] of [[320, "en-US"], [360, "en-US"], [390, "it-IT"], [430, "en-US"], [1280, "en-US"]]) {
+      const italian = lang === "it-IT", where = `docs ${width} ${lang}`, docs = { signed: [], put: [] };
+      const { context, page, errors, asked } = await open(browser, { file: "epk.html", width, lang, docs });
+      await centreTap(page, ".sigmund-button"); await page.waitForSelector(".sigmund-panel[open]");
+      await page.waitForFunction(() => document.querySelector(".sigmund-panel").getAnimations().length === 0);
+      await page.waitForSelector(".sigmund-attach", { state: "visible" });
+      // Beside the box, 44px, inside the panel, the box still wide enough to type in.
+      const row = await page.evaluate(() => {
+        const clip = document.querySelector(".sigmund-attach").getBoundingClientRect(), box = document.querySelector("#sigmundInput").getBoundingClientRect(), panel = document.querySelector(".sigmund-panel").getBoundingClientRect();
+        return { w: clip.width, h: clip.height, left: clip.right <= box.left + 1, inside: clip.left >= panel.left - 1 && clip.right <= panel.right + 1, box: box.width, label: document.querySelector(".sigmund-attach").getAttribute("aria-label") };
+      });
+      assert.ok(row.w >= 44 && row.h >= 44, `${where}: the paperclip is 44px`);
+      assert.ok(row.left && row.inside, `${where}: beside the box, inside the panel`);
+      assert.ok(row.box >= 150, `${where}: the box keeps room to type (${row.box}px)`);
+      assert.equal(row.label, italian ? "Allega un file" : "Attach a file");
+      // A centre tap opens the file chooser; a music file is refused in words.
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), centreTap(page, ".sigmund-attach")]);
+      assert.equal(chooser.isMultiple(), true);
+      await chooser.setFiles([{ name: "track.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("ID3") }]);
+      await page.waitForFunction(() => /music|musicali/.test(document.querySelector(".sigmund-status").textContent));
+      assert.equal(await page.locator(".sigmund-chip").count(), 0, `${where}: no chip for a music file`);
+      // A PDF and a photo: two chips, then the question carries them.
+      await page.locator(".sigmund-file").setInputFiles([{ name: "offer.pdf", mimeType: "application/pdf", buffer: PDF }, { name: "rider.png", mimeType: "image/png", buffer: PNG }]);
+      await page.waitForFunction(() => document.querySelectorAll(".sigmund-chip").length === 2);
+      const chips = await page.evaluate(() => [...document.querySelectorAll(".sigmund-chip")].map(chip => { const r = chip.getBoundingClientRect(), p = document.querySelector(".sigmund-panel").getBoundingClientRect(); return { h: r.height, inside: r.left >= p.left - 1 && r.right <= p.right + 1 }; }));
+      for (const chip of chips) { assert.ok(chip.h >= 44, `${where}: a chip's remove button is 44px`); assert.ok(chip.inside, `${where}: chips inside the panel`); }
+      if (width === 320 || width === 1280) await page.screenshot({ path: path.join(output, `docs-${width}.png`) });
+      await page.locator("#sigmundInput").fill(italian ? "È una buona offerta?" : "Is this a good offer?");
+      await centreTap(page, ".sigmund-send");
+      await page.waitForFunction(() => /not legal advice/.test([...document.querySelectorAll(".sigmund-msg-sigmund .sigmund-text")].map(node => node.textContent).join(" ")));
+      assert.deepEqual(docs.signed[0].files.map(file => file.type), ["application/pdf", "image/png"], `${where}: both files signed`);
+      assert.deepEqual(docs.put.map(put => put.type), ["application/pdf", "image/png"], `${where}: both files uploaded`);
+      assert.ok(docs.put.every(put => put.bytes > 0), `${where}: with their bytes`);
+      assert.equal(asked.length, 1); assert.equal(asked[0].files.length, 2, `${where}: the question carries the two keys`);
+      assert.ok(asked[0].files.every(key => /^users\/a{24}\/sigmund\//.test(key)), `${where}: the member's own folder`);
+      assert.equal(await page.locator(".sigmund-chip").count(), 0, `${where}: the chips clear once sent`);
+      assert.deepEqual(errors.filter(message => /sigmund/i.test(message)), [], `${where}: no Sigmund errors`);
+      await context.close();
+    }
+    console.log("PASS Ask Sigmund: his face right of the search, opens to Ask Sigmund, answers with sources, closes, signed-out teaser, remembers and forgets, attaches files");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
