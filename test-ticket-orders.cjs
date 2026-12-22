@@ -47,11 +47,11 @@ const crypto = require("node:crypto");
   r = await orders(wh(other, `t=${t},v1=${crypto.createHmac("sha256", secret).update(`${t}.${other}`).digest("hex")}`)); assert.equal(JSON.parse(r.body).ignored, true, "other Stripe products are not touched");
   // Paid: the purchaser's name is kept with the order, and only a ticked box joins the promoter's newsletter
   for (const [ticked, nameFails] of [[true, false], [false, true]]) {
-    const id = "33333333-3333-4333-8333-333333333333", gig = "11111111-1111-4111-8111-111111111111", writes = [], joins = [];
+    const id = "33333333-3333-4333-8333-333333333333", gig = "11111111-1111-4111-8111-111111111111", writes = [], joins = [], told = [];
     const order = { orderId: S(id), eventId: S(gig), tierId: S(tier), buyerId: S("buyer-12345"), organizerId: S("promoter-1234"), quantity: { N: "1" }, subtotalCents: { N: "100" }, feeCents: { N: String(m.feeCents(100)) }, status: S("pending"), environment: S("test"), named: { BOOL: true }, attendees: { L: [S("Ana Rossi")] }, buyerLanguage: S("it"), ...(ticked ? { newsletter: { BOOL: true } } : {}) };
     const paidDb = { async send(c) { if (c.constructor.name === "GetItemCommand") return { Item: c.input.Key.pk.S === `ORDER#${id}` ? order : items[c.input.Key.pk.S + "|" + c.input.Key.sk.S] }; writes.push(c.input); return {}; } };
     class TransactWriteItemsCommand { constructor(i) { this.input = i; } }
-    const paid = m.createTicketOrders({ db: paidDb, commands: { GetItemCommand, TransactWriteItemsCommand }, authenticate: async () => "", corsHeaders: () => ({}), tableName: "T", getStripeKey: async () => "sk_test_x", getWebhookSecret: async () => secret, emailForUser: async () => "", sendTicketEmail: async () => {}, renderQr: async () => "", memberName: async () => { if (nameFails) throw new Error("slow"); return "Mary Jones"; }, joinNewsletter: async (...args) => { joins.push(args); throw new Error("list is down"); }, clock: () => t * 1000 });
+    const paid = m.createTicketOrders({ db: paidDb, commands: { GetItemCommand, TransactWriteItemsCommand }, authenticate: async () => "", corsHeaders: () => ({}), tableName: "T", getStripeKey: async () => "sk_test_x", getWebhookSecret: async () => secret, emailForUser: async () => "", sendTicketEmail: async () => {}, renderQr: async () => "", memberName: async () => { if (nameFails) throw new Error("slow"); return "Mary Jones"; }, joinNewsletter: async (...args) => { joins.push(args); throw new Error("list is down"); }, notifyMember: async notice => { told.push(notice); if (notice.type === "ticket_bought") throw new Error("bell is down"); }, clock: () => t * 1000 });
     const event = JSON.stringify({ type: "checkout.session.completed", data: { object: { livemode: false, payment_status: "paid", currency: "usd", amount_total: 100 + m.feeCents(100), payment_intent: "pi_x", metadata: { danzstak_kind: "event_tickets", danzstak_order: id } } } });
     r = await paid(wh(event, `t=${t},v1=${crypto.createHmac("sha256", secret).update(`${t}.${event}`).digest("hex")}`));
     assert.equal(r.statusCode, 200, "neither a name nor a newsletter list that fails can fail a paid order");
@@ -59,6 +59,8 @@ const crypto = require("node:crypto");
     const kept = writes[0].TransactItems.map(item => item.Put?.Item).find(item => item?.pk.S === "BUYER#buyer-12345");
     assert.ok(kept.sk.S.startsWith("TICKET#") && kept.orderId.S === id && kept.eventId.S === gig && kept.environment.S === "test", "the buyer's history of shows gets the ticket with the payment");
     assert.deepEqual(joins, ticked ? [["promoter-1234", "buyer-12345", "it"]] : [], "paying alone never joins a list");
+    assert.deepEqual(told.map(n => [n.type, n.userId, n.id, n.quantity, n.ticketEventId]), [["ticket_bought", "buyer-12345", id, 1, gig], ["ticket_sold", "promoter-1234", id, 1, gig]], "the promoter hears about the sale, even when the buyer's notice fails");
+    assert.doesNotMatch(JSON.stringify(told[1]), /buyer-12345|Mary|Ana/, "the promoter's notice never names the buyer");
   }
   // The buyer's own order page carries the same QR as the email (owner 2026-12-22); a QR that fails still leaves the code
   for (const broken of [false, true]) {

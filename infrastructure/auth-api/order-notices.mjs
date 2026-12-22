@@ -6,7 +6,7 @@ import { EMAIL_LANGUAGES } from "./member-emails.mjs";
 
 const S = value => ({ S: String(value) }), N = value => ({ N: String(value) });
 const UUID = /^[a-f0-9-]{36}$/i;
-export const ORDER_NOTICE_TYPES = ["shop_bought", "shop_shipped", "shop_arrived", "ticket_bought", "purchase"];
+export const ORDER_NOTICE_TYPES = ["shop_bought", "shop_shipped", "shop_arrived", "ticket_bought", "ticket_sold", "purchase"];
 // What DanzStak itself sells, and the page each one opens.
 export const PURCHASE_PAGES = { bookingEmails: "booking.html", bookingContact: "booking.html", dsNumber: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html?manage=1", aiNews: "newsletters.html", phone: "messages.html" };
 
@@ -49,7 +49,8 @@ const EMAILS = {
 };
 const EMAIL_PAGES = { shop_bought: "orders.html", shop_shipped: "orders.html", shop_sale: "store.html?manage=1#sales", shop_arrived: "store.html?manage=1#sales" };
 
-// Tickets have their own email with the QR codes (sendTicketEmail), so ticket_bought has none here.
+// Tickets have their own email with the QR codes (sendTicketEmail), so ticket_bought has none here. The promoter's
+// ticket_sold is a bell notice that opens the gig in SYNC (owner 2026-12-22: "yes for sync"), without an email per sale.
 export function orderEmail({ type, language, title = "", quantity = 1, product = "", test = false }) {
   const lang = EMAIL_LANGUAGES.includes(language) && EMAILS[language] ? language : "en", words = EMAILS[lang], step = words[type];
   if (!Array.isArray(step)) return null;

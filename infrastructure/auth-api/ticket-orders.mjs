@@ -176,6 +176,9 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     if (order.newsletter?.BOOL === true) { try { await joinNewsletter(order.organizerId.S, order.buyerId.S, order.buyerLanguage?.S || ""); } catch (error) { console.error("Newsletter join failed", orderId, error?.name || "error"); } }
     try { await notifyMember({ type: "ticket_bought", userId: order.buyerId.S, id: orderId, title: ev?.title?.S || "Event", quantity, ticketEventId: order.eventId.S, at }); }
     catch (error) { console.error("Ticket notice failed", orderId, error?.name || "error"); }
+    // The promoter hears about every sale too, and the notice opens the gig's folder in SYNC. It never names the buyer.
+    try { await notifyMember({ type: "ticket_sold", userId: order.organizerId.S, id: orderId, title: ev?.title?.S || "Event", quantity, ticketEventId: order.eventId.S, at }); }
+    catch (error) { console.error("Ticket sale notice failed", orderId, error?.name || "error"); }
   }
 
   async function webhook(event) {

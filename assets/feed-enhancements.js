@@ -148,6 +148,7 @@ const ORDER_NOTICE_TEMPLATES = Object.freeze({
   shop_shipped: "{item} is on its way. Tap when it arrives.",
   shop_arrived: "{item} arrived. Your money is on its way.",
   ticket_bought: "Your tickets for {item} are ready.",
+  ticket_sold: "Tickets sold for {item}: {count}",
   purchase: "Payment received: {item}"
 });
 const PURCHASE_NOTICE_NAMES = Object.freeze({ bookingEmails: "Booking emails", bookingContact: "Booking contact", dsNumber: "DS number", aiEpk: "AI EPK", aiRedesign: "AI redesign", aiProfile: "AI profile", aiShop: "AI shop", aiNews: "AI newsletter", phone: "Phone activation" });
@@ -157,6 +158,8 @@ function orderNoticeHref(notice) {
   if (notice.type === "purchase") return PURCHASE_NOTICE_PAGES[notice.product] || "feed.html";
   if (notice.type === "shop_arrived") return "store.html?manage=1#sales";
   if (notice.type === "ticket_bought") return id(notice.ticketEventId) && id(notice.orderId) ? `event.html?id=${id(notice.ticketEventId)}&order=${id(notice.orderId)}` : "events.html";
+  // The promoter's sale opens that gig's folder in SYNC.
+  if (notice.type === "ticket_sold") return `messages.html?section=orders${id(notice.ticketEventId) ? `&gig=${id(notice.ticketEventId)}` : ""}`;
   return "orders.html";
 }
 function socialBadgeCount(notices) {
@@ -1613,7 +1616,7 @@ function renderWorkspace(name) {
           // One running sentence, the name in bold (F8). Every template goes through the translation layer.
           const say = (template, values = {}, bold = ["name"]) => kit.sentence(feedTranslate(template), { name: displayName, ...values }, bold);
           const text = kind === "shop_sale" ? say(Number(notice.quantity) > 1 ? "You sold {item} × {count}. Ship it from My shop." : "You sold {item}. Ship it from My shop.", { item: String(notice.title || feedTranslate("an item")), count: Math.max(1, Number(notice.quantity) || 1) }, ["item"])
-            : ORDER_NOTICE_TEMPLATES[kind] ? say(ORDER_NOTICE_TEMPLATES[kind], { item: kind === "purchase" ? feedTranslate(PURCHASE_NOTICE_NAMES[notice.product] || "an item") + (Number(notice.quantity) > 1 ? ` × ${Number(notice.quantity)}` : "") : String(notice.title || feedTranslate("an item")) }, ["item"])
+            : ORDER_NOTICE_TEMPLATES[kind] ? say(ORDER_NOTICE_TEMPLATES[kind], { item: kind === "purchase" ? feedTranslate(PURCHASE_NOTICE_NAMES[notice.product] || "an item") + (Number(notice.quantity) > 1 ? ` × ${Number(notice.quantity)}` : "") : String(notice.title || feedTranslate("an item")), count: Math.max(1, Number(notice.quantity) || 1) }, ["item"])
             : kind === "gift" ? say(GIFT_NOTICE_TEMPLATES[notice.product] || "Gift from {name}", { name: "DanzStak", count: Math.max(1, Number(notice.quantity) || 1) }, ["name"])
             // REFERRAL: a friend who joined with your invite code reached 75% (the server counted them and added credits).
             : kind === "referral" ? say(Number(notice.quantity) > 1 ? "{name} joined with your code: {count} booking email credits" : "{name} joined with your code: 1 booking email credit", { count: Math.max(1, Number(notice.quantity) || 1) })

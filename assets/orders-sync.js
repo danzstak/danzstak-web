@@ -362,5 +362,12 @@
     if (callStatus) callStatus.hidden = false;
   };
 
-  load().then(() => { if (new URLSearchParams(location.search).get("section") === "orders" && folders().length) show(); });
+  // ?section=orders opens the folders; &gig=<id>, from the promoter's "Tickets sold" notice, goes straight to that night.
+  const address = new URL(location.href), asked = address.searchParams.get("section") === "orders", askedGig = address.searchParams.get("gig");
+  // Read once: a refresh later stays where the member is.
+  if (asked) { address.searchParams.delete("section"); address.searchParams.delete("gig"); history.replaceState(history.state, "", `${address.pathname}${address.search}${address.hash}`); }
+  load().then(() => {
+    const { next, past } = gigs();
+    if (asked && folders().length) show([...next, ...past].some(gig => gig.id === askedGig) ? ["tickets-sold", askedGig] : []);
+  });
 })();

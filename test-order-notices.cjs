@@ -30,6 +30,8 @@ const fs = require("node:fs");
   assert.match(m.orderEmail({ type: "shop_bought", language: "en", title: "TEST", test: true }).text, /No real money was charged/);
   assert.doesNotMatch(m.orderEmail({ type: "shop_bought", language: "en", title: "TEST" }).text, /test\./, "a real payment never says it was a test");
   assert.equal(m.orderEmail({ type: "ticket_bought", language: "en", title: "Show" }), null, "tickets keep their own email with the QR codes");
+  assert.equal(m.orderEmail({ type: "ticket_sold", language: "en", title: "Show" }), null, "a ticket sale is a notice, not an email per ticket");
+  assert.equal(m.orderNoticeFields(m.orderNotice({ tableName: "N", email: "a@b.co", type: "ticket_sold", id, title: "Show", quantity: 3, ticketEventId: id, at }).Item).ticketEventId, id, "the promoter's notice knows its gig");
   assert.doesNotMatch(m.orderEmail({ type: "shop_bought", language: "en", title: "a\r\nBcc: x@y.z" }).subject, /[\r\n]/);
 
   // Wiring: the notice is written before the email, and a repeat stops there.
