@@ -1663,6 +1663,24 @@
   "You already reviewed this show or release. Edit your existing review instead.":["Hai già recensito questo concerto o questa uscita. Modifica la recensione che hai già scritto.","Tu as déjà donné ton avis sur ce concert ou cette sortie. Modifie plutôt ton avis existant.","Ya reseñaste este concierto o lanzamiento. Edita mejor tu reseña existente."],
   "Artists cannot review their own show or release.":["Gli artisti non possono recensire un proprio concerto o una propria uscita.","Les artistes ne peuvent pas donner leur avis sur leur propre concert ou sortie.","Los artistas no pueden reseñar su propio concierto o lanzamiento."]
  };
+ // SYNC's DS number card and header (owner 2026-12-22).
+ const dsNumberLines={
+  "Your own number inside SYNC, like DS-123-1234. It isn't a real phone number.":["Il tuo numero dentro SYNC, come DS-123-1234. Non è un vero numero di telefono.","Ton propre numéro dans SYNC, comme DS-123-1234. Ce n’est pas un vrai numéro de téléphone.","Tu propio número dentro de SYNC, como DS-123-1234. No es un número de teléfono real."],
+  "It doesn't turn on calls on this device yet: calls still need a text code.":["Per ora non attiva le chiamate su questo dispositivo: serve ancora un codice via SMS.","Il n’active pas encore les appels sur cet appareil : il faut toujours un code par SMS.","Todavía no activa las llamadas en este dispositivo: sigue haciendo falta un código por SMS."],
+  "Get a DS number · $4.18 incl. fees":["Prendi un numero DS · $4.18 commissioni incluse","Prendre un numéro DS · $4.18 frais inclus","Conseguir un número DS · $4.18 con comisiones"],
+  "· Test Mode":["· Modalità di prova","· Mode test","· Modo de prueba"],
+  "Use Stripe's Test Mode checkout. No real money is charged.":["Usa il pagamento di prova di Stripe. Non viene addebitato denaro reale.","Utilise le paiement test de Stripe. Aucun argent réel n’est débité.","Usa el pago de prueba de Stripe. No se cobra dinero real."],
+  "Checking your DS number…":["Controllo del tuo numero DS…","Vérification de ton numéro DS…","Comprobando tu número DS…"],
+  "No DS number is assigned to this account yet.":["Questo account non ha ancora un numero DS.","Ce compte n’a pas encore de numéro DS.","Esta cuenta todavía no tiene un número DS."],
+  "DS number checkout isn't open right now.":["L’acquisto di un numero DS non è disponibile in questo momento.","L’achat d’un numéro DS n’est pas ouvert pour le moment.","La compra de un número DS no está abierta en este momento."],
+  "Payment received. Waiting for your DS number…":["Pagamento ricevuto. In attesa del tuo numero DS…","Paiement reçu. En attente de ton numéro DS…","Pago recibido. Esperando tu número DS…"],
+  "Checkout cancelled. No DS number was assigned.":["Pagamento annullato. Nessun numero DS assegnato.","Paiement annulé. Aucun numéro DS attribué.","Pago cancelado. No se asignó ningún número DS."],
+  "Your DS number is":["Il tuo numero DS è","Ton numéro DS est","Tu número DS es"],
+  "Opening secure Stripe Checkout…":["Apertura del pagamento sicuro di Stripe…","Ouverture du paiement sécurisé Stripe…","Abriendo el pago seguro de Stripe…"],
+  "Opening secure Stripe Test Mode checkout…":["Apertura del pagamento di prova di Stripe…","Ouverture du paiement test de Stripe…","Abriendo el pago de prueba de Stripe…"],
+  "Optional":["Facoltativo","Facultatif","Opcional"],
+ };
+ for(const [english,lines] of Object.entries(dsNumberLines))['it','fr','es'].forEach((code,index)=>{const dictionary=dictionaries[code]||(dictionaries[code]={});if(!dictionary[english])dictionary[english]=lines[index];});
  for(const [english,lines] of Object.entries(serverErrorLines))['it','fr','es'].forEach((code,index)=>{const dictionary=dictionaries[code]||(dictionaries[code]={});if(!dictionary[english])dictionary[english]=lines[index];});
  // LANG part 4 (owner 2026-11-25: "These people really don't understand English not a word"): a reply from the API
  // whose words have no translation yet must never show English to a member reading another language. session-guard.js

@@ -47,3 +47,12 @@
     margin-right: 14px;
   }
 }
+.sync-own-number {
+  margin: 2px 0 0;
+  color: #1557a0;
+  font-size: .82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sync-own-number[hidden] { display: none; }
+.dark-mode .sync-own-number { color: #9cc9ff; }
