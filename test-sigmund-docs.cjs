@@ -1,7 +1,7 @@
 "use strict";
 // SIGMUND-DOCS part 1 (docs/tasks/QUEUE.md; owner 18 Dec 2026, and 21 Dec: "Build it now", "10 pages", "sigmund should
 // give suggestions on booking contracts and label deals and other types. not legal advise"). Offline, with fakes:
-// - the limits: 10 MB and 10 pages a file, 3 files a question, 10 files a day per member, counted on the server;
+// - the limits: 4.5 MB (owner 21 Dec: "limit 4.5 MB") and 10 pages a file, 3 files a question, 10 files a day per member, counted on the server;
 // - refusals: audio and video, Word/Excel and other kinds (part 2), a renamed file, too many pages, too big;
 // - the member's own private folder, users/<their prefix>/sigmund/: another member's file is refused;
 // - his docs connector starts off: then the panel shows no paperclip and the API refuses files;
@@ -20,7 +20,8 @@ const fs = require("node:fs");
   const read = file => fs.readFileSync(file, "utf8");
 
   // --- The limits (owner 21 Dec: 10 pages, not 50).
-  assert.equal(D.DOC_MAX_BYTES, 10 * 1024 * 1024);
+  assert.equal(D.DOC_MAX_BYTES, 4.5 * 1024 * 1024, "4.5 MB (owner 21 Dec)");
+  assert.equal(D.DOC_IMAGE_MAX_BYTES, D.DOC_MAX_BYTES, "one limit for every kind, photos too");
   assert.equal(D.DOC_MAX_PAGES, 10);
   assert.equal(D.DOCS_PER_QUESTION, 3);
   assert.equal(D.DOCS_PER_DAY, 10);
@@ -32,8 +33,10 @@ const fs = require("node:fs");
   assert.equal(D.fileProblem({ type: "video/mp4", size: 1000 }), "audio", "video files are refused");
   assert.equal(D.fileProblem({ type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 1000 }), "type", "Word waits for part 2");
   assert.equal(D.fileProblem({ type: "image/heic", size: 1000 }), "type", "HEIC waits for part 2");
-  assert.equal(D.fileProblem({ type: "application/pdf", size: 10 * 1024 * 1024 + 1 }), "big");
-  assert.equal(D.fileProblem({ type: "image/png", size: 5 * 1024 * 1024 + 1 }), "big", "a picture over the reader's 5 MB");
+  assert.equal(D.fileProblem({ type: "application/pdf", size: 4.5 * 1024 * 1024 + 1 }), "big");
+  assert.equal(D.fileProblem({ type: "text/csv", size: 4.5 * 1024 * 1024 + 1 }), "big", "text too");
+  assert.equal(D.fileProblem({ type: "application/pdf", size: 4.5 * 1024 * 1024 }), "", "4.5 MB itself is fine");
+  assert.equal(D.fileProblem({ type: "image/png", size: 4.5 * 1024 * 1024 + 1 }), "big", "a picture over 4.5 MB");
   assert.equal(D.fileProblem({ type: "application/pdf", size: 0 }), "big", "an empty file isn't read");
   assert.equal(D.fileProblem({ type: "application/pdf", size: 1000 }), "");
   assert.equal(D.fileProblem({ type: "text/csv; charset=utf-8", size: 1000 }), "");
@@ -111,7 +114,7 @@ const fs = require("node:fs");
   // --- Switched on: the paperclip's limits come with his state.
   setSwitch(true);
   state = json(await call("GET", "/sigmund"));
-  assert.deepEqual({ ...state.files, types: undefined }, { perQuestion: 3, perDay: 10, maxBytes: 10485760, maxImageBytes: 5242880, maxPages: 10, leftToday: 10, types: undefined });
+  assert.deepEqual({ ...state.files, types: undefined }, { perQuestion: 3, perDay: 10, maxBytes: 4718592, maxImageBytes: 4718592, maxPages: 10, leftToday: 10, types: undefined });
 
   // Signed uploads go into the member's own private folder only, for 15 minutes.
   const up = await call("POST", "/sigmund/upload", { files: [{ type: "application/pdf", size: 2000 }, { type: "image/jpeg", size: 3000 }], language: "en" });
@@ -127,7 +130,8 @@ const fs = require("node:fs");
   await refuse([{ type: "audio/mpeg", size: 5000 }], 415, "Sigmund doesn't take music or video files.");
   await refuse([{ type: "video/quicktime", size: 5000 }], 415, "Sigmund non accetta file musicali o video.", "it");
   await refuse([{ type: "application/vnd.ms-excel", size: 5000 }], 415, "Sigmund reads PDF, text, CSV and photos (JPEG, PNG, WebP).");
-  await refuse([{ type: "application/pdf", size: 11 * 1024 * 1024 }], 413, "That file is too big. Up to 10 MB and 10 pages each.");
+  await refuse([{ type: "application/pdf", size: 5 * 1024 * 1024 }], 413, "That file is too big. Up to 4.5 MB and 10 pages each.");
+  await refuse([{ type: "image/jpeg", size: 5 * 1024 * 1024 }], 413, "Il file è troppo grande. Fino a 4,5 MB e 10 pagine ciascuno.", "it");
   await refuse([1, 2, 3, 4].map(() => ({ type: "text/plain", size: 10 })), 400, "Up to 3 files a question.");
   assert.equal(signed.length, before, "nothing signed for a refused file");
 
@@ -240,17 +244,20 @@ const fs = require("node:fs");
   const deploy = read("aws-deploy-auth-api.ps1");
   assert.match(deploy, /"POST \/sigmund\/upload"/, "the route");
   assert.match(deploy, /@\{ Sid = "SigmundDocsWrite"; Effect = "Allow"; Action = @\("s3:PutObject"\); Resource = "arn:aws:s3:::\$eraserBucket\/users\/\*\/sigmund\/\*" \}/, "uploads only into users/<prefix>/sigmund/");
-  const ops = read("assets/ops-sigmund.js");
-  assert.match(ops, /docs: \["Files in Ask Sigmund", /);
+  const ops = read("assets/ops-sigmund.js"), panel0 = read("assets/sigmund.js");
+  assert.match(ops, /docs: \["Files in Ask Sigmund", "[^"]*each up to 4\.5 MB and 10 pages\./);
+  for (const words of ["Fino a 4,5 MB e 10 pagine ciascuno.", "Jusqu'à 4,5 Mo et 10 pages chacun.", "Hasta 4,5 MB y 10 páginas cada uno."]) assert.ok(panel0.includes(words) && read("infrastructure/auth-api/sigmund-docs.mjs").includes(words), words);
+  assert.doesNotMatch(panel0 + ops + read("infrastructure/auth-api/sigmund-docs.mjs"), /\b10 (MB|Mo)\b/, "no 10 MB left anywhere");
   const panel = read("assets/sigmund.js");
   assert.match(panel, /<label class="sigmund-attach" hidden>\$\{CLIP\}<input type="file" class="sigmund-file" multiple accept="[^"]*\.pdf[^"]*" disabled><\/label>/, "the paperclip starts hidden");
   assert.match(panel, /attachBox\.hidden = Boolean\(off \|\| !state\?\.files\)/, "shown only when his state carries files");
   assert.doesNotMatch(panel.match(/accept="([^"]*)"/)[1], /audio|video|mp3|wav|mp4/, "no music or video in the picker");
   for (const words of ["Attach a file", "Allega un file", "Joindre un fichier", "Adjuntar un archivo"]) assert.ok(panel.includes(`"${words}"`), words);
-  for (const words of ["Sigmund doesn't take music or video files.", "That file is too big. Up to 10 MB and 10 pages each.", "Up to 3 files a question."]) assert.ok(panel.includes(words) && read("infrastructure/auth-api/sigmund-docs.mjs").includes(words), `"${words}" the same on the panel and the server`);
+  for (const words of ["Sigmund doesn't take music or video files.", "That file is too big. Up to 4.5 MB and 10 pages each.", "Up to 3 files a question."]) assert.ok(panel.includes(words) && read("infrastructure/auth-api/sigmund-docs.mjs").includes(words), `"${words}" the same on the panel and the server`);
   assert.match(read("assets/sigmund.css"), /\.sigmund-attach\{[^}]*width:44px;height:44px/, "44px");
   const queue = read("docs/tasks/QUEUE.md");
   assert.match(queue, /10 pages \(owner 21 Dec\)/);
+  assert.match(queue, /4\.5 MB \(owner 21 Dec\)/);
   assert.ok(queue.includes('"sigmund should give suggestions on booking contracts and label deals and other types. not legal advise"'));
   console.log("PASS SIGMUND-DOCS part 1: limits, refusals, own private folder, off by default, 10 a day, forget deletes the files, suggestions not legal advice");
 })().catch(error => { console.error(error); process.exit(1); });
