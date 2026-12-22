@@ -15,9 +15,12 @@ import { SIGMUND_HELP } from "./sigmund-help.mjs";
 import { isAdultResult, normalUrl } from "./ai-epk.mjs";
 import { cleanSiteAsk, SIGMUND_DATA_KINDS } from "./sigmund-data.mjs";
 import { dataKnowledge } from "./sigmund-data-map.mjs";
+import { DOC_RULES, DOC_ANSWER_FIELDS, docBlocks, withNotLegal, docWords } from "./sigmund-docs.mjs";
 // Part 3 (owner 2026-12-08: "A dbase needs to be made so Sigmund does not forget"): with `memory` (sigmund-memory.mjs)
 // he keeps each member's chats and short notes about them, and remembers the pages and searches he read.
 //   POST /sigmund/forget  { note: id } or { all: true } -> { notes }
+// SIGMUND-DOCS part 1 (sigmund-docs.mjs): with `docs` and its connector on, the member attaches up to 3 files to a
+// question (POST /sigmund/upload signs them; /sigmund/chat reads them with the question).
 
 export const SIGMUND_DAILY_ASKS = 30;
 export const SIGMUND_DAILY_CENTS = 1500; // all members together; past it Sigmund rests until tomorrow
@@ -110,6 +113,9 @@ const CLASSIFY_SCHEMA = { type: "object", additionalProperties: false, required:
 // How sure he is (finder.md Part 21, owner 16 Dec: "no dunning kruger effect"): checked only with a cited source.
 export const CONFIDENCE = Object.freeze(["checked", "likely", "guess"]);
 const ANSWER_SCHEMA = { type: "object", additionalProperties: false, required: ["answer", "sources", "confidence"], properties: { answer: { type: "string" }, sources: { type: "array", items: { type: "integer" } }, confidence: { type: "string", enum: [...CONFIDENCE] } } };
+// With files attached (SIGMUND-DOCS): the same answer, plus whether a file is a deal and what kind of document it is.
+export const DOC_ANSWER_SCHEMA = { ...ANSWER_SCHEMA, required: [...ANSWER_SCHEMA.required, "deal", "kind"], properties: { ...ANSWER_SCHEMA.properties, ...DOC_ANSWER_FIELDS } };
+export const DOC_ANSWER_MAX_TOKENS = 2400;
 
 // His show (owner 8 Dec 2026): the Sleeping Dragon Records channel, where The Fishbowl Report goes up.
 export const SHOW_SOURCE = Object.freeze({ title: "The Fishbowl Report on YouTube", site: "youtube.com", snippet: "Sigmund's show with his sidekick Shredder: episodes go up on this channel.", url: "https://www.youtube.com/@sfs-token" });
@@ -164,7 +170,7 @@ export function cleanHistory(raw) {
     .filter(turn => turn.text);
 }
 // Tags in the member's words can't close the data blocks the model reads.
-const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now)\b[^>]*>/gi, " ");
+const fence = value => String(value || "").replace(/<\/?\s*(conversation|question|help|web|danzstak|language|member-notes|brief|page|now|file|attached)\b[^>]*>/gi, " ");
 
 // help.search: the best Help answers for the question, in the member's language (English when Help isn't in it).
 const STOP = new Set("the and for you your how what can does with this that are not have from who why when where which will into about una uno per che con del della come cosa sono non est les des une pour que qui avec dans sur por los las con una que como para".split(" "));
@@ -379,7 +385,7 @@ export const DRAFT_TASKS = Object.freeze({
 export const DRAFT_MAX_TOKENS = 2000, DRAFT_PAGE_CHARS = 12000;
 const DRAFT_SCHEMA = { type: "object", additionalProperties: false, required: ["text"], properties: { text: { type: "string" } } };
 
-export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, loadPrompt = async () => "", enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
+export function createSigmund({ db, commands, authenticate, corsHeaders, tableName, llm = null, search = null, readPage = null, memory = null, findOnDanzStak = null, countOnDanzStak = null, loadPrompt = async () => "", docs = null, enabled = true, clock = Date.now, log = (...args) => console.log(...args), dailyAsks = SIGMUND_DAILY_ASKS, dailyCents = SIGMUND_DAILY_CENTS }) {
   const { GetItemCommand, UpdateItemCommand } = commands;
   const key = (userId, tourId) => ({ userId: { S: userId }, tourId: { S: tourId } });
   const reply = (event, statusCode, data) => ({ statusCode, headers: corsHeaders(event.headers?.origin || event.headers?.Origin), body: JSON.stringify(data) });
@@ -395,14 +401,15 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
   async function state(event, userId) {
     const ai = await resolve(llm);
     const [history, notes] = memory ? await Promise.all([memory.history(userId).catch(() => []), memory.notes(userId).catch(() => [])]) : [null, null];
-    return reply(event, 200, { enabled: Boolean(enabled), available: Boolean(enabled && ai), dailyAsks, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)), ...(memory ? { memory: true, history, notes } : {}) });
+    const files = docs && await docs.on() ? { ...docs.limits, leftToday: Math.max(0, docs.limits.perDay - await docs.usedToday(userId)) } : null;
+    return reply(event, 200, { enabled: Boolean(enabled), available: Boolean(enabled && ai), dailyAsks, asksLeftToday: Math.max(0, dailyAsks - await asksUsed(userId)), ...(memory ? { memory: true, history, notes } : {}), ...(files ? { files } : {}) });
   }
 
   // The member clears one note, or every chat and note.
   async function forget(event, userId) {
     if (!memory) return reply(event, 404, { error: "Not found" });
     const body = parse(event) || {};
-    if (body.all === true) { await memory.forgetAll(userId); return reply(event, 200, { notes: [], history: [] }); }
+    if (body.all === true) { await memory.forgetAll(userId); if (docs) await docs.forgetAll(userId); return reply(event, 200, { notes: [], history: [] }); }
     if (/^[a-f0-9]{12}$/.test(String(body.note || ""))) return reply(event, 200, { notes: await memory.forgetNote(userId, body.note) });
     return reply(event, 400, { error: "Bad request." });
   }
@@ -420,32 +427,51 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     const history = cleanHistory(stored || body.history);
     const notes = memory ? await memory.notes(userId).catch(() => []) : [];
     if (await spentToday() >= dailyCents) return reply(event, 503, { error: say.busy, resting: true });
+    // Files attached (SIGMUND-DOCS): only with the connector on, only the member's own, checked before the ask counts.
+    const keys = Array.isArray(body.files) ? body.files : [];
+    let files = [];
+    if (keys.length) {
+      if (!docs) return reply(event, 403, { error: docWords(language).off });
+      const loaded = await docs.load(userId, keys, language);
+      if (loaded.error) return reply(event, loaded.status || 400, { error: loaded.error });
+      files = loaded.files;
+    }
     try {
       await db.send(new UpdateItemCommand({ TableName: tableName, Key: key(userId, SIGMUND_KEYS.usage(day())), UpdateExpression: "ADD asks :one SET expiresAt = :ttl", ConditionExpression: "attribute_not_exists(asks) OR asks < :cap", ExpressionAttributeValues: { ":one": { N: "1" }, ":cap": { N: String(dailyAsks) }, ":ttl": ttl() } }));
     } catch (error) {
       if (error?.name !== "ConditionalCheckFailedException") throw error;
       return reply(event, 429, { error: say.limit(dailyAsks), asksLeftToday: 0 });
     }
-    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes });
-    if (out.status !== 200) await addAsk(userId, -1).catch(() => {}); // a failed answer isn't counted
+    if (files.length) {
+      const room = await docs.take(userId, files.length, language);
+      if (!room.ok) { await addAsk(userId, -1).catch(() => {}); return reply(event, room.status, { error: room.error }); }
+    }
+    const out = await respond({ userId, question, language, timeZone: body.timeZone, history, notes, files });
+    if (out.status !== 200) {
+      await addAsk(userId, -1).catch(() => {}); // a failed answer isn't counted
+      if (files.length) await docs.giveBack(userId, files.length);
+    }
     return reply(event, out.status, out.data);
   }
 
   // One answer: Ask Sigmund in DanzStak (userId set: his daily asks, memory) and the Sigmund connector (userId null:
   // no memory, no per-member count; the connector keeps its own per-network limits). Shares the daily cost cap.
-  async function respond({ userId, question, language, timeZone, history = [], notes = [], signedIn = Boolean(userId) }) {
+  async function respond({ userId, question, language, timeZone, history = [], notes = [], files = [], signedIn = Boolean(userId) }) {
     const say = words(language), ai = await resolve(llm);
     if (!ai) return { status: 503, data: { error: say.off, comingSoon: true } };
     const started = clock();
     let spent = 0;
     try {
       const conversation = history.map(turn => `${turn.role === "sigmund" ? "Sigmund" : "Member"}: ${fence(turn.text)}`).join("\n");
-      const classify = await ai.complete({ purpose: "extract", system: CLASSIFY_SYSTEM, user: `${conversation ? `<conversation>\n${conversation}\n</conversation>\n` : ""}<question>\n${fence(question)}\n</question>`, schema: CLASSIFY_SCHEMA, maxTokens: 200 });
+      const attached = files.length ? `<attached>The member attached ${files.length} file${files.length === 1 ? "" : "s"} (a document, statement, contract or photo of a page) to this question.</attached>\n` : "";
+      const classify = await ai.complete({ purpose: "extract", system: CLASSIFY_SYSTEM, user: `${conversation ? `<conversation>\n${conversation}\n</conversation>\n` : ""}${attached}<question>\n${fence(question)}\n</question>`, schema: CLASSIFY_SCHEMA, maxTokens: 200 });
       spent += costCents(classify);
       const left = async () => userId ? Math.max(0, dailyAsks - await asksUsed(userId)) : null;
       const helpItems = withHelpAsks(language, question, withPlatforms(language, question, withNotOpenYet(language, question, withHelpPairs(language, withContactUnlock(language, question, searchHelp(language, `${question} ${history.filter(turn => turn.role === "member").slice(-1)[0]?.text || ""}`))))));
       // A question about DanzStak itself is never turned away (owner 2026-12-08: "Sigmund should know all about
       // Danzstak"): it names DanzStak or one of its parts, or DanzStak's own Help answers it.
+      // A question about files the member attached is read, whatever the classifier thought (the file decides).
+      if (files.length && classify.json) classify.json.music = true;
       if (classify.json?.music === false && !aboutDanzStak(question, history) && !SHOW_ASK.test(question) && !MUSIC_BUSINESS.test(question) && !helpItems.length) {
         await addCost(spent).catch(() => {});
         log("sigmund off-topic", { inputTokens: classify.usage?.input || 0, outputTokens: classify.usage?.output || 0 });
@@ -512,13 +538,18 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
         `<danzstak>\n${countLine ? `${fence(countLine)}\n\n` : ""}${siteBlock || (siteAsk ? "(nothing on DanzStak matches yet)" : "(no DanzStak listing search for this question)")}\n</danzstak>`,
         `<question>\n${fence(question)}\n</question>`
       ].filter(Boolean).join("\n\n");
-      const result = await ai.complete({ purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\n${dataKnowledge()}`, user, schema: ANSWER_SCHEMA, maxTokens: ANSWER_MAX_TOKENS });
+      // Files (SIGMUND-DOCS): read before the question, with his rules for documents; the answer also says whether one
+      // was a deal, so a deal's answer always ends with the line that it isn't legal advice.
+      const result = await ai.complete(files.length
+        ? { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\nFiles:\n${DOC_RULES}\n\n${dataKnowledge()}`, user: [...docBlocks(files), { type: "text", text: user }], schema: DOC_ANSWER_SCHEMA, maxTokens: DOC_ANSWER_MAX_TOKENS }
+        : { purpose: "write", system: `${privatePrompt || FALLBACK_PROMPT}\n\nRules:\n${RULES}\n\n${dataKnowledge()}`, user, schema: ANSWER_SCHEMA, maxTokens: ANSWER_MAX_TOKENS });
       spent += costCents(result);
       const out = cleanAnswer(result.json, sources.length);
       out.answer = dropInventedPlaces(out.answer, siteItems, question);
       if (!out.answer) throw new Error("The answer was empty.");
+      if (files.length) out.answer = withNotLegal(out.answer, result.json?.deal === true, language);
       await addCost(spent).catch(() => {});
-      log("sigmund answer", { inputTokens: (classify.usage?.input || 0) + (result.usage?.input || 0), outputTokens: (classify.usage?.output || 0) + (result.usage?.output || 0), searched: Boolean(searcher), siteKind: siteAsk?.kind || "", siteHits: siteItems.length, helpHits: helpItems.length, webHits: webItems.length, privatePrompt: Boolean(privatePrompt), ms: clock() - started });
+      log("sigmund answer", { files: files.length, inputTokens: (classify.usage?.input || 0) + (result.usage?.input || 0), outputTokens: (classify.usage?.output || 0) + (result.usage?.output || 0), searched: Boolean(searcher), siteKind: siteAsk?.kind || "", siteHits: siteItems.length, helpHits: helpItems.length, webHits: webItems.length, privatePrompt: Boolean(privatePrompt), ms: clock() - started });
       // Cards: every DanzStak listing he cited, after the pages he cited.
       const cited = out.sources.map(n => sources[n - 1]);
       const answer = { answer: out.answer, confidence: out.confidence, sources: cited.filter(item => item.kind === "help" || item.kind === "web"), cards: cited.filter(item => item.kind !== "help" && item.kind !== "web") };
@@ -557,6 +588,12 @@ export function createSigmund({ db, commands, authenticate, corsHeaders, tableNa
     if (method === "GET" && path === "/sigmund") return state(event, userId);
     if (method === "POST" && path === "/sigmund/chat") return chat(event, userId);
     if (method === "POST" && path === "/sigmund/forget") return forget(event, userId);
+    if (method === "POST" && path === "/sigmund/upload") {
+      const body = parse(event) || {};
+      if (!enabled || !docs) return reply(event, 403, { error: docWords(sigmundLanguage(body.language)).off });
+      const out = await docs.sign(userId, body.files, sigmundLanguage(body.language));
+      return reply(event, out.status, out.data);
+    }
     return reply(event, 405, { error: "Method not allowed" });
   };
   // brief: the tool's own fields (already checked by the connector); url: the one page an EPK review reads.
