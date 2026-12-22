@@ -30,8 +30,10 @@ for (const page of pages) {
     const isScriptedWorkspace = target === "feed.html" && new RegExp(`href=["']#${escapedFragment}["'][^>]+data-feature=`, "i").test(targetHtml);
     // profile.html's tabs are opened by its script from the hash (profileTabRoutes in assets/profile-editor.js).
     const isProfileTab = target === "profile.html" && /^(?:posts|about|friends|photos|videos|more|shop)$/.test(fragment) && fs.readFileSync(path.join(root, "assets/profile-editor.js"), "utf8").includes(`["${fragment}", `);
+    // My shop's Sales section is made by its script, which scrolls to it (salesSection in assets/shop-orders.js).
+    const isShopSales = target === "store.html" && fragment === "sales" && fs.readFileSync(path.join(root, "assets/shop-orders.js"), "utf8").includes('location.hash === "#sales"');
     const isInstallAction = fragment === "install-danzstak" && /data-app-platform=["']apple["']/i.test(markup);
-    assert.ok(hasTarget || isScriptedWorkspace || isProfileTab || isInstallAction, `${page} points to unresolved fragment ${raw}`);
+    assert.ok(hasTarget || isScriptedWorkspace || isProfileTab || isInstallAction || isShopSales, `${page} points to unresolved fragment ${raw}`);
   }
 
   for (const button of markup.matchAll(/<button\b([^>]*)>/gi)) {

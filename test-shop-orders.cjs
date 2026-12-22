@@ -25,6 +25,8 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
   assert.equal(m.cleanShipment({ carrier: "", tracking: "9400111" }, false), null, "a tracking number needs its carrier");
   assert.deepEqual(m.cleanShipment({ carrier: " Poste  Italiane ", tracking: "rr 1234 5678 it" }, true), { carrier: "Poste Italiane", tracking: "RR12345678IT" });
   assert.equal(m.cleanShipment({ carrier: "<b>x</b>", tracking: "" }, false), null, "no markup in the carrier");
+  assert.equal(m.trackingValid("TEST"), false, "four characters is not a tracking number");
+  assert.equal(m.trackingValid("TEST123"), true); assert.equal(m.trackingValid(""), true, "empty is a missing number, not a wrong one");
   assert.deepEqual(m.cleanShipment({}, false), { carrier: "", tracking: "" }, "under $19 the seller may ship untracked");
 
   // Address from Stripe: only what posting needs.
@@ -151,6 +153,8 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
   assert.equal(r.statusCode, 404, "the buyer can't mark it shipped");
   r = await call("POST", `/marketplace/sales/${first.orderId}/ship`, { user: seller, body: { carrier: "UPS" } });
   assert.equal(r.statusCode, 400, "$25 order: tracking needed");
+  r = await call("POST", `/marketplace/sales/${first.orderId}/ship`, { user: seller, body: { carrier: "Test", tracking: "TEST" } });
+  assert.equal(r.statusCode, 400); assert.match(r.body, /doesn't look right/, "a short number is named as wrong, not as missing");
   r = await call("POST", `/marketplace/sales/${first.orderId}/ship`, { user: seller, body: { carrier: "UPS", tracking: "1Z999AA10123456784" } });
   assert.equal(r.statusCode, 200, r.body);
   let order = db.get(m.orderKey(first.orderId));

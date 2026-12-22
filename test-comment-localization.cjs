@@ -40,6 +40,6 @@ assert.match(feed, /attributeFilter: \["lang"\]/, "comment translations must obs
 assert.match(feed, /dataset\.replyName/, "member names must be preserved separately from translated interface copy");
 assert.match(html, /assets\/i18n\.js\?v=458/);
 assert.match(html, /assets\/feed-enhancements\.js\?v=622/);
-assert.match(serviceWorker, /danzstak-shell-v1398/);
+assert.match(serviceWorker, /danzstak-shell-v1399/);
 
 console.log("Comment localization checks passed: all 15 languages cover composing, sorting, named replies, accessibility labels, and live language changes.");

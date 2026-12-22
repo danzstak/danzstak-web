@@ -34,12 +34,15 @@ export function paymentKey(paymentIntent) { return { pk: S(`PI#${paymentIntent}`
 export function shopOrderTotals({ priceCents, quantity, shippingCents }) { return orderTotals({ subtotalCents: priceCents * quantity, shippingCents }); }
 export function trackingRequired(order) { return num(order, "subtotalCents") + num(order, "shippingCents") > TRACKING_REQUIRED_OVER_CENTS; }
 
+// Spaces are ignored; empty is not wrong here (cleanShipment decides whether one is needed).
+export function trackingValid(value) { const tracking = String(value || "").replace(/\s+/g, "").toUpperCase(); return !tracking || /^[A-Z0-9-]{6,40}$/.test(tracking); }
+
 // Free text a seller types for the carrier and tracking number: short, printable, nothing that reads as markup.
 export function cleanShipment(body, needTracking) {
   const carrier = String(body?.carrier || "").replace(/\s+/g, " ").trim();
   const tracking = String(body?.tracking || "").replace(/\s+/g, "").toUpperCase();
   if (carrier.length > 40 || /[<>"'`]/.test(carrier)) return null;
-  if (tracking && !/^[A-Z0-9-]{6,40}$/.test(tracking)) return null;
+  if (!trackingValid(tracking)) return null;
   if (needTracking && (!tracking || !carrier)) return null;
   if (tracking && !carrier) return null;
   return { carrier, tracking };
@@ -300,7 +303,8 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     if (!order || text(order, "entityType") !== "shop_order" || text(order, "sellerId") !== userId) return json(404, { error: "Order not found." }, headers);
     if (text(order, "status") !== "paid") return json(409, { error: "This order is already marked shipped." }, headers);
     const needTracking = trackingRequired(order);
-    const shipment = cleanShipment(body(event), needTracking);
+    const sent = body(event), shipment = cleanShipment(sent, needTracking);
+    if (!trackingValid(sent?.tracking)) return json(400, { error: "That tracking number doesn't look right. Use 6 to 40 letters and numbers." }, headers);
     if (!shipment) return json(400, { error: needTracking ? "Orders over $19 need the carrier and a tracking number." : "Check the carrier and tracking number." }, headers);
     const at = nowIso(), releaseAfter = new Date(clock() + UNCONFIRMED_RELEASE_DAYS * DAY).toISOString();
     try {

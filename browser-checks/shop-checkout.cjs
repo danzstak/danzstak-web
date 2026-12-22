@@ -145,6 +145,16 @@ const noSideScroll = async page => assert.ok(await page.evaluate(() => document.
       await centreTap(s.page, ship);
       await s.page.locator("#shopSales .shop-order__status.is-error").waitFor();
       await sale.locator(`input[id^=carrier]`).fill("UPS");
+      await sale.locator(`input[id^=tracking]`).fill("TEST");
+      await centreTap(s.page, sale.locator("button[type=submit]"));
+      assert.match(await sale.locator(".shop-order__status.is-error").textContent(), it ? /da 6 a 40/ : /6 to 40/, "a short number says what's wrong");
+      // The rows under the album: the bold words and the grey ones never overlap.
+      await s.page.locator("#payoutsSlot .ds-pick").waitFor();
+      for (const row of await s.page.locator(".shop-dash__links .ds-pick").all()) {
+        const label = await row.locator(".ds-pick__label").boundingBox(), value = await row.locator(".ds-pick__value").boundingBox();
+        assert.ok(value.y >= label.y + label.height - 1, "the grey words sit under the bold ones");
+      }
+      await s.page.locator(".shop-dash__links").screenshot({ path: path.join(output, `links-${tag}.png`) });
       await sale.locator(`input[id^=tracking]`).fill("1z999aa10123456784");
       await centreTap(s.page, sale.locator("button[type=submit]"));
       await s.page.locator("#shopSales .shop-order__pill.is-shipped").waitFor();
@@ -154,6 +164,31 @@ const noSideScroll = async page => assert.ok(await page.evaluate(() => document.
       // A label above or a typed value: the floating labels never sit over what was typed.
       assert.deepEqual(s.errors, []);
       await s.context.close();
+
+      // 4b. The Bazaar: Your purchases and Your sales in place of the crate buttons, each opening its page.
+      for (const [index, target] of [[0, "/orders.html"], [1, "/store.html?manage=1#sales"]]) {
+        s = await open(browser, { width, lang, file: "bazaar.html", api: (method, p) => {
+          if (p === "/marketplace/bazaar") return [200, { products: [], total: 0, nextOffset: null }];
+          if (p === "/marketplace/shop") return [200, { shop: { name: "Sleeping Dragon", description: "", status: "published", products: Array.from({ length: 6 }, (_, n) => ({ ...item({ id: PRODUCT.replace(/.$/, String(n)) }), status: "published", quantity: 3 })), album: [], revision: 2, coverPosition: { x: 50, y: 50, zoom: 1 } } }];
+          if (p === "/marketplace/sales") return [200, { orders: [order({ shipTo: { name: "Ana Rossi", line1: "Via Roma 1", line2: "", city: "Bologna", state: "BO", postalCode: "40121", country: "IT" } })] }];
+        } });
+        const mine = s.page.locator(".bazaar-mine a");
+        await s.page.waitForFunction(word => document.querySelector(".bazaar-mine a")?.textContent === word, it ? "I tuoi acquisti" : "Your purchases");
+        assert.deepEqual(await mine.allTextContents(), it ? ["I tuoi acquisti", "Le tue vendite"] : ["Your purchases", "Your sales"]);
+        assert.equal(await s.page.locator("[data-crate]").count(), 0, "no crate buttons");
+        await noSideScroll(s.page);
+        if (!index) await s.page.screenshot({ path: path.join(output, `bazaar-${tag}.png`) });
+        await centreTap(s.page, mine.nth(index));
+        await s.page.waitForURL(`${base}${target}`);
+        if (index) { // it opens at Sales, in view under the top bar, not at the top of the shop
+          await s.page.locator("#shopSales .shop-order").waitFor(); await s.page.waitForTimeout(600);
+          const seen = await s.page.locator("#shopSalesTitle").evaluate(node => { const box = node.getBoundingClientRect(); return { top: box.top, clear: node.contains(document.elementFromPoint(box.left + 5, box.top + box.height / 2)), high: innerHeight }; });
+          await s.page.screenshot({ path: path.join(output, `your-sales-${tag}.png`) });
+          assert.ok(seen.clear && seen.top < seen.high * .6, `Sales is in view: ${JSON.stringify(seen)}`);
+        }
+        assert.deepEqual(s.errors, []);
+        await s.context.close();
+      }
 
       // 5. Your orders: It arrived; and the empty list.
       let arrived = false;
