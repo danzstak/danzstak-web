@@ -103,7 +103,7 @@ async function shot(page, name) { try { await page.screenshot({ path: path.join(
         return { open: d.open, paragraphs, sms: visible(d.querySelector(".sync-phone-verification")), title: document.getElementById("callingDevicesTitle").textContent.trim(), ds: visible(d.querySelector(".sync-network-number")), every: /Every calling device/.test(d.innerText) };
       });
       if (!panel.open) failures.push(`${label}: the devices panel did not open`);
-      if (panel.ds) failures.push(`${label}: the DS-number upsell is still in the registration panel`);
+      if (panel.ds) failures.push(`${label}: the DS number is offered on a registered device`);
       if (panel.every) failures.push(`${label}: SMS rules are still repeated in the panel`);
       if (panel.sms) failures.push(`${label}: a registered device is shown the SMS registration form again`);
       if (panel.title !== "Calls on this device") failures.push(`${label}: registered panel title "${panel.title}"`);

@@ -79,6 +79,10 @@ cd ~ && rm -rf danzstak-web && git clone --depth 1 https://github.com/danzstak/d
 
 It ends with `Successfully created/updated stack - DanzStak-GitHub-Deploy`. The only change is one new statement, `PaymentsFunctionCode`: read the payments function and upload its code.
 
+## One permission outside the call-signaling template
+
+DS number calls (22 Dec 2026) need the call service to read whether an account's DS number is active. The GitHub role can't change permissions, on purpose, so this one is added once by hand, before the deploy: the inline policy `DanzstakDsNumberRead` on the call service's role, from `infrastructure/call-signaling/ds-number-policy.json` (put the account number in place of `ACCOUNT_ID`). It can read four fields and change nothing.
+
 ## Approving a run on your phone
 
 1. Install the **GitHub** app (App Store or Google Play) and sign in.

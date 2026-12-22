@@ -29,9 +29,10 @@ assert.match(incoming, /danzstak:call-device-ready/, "incoming poller resumes wh
 assert.match(incoming, /handledCalls\.set\(event\.callId, Date\.now\(\) \+ 120000\);\s*window\.danzstakRequireCallingDevice/, "prompt once per call, not every poll");
 assert.match(chat, /callDeviceRegistrationRequired&&!peer&&!pending&&!autoAnswer&&Date\.now\(\)<registrationRetryAt/, "SYNC poller backs off instead of stopping");
 assert.match(chat, /if\(registrationBannerShown\)\{registrationBannerShown=false;setStatus\(""\);\}/, "a successful poll clears the registration banner");
-// Panel: one line, DS numbers out, inline rename (no prompt()).
+// Panel: one line, DS number only on an unregistered device (owner 2026-12-22), inline rename (no prompt()).
 assert.doesNotMatch(html, /Every calling device must receive/);
 assert.match(html, /<section class="sync-network-number" aria-labelledby="syncNetworkNumberTitle" hidden>/);
+assert.match(devices, /dsNumber\.hidden=registered\|\|!state\.known;/, "the DS number card shows only once the server says this device is not registered");
 assert.doesNotMatch(devices, /=prompt\(/, "rename must not use prompt()");
 assert.match(devices, /form\.className="device-rename"/);
 assert.match(devices, /if\(verifySection\)verifySection\.hidden=registered\|\|checking;/, "a registered device (or one still being checked) is not shown the SMS form again");

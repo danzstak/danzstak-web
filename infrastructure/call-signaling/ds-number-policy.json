@@ -1,0 +1,15 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadDsNumberStatusOnly",
+      "Effect": "Allow",
+      "Action": "dynamodb:GetItem",
+      "Resource": "arn:aws:dynamodb:us-west-1:ACCOUNT_ID:table/DANZSTAK-Tours",
+      "Condition": {
+        "ForAllValues:StringEquals": { "dynamodb:Attributes": ["userId", "tourId", "status", "alias"] },
+        "StringEquals": { "dynamodb:Select": "SPECIFIC_ATTRIBUTES" }
+      }
+    }
+  ]
+}
