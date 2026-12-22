@@ -55,37 +55,54 @@
   async function showOrder(host, event = {}) {
     const orderId = params.get("order");
     if (!/^[a-f0-9-]{36}$/i.test(orderId || "")) return;
-    const box = el("section", { className: "ticket-order", "aria-live": "polite" }); host.before(box);
+    const box = el("section", { className: "ticket-order", "aria-live": "polite" });
+    // Owner 2026-12-22: "a user buying a ticket in line a show can cut the line and have it ready". First thing on the page.
+    const main = document.querySelector("main"); if (main) main.prepend(box); else host.before(box);
     if (params.get("cancelled")) { box.append(el("p", { textContent: "Checkout cancelled. You were not charged." })); return; }
-    for (let attempt = 0; attempt < 8; attempt++) {
+    box.append(el("p", { textContent: "Payment received — issuing your tickets…" }));
+    window.scrollTo?.(0, 0);
+    // Stripe's confirmation usually takes a second or two.
+    for (let attempt = 0; attempt < 30; attempt++) {
+      if (attempt) await new Promise(r => setTimeout(r, 1000));
       const response = await fetch(`${API}/marketplace/orders/${orderId}`, { credentials: "include", cache: "no-store" }).catch(() => null);
       const data = response?.ok ? await response.json().catch(() => ({})) : {};
       const order = data.order;
-      if (order?.tickets?.length) {
-        box.replaceChildren(el("h2", { textContent: "Your tickets" }), el("p", { textContent: "Emailed to you with a QR code. At the door, show the QR or say the code." }));
-        // My tickets (task 14-D): keep a copy on this phone so the door code opens offline from Events.
-        window.danzstakEvents?.saveTickets({ orderId, eventId: event.id, title: event.title, startsAt: event.startsAt, timezone: event.timezone, venue: [event.venueName, event.venueAddress].filter(Boolean).join(", "), tickets: order.tickets });
-        for (const t of order.tickets) box.append(el("div", { className: "ticket-stub" }, el("strong", { textContent: t.code }), el("span", { textContent: [t.name, t.tier].filter(Boolean).join(" · ") })));
-        if (order.named) box.append(el("p", { className: "ticket-note", textContent: "Named tickets are non-transferable. Bring photo ID that matches the name." }));
-        return;
+      if (!order?.tickets?.length) continue;
+      box.classList.add("is-ready");
+      box.replaceChildren(el("h2", { textContent: order.tickets.length > 1 ? "Your tickets" : "Your ticket" }), el("p", { textContent: "You're ready. Show this at the door." }));
+      // My tickets (task 14-D): keep a copy on this phone so the door code opens offline from Events.
+      window.danzstakEvents?.saveTickets({ orderId, eventId: event.id, title: event.title, startsAt: event.startsAt, timezone: event.timezone, venue: [event.venueName, event.venueAddress].filter(Boolean).join(", "), tickets: order.tickets });
+      for (const t of order.tickets) {
+        const used = t.status === "checked_in", stub = el("div", { className: "ticket-stub" });
+        if (!used && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(t.qr || "")) stub.append(el("img", { src: t.qr, alt: "QR code", width: 220, height: 220 }));
+        stub.append(el("strong", { textContent: t.code }));
+        if (t.name) stub.append(el("span", { className: "ticket-stub-name", textContent: t.name }));
+        stub.append(el("span", { textContent: t.tier || "" }));
+        if (used) stub.append(el("em", { textContent: "Checked in" }));
+        box.append(stub);
       }
-      box.replaceChildren(el("p", { textContent: "Payment received — issuing your tickets…" }));
-      await new Promise(r => setTimeout(r, 1500));
+      if (order.named) box.append(el("p", { className: "ticket-note", textContent: "Named tickets are non-transferable. Bring photo ID that matches the name." }));
+      box.append(el("p", { className: "ticket-note", textContent: "We emailed you a copy too." }));
+      return;
     }
-    box.replaceChildren(el("p", { textContent: "Your tickets are on the way to your email. If they don't arrive in a few minutes, contact the promoter." }));
+    const again = el("button", { type: "button", className: "ticket-buy-button", textContent: "Check again" });
+    again.addEventListener("click", () => { box.remove(); showOrder(host, event); });
+    box.replaceChildren(el("p", { textContent: "Your tickets are taking longer than usual. They'll also come by email." }), again);
   }
 
   async function doorList(host, event) {
     const box = el("section", { className: "door-list" }, el("h2", { textContent: "Door list" }));
     host.after(box);
-    const response = await fetch(`${API}/marketplace/events/${event.id}/door`, { credentials: "include", cache: "no-store" }).catch(() => null);
-    const data = response?.ok ? await response.json().catch(() => ({})) : null;
+    const load = async () => { const response = await fetch(`${API}/marketplace/events/${event.id}/door`, { credentials: "include", cache: "no-store" }).catch(() => null); const answer = response?.ok ? await response.json().catch(() => null) : null; return Array.isArray(answer?.tickets) ? answer : null; };
+    let data = await load();
     if (!data) { box.append(el("p", { textContent: "Door list unavailable." })); return; }
-    if (!data.tickets.length) { box.append(el("p", { textContent: "No tickets sold yet." })); return; }
-    const search = el("input", { type: "search", placeholder: "Search name or code", "aria-label": "Search the door list" });
+    const count = el("p"), search = el("input", { type: "search", placeholder: "Search name or code", "aria-label": "Search the door list" });
     const list = el("ul", { className: "door-rows" });
+    const printBtn = el("button", { type: "button", className: "door-print", textContent: "Print door list" }); printBtn.addEventListener("click", () => print());
     const draw = () => {
       const q = search.value.trim().toLowerCase();
+      count.textContent = data.tickets.length ? `${data.tickets.length} tickets · ${data.tickets.filter(t => t.status === "checked_in").length} in` : "No tickets sold yet.";
+      search.hidden = printBtn.hidden = !data.tickets.length;
       list.replaceChildren(...data.tickets.filter(t => !q || t.code.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)).map(t => {
         const btn = el("button", { type: "button", textContent: t.status === "checked_in" ? "In ✓" : "Check in", disabled: t.status !== "valid" });
         btn.addEventListener("click", async () => {
@@ -96,9 +113,21 @@
         return el("li", { className: `door-row is-${t.status}` }, el("span", { className: "door-code", textContent: t.code }), el("span", { className: "door-name", textContent: t.name || "—" }), btn);
       }));
     };
-    search.addEventListener("input", draw); draw();
-    const printBtn = el("button", { type: "button", className: "door-print", textContent: "Print door list" }); printBtn.addEventListener("click", () => print());
-    box.append(el("p", { textContent: `${data.tickets.length} tickets · ${data.tickets.filter(t => t.status === "checked_in").length} in` }), search, list, printBtn);
+    // Someone who buys while standing in line shows up here by itself, without a reload.
+    let busy = false;
+    const refresh = async () => {
+      if (busy || document.hidden || !box.isConnected) return;
+      busy = true;
+      const fresh = await load(); busy = false;
+      if (!fresh || JSON.stringify(fresh.tickets) === JSON.stringify(data.tickets)) return;
+      // A check-in tapped while the answer was on its way stays checked in.
+      const inside = new Set(data.tickets.filter(t => t.status === "checked_in").map(t => t.code));
+      for (const t of fresh.tickets) if (inside.has(t.code) && t.status === "valid") t.status = "checked_in";
+      data = fresh; draw();
+    };
+    setInterval(refresh, 10000); document.addEventListener("visibilitychange", refresh);
+    search.addEventListener("input", () => { draw(); if (!list.children.length) refresh(); }); draw();
+    box.append(count, search, list, printBtn);
   }
 
   window.addEventListener("danzstak:event-loaded", ({ detail: event }) => {

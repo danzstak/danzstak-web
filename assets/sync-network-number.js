@@ -6,13 +6,26 @@
   if (!status || !buy) return;
   const own = document.getElementById("syncOwnNumber"), t = value => window.danzstakTranslate?.(value) || value;
   const use = document.getElementById("useSyncNetworkNumber"), calls = document.getElementById("syncNetworkNumberCalls");
-  let owned = false;
+  const title = document.getElementById("syncNetworkNumberTitle"), textLink = document.getElementById("useTextCode");
+  let owned = false, alias = "", textCode = false, wasFirst = false;
   // The call service says when it accepts a DS number for calls; until then the card keeps saying a text code is needed.
   function showCalls() {
     const on = window.danzstakDsNumberCalls?.() === true;
     if (calls) calls.textContent = t(on ? "It turns on calls and voice messages on this device, with no text code." : "It doesn't turn on calls on this device yet: calls still need a text code.");
     if (use) use.hidden = !(on && owned);
+    // Owner 2026-12-22: with a DS number the card is the number and one button; the text code waits behind one line.
+    const first = on && owned && window.danzstakSyncDeviceRegistered?.() !== true;
+    const dialog = section?.closest?.("dialog");
+    if (dialog) {
+      dialog.classList.toggle("ds-first", first && !textCode);
+      if (textLink) textLink.hidden = !(first && !textCode);
+      const heading = document.getElementById("callingDevicesTitle");
+      if (heading && first) heading.textContent = t(textCode ? "Verify this device by SMS" : "Turn on calls");
+    }
+    if (title) title.textContent = owned ? alias : t("No phone number? Get a DS number");
+    if (first !== wasFirst) { wasFirst = first; window.dispatchEvent?.(new CustomEvent("danzstak:ds-number-ready")); }
   }
+  textLink?.addEventListener("click", () => { textCode = true; showCalls(); document.getElementById("syncPhoneNumber")?.focus(); });
   let loading = false, wantsNumber = new URLSearchParams(location.search).get("ds") === "1", testMode = false;
   // STRIPE-LIVE: the "Test Mode" words show only while the server says checkout runs in Stripe test mode.
   const section = status.closest(".sync-network-number");
@@ -36,7 +49,7 @@
 
   function render(data) {
     const active = data?.entitled === true && /^DS-[1-9][0-9]{2}-[0-9]{4}$/.test(String(data.alias || ""));
-    showTestMode(data?.testMode);
+    showTestMode(data?.testMode === true && !active);
     status.dataset.state = active ? "active" : "";
     // Owner 2026-12-22: the member's own DS number sits in SYNC's header. Only that member sees it.
     if (own) {
@@ -45,7 +58,9 @@
       own.hidden = !active;
     }
     status.textContent = active ? `${t("Your DS number is")} ${data.alias}` : data?.checkoutAvailable === false ? "DS number checkout isn't open right now." : "No DS number is assigned to this account yet.";
-    owned = active;
+    owned = active; alias = active ? data.alias : "";
+    // The number is the card's own title, so the line under it only speaks when it has something to say.
+    if (active || (data?.checkoutAvailable !== false && data?.entitled !== true)) status.textContent = "";
     showCalls();
     buy.hidden = active || data?.checkoutAvailable === false;
     buy.disabled = false;
@@ -92,23 +107,47 @@
     }
   });
 
-  use?.addEventListener("click", async () => {
-    use.disabled = true;
+  // Turns calls on with the member's own number. True when this device is registered; otherwise the card says why.
+  async function turnOn() {
+    if (use) use.disabled = true;
     status.dataset.state = "active";
     status.textContent = t("Turning on calls on this device…");
-    try { await window.danzstakRegisterWithDsNumber(); }
-    catch (error) { status.dataset.state = "error"; status.textContent = t(error.message); }
-    finally { use.disabled = false; }
-  });
+    try {
+      await window.danzstakRegisterWithDsNumber();
+      ready();
+      return true;
+    } catch (error) { status.dataset.state = "error"; status.textContent = t(error.message); return false; }
+    finally { if (use) use.disabled = false; }
+  }
+  // One line over SYNC: the number, and that calls are on.
+  function ready() {
+    document.getElementById("callingDevicesDialog")?.close?.();
+    document.querySelector(".ds-number-ready")?.remove();
+    const note = document.createElement("p");
+    note.className = "ds-number-ready"; note.setAttribute("role", "status");
+    note.textContent = t("{number} is ready. Calls are on.").replace("{number}", alias);
+    document.body.append(note);
+    setTimeout(() => note.remove(), 8000);
+  }
+  use?.addEventListener("click", turnOn);
+  window.danzstakTurnOnDsCalls = turnOn;
+  window.danzstakDsNumberReady = () => owned && window.danzstakDsNumberCalls?.() === true && window.danzstakSyncDeviceRegistered?.() !== true;
   window.addEventListener?.("danzstak:call-device-state", showCalls);
-  // Back from Stripe: the number arrives with Stripe's confirmation, usually within seconds. Then open the card.
+  // Owner 2026-12-22: "It should come back from stripe ready to use". The number arrives with Stripe's confirmation, usually
+  // within seconds; calls then turn on by themselves. The card opens only when that didn't work.
   async function waitForNumber() {
+    // Once per payment: a reload, or a device revoked later, never turns calls on by itself.
+    const url = new URL(location.href); url.searchParams.delete("sync-number"); history.replaceState(history.state, "", url);
     for (let tries = 0; tries < 15 && !owned; tries += 1) {
       if (tries) await new Promise(resolve => setTimeout(resolve, 2000));
       await request("/sync-network-number/entitlement").then(data => { if (data?.entitled === true) render(data); }).catch(() => {});
     }
-    if (!owned) { status.textContent = t("Your number is taking longer than usual. Reload SYNC in a minute."); return; }
-    if (window.danzstakSyncDeviceRegistered?.() !== true) window.danzstakOpenCallingDevices?.();
+    if (!owned) { window.danzstakOpenCallingDevices?.(); status.textContent = t("Your number is taking longer than usual. Reload SYNC in a minute."); return; }
+    await window.danzstakSyncDeviceReady;
+    const registered = await window.danzstakRefreshCallingDevice?.();
+    if (registered === true) { ready(); return; }
+    if (registered === false && window.danzstakDsNumberReady() && await turnOn()) return;
+    window.danzstakOpenCallingDevices?.();
   }
   document.addEventListener("danzstak:calling-devices-opened", load);
   // call-devices.js shows this card only while the device is not registered.

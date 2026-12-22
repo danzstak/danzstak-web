@@ -1677,7 +1677,10 @@
  const dsNumberLines={
   "Your own number inside SYNC, like DS-123-1234. It isn't a real phone number.":["Il tuo numero dentro SYNC, come DS-123-1234. Non è un vero numero di telefono.","Ton propre numéro dans SYNC, comme DS-123-1234. Ce n’est pas un vrai numéro de téléphone.","Tu propio número dentro de SYNC, como DS-123-1234. No es un número de teléfono real."],
   "It turns on calls and voice messages on this device, with no text code.":["Attiva chiamate e messaggi vocali su questo dispositivo, senza codice via SMS.","Il active les appels et les messages vocaux sur cet appareil, sans code par SMS.","Activa las llamadas y los mensajes de voz en este dispositivo, sin código por SMS."],
-  "Turn on calls with my DS number":["Attiva le chiamate con il mio numero DS","Activer les appels avec mon numéro DS","Activar llamadas con mi número DS"],
+  "Turn on calls":["Attiva le chiamate","Activer les appels","Activar llamadas"],
+  "Use a text code instead":["Usa invece un codice via SMS","Utiliser plutôt un code par SMS","Usar un código por SMS"],
+  "{number} is ready. Calls are on.":["{number} è pronto. Le chiamate sono attive.","{number} est prêt. Les appels sont activés.","{number} está listo. Las llamadas están activadas."],
+  "Calls and voice messages are off on this device. Texting already works.":["Chiamate e messaggi vocali sono disattivati su questo dispositivo. I messaggi di testo funzionano già.","Les appels et les messages vocaux sont désactivés sur cet appareil. Les messages texte fonctionnent déjà.","Las llamadas y los mensajes de voz están desactivados en este dispositivo. Los mensajes de texto ya funcionan."],
   "Turning on calls on this device…":["Attivazione delle chiamate su questo dispositivo…","Activation des appels sur cet appareil…","Activando las llamadas en este dispositivo…"],
   "This account has no DS number.":["Questo account non ha un numero DS.","Ce compte n’a pas de numéro DS.","Esta cuenta no tiene un número DS."],
   "Your number is taking longer than usual. Reload SYNC in a minute.":["Il tuo numero ci sta mettendo più del solito. Ricarica SYNC tra un minuto.","Ton numéro met plus de temps que d’habitude. Recharge SYNC dans une minute.","Tu número está tardando más de lo normal. Vuelve a cargar SYNC en un minuto."],

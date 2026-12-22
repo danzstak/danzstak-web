@@ -161,6 +161,9 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
       // and the payment is linked to the order so a card dispute can freeze it.
       ...(order.releaseAfter?.S ? [{ Put: { TableName: tableName, Item: { ...ticketReleaseKey(order.releaseAfter.S, orderId), orderId: S(orderId) } } }] : []),
       ...(validPaymentIntent(session.payment_intent) ? [{ Put: { TableName: tableName, Item: { ...ticketPaymentKey(session.payment_intent), orderId: S(orderId) } } }] : []),
+      // The buyer's own history of shows (owner 2026-12-22: "concert goers will have a history of show they have seen"), with what a
+      // keepsake needs even if the promoter later removes the event. The eraser removes it with the buyer's account.
+      { Put: { TableName: tableName, Item: { pk: S(`BUYER#${order.buyerId.S}`), sk: S(`TICKET#${at}#${orderId}`), entityType: S("ticket_history"), orderId: S(orderId), eventId: S(order.eventId.S), environment: S(order.environment?.S || "test"), title: S(ev?.title?.S || ""), venueName: S(ev?.venueName?.S || ""), startsAt: S(ev?.startsAt?.S || ""), timezone: S(ev?.timezone?.S || "UTC") } } },
       ...tickets.map(t => ({ Put: { TableName: tableName, Item: { pk: S(`EVENT#${order.eventId.S}`), sk: S(`TICKET#${t.code}`), entityType: S("ticket"), code: S(t.code), orderId: S(orderId), tierName: S(tier?.name?.S || "Ticket"), attendee: S(t.name), named: { BOOL: named }, status: S("valid"), issuedAt: S(at) }, ConditionExpression: "attribute_not_exists(pk)" } }))
     ] }));
     try {
@@ -196,6 +199,11 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     const codes = (order.ticketCodes?.L || []).map(v => v.S);
     const tickets = [];
     for (const code of codes) { const t = await get({ pk: S(`EVENT#${order.eventId.S}`), sk: S(`TICKET#${code}`) }); if (t) tickets.push({ code, name: t.attendee?.S || "", status: t.status?.S || "valid", tier: t.tierName?.S || "" }); }
+    // Owner 2026-12-22: "after paying the purchase is ready to use": the same QR as the email, on the buyer's own order page.
+    await Promise.all(tickets.map(async ticket => {
+      try { const png = await renderQr(`DANZSTAK-TICKET:${order.eventId.S}:${ticket.code}`); if (png?.length) ticket.qr = `data:image/png;base64,${Buffer.from(png).toString("base64")}`; }
+      catch (error) { console.error("Ticket QR failed", orderId, error?.name || "error"); } // the code alone still opens the door
+    }));
     return json(200, { order: { id: orderId, status: order.status?.S, quantity: num(order, "quantity"), subtotalCents: num(order, "subtotalCents"), feeCents: num(order, "feeCents"), totalCents: num(order, "subtotalCents") + num(order, "feeCents"), named: order.named?.BOOL !== false, tickets } }, headers);
   }
 
