@@ -642,6 +642,8 @@ try {
       @{ Sid = "SigmundArtWrite"; Effect = "Allow"; Action = @("s3:PutObject"); Resource = "arn:aws:s3:::$eraserBucket/sigmund/art/*" },
       @{ Sid = "SigmundDocsWrite"; Effect = "Allow"; Action = @("s3:PutObject"); Resource = "arn:aws:s3:::$eraserBucket/users/*/sigmund/*" },
       @{ Sid = "EraseSignIn"; Effect = "Allow"; Action = @("cognito-idp:AdminDeleteUser", "cognito-idp:ListUsers"); Resource = "arn:aws:cognito-idp:us-east-1:$($identity.Account):userpool/*" },
+      # SIGNUP-TIMEOUT (owner 2026-12-21): clear sign-ups that never entered their email code, on the one member pool only.
+      @{ Sid = "SignupTimeout"; Effect = "Allow"; Action = @("cognito-idp:ListUsers", "cognito-idp:AdminGetUser", "cognito-idp:AdminDeleteUser"); Resource = "arn:aws:cognito-idp:us-east-1:$($identity.Account):userpool/us-east-1_qA4B46ilc" },
       @{ Sid = "DropCachedMedia"; Effect = "Allow"; Action = @("cloudfront:CreateInvalidation"); Resource = "arn:aws:cloudfront::$($identity.Account):distribution/*" }
     )
   } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $eraserPolicy -Encoding ascii
