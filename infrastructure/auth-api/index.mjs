@@ -27,7 +27,8 @@ import {
   CognitoIdentityProviderClient,
   ListUsersCommand,
   ListUsersInGroupCommand,
-  AdminDeleteUserCommand
+  AdminDeleteUserCommand,
+  AdminGetUserCommand
 } from "@aws-sdk/client-cognito-identity-provider";
 import { S3Client, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, CopyObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
@@ -37,6 +38,7 @@ import { MAIL_CONTACT_PARTITION, mailLanguage, mailPage, mailAction } from "./ma
 import { createCardCredit } from "./card-credit.mjs";
 import { createAccountDeletion, CONFIRM_WORD as deleteConfirmWord } from "./account-deletion.mjs";
 import { createAccountEraser, dynamoStore, eraseMediaPrefixes } from "./account-eraser.mjs";
+import { createSignupTimeout, awsSignupTimeoutDeps } from "./signup-timeout.mjs";
 import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage, seatId as signupSeatId } from "./signup-cap.mjs";
 import { MCP_PATH, createSigmundMcp } from "./sigmund-mcp.mjs";
 import { createSigmundOauth } from "./sigmund-oauth.mjs";
@@ -2506,6 +2508,13 @@ const accountEraser = createAccountEraser({
     if (username) await cognito.send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: username }));
   },
   log: (message, detail) => console.info(message, detail)
+});
+
+// SIGNUP-TIMEOUT (owner 2026-12-21): sign-ups that never entered their email code are cleared after 24 hours, so the
+// address can sign up again (signup-timeout.mjs). Runs in the hourly schedule; counts only in logs.
+const signupTimeout = createSignupTimeout({
+  ...awsSignupTimeoutDeps({ cognito, db, commands: { ListUsersCommand, AdminGetUserCommand, AdminDeleteUserCommand, QueryCommand, GetItemCommand, PutItemCommand }, userPoolId, toursTable, sessionsTable: tableName, sessionDevicesTable, seatKeyFor: sub => signupSeatId(sha256, sub) }),
+  log: (message, counts) => console.info(message, counts)
 });
 
 async function accountDeletionStatus(event) {
@@ -8519,7 +8528,8 @@ async function removePersonalPhone(event) {
 // The hourly schedule (EventBridge rule DANZSTAK-Account-Eraser, set up once in CloudShell) erases the accounts whose
 // seven days are over. It reaches the function directly, never through the HTTP API, so no web request can start it.
 const isEraserSchedule = event => event?.source === "aws.events" && event?.["detail-type"] === "Scheduled Event" && !event?.requestContext;
-// The hourly schedule: the account eraser first (it carries on next hour), then Bazaar and ticket payouts, then once a day the tight
+// The hourly schedule: the account eraser first (it carries on next hour), then Bazaar and ticket payouts, then stuck sign-ups
+// over 24 hours old (signup-timeout.mjs), then once a day the tight
 // database count (read only; from 11:00 UTC), then press pickup in the time left. The function's 30 s timeout leaves a
 // margin.
 async function hourly() {
@@ -8531,15 +8541,20 @@ async function hourly() {
   let ticketPayouts = null;
   try { ticketPayouts = await ticketRelease.releaseDue({ deadline: start + 19000 }); }
   catch (error) { console.error("Ticket payouts failed", { errorName: error?.name || "Error" }); }
+  let signups = null;
+  if (Date.now() < start + 20000) {
+    try { signups = await signupTimeout.run({ deadline: start + 23000 }); }
+    catch (error) { console.error("Sign-up timeout failed", { errorName: error?.name || "Error" }); }
+  }
   let tight = null;
-  if (Date.now() < start + 19000) {
+  if (Date.now() < start + 24000) {
     try { tight = await tightStore().daily({ deadline: start + 25000 }); }
     catch (error) { console.error("Tight database count failed", { errorName: error?.name || "Error" }); }
   }
   let pickup = null;
   try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  return { erase, payouts, ticketPayouts, tight, pickup };
+  return { erase, payouts, ticketPayouts, signups, tight, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
 // Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).
