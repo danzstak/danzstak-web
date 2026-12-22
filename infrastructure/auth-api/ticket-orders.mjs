@@ -45,8 +45,8 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, renderQr, otherStripeEvents = async () => false, ticketDispute = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
-  const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
+export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, memberName = async () => "", gigBuyers, joinNewsletter = async () => {}, renderQr, otherStripeEvents = async () => false, ticketDispute = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+  const { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
   const nowIso = () => new Date(clock()).toISOString();
@@ -107,7 +107,7 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     try {
       await db.send(new TransactWriteItemsCommand({ TransactItems: [
         { Update: { TableName: tableName, Key: tierKey(eventId, tierId), UpdateExpression: "SET reserved = if_not_exists(reserved, :z) + :q", ConditionExpression: "(attribute_not_exists(sold) OR sold = :sold) AND (attribute_not_exists(reserved) OR reserved <= :max) AND #s = :onsale", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":z": N(0), ":q": N(quantity), ":sold": N(sold), ":max": N(capacity - sold - quantity), ":onsale": S("on_sale") } } },
-        { Put: { TableName: tableName, Item: { ...orderKey(orderId), entityType: S("ticket_order"), environment: S(environment), orderId: S(orderId), eventId: S(eventId), tierId: S(tierId), buyerId: S(userId), organizerId: S(ev.organizerId?.S || ""), quantity: N(quantity), unitCents: N(price), subtotalCents: N(subtotal), feeCents: N(fee), totalCents: N(subtotal + fee), payoutCents: N(subtotal), currency: S("usd"), named: { BOOL: named }, attendees: { L: attendees.map(S) }, buyerLanguage: S(String(event?.headers?.["accept-language"] || event?.headers?.["Accept-Language"] || "").slice(0, 200)), status: S("pending"), releaseAfter: S(releaseAfter({ startsAt: ev.startsAt?.S, endsAt: ev.endsAt?.S })), createdAt: S(at), updatedAt: S(at) }, ConditionExpression: "attribute_not_exists(pk)" } }
+        { Put: { TableName: tableName, Item: { ...orderKey(orderId), entityType: S("ticket_order"), environment: S(environment), orderId: S(orderId), eventId: S(eventId), tierId: S(tierId), buyerId: S(userId), organizerId: S(ev.organizerId?.S || ""), quantity: N(quantity), unitCents: N(price), subtotalCents: N(subtotal), feeCents: N(fee), totalCents: N(subtotal + fee), payoutCents: N(subtotal), currency: S("usd"), named: { BOOL: named }, attendees: { L: attendees.map(S) }, ...(request.newsletter === true ? { newsletter: { BOOL: true } } : {}), buyerLanguage: S(String(event?.headers?.["accept-language"] || event?.headers?.["Accept-Language"] || "").slice(0, 200)), status: S("pending"), releaseAfter: S(releaseAfter({ startsAt: ev.startsAt?.S, endsAt: ev.endsAt?.S })), createdAt: S(at), updatedAt: S(at) }, ConditionExpression: "attribute_not_exists(pk)" } }
       ] }));
     } catch { return json(409, { error: "Those tickets were just taken. Try again." }, headers); }
     try {
@@ -152,8 +152,10 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     const ev = await get(eventKey(order.eventId.S)), tier = await get(tierKey(order.eventId.S, order.tierId.S));
     const quantity = num(order, "quantity"), named = order.named?.BOOL !== false, attendees = (order.attendees?.L || []).map(v => v.S), at = nowIso();
     const tickets = Array.from({ length: quantity }, (_, i) => ({ code: ticketCode(), name: named ? attendees[i] : "" }));
+    // Who paid, for the promoter's list (the eraser removes it with the buyer's account). A name that can't be read never stops a payment.
+    const buyerName = String(await memberName(order.buyerId?.S).catch(() => "") || "").slice(0, 80);
     await db.send(new TransactWriteItemsCommand({ TransactItems: [
-      { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :held, paymentIntent = :pi, amountTotal = :amt, paidAt = :at, updatedAt = :at, ticketCodes = :codes", ConditionExpression: "#s = :pending", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":held": S("held"), ":pending": S("pending"), ":pi": S(session.payment_intent || ""), ":amt": N(session.amount_total), ":at": S(at), ":codes": { L: tickets.map(t => S(t.code)) } } } },
+      { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :held, paymentIntent = :pi, amountTotal = :amt, paidAt = :at, updatedAt = :at, ticketCodes = :codes, buyerName = :name", ConditionExpression: "#s = :pending", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":held": S("held"), ":pending": S("pending"), ":pi": S(session.payment_intent || ""), ":amt": N(session.amount_total), ":at": S(at), ":codes": { L: tickets.map(t => S(t.code)) }, ":name": S(buyerName) } } },
       { Update: { TableName: tableName, Key: tierKey(order.eventId.S, order.tierId.S), UpdateExpression: "SET reserved = reserved - :q, sold = if_not_exists(sold, :z) + :q", ConditionExpression: "reserved >= :q", ExpressionAttributeValues: { ":q": N(quantity), ":z": N(0) } } },
       // Ticket payouts (ticket-release.mjs): the held money is queued for its release date (3 days after the event ends),
       // and the payment is linked to the order so a card dispute can freeze it.
@@ -165,6 +167,8 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
       const email = await emailForUser(order.buyerId.S);
       if (email) await sendTicketEmail({ to: email, event: { title: ev?.title?.S || "Event", venue: [ev?.venueName?.S, ev?.venueAddress?.S].filter(Boolean).join(", "), startsAt: ev?.startsAt?.S, timezone: ev?.timezone?.S || "UTC" }, tier: tier?.name?.S || "Ticket", named, orderId, language: order.buyerLanguage?.S || "", tickets: await Promise.all(tickets.map(async t => ({ ...t, qrPng: await renderQr(`DANZSTAK-TICKET:${order.eventId.S}:${t.code}`) }))) });
     } catch (error) { console.error("Ticket email failed", orderId, error?.name || "error"); }
+    // The buyer ticked "Get newsletters from <promoter>" at checkout. Paying alone never puts anyone on a list.
+    if (order.newsletter?.BOOL === true) { try { await joinNewsletter(order.organizerId.S, order.buyerId.S, order.buyerLanguage?.S || ""); } catch (error) { console.error("Newsletter join failed", orderId, error?.name || "error"); } }
     try { await notifyMember({ type: "ticket_bought", userId: order.buyerId.S, id: orderId, title: ev?.title?.S || "Event", quantity, ticketEventId: order.eventId.S, at }); }
     catch (error) { console.error("Ticket notice failed", orderId, error?.name || "error"); }
   }
@@ -200,9 +204,10 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
     if (!userId) return json(401, { error: "Authentication required." }, headers);
     const ev = await get(eventKey(eventId));
     if (!ev || ev.organizerId?.S !== userId) return json(403, { error: "Only the organizer can see the door list." }, headers);
-    const result = await db.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "pk = :pk AND begins_with(sk, :t)", ExpressionAttributeValues: { ":pk": S(`EVENT#${eventId}`), ":t": S("TICKET#") }, ConsistentRead: true }));
-    const tickets = (result.Items || []).map(t => ({ code: t.code?.S, name: t.attendee?.S || "", tier: t.tierName?.S || "", status: t.status?.S || "valid", checkedInAt: t.checkedInAt?.S || "" })).sort((a, b) => (a.name || a.code).localeCompare(b.name || b.code));
-    return json(200, { event: { title: ev.title?.S, named: ev.namedTickets?.BOOL !== false }, tickets }, headers);
+    const { tickets: items, buyers, buyerOf } = await gigBuyers(eventId);
+    // `buyer` is a number for this answer only, so one person's tickets sit together; no account id leaves the server.
+    const tickets = items.map(t => { const buyer = buyerOf(t.orderId?.S); return { code: t.code?.S, name: t.attendee?.S || "", tier: t.tierName?.S || "", status: t.status?.S || "valid", checkedInAt: t.checkedInAt?.S || "", buyer: buyers.indexOf(buyer), buyerName: buyer?.name || "" }; }).sort((a, b) => (a.name || a.code).localeCompare(b.name || b.code));
+    return json(200, { event: { title: ev.title?.S, named: ev.namedTickets?.BOOL !== false }, tickets, people: buyers.filter(buyer => buyer.id && buyer.id !== userId).length }, headers);
   }
 
   async function checkIn(event, eventId, code) {

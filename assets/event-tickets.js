@@ -6,6 +6,12 @@
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
   const money = c => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(c / 100);
 
+  const newsLists = new Map();
+  const promoterNews = id => {
+    if (!newsLists.has(id)) newsLists.set(id, fetch(`${API}/marketplace/events/${id}/newsletter`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: "{}" }).then(r => r.ok ? r.json() : null).catch(() => null));
+    return newsLists.get(id);
+  };
+
   function buyControls(card, event, tier) {
     const host = card.querySelector(".ticket-tier-main") || card;
     if (tier.available < 1) { host.append(el("p", { className: "ticket-note", textContent: "Sold out." })); return; }
@@ -30,11 +36,14 @@
     const button = el("button", { type: "submit", className: "ticket-buy-button", textContent: "Buy tickets" });
     const note = el("p", { className: "ticket-note", role: "status" });
     form.append(el("label", { className: "ticket-qty", textContent: "Tickets" }, qty), names, total, button, note);
+    // Owner 2026-12-22: the buyer's option, never ticked for them, and not shown to someone already on the list.
+    const news = el("input", { type: "checkbox" });
+    promoterNews(event.id).then(list => { if (list?.act && !list.joined) button.before(el("label", { className: "ticket-news" }, news, el("span", {}, el("span", { textContent: "Get newsletters from" }), " ", el("strong", { textContent: list.act })))); });
     form.addEventListener("submit", async e => {
       e.preventDefault(); button.disabled = true; button.textContent = "Opening checkout…"; note.textContent = "";
       try {
         const attendees = [...names.querySelectorAll("input")].map(i => i.value.trim());
-        const response = await fetch(`${API}/marketplace/events/${event.id}/checkout`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tierId: tier.id, quantity: Number(qty.value), attendees }) });
+        const response = await fetch(`${API}/marketplace/events/${event.id}/checkout`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tierId: tier.id, quantity: Number(qty.value), attendees, ...(news.checked ? { newsletter: true } : {}) }) });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.url) throw new Error(data.error || "Checkout is unavailable right now.");
         location.assign(data.url);

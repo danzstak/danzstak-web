@@ -30,6 +30,7 @@ const context = vm.createContext({
   giftNoticeFields: () => ({}),
   saleNoticeFields: () => ({}),
   orderNoticeFields: () => ({}),
+  gigMessageFields: () => ({}),
   referralNoticeFields: () => ({}),
   bookedNoticeFields: () => ({}),
   userPoolId: 'pool',

@@ -1,13 +1,51 @@
-/* SYNC → Orders (orders-sync.js): built on the booking thread's messages; only what is new here. */
-.order-message p{overflow-wrap:anywhere}
-.order-message__hint{color:var(--sync-muted,#5b6472);font-size:.8rem}
-.order-message__go{min-height:48px;margin:6px 0;padding:0 20px;border:0;border-radius:24px;background:#15803d;color:#fff;font:inherit;font-weight:800;cursor:pointer}
-.order-message__go:disabled{opacity:.6;cursor:default}
-.order-message__status:empty{display:none}
-.order-message__status{color:#b42318;font-weight:700}
-.order-message__link,.order-message__all{display:inline-flex;align-items:center;min-height:44px;color:#0c57bd;font-weight:800;text-decoration:underline}
-.order-message__all{display:flex;justify-content:center}
-.dark-mode .order-message__link,.dark-mode .order-message__all{color:#9cc9ff}
-.order-message__go:focus-visible,.order-message__link:focus-visible,.order-message__all:focus-visible{outline:3px solid #f3a449;outline-offset:2px}
+/* SYNC → Orders (orders-sync.js): folders on a plain page, hairlines only. */
+body.is-orders-thread #messageList{display:block;padding:0 0 24px;background:#fff!important}
+body.is-orders-thread #messageList::after{display:none!important}
+.orders-row-open,.orders-item,.orders-buyer{width:100%;border:0;border-bottom:1px solid #e2e7ee;background:transparent;color:#172033;font:inherit;text-align:left}
+.orders-row-open{display:flex;align-items:center;gap:14px;min-height:72px;padding:10px 16px;border-radius:0;cursor:pointer}
+.orders-row-open:active{background:#f4f4f2}
+.orders-icon{flex:0 0 26px;width:26px;height:26px;margin:0 9px}
+.orders-chevron{flex:0 0 18px;width:18px;height:18px;color:#8a94a3}
+.orders-copy{flex:1 1 auto;min-width:0;display:grid;gap:2px}
+.orders-copy strong{font-size:1rem;font-weight:700;overflow-wrap:anywhere}
+.orders-copy small{color:#5b6472;font-size:.86rem;overflow-wrap:anywhere}
+.orders-row-open .orders-copy strong,.orders-row-open .orders-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orders-badge{flex:0 0 auto;min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:#121418;color:#fff;font-size:.76rem;font-weight:800;line-height:22px;text-align:center}
+.orders-date{flex:0 0 44px;display:grid;justify-items:center;line-height:1.15}
+.orders-date small{color:#c2410c;font-size:.72rem;font-weight:800;text-transform:uppercase}
+.orders-date strong{font-size:1.3rem;font-weight:800}
+.orders-heading{margin:0;padding:22px 16px 6px;color:#5b6472;font-size:.86rem;font-weight:700}
+.orders-item{padding:14px 16px}
+.orders-item-head{display:flex;gap:12px;align-items:baseline}
+.orders-item-head time{flex:0 0 auto;color:#5b6472;font-size:.8rem}
+.orders-hint{margin:10px 0 0;color:#5b6472;font-size:.86rem}
+.orders-go{min-height:48px;margin:10px 0 0;padding:0 22px;border:0;border-radius:24px;background:#15803d;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.orders-go:disabled,.orders-retry:disabled{opacity:.6;cursor:default}
+.orders-status{margin:8px 0 0;color:#b42318;font-weight:700}.orders-status:empty{display:none}
+.orders-gig{display:grid;gap:2px;padding:14px 16px;border-bottom:1px solid #e2e7ee;color:#172033}
+.orders-gig span{color:#5b6472;font-size:.9rem}.orders-gig .orders-total{margin-top:6px;color:#172033;font-weight:700}
+.orders-buyer{padding:12px 16px}.orders-buyer .orders-item-head small{flex:0 0 auto;color:#5b6472;font-size:.8rem}
+.orders-ticket{display:flex;justify-content:space-between;gap:12px;padding-top:4px;color:#5b6472;font-size:.86rem;overflow-wrap:anywhere}
+.orders-in{flex:0 0 auto;color:#15803d;font-size:.86rem;font-weight:700}
+.orders-text{padding:4px 16px 14px;border-bottom:1px solid #e2e7ee;color:#172033}
+.orders-text textarea{display:block;width:100%;margin-top:10px;padding:12px;border:1px solid #c9ccd1;border-radius:12px;background:#fff;color:#172033;font:inherit;font-size:1rem;resize:vertical}
+.orders-picks{margin:12px 0 0;padding:0;border:0;min-width:0}.orders-picks legend{padding:0;font-size:.86rem;font-weight:700}
+.orders-picks label{display:flex;align-items:center;gap:12px;min-height:44px}.orders-picks input{flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:#15803d}.orders-picks span{min-width:0;overflow-wrap:anywhere}
+.orders-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+.orders-quiet{min-height:44px;margin-top:10px;padding:0;border:0;background:transparent;color:#5b6472;font:inherit;font-size:.86rem;text-decoration:underline;cursor:pointer}
+.orders-quiet[hidden]{display:none}
+.orders-item>.orders-link,.orders-item>.orders-quiet{display:flex}
+.orders-link{display:inline-flex;align-items:center;min-height:44px;color:#0c57bd;font-weight:700;text-decoration:underline}
+#messageList>.orders-link{display:flex;padding:0 16px}
+body.is-orders-thread #closeConversation{min-width:44px;min-height:44px}
+.orders-note{margin:0;padding:24px 16px;color:#5b6472;text-align:center}
+.orders-retry{min-height:44px;padding:0 20px;border:1px solid #c9ccd1;border-radius:22px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.orders-row-open:focus-visible,.orders-go:focus-visible,.orders-link:focus-visible,.orders-retry:focus-visible,.orders-quiet:focus-visible,.orders-text textarea:focus-visible{outline:3px solid #f3a449;outline-offset:-3px}
+.dark-mode.is-orders-thread #messageList,.dark-mode body.is-orders-thread #messageList{background:#111827!important}
+.dark-mode :is(.orders-row-open,.orders-item,.orders-buyer,.orders-gig,.orders-gig .orders-total,.orders-text){border-color:#2b3648;color:#f5f7fb}
+.dark-mode :is(.orders-copy small,.orders-item-head time,.orders-buyer small,.orders-ticket,.orders-hint,.orders-heading,.orders-gig span:not(.orders-total),.orders-note){color:#b6c0cf}
+.dark-mode .orders-text textarea{border-color:#475569;background:#172033;color:#f5f7fb}.dark-mode .orders-quiet{color:#b6c0cf}
+.dark-mode .orders-row-open:active{background:#1b2536}.dark-mode .orders-badge{background:#f5f7fb;color:#121418}
+.dark-mode .orders-date small{color:#ff9a6b}.dark-mode .orders-in{color:#6ee7a0}.dark-mode .orders-link{color:#9cc9ff}
 /* No "Online" line under this name, so it takes the header's full height. */
 body.messages-page.is-orders-thread .conversation-header .conversation-name{grid-row:1 / span 2!important;align-self:center!important}

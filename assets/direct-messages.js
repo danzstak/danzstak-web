@@ -152,11 +152,12 @@ function usesMobileConversationHistory() {
   return window.parent === window && window.matchMedia?.("(max-width: 760px)").matches === true;
 }
 
-function rememberMobileConversation(conversation) {
+function rememberMobileConversation(conversation, ordersPath = null) {
   if (!usesMobileConversationHistory()) return;
   mobileHistoryConversation = { ...conversation };
-  if (history.state?.danzstakChatOpen === true) return;
-  const currentState = history.state && typeof history.state === "object" ? history.state : {};
+  if (history.state?.danzstakChatOpen === true && !ordersPath) return;
+  // Each folder inside Orders is its own step, so Back goes up one folder (orders-sync.js).
+  const currentState = { ...(history.state && typeof history.state === "object" ? history.state : {}), danzstakOrdersPath: ordersPath || undefined };
   history.pushState({ ...currentState, danzstakChatOpen: true }, "");
 }
 
@@ -165,6 +166,7 @@ function closeConversationFromControl() {
     history.back();
     return;
   }
+  if (window.danzstakOrdersUp?.()) return;
   closeConversation({ focusList: true });
 }
 
@@ -1624,7 +1626,7 @@ window.addEventListener("popstate", event => {
     return;
   }
   if (event.state?.danzstakChatOpen === true && mobileHistoryConversation) {
-    if (mobileHistoryConversation.orders) { window.danzstakOpenOrders?.(); return; }
+    if (mobileHistoryConversation.orders) { window.danzstakOpenOrders?.(event.state.danzstakOrdersPath || []); return; }
     openConversation(mobileHistoryConversation, { updateHistory: false });
     return;
   }

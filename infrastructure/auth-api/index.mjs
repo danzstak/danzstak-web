@@ -76,6 +76,7 @@ import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createShopOrders, saleNotice, saleNoticeFields } from "./shop-orders.mjs";
 import { orderNotice, orderNoticeFields, orderEmail } from "./order-notices.mjs";
+import { createGigBuyers, createGigMessages, gigMessageFields } from "./gig-messages.mjs";
 import { createShopRelease } from "./shop-release.mjs";
 import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
@@ -782,6 +783,15 @@ async function tellMember({ type, userId, id, title, quantity = 1, product = "",
   const mail = orderEmail({ type, language: memberLanguage({ saved: await savedLanguage(email) }), title, quantity, product, test });
   if (mail) await ses.send(new SendEmailCommand({ FromEmailAddress: "DanzStak <support@danzstak.com>", Destination: { ToAddresses: [email] }, Content: { Simple: { Subject: { Data: mail.subject, Charset: "UTF-8" }, Body: { Text: { Data: mail.text, Charset: "UTF-8" } } } } }));
 }
+async function memberProfileName(userId) {
+  const email = await accountForSub(userId);
+  if (!email) return "";
+  const profile = (await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: email } }, ProjectionExpression: "profileName" }))).Item;
+  return String(profile?.profileName?.S || "").trim().slice(0, 80);
+}
+// The people who bought tickets for a gig, and the promoter's message to them (gig-messages.mjs).
+const gigBuyers = createGigBuyers({ db, commands: { GetItemCommand, QueryCommand }, tableName: marketplaceTable, memberName: memberProfileName });
+const gigMessages = createGigMessages({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: marketplaceTable, noticesTable: engagementNotificationsTable, gigBuyers, emailForUser: userId => accountForSub(userId), isBlocked: (viewer, member) => isBlockedPair(viewer, member), newsletter: (artistId, memberId, options) => fanList.forMember(artistId, memberId, options) });
 const ticketOrders = createTicketOrders({
   db,
   commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
@@ -793,6 +803,9 @@ const ticketOrders = createTicketOrders({
   emailForUser: userId => accountForSub(userId),
   sendTicketEmail,
   notifyMember: tellMember,
+  memberName: memberProfileName,
+  gigBuyers,
+  joinNewsletter: (artistId, memberId, language) => fanList.forMember(artistId, memberId, { join: true, language }),
   renderQr: value => QRCode.toBuffer(value, { type: "png", width: 400, margin: 2, errorCorrectionLevel: "M" }),
   otherStripeEvents: payload => shopOrders.stripeEvent(payload),
   ticketDispute: payload => ticketRelease.dispute(payload)
@@ -4174,7 +4187,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -8633,6 +8646,8 @@ async function routeRequest(event) {
     if (path?.startsWith("/marketplace/")) {
       const shopOrderResponse = await shopOrders(event);
       if (shopOrderResponse) return shopOrderResponse;
+      const gigMessageResponse = await gigMessages(event);
+      if (gigMessageResponse) return gigMessageResponse;
       const ticketOrderResponse = await ticketOrders(event);
       if (ticketOrderResponse) return ticketOrderResponse;
       const payoutResponse = await payouts(event);

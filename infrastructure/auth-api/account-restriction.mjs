@@ -20,7 +20,7 @@ const BLOCKED = [
   ["POST", /^\/marketplace\/products(\/import)?$/], ["PATCH", /^\/marketplace\/products\/[^/]+$/],
   ["POST", /^\/marketplace\/store\/products$/], ["PATCH", /^\/marketplace\/store\/products\/[^/]+$/],
   ["PUT", /^\/marketplace\/(store|shop)$/],
-  ["POST", /^\/marketplace\/events$/], ["PATCH", /^\/marketplace\/events\/[^/]+$/], ["POST", /^\/marketplace\/events\/[^/]+\/tiers$/],
+  ["POST", /^\/marketplace\/events$/], ["PATCH", /^\/marketplace\/events\/[^/]+$/], ["POST", /^\/marketplace\/events\/[^/]+\/(tiers|message)$/],
   ["POST", /^\/shop\/ai(\/.*)?$/]
 ];
 

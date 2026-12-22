@@ -1609,7 +1609,7 @@ function renderWorkspace(name) {
           const displayName = person?.name || feedTranslate("DanzStak member");
           const memberId = String(person?.memberId || "").trim();
           const profileHref = memberId ? `profile.html?member=${encodeURIComponent(memberId)}` : "";
-          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment", "gift", "shop_sale", ...Object.keys(ORDER_NOTICE_TEMPLATES), "referral", "booked-news"].includes(notice.type) ? notice.type : "friend_request";
+          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment", "gift", "shop_sale", ...Object.keys(ORDER_NOTICE_TEMPLATES), "gig_message", "referral", "booked-news"].includes(notice.type) ? notice.type : "friend_request";
           // One running sentence, the name in bold (F8). Every template goes through the translation layer.
           const say = (template, values = {}, bold = ["name"]) => kit.sentence(feedTranslate(template), { name: displayName, ...values }, bold);
           const text = kind === "shop_sale" ? say(Number(notice.quantity) > 1 ? "You sold {item} × {count}. Ship it from My shop." : "You sold {item}. Ship it from My shop.", { item: String(notice.title || feedTranslate("an item")), count: Math.max(1, Number(notice.quantity) || 1) }, ["item"])
@@ -1622,6 +1622,7 @@ function renderWorkspace(name) {
             : kind === "booking_reply"
             ? kit.sentence(`{venue} ${feedTranslate(notice.verb || "answered your pitch")}${notice.proposedDate ? ` (${notice.proposedDate})` : ""}${notice.preview ? `: ${notice.preview}` : ""}`, { venue: notice.venueName || feedTranslate("A venue") }, ["venue"])
             : kind === "plan" ? kit.sentence(String(notice.preview || ""))
+            : kind === "gig_message" ? kit.sentence(`{name} · {item}: ${notice.preview || feedTranslate("New message")}`, { name: displayName, item: String(notice.title || "") }, ["name", "item"])
             : kind === "message" ? kit.sentence(`{name}: ${notice.preview || feedTranslate("New message")}`, { name: displayName })
             : kind === "group_everyone" ? say("{name} notified @everyone in {group}: {preview}", { group: notice.groupName || feedTranslate("your Tribe"), preview: notice.preview || feedTranslate("New announcement") }, ["name", "group"])
             : kind === "reaction" ? say(REACTION_NOTIFICATION_TEMPLATES[String(notice.preview || "").trim()] || "{name} reacted to your post.")
@@ -1633,6 +1634,7 @@ function renderWorkspace(name) {
           // Where a tap on the row goes: the post, the booking thread, the Tribe, the chat or the person.
           const open = kind === "shop_sale" ? { href: "store.html?manage=1#sales" }
             : ORDER_NOTICE_TEMPLATES[kind] ? { href: orderNoticeHref(notice) }
+            : kind === "gig_message" ? { href: "messages.html?section=orders" }
             : kind === "gift" ? { href: GIFT_NOTICE_PAGES[notice.product] || "feed.html" }
             : kind === "referral" ? { href: "dashboard.html#dashInvite" }
             : kind === "booked-news" ? { href: /^[a-f0-9]{24}$/.test(String(notice.draftId || "")) ? `signal.html?draft=${notice.draftId}` : "signal.html" }
