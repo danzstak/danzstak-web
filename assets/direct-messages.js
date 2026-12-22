@@ -152,11 +152,12 @@ function usesMobileConversationHistory() {
   return window.parent === window && window.matchMedia?.("(max-width: 760px)").matches === true;
 }
 
-function rememberMobileConversation(conversation) {
+function rememberMobileConversation(conversation, ordersPath = null) {
   if (!usesMobileConversationHistory()) return;
   mobileHistoryConversation = { ...conversation };
-  if (history.state?.danzstakChatOpen === true) return;
-  const currentState = history.state && typeof history.state === "object" ? history.state : {};
+  if (history.state?.danzstakChatOpen === true && !ordersPath) return;
+  // Each folder inside Orders is its own step, so Back goes up one folder (orders-sync.js).
+  const currentState = { ...(history.state && typeof history.state === "object" ? history.state : {}), danzstakOrdersPath: ordersPath || undefined };
   history.pushState({ ...currentState, danzstakChatOpen: true }, "");
 }
 
@@ -165,6 +166,7 @@ function closeConversationFromControl() {
     history.back();
     return;
   }
+  if (window.danzstakOrdersUp?.()) return;
   closeConversation({ focusList: true });
 }
 
@@ -718,6 +720,7 @@ function openConversation(conversation, { updateHistory = true } = {}) {
 }
 
 function closeConversation({ focusList = false, preserveDraft = true } = {}) {
+  if (typeof window !== "undefined") window.danzstakLeaveOrders?.();
   closeContactDetails({ fromHistory: true, restoreFocus: false });
   clearMessageSelection();
   const closingContact = contactInput.value.trim().toLowerCase();
@@ -1420,7 +1423,9 @@ async function loadConversations() {
     });
     if (activeFilter === "chats") visible.sort((a, b) => Number(b.pinned === true) - Number(a.pinned === true) || String(b.pinnedAt || "").localeCompare(String(a.pinnedAt || "")) || String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
     const archivedCount = cachedConversations.filter(item => item.hasConversation === true && item.archived === true).length;
+    const ordersRow = typeof window !== "undefined" && activeFilter === "chats" && !query && !showArchivedChats ? window.danzstakOrdersRow?.() || null : null; // orders-sync.js
     const listSignature = JSON.stringify({
+      orders: ordersRow?.dataset.signature || "",
       activeFilter,
       showArchivedChats,
       archivedCount,
@@ -1433,6 +1438,7 @@ async function loadConversations() {
     lastConversationListSignature = listSignature;
     conversationUsers.replaceChildren();
     if (activeFilter === "chats" && !query && (archivedCount || showArchivedChats)) conversationUsers.appendChild(archivedChatsRow(archivedCount));
+    if (ordersRow) conversationUsers.appendChild(ordersRow);
     if (!visible.length) {
       const empty = document.createElement("p");
       empty.className = "chat-note";
@@ -1556,6 +1562,7 @@ const syncSectionCopy = {
 document.body.dataset.syncScreen = activeFilter;
 const syncAuxiliaryActions = () => { if (inviteFriendContacts) inviteFriendContacts.hidden = activeFilter !== "contacts"; };
 chatFilters.forEach(button => button.addEventListener("click", () => {
+  if (document.body?.classList?.contains("is-orders-thread")) closeConversation(); // orders-sync.js
   chatFilters.forEach(item => { const selected = item === button; item.classList.toggle("active", selected); item.setAttribute("aria-selected", String(selected)); item.tabIndex = selected ? 0 : -1; });
   activeFilter = button.dataset.chatFilter;
   document.body.dataset.syncScreen = activeFilter;
@@ -1619,6 +1626,7 @@ window.addEventListener("popstate", event => {
     return;
   }
   if (event.state?.danzstakChatOpen === true && mobileHistoryConversation) {
+    if (mobileHistoryConversation.orders) { window.danzstakOpenOrders?.(event.state.danzstakOrdersPath || []); return; }
     openConversation(mobileHistoryConversation, { updateHistory: false });
     return;
   }

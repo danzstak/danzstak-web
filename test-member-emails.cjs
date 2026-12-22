@@ -50,7 +50,7 @@ const { pathToFileURL } = require("node:url");
 
   // Run the real sendTicketEmail with stand-ins.
   const start = index.indexOf("async function savedLanguage(");
-  const end = index.indexOf("\nconst ticketOrders = createTicketOrders", start);
+  const end = index.indexOf("\nasync function memberProfileName", start);
   assert.ok(start > 0 && end > start, "sendTicketEmail not found");
   const source = index.slice(start, end);
   const sent = [];

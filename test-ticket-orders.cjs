@@ -37,5 +37,18 @@ const crypto = require("node:crypto");
   r = await orders(wh(body, `t=${t},v1=deadbeef`)); assert.equal(r.statusCode, 400);
   const other = JSON.stringify({ type: "checkout.session.completed", data: { object: { metadata: { danzstak_kind: "booking_credits" } } } });
   r = await orders(wh(other, `t=${t},v1=${crypto.createHmac("sha256", secret).update(`${t}.${other}`).digest("hex")}`)); assert.equal(JSON.parse(r.body).ignored, true, "other Stripe products are not touched");
+  // Paid: the purchaser's name is kept with the order, and only a ticked box joins the promoter's newsletter
+  for (const [ticked, nameFails] of [[true, false], [false, true]]) {
+    const id = "33333333-3333-4333-8333-333333333333", gig = "11111111-1111-4111-8111-111111111111", writes = [], joins = [];
+    const order = { orderId: S(id), eventId: S(gig), tierId: S(tier), buyerId: S("buyer-12345"), organizerId: S("promoter-1234"), quantity: { N: "1" }, subtotalCents: { N: "100" }, feeCents: { N: String(m.feeCents(100)) }, status: S("pending"), environment: S("test"), named: { BOOL: true }, attendees: { L: [S("Ana Rossi")] }, buyerLanguage: S("it"), ...(ticked ? { newsletter: { BOOL: true } } : {}) };
+    const paidDb = { async send(c) { if (c.constructor.name === "GetItemCommand") return { Item: c.input.Key.pk.S === `ORDER#${id}` ? order : items[c.input.Key.pk.S + "|" + c.input.Key.sk.S] }; writes.push(c.input); return {}; } };
+    class TransactWriteItemsCommand { constructor(i) { this.input = i; } }
+    const paid = m.createTicketOrders({ db: paidDb, commands: { GetItemCommand, TransactWriteItemsCommand }, authenticate: async () => "", corsHeaders: () => ({}), tableName: "T", getStripeKey: async () => "sk_test_x", getWebhookSecret: async () => secret, emailForUser: async () => "", sendTicketEmail: async () => {}, renderQr: async () => "", memberName: async () => { if (nameFails) throw new Error("slow"); return "Mary Jones"; }, joinNewsletter: async (...args) => { joins.push(args); throw new Error("list is down"); }, clock: () => t * 1000 });
+    const event = JSON.stringify({ type: "checkout.session.completed", data: { object: { livemode: false, payment_status: "paid", currency: "usd", amount_total: 100 + m.feeCents(100), payment_intent: "pi_x", metadata: { danzstak_kind: "event_tickets", danzstak_order: id } } } });
+    r = await paid(wh(event, `t=${t},v1=${crypto.createHmac("sha256", secret).update(`${t}.${event}`).digest("hex")}`));
+    assert.equal(r.statusCode, 200, "neither a name nor a newsletter list that fails can fail a paid order");
+    assert.equal(writes[0].TransactItems[0].Update.ExpressionAttributeValues[":name"].S, nameFails ? "" : "Mary Jones");
+    assert.deepEqual(joins, ticked ? [["promoter-1234", "buyer-12345", "it"]] : [], "paying alone never joins a list");
+  }
   console.log("Ticket order checks passed: buyer-paid 6% fee (+$1 under $30), 3-day release, named tickets, verified promoters only, signed webhooks, door-readable codes.");
 })().catch(e => { console.error(e); process.exit(1); });

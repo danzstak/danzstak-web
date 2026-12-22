@@ -29,6 +29,8 @@ const context = vm.createContext({
   ListUsersCommand,
   giftNoticeFields: () => ({}),
   saleNoticeFields: () => ({}),
+  orderNoticeFields: () => ({}),
+  gigMessageFields: () => ({}),
   referralNoticeFields: () => ({}),
   bookedNoticeFields: () => ({}),
   userPoolId: 'pool',
