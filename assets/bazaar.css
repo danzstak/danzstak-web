@@ -44,16 +44,16 @@ body{margin:0;min-height:100vh;background:var(--market-bg);color:var(--market-in
 @media(min-width:761px){.bazaar-image-frame{border-radius:8px}.bazaar-grid{gap:20px 12px}}
 
 /* Vibe (owner 2026-12-01: "Danzstak bazaar has no soul it needs vibe"): a backstage page, a wide masthead with a sticker,
-   crate chips to dig through, dark captions with bright prices. */
+   your purchases and sales, dark captions with bright prices. */
 body{background:#0b0b0c;background-image:repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 3px);color:#ededea}
 .bazaar-masthead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .bazaar-intro h1{color:#ededea;font-family:Archivo,var(--ds-font,Arial),sans-serif;font-size:clamp(40px,13vw,72px);font-weight:900;font-stretch:125%;letter-spacing:-.03em;line-height:.9;text-transform:uppercase}
 .bazaar-sticker{display:inline-block;padding:6px 10px;border:2px solid #0b0b0c;background:#ff5a1f;color:#0b0b0c;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;rotate:-5deg;box-shadow:3px 3px 0 #ededea}
 .bazaar-pills a{color:#ededea;border:1px solid #ffffff2e}
 .bazaar-pills a[aria-current=page]{border-color:#ff5a1f;background:#ff5a1f;color:#0b0b0c}
-.bazaar-crates{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 4px} /* wraps: a chip is never cut off at 320px */
-.bazaar-crates button{flex:none;min-height:44px;padding:0 14px;border:1px dashed #ffffff40;border-radius:6px;background:#151517;color:#ededea;font:700 13px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
-.bazaar-crates button[aria-pressed=true]{border-style:solid;border-color:#ff5a1f;color:#ff5a1f}
+.bazaar-mine{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:480px;padding:2px 0 4px}
+.bazaar-mine a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 10px;border:1px solid #ffffff40;border-radius:6px;background:#151517;color:#ededea;font:700 13px/1.25 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.04em;text-align:center;text-transform:uppercase;text-decoration:none}
+.bazaar-mine a:active{border-color:#ff5a1f;color:#ff5a1f}
 .market-status{color:#a5a7ab}
 .bazaar-example-note{border-left-color:#ff5a1f;background:#151517;color:#c9ccd1}
 .bazaar-card{color:#ededea}

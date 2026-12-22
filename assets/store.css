@@ -50,3 +50,11 @@ a{color:var(--ds-brand,#121418)}
 .ds .shop-dash__tip{display:flex;align-items:center;gap:10px;margin:0;padding:10px 16px;color:var(--ds-ink-soft,var(--ds-ink));font-size:14px;line-height:20px}
 .ds .shop-dash__tip[hidden]{display:none}
 .ds .shop-dash__tip .ds-icon{flex:none;color:var(--ds-accent)}
+
+/* Payouts, Moving Day, example shops (owner's phone 2026-12-22: the grey words ran over the bold ones): one under the other. */
+.shop-dash__links .ds-pick{grid-template-columns:24px minmax(0,1fr) 20px;row-gap:2px;text-decoration:none}
+.shop-dash__links .ds-pick>.ds-icon{grid-row:1/span 2}
+.shop-dash__links .ds-pick__label,.shop-dash__links .ds-pick__value{grid-column:2;min-width:0}
+.shop-dash__links .ds-pick__value{grid-row:2;max-width:none;white-space:normal}
+/* "Your sales" in the Bazaar opens here: the heading lands under the top bar, not behind it. */
+#shopSales{scroll-margin-top:calc(72px + env(safe-area-inset-top,0px))}

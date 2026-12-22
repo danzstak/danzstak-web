@@ -61,8 +61,16 @@
     card.append(frame, copy);
     return card;
   }
-  // Ads sit only in the Bazaar and The Signal; a crate narrows them to that crate (assets/ad-box.js).
-  const crateNow = () => document.querySelector('.bazaar-crates [aria-pressed="true"]')?.dataset.crate || "";
+  // Ads sit only in the Bazaar and The Signal; searching for a crate ("vinyl", "tapes") narrows them to that crate, so an
+  // ad sold to one crate still shows now that the crate buttons are gone (assets/ad-box.js).
+  const CRATES = { vinyl: "vinyl", tape: "tape", tapes: "tape", cd: "cd", cds: "cd", tee: "tee", tees: "tee", poster: "poster", posters: "poster", patch: "patch", patches: "patch", gear: "gear" };
+  const crateNow = () => { const term = search.value.trim().toLowerCase(); return Object.hasOwn(CRATES, term) ? CRATES[term] : ""; };
+  function bannerForCrate() {
+    const banner = document.getElementById("bazaarAd"), crate = crateNow();
+    if (!banner || !window.danzstakAds || (banner.dataset.adSection || "") === crate) return;
+    if (crate) banner.dataset.adSection = crate; else delete banner.dataset.adSection;
+    window.danzstakAds.fill(banner);
+  }
   function sponsoredTile(slot) {
     const tile = document.createElement("article");
     tile.dataset.adPlace = "bazaar-tile"; tile.dataset.adSlot = String(slot); tile.dataset.adManual = "true";
@@ -103,24 +111,13 @@
     status.textContent = `${total || shown.length} product${(total || shown.length) === 1 ? "" : "s"}. Fixed price, no bidding.`;
   }
   // Search runs on the server so shops with thousands of records are searchable; "Show more" loads the next page (no infinite scroll).
-  const load = () => request(0).then(products => { catalog = search.value.trim() ? products : scramble(products); render(); }).catch(error => {
+  const load = () => { bannerForCrate(); return request(0).then(products => { catalog = search.value.trim() ? products : scramble(products); render(); }).catch(error => {
     list.replaceChildren(); more.hidden = true; status.textContent = error.message;
     // Pre-launch: the examples still show what the Bazaar looks like when the live list can't load.
     if (!search.value.trim() && examplesFor("", 0).length) { catalog = []; nextOffset = null; total = 0; render(); status.textContent = error.message; }
-  });
+  }); };
   search.form.addEventListener("submit", event => { event.preventDefault(); load(); });
   search.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 300); });
   more.addEventListener("click", () => { if (nextOffset === null) return; more.disabled = true; request(nextOffset).then(products => { catalog = catalog.concat(search.value.trim() ? products : scramble(products)); render(); }).catch(error => { status.textContent = error.message; }).finally(() => { more.disabled = false; }); });
-  // Crates (owner 2026-12-01: "Danzstak bazaar has no soul it needs vibe"): one tap digs one crate, a second tap shows all.
-  for (const crate of document.querySelectorAll(".bazaar-crates [data-crate]")) {
-    crate.setAttribute("aria-pressed", "false");
-    crate.addEventListener("click", () => {
-      const on = crate.getAttribute("aria-pressed") !== "true";
-      document.querySelectorAll(".bazaar-crates [data-crate]").forEach(other => other.setAttribute("aria-pressed", String(on && other === crate)));
-      search.value = on ? crate.dataset.crate : ""; load();
-      const banner = document.getElementById("bazaarAd");
-      if (banner && window.danzstakAds) { if (on) banner.dataset.adSection = crate.dataset.crate; else delete banner.dataset.adSection; window.danzstakAds.fill(banner); }
-    });
-  }
   load();
 })();
