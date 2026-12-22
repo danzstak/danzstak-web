@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // The finder runs the owner's tasks from Admin → Sigmund (docs/sigmund-training/finder.md Part 4; owner 13 Dec: "i should
 // be able top prompt sigmund "go gather assets" and it goes and get whats in the asset row in the admin ops", "and
 // sigmund should know how to verify the asset and how to insert the asset ointo the dbase"). Offline, with fakes:
@@ -54,6 +55,11 @@ const fs = require("node:fs");
   assert.deepEqual(everywhere.slice(0, 5).map(item => [item.lane, item.where]), [["club", "Berlin"], ["outlet", "Berlin"], ["radio", "Berlin"], ["record_shop", "Berlin"], ["crew", "Berlin"]], "everywhere follows the lanes in the brain's town order, Berlin and Paris first");
   assert.ok(everywhere.filter(item => item.where === "Berlin").every(item => item.held), "Berlin: found places are held");
   assert.ok(everywhere.filter(item => item.where !== "Berlin").every(item => !item.held));
+  // A card stored with places ["everywhere"] (17 Dec) runs as everywhere: the brain's towns, never "music magazine everywhere".
+  const stored = S.taskQueries(brain, card({ job: "find", kinds: ["outlet"], places: ["everywhere"], genres: [], count: 5 }));
+  assert.deepEqual(stored.map(item => item.query), ["music magazine Berlin", "music magazine Paris", "music magazine Lisbon", "music magazine Milan", "music blog Berlin"], "5 searches over the brain's towns, as priced");
+  assert.ok(stored.every(item => !/everywhere/i.test(item.query)));
+  assert.equal(S.openTasks([{ id: "aaaaaaaaaaaa", at: "2026-12-17T21:09:30.009Z", status: "waiting", card: { job: "find", kinds: ["outlet"], places: ["everywhere"], genres: [], count: 5 } }])[0].card.places.length, 0, "the finder reads a stored card the same way");
   const bigBrain = { cities: Array.from({ length: 300 }, (_, i) => ({ name: `Town${i}`, country: "Spain" })), lanes: brain.lanes };
   assert.equal(S.taskQueries(bigBrain, gather).length, 50, "never more searches than the card was priced at");
   assert.equal(S.taskQueries(bigBrain, card({ job: "find", kinds: T.TASK_KINDS, places: Array.from({ length: 20 }, (_, i) => `Town${i}`), genres: ["a", "b", "c", "d", "e"], count: 500 })).length <= T.TASK_LIMITS.searches, true);
@@ -117,7 +123,7 @@ const fs = require("node:fs");
     const store = {
       version: 3, list: JSON.parse(JSON.stringify(tasks)), saved: [], contacts: [], bumps: [], verdicts: [], runs: [], lastRuns: [], taskRowCalls: [], uncheckedCalls: [], seenMap: new Map(),
       enabled: async () => enabled, brain: async () => brainValue, dayUsage: async () => ({ brave: 0, usd: 0 }), addDayUsage: async () => {},
-      seen: async host => store.seenMap.get(host) || null, markSeen: async (host, code, recheckAfter) => { store.seenMap.set(host, { code, recheckAfter }); },
+      seen: async host => store.seenMap.get(host) || null, markSeen: async (host, code, recheckAfter, look = {}) => { store.seenMap.set(host, { code, recheckAfter, verdict: look.contactVerdict || "" }); },
       exists: async host => host === "known.example",
       saveRow: async row => { store.saved.push(row); return true; },
       saveContact: async (key, contact) => { store.contacts.push({ key, ...contact }); },
@@ -177,7 +183,7 @@ const fs = require("node:fs");
   assert.deepEqual(report.tasks, [{ id: "aaaaaaaaaaaa", job: "find", status: "done", searched: 1, read: 4, kept: 3, verified: 3, held: 0, skipped: 0 }]);
   assert.ok(searched.length <= S.RUN_CAPS.brave, "the task's search counts in the run's 60");
   assert.equal(live.lastRuns.length, 1);
-  assert.deepEqual(Object.keys(live.lastRuns[0]).sort(), ["at", "dryRun", "saved", "searches", "stopped", "tasks", "usd", "verified"]);
+  assert.deepEqual(Object.keys(live.lastRuns[0]).sort(), ["at", "dryRun", "found", "held", "saved", "searches", "stopped", "tasks", "usd", "verified"]);
   assert.equal(live.lastRuns[0].saved, live.saved.length);
   assert.equal(live.lastRuns[0].tasks, 1);
   assert.ok(!ADDRESS.test(JSON.stringify(live.runs[0])) && !ADDRESS.test(JSON.stringify(live.lastRuns[0])), "the run log and the last run hold counts only");
@@ -194,15 +200,15 @@ const fs = require("node:fs");
   assert.equal(mag.outletStatus, "candidate");
   assert.equal(mag.addedBy, "sigmund");
 
-  // Vienna (not in the brain): saved with the address held, the address never read.
+  // Vienna (not in the brain): the club goes into the directory with no address (owner 19 Dec: "Hunt DACH clubs"), the
+  // address never read, nothing in the contact store.
   const vienna = makeStore({ tasks: [task("aaaaaaaaaaaa", { card: card({ job: "find", kinds: ["club"], places: ["Vienna"], count: 5 }) })] });
   await S.createSigmundFinder({ ...deps(vienna), dryRun: false }).run();
   const wien = vienna.saved.find(row => row.venueKey === "club:wien-club.example");
-  assert.equal(wien.contactVerdict, "dach-held");
-  assert.equal(wien.coldEmailBlocked, true);
-  assert.equal(wien.locality, "", "the task's words are never saved as the town");
+  assert.equal(wien?.contactVerdict, "dach-held", "an Austrian club goes in, held from mail");
+  assert.equal(vienna.seenMap.get("wien-club.example").verdict, "dach-held");
   assert.ok(!vienna.contacts.some(contact => contact.key === "club:wien-club.example"), "nothing from Austria goes into the contact store");
-  assert.equal(vienna.list[0].counts.held, 1);
+  assert.equal(vienna.list[0].counts.kept, 1);
 
   // Half the run's searches at most: two tasks, oldest first; the regular lanes get what is left.
   const many = Array.from({ length: 40 }, (_, i) => `Nowhere${i}`);

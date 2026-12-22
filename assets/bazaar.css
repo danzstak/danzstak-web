@@ -67,3 +67,6 @@ body{background:#0b0b0c;background-image:repeating-linear-gradient(0deg,#ffffff0
 .bazaar-more{color:#ff5a1f}
 @media(max-width:760px){.bazaar-card{background:#151517}}
 @media(prefers-reduced-motion:reduce){.bazaar-sticker{rotate:none}}
+/* The Bazaar's own logo is the page heading (owner 19 Dec 2026: sent his logo, "Yes it looks good" to it in place of the
+   BAZAAR word); drawn whole, never wider than the page. */
+.bazaar-intro h1 .bazaar-logo{display:block;width:min(100%,520px);height:auto}

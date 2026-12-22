@@ -3,7 +3,7 @@
 Status: **STAGING VERIFIED — NO TEST PASS, NO PRODUCTION DEPLOY**  
 Prepared: 2026-11-08  
 Release owner: Shawn  
-Branch: `codex/release-candidate-2026-11-08`  
+Branch: `release-candidate-2026-11-08`  
 Reviewed implementation: `e62f0af`
 Base/rollback commit: `04d41cccea19da3999e2ae69845532ce32b16e3f`  
 PWA cache: `danzstak-shell-v781`

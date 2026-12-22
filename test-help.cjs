@@ -132,7 +132,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
 
   // ---- the page.
   const page = read("help.html").replace(/\r\n/g, "\n");
-  assert.match(page, /connect-src 'self';/, "Help calls no API");
+  assert.match(page, /connect-src 'self' https:\/\/www\.rampify\.dev;/, "Help calls no API (only the Rampify tracker beacon)");
   assert.doesNotMatch(page, /https:\/\/api\.danzstak\.com|session-guard/, "open to signed-out visitors");
   assert.match(page, /assets\/help-content\.en\.js\?v=\d+" defer><\/script>\s*<script src="assets\/help-euro\.js/);
   // Owner 2026-12-01: "make a dope share for how to use danzstak with a link to that page", "will it translate" → "yes",
@@ -193,7 +193,7 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
   // Owner 2026-12-01: the knowledge base "needs a link in the main menu": the first row of the Menu, above Mix, once.
   const feed = read("feed.html");
   const menu = feed.slice(feed.indexOf('id="mobileNavMenu"'), feed.indexOf("</aside>", feed.indexOf('id="mobileNavMenu"')));
-  assert.match(menu, /<\/header>\s*(?:<!--[\s\S]*?-->\s*)?<a href="help\.html"><span class="menu-icon" data-menu-icon="help"[^>]*><\/span><span class="menu-label">How DanzStak works<\/span><\/a>\s*<p class="menu-section-heading">Mix<\/p>/, "How DanzStak works is the Menu's first row");
+  assert.match(menu, /<\/header>\s*(?:<!--[\s\S]*?-->\s*)?<a href="help\.html"><span class="menu-icon" data-menu-icon="help"[^>]*><\/span><span class="menu-label">How DanzStak works<\/span><\/a>\s*(?:<!--[\s\S]*?-->\s*)?<button type="button" class="menu-action" id="menuInviteFriends"[^\n]*<\/button>\s*<p class="menu-section-heading">Mix<\/p>/, "How DanzStak works is the Menu's first row, Invite friends the second (owner 18 Dec 2026), then Mix");
   assert.equal((menu.match(/href="help\.html"/g) || []).length, 1, "one Help row in the Menu, no duplicate");
   const worker = read("service-worker.js");
   for (const file of ["/help.html", "/assets/help.js", "/assets/help.css", "/assets/help-content.en.js", "/assets/help-content.it.js", "/assets/help-content.fr.js", "/assets/help-content.es.js"]) {
@@ -201,5 +201,17 @@ const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
     assert.ok(fs.existsSync(path.join(__dirname, file.slice(1))), `${file} exists`);
   }
   for (const [code, word] of [["it", "Come funziona DanzStak"], ["fr", "Comment marche DanzStak"], ["es", "Cómo funciona DanzStak"]]) assert.ok(read("assets/i18n.js").includes(`"How DanzStak works":"${word}"`), `${code}: the Menu says ${word}`);
+  // The buyer's fee in every language (listing test 20 Dec): 6%, plus $1 on orders under $30, in the Bazaar, ticket and
+  // fee answers. A translation that drops the $1 fails here.
+  for (const code of ["en", "it", "fr", "es"]) {
+    for (const [topic, id] of [["products", "bazaar"], ["products", "tickets"], ["money", "fee"]]) {
+      const item = help[code].sections.find(section => section.id === topic)?.articles.find(article => article.id === id);
+      assert.ok(item, `${code}: ${topic}/${id} exists`);
+      const text = JSON.stringify(item.a);
+      assert.match(text, /6\s?%/, `${code}: ${id} gives the 6%`);
+      assert.match(text, /(\$1\b|\b1\s?\$)/, `${code}: ${id} gives the $1`);
+      assert.match(text, /(\$30\b|\b30\s?\$)/, `${code}: ${id} says under $30`);
+    }
+  }
   console.log(`help: ok (${en.sections.length} topics, ${articles} answers, 4 languages)`);
 })().catch(error => { console.error(error); process.exit(1); });

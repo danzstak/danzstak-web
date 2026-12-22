@@ -18,7 +18,7 @@ function blockText(block) {
   if (Array.isArray(block.steps)) return block.steps.map((step, index) => `${index + 1}. ${step}`).join(" ");
   if (Array.isArray(block.list)) return block.list.map(item => `- ${item}`).join(" ");
   if (block.soon) return `(Not open yet) ${block.soon}`;
-  if (block.price) return `Price: ${block.price}${block.alt ? ` (${block.alt})` : ""}`;
+  if (block.price) return `Price: ${block.price}${block.alt ? ` (${block.alt})` : ""}.`;
   return "";
 }
 

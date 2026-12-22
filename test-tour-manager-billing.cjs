@@ -65,7 +65,8 @@ const { createHmac } = require("node:crypto");
     throw new Error(`Unexpected Stripe request: ${url}`);
   };
   const corsHeaders = origin => origin === "https://danzstak.com" ? { "access-control-allow-origin": origin } : {};
-  const service = createTourManagerBilling({ db, commands, authenticate: async () => "user_12345678", corsHeaders, tableName: "Tours", env, fetcher, clock: () => now });
+  const told = [];
+  const service = createTourManagerBilling({ db, commands, authenticate: async () => "user_12345678", corsHeaders, tableName: "Tours", env, fetcher, clock: () => now, notifyPurchase: async purchase => { told.push(purchase); throw new Error("mail is down"); } });
   const event = (method, path, body = "", headers = { origin: "https://danzstak.com" }) => ({ requestContext: { http: { method } }, rawPath: path, headers, body });
 
   const checkout = await service(event("POST", "/tour-manager/checkout", JSON.stringify({ quantity: 3 })));
@@ -118,6 +119,7 @@ const { createHmac } = require("node:crypto");
   assert.equal(records.get("user_12345678|TOUR_MANAGER#PROFESSIONAL_ENTITLEMENT").status.S, "active");
   const duplicate = await service(event("POST", "/tour-manager/stripe/webhook", asyncPayload, { "stripe-signature": signed(asyncPayload) }));
   assert.equal(JSON.parse(duplicate.body).duplicate, true);
+  assert.deepEqual(told.map(p => [p.userId, p.product, p.test]), [["user_12345678", "bookingEmails", true]], "the buyer is told once, and Stripe's event still succeeds when the message can't be sent");
   assert.equal(records.get("user_12345678|TOUR_MANAGER#BOOKING_EMAIL_CREDITS").credits.N, "3", "Stripe retries must not issue credits twice");
 
   const balance = await service(event("GET", "/tour-manager/credits"));

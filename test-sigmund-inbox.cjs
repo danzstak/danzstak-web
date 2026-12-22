@@ -1,4 +1,5 @@
 "use strict";
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // Sigmund reads the replies to DanzStak's releases (docs/sigmund-training/finder.md Part 8; owner 14 Dec 2026: "sigmund
 // needs permissions to go through my inbox and keep the emails and assets straight and verified"). Offline, with fakes:
 // the Zoho reader makes only GET calls to the mail API (one POST, to swap the refresh token), the replies are told

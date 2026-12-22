@@ -21,10 +21,11 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   const clock = () => clockMs;
   const stripeCalls = [];
   let transfers = 0;
+  const charges = {};
   const fetchImpl = async (url, options) => {
     stripeCalls.push({ url, options });
     if (url.includes("/v1/checkout/sessions")) return { ok: true, json: async () => ({ id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" }) };
-    if (url.includes("/v1/payment_intents/")) return { ok: true, json: async () => ({ id: url.split("/").pop(), status: "succeeded", latest_charge: "ch_test12345678" }) };
+    if (url.includes("/v1/payment_intents/")) return { ok: true, json: async () => { const pi = url.split("/").pop().split("?")[0]; return { id: pi, status: "succeeded", latest_charge: { id: "ch_test12345678", disputed: false, refunded: false, amount_refunded: 0, ...(charges[pi] || {}) } }; } };
     if (url.includes("/v1/transfers")) { transfers += 1; return { ok: true, json: async () => ({ id: `tr_test${String(transfers).padStart(8, "0")}` }) }; }
     throw new Error("unexpected Stripe call " + url);
   };
@@ -44,7 +45,7 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   }
   const status = id => db.get(shop.orderKey(id)).status.S;
   const queued = () => [...db.rows.values()].filter(row => row.pk.S === "SHOP_RELEASE").map(row => row.orderId.S);
-  const job = (env = {}, key = "sk_test_abc") => release.createShopRelease({ db, commands, tableName: "T", getStripeKey: async () => key, fetchImpl, clock, env }).releaseDue({ deadline: Date.now() + 60000 });
+  const job = (env = {}, key = "sk_test_abc") => release.createShopRelease({ db, commands, tableName: "T", getStripeKey: async () => key, fetchImpl, clock, env, refund: payload => orders.stripeEvent(payload) }).releaseDue({ deadline: Date.now() + 60000 });
 
   // A shipped order waits 21 days; the job pays nobody before then.
   const a = await paidAndShipped();
@@ -133,8 +134,41 @@ const { table, commands } = require("./tools/test-support/dynamo-fake.cjs");
   assert.equal(status(a.orderId), "disputed");
   assert.equal(db.get(shop.orderKey(a.orderId)).statusBeforeDispute.S, "released");
 
+  // A full refund closes the order: out of the queue, the seller is never paid, and nothing goes back on the shelf once shipped.
+  const refunded = (pi, extra = {}) => hooks(signed({ type: "charge.refunded", data: { object: { id: "ch_test12345678", payment_intent: pi, refunded: true, livemode: false, ...extra } } }));
+  const shelf = () => Number(db.get({ pk: S(`SHOP#${seller}`), sk: S(`PRODUCT#${product}`) }).inventory.N), bazaar = () => Number(db.get({ pk: S("BAZAAR"), sk: S(`PRODUCT#${product}`) }).inventory.N);
+  const g = await paidAndShipped();
+  let stock = shelf();
+  await refunded(g.pi, { refunded: false, amount_refunded: 100 });
+  assert.equal(status(g.orderId), "shipped", "part of the money back leaves the order open");
+  await refunded(g.pi, { livemode: true });
+  assert.equal(status(g.orderId), "shipped", "a live refund never touches a test order");
+  await refunded(g.pi);
+  assert.equal(status(g.orderId), "refunded");
+  assert.deepEqual(queued(), [], "a refunded order leaves the queue");
+  assert.equal(shelf(), stock, "a shipped item isn't back on the shelf");
+  assert.equal((await call("POST", `/marketplace/purchases/${g.orderId}/received`, buyer, {})).statusCode, 409, "It arrived can't pay the seller after a refund");
+  assert.equal((await refunded(g.pi)).statusCode, 200, "the same event twice changes nothing");
+  // Not shipped yet: the item goes back on sale, once, and can't be shipped any more.
+  const h = JSON.parse((await call("POST", `/marketplace/bazaar/${product}/checkout`, buyer, { quantity: 1 })).body), hPi = "pi_test77777777";
+  await hooks(signed({ type: "checkout.session.completed", data: { object: { metadata: { danzstak_order: h.orderId, danzstak_kind: "shop_order" }, payment_status: "paid", currency: "usd", amount_total: 2720, payment_intent: hPi } } }));
+  assert.equal(status(h.orderId), "paid");
+  stock = shelf(); const listed = bazaar();
+  await refunded(hPi); await refunded(hPi);
+  assert.deepEqual([status(h.orderId), shelf(), bazaar()], ["refunded", stock + 1, listed + 1]);
+  assert.match((await call("POST", `/marketplace/sales/${h.orderId}/ship`, seller, { carrier: "UPS", tracking: "1Z999AA10123456784" })).body, /refunded/);
+  // The event never arrived: the payout job sees the charge, pays nothing and closes the order. Part back or a dispute: not paid.
+  for (const [charge, count, after, left] of [[{ refunded: true, amount_refunded: 2720 }, "refunded", "refunded", 0], [{ amount_refunded: 100 }, "refunded", "received", 0], [{ disputed: true }, "waiting", "received", 1]]) {
+    const o = await paidAndShipped(); charges[o.pi] = charge;
+    await call("POST", `/marketplace/purchases/${o.orderId}/received`, buyer, {});
+    const sent = transfers, result = await job();
+    assert.equal(result[count], 1); assert.equal(transfers, sent, "no transfer for money given back or disputed");
+    assert.equal(status(o.orderId), after); assert.equal(queued().length, left);
+  }
+
   // Wiring: the hourly schedule runs it, between the eraser and press pickup.
   const index = fs.readFileSync("infrastructure/auth-api/index.mjs", "utf8");
+  assert.match(index, /refund: payload => shopOrders\.stripeEvent\(payload\)/);
   assert.match(index, /payouts = await shopRelease\.releaseDue\(\{ deadline: start \+ 18000 \}\)/);
   assert.ok(index.indexOf("accountEraser.eraseDue") < index.indexOf("shopRelease.releaseDue") && index.indexOf("shopRelease.releaseDue") < index.indexOf("pressPickup().run"));
   console.log("Shop payout checks passed: held until It arrived or 21 days after shipping, full price + shipping to the verified seller from the order's charge, once, Test Mode only; disputes freeze the order, a won one releases, a lost one closes.");

@@ -4,45 +4,52 @@
 // text box saying ask sigmund") opens a panel: beside the page on a computer, the whole screen on a phone. One question at a time to
 // POST /sigmund/chat; the answer comes with its sources as links. Esc, the ✕, device Back or a swipe down closes it.
 // A visitor who isn't signed in gets "Sign up free to ask Sigmund". The conversation lives only in this tab.
+// SIGMUND-DOCS part 1 (owner 18 and 21 Dec): with the server's `files` in his state (his docs connector on), a 44px
+// paperclip beside the box attaches up to 3 files (PDF, text, CSV, photos; 4.5 MB and 10 pages each) to one question.
+// They go straight to the member's own private folder with a signed upload; the question carries only their keys.
 (() => {
   if (window.danzstakSigmund) return;
   const API = "https://api.danzstak.com";
   const EN = {
     ask: "Ask Sigmund", title: "Sigmund", role: "Your guide to doing it indie", close: "Close", send: "Send",
-     note: "Sigmund can be wrong. Check prices, dates and deals.", thinking: "Sigmund is thinking…", sources: "Sources", onDanzStak: "On DanzStak",
-    kinds: { club: "Club", promoter: "Promoter", epk: "EPK", shop: "For sale" },
+     note: "Sigmund can be wrong. Check prices, dates and deals.", thinking: "Sigmund is thinking…", sources: "Sources", onDanzStak: "On DanzStak", sure: { likely: "Likely, from what I know. Not checked against a source.", guess: "A guess. Check it before you rely on it." },
+    kinds: { club: "Club", promoter: "Promoter", "record shop": "Record shop", radio: "Radio", press: "Press", epk: "EPK", shop: "For sale" },
     left: n => (n === 1 ? "1 question left today" : `${n} questions left today`),
     soon: "Sigmund is coming soon.", down: "Sigmund isn't available right now. Try again later.", offline: "No connection. Try again when you're online.",
     teaser: "Sigmund is an artist through and through: music, art, crafts, books, film and live shows of every sort.", signup: "Sign up free to ask Sigmund",
-    memory: "What Sigmund remembers", memoryIntro: "Your chats with Sigmund and these notes are kept for you only, on any device.", memoryEmpty: "Nothing yet. Tell Sigmund about your music and he keeps the main points here.", forgetNote: "Forget this", forgetAll: "Forget my chats and notes", forgetAgain: "Tap again to forget everything", forgotten: "Sigmund has forgotten your chats and notes.", backToChat: "Back to the chat"
+    memory: "What Sigmund remembers", memoryIntro: "Your chats with Sigmund and these notes are kept for you only, on any device.", memoryEmpty: "Nothing yet. Tell Sigmund about your music and he keeps the main points here.", forgetNote: "Forget this", forgetAll: "Forget my chats and notes", forgetAgain: "Tap again to forget everything", forgotten: "Sigmund has forgotten your chats and notes.", backToChat: "Back to the chat",
+    attach: "Attach a file", remove: "Remove", sending: "Sending your files…", fileType: "Sigmund reads PDF, text, CSV and photos (JPEG, PNG, WebP).", fileAudio: "Sigmund doesn't take music or video files.", fileBig: "That file is too big. Up to 4.5 MB and 10 pages each.", fileMany: "Up to 3 files a question.", fileFailed: "That file didn't send. Try again."
   };
   const WORDS = {
     it: {
       ask: "Chiedi a Sigmund", title: "Sigmund", role: "La tua guida per fare da indipendente", close: "Chiudi", send: "Invia",
-       note: "Sigmund può sbagliare. Controlla prezzi, date e accordi.", thinking: "Sigmund sta pensando…", sources: "Fonti", onDanzStak: "Su DanzStak",
-      kinds: { club: "Locale", promoter: "Promoter", epk: "EPK", shop: "In vendita" },
+       note: "Sigmund può sbagliare. Controlla prezzi, date e accordi.", thinking: "Sigmund sta pensando…", sources: "Fonti", onDanzStak: "Su DanzStak", sure: { likely: "Probabile, da ciò che so. Non verificato con una fonte.", guess: "È un'ipotesi. Controllala prima di fidarti." },
+      kinds: { club: "Locale", promoter: "Promoter", "record shop": "Negozio di dischi", radio: "Radio", press: "Stampa", epk: "EPK", shop: "In vendita" },
       left: n => (n === 1 ? "1 domanda rimasta oggi" : `${n} domande rimaste oggi`),
       soon: "Sigmund arriva presto.", down: "Sigmund non è disponibile ora. Riprova più tardi.", offline: "Nessuna connessione. Riprova quando sei online.",
       teaser: "Sigmund è un artista fino al midollo: musica, arte, artigianato, libri, film e spettacoli dal vivo di ogni tipo.", signup: "Iscriviti gratis per chiedere a Sigmund",
-      memory: "Cosa ricorda Sigmund", memoryIntro: "Le tue chat con Sigmund e queste note sono conservate solo per te, su ogni dispositivo.", memoryEmpty: "Ancora niente. Racconta a Sigmund della tua musica e lui terrà qui i punti principali.", forgetNote: "Dimentica questa", forgetAll: "Dimentica chat e note", forgetAgain: "Tocca di nuovo per dimenticare tutto", forgotten: "Sigmund ha dimenticato le tue chat e le tue note.", backToChat: "Torna alla chat"
+      memory: "Cosa ricorda Sigmund", memoryIntro: "Le tue chat con Sigmund e queste note sono conservate solo per te, su ogni dispositivo.", memoryEmpty: "Ancora niente. Racconta a Sigmund della tua musica e lui terrà qui i punti principali.", forgetNote: "Dimentica questa", forgetAll: "Dimentica chat e note", forgetAgain: "Tocca di nuovo per dimenticare tutto", forgotten: "Sigmund ha dimenticato le tue chat e le tue note.", backToChat: "Torna alla chat",
+      attach: "Allega un file", remove: "Rimuovi", sending: "Invio dei file…", fileType: "Sigmund legge PDF, testo, CSV e foto (JPEG, PNG, WebP).", fileAudio: "Sigmund non accetta file musicali o video.", fileBig: "Il file è troppo grande. Fino a 4,5 MB e 10 pagine ciascuno.", fileMany: "Fino a 3 file per domanda.", fileFailed: "Il file non è partito. Riprova."
     },
     fr: {
       ask: "Demande à Sigmund", title: "Sigmund", role: "Ton guide pour tout faire en indé", close: "Fermer", send: "Envoyer",
-       note: "Sigmund peut se tromper. Vérifie les prix, les dates et les accords.", thinking: "Sigmund réfléchit…", sources: "Sources", onDanzStak: "Sur DanzStak",
-      kinds: { club: "Club", promoter: "Promoteur", epk: "EPK", shop: "À vendre" },
+       note: "Sigmund peut se tromper. Vérifie les prix, les dates et les accords.", thinking: "Sigmund réfléchit…", sources: "Sources", onDanzStak: "Sur DanzStak", sure: { likely: "Probable, d'après ce que je sais. Pas vérifié avec une source.", guess: "C'est une supposition. Vérifie avant de t'y fier." },
+      kinds: { club: "Club", promoter: "Promoteur", "record shop": "Disquaire", radio: "Radio", press: "Presse", epk: "EPK", shop: "À vendre" },
       left: n => (n === 1 ? "1 question restante aujourd'hui" : `${n} questions restantes aujourd'hui`),
       soon: "Sigmund arrive bientôt.", down: "Sigmund n'est pas disponible pour le moment. Réessaie plus tard.", offline: "Pas de connexion. Réessaie une fois en ligne.",
       teaser: "Sigmund est artiste jusqu'au bout des ongles : musique, art, artisanat, livres, cinéma et spectacles de toutes sortes.", signup: "Inscris-toi gratuitement pour demander à Sigmund",
-      memory: "Ce dont Sigmund se souvient", memoryIntro: "Tes conversations avec Sigmund et ces notes sont gardées pour toi seul, sur tous tes appareils.", memoryEmpty: "Rien pour l'instant. Parle de ta musique à Sigmund et il garde ici l'essentiel.", forgetNote: "Oublier", forgetAll: "Oublier mes conversations et notes", forgetAgain: "Touche encore pour tout oublier", forgotten: "Sigmund a oublié tes conversations et tes notes.", backToChat: "Retour à la conversation"
+      memory: "Ce dont Sigmund se souvient", memoryIntro: "Tes conversations avec Sigmund et ces notes sont gardées pour toi seul, sur tous tes appareils.", memoryEmpty: "Rien pour l'instant. Parle de ta musique à Sigmund et il garde ici l'essentiel.", forgetNote: "Oublier", forgetAll: "Oublier mes conversations et notes", forgetAgain: "Touche encore pour tout oublier", forgotten: "Sigmund a oublié tes conversations et tes notes.", backToChat: "Retour à la conversation",
+      attach: "Joindre un fichier", remove: "Retirer", sending: "Envoi de tes fichiers…", fileType: "Sigmund lit les PDF, le texte, les CSV et les photos (JPEG, PNG, WebP).", fileAudio: "Sigmund ne prend pas les fichiers de musique ou de vidéo.", fileBig: "Ce fichier est trop lourd. Jusqu'à 4,5 Mo et 10 pages chacun.", fileMany: "Jusqu'à 3 fichiers par question.", fileFailed: "Ce fichier n'est pas parti. Réessaie."
     },
     es: {
       ask: "Pregunta a Sigmund", title: "Sigmund", role: "Tu guía para hacerlo independiente", close: "Cerrar", send: "Enviar",
-       note: "Sigmund puede equivocarse. Comprueba precios, fechas y acuerdos.", thinking: "Sigmund está pensando…", sources: "Fuentes", onDanzStak: "En DanzStak",
-      kinds: { club: "Sala", promoter: "Promotor", epk: "EPK", shop: "En venta" },
+       note: "Sigmund puede equivocarse. Comprueba precios, fechas y acuerdos.", thinking: "Sigmund está pensando…", sources: "Fuentes", onDanzStak: "En DanzStak", sure: { likely: "Probable, por lo que sé. Sin comprobar con una fuente.", guess: "Es una suposición. Compruébalo antes de fiarte." },
+      kinds: { club: "Sala", promoter: "Promotor", "record shop": "Tienda de discos", radio: "Radio", press: "Prensa", epk: "EPK", shop: "En venta" },
       left: n => (n === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${n} preguntas hoy`),
       soon: "Sigmund llega pronto.", down: "Sigmund no está disponible ahora. Inténtalo más tarde.", offline: "Sin conexión. Inténtalo cuando tengas conexión.",
       teaser: "Sigmund es artista hasta la médula: música, arte, artesanía, libros, cine y espectáculos en vivo de todo tipo.", signup: "Regístrate gratis para preguntar a Sigmund",
-      memory: "Lo que recuerda Sigmund", memoryIntro: "Tus chats con Sigmund y estas notas se guardan solo para ti, en cualquier dispositivo.", memoryEmpty: "Nada todavía. Cuéntale a Sigmund sobre tu música y él guardará aquí lo principal.", forgetNote: "Olvidar esto", forgetAll: "Olvidar mis chats y notas", forgetAgain: "Toca otra vez para olvidarlo todo", forgotten: "Sigmund ha olvidado tus chats y notas.", backToChat: "Volver al chat"
+      memory: "Lo que recuerda Sigmund", memoryIntro: "Tus chats con Sigmund y estas notas se guardan solo para ti, en cualquier dispositivo.", memoryEmpty: "Nada todavía. Cuéntale a Sigmund sobre tu música y él guardará aquí lo principal.", forgetNote: "Olvidar esto", forgetAll: "Olvidar mis chats y notas", forgetAgain: "Toca otra vez para olvidarlo todo", forgotten: "Sigmund ha olvidado tus chats y notas.", backToChat: "Volver al chat",
+      attach: "Adjuntar un archivo", remove: "Quitar", sending: "Enviando tus archivos…", fileType: "Sigmund lee PDF, texto, CSV y fotos (JPEG, PNG, WebP).", fileAudio: "Sigmund no acepta archivos de música ni de vídeo.", fileBig: "Ese archivo es demasiado grande. Hasta 4,5 MB y 10 páginas cada uno.", fileMany: "Hasta 3 archivos por pregunta.", fileFailed: "Ese archivo no se envió. Inténtalo de nuevo."
     }
   };
   const language = () => {
@@ -55,10 +62,77 @@
   const FACE = '<img class="sigmund-face" src="/assets/sigmund-face.jpg" alt="" width="44" height="44" decoding="async">';
   const CLOSE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7l-1.4-1.4L9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>';
   const MEMORY = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 2h11a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 2v16h11V4H6Zm2 3h7v2H8V7Zm0 4h7v2H8v-2Zm0 4h5v2H8v-2Z"/></svg>';
+  const CLIP = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m21.4 11.6-8.9 8.9a6 6 0 0 1-8.5-8.5l9.6-9.6a4 4 0 0 1 5.7 5.7l-9.6 9.6a2 2 0 1 1-2.8-2.8l8.9-8.9"/></svg>';
   const SEND = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 20.5 21.5 12 3 3.5 3 10l13 2-13 2z"/></svg>';
 
   const history = []; // { role: "member" | "sigmund", text }; with memory on the server it is the member's kept chat
   let dialog = null, list = null, input = null, sendButton = null, status = null, state = null, busy = false, pushed = false;
+  let picked = [], attachBox = null, fileInput = null, chips = null; // SIGMUND-DOCS: the files for the next question
+
+  // The files Sigmund reads (sigmund-docs.mjs DOC_TYPES). A browser that doesn't know a type goes by the name's ending.
+  const FILE_TYPES = { pdf: "application/pdf", txt: "text/plain", md: "text/markdown", markdown: "text/markdown", csv: "text/csv", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+  const MEDIA_ENDINGS = /\.(mp3|wav|aiff?|flac|m4a|aac|ogg|oga|opus|wma|mid|midi|mp4|m4v|mov|avi|mkv|webm|wmv|3gp)$/i;
+  const MAX_BYTES = 4.5 * 1024 * 1024, PHOTO_BYTES = 4 * 1024 * 1024, PHOTO_SIDE = 2400;
+  function fileType(file) {
+    const ending = String(file.name || "").toLowerCase().split(".").pop();
+    const type = String(file.type || "").toLowerCase();
+    if (/^(audio|video)\//.test(type) || MEDIA_ENDINGS.test(file.name || "")) return { problem: "fileAudio" };
+    const known = Object.values(FILE_TYPES).includes(type) ? type : FILE_TYPES[ending];
+    return known ? { type: known } : { problem: "fileType" };
+  }
+  // A big photo is made smaller here before it goes (the reader takes a picture up to 5 MB).
+  async function smaller(file, type) {
+    if (!type.startsWith("image/")) return file;
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
+      if (scale === 1 && file.size <= PHOTO_BYTES) { bitmap.close?.(); return file; }
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close?.();
+      const blob = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
+      return blob ? new File([blob], String(file.name || "photo").replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
+    } catch { return file; }
+  }
+  function renderChips() {
+    if (!chips) return;
+    const words = say();
+    chips.replaceChildren();
+    chips.hidden = !picked.length;
+    for (const entry of picked) {
+      const chip = el("li", "sigmund-chip"), name = el("span", "sigmund-chip-name", entry.file.name || "file");
+      const remove = el("button", "sigmund-close sigmund-chip-remove"); remove.type = "button"; remove.innerHTML = CLOSE;
+      remove.setAttribute("aria-label", `${words.remove}: ${entry.file.name || "file"}`); remove.title = words.remove;
+      remove.addEventListener("click", () => { picked = picked.filter(other => other !== entry); renderChips(); input.focus(); });
+      chip.append(name, remove); chips.append(chip);
+    }
+  }
+  async function pick(files) {
+    const words = say();
+    setStatus("");
+    for (const file of files) {
+      if (picked.length >= 3) { setStatus(words.fileMany); break; }
+      const kind = fileType(file);
+      if (kind.problem) { setStatus(words[kind.problem]); continue; }
+      const ready = await smaller(file, kind.type), type = ready === file ? kind.type : "image/jpeg";
+      if (!ready.size || ready.size > MAX_BYTES) { setStatus(words.fileBig); continue; }
+      picked.push({ file: ready, type });
+    }
+    renderChips();
+  }
+  // Signed uploads, then the files straight to the member's private folder. Returns their keys, or an error to show.
+  async function upload(words) {
+    const signed = await call("/sigmund/upload", { method: "POST", body: JSON.stringify({ language: language(), files: picked.map(entry => ({ type: entry.type, size: entry.file.size })) }) });
+    if (signed.status !== 200 || !Array.isArray(signed.data.uploads) || signed.data.uploads.length !== picked.length) return { error: signed.data.error || (signed.status === 0 ? words.offline : words.fileFailed), status: signed.status };
+    for (let index = 0; index < picked.length; index += 1) {
+      const target = signed.data.uploads[index];
+      try {
+        const response = await fetch(target.url, { method: "PUT", body: picked[index].file, headers: { "content-type": picked[index].type } });
+        if (!response.ok) return { error: words.fileFailed };
+      } catch { return { error: words.fileFailed }; }
+    }
+    return { keys: signed.data.uploads.map(target => target.key) };
+  }
 
   async function call(path, options = {}) {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), options.timeout || 45000);
@@ -70,7 +144,7 @@
   }
 
   const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
-  // Part 2: the DanzStak listings he named (clubs, promoters, EPKs, shop items) as cards under his answer. DanzStak's own
+  // Part 2: the DanzStak listings he named (clubs, promoters, record shops, radio, press, EPKs, shop items) as cards under his answer. DanzStak's own
   // pages open here; a club's own website opens in a new tab.
   function cardList(cards) {
     const words = say(), box = el("div", "sigmund-cards");
@@ -97,9 +171,11 @@
     box.append(rows);
     return box;
   }
-  function bubble(role, text, sources, cards) {
+  function bubble(role, text, sources, cards, confidence) {
     const item = el("li", `sigmund-msg sigmund-msg-${role}`);
     item.append(el("p", "sigmund-text", text));
+    // How sure he is (no Dunning-Kruger): a likely answer or a guess says so under the words.
+    if (role === "sigmund" && (confidence === "likely" || confidence === "guess")) item.append(el("p", `sigmund-sure sigmund-sure-${confidence}`, say().sure[confidence]));
     if (cards?.length) item.append(cardList(cards));
     if (sources?.length) {
       const box = el("div", "sigmund-sources");
@@ -128,11 +204,12 @@
       bubble("sigmund", words.teaser);
       const join = el("a", "sigmund-join", words.signup); join.href = "/?src=sigmund";
       const row = el("li", "sigmund-join-row"); row.append(join); list.append(row);
-      input.disabled = true; sendButton.disabled = true; return;
+      input.disabled = true; sendButton.disabled = true; if (attachBox) attachBox.hidden = true; return;
     }
-    for (const turn of history) bubble(turn.role, turn.text, turn.sources, turn.cards);
+    for (const turn of history) bubble(turn.role, turn.text, turn.sources, turn.cards, turn.confidence);
     const off = state && (!state.enabled || !state.available);
     input.disabled = Boolean(off); sendButton.disabled = Boolean(off);
+    if (attachBox) { attachBox.hidden = Boolean(off || !state?.files); fileInput.disabled = attachBox.hidden; if (attachBox.hidden) { picked = []; renderChips(); } }
     setStatus(off ? (state.enabled ? words.down : words.soon) : state?.asksLeftToday != null ? words.left(state.asksLeftToday) : "");
   }
 
@@ -182,7 +259,7 @@
     else if (code === 200) {
       state = data;
       // Part 3: his memory of this member's chats, on any device.
-      if (data.memory && !history.length) for (const turn of Array.isArray(data.history) ? data.history : []) if (turn?.text) history.push({ role: turn.role === "sigmund" ? "sigmund" : "member", text: turn.text, sources: turn.sources || [], cards: turn.cards || [] });
+      if (data.memory && !history.length) for (const turn of Array.isArray(data.history) ? data.history : []) if (turn?.text) history.push({ role: turn.role === "sigmund" ? "sigmund" : "member", text: turn.text, confidence: turn.confidence || "", sources: turn.sources || [], cards: turn.cards || [] });
     }
     else state = { enabled: true, available: false };
     renderStart();
@@ -193,25 +270,42 @@
     if (!question || busy) return;
     const words = say();
     busy = true; input.value = ""; sendButton.disabled = true; resize();
-    bubble("member", question);
+    const attached = picked.slice();
+    bubble("member", attached.length ? `${question}\n📎 ${attached.map(entry => entry.file.name || "file").join(", ")}` : question);
     const thinking = bubble("sigmund", words.thinking); thinking.classList.add("sigmund-thinking"); thinking.setAttribute("aria-busy", "true");
     setStatus("");
-    const { status: code, data } = await call("/sigmund/chat", { method: "POST", body: JSON.stringify({ question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language() }) });
+    let keys = [];
+    if (attached.length) {
+      thinking.querySelector(".sigmund-text").textContent = words.sending;
+      const sent = await upload(words);
+      if (sent.error) {
+        thinking.remove(); busy = false; sendButton.disabled = false; input.value = question;
+        bubble("sigmund", sent.error).classList.add("sigmund-error");
+        if (sent.status === 403) { if (state) state.files = null; renderChipsOff(); }
+        input.focus(); return;
+      }
+      keys = sent.keys; picked = []; renderChips();
+      thinking.querySelector(".sigmund-text").textContent = words.thinking;
+    }
+    const { status: code, data } = await call("/sigmund/chat", { method: "POST", timeout: attached.length ? 90000 : 45000, body: JSON.stringify({ ...(keys.length ? { files: keys } : {}), question, history: history.slice(-8).map(({ role, text }) => ({ role, text })), language: language(), timeZone: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })() }) });
     thinking.remove();
     busy = false; sendButton.disabled = false;
     if (code === 200 && data.answer) {
-      history.push({ role: "member", text: question }, { role: "sigmund", text: data.answer, sources: data.sources || [], cards: data.cards || [] });
-      bubble("sigmund", data.answer, data.sources, data.cards);
-      if (state) { state.asksLeftToday = data.asksLeftToday; if (Array.isArray(data.notes)) state.notes = data.notes; }
+      history.push({ role: "member", text: question }, { role: "sigmund", text: data.answer, confidence: data.confidence || "", sources: data.sources || [], cards: data.cards || [] });
+      bubble("sigmund", data.answer, data.sources, data.cards, data.confidence);
+      if (state) { state.asksLeftToday = data.asksLeftToday; if (Array.isArray(data.notes)) state.notes = data.notes; if (state.files && keys.length) state.files.leftToday = Math.max(0, (state.files.leftToday || 0) - keys.length); }
       setStatus(Number.isFinite(data.asksLeftToday) ? words.left(data.asksLeftToday) : "");
     } else {
       if (code === 401) { state = { signedOut: true }; renderStart(); return; }
       bubble("sigmund", data.error || (code === 0 ? words.offline : words.down)).classList.add("sigmund-error");
       if (code === 429) { input.disabled = true; sendButton.disabled = true; setStatus(words.left(0)); }
       else input.value = question;
+      if (keys.length && code !== 429) { picked = attached; renderChips(); } // the files are there still: ask again with them
     }
     if (!input.disabled) input.focus();
   }
+
+  function renderChipsOff() { picked = []; renderChips(); if (attachBox) { attachBox.hidden = true; fileInput.disabled = true; } }
 
   function resize() { input.style.height = "auto"; input.style.height = `${Math.min(input.scrollHeight, 140)}px`; }
 
@@ -219,16 +313,19 @@
     const words = say();
     dialog = el("dialog", "sigmund-panel");
     dialog.setAttribute("aria-labelledby", "sigmundTitle");
-    dialog.innerHTML = `<div class="sigmund-head"><span class="sigmund-avatar">${FACE}</span><div class="sigmund-who"><h2 id="sigmundTitle"></h2><p></p></div><button type="button" class="sigmund-close sigmund-memory-button" hidden>${MEMORY}</button><button type="button" class="sigmund-close sigmund-close-x">${CLOSE}</button></div><ol class="sigmund-list" aria-live="polite"></ol><form class="sigmund-form"><label class="sigmund-hidden" for="sigmundInput"></label><textarea id="sigmundInput" rows="1" maxlength="1000" enterkeyhint="send"></textarea><button type="submit" class="sigmund-send">${SEND}</button></form><p class="sigmund-status" role="status"></p><p class="sigmund-note"></p>`;
+    dialog.innerHTML = `<div class="sigmund-head"><span class="sigmund-avatar">${FACE}</span><div class="sigmund-who"><h2 id="sigmundTitle"></h2><p></p></div><button type="button" class="sigmund-close sigmund-memory-button" hidden>${MEMORY}</button><button type="button" class="sigmund-close sigmund-close-x">${CLOSE}</button></div><ol class="sigmund-list" aria-live="polite"></ol><ul class="sigmund-chips" hidden></ul><form class="sigmund-form"><label class="sigmund-attach" hidden>${CLIP}<input type="file" class="sigmund-file" multiple accept=".pdf,.txt,.md,.markdown,.csv,.jpg,.jpeg,.png,.webp,application/pdf,text/plain,text/markdown,text/csv,image/jpeg,image/png,image/webp" disabled></label><label class="sigmund-hidden" for="sigmundInput"></label><textarea id="sigmundInput" rows="1" maxlength="1000" enterkeyhint="send"></textarea><button type="submit" class="sigmund-send">${SEND}</button></form><p class="sigmund-status" role="status"></p><p class="sigmund-note"></p>`;
     dialog.querySelector("h2").textContent = words.title;
     dialog.querySelector(".sigmund-who p").textContent = words.role;
     const close = dialog.querySelector(".sigmund-close-x");
     const remember = dialog.querySelector(".sigmund-memory-button"); remember.setAttribute("aria-label", words.memory); remember.title = words.memory;
     remember.addEventListener("click", () => (dialog.classList.contains("sigmund-memory-on") ? renderStart() : renderMemory())); close.setAttribute("aria-label", words.close); close.title = words.close;
     list = dialog.querySelector(".sigmund-list"); input = dialog.querySelector("textarea"); sendButton = dialog.querySelector(".sigmund-send"); status = dialog.querySelector(".sigmund-status");
-    input.placeholder = words.ask; dialog.querySelector("label").textContent = words.ask;
+    input.placeholder = words.ask; dialog.querySelector("label.sigmund-hidden").textContent = words.ask;
     sendButton.setAttribute("aria-label", words.send); sendButton.title = words.send;
     dialog.querySelector(".sigmund-note").textContent = words.note;
+    attachBox = dialog.querySelector(".sigmund-attach"); fileInput = dialog.querySelector(".sigmund-file"); chips = dialog.querySelector(".sigmund-chips");
+    attachBox.setAttribute("aria-label", words.attach); attachBox.title = words.attach; fileInput.setAttribute("aria-label", words.attach);
+    fileInput.addEventListener("change", () => { const files = [...(fileInput.files || [])]; fileInput.value = ""; void pick(files); });
     dialog.querySelector("form").addEventListener("submit", event => { event.preventDefault(); void ask(); });
     input.addEventListener("input", resize);
     input.addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing && matchMedia("(hover: hover)").matches) { event.preventDefault(); void ask(); } });

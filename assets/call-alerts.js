@@ -127,9 +127,20 @@
     const before = anchor(); if (!before) return;
     const bar = document.createElement("aside"), text = document.createElement("span"), go = document.createElement("button"), close = document.createElement("button");
     bar.className = "call-alerts-prompt"; bar.setAttribute("role", "status"); bar.dataset.reason = "unregistered";
-    text.textContent = t("Calls and voice messages need this phone verified. Texting already works.");
-    go.type = "button"; go.className = "primary"; go.dataset.iconLayout = "label"; go.textContent = t("Verify");
-    go.addEventListener("click", () => window.danzstakOpenCallingDevices());
+    // Owner 2026-12-22 (four phone screenshots: "Need it user friendly"): an account with its own DS number turns calls on right
+    // here with one tap. Everyone else gets Verify. The number can load after this line, so the words follow it.
+    const ds = () => window.danzstakDsNumberReady?.() === true;
+    const words = () => {
+      text.textContent = t(ds() ? "Calls and voice messages are off on this device. Texting already works." : "Calls and voice messages need this phone verified. Texting already works.");
+      go.textContent = t(ds() ? "Turn on calls" : "Verify");
+    };
+    go.type = "button"; go.className = "primary"; go.dataset.iconLayout = "label"; words();
+    addEventListener("danzstak:ds-number-ready", words);
+    go.addEventListener("click", async () => {
+      if (!ds()) { window.danzstakOpenCallingDevices(); return; }
+      go.disabled = true; text.textContent = t("Turning on calls on this device…");
+      if (!await window.danzstakTurnOnDsCalls()) { go.disabled = false; words(); window.danzstakOpenCallingDevices(); }
+    });
     close.type = "button"; close.className = "call-alerts-close"; close.textContent = "×";
     close.setAttribute("aria-label", t("Not now")); close.title = t("Not now");
     close.addEventListener("click", () => { try { sessionStorage.setItem(VERIFY_LATER, "1"); } catch {} bar.remove(); });

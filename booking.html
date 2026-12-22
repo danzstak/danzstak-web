@@ -6,14 +6,28 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://server.arcgisonline.com; style-src 'self' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com https://unpkg.com; script-src 'self' https://unpkg.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://server.arcgisonline.com https://www.rampify.dev; style-src 'self' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com https://unpkg.com; script-src 'self' https://unpkg.com https://www.rampify.dev; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
     />
-    <title>Booking Agent | DanzStak</title>
+    <title>The Stage | DanzStak</title>
     <link rel="canonical" href="https://danzstak.com/booking.html">
     <meta
       name="description"
-      content="Book an act, map the dates and destinations, and find public venue contacts with DanzStak."
+      content="The Stage by DanzStak: find real clubs to play near home or plan a whole tour, map your dates and send your EPK to venues, with a source shown for every club."
     />
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="DanzStak">
+    <meta property="og:title" content="The Stage | DanzStak">
+    <meta property="og:description" content="The Stage by DanzStak: find real clubs to play near home or plan a whole tour, map your dates and send your EPK to venues, with a source shown for every club.">
+    <meta property="og:url" content="https://danzstak.com/booking.html">
+    <meta property="og:image" content="https://danzstak.com/assets/danzstak-share-apps-v3.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1744">
+    <meta property="og:image:height" content="909">
+    <meta property="og:image:alt" content="DanzStak with Android and Apple install options">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="The Stage | DanzStak">
+    <meta name="twitter:description" content="The Stage by DanzStak: find real clubs to play near home or plan a whole tour, map your dates and send your EPK to venues, with a source shown for every club.">
+    <meta name="twitter:image" content="https://danzstak.com/assets/danzstak-share-apps-v3.png">
     <link
       rel="icon"
       href="assets/favicon-32.png?v=3"
@@ -33,13 +47,13 @@
     <link rel="stylesheet" href="assets/mobile-design-system.css?v=25" />
     <link rel="stylesheet" href="assets/booking-workspace.css?v=14" />
   <script src="assets/session-guard.js?v=3"></script>
-  <script src="assets/canonical.js?v=2"></script>
+  <script src="assets/canonical.js?v=3"></script>
   <script src="assets/languages.js?v=231" defer></script>
 <script src="assets/brand-language-aliases.js?v=7" defer></script>
-<script src="assets/i18n-music.js?v=95" defer></script>
+<script src="assets/i18n-music.js?v=96" defer></script>
 <script src="assets/i18n-people.js?v=66" defer></script>
-<script src="assets/i18n-sync.js?v=47" defer></script>
-<script src="assets/i18n.js?v=451" defer></script>
+<script src="assets/i18n-sync.js?v=48" defer></script>
+<script src="assets/i18n.js?v=461" defer></script>
 <link rel="stylesheet" href="assets/top-search.css?v=3">
 <link rel="stylesheet" href="assets/signup-onboarding.css?v=3">
 <link rel="stylesheet" href="assets/buttons.css?v=18">
@@ -62,11 +76,13 @@
 <script src="assets/ds-looks.js?v=1"></script>
 <link rel="stylesheet" href="assets/account-paused.css?v=1">
 <script src="assets/account-paused.js?v=1" defer></script>
-<link rel="stylesheet" href="assets/sigmund.css?v=6">
-<script src="assets/sigmund.js?v=7" defer></script>
+<link rel="stylesheet" href="assets/sigmund.css?v=8">
+<script src="assets/sigmund.js?v=23" defer></script>
+<script src="assets/rampify-conversions.js?v=1" defer></script>
+<script defer src="https://www.rampify.dev/tracker.js" data-site-id="39463432-b561-4909-918a-8720e4f656aa"></script>
 </head>
   <body class="ds-tool-page booking-page">
-    <a class="skip-link" href="#bookingMain">Skip to Booking Agent</a>
+    <a class="skip-link" href="#bookingMain">Skip to The Stage</a>
     <header class="tool-header">
       <a class="tool-brand" href="feed.html" aria-label="DanzStak Your Mix"
         ><img src="assets/danzstak-d-icon.png" alt="" /><span>DANZSTAK</span></a
@@ -79,7 +95,7 @@
     <main id="bookingMain" class="booking-main" tabindex="-1">
       <section class="booking-start" aria-labelledby="bookingBriefTitle">
         <div class="booking-lead">
-        <p class="eyebrow">DanzStak Booking Agent</p>
+        <p class="eyebrow">The Stage · Get on stage</p>
         <h1 id="bookingBriefTitle" aria-label="Where do you want to play?">Where to play?</h1>
         <p>Gigs near home, or a whole tour. We find real clubs for you.</p>
         </div>
@@ -721,7 +737,7 @@
     <script src="assets/booking-discovery.js?v=8" defer></script>
     <script src="assets/session-activity.js?v=298" defer></script>
     <link rel="stylesheet" href="assets/app-feedback.css?v=4" />
-    <script src="assets/app-feedback.js?v=4" defer></script>
+    <script src="assets/app-feedback.js?v=5" defer></script>
     <script src="assets/logout.js?v=315" defer></script>
     <script src="assets/booking-identity.js?v=1" defer></script>
     <script src="assets/booking-legs.js?v=3" defer></script>
@@ -735,11 +751,11 @@
     <script src="assets/booking-conversation.js?v=486" defer></script>
   <script src="assets/people-search.js?v=424" defer></script>
 <script src="assets/top-search.js?v=4" defer></script>
-<script src="assets/signup-onboarding.js?v=10" defer></script>
+<script src="assets/signup-onboarding.js?v=11" defer></script>
 <script src="assets/app-bar.js?v=10" defer></script>
 <script src="assets/site-chrome.js?v=1" defer></script>
 <!-- Calls ring and can be answered on every member page (owner 2026-11-19: "it only rings when I am on SYNC"). -->
-<script src="assets/call-devices.js?v=21" defer></script>
+<script src="assets/call-devices.js?v=24" defer></script>
 <script src="assets/sync-tones.js?v=7" defer></script>
 <script src="assets/call-ringer.js?v=5" defer></script>
 <script src="assets/incoming-calls.js?v=316" defer></script>

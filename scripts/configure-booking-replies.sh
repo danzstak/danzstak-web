@@ -23,7 +23,10 @@ echo "2/6 private bucket"
 aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null || aws s3api create-bucket --region "$REGION" --bucket "$BUCKET" >/dev/null
 aws s3api put-public-access-block --bucket "$BUCKET" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 aws s3api put-bucket-encryption --bucket "$BUCKET" --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
-aws s3api put-bucket-lifecycle-configuration --bucket "$BUCKET" --lifecycle-configuration '{"Rules":[{"ID":"ExpireRawBookingReplies","Status":"Enabled","Filter":{"Prefix":"incoming/"},"Expiration":{"Days":30}}]}'
+# Owner 15 Dec 2026, asked whether to keep the raw booking-reply emails and back them up: "yes". Kept (no expiry), versioned
+# for the nightly backups (docs/BACKUPS.md); a deleted copy's old version goes after a day.
+aws s3api put-bucket-versioning --bucket "$BUCKET" --versioning-configuration Status=Enabled
+aws s3api put-bucket-lifecycle-configuration --bucket "$BUCKET" --lifecycle-configuration '{"Rules":[{"ID":"PurgeDeletedBookingReplies","Status":"Enabled","Filter":{"Prefix":"incoming/"},"NoncurrentVersionExpiration":{"NoncurrentDays":1},"Expiration":{"ExpiredObjectDeleteMarker":true},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":1}}]}'
 cat > "$TMP/bucket.json" <<JSON
 {"Version":"2012-10-17","Statement":[
  {"Sid":"AllowSesReceipt","Effect":"Allow","Principal":{"Service":"ses.amazonaws.com"},"Action":"s3:PutObject","Resource":"arn:aws:s3:::$BUCKET/incoming/*","Condition":{"StringEquals":{"AWS:SourceAccount":"$ACCOUNT"},"ArnLike":{"AWS:SourceArn":"arn:aws:ses:$REGION:$ACCOUNT:receipt-rule-set/$RULE_SET:receipt-rule/$RULE"}}},
@@ -40,13 +43,15 @@ cat > "$TMP/policy.json" <<JSON
 {"Version":"2012-10-17","Statement":[
  {"Effect":"Allow","Action":["logs:CreateLogGroup","logs:CreateLogStream","logs:PutLogEvents"],"Resource":"arn:aws:logs:$REGION:$ACCOUNT:*"},
  {"Effect":"Allow","Action":"s3:GetObject","Resource":"arn:aws:s3:::$BUCKET/incoming/*"},
- {"Effect":"Allow","Action":["dynamodb:GetItem","dynamodb:TransactWriteItems"],"Resource":"arn:aws:dynamodb:$APP_REGION:$ACCOUNT:table/DANZSTAK-Tours"}]}
+ {"Effect":"Allow","Action":["dynamodb:GetItem","dynamodb:TransactWriteItems","dynamodb:UpdateItem"],"Resource":"arn:aws:dynamodb:$APP_REGION:$ACCOUNT:table/DANZSTAK-Tours"},
+ {"Effect":"Allow","Action":["dynamodb:PutItem"],"Resource":"arn:aws:dynamodb:$APP_REGION:$ACCOUNT:table/DANZSTAK-EngagementNotifications"}]}
 JSON
 aws iam put-role-policy --role-name "$ROLE" --policy-name DanzStakBookingInbound --policy-document "file://$TMP/policy.json"
 
 echo "4/6 Lambda"
-cp "$SRC/index.mjs" "$SRC/mime.mjs" "$SRC/package.json" "$SRC/package-lock.json" "$TMP/"
-(cd "$TMP" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null && zip -qr bundle.zip index.mjs mime.mjs package.json node_modules)
+# Every module the handler imports (booking replies, the bell notice, press replies), same as the PowerShell script.
+cp "$SRC"/*.mjs "$SRC/package.json" "$SRC/package-lock.json" "$TMP/"
+(cd "$TMP" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null && zip -qr bundle.zip ./*.mjs package.json node_modules)
 if aws lambda get-function --region "$REGION" --function-name "$FN" >/dev/null 2>&1; then
   aws lambda update-function-code --region "$REGION" --function-name "$FN" --zip-file "fileb://$TMP/bundle.zip" --query LastUpdateStatus --output text
 else

@@ -1,0 +1,13 @@
+/* SYNC → Press (PRESS-REPLIES): the official account's outlet threads. Built on the booking thread's message and
+   composer styles; only what is new here. */
+[data-chat-filter="press"][hidden]{display:none!important}
+.press-release-line{color:var(--sync-muted,#5b6472);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.press-thread-to{display:grid;gap:2px;margin:6px 10px 10px;padding:8px 12px;border:1px solid var(--sync-line,#dfe3ea);border-radius:12px;background:rgba(255,255,255,.85);font-size:.78rem;line-height:1.35;overflow-wrap:anywhere}
+.press-thread-release{font-weight:800}
+.press-thread-address{color:var(--sync-muted,#5b6472)}
+.press-message-release{display:block;margin-bottom:4px;color:var(--sync-muted,#5b6472);font-size:.7rem}
+.press-message p{overflow-wrap:anywhere}
+.press-reply-composer textarea:disabled,.press-reply-composer .message-send:disabled{opacity:.55}
+/* Five tabs on the official account: one row, the words a little smaller so each fits its cell. */
+.sync-sections:has(> [data-chat-filter="press"]:not([hidden])){grid-template-columns:repeat(5,auto);justify-content:space-between}
+.sync-sections:has(> [data-chat-filter="press"]:not([hidden])) button{padding-inline:4px!important;font-size:12px!important}

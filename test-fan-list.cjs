@@ -136,5 +136,15 @@ const fs = require("node:fs");
   assert.match(smoke, /"\/fans\/count"/);
   assert.match(index, /startsWith\("\/fans\/"\)\) \{ const fanResponse = await newsSenders\.handle\(event, method, path\) \|\| await newsletter\.handle\(event, method, path\) \|\| await fanList/);
 
+  // ---- A yes given at a ticket checkout or in SYNC (owner 22 Dec 2026): asking changes nothing, a yes joins once, their own unsubscribe link.
+  {
+    const member = "44444444-4444-4444-8444-444444444444"; emails[member] = "ticket@example.test";
+    const id = artist + "|k-ticket@example.test";
+    assert.deepEqual(await list.forMember(artist, member), { act: "Eroticon", joined: false }); assert.ok(!records.has(id));
+    assert.deepEqual(await list.forMember(artist, member, { join: true, language: "it-IT,it" }), { act: "Eroticon", joined: true });
+    const record = records.get(id); assert.equal(record.status, "yes"); assert.equal(record.language, "it"); assert.equal(tokens.get(record.unsubToken).kind, "u");
+    await list.forMember(artist, member, { join: true }); assert.equal(records.get(id).unsubToken, record.unsubToken);
+    assert.equal(await list.forMember(artist, artist, { join: true }), null, "never their own list");
+  }
   console.log("Fan list checks passed: members join in one tap, everyone else confirms by email first, already-listed addresses learn nothing, scanners can't confirm or unsubscribe, the artist sees counts only, and every route is deployed.");
 })().catch(error => { console.error(error); process.exit(1); });

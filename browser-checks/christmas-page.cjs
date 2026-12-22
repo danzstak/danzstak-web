@@ -44,7 +44,8 @@ async function open(browser, width, locale, status, query = "") {
       const where = `${width}px ${locale}`;
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${where}: nothing sideways`);
       assert.equal(await page.locator("h1").textContent(), italian ? "Buon Natale" : "Merry Christmas", `${where}: title`);
-      assert.match(await page.locator("#xmasPlaces").textContent(), italian ? /219 posti su 250/ : /219 of 250 places left/, `${where}: places left`);
+      // The founding member gift while places are open (FOUNDING-GIFT, owner 2026-12-17): no count, no price.
+      assert.match(await page.locator("#xmasPlaces").textContent(), italian ? /^I membri fondatori ricevono gratis un AI EPK e un profilo AI\. Iscriviti gratis\.$/ : /^Founding members get a free AI EPK and AI profile\. Sign up free\.$/, `${where}: the founding member gift`);
       assert.equal(await page.evaluate(() => !!document.querySelector("img.xmas-logo")?.naturalWidth), true, `${where}: logo loads`);
       const go = page.locator(".xmas-go");
       await go.scrollIntoViewIfNeeded();

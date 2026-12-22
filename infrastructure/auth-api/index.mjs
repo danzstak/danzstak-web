@@ -27,9 +27,10 @@ import {
   CognitoIdentityProviderClient,
   ListUsersCommand,
   ListUsersInGroupCommand,
-  AdminDeleteUserCommand
+  AdminDeleteUserCommand,
+  AdminGetUserCommand
 } from "@aws-sdk/client-cognito-identity-provider";
-import { S3Client, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { S3Client, DeleteObjectCommand, GetObjectCommand, PutObjectCommand, CopyObjectCommand, HeadObjectCommand, ListObjectVersionsCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 import { EPK_CARD_PARTITION, CARD_MAX_BYTES, validEpkId, validCardKey, epkShareLink, epkSharePage } from "./epk-share-preview.mjs";
 import { cleanMediaCrop } from "./media-crop.mjs";
 import { POST_CARD_MAX_BYTES, validPostId, publicPostPreview, postSharePage, publicPostData } from "./post-share-preview.mjs";
@@ -37,7 +38,13 @@ import { MAIL_CONTACT_PARTITION, mailLanguage, mailPage, mailAction } from "./ma
 import { createCardCredit } from "./card-credit.mjs";
 import { createAccountDeletion, CONFIRM_WORD as deleteConfirmWord } from "./account-deletion.mjs";
 import { createAccountEraser, dynamoStore, eraseMediaPrefixes } from "./account-eraser.mjs";
-import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage } from "./signup-cap.mjs";
+import { createSignupTimeout, awsSignupTimeoutDeps } from "./signup-timeout.mjs";
+import { createSignupCap, SEAT_COUNTER_ID, WAITLIST_MAX, validWaitlistEmail, waitlistLanguage, seatId as signupSeatId } from "./signup-cap.mjs";
+import { MCP_PATH, createSigmundMcp } from "./sigmund-mcp.mjs";
+import { createSigmundOauth } from "./sigmund-oauth.mjs";
+import { createFoundingGift, isFoundingInvoke, FOUNDING_PARTITION, FOUNDING_NOTICE_PRODUCT, foundingTourId, foundingNoticeId } from "./founding-gift.mjs";
+import { createReferral, cleanCode as cleanReferralCode, REF_SOURCE, referralNoticeFields } from "./referral.mjs";
+import { createBookedNews, bookedNoticeFields } from "./booked-news.mjs";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { pitchFooter } from "./made-with.mjs";
 import { bookingEmailHtml, bookingEpkPreview } from "./pitch-email.mjs";
@@ -64,15 +71,25 @@ import { createSigmundMemory } from "./sigmund-memory.mjs";
 import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
+import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
 import { createShopOrders, saleNotice, saleNoticeFields } from "./shop-orders.mjs";
+import { orderNotice, orderNoticeFields, orderEmail } from "./order-notices.mjs";
+import { createGigBuyers, createGigMessages, gigMessageFields } from "./gig-messages.mjs";
 import { createShopRelease } from "./shop-release.mjs";
+import { createTicketRelease } from "./ticket-release.mjs";
 import { createAds } from "./ads.mjs";
 import { createSigmundTasks } from "./sigmund-tasks.mjs";
+import { createSigmundEval, EVAL_PATH } from "./sigmund-eval.mjs";
+import { createSigmundArt, hfSchnell, HF_SECRET } from "./sigmund-art.mjs";
+import { createEventArt, EVENT_ART_PATH } from "./event-art.mjs";
+import { createSigmundOutreach, OUTREACH_PATH, UNSUBSCRIBE_PREFIX, OUTREACH_TAG } from "./sigmund-outreach.mjs";
 import { createOps, OPS_GROUP, BOOKING_CREDITS_SLOT as OPS_BOOKING_SLOT, SIGNAL_SEND_SLOT as OPS_SIGNAL_SEND_SLOT, giftPlan, sourceTag, visitField, opsDay, opsDayId } from "./ops.mjs";
 import { createPressResults } from "./press-results.mjs";
-import { createPressPickup, pickupPartition, BOT_AGENT } from "./press-pickup.mjs";
+import { createPressReplies } from "./press-replies.mjs";
+import { createCampaignResults, isCampaignRecord } from "./campaign-results.mjs";
+import { createPressPickup, pickupPartition, BOT_AGENT, watchPickups } from "./press-pickup.mjs";
 import { createMemberDashboard, DASH_PARTITION, SINCE_KEY as DASH_SINCE_KEY, CP_KEY } from "./member-dashboard.mjs";
 import { createFanList, FAN_PARTITION, FAN_TOKEN_PARTITION, confirmEmail, cleanActName, fanUnsubscribeLink, JOINS_PER_HOUR_PER_NETWORK, CONFIRM_MAILS_PER_DAY_PER_ADDRESS } from "./fan-list.mjs";
 import { createNewsSenders, SENDERS_PARTITION, SENDS_FOR_PARTITION } from "./news-senders.mjs";
@@ -81,7 +98,7 @@ import { createGiftRedeem, makeCode, formatCode, codeTail, GIFT_LINK, GIFT_PARTI
 import { blockedWhenPaused, pausedWords, restrictionKey, restrictionOf, RESTRICTION_PREFIX } from "./account-restriction.mjs";
 import { createAiShop, safeFetchImage } from "./ai-shop.mjs";
 import { createCallTranslate } from "./call-translate.mjs";
-import { EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
+import { EPK_REQUIREMENTS, EPK_WORKSPACE_KEY, canMove, epkGate, pitchStats, stageOf, venueEvents, withPipeline } from "./booking-pipeline.mjs";
 import { MAX_ROUTE_STOPS, cleanDateOptions, planRouteDates, withRoadLegs } from "./booking-route-dates.mjs";
 import { VENUE_REPORT_OWNER, cleanReport, freshness, signalFromItem, signalUpdate, sortByFreshness, validSignalVenueKey, venueSignalKey } from "./booking-venue-signals.mjs";
 import { createMarketplace, bazaarProductView } from "./marketplace.mjs";
@@ -125,6 +142,7 @@ import { createAddressMoveOut } from "./address-moveout.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-keep.mjs";
 import { purgeKeyVersions } from "./media-purge.mjs";
+import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -346,7 +364,7 @@ async function personalPhoneService() {
 
 // AI EPK builder (task 08): Claude through the Anthropic API, key in Secrets Manager danzstak/ai/anthropic-key
 // (JSON {"apiKey": ...}, read through the managed policy DanzStakAnthropicKeyRead). Brave Search from the existing
-// BRAVE_SEARCH_API_KEY setting, or the optional secret danzstak/ai/brave-search-key. Fail-closed: without the
+// optional secret danzstak/ai/brave-search-key (braveSearchKey below). Fail-closed: without the
 // Anthropic key the builder says "AI builder coming soon" and nothing can be charged.
 // Google Places key (owner 2026-12-01: "i will pay for google places"): from Secrets Manager danzstak/places/google-key
 // (JSON {"apiKey": ...}, read through DanzStakGooglePlacesKeyRead), else the GOOGLE_PLACES_API_KEY setting. Read once per
@@ -365,6 +383,18 @@ async function googlePlacesKey() {
 }
 const anthropicSecretName = process.env.ANTHROPIC_SECRET_NAME || "danzstak/ai/anthropic-key";
 const braveSecretName = process.env.BRAVE_SEARCH_SECRET_NAME || "danzstak/ai/brave-search-key";
+// Brave Search (the AI builders' web research, the promoter and venue search): the key is read from Secrets Manager
+// danzstak/ai/brave-search-key (JSON {"apiKey": ...}, through DanzStakBraveKeyRead), the way the Places key is. A
+// BRAVE_SEARCH_API_KEY setting, if one is set, wins. Read once per 10 minutes; without a key, web search is skipped.
+let braveKeyCache = { value: "", at: 0 };
+async function braveSearchKey() {
+  const fromSetting = String(globalThis.process?.env?.BRAVE_SEARCH_API_KEY || "").trim();
+  if (fromSetting) return fromSetting;
+  if (Date.now() - braveKeyCache.at < 10 * 60 * 1000) return braveKeyCache.value;
+  const value = await optionalAiSecret(braveSecretName, ["apiKey", "BRAVE_SEARCH_API_KEY", "key", "value"]);
+  braveKeyCache = { value: String(value || "").trim(), at: Date.now() };
+  return braveKeyCache.value;
+}
 let aiEpkPromise = null, aiEpkLoadedAt = 0, aiProfile = null, aiShop = null, aiLlmClient = null, hometownLook = null, sigmundSearch = null, sigmund = null;
 async function aiShopHandler() { await aiEpkHandler(); return aiShop; }
 async function aiProfileHandler() { await aiEpkHandler(); return aiProfile; }
@@ -386,29 +416,38 @@ async function sigmundPrompt() {
   sigmundPromptCache = { value: String(value || "").trim(), at: Date.now() };
   return sigmundPromptCache.value;
 }
-// Sigmund part 2: what he can find on DanzStak itself. Clubs and promoters from the club database (public business
-// facts only; never the booking email or phone), Bazaar items, published EPKs. Each read is cached 10 minutes.
-let sigmundDataInstance = null, sigmundClubsCache = { at: 0, value: [] }, sigmundShopCache = { at: 0, value: [] };
+// Sigmund part 2: what he can find on DanzStak itself. Clubs, promoters, record shops, radio and news outlets from the
+// directory (public business facts and status fields only; never the booking email or phone), Bazaar items, published
+// EPKs. Each read is cached 10 minutes; Ask Sigmund and the connector share one read of the directory (finder.md Part 24).
+let sigmundDataInstance = null, sigmundShopCache = { at: 0, value: [] };
 const sigmundCached = async (cache, load) => {
   if (Date.now() - cache.at < 10 * 60 * 1000) return cache.value;
   cache.value = await load(); cache.at = Date.now();
   return cache.value;
 };
 const sigmundData = () => sigmundDataInstance ||= createSigmundData({
-  loadClubs: () => sigmundCached(sigmundClubsCache, async () => (await scanAll({
-    TableName: venueDirectoryTable,
-    ProjectionExpression: "venueKey, #kind, #name, locality, address, website, categories, tier, #status, bookings, replies",
-    ExpressionAttributeNames: { "#kind": "kind", "#name": "name", "#status": "status" }
-  }, 20000)).map(item => ({
-    kind: item.kind?.S || "club", name: item.name?.S || "", locality: item.locality?.S || "", address: item.address?.S || "",
-    website: item.website?.S || "", categories: String(item.categories?.S || "").split(" · ").map(value => value.trim()).filter(Boolean),
-    tier: item.tier?.S || "found", status: item.status?.S || "", bookings: Number(item.bookings?.N || 0), replies: Number(item.replies?.N || 0)
-  }))),
+  loadClubs: () => directoryRows(),
   loadProducts: () => sigmundCached(sigmundShopCache, async () => (await queryAll({
     TableName: marketplaceTable, KeyConditionExpression: "pk = :pk AND begins_with(sk, :product)",
     ExpressionAttributeValues: { ":pk": { S: "BAZAAR" }, ":product": { S: "PRODUCT#" } }
   }, 20000)).map(bazaarProductView)),
   searchEpks: async query => (await epkSearchService()(query)).body?.results || [],
+  log: (message, details) => console.warn(message, details)
+});
+// SIGMUND-DOCS part 1 (sigmund-docs.mjs): files a member attaches in Ask Sigmund, behind his `docs` connector (off until the
+// owner's tap), kept in the member's own users/<prefix>/sigmund/ folder (SigmundDocsWrite in aws-deploy-auth-api.ps1).
+let sigmundDocsInstance = null;
+const sigmundDocs = () => sigmundDocsInstance ||= createSigmundDocs({
+  db, commands: { GetItemCommand, UpdateItemCommand }, memoryTable: "DANZSTAK-Sigmund", tableName: toursTable,
+  mediaPrefixOf: userId => mediaOwnerPrefixForUser(userId),
+  signPut: (key, contentType, seconds) => signedMediaPut(key, seconds),
+  async headObject(key) {
+    try { const head = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key })); return { bytes: Number(head.ContentLength || 0), contentType: head.ContentType || "" }; }
+    catch (error) { if (error?.name === "NotFound" || error?.$metadata?.httpStatusCode === 404) return null; throw error; }
+  },
+  getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: mediaBucket, Key: key }))).Body.transformToByteArray(),
+  deletePrefix: prefix => eraseMediaPrefixes({ s3, bucket: mediaBucket, ListObjectVersionsCommand, DeleteObjectsCommand, prefixes: [prefix] }),
+  randomId: () => randomUUID(),
   log: (message, details) => console.warn(message, details)
 });
 const sigmundHandler = () => sigmund ||= createSigmund({
@@ -419,7 +458,89 @@ const sigmundHandler = () => sigmund ||= createSigmund({
   readPage: safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }),
   memory: createSigmundMemory({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand }, tableName: toursTable }),
   findOnDanzStak: (...args) => sigmundData()(...args),
+  countOnDanzStak: ask => sigmundData().count(ask),
   loadPrompt: sigmundPrompt,
+  docs: sigmundDocs(),
+  log: (message, details) => console.log(message, details)
+});
+// The owner's "Run the test" (sigmund-eval.mjs, finder.md Part 24): the 55 listing questions answered as a signed-in
+// member would be, saved in the private bucket under sigmund-eval/ (DanzStakSigmundPromptRead's SigmundEval statement).
+let sigmundEvalInstance = null;
+const sigmundEval = () => sigmundEvalInstance ||= createSigmundEval({
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigins,
+  answer: request => sigmundHandler().answer(request),
+  putObject: (key, body) => s3.send(new PutObjectCommand({ Bucket: sigmundPromptBucket, Key: key, Body: body, ContentType: "application/json" })),
+  getObject: async key => (await s3.send(new GetObjectCommand({ Bucket: sigmundPromptBucket, Key: key }))).Body.transformToString(),
+  log: (message, details) => console.log(message, details)
+});
+// Sigmund, the connector (sigmund-mcp.mjs, SIGMUND-MCP part 1): the tools that need no sign-in. The directory is read
+// once and kept 10 minutes; only the fields a public card uses are read (never email, phone or contact fields).
+let sigmundMcpInstance = null, mcpDirectoryCache = { at: 0, value: [] }, mcpFoundingCache = { at: 0, value: false };
+const sv = value => value?.S ?? (value?.SS ? value.SS : value?.L ? value.L.map(item => item.S).filter(Boolean) : value?.N !== undefined ? Number(value.N) : "");
+const directoryRows = () => sigmundCached(mcpDirectoryCache, async () => (await scanAll({
+  TableName: venueDirectoryTable,
+  ProjectionExpression: "venueKey, #kind, #name, locality, address, website, categories, genres, regions, languages, country, tier, #status, outletStatus, outletKind, rejectedWhy, contactVerdict, checkedAt, lastSeenAt, bookings, replies, payToPlayTickets, payToPlayFee",
+  ExpressionAttributeNames: { "#kind": "kind", "#name": "name", "#status": "status" }
+}, 20000)).map(item => Object.fromEntries(Object.entries(item).map(([field, value]) => [field, sv(value)]))));
+const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
+  db, commands: { UpdateItemCommand }, tableName: toursTable,
+  loadDirectory: () => directoryRows(),
+  ask: question => sigmundHandler().answer(question),
+  write: request => sigmundHandler().draft(request),
+  foundingOpen: () => sigmundCached(mcpFoundingCache, async () => Boolean((await signupCap.status()).open)),
+  // Sign-in, part B: the signed-in tools, only while SIGMUND_SIGNIN=on and only with the sign-in's own access token.
+  member: {
+    enabled: () => process.env.SIGMUND_SIGNIN === "on",
+    bearer: event => sigmundOauth.checkBearer(event),
+    epks: userId => connectorEpks(userId),
+    pitches: userId => connectorPitches(userId)
+  },
+  salt: process.env.AWS_LAMBDA_FUNCTION_NAME || "danzstak",
+  log: (message, details) => console.log(message, details)
+});
+// my_epk (part B): each of the member's EPKs as My EPKs shows it, with what epkGate says is still missing. The public
+// link only for a published EPK that isn't held for review; never the kit's booking email or phone themselves.
+async function connectorEpks(userId) {
+  const [main, others] = await Promise.all([
+    db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: EPK_WORKSPACE_KEY } }, ConsistentRead: true })).then(result => result.Item || null),
+    queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :user AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":user": { S: userId }, ":prefix": { S: epkRecordPrefix } }, ConsistentRead: true }, 50)
+  ]);
+  const rows = [...(main ? [["main", main]] : []), ...others.map(item => [item.tourId.S.slice(epkRecordPrefix.length), item]).filter(([id]) => epkIdPattern.test(id))];
+  const keyOf = new Map(EPK_REQUIREMENTS.map(([key, label]) => [label, key]));
+  return rows.map(([, item]) => {
+    const gate = epkGate(item), publicId = validEpkId(item.publicId?.S) ? item.publicId.S : "";
+    const shown = gate.published && publicId && item.impersonationHold?.BOOL !== true;
+    return { label: item.label?.S || "", artistName: item.artistName?.S || epkKitOf(item)?.artistName || "", published: gate.published, link: shown ? epkShareLink(publicId) : "", missing: gate.missing.map(label => keyOf.get(label)).filter(Boolean), updatedAt: item.updatedAt?.S || "" };
+  });
+}
+// my_pitches (part B): the member's first pitches (not follow-ups) that went out, newest first, with whether the EPK
+// link was opened, a reply came, and the place's stage on The Stage. Only the place's name and dates leave here: never
+// the recipient address, the subject or the message.
+async function connectorPitches(userId) {
+  const sent = new Set(["provider_accepted", "sent", "delivered", "bounced", "complained", "replied", "opted_out"]);
+  const [sends, workspace, opened] = await Promise.all([
+    queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :user AND begins_with(tourId, :prefix)", ExpressionAttributeValues: { ":user": { S: userId }, ":prefix": { S: "TOUR_MANAGER#EMAIL_SEND#" } }, ProjectionExpression: "tourId, venueKey, venueName, #status, sentAt, providerAcceptedAt, createdAt, followUpTo, repliedAt", ExpressionAttributeNames: { "#status": "status" }, ConsistentRead: true }, 500),
+    db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ProjectionExpression: "#plan", ExpressionAttributeNames: { "#plan": "plan" }, ConsistentRead: true })).then(result => result.Item || null),
+    openedOutreachIds(userId)
+  ]);
+  let venues = [];
+  try { venues = JSON.parse(workspace?.plan?.S || "{}").venues || []; } catch { venues = []; }
+  const stages = new Map((Array.isArray(venues) ? venues : []).map(venue => [String(venue?.venueKey || ""), stageOf(venue?.booking?.status)]));
+  return sends.filter(item => !item.followUpTo?.S && sent.has(item.status?.S || "")).map(item => ({
+    venueName: item.venueName?.S || "", sentAt: item.sentAt?.S || item.providerAcceptedAt?.S || item.createdAt?.S || "", status: item.status?.S || "",
+    replied: Boolean(item.repliedAt?.S), opened: Boolean(opened?.has(item.tourId.S.slice("TOUR_MANAGER#EMAIL_SEND#".length))), stage: stages.get(item.venueKey?.S || "") || ""
+  })).sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+}
+// Sigmund sign-in (spec 64 section 5, part A): off until SIGMUND_SIGNIN=on (owner's yes after the 24 Dec submissions).
+const sigmundOauth = createSigmundOauth({
+  db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, UpdateItemCommand, QueryCommand },
+  sessionsTable: tableName, grantsTable: toursTable,
+  sessionOf: async event => (session => session ? { userId: session.userId, authenticatedAt: Number(session.authenticatedAt) || 0 } : null)(await getAuthenticatedSession(event, { touch: false })),
+  // A paused account, or one waiting to be deleted, can't connect apps or use them.
+  blocked: async userId => Boolean(await accountRestriction(userId)) || Boolean((await accountDeletion.status(userId))?.pending),
+  cors: origin => corsHeaders(origin), siteUrl,
+  enabled: () => process.env.SIGMUND_SIGNIN === "on",
+  salt: process.env.AWS_LAMBDA_FUNCTION_NAME || "danzstak",
   log: (message, details) => console.log(message, details)
 });
 async function optionalAiSecret(name, fields) {
@@ -470,7 +591,7 @@ function aiEpkHandler() {
   aiEpkPromise = (async () => {
     const [anthropicKey, braveKey] = await Promise.all([
       optionalAiSecret(anthropicSecretName, ["apiKey", "ANTHROPIC_API_KEY", "key", "value"]),
-      String(process.env.BRAVE_SEARCH_API_KEY || "").trim() || optionalAiSecret(braveSecretName, ["apiKey", "BRAVE_SEARCH_API_KEY", "key", "value"])
+      braveSearchKey()
     ]);
     const llm = aiProviders(anthropicKey);
     aiLlmClient = llm;
@@ -534,6 +655,8 @@ const tourManagerBilling = createTourManagerBilling({
   verifyArtist: ({ userId, epkItem, purpose }) => artistVerificationService().gate({ userId, artistName: kitArtistName(epkItem), epkItem, purpose }),
   accountEmail: userId => accountForSub(userId),
   aiEpkReady: async (userId, kind) => kind === "news" ? (await newsAiHandler()).checkoutReady(userId) : kind === "shop" ? (await aiShopHandler()).checkoutReady(userId) : kind === "profile" ? (await aiProfileHandler()).checkoutReady(userId) : (await aiEpkHandler()).checkoutReady(userId, kind),
+  // DanzStak's own purchases (booking emails, DS number, AI) reach the buyer like any other order.
+  notifyPurchase: purchase => tellMember({ ...purchase, type: "purchase" }),
   // Bell notification when a venue answers through the reply page (owner 2026-11-16).
   notifyBookingReply: async ({ artistId, outreachId, dedupe, action, preview, proposedDate, at }) => {
     const send = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: artistId }, tourId: { S: `TOUR_MANAGER#EMAIL_SEND#${outreachId}` } }, ConsistentRead: true }))).Item;
@@ -648,6 +771,27 @@ async function sendTicketEmail({ to, event, tier, named, orderId, tickets, langu
   parts.push(`--${related}--`, `--${boundary}--`, "");
   await ses.send(new SendEmailCommand({ ConfigurationSetName: "DanzStakTourManager", Content: { Raw: { Data: Buffer.from(parts.join("\r\n")) } } }));
 }
+// Owner 2026-12-22 ("email, sync, notifications"): one bell notice per step, which SYNC's Orders chat reads too, then one
+// email in the member's language. The notice is written first and only once, so Stripe's retry never emails twice.
+async function tellMember({ type, userId, id, title, quantity = 1, product = "", ticketEventId = "", at, test = false }) {
+  const email = await accountForSub(userId);
+  if (!email) return;
+  const notice = type === "shop_sale" ? saleNotice({ tableName: engagementNotificationsTable, email, orderId: id, title, quantity, at }) : orderNotice({ tableName: engagementNotificationsTable, email, type, id, title, quantity, product, ticketEventId, at });
+  if (!notice) return;
+  try { await db.send(new PutItemCommand(notice)); }
+  catch (error) { if (error?.name === "ConditionalCheckFailedException") return; throw error; }
+  const mail = orderEmail({ type, language: memberLanguage({ saved: await savedLanguage(email) }), title, quantity, product, test });
+  if (mail) await ses.send(new SendEmailCommand({ FromEmailAddress: "DanzStak <support@danzstak.com>", Destination: { ToAddresses: [email] }, Content: { Simple: { Subject: { Data: mail.subject, Charset: "UTF-8" }, Body: { Text: { Data: mail.text, Charset: "UTF-8" } } } } }));
+}
+async function memberProfileName(userId) {
+  const email = await accountForSub(userId);
+  if (!email) return "";
+  const profile = (await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: email } }, ProjectionExpression: "profileName" }))).Item;
+  return String(profile?.profileName?.S || "").trim().slice(0, 80);
+}
+// The people who bought tickets for a gig, and the promoter's message to them (gig-messages.mjs).
+const gigBuyers = createGigBuyers({ db, commands: { GetItemCommand, QueryCommand }, tableName: marketplaceTable, memberName: memberProfileName });
+const gigMessages = createGigMessages({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: marketplaceTable, noticesTable: engagementNotificationsTable, gigBuyers, emailForUser: userId => accountForSub(userId), isBlocked: (viewer, member) => isBlockedPair(viewer, member), newsletter: (artistId, memberId, options) => fanList.forMember(artistId, memberId, options) });
 const ticketOrders = createTicketOrders({
   db,
   commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
@@ -658,11 +802,21 @@ const ticketOrders = createTicketOrders({
   getWebhookSecret: marketplaceWebhookSecret,
   emailForUser: userId => accountForSub(userId),
   sendTicketEmail,
+  notifyMember: tellMember,
+  memberName: memberProfileName,
+  gigBuyers,
+  joinNewsletter: (artistId, memberId, language) => fanList.forMember(artistId, memberId, { join: true, language }),
   renderQr: value => QRCode.toBuffer(value, { type: "png", width: 400, margin: 2, errorCorrectionLevel: "M" }),
-  otherStripeEvents: payload => shopOrders.stripeEvent(payload)
+  signMedia: key => signedMediaUrl(key, 3600),
+  otherStripeEvents: payload => shopOrders.stripeEvent(payload),
+  ticketDispute: payload => ticketRelease.dispute(payload),
+  ticketRefund: payload => ticketRelease.refund(payload)
 });
 // Bazaar payouts (PAYOUT part 2a): run by the hourly schedule, never by a web request.
-const shopRelease = createShopRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey });
+const shopRelease = createShopRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey, refund: payload => shopOrders.stripeEvent(payload) });
+// Ticket payouts (task 01; STRIPE-LIVE): promoters are paid from the held ticket money 3 days after the event, by the same
+// hourly schedule, never by a web request.
+const ticketRelease = createTicketRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey });
 // Bazaar checkout (PAYOUT part 1): its Stripe events arrive on the ticket webhook, which checks the signature first.
 const shopOrders = createShopOrders({
   db,
@@ -673,10 +827,8 @@ const shopOrders = createShopOrders({
   getStripeKey: payoutStripeKey,
   emailForUser: userId => accountForSub(userId),
   signMedia: key => signedMediaUrl(key, 3600),
-  notifySeller: async ({ sellerId, orderId, title, quantity, at }) => {
-    const notice = saleNotice({ tableName: engagementNotificationsTable, email: await accountForSub(sellerId), orderId, title, quantity, at });
-    if (notice) await db.send(new PutItemCommand(notice)).catch(error => { if (error?.name !== "ConditionalCheckFailedException") throw error; });
-  }
+  notifySeller: ({ sellerId, orderId, title, quantity, at, test }) => tellMember({ type: "shop_sale", userId: sellerId, id: orderId, title, quantity, at, test }),
+  notifyMember: tellMember
 });
 const payouts = createPayouts({
   db,
@@ -800,6 +952,19 @@ function signedMediaUrl(key, expires = 900, responseHeaders = {}) {
   const responseQuery = Object.entries(responseHeaders).filter(([name, value]) => /^response-[a-z-]+$/.test(name) && value);
   const query = [["X-Amz-Algorithm", "AWS4-HMAC-SHA256"], ["X-Amz-Credential", `${access}/${scope}`], ["X-Amz-Date", stamp], ["X-Amz-Expires", String(expires)], ["X-Amz-Security-Token", token], ["X-Amz-SignedHeaders", "host"], ...responseQuery].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([name, value]) => `${encodeAws(name)}=${encodeAws(value)}`).join("&");
   const canonical = `GET\n${uri}\n${query}\nhost:${host}\n\nhost\nUNSIGNED-PAYLOAD`, toSign = `AWS4-HMAC-SHA256\n${stamp}\n${scope}\n${sha256(canonical)}`;
+  const signing = hmac(hmac(hmac(hmac("AWS4" + secret, day), region), "s3"), "aws4_request"), signature = hmac(signing, toSign, "hex");
+  return `https://${host}${uri}?${query}&X-Amz-Signature=${signature}`;
+}
+
+// A signed upload (PUT) into the media bucket, the same signature as signedMediaUrl: only the Auth API's own folders
+// for it (SIGMUND-DOCS: users/<prefix>/sigmund/). The browser sends the file's type; the server checks it when it reads.
+function signedMediaPut(key, expires = 900) {
+  if (!mediaBucket || !key) return "";
+  const region = process.env.AWS_REGION, access = process.env.AWS_ACCESS_KEY_ID, secret = process.env.AWS_SECRET_ACCESS_KEY, token = process.env.AWS_SESSION_TOKEN;
+  const date = new Date(), stamp = date.toISOString().replace(/[:-]|\.\d{3}/g, ""), day = stamp.slice(0, 8), scope = `${day}/${region}/s3/aws4_request`;
+  const host = `${mediaBucket}.s3.${region}.amazonaws.com`, uri = "/" + key.split("/").map(encodeAws).join("/");
+  const query = [["X-Amz-Algorithm", "AWS4-HMAC-SHA256"], ["X-Amz-Credential", `${access}/${scope}`], ["X-Amz-Date", stamp], ["X-Amz-Expires", String(expires)], ["X-Amz-Security-Token", token], ["X-Amz-SignedHeaders", "host"]].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([name, value]) => `${encodeAws(name)}=${encodeAws(value)}`).join("&");
+  const canonical = `PUT\n${uri}\n${query}\nhost:${host}\n\nhost\nUNSIGNED-PAYLOAD`, toSign = `AWS4-HMAC-SHA256\n${stamp}\n${scope}\n${sha256(canonical)}`;
   const signing = hmac(hmac(hmac(hmac("AWS4" + secret, day), region), "s3"), "aws4_request"), signature = hmac(signing, toSign, "hex");
   return `https://${host}${uri}?${query}&X-Amz-Signature=${signature}`;
 }
@@ -1055,10 +1220,12 @@ async function verifyIdToken(token, expectedNonce, expectedSub) {
 function safeReturnPath(value) {
   const path = String(value || "");
   if (path === "/ops.html" || path === "/redeem.html") return path;
+  // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
+  if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
   return /^\/messages\.html\?invite=[A-Za-z0-9_-]{43}$/.test(path) ? path : "";
 }
 
-async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "", acceptLanguage = "", passCode = "", source = "") {
+async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "", acceptLanguage = "", passCode = "", source = "", referral = "") {
   const state = randomValue();
   const verifier = randomValue();
   const nonce = randomValue();
@@ -1079,6 +1246,8 @@ async function startLogin(mode = "login", legalAcceptanceId = "", returnPath = "
   if (mode === "reauth") pendingItem.reauthentication = { BOOL: true };
   if (mode === "signup" && validPassCode(passCode)) pendingItem.passCode = { S: passCode };
   if (mode === "signup") pendingItem.source = { S: sourceTag(source) }; // GROWTH part 3: counted once, only if the account is new
+  // REFERRAL: an invite code from ?ref= or typed at sign-up. Kept only if it looks like one; checked at the callback.
+  if (mode === "signup" && cleanReferralCode(referral)) pendingItem.referral = { S: cleanReferralCode(referral) };
 
   await db.send(new PutItemCommand({
     TableName: tableName,
@@ -1330,6 +1499,7 @@ const opsMemberActions = {
     return new Set(found.Item?.paused?.SS || []);
   },
   async setRestriction(entry) {
+    if (entry.paused) await sigmundOauth.disconnectAll(entry.accountId); // a pause ends connected AI apps too
     const key = { sessionId: { S: restrictionKey(entry.accountId) } }, index = { sessionId: { S: RESTRICTION_INDEX } };
     await db.send(new TransactWriteItemsCommand({ TransactItems: entry.paused ? [
       { Put: { TableName: tableName, Item: { ...key, type: { S: "account_restriction" }, status: { S: "paused" }, userId: { S: entry.accountId }, reason: { S: entry.reason }, at: { S: entry.at }, by: { S: entry.by } } } },
@@ -1345,6 +1515,7 @@ const opsMemberActions = {
   // The log line is written first and only once, so a double tap never runs it twice.
   async signOutEverywhere(entry) {
     await db.send(new PutItemCommand(opsLogLine(entry).Put));
+    await sigmundOauth.disconnectAll(entry.accountId); // and every AI app connected with Sigmund sign-in
     let devices = 0, start;
     do {
       const page = await db.send(new QueryCommand({ TableName: sessionDevicesTable, KeyConditionExpression: "userId = :u", ExpressionAttributeValues: { ":u": { S: entry.accountId } }, ConsistentRead: true, ...(start ? { ExclusiveStartKey: start } : {}) }));
@@ -1504,6 +1675,123 @@ const giftRedeem = createGiftRedeem({
   },
   balances: userId => opsAdmin().balances(userId),
   log: (message, name, tail) => console.error(message, { errorName: name, ...(tail ? { codeEnd: tail } : {}) })
+});
+
+// The founding member gift (founding-gift.mjs): an AI EPK and an AI profile for every account in the first places.
+const foundingKey = accountId => ({ userId: { S: FOUNDING_PARTITION }, tourId: { S: foundingTourId(accountId) } });
+const foundingGift = createFoundingGift({
+  tableName: toursTable, giftPlan, creditItems: opsCreditItems,
+  transact: items => db.send(new TransactWriteItemsCommand({ TransactItems: items })),
+  noticeFor: async (accountId, at) => giftNotice({ tableName: engagementNotificationsTable, email: await accountForSub(accountId), product: FOUNDING_NOTICE_PRODUCT, quantity: 1, requestId: foundingNoticeId(accountId), at }),
+  async givenIds() {
+    const ids = new Set(); let start;
+    do {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: FOUNDING_PARTITION } }, ProjectionExpression: "accountId", ...(start ? { ExclusiveStartKey: start } : {}) }));
+      for (const item of page.Items || []) if (item.accountId?.S) ids.add(item.accountId.S);
+      start = page.LastEvaluatedKey;
+    } while (start);
+    return ids;
+  },
+  // Every account that finished signing up (confirmed) and is enabled; the directory answers 60 at a time.
+  async listAccounts() {
+    const accounts = []; let token;
+    for (let page = 0; page < 100; page++) {
+      const result = await cognito.send(new ListUsersCommand({ UserPoolId: userPoolId, Limit: 60, ...(token ? { PaginationToken: token } : {}) }));
+      for (const user of result.Users || []) {
+        const id = user.Attributes?.find(attribute => attribute.Name === "sub")?.Value || "";
+        accounts.push({ id, active: user.Enabled !== false && ["CONFIRMED", "EXTERNAL_PROVIDER"].includes(user.UserStatus) });
+      }
+      token = result.PaginationToken;
+      if (!token) break;
+    }
+    return accounts;
+  },
+  async passSeat(accountId) {
+    const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: signupSeatId(sha256, accountId) } }, ConsistentRead: true }));
+    return found.Item?.via?.S === "pass";
+  },
+  async getMarker(accountId) {
+    const found = await db.send(new GetItemCommand({ TableName: toursTable, Key: foundingKey(accountId), ConsistentRead: true }));
+    return found.Item ? { closedAt: found.Item.closedAt?.S || "" } : null;
+  },
+  async epkBuildsLeft(accountId) {
+    const found = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: accountId }, tourId: { S: "AI_EPK#CREDITS" } }, ConsistentRead: true }));
+    return Number(found.Item?.builds?.N || 0);
+  },
+  async closeCard(accountId, at) {
+    await db.send(new UpdateItemCommand({ TableName: toursTable, Key: foundingKey(accountId), UpdateExpression: "SET closedAt = :at", ConditionExpression: "attribute_exists(tourId)", ExpressionAttributeValues: { ":at": { S: at } } }));
+  },
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders, allowedOrigins,
+  log: (message, detail) => console.error(message, detail)
+});
+
+// REFERRAL (referral.mjs): every member's invite code, who brought whom, and the credits at a friend's 75% profile.
+async function referralAccount(accountId) {
+  if (!/^[a-f0-9-]{36}$/.test(String(accountId || ""))) return null;
+  const user = await opsUserBy(`sub = "${accountId}"`);
+  if (!user) return null;
+  return { user, email: opsAttr(user, "email").trim().toLowerCase(), active: user.Enabled !== false && ["CONFIRMED", "EXTERNAL_PROVIDER"].includes(user.UserStatus) };
+}
+const referral = createReferral({
+  tableName: toursTable, giftPlan, creditItems: opsCreditItems, randomBytes, noticeTable: engagementNotificationsTable,
+  transact: items => db.send(new TransactWriteItemsCommand({ TransactItems: items })),
+  getItem: async key => (await db.send(new GetItemCommand({ TableName: toursTable, Key: key, ConsistentRead: true }))).Item || null,
+  queryItems: async partition => (await queryAll({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: partition } }, ConsistentRead: true })),
+  account: referralAccount,
+  // The values GET /profiles answers with (call-signaling), read from the same records, so 75% here is 75% on the page.
+  async readProfile(accountId, known) {
+    const found = known?.user ? known : await referralAccount(accountId);
+    if (!found?.email) return null;
+    const item = (await db.send(new GetItemCommand({ TableName: settingsTable, Key: { userEmail: { S: found.email } }, ConsistentRead: true }))).Item || {};
+    const text = field => String(item[field]?.S || "");
+    return {
+      picture: text("profileAvatarKey") || opsAttr(found.user, "picture"), cover: text("profileCoverKey"),
+      name: text("profileName") || opsAttr(found.user, "name") || opsAttr(found.user, "preferred_username") || "DanzStak member",
+      handle: text("profileHandle") || opsAttr(found.user, "preferred_username") || "danzstak-member",
+      bio: text("profileBio"), location: text("profileLocation"), story: text("profileStory"), website: text("profileWebsite")
+    };
+  },
+  paused: async accountId => Boolean(await accountRestriction(accountId)),
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders, allowedOrigins,
+  log: (message, detail) => console.error(message, detail)
+});
+
+// The member's published EPK: the act, genres and town, and its photo and logo (never a draft). The Signal and booked news.
+async function signalEpkOf(userId) {
+  const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", FilterExpression: "ownerId = :o", ExpressionAttributeValues: { ":p": { S: epkPublicPartition }, ":o": { S: userId } }, ProjectionExpression: "tourId, #plan, updatedAt", ExpressionAttributeNames: { "#plan": "plan" } }));
+  const item = (page.Items || []).sort((a, b) => String(b.updatedAt?.S || "").localeCompare(String(a.updatedAt?.S || "")))[0];
+  if (!item) return null;
+  let kit = null; try { kit = JSON.parse(item.plan?.S || "null"); } catch { kit = null; }
+  const entry = epkIndexEntry(item.tourId?.S || "", kit, item.updatedAt?.S);
+  return entry ? { epkId: entry.publicId, act: entry.name, genres: entry.genres, hometown: entry.hometown, photoKey: entry.photoKey, logoKey: entry.logoKey } : null;
+}
+// LAUNCH-KIT part 4: a first booking is news, only with the artist's yes (booked-news.mjs). The booking is read from the
+// member's saved workspace here, never from the page, so only a Confirmed booking can be announced.
+async function bookedNewsBookings(userId) {
+  const item = (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }))).Item;
+  let venues = []; try { venues = item?.plan?.S ? JSON.parse(item.plan.S).venues || [] : []; } catch { venues = []; }
+  return venues.filter(venue => venue && typeof venue === "object").map(venue => {
+    const booking = venue.booking || {}, status = legacyBookingStatuses.get(booking.stage) || booking.status || booking.stage;
+    return { id: pipelineVenueId(venue), name: String(venue.name || ""), address: String(venue.address || ""), status: String(status || ""), showDate: String(booking.showDate || "") };
+  });
+}
+const bookedNews = createBookedNews({
+  tableName: toursTable, postsTable, noticeTable: engagementNotificationsTable,
+  transact: items => db.send(new TransactWriteItemsCommand({ TransactItems: items })),
+  getItem: async (table, key) => (await db.send(new GetItemCommand({ TableName: table, Key: key, ConsistentRead: true }))).Item || null,
+  readBookings: userId => bookedNewsBookings(userId),
+  epkOf: userId => signalEpkOf(userId),
+  nameOf: userId => newsActName(userId),
+  async officialAccount() { const id = await danzstakNewsAccount(); const found = id ? await referralAccount(id) : null; return found?.email ? { id, email: found.email } : null; },
+  async owners() { const subs = await listOwnerSubs(); const found = await Promise.all(subs.map(sub => referralAccount(sub).catch(() => null))); return found.map(account => account?.email).filter(Boolean); },
+  isOwner: userId => ops.isOwner(userId),
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders: origin => corsHeaders(origin), allowedOrigins,
+  paused: async userId => Boolean(await accountRestriction(userId)),
+  newId: () => randomUUID(),
+  log: (message, name) => console.warn(message, name)
 });
 
 // NEWS part 1: fan email lists (fan-list.mjs). One list per artist account, joined from a published EPK or the profile.
@@ -1808,6 +2096,35 @@ const newsletter = createNewsletter({
   log: (message, name) => console.error(message, { errorName: name })
 });
 
+// Press replies in SYNC (PRESS-REPLIES): reply tokens for DanzStak's own press sends, the outlets' replies in the official
+// account's SYNC → Press, and the owner's answers from the same reply address. Owner group only (press-replies.mjs).
+let pressRepliesInstance;
+const pressReplies = () => pressRepliesInstance ||= createPressReplies({
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, TransactWriteItemsCommand, UpdateItemCommand }, tableName: toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId), corsHeaders, allowedOrigins,
+  async readOutlet(key) {
+    const item = (await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: key } }, ConsistentRead: true }))).Item;
+    return item?.kind?.S === "outlet" ? outletView(item) : null;
+  },
+  // One plain reply, From The Signal, Reply-To the same <token>@reply.danzstak.com the outlet wrote to.
+  async sendReply({ to, subject, message, replyToken, outletKey }) {
+    if (!/^[a-f0-9]{64}$/.test(replyToken || "")) throw new Error("Press reply route is invalid");
+    const footer = "The Signal by DanzStak · press@danzstak.com\nReply to this email to keep the conversation going.";
+    const result = await ses.send(new SendEmailCommand({
+      FromEmailAddress: `"${INVITE_FROM_NAME}" <${INVITE_FROM}>`,
+      ConfigurationSetName: "DanzStakTourManager",
+      EmailTags: [{ Name: "DanzStakPressReply", Value: createHash("sha256").update(outletKey).digest("hex").slice(0, 32) }],
+      Destination: { ToAddresses: [to] },
+      ReplyToAddresses: [`${replyToken}@reply.danzstak.com`],
+      Content: { Simple: {
+        Subject: { Data: `Re: ${String(subject || "The Signal by DanzStak").replace(/^(re:\s*)+/i, "")}`.slice(0, 200), Charset: "UTF-8" },
+        Body: { Text: { Data: `${message}\n\n${footer}`, Charset: "UTF-8" } }
+      } }
+    }));
+    return { messageId: result.MessageId || "" };
+  }
+});
+
 // Press release results (OPS-PRESS), read by Admin → Watch and by a sender's own dashboard (MEMBER-DASH b).
 const pressResults = createPressResults({
     // One paged Query per partition, never a scan.
@@ -1849,6 +2166,8 @@ const pressPickup = () => pressPickupInstance ||= createPressPickup({
     sends: id => pickupQuery(`press-${id}`),
     async progress(id) { return new Map((await pickupQuery(pickupPartition(id))).map(item => [item.tourId.S, { check1At: item.check1At?.S || "", check2At: item.check2At?.S || "" }])); },
     async publishedHosts(id) { return new Set((await pickupQuery(`press-${id}-published`)).map(item => item.tourId.S)); },
+    // Sigmund's pickups (SIGMUND-WATCH part 3b): the list his watch keeps on ops#sigmund, read whole once a pass.
+    async watchPickups() { return watchPickups((await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: "ops#sigmund" } }, ProjectionExpression: "watch" }))).Item?.watch?.S); },
     async outlet(host) { return (await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: `outlet:${host}` } }, ProjectionExpression: "signalGrade, feedUrls, platform, lastPostAt" }))).Item || null; },
     async markChecked(id, host, check, at) { await db.send(new UpdateItemCommand({ TableName: toursTable, Key: { userId: { S: pickupPartition(id) }, tourId: { S: host } }, UpdateExpression: `SET check${check === 2 ? 2 : 1}At = :at`, ExpressionAttributeValues: { ":at": { S: at } } })); },
     async saveOutlet(host, fields) {
@@ -1915,23 +2234,61 @@ const memberDash = createMemberDashboard({
   log: (message, name) => console.warn(message, name)
 });
 
+// The owner group's accounts (Admin), read from Cognito. Hoisted: ops and campaign results both use it.
+async function listOwnerSubs() {
+  const subs = []; let token;
+  do {
+    const result = await cognito.send(new ListUsersInGroupCommand({ UserPoolId: userPoolId, GroupName: OPS_GROUP, Limit: 60, ...(token ? { NextToken: token } : {}) }));
+    for (const user of result.Users || []) { const sub = user.Attributes?.find(attribute => attribute.Name === "sub")?.Value; if (sub) subs.push(sub); }
+    token = result.NextToken;
+  } while (token);
+  return subs;
+}
+
+// Campaign results (CAMPAIGN-RESULTS): every DanzStak email campaign's sends, broken down for Admin → Watch, and the
+// SES open, click, delivery, bounce and complaint events of the DanzStakCampaigns configuration set.
+// The directory fields a breakdown uses, kept 10 minutes in a warm function (2,000 outlets are 200 rounds of 10 reads).
+const campaignOutletCache = new Map();
+const campaignResults = createCampaignResults({
+  readIndex: () => pickupQuery("campaigns"),
+  readPartition: partition => pickupQuery(partition),
+  async readOutlets(hosts) {
+    const found = {}, now = Date.now();
+    await mapLimit(hosts.slice(0, 20000), 10, async host => {
+      const cached = campaignOutletCache.get(host);
+      if (cached && cached.at > now - 600000) { if (cached.item) found[host] = cached.item; return; }
+      const result = await db.send(new GetItemCommand({ TableName: venueDirectoryTable, Key: { venueKey: { S: `outlet:${host}` } }, ProjectionExpression: "regions, outletStatus, outletKind, zine" }));
+      campaignOutletCache.set(host, { at: now, item: result.Item || null });
+      if (result.Item) found[host] = result.Item;
+    });
+    return found;
+  },
+  async readSend(campaign, send) { return (await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: campaign }, tourId: { S: send } }, ProjectionExpression: "userId, messageId" }))).Item || null; },
+  apply: params => db.send(new UpdateItemCommand({ TableName: toursTable, ...params })),
+  // DanzStak's own newsletters (sent from the owner group's accounts): their counters only, never a reader.
+  async readNewsletters() {
+    const jobs = [];
+    for (const sub of (await listOwnerSubs()).slice(0, 10)) {
+      const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", ExpressionAttributeValues: { ":p": { S: NEWS_PARTITION(sub) } }, ScanIndexForward: false, Limit: 20 }));
+      for (const job of (page.Items || []).map(newsJob)) if (job && job.sent > 0) jobs.push({ id: job.id, subject: String(job.subject || "").slice(0, 120), sentAt: job.createdAt || "", sent: job.sent, bounced: job.bounced, complained: job.complained, opens: job.opens, unsubs: job.unsubs, tapped: Object.values(job.taps || {}).reduce((sum, value) => sum + value, 0) });
+    }
+    return jobs.sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))).slice(0, 30);
+  },
+  log: (message, name) => console.warn(message, name)
+});
+
 const ops = createOps({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   pressResults,
+  campaignResults,
   makeCodes: opsCodes.makeCodes, listCodes: opsCodes.listCodes, cancelCode: opsCodes.cancelCode, readAlarms: opsAlarms,
   readWaitlist: opsWaitlist.readWaitlist, letIn: opsWaitlist.letIn, removeFromWaitlist: opsWaitlist.removeFromWaitlist,
   listReports: opsReports.listReports, postPreview: opsReports.postPreview, closeReports: opsReports.closeReports, takeDown: opsReports.takeDown,
   restriction: opsMemberActions.restriction, setRestriction: opsMemberActions.setRestriction, signOutEverywhere: opsMemberActions.signOutEverywhere, readLog: opsMemberActions.readLog,
   removeAccount: entry => removeAccountNow(entry),
-  async ownerSubs() {
-    const subs = []; let token;
-    do {
-      const result = await cognito.send(new ListUsersInGroupCommand({ UserPoolId: userPoolId, GroupName: OPS_GROUP, Limit: 60, ...(token ? { NextToken: token } : {}) }));
-      for (const user of result.Users || []) { const sub = user.Attributes?.find(attribute => attribute.Name === "sub")?.Value; if (sub) subs.push(sub); }
-      token = result.NextToken;
-    } while (token);
-    return subs;
-  },
+  foundingBackfill: ({ by }) => foundingGift.backfill({ by, deadline: Date.now() + 22000 }),
+  broughtBy: () => referral.broughtBy(),
+  ownerSubs: listOwnerSubs,
   corsHeaders, allowedOrigins, sha256,
   async getDay(id) {
     const found = await db.send(new GetItemCommand({ TableName: tableName, Key: { sessionId: { S: id } } }));
@@ -2019,6 +2376,67 @@ const sigmundTasks = createSigmundTasks({
   randomId: () => randomBytes(6).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
 });
 
+// SIGMUND-ART (sigmund-art.mjs): pictures behind Sigmund's `art` connector, saved in the media bucket under sigmund/art/.
+// A member's photo goes in their own folder (the same prefix as their other media).
+// Pictures come from FLUX.1-schnell through Hugging Face Inference Providers (the owner's choice, 18 Dec 2026: "Hugging
+// Face schnell", after Stability retired its image API), with the token read from Secrets Manager
+// danzstak/huggingface/sigmund-art (DanzStakHuggingFaceKeyRead), once per 10 minutes like Brave's.
+let artKeyCache = { value: "", at: 0 };
+async function artKey() {
+  if (artKeyCache.value && Date.now() - artKeyCache.at < 10 * 60 * 1000) return artKeyCache.value;
+  const value = await optionalAiSecret(process.env.HF_SECRET_NAME || HF_SECRET, ["apiKey", "key", "value"]);
+  artKeyCache = { value: String(value || "").trim(), at: Date.now() };
+  return artKeyCache.value;
+}
+const sigmundArt = createSigmundArt({
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand, TransactWriteItemsCommand },
+  tableName, toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
+  corsHeaders, allowedOrigins,
+  mediaPrefixOf: userId => mediaOwnerPrefixForUser(userId),
+  putObject: ({ key, body, contentType }) => s3.send(new PutObjectCommand({ Bucket: mediaBucket, Key: key, Body: body, ContentType: contentType, CacheControl: "private, max-age=31536000, immutable" })),
+  deleteObject: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
+  signedUrl: key => signedMediaUrl(key, 3600),
+  // Saved media: an upload made with the site's signed upload (POST /stories) is checked, then copied under sigmund/art/.
+  async headObject(key) {
+    try { const head = await s3.send(new HeadObjectCommand({ Bucket: mediaBucket, Key: key })); return { bytes: Number(head.ContentLength || 0), contentType: head.ContentType || "" }; }
+    catch (error) { if (error?.name === "NotFound" || error?.$metadata?.httpStatusCode === 404) return null; throw error; }
+  },
+  copyObject: ({ from, to, contentType }) => s3.send(new CopyObjectCommand({ Bucket: mediaBucket, Key: to, CopySource: `${mediaBucket}/${from.split("/").map(encodeURIComponent).join("/")}`, ContentType: contentType, MetadataDirective: "REPLACE", CacheControl: "private, max-age=31536000, immutable" })),
+  paint: hfSchnell({ apiKey: artKey }),
+  randomId: () => randomBytes(8).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
+});
+
+// EVENT-ART (event-art.mjs): free logos and flyers for a promoter whose event sells tickets on DanzStak, from the same
+// model, connector and caps as SIGMUND-ART, kept in the organizer's own media folder under sigmund/event-art/.
+const eventArt = createEventArt({
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, DeleteItemCommand, UpdateItemCommand, TransactWriteItemsCommand },
+  marketplaceTable, toursTable, tableName,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }),
+  corsHeaders, allowedOrigins,
+  mediaPrefixOf: userId => mediaOwnerPrefixForUser(userId),
+  putObject: ({ key, body, contentType }) => s3.send(new PutObjectCommand({ Bucket: mediaBucket, Key: key, Body: body, ContentType: contentType, CacheControl: "private, max-age=31536000, immutable" })),
+  deleteObject: key => s3.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })),
+  signedUrl: key => signedMediaUrl(key, 3600),
+  paint: hfSchnell({ apiKey: artKey }), model: "black-forest-labs/FLUX.1-schnell",
+  randomId: () => randomBytes(8).toString("hex"), log: (message, name) => console.error(message, { errorName: name })
+});
+
+// SIGMUND-BACKLINKS step 1 (sigmund-outreach.mjs): Sigmund's one-to-one email behind his `outreach-mail` connector. One
+// email per owner's Yes, through this SES sender, tagged DanzStakOutreach so its bounces and complaints come back to it.
+const sigmundOutreach = createSigmundOutreach({
+  db, commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand }, toursTable,
+  authenticate: event => getAuthenticatedSession(event, { touch: false }), isOwner: userId => ops.isOwner(userId),
+  corsHeaders, allowedOrigins,
+  async sendMail({ from, fromName, replyTo, to, subject, text, unsubscribeLink, tag }) {
+    const lines = [`From: ${mimeWord(fromName)} <${from}>`, `Reply-To: ${replyTo}`, `To: ${mimeSafe(to)}`, `Subject: ${mimeWord(mimeSafe(subject))}`, `List-Unsubscribe: <${unsubscribeLink}>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click", "MIME-Version: 1.0",
+      "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", Buffer.from(text).toString("base64").replace(/.{76}/g, "$&\r\n"), ""];
+    const result = await ses.send(new SendEmailCommand({ ConfigurationSetName: "DanzStakTourManager", EmailTags: [{ Name: OUTREACH_TAG, Value: tag }], Content: { Raw: { Data: Buffer.from(lines.join("\r\n")) } } }));
+    return result?.MessageId || "";
+  },
+  log: (message, name) => console.error(message, { errorName: name })
+});
+
 // POST /waitlist { email }: one record per address, kept only to write once when places open.
 async function joinWaitlist(event) {
   const headers = corsHeaders(event.headers?.origin);
@@ -2057,6 +2475,7 @@ async function joinWaitlist(event) {
 const accountDeletion = createAccountDeletion({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, toursTable, sessionsTable: tableName });
 
 async function revokeEverySession(userId) {
+  await sigmundOauth.disconnectAll(userId); // AI apps connected with Sigmund sign-in end too
   let start, revoked = 0;
   do {
     const page = await db.send(new QueryCommand({ TableName: sessionDevicesTable, KeyConditionExpression: "userId = :userId", ExpressionAttributeValues: { ":userId": { S: userId } }, ConsistentRead: true, ...(start ? { ExclusiveStartKey: start } : {}) }));
@@ -2118,6 +2537,13 @@ const accountEraser = createAccountEraser({
     if (username) await cognito.send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: username }));
   },
   log: (message, detail) => console.info(message, detail)
+});
+
+// SIGNUP-TIMEOUT (owner 2026-12-21): sign-ups that never entered their email code are cleared after 24 hours, so the
+// address can sign up again (signup-timeout.mjs). Runs in the hourly schedule; counts only in logs.
+const signupTimeout = createSignupTimeout({
+  ...awsSignupTimeoutDeps({ cognito, db, commands: { ListUsersCommand, AdminGetUserCommand, AdminDeleteUserCommand, QueryCommand, GetItemCommand, PutItemCommand }, userPoolId, toursTable, sessionsTable: tableName, sessionDevicesTable, seatKeyFor: sub => signupSeatId(sha256, sub) }),
+  log: (message, counts) => console.info(message, counts)
 });
 
 async function accountDeletionStatus(event) {
@@ -2202,7 +2628,7 @@ async function startSignup(event) {
   const passCode = String(event.queryStringParameters?.pass || "");
   const passed = validPassCode(passCode) && await waitlistPassValid(passCode);
   if (!passed && !(await signupCap.status({ fresh: true })).open) return redirect(siteUrl + "/?signup=full");
-  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event), passed ? passCode : "", event.queryStringParameters?.src);
+  return startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event), passed ? passCode : "", event.queryStringParameters?.src, event.queryStringParameters?.ref);
 }
 
 // COMPLETE SECURE LOGIN
@@ -2364,7 +2790,11 @@ async function completeLogin(event) {
   // A new account takes one of the places; when none is left the sign-in ends on the waitlist screen.
   const seat = await signupCap.claim(user.sub, pending.passCode?.S || "");
   if (!seat.ok) { ops.metric({ signupsRefused: 1 }); return redirect(siteUrl + "/?signup=full", [expiredBrowserCookie]); }
-  if (seat.existing === false) { await ops.bump({ signups: 1 }); if (pending.source?.S) await ops.source("signup", pending.source.S); }
+  // REFERRAL: a new account keeps who brought it (once, never yourself); a sign-up with a code counts as source "ref".
+  const brought = seat.existing === false && pending.referral?.S ? await referral.attach(user.sub, pending.referral.S, seat) : "none";
+  if (seat.existing === false) { await ops.bump({ signups: 1 }); if (brought === "attached") await ops.source("signup", REF_SOURCE); else if (pending.source?.S) await ops.source("signup", pending.source.S); }
+  // A new place under the limit brings the founding member gift (never a place given past it by a waitlist pass).
+  await foundingGift.onSignup(user.sub, seat);
   await ops.active(user.sub);
 
   let acceptedLegal = null;
@@ -3759,7 +4189,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -4768,7 +5198,7 @@ async function googlePlacesSearch(point, queries, radiusMiles = 30) {
 // Promoters and party crews (owner 2026-11-16): web search in English and the city's language.
 const promoterCache = new Map();
 async function webPromoterResearch(point, genre = "") {
-  const apiKey = String(globalThis.process?.env?.BRAVE_SEARCH_API_KEY || "").trim();
+  const apiKey = await braveSearchKey();
   if (!apiKey) return { skipped: true, promoters: [] };
   const queries = promoterQueries(point, genre), cacheKey = `${queries.map(item => item.query).join("|")}`.toLowerCase();
   const cached = promoterCache.get(cacheKey);
@@ -4799,7 +5229,7 @@ async function webPromoterResearch(point, genre = "") {
 }
 
 async function webVenueResearch(point, genre = "") {
-  const apiKey = String(globalThis.process?.env?.BRAVE_SEARCH_API_KEY || "").trim();
+  const apiKey = await braveSearchKey();
   if (!apiKey) return { skipped: true, leads: [] };
   const queryTerms = venueDiscoveryQueries(point, genre).slice(0, 2);
   const leads = [];
@@ -6317,14 +6747,7 @@ const signalService = () => signalInstance ||= createSignal({
   authenticate: event => getAuthenticatedSession(event, { touch: false }),
   corsHeaders: event => corsHeaders(event.headers?.origin), allowedOrigins,
   // The member's published EPK: the act, genres and town, and its photo and logo (never a draft).
-  epkOf: async userId => {
-    const page = await db.send(new QueryCommand({ TableName: toursTable, KeyConditionExpression: "userId = :p", FilterExpression: "ownerId = :o", ExpressionAttributeValues: { ":p": { S: epkPublicPartition }, ":o": { S: userId } }, ProjectionExpression: "tourId, #plan, updatedAt", ExpressionAttributeNames: { "#plan": "plan" } }));
-    const item = (page.Items || []).sort((a, b) => String(b.updatedAt?.S || "").localeCompare(String(a.updatedAt?.S || "")))[0];
-    if (!item) return null;
-    let kit = null; try { kit = JSON.parse(item.plan?.S || "null"); } catch { kit = null; }
-    const entry = epkIndexEntry(item.tourId?.S || "", kit, item.updatedAt?.S);
-    return entry ? { epkId: entry.publicId, act: entry.name, genres: entry.genres, hometown: entry.hometown, photoKey: entry.photoKey, logoKey: entry.logoKey } : null;
-  },
+  epkOf: userId => signalEpkOf(userId),
   paused: async userId => Boolean(await accountRestriction(userId)),
   readMedia: async key => {
     const object = await s3.send(new GetObjectCommand({ Bucket: mediaBucket, Key: key }));
@@ -7575,6 +7998,30 @@ async function roadLegs(points) {
   }
   return legs;
 }
+
+// OWN-SHOWS: add, edit or delete a show booked outside DanzStak (Music HQ calendar). Read-modify-write on the
+// same booking workspace record, guarded by its revision; nothing is sent to anyone.
+async function bookingOwnShow(userId, data, reply) {
+  const Key = { userId: { S: userId }, tourId: { S: bookingWorkspaceId } };
+  const workspace = await db.send(new GetItemCommand({ TableName: toursTable, Key, ConsistentRead: true }));
+  const currentRevision = workspace.Item?.revision?.S || "";
+  if (typeof data.revision === "string" && data.revision && data.revision !== currentRevision) return reply(409, { error: "Your calendar changed on another device. Reload it, then try again." });
+  let saved = {}; try { saved = workspace.Item?.plan?.S ? JSON.parse(workspace.Item.plan.S) : {}; } catch { return reply(409, { error: "Your saved booking workspace needs to be reloaded before editing." }); }
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) saved = {};
+  const result = applyOwnShowOp(saved.ownShows, data, () => `own_${randomUUID().replace(/-/g, "").slice(0, 12)}`);
+  if (result.error) return reply(result.status || 400, { error: result.error });
+  const at = new Date().toISOString(), revision = randomUUID();
+  const plan = JSON.stringify({ venues: [], artist: {}, tour: cleanTourBudget({}), ...saved, ownShows: result.shows });
+  if (Buffer.byteLength(plan, "utf8") > 250000) return reply(400, { error: "Workspace is too large. Export a copy and reduce the list." });
+  try {
+    await db.send(new PutItemCommand({ TableName: toursTable, Item: { ...(workspace.Item || {}), ...Key, name: { S: "Booking workspace" }, plan: { S: plan }, revision: { S: revision }, updatedAt: { S: at } }, ConditionExpression: currentRevision ? "revision = :revision" : "attribute_not_exists(userId)", ...(currentRevision ? { ExpressionAttributeValues: { ":revision": { S: currentRevision } } } : {}) }));
+  } catch (error) {
+    if (error.name === "ConditionalCheckFailedException") return reply(409, { error: "Your calendar changed on another device. Reload it, then try again." });
+    throw error;
+  }
+  return reply(200, { ownShows: result.shows, ...(result.show ? { show: result.show } : {}), revision });
+}
+
 async function bookingRouteDates(userId, data, reply) {
   const workspace = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }));
   let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
@@ -7680,14 +8127,15 @@ async function bookingWorkspace(event, method) {
     ]);
     const [sends, opened] = await Promise.all([bookingSendItems(userId), openedOutreachIds(userId)]), bookingEmailCount = sentEmailCount(sends);
     if (!result.Item) return reply(200, { venues: [], artist: {}, tour: cleanTourBudget({}), estimate: tourBudgetEstimate(cleanTourBudget({}), bookingEmailCount), revision: "", epk, epks, stats: withOpens(pitchStats(sends, opened || new Set(), []), opened) });
-    const saved = JSON.parse(result.Item.plan.S), tour = cleanTourBudget(saved.tour), venues = await withVenueFreshness(withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends)), { sort: false }), clubs = await clubRecords();
+    const saved = JSON.parse(result.Item.plan.S), tour = cleanTourBudget(saved.tour), ownShows = storedOwnShows(saved.ownShows), venues = await withVenueFreshness(withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends)), { sort: false }), clubs = await clubRecords();
     for (const venue of venues) { const club = clubs.get(venue.venueKey); if (club) venue.club = { ...club, label: clubLabel(club) }; }
-    return reply(200, { ...saved, venues, tour, estimate: tourBudgetEstimate(tour, bookingEmailCount, venues), revision: result.Item.revision?.S || "", epk, stats: withOpens(pitchStats(sends, opened || new Set(), venues), opened) });
+    return reply(200, { ...saved, venues, ownShows, tour, estimate: tourBudgetEstimate(tour, bookingEmailCount, [...venues, ...ownShowFees(ownShows)]), revision: result.Item.revision?.S || "", epk, stats: withOpens(pitchStats(sends, opened || new Set(), venues), opened) });
   }
   const data = parseJsonBody(event);
   if (data?.action === "venue_report") return await bookingVenueReport(userId, data, reply);
   if (data?.action === "route_dates") return await bookingRouteDates(userId, data, reply);
   if (data?.action === "accept_date") return await bookingAcceptDate(userId, data, reply);
+  if (data?.action === "own_show") return await bookingOwnShow(userId, data, reply);
   if (!data || !Array.isArray(data.venues) || data.venues.length > 100 || typeof data.revision !== "string") return reply(400, { error: "Provide up to 100 venues and the loaded revision." });
   const text = (value, max = 300) => typeof value === "string" ? value.trim().slice(0, max) : "";
   const https = value => /^https:\/\//i.test(text(value, 600)) ? text(value, 600) : "";
@@ -7708,7 +8156,7 @@ async function bookingWorkspace(event, method) {
   if (venues.some(v => !v)) return reply(400, { error: "Each venue needs a name." });
   if (invalidConfirmation) return reply(400, { error: "A confirmed performance requires a show date and written confirmation evidence." });
   const [savedResult, sends] = await Promise.all([db.send(new GetItemCommand({ TableName: toursTable, Key, ConsistentRead: true })), bookingSendItems(userId)]);
-  let savedVenues = []; try { savedVenues = savedResult?.Item?.plan?.S ? JSON.parse(savedResult.Item.plan.S).venues || [] : []; } catch { savedVenues = []; }
+  let savedVenues = [], savedOwnShows = []; try { const savedPlan = savedResult?.Item?.plan?.S ? JSON.parse(savedResult.Item.plan.S) : {}; savedVenues = savedPlan.venues || []; savedOwnShows = storedOwnShows(savedPlan.ownShows); } catch { savedVenues = []; savedOwnShows = []; }
   savedVenues = savedVenues.filter(venue => venue && typeof venue === "object").map(venue => { const b = venue.booking || {}, status = legacyBookingStatuses.get(b.stage) || b.status || b.stage; return { ...venue, booking: { ...b, status: bookingPipelineStatuses.has(status) ? status : "Not contacted" } }; });
   const events = venueEvents(sends), savedStatus = new Map(withPipeline(savedVenues, events).map(venue => [pipelineVenueId(venue), venue.booking.status]));
   withPipeline(venues, events);
@@ -7718,8 +8166,8 @@ async function bookingWorkspace(event, method) {
   const statuses = Object.fromEntries(venues.map(venue => [pipelineVenueId(venue), { status: venue.booking.status, followUp: venue.booking.followUp, pipeline: venue.booking.pipeline }]));
   const a = data.artist || {};
   const tour = cleanTourBudget(data.tour), bookingEmailCount = sentEmailCount(sends);
-  const estimate = tourBudgetEstimate(tour, bookingEmailCount, venues);
-  const plan = JSON.stringify({ venues: storedVenues(venues), artist: { name: text(a.name, 100), genre: text(a.genre, 100), hometown: text(a.hometown, 160), epk: https(a.epk), pitch: text(a.pitch, 1000) }, tour });
+  const estimate = tourBudgetEstimate(tour, bookingEmailCount, [...venues, ...ownShowFees(savedOwnShows)]);
+  const plan = JSON.stringify({ venues: storedVenues(venues), artist: { name: text(a.name, 100), genre: text(a.genre, 100), hometown: text(a.hometown, 160), epk: https(a.epk), pitch: text(a.pitch, 1000) }, tour, ...(savedOwnShows.length ? { ownShows: savedOwnShows } : {}) });
   if (Buffer.byteLength(plan, "utf8") > 250000) return reply(400, { error: "Workspace is too large. Export a copy and reduce the list." });
   const revision = randomUUID();
   try {
@@ -7731,7 +8179,9 @@ async function bookingWorkspace(event, method) {
   // A newly confirmed or played show is the strongest sign the club is alive (shared, no member identity).
   const booked = venues.filter(venue => ["confirmed", "played"].includes(stageOf(venue.booking.status)) && !["confirmed", "played"].includes(stageOf(savedStatus.get(pipelineVenueId(venue)) || "")));
   await Promise.all(booked.map(venue => recordVenueSignal(venue.venueKey, "booked")));
-  return reply(200, { revision, estimate, statuses });
+  // LAUNCH-KIT: a booking that reached Confirmed with this save; the page then asks "Tell DanzStak you're booked?" once.
+  const newlyConfirmed = booked.filter(venue => venue.booking.status === "Confirmed").map(venue => pipelineVenueId(venue));
+  return reply(200, { revision, estimate, statuses, newlyConfirmed });
 }
 
 async function bookingIdentity(event) {
@@ -7754,7 +8204,8 @@ async function bookingIdentity(event) {
   const plan = JSON.stringify({
     venues: Array.isArray(saved.venues) ? saved.venues : [],
     artist: { ...(saved.artist && typeof saved.artist === "object" && !Array.isArray(saved.artist) ? saved.artist : {}), name, hometown },
-    tour: saved.tour && typeof saved.tour === "object" && !Array.isArray(saved.tour) ? saved.tour : cleanTourBudget({})
+    tour: saved.tour && typeof saved.tour === "object" && !Array.isArray(saved.tour) ? saved.tour : cleanTourBudget({}),
+    ...(Array.isArray(saved.ownShows) && saved.ownShows.length ? { ownShows: storedOwnShows(saved.ownShows) } : {})
   });
   if (Buffer.byteLength(plan, "utf8") > 250000) return reply(400, { error: "Workspace is too large. Export a copy and reduce the list." });
   const revision = randomUUID(), timestamp = new Date().toISOString();
@@ -7919,6 +8370,7 @@ async function revokeOtherAccountSessions(event) {
   if (!authenticated) return { statusCode: 401, headers, body: JSON.stringify({ error: "Authentication required." }) };
   const reauthentication = recentAuthenticationRequired(authenticated, headers);
   if (reauthentication) return reauthentication;
+  await sigmundOauth.disconnectAll(authenticated.userId); // "Sign out other devices" ends connected AI apps too
   const result = await db.send(new QueryCommand({
     TableName: sessionDevicesTable,
     KeyConditionExpression: "userId = :userId",
@@ -8105,7 +8557,8 @@ async function removePersonalPhone(event) {
 // The hourly schedule (EventBridge rule DANZSTAK-Account-Eraser, set up once in CloudShell) erases the accounts whose
 // seven days are over. It reaches the function directly, never through the HTTP API, so no web request can start it.
 const isEraserSchedule = event => event?.source === "aws.events" && event?.["detail-type"] === "Scheduled Event" && !event?.requestContext;
-// The hourly schedule: the account eraser first (it carries on next hour), then Bazaar payouts, then once a day the tight
+// The hourly schedule: the account eraser first (it carries on next hour), then Bazaar and ticket payouts, then stuck sign-ups
+// over 24 hours old (signup-timeout.mjs), then once a day the tight
 // database count (read only; from 11:00 UTC), then press pickup in the time left. The function's 30 s timeout leaves a
 // margin.
 async function hourly() {
@@ -8114,17 +8567,27 @@ async function hourly() {
   let payouts = null;
   try { payouts = await shopRelease.releaseDue({ deadline: start + 18000 }); }
   catch (error) { console.error("Shop payouts failed", { errorName: error?.name || "Error" }); }
+  let ticketPayouts = null;
+  try { ticketPayouts = await ticketRelease.releaseDue({ deadline: start + 19000 }); }
+  catch (error) { console.error("Ticket payouts failed", { errorName: error?.name || "Error" }); }
+  let signups = null;
+  if (Date.now() < start + 20000) {
+    try { signups = await signupTimeout.run({ deadline: start + 23000 }); }
+    catch (error) { console.error("Sign-up timeout failed", { errorName: error?.name || "Error" }); }
+  }
   let tight = null;
-  if (Date.now() < start + 19000) {
+  if (Date.now() < start + 24000) {
     try { tight = await tightStore().daily({ deadline: start + 25000 }); }
     catch (error) { console.error("Tight database count failed", { errorName: error?.name || "Error" }); }
   }
   let pickup = null;
   try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  return { erase, payouts, tight, pickup };
+  return { erase, payouts, ticketPayouts, signups, tight, pickup };
 }
-export const handler = async event => isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
+// The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
+// Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).
+export const handler = async event => isFoundingInvoke(event) ? await foundingGift.backfill({ by: "code", deadline: Date.now() + 25000 }) : pressReplies().isInvoke(event) ? await pressReplies().invoke(event) : isEraserSchedule(event) ? await hourly() : sanitizeErrorResponse(await routeRequest(event), { route: `${event?.requestContext?.http?.method || ""} ${event?.requestContext?.routeKey || event?.rawPath || ""}`.trim() });
 
 async function routeRequest(event) {
   const method = event?.requestContext?.http?.method;
@@ -8133,10 +8596,15 @@ async function routeRequest(event) {
 
   try {
     if (Array.isArray(event?.Records) && event.Records.some(record => record?.EventSource === "aws:sns")) {
-      // Newsletter mail events go to the newsletter (bounces, complaints, the next batch); the rest are booking mail.
-      const news = event.Records.filter(isNewsletterRecord), rest = event.Records.filter(record => !isNewsletterRecord(record));
+      // Campaign mail events (the DanzStakCampaigns set) go to campaign results; newsletter mail events to the newsletter
+      // (bounces, complaints, the next batch); the rest are booking mail.
+      const campaign = event.Records.filter(isCampaignRecord), others = event.Records.filter(record => !isCampaignRecord(record));
+      if (campaign.length) await campaignResults.events(campaign).catch(error => console.error("Campaign events not handled", { errorName: error?.name || "Error" }));
+      const outreach = others.filter(sigmundOutreach.isOutreachRecord), notOutreach = others.filter(record => !sigmundOutreach.isOutreachRecord(record));
+      if (outreach.length) await sigmundOutreach.events(outreach).catch(error => console.error("Outreach events not handled", { errorName: error?.name || "Error" }));
+      const news = notOutreach.filter(isNewsletterRecord), rest = notOutreach.filter(record => !isNewsletterRecord(record));
       if (news.length) await newsletter.events(news).catch(error => console.error("Newsletter events not handled", { errorName: error?.name || "Error" }));
-      return rest.length ? await tourManagerBilling({ ...event, Records: rest }) : { processed: news.length };
+      return rest.length ? await tourManagerBilling({ ...event, Records: rest }) : { processed: campaign.length + outreach.length + news.length };
     }
     // A paused account can't post, message or sell (spec 49 part 2). Only those writes read the pause record.
     if (blockedWhenPaused(method, path)) {
@@ -8148,10 +8616,19 @@ async function routeRequest(event) {
       const billingResponse = await tourManagerBilling(event);
       if (billingResponse) return billingResponse;
     }
+    // Sigmund, the connector: no cookies, no origin check (AI apps call it from their own servers); see sigmund-mcp.mjs.
+    if (path === MCP_PATH) return await sigmundMcp().handle(event);
+    if (path?.startsWith("/.well-known/oauth-") || path?.startsWith("/oauth/") || path?.startsWith("/auth/connected-apps")) { const oauthResponse = await sigmundOauth.handle(event, method, path); if (oauthResponse) return oauthResponse; }
     if (path === "/shop/ai" || path?.startsWith("/shop/ai/")) {
       const aiShopResponse = await (await aiShopHandler())(event);
       if (aiShopResponse) return aiShopResponse;
     }
+    // Saved media and Pictures (SIGMUND-ART) before Ask Sigmund's /sigmund/*, which answers 405 to any other path
+    // (owner 18 Dec: Saved media "Couldn't load": a signed-in GET /sigmund/art never reached its handler).
+    if (path === EVENT_ART_PATH) { const eventArtResponse = await eventArt.handle(event, method, path); if (eventArtResponse) return eventArtResponse; }
+    if (path === "/sigmund/art") { const artResponse = await sigmundArt.handle(event, method, path); if (artResponse) return artResponse; }
+    // Before the Ask Sigmund handler too (it answers 405 for any other /sigmund/* path).
+    if (path === OUTREACH_PATH || path?.startsWith(UNSUBSCRIBE_PREFIX)) { const outreachResponse = await sigmundOutreach.handle(event, method, path); if (outreachResponse) return outreachResponse; }
     if (path === "/sigmund" || path?.startsWith("/sigmund/")) {
       const sigmundResponse = await sigmundHandler()(event);
       if (sigmundResponse) return sigmundResponse;
@@ -8171,6 +8648,8 @@ async function routeRequest(event) {
     if (path?.startsWith("/marketplace/")) {
       const shopOrderResponse = await shopOrders(event);
       if (shopOrderResponse) return shopOrderResponse;
+      const gigMessageResponse = await gigMessages(event);
+      if (gigMessageResponse) return gigMessageResponse;
       const ticketOrderResponse = await ticketOrders(event);
       if (ticketOrderResponse) return ticketOrderResponse;
       const payoutResponse = await payouts(event);
@@ -8203,7 +8682,12 @@ async function routeRequest(event) {
 
     if (path === "/ops/signal-issue") { const signalResponse = await signalService().handle(event, method, path); if (signalResponse) return signalResponse; }
     if (path === "/ads" || path?.startsWith("/ads/") || path === "/ops/ads") { const adsResponse = await ads.handle(event, method, path); if (adsResponse) return adsResponse; }
+    if (path === EVAL_PATH) { const evalResponse = await sigmundEval()(event, method, path); if (evalResponse) return evalResponse; }
     if (path === "/ops/sigmund") { const sigmundResponse = await sigmundTasks.handle(event, method, path); if (sigmundResponse) return sigmundResponse; }
+    if (path === "/ops/press/reply-tokens" || path === "/ops/press/replies") { const pressReplyResponse = await pressReplies().handle(event, method, path); if (pressReplyResponse) return pressReplyResponse; }
+    if (path === "/founding") { const foundingResponse = await foundingGift.handle(event, method, path); if (foundingResponse) return foundingResponse; }
+    if (path === "/booked-news" || path === "/booked-news/draft") { const bookedResponse = await bookedNews.handle(event, method, path); if (bookedResponse) return bookedResponse; }
+    if (path === "/referral" || path === "/referral/check" || path === "/referral/welcome") { const referralResponse = await referral.handle(event, method, path); if (referralResponse) return referralResponse; }
     if (path?.startsWith("/ops/")) { const opsResponse = await ops.handle(event, method, path); if (opsResponse) return opsResponse; }
     if (path === "/gift/redeem") return await giftRedeem(event, method, path);
     if (path === "/card-credit" || path === "/card-credit/claim") return await cardCreditRoute(event, method, path);
@@ -8224,7 +8708,9 @@ async function routeRequest(event) {
       const authenticated = await getAuthenticatedSession(event, { touch: false });
       if (!authenticated) return redirect(siteUrl + "/?signin=required");
       // The admin page asks for a fresh sign-in before an action and comes back to itself afterwards.
-      return await startLogin("reauth", "", event.queryStringParameters?.next === "ops" ? "/ops.html" : event.queryStringParameters?.next === "signal" ? "/signal.html" : "", requestLanguage(event));
+      // Sigmund sign-in sends a member back to the connect screen after a fresh sign-in (safeReturnPath checks the shape).
+      const next = event.queryStringParameters?.next;
+      return await startLogin("reauth", "", next === "ops" ? "/ops.html" : next === "signal" ? "/signal.html" : /^\/connect\.html\?req=/.test(String(next || "")) ? next : "", requestLanguage(event));
     }
 
     if (method === "GET" && path === "/auth/sessions") {

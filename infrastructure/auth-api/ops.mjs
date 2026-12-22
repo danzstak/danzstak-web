@@ -43,11 +43,10 @@ export function giftPlan(product, quantity) {
 // Act on a member (spec 49 part 2; owner 2026-12-06: "the admin panel should be able to restrict an account and reject a
 // member"). Pause: the member can still sign in, read and download their data, but can't post, message or sell. Resume
 // undoes it. Sign out everywhere ends every signed-in device. Remove waits for the Delete my account eraser (ACCT), so
-// the server refuses it until then. Each action needs a reason from this list (a note is optional) and a sign-in in the
-// last 15 minutes, and writes one line to the admin log.
+// the server refuses it until then. Each action needs a reason from this list (a note is optional) and writes one line
+// to the admin log. No sign-in-again: Admin works until the owner signs out (owner 18 Dec 2026).
 export const MEMBER_ACTIONS = Object.freeze(["pause", "resume", "signout", "remove"]);
 export const ACTION_REASONS = Object.freeze(["spam", "harassment", "scam", "impersonation", "copyright", "underage", "requested", "other"]);
-export const RECENT_SIGN_IN_SECONDS = 15 * 60;
 export const RESTRICTION_PREFIX = "restrict#";
 export const LOG_LIMIT = 100;
 // Reports queue (spec 49 part 3): open reports, the ones waiting over a day first (oldest at the top), then the other
@@ -127,7 +126,9 @@ export function activeOf(days, records) {
 // GROWTH part 3 (owner 2026-12-06): where people come from, counted. A link carries ?src=<tag>; a sign-up and a waitlist
 // join add 1 to that tag's count for the day, and nothing else is kept about where a person came from. Unknown tags count
 // as "other"; no tag at all as "direct". Tags: letters, digits and dashes, at most 24.
-export const SOURCE_TAGS = Object.freeze(["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu"]);
+// "ref": a sign-up that came with a member's invite code (REFERRAL), whatever link it came from.
+// "producthunt", "facebook", "youtube": the launch plan's links (LAUNCH-KIT, owner 17 Dec); Product Hunt goes up 24 Dec.
+export const SOURCE_TAGS = Object.freeze(["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu", "prlog", "producthunt", "facebook", "youtube", "ref", "mcp-claude", "mcp-chatgpt", "mcp-other"]);
 export const SOURCE_KINDS = Object.freeze(["signup", "waitlist"]);
 export const SOURCE_DAYS = 30;
 // Page visits (owner 2026-12-09: "how many landing page hits", "put that in the admin panel"): the landing, UK and EU
@@ -164,11 +165,13 @@ export function createOps({
   authenticate, ownerSubs, corsHeaders, allowedOrigins,
   getDay, addToDay, markActive, places, waitlist, epksPublished, lambdaHealth, emailHealth, githubRuns,
   findAccount = async () => null, listMembers = async () => [], accountExists = async () => false, balances = async () => null, giveCredits = async () => { throw new Error("not wired"); },
+  foundingBackfill = async () => { throw new Error("not wired"); }, broughtBy = async () => new Map(),
   listReports = async () => [], postPreview = async () => null, closeReports = async () => { throw new Error("not wired"); }, takeDown = async () => { throw new Error("not wired"); },
   readWaitlist = async () => [], letIn = async () => { throw new Error("not wired"); }, removeFromWaitlist = async () => { throw new Error("not wired"); },
   makeCodes = async () => { throw new Error("not wired"); }, listCodes = async () => [], cancelCode = async () => { throw new Error("not wired"); },
   restriction = async () => null, setRestriction = async () => { throw new Error("not wired"); }, signOutEverywhere = async () => { throw new Error("not wired"); }, readLog = async () => [],
   pressResults = null,
+  campaignResults = null,
   readAlarms = async () => null, removeAccount = async () => { throw new Error("not wired"); },
   readAssetTotals = async () => null, listAssets = async () => [], listTaskAssets = async () => [], recountAssets = async () => { throw new Error("not wired"); }, business = async () => null,
   readTight = async () => null, recountTight = async () => null, fillCountries = async () => { throw new Error("not wired"); }, markDoubles = async () => { throw new Error("not wired"); }, moveOutAddresses = async () => { throw new Error("not wired"); },
@@ -253,8 +256,8 @@ export function createOps({
     };
   }
 
-  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets", "/ops/press", "/ops/tight"]);
-  const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report", "/ops/tight"]);
+  const ROUTES = new Set(["/ops/summary", "/ops/me", "/ops/account", "/ops/credits", "/ops/members", "/ops/action", "/ops/log", "/ops/reports", "/ops/report", "/ops/waitlist", "/ops/codes", "/ops/assets", "/ops/outlets", "/ops/press", "/ops/campaigns", "/ops/tight", "/ops/founding-backfill"]);
+  const POSTS = new Set(["/ops/credits", "/ops/action", "/ops/report", "/ops/tight", "/ops/founding-backfill"]);
   const nowSeconds = () => Math.floor(clock() / 1000);
   async function handle(event, method, path) {
     if (!ROUTES.has(path)) return null;
@@ -278,6 +281,20 @@ export function createOps({
         const found = await pressResults.release(id);
         return found ? reply(200, found) : reply(404, { error: "No such release." });
       } catch (error) { log("Press results could not be read", error?.name || "Error"); return reply(503, { error: "Couldn't load. Try again." }); }
+    }
+
+    // Campaign results (CAMPAIGN-RESULTS): GET lists every campaign with its counts; ?id=<campaign or all> adds the
+    // breakdowns, Sigmund's lessons and, with &cross=a,b, two variables crossed. Counts only, never an address.
+    if (path === "/ops/campaigns") {
+      if (!campaignResults) return reply(503, { error: "Campaign results aren't switched on." });
+      const id = String(event.queryStringParameters?.id || "").trim().toLowerCase();
+      const cross = String(event.queryStringParameters?.cross || "").slice(0, 40);
+      if (id && id !== "all" && !/^[a-z0-9-]{4,70}$/.test(id)) return reply(400, { error: "Choose a campaign." });
+      try {
+        if (!id) return reply(200, await campaignResults.list());
+        const found = await campaignResults.campaign(id, cross);
+        return found ? reply(200, found) : reply(404, { error: "No such campaign." });
+      } catch (error) { log("Campaign results could not be read", error?.name || "Error"); return reply(503, { error: "Couldn't load. Try again." }); }
     }
 
     // One kind of the directory as a plain list (public business listings only), read when the owner opens a tile.
@@ -379,7 +396,7 @@ export function createOps({
       // owner's own list on screen. Only what each outlet's own site says is saved.
       if (action === "paste" || action === "names") {
         const genre = String(input.genre || "").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 40), kind = PASTE_KINDS.includes(input.kind) ? input.kind : "";
-        if (!kind || genre.length < 2) return reply(400, { error: "Pick a genre and a kind." });
+        if (!kind || genre.length === 1) return reply(400, { error: "Pick a kind." }); // a genre is optional (owner 17 Dec: news outlets don't need one)
         if (action === "paste") {
           const count = Number(input.count);
           if (!Number.isInteger(count) || count < 1 || count > PASTE_MAX_NAMES) return reply(400, { error: "Paste 1 to 500 names, one per line." });
@@ -408,9 +425,16 @@ export function createOps({
       return reply(400, { error: "Bad request." });
     }
 
-    // Every member: name, @username, joined, newest first. No email, phone or anything private.
+    // Every member: name, @username, joined, newest first, and who brought them with an invite code (REFERRAL).
+    // No email, phone or anything private.
     if (path === "/ops/members") {
-      const members = (await listMembers()).filter(member => ACCOUNT_ID.test(member.userId || "")).map(member => ({ id: member.userId, name: String(member.name || "").slice(0, 80), handle: String(member.handle || "").slice(0, 40), joined: String(member.joined || ""), active: member.active !== false, paused: member.paused === true }));
+      const [everyone, brought] = await Promise.all([listMembers(), settle(broughtBy, new Map())]);
+      const members = everyone.filter(member => ACCOUNT_ID.test(member.userId || "")).map(member => ({ id: member.userId, name: String(member.name || "").slice(0, 80), handle: String(member.handle || "").slice(0, 40), joined: String(member.joined || ""), active: member.active !== false, paused: member.paused === true }));
+      const byId = new Map(members.map(member => [member.id, member]));
+      for (const member of members) {
+        const inviter = byId.get(brought.get(member.id));
+        if (inviter) member.broughtBy = { id: inviter.id, name: inviter.name, handle: inviter.handle };
+      }
       members.sort((a, b) => b.joined.localeCompare(a.joined));
       return reply(200, { members, total: members.length });
     }
@@ -479,12 +503,15 @@ export function createOps({
     // tap never gives twice, and every gift is written to the admin log with who gave it.
     let body = {};
     try { body = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || "", "base64").toString("utf8") : event.body || "{}") || {}; } catch { return reply(400, { error: "Bad request." }); }
-    // Every admin action asks for a fresh sign-in when the last one is older than 15 minutes.
-    if (!(Number(session.authenticatedAt) > nowSeconds() - RECENT_SIGN_IN_SECONDS)) return reply(403, { error: "Sign in again to do this.", reauthenticationRequired: true });
     if (path === "/ops/action") return await memberAction(body, session, reply);
     if (path === "/ops/report") return await reportAction(body, session, reply);
     if (path === "/ops/waitlist") return await waitlistAction(body, session, reply);
     if (path === "/ops/codes") return await codesAction(body, session, reply);
+    // The founding member gift for every member already in (founding-gift.mjs), each once: safe to run again.
+    if (path === "/ops/founding-backfill") {
+      try { return reply(200, await foundingBackfill({ by: session.userId })); }
+      catch (error) { log("Founding gift backfill failed", error?.name || "Error"); return reply(503, { error: "That didn't run. Try again." }); }
+    }
     const plan = giftPlan(body.product, body.quantity);
     if (!plan) return reply(400, { error: "Choose a product and how many." });
     const accountId = String(body.accountId || ""), requestId = String(body.requestId || ""), note = String(body.note || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 200);

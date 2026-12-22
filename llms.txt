@@ -1,0 +1,16 @@
+# DanzStak
+
+> DanzStak is a music network for artists, DJs, bands, music professionals and fans: the EPK and booking in one place, with a shop, fan newsletters and the scene. It does not sell personal data or build advertising profiles.
+
+## Sigmund by DanzStak
+
+Sigmund connects artists with clubs, press and radio, and answers the music business questions. He can be added to Claude, ChatGPT and other AI apps, with no sign-in: ask a music business question, find clubs and promoters, find press, radio and record shops, review an EPK, plan a run, write a press release, plan the promo.
+
+- [Add Sigmund to your AI app](https://danzstak.com/sigmund-connector.html)
+- Connector address: https://mcp.danzstak.com/mcp
+
+## DanzStak
+
+- [How to make an EPK](https://danzstak.com/how-to-make-an-epk.html)
+- [Help](https://danzstak.com/help.html)
+- [Privacy Policy](https://danzstak.com/privacy.html)

@@ -1,5 +1,9 @@
 "use strict";
 
+// The homepage loads these styles after first paint (Rampify spec ee74eb6e, 19 Dec): they only style toasts and
+// confirm dialogs, none of which show at load. media="print" keeps the sheet from blocking; this switches it on.
+for (const link of document.querySelectorAll('link[data-load-late][media="print"]')) link.media = "all";
+
 let appFeedbackTimer = 0;
 let appFeedbackHideTimer = 0;
 

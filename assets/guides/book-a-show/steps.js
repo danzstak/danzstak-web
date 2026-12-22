@@ -37,10 +37,10 @@
         fr: "Remplis les cinq essentiels : nom, accroche ou bio, un lien musique, une photo de presse et un contact.",
         es: "Rellena los cinco básicos: nombre, propuesta o bio, un enlace de música, una foto de prensa y un contacto." } },
       { image: "03.webp", ring: [8.5, 75.3, 57, 7.2], line: {
-        en: "Open the Booking Agent. Your act and home city come from your EPK. Tap Find clubs near home.",
-        it: "Apri il Booking Agent. Il tuo progetto e la tua città arrivano dall'EPK. Tocca Trova locali vicino a casa.",
-        fr: "Ouvre le Booking Agent. Ton projet et ta ville viennent de ton EPK. Touche Trouver des clubs près de chez toi.",
-        es: "Abre el Booking Agent. Tu proyecto y tu ciudad vienen de tu EPK. Toca Buscar salas cerca de casa." } },
+        en: "Open The Stage. Your act and home city come from your EPK. Tap Find clubs near home.",
+        it: "Apri il Palco. Il tuo progetto e la tua città arrivano dall'EPK. Tocca Trova locali vicino a casa.",
+        fr: "Ouvre la Scène. Ton projet et ta ville viennent de ton EPK. Touche Trouver des clubs près de chez toi.",
+        es: "Abre el Escenario. Tu proyecto y tu ciudad vienen de tu EPK. Toca Buscar salas cerca de casa." } },
       { image: "04.webp", ring: [7, 75.6, 86, 6.2], line: {
         en: "Pick clubs on the map for your booking list. Is a club missing? Add it here.",
         it: "Scegli i locali sulla mappa per la tua lista di booking. Manca un locale? Aggiungilo qui.",

@@ -5,7 +5,7 @@
 // - the section nav is sticky, every item is 44px, and centre taps switch sections (Tours narrows the News list);
 // - every story row shows a picture, never a bare letter; the Watch band hides when no story has a video and plays
 //   the provider's player only after a tap;
-// - the platform spots show the knowledge-base prices from signal-spots.json, "N places left" only for a visitor;
+// - the platform spots show no prices (owner 16 Dec: "no prices in ads"), "Places still open" only for a visitor;
 //   the distribution box never shows an outlet count; Around the scene links out in a new tab;
 // - text on the page reaches 4.5:1 contrast;
 // - the writer still works: Publish your story → write → Preview (every word) → Publish sends exactly what was typed;
@@ -31,8 +31,17 @@ const letter = story("0mxgs0szb-31f097f6", { act: "The Signal", byline: "signal"
 const update = story("0mxgrzion-ae5577ed", { act: "DanzStak", byline: "danzstak", kind: "news", headline: "What's new on DanzStak: The Signal, newsletters for everyone, and Ask Sigmund", deck: "Here is what changed on DanzStak this week, and how to use it.", summary: "Here is what changed on DanzStak this week, and how to use it.", points: ["The Signal is open.", "Newsletters are for everyone now.", "Ask Sigmund."], createdAt: "2026-12-09T23:44:52.823Z" });
 const release = story("0mxgry8dz-e964574b", { act: "Eroticon", kind: "release", genres: ["Techno", "Electro"], headline: "Eroticon announces Seven Judges, out in February", deck: "Eroticon has a new record coming.", summary: "Eroticon has a new record coming. Seven Judges lands in February.", createdAt: "2026-12-09T23:43:52.823Z", photo: "https://api.danzstak.com/share/signal/0mxgry8dz-e964574b/photo?v=1" });
 const tour = story("0mxgr0000-aaaaaaaa", { act: "Le Gatte Nere", kind: "tour", language: "it", city: "Bologna", genres: ["Punk"], headline: "Le Gatte Nere in tour in Italia a gennaio", deck: "Dieci date tra Bologna, Milano e Roma.", summary: "Dieci date.", createdAt: "2026-12-08T10:00:00Z", link: "https://www.youtube.com/watch?v=abcdefghijk" });
-const issueFor = withVideo => {
-  const list = withVideo ? [letter, update, release, tour] : [letter, update, release, { ...tour, link: "" }];
+// A full issue (owner 20 Dec: "more like SPIN"): ten stories, so the lead, Just in, three top stories and section blocks show.
+const extra = [
+  story("0mxgq1111-bbbbbbb1", { act: "Night Ferry", kind: "release", headline: "Night Ferry share Harbour Lights, a new single", deck: "The first taste of their spring record.", createdAt: "2026-12-07T10:00:00Z" }),
+  story("0mxgq2222-bbbbbbb2", { act: "Velvet Static", kind: "release", headline: "Velvet Static press their debut on vinyl", deck: "Two colours, one pressing.", createdAt: "2026-12-06T10:00:00Z" }),
+  story("0mxgq3333-bbbbbbb3", { act: "Club Mirage", kind: "news", headline: "Club Mirage opens its doors to live bands on Sundays", deck: "A new night for new acts.", createdAt: "2026-12-05T10:00:00Z" }),
+  story("0mxgq4444-bbbbbbb4", { act: "Sleeping Dragon", kind: "signing", headline: "Sleeping Dragon signs two new acts", deck: "The label grows.", createdAt: "2026-12-04T10:00:00Z" }),
+  story("0mxgq5555-bbbbbbb5", { act: "The Low Hums", kind: "tour", headline: "The Low Hums add West Coast dates", deck: "Six cities in March.", createdAt: "2026-12-03T10:00:00Z" }),
+  story("0mxgq6666-bbbbbbb6", { act: "Kite Club", kind: "release", headline: "Kite Club return with a live album", deck: "Recorded in one night.", createdAt: "2026-12-02T10:00:00Z" })
+];
+const issueFor = (withVideo, full = false) => {
+  const list = [...(withVideo ? [letter, update, release, tour] : [letter, update, release, { ...tour, link: "" }]), ...(full ? extra : [])];
   return { issue: { number: 1, month: "2026-12", open: true, closes: "2026-12-31" }, next: { number: 2, month: "2027-01", closes: "2026-12-31" }, cover: letter, editorId: letter.id, contents: list, stories: list, counts: {}, members: 2,
     scene: [{ outlet: "Mixmag", site: "https://mixmag.net", headline: "France grants electronic music heritage status", link: "https://mixmag.net/read/france", at: "2026-12-09T08:00:00Z", picture: "https://cdn.mixmag.test/france.jpg" }, { outlet: "Kerrang!", site: "https://www.kerrang.com", headline: "A row with no picture", link: "https://www.kerrang.com/x", at: "2026-12-08T08:00:00Z", picture: "" }] };
 };
@@ -41,7 +50,7 @@ const newsletters = [{ act: "Eroticon", subject: "January dates are in", prehead
 // NEWS-VIDEOS: ten music news videos from four channels (the route answers newest first).
 const newsVideos = Array.from({ length: 10 }, (_, i) => ({ id: `newsvid${String(i).padStart(4, "0")}`, title: `Music news video ${i + 1}`, channelId: `UC${String(i % 4).repeat(22)}`, channel: ["Gear Desk", "Scene Wire", "Money Talk", "Studio Hour"][i % 4], kind: ["gear", "news", "business", "making"][i % 4], region: "", tags: [], at: `2026-12-${String(10 - (i % 9)).padStart(2, "0")}T10:00:00Z` }));
 
-async function open(browser, width, locale, who, { video = true, news = true, past = false } = {}) {
+async function open(browser, width, locale, who, { video = true, news = true, past = false, full = false } = {}) {
   const touch = width < 900;
   const context = await browser.newContext({ viewport: { width, height: touch ? 760 : 900 }, locale, hasTouch: touch, isMobile: touch, permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
@@ -56,7 +65,7 @@ async function open(browser, width, locale, who, { video = true, news = true, pa
     if (/youtube-nocookie\.com|www\.youtube\.com|player\.vimeo\.com/.test(url.hostname)) { providers.push(url.href); return route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>player</title>" }); }
     if (url.hostname === "api.danzstak.com") {
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "GET,POST,DELETE", "access-control-allow-headers": "content-type" } });
-      if (url.pathname === "/signal/issue/current") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(issueFor(video)) });
+      if (url.pathname === "/signal/issue/current") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(issueFor(video, full)) });
       if (url.pathname === "/signal/videos") return news ? route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ videos: newsVideos }) }) : route.abort();
       if (url.pathname === "/signal/issues") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ issues: [...(past ? [{ number: 0, month: "2026-11", open: false, url: "https://danzstak.com/signal/issue/0", stories: 2, cover: { headline: "November", picture: "" }, drawnCover: "" }] : []), { number: 1, month: "2026-12", open: true, url: "https://danzstak.com/signal/issue/1", stories: 4, cover: { headline: letter.headline, picture: letter.picture }, drawnCover: "" }] }) });
       if (url.pathname === "/signal/stories" && request.method() === "GET") return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ stories: [], newsletters }) });
@@ -133,6 +142,40 @@ const contrastFailures = page => page.evaluate(() => {
   fs.mkdirSync(output, { recursive: true });
   const browser = await launch();
   try {
+    // The magazine layout with a full issue: lead, Just in (the newest five, numbered), three top stories, then a block
+    // for each section with a big story and a list. Every story shows once; See all opens that section.
+    for (const width of [320, 360, 390, 430, 1280]) for (const locale of ["en-GB", "it-IT"]) {
+      const italian = locale.startsWith("it"), where = `${width}px ${locale} full issue`;
+      const { context, page, errors } = await open(browser, width, locale, "out", { full: true });
+      await page.waitForSelector("#signalList.sg-river--mag .sg-block");
+      assert.equal(await sideways(page), false, `${where}: nothing sideways`);
+      assert.equal(await page.locator("#signalList .sg-row").count(), 10, `${where}: every story once`);
+      assert.equal(await page.locator("#signalList > .sg-row--lead").count(), 1, `${where}: one lead`);
+      assert.equal(await page.locator("#signalList > .sg-row:first-child").getAttribute("class"), "sg-row sg-row--lead", `${where}: the lead comes first`);
+      assert.equal(await page.locator("#signalList .sg-topgrid > .sg-row").count(), 3, `${where}: three top stories`);
+      assert.equal(await page.locator("#sgJustInTitle").textContent(), italian ? "Appena arrivate" : "Just in");
+      assert.deepEqual(await page.locator(".sg-justin__n").allTextContents(), ["01", "02", "03", "04", "05"], `${where}: Just in is numbered`);
+      assert.equal(await page.locator(".sg-justin__t").first().textContent(), letter.headline, `${where}: Just in starts with the newest`);
+      const blocks = await page.locator(".sg-block__h").allTextContents();
+      assert.deepEqual(blocks, italian ? ["Nuova musica", "Notizie", "Contratto", "Tour"] : ["New Music", "News", "Signing", "Tours"], `${where}: a block for each section with stories, in order`);
+      assert.equal(await page.locator(".sg-block .sg-row--big").count(), 4, `${where}: one big story a block`);
+      for (const link of await page.locator(".sg-justin__link").all()) { const box = await link.boundingBox(); assert.ok(box.height >= 44, `${where}: a Just in line is 44px tall`); }
+      if (width >= 1000) {
+        const [lead, side, top] = await Promise.all(["#signalList > .sg-row--lead", ".sg-justin", ".sg-topgrid"].map(selector => page.locator(selector).boundingBox()));
+        assert.ok(side.x > lead.x + lead.width && Math.abs(side.y - lead.y) < 40, `${where}: Just in sits beside the lead`);
+        assert.ok(top.y > lead.y + lead.height - 1 && top.x + top.width <= side.x, `${where}: the top stories sit under the lead`);
+      } else {
+        const [lead, side] = await Promise.all(["#signalList > .sg-row--lead", ".sg-justin"].map(selector => page.locator(selector).boundingBox()));
+        assert.ok(side.y >= lead.y + lead.height - 1, `${where}: Just in sits under the lead on a smaller screen`);
+      }
+      if ((width === 390 || width === 1280) && !italian) await page.screenshot({ path: path.join(output, `signal-magazine-full-${width}.png`), fullPage: true });
+      await tapCentre(page, page.locator(".sg-block--tour .sg-block__all"), width, `${where}: See all under Tours`);
+      await page.waitForFunction(() => !document.getElementById("signalList").classList.contains("sg-river--mag"));
+      assert.deepEqual(await page.locator("#signalList .sg-row__h").allTextContents(), [tour.headline, extra[4].headline], `${where}: See all opens Tours`);
+      assert.equal(await page.locator(".sg-nav__item.on").getAttribute("data-go"), "tour", `${where}: the nav follows`);
+      assert.deepEqual(errors, [], `${where}: no page errors`);
+      await context.close();
+    }
     for (const width of [320, 360, 390, 430, 1280]) for (const locale of ["en-GB", "it-IT"]) {
       const italian = locale.startsWith("it"), where = `${width}px ${locale}`;
       // A visitor (signed out).
@@ -146,6 +189,27 @@ const contrastFailures = page => page.evaluate(() => {
         if (width >= 900) assert.ok(mag.width <= 520.5, `${where}: the cover is at most 520px wide`);
         assert.equal(await page.locator("#sgMagHeadline").textContent(), "This is The Signal", `${where}: the cover line is the headline before its colon`);
         assert.equal(await page.locator("#sgMagSide .sg-mag__line").count(), 2, `${where}: two cover lines, never the cover story again`);
+        // Owner 20 Dec ("The lay out is whacked", a 360px phone): with the real long cover line and deck, the cover lines,
+        // the cover story and the issue line never overlap and nothing runs off the cover.
+        const crowded = await page.evaluate(() => {
+          const h = document.getElementById("sgMagHeadline"), d = document.getElementById("sgMagDeck");
+          const was = [h.textContent, h.className, d.textContent];
+          h.textContent = "DanzStak launches The Signal, a music news outlet and press wire"; h.classList.add("sg-mag__h--long");
+          d.textContent = "DanzStak has launched The Signal, a music news section where the people behind the music publish the news themselves.";
+          const box = node => node.getBoundingClientRect();
+          const mag = box(document.getElementById("sgMag")), side = document.getElementById("sgMagSide"), cl = box(document.querySelector(".sg-mag__cl"));
+          const mi = [...document.querySelectorAll(".sg-mag__mi > span")].map(box), mt = box(document.querySelector(".sg-mag__mt"));
+          const shown = getComputedStyle(side).display !== "none", s = box(side);
+          const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+          const out = r => r.left < mag.left - 1 || r.right > mag.right + 1 || r.top < mag.top - 1 || r.bottom > mag.bottom + 1;
+          const found = {
+            sideOverStory: shown && hit(s, cl), sideOffCover: shown && out(s), storyOffCover: out(cl), issueLineOff: mi.some(out),
+            storyOverIssueLine: mi.some(r => hit(r, cl)), storyOverMasthead: hit(mt, cl), sideOverIssueLine: shown && mi.some(r => hit(r, s))
+          };
+          h.textContent = was[0]; h.className = was[1]; d.textContent = was[2];
+          return Object.entries(found).filter(([, bad]) => bad).map(([name]) => name);
+        });
+        assert.deepEqual(crowded, [], `${where}: the cover is laid out cleanly with a long cover line: ${crowded.join(", ")}`);
         assert.equal(await page.locator("#sgToc li").count(), 4, `${where}: the contents list the issue`);
         assert.equal(await page.locator("#sgToc .sg-toc__h").first().textContent(), letter.headline, `${where}: the cover first`);
         assert.equal(await page.locator("#sgToc .sg-toc__n").first().textContent(), "01");
@@ -155,12 +219,13 @@ const contrastFailures = page => page.evaluate(() => {
         const rows = page.locator("#signalList .sg-row");
         assert.equal(await rows.count(), 4);
         assert.equal(await page.locator("#signalList .sg-row img.sg-row__pic").count(), 4, `${where}: a picture on every story`);
-        // Spots: the knowledge base's prices; "218 places left" for a visitor.
+        // Spots: the knowledge base's prices; "Places still open" (no count) for a visitor.
         assert.equal(await page.locator(".sg-spot").count(), 8, `${where}: eight platform spots for a visitor`);
-        const prices = await page.locator(".sg-spot__price").allTextContents();
-        assert.ok(prices.some(text => text.includes("$6.30")) && prices.some(text => text.includes("$3.65")) && prices.some(text => text.includes("6%")), `${where}: the spots carry the knowledge base's prices`);
-        assert.match(await page.locator(".sg-spot__name").last().textContent(), /218/, `${where}: places left`);
-        assert.match(await page.locator("#sgDistPrice").textContent(), /\$31\.74[\s\S]*\$104\.94[\s\S]*\$263\.94/, `${where}: distribution prices`);
+        // No prices in ads (owner 16 Dec): no amount on any spot or in the distribution box.
+        assert.doesNotMatch((await page.locator(".sg-spot").allTextContents()).join(" "), /[$€£]\s?\d|\d\s?[$€£]|\d+(?:[.,]\d+)?\s?%/, `${where}: no price on any spot`);
+        assert.equal(await page.locator(".sg-spot__price").count(), 1, `${where}: only the places spot has a line under its name`);
+        assert.match(await page.locator(".sg-spot__name").last().textContent(), italian ? /^Posti ancora liberi$/ : /^Places still open$/, `${where}: places still open, no count`);
+        assert.doesNotMatch(await page.locator("#sgDist").textContent(), /[$€£]\s?\d/, `${where}: no price in the distribution box`);
         assert.doesNotMatch(await page.locator("#sgDist").textContent(), /\d+\+/, `${where}: never a made-up outlet count`);
         // Owner 11 Dec: the distribution box sits near the bottom, right above Contact, then the footer.
         const order = await page.evaluate(() => {

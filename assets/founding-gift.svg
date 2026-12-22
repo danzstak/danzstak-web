@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- The founding member gift (owner 2026-12-18: "an image like present wrapped with music instruments on it",
+       then "there you go christmas").
+       Christmas version: green wrapping paper printed with a guitar, a drum, a keyboard and music notes, a red
+       ribbon and bow with holly, and snow. Drawn by Claude for the Mix card (founding-card.js); decorative, so the card gives it no name. -->
+  <defs>
+    <linearGradient id="box" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16a34a"/>
+      <stop offset="1" stop-color="#14532d"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22c55e"/>
+      <stop offset="1" stop-color="#15803d"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b91c1c"/>
+      <stop offset=".5" stop-color="#ef4444"/>
+      <stop offset="1" stop-color="#b91c1c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- shadow -->
+  <ellipse cx="64" cy="119" rx="48" ry="5" fill="#000" opacity=".28"/>
+
+  <!-- box -->
+  <rect x="16" y="58" width="96" height="58" rx="5" fill="url(#box)"/>
+  <rect x="16" y="58" width="96" height="6" fill="#052e16" opacity=".45"/>
+
+  <!-- the paper's print, left panel: a guitar and two notes -->
+  <g fill="#fff7ed">
+    <g transform="translate(34 92) rotate(-28)">
+      <rect x="-1.6" y="-23" width="3.2" height="17" rx="1"/>
+      <rect x="-3" y="-28" width="6" height="6.5" rx="1.4"/>
+      <circle cx="0" cy="-1" r="6"/>
+      <circle cx="0" cy="7.5" r="7.6"/>
+      <circle cx="0" cy="2.5" r="2.2" fill="#14532d"/>
+      <rect x="-3.4" y="9" width="6.8" height="1.8" rx=".9" fill="#14532d"/>
+    </g>
+    <g transform="translate(47 68)">
+      <ellipse cx="0" cy="8" rx="3.2" ry="2.4" transform="rotate(-20 0 8)"/>
+      <rect x="2" y="-3" width="1.6" height="11"/>
+      <path d="M3.6 -3 c3 1.5 5 3.5 4 7 c-.6-2.2-2-3.4-4-4z"/>
+    </g>
+    <g transform="translate(46 104)" fill="#fbbf24">
+      <ellipse cx="0" cy="6" rx="2.6" ry="2" transform="rotate(-20 0 6)"/>
+      <ellipse cx="8" cy="4" rx="2.6" ry="2" transform="rotate(-20 8 4)"/>
+      <rect x="1.7" y="-3" width="1.4" height="9"/>
+      <rect x="9.7" y="-5" width="1.4" height="9"/>
+      <path d="M1.7 -3 L11.1 -5 L11.1 -2.6 L1.7 -.6z"/>
+    </g>
+  </g>
+
+  <!-- right panel: a drum with sticks, and a keyboard -->
+  <g>
+    <rect x="80" y="74" width="23" height="12" fill="#fff7ed"/>
+    <ellipse cx="91.5" cy="86" rx="11.5" ry="3.6" fill="#fff7ed"/>
+    <ellipse cx="91.5" cy="74" rx="11.5" ry="3.6" fill="#fde68a"/>
+    <path d="M81 77 l5 7 l5 -7 l5 7 l5 -7" fill="none" stroke="#14532d" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M78 66 L97 75 M105 66 L86 75" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="77.6" cy="65.8" r="1.9" fill="#fbbf24"/>
+    <circle cx="105.4" cy="65.8" r="1.9" fill="#fbbf24"/>
+
+    <rect x="77" y="95" width="30" height="14" rx="2" fill="#fff7ed"/>
+    <g fill="#14532d">
+      <rect x="81.2" y="95" width="2.4" height="8"/>
+      <rect x="85.6" y="95" width="2.4" height="8"/>
+      <rect x="92.2" y="95" width="2.4" height="8"/>
+      <rect x="96.6" y="95" width="2.4" height="8"/>
+      <rect x="101" y="95" width="2.4" height="8"/>
+    </g>
+    <g stroke="#86efac" stroke-width=".8">
+      <path d="M82.4 103 v6 M86.8 103 v6 M90.6 95 v14 M93.4 103 v6 M97.8 103 v6 M102.2 103 v6"/>
+    </g>
+  </g>
+
+  <!-- lid -->
+  <rect x="10" y="44" width="108" height="18" rx="5" fill="url(#lid)"/>
+  <g fill="#fff7ed">
+    <g transform="translate(20 47)">
+      <ellipse cx="0" cy="8" rx="2.6" ry="2" transform="rotate(-20 0 8)"/>
+      <rect x="1.7" y="0" width="1.4" height="8"/>
+    </g>
+    <g transform="translate(34 48)">
+      <circle cx="4" cy="4" r="4.2"/>
+      <circle cx="4" cy="4" r="1.3" fill="#15803d"/>
+    </g>
+    <g transform="translate(92 47)">
+      <path d="M0 8 a5 5 0 0 1 10 0" fill="none" stroke="#fff7ed" stroke-width="1.6"/>
+      <rect x="-1.2" y="6.6" width="3" height="4.4" rx="1.2"/>
+      <rect x="8.2" y="6.6" width="3" height="4.4" rx="1.2"/>
+    </g>
+    <g transform="translate(106 47)">
+      <ellipse cx="0" cy="8" rx="2.6" ry="2" transform="rotate(-20 0 8)"/>
+      <rect x="1.7" y="0" width="1.4" height="8"/>
+      <path d="M3.1 0 c2.4 1.2 4 2.8 3.2 5.6 c-.5-1.8-1.6-2.7-3.2-3.2z"/>
+    </g>
+  </g>
+
+  <!-- ribbon -->
+  <rect x="57" y="44" width="14" height="72" fill="url(#ribbon)"/>
+  <rect x="57" y="58" width="14" height="4" fill="#7f1d1d" opacity=".55"/>
+
+  <!-- bow -->
+  <path d="M64 43 C55 31 40 25 37 33 C34 41 49 46 64 43 Z" fill="#dc2626"/>
+  <path d="M64 43 C73 31 88 25 91 33 C94 41 79 46 64 43 Z" fill="#dc2626"/>
+  <path d="M60 39 C54 34 45 31 44 35 C43 39 52 41 60 40 Z" fill="#7f1d1d" opacity=".55"/>
+  <path d="M68 39 C74 34 83 31 84 35 C85 39 76 41 68 40 Z" fill="#7f1d1d" opacity=".55"/>
+  <path d="M61 45 L52 58 L57 58.5 L64 47 Z" fill="#b91c1c"/>
+  <path d="M67 45 L76 58 L71 58.5 L64 47 Z" fill="#b91c1c"/>
+  <ellipse cx="64" cy="43" rx="6.5" ry="5.2" fill="#ef4444"/>
+  <ellipse cx="62.5" cy="41.5" rx="2.4" ry="1.6" fill="#fecaca" opacity=".8"/>
+
+  <!-- holly -->
+  <path d="M64 41 c-6 -6 -14 -5 -18 -1 c3 0 5 2 5 4 c3 -1 6 0 6 3 c2 -3 5 -4 7 -6z" fill="#166534"/>
+  <path d="M64 41 c6 -6 14 -5 18 -1 c-3 0 -5 2 -5 4 c-3 -1 -6 0 -6 3 c-2 -3 -5 -4 -7 -6z" fill="#166534"/>
+  <circle cx="61" cy="38" r="2.6" fill="#fecaca"/><circle cx="66.5" cy="37" r="2.6" fill="#fecaca"/><circle cx="64" cy="41.5" r="2.6" fill="#fecaca"/>
+  <circle cx="61" cy="38" r="2" fill="#dc2626"/><circle cx="66.5" cy="37" r="2" fill="#dc2626"/><circle cx="64" cy="41.5" r="2" fill="#dc2626"/>
+  <!-- snow -->
+  <g>
+    <path d="M12.0 28.0 L24.0 28.0 M15.0 22.8 L21.0 33.2 M21.0 22.8 L15.0 33.2" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M103.0 19.0 L113.0 19.0 M105.5 14.7 L110.5 23.3 M110.5 14.7 L105.5 23.3" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M114.5 40.0 L121.5 40.0 M116.2 37.0 L119.8 43.0 M119.8 37.0 L116.2 43.0" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M2.5 51.0 L9.5 51.0 M4.2 48.0 L7.8 54.0 M7.7 48.0 L4.3 54.0" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M27.0 12.0 L33.0 12.0 M28.5 9.4 L31.5 14.6 M31.5 9.4 L28.5 14.6" stroke="#e0f2fe" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>

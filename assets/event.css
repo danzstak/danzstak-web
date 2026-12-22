@@ -8,11 +8,15 @@
 .ticket-qty{display:flex;align-items:center;gap:8px;font-weight:600}
 .ticket-qty select,.ticket-names input,.door-list input[type=search]{min-height:44px;padding:0 10px;border:1px solid #d0d5dd;border-radius:8px;font:inherit}
 .ticket-names{display:grid;gap:6px}
+.ticket-news{display:flex;align-items:center;gap:12px;min-height:44px}.ticket-news input{flex:0 0 22px;width:22px;height:22px;margin:0;accent-color:#15803d}.ticket-news>span{min-width:0;font-size:15px;overflow-wrap:anywhere}.ticket-news strong{font-size:inherit}
 .ticket-names label{display:grid;gap:4px;font-size:13px;font-weight:600}
 .ticket-total{margin:0;font-weight:700}
 .ticket-buy-button,.door-print{min-height:44px;border:0;border-radius:999px;background:#121418;color:#fff;font-weight:800;font-size:15px}
 .ticket-order{margin:12px 0;padding:12px 16px;border-left:3px solid #ff5a1f;background:#fff}
 .ticket-stub{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px dashed #999}
+/* Owner 2026-12-22: paid and ready to show at the door: QR and code big, nothing to look for. */
+.ticket-order.is-ready{padding:16px;border:2px solid #15803d;border-radius:12px;color:#121418;text-align:center}.ticket-order.is-ready h2{margin:0;font-size:1.3rem}.ticket-order.is-ready>p{margin:6px 0 10px}
+.is-ready .ticket-stub{display:grid;justify-content:center;justify-items:center;gap:8px;padding:14px 0}.is-ready .ticket-stub img{display:block;width:min(220px,70vw);height:auto;background:#fff;image-rendering:pixelated}.is-ready .ticket-stub strong{font-size:32px}.is-ready .ticket-stub-name{font-size:1.15rem;font-weight:700;overflow-wrap:anywhere}.is-ready .ticket-stub em{color:#15803d;font-style:normal;font-weight:700}
 .ticket-stub strong{font:700 20px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.04em}
 .door-list{margin-top:16px}
 .door-rows{list-style:none;margin:8px 0;padding:0}

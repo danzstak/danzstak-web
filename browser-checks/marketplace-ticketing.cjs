@@ -48,7 +48,7 @@ function payload(pathname) {
   if (pathname === "/marketplace/shop") return { shop: memberShop };
   if (pathname.startsWith("/marketplace/shop/")) return { shop: memberShop };
   if (pathname === "/marketplace/bazaar") return { products: [bazaarProduct] };
-  if (pathname === `/marketplace/bazaar/${productId}`) return { product: bazaarProduct };
+  if (pathname === `/marketplace/bazaar/${productId}`) return { product: bazaarProduct, testMode: true };
   if (pathname === `/marketplace/events/${eventId}`) return { event: publishedEvent };
   return {};
 }

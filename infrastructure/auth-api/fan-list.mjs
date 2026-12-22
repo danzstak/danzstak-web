@@ -189,7 +189,22 @@ export function createFanList({ onUnsubscribe = async () => {}, authenticate, ac
     return fanPage({ path, view: "done-off", language, act });
   }
 
-  return async function handle(event, method, path) {
+  // A signed-in member's own yes given somewhere else in DanzStak (a ticket checkout, SYNC's My tickets). Same record and
+  // same unsubscribe link as the button; only ever called with a yes the member tapped, never from a purchase alone.
+  async function forMember(artistId, memberId, { join: yes = false, language = "" } = {}) {
+    const list = await target({ epk: "", member: artistId });
+    if (!list || list.artistId === memberId) return null;
+    const email = String(await accountEmail(memberId) || "").trim().toLowerCase();
+    if (!validFanEmail(email)) return null;
+    const emailKey = await keyOf(email), found = await store.get(list.artistId, emailKey);
+    if (!yes || found?.status === "yes") return { act: list.act, joined: found?.status === "yes" };
+    const record = found || newRecord(list.artistId, emailKey, email, fanLanguage(language), list.act);
+    await store.put({ ...record, email, act: list.act, status: "yes", memberId, confirmedAt: iso(), confirmToken: "" });
+    if (!found) await store.putToken({ token: record.unsubToken, kind: "u", artistId: list.artistId, emailKey });
+    return { act: list.act, joined: true };
+  }
+
+  const handler = async function handle(event, method, path) {
     if (!path?.startsWith("/fans/")) return null;
     const link = path.match(/^\/fans\/(confirm|u)\/([^/]+)$/);
     try {
@@ -208,4 +223,5 @@ export function createFanList({ onUnsubscribe = async () => {}, authenticate, ac
       return busy(event);
     }
   };
+  return Object.assign(handler, { forMember });
 }

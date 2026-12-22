@@ -450,3 +450,5 @@ a.comment-avatar::after{content:"";position:absolute;inset:-6px;border-radius:50
 
 /* A menu row marked hidden stays hidden: ".menu a" sets display, which would otherwise draw the owner-only Admin row for everyone (owner 8 Dec). */
 .menu a[hidden]{display:none}
+/* OWN-SHOWS (owner 21 Dec 2026: "I don't see a calendar"): the calendar tab opens Events; its first line opens the gig calendar in Music HQ. */
+.events-my-calendar{display:inline-flex;align-items:center;justify-self:start;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(239,108,32,.12);color:#9a3412;font-weight:800;text-decoration:none}.events-my-calendar:focus-visible{outline:2px solid #ef6c20;outline-offset:2px}

@@ -211,6 +211,8 @@ body.ops-sheet-open{overflow:hidden}
 @media (max-width:599px){.ds .ops-outlet{grid-template-columns:1fr}.ds .ops-outlet .ops-wait__actions{justify-content:flex-start}}
 @media (prefers-color-scheme:dark){.ds .ops-outlet__meta.is-due{color:#fbbf24}}
 .ds .ops-give__field textarea{width:100%;min-height:132px;box-sizing:border-box;padding:10px 12px;border:1px solid var(--ds-hairline);border-radius:12px;background:var(--ds-surface);color:var(--ds-ink);font:inherit;line-height:22px;resize:vertical}
+.ds .ops-paste__file{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 var(--ds-space-12)}
+.ds .ops-paste__file .ops-codes__note{margin:0;flex:1 1 200px}
 .ds .ops-paste__run{margin-top:var(--ds-space-12)}
 .ds .ops-paste__bar{height:6px;border-radius:999px;background:var(--ds-hairline);overflow:hidden}
 .ds .ops-paste__bar span{display:block;height:100%;width:0;background:var(--ds-btn-go);transition:width .2s}
@@ -260,6 +262,23 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-press__why{font-size:13px;line-height:18px;overflow-wrap:anywhere}
 .ds .ops-press__piece{display:inline-flex;align-items:center;min-height:44px;color:var(--ds-link,var(--ds-ink));font-weight:700;text-decoration:underline}
 @media (prefers-color-scheme:dark){.ds .ops-press__grade--good{background:#14532d;color:#dcfce7}.ds .ops-press__grade--not_good{background:#7f1d1d;color:#fee2e2}}
+/* Campaign results (CAMPAIGN-RESULTS): the cards reuse the press panel's; the sheet adds pills to pick a variable, the
+   lessons Sigmund reads, and one row per group with an interaction bar. Phone first: rows wrap, nothing scrolls sideways. */
+.ds .ops-camp__open{justify-self:start;min-height:44px}
+.ds .ops-camp__pills{display:flex;flex-wrap:wrap;gap:8px}
+.ds .ops-camp__by,.ds .ops-camp__cross{display:grid;gap:6px;min-width:0}
+.ds .ops-camp__lessons{display:grid;gap:6px;min-width:0}
+.ds .ops-camp__lessons-title{margin:0;font-size:15px;line-height:20px}
+.ds .ops-camp__lesson-list{margin:0;padding-left:18px;display:grid;gap:4px}
+.ds .ops-camp__lesson{font-size:13px;line-height:18px;overflow-wrap:anywhere;color:var(--ds-muted)}
+.ds .ops-camp__lesson--clear{color:var(--ds-ink);font-weight:600}
+.ds .ops-camp__next{margin:0;font-size:13px;line-height:18px;overflow-wrap:anywhere}
+.ds .ops-camp__rows{margin:0;padding:0;list-style:none}
+.ds .ops-camp__row{display:grid;gap:4px;min-width:0;padding:10px 0;border-top:1px solid var(--ds-hairline)}
+.ds .ops-camp__rates{overflow-wrap:anywhere}
+.ds .ops-camp__bar{display:block;height:6px;border-radius:999px;background:var(--ds-hairline);overflow:hidden}
+.ds .ops-camp__bar-fill{display:block;height:100%;background:var(--ds-accent,#FF5A1F);border-radius:inherit}
+.ds .ops-camp__small{font-style:italic}
 /* Admin → Sigmund: the finder's switch, the ask box, the task card and the tasks. */
 .ds .ops-sig__line{margin:4px 0 0;font-size:14px;color:var(--ds-muted);overflow-wrap:anywhere}
 .ds .ops-sig__state{font-weight:600;color:var(--ds-ink)}
@@ -278,13 +297,67 @@ body.ops-sheet-open{overflow:hidden}
 .ds .ops-sig__buttons{display:flex;flex:1 0 100%;flex-wrap:wrap;gap:8px;margin-top:8px}
 .ds .ops-sig__task .ops-give__status{flex:1 0 100%;margin:4px 0 0}
 .ds .ops-sig__status .ops-give__status:empty,.ds .ops-sig__task .ops-give__status:empty{min-height:0;margin:0}
-.ds .ops-sig__conlist{list-style:none;margin:var(--ds-space-12) 0 0;padding:0}
-.ds .ops-sig__con{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--ds-hairline)}
-.ds .ops-sig__con:first-child{border-top:0}
-.ds .ops-sig__con-text{flex:1 1 180px;min-width:0}
+/* Owner 20 Dec: "the lay out of this page can be better". Each connector is a card: name and its switch on top, what
+   it does under it, then a small on/off badge. Two columns from 760px, so the list is half as long. */
+.ds .ops-sig__conlist{list-style:none;margin:var(--ds-space-12) 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:760px){.ds .ops-sig__conlist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ds .ops-sig__con{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 12px;padding:12px 14px;border:1px solid var(--ds-hairline);border-radius:12px;min-width:0}
+.ds .ops-sig__con-text{grid-column:1;min-width:0}
 .ds .ops-sig__con-name{display:block;font-weight:600;overflow-wrap:anywhere}
 .ds .ops-sig__con .ops-sig__line{display:block;margin-top:2px}
-.ds .ops-sig__con-state.is-on{color:var(--ds-ink);font-weight:600}
+.ds .ops-sig__con-state{display:flex!important;align-items:center;gap:6px;width:fit-content;max-width:100%;margin-top:8px!important;padding:2px 10px;border-radius:999px;border:1px solid var(--ds-hairline);font-size:13px;line-height:20px}
+.ds .ops-sig__con-state::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ds-muted)}
+.ds .ops-sig__con-state.is-on{color:var(--ds-ink);font-weight:600;border-color:#16a34a}
+.ds .ops-sig__con-state.is-on::before{background:#16a34a}
 .ds .ops-sig__con-ask{font-style:italic;color:var(--ds-ink)}
-.ds .ops-sig__con .ds-btn{flex:none;min-height:44px}
+/* CONNECTORS-FOLDER (owner 17 Dec: "put all the connecters in a folder"): one row, closed on load, a tap opens it. */
+.ds .ops-sig__fold-head{margin:0}
+.ds .ops-sig__fold{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.ds .ops-sig__fold:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}
+.ds .ops-sig__fold-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ds .ops-sig__fold-sum{font:400 14px/20px var(--ds-font);color:var(--ds-muted);overflow-wrap:anywhere}
+.ds .ops-sig__fold-wait{font:600 14px/20px var(--ds-font);color:#b45309;overflow-wrap:anywhere}
+.ds .ops-sig__fold-red{font:600 14px/20px var(--ds-font);color:#b91c1c;overflow-wrap:anywhere}
+.ds .ops-sig__fold-chev{flex:none;width:10px;height:10px;margin:0 6px 4px 0;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform var(--ds-motion-press,.15s)}
+.ds .ops-sig__fold[aria-expanded="true"] .ops-sig__fold-chev{margin-bottom:-4px;transform:rotate(-135deg)}
+@media (prefers-color-scheme:dark){.ds .ops-sig__fold-wait{color:#fbbf24}.ds .ops-sig__fold-red{color:#f87171}}
+@media (prefers-reduced-motion:reduce){.ds .ops-sig__fold-chev{transition:none}}
+.ds .ops-sig__con .ds-btn{grid-column:2;grid-row:1;min-height:44px;padding-inline:14px;font-size:14px;white-space:nowrap}
 .ds .ops-sig__connectors .ops-give__status:empty{min-height:0;margin:0}
+.ds .ops-sig__con-status{grid-column:1 / -1;margin:0}
+/* On a phone the switch goes under the words, so the answer to a tap shows right under the button that was tapped. */
+@media (max-width:519px){.ds .ops-sig__con{grid-template-columns:minmax(0,1fr)}.ds .ops-sig__con .ds-btn{grid-column:1;grid-row:auto;justify-self:start}}
+.ds .ops-sig__con-status:empty{display:none}
+.ds .ops-sig__mentionlist{list-style:none;margin:var(--ds-space-12) 0 0;padding:0}
+.ds .ops-sig__mention{padding:10px 0;border-top:1px solid var(--ds-hairline);min-width:0}
+.ds .ops-sig__mention:first-child{border-top:0}
+.ds .ops-sig__mention-link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ds-ink);overflow-wrap:anywhere}
+.ds .ops-sig__mention .ops-sig__line{display:block;margin-top:0}
+.ds .ops-sig__sec-head{display:block;font-weight:600;overflow-wrap:anywhere}
+.ds .ops-sig__sec--red .ops-sig__sec-head{color:var(--ds-danger)}
+.ds .ops-sig__sec .ops-sig__line{overflow-wrap:anywhere}
+.ds .ops-sig__brand-host{display:block;font-weight:600;color:var(--ds-ink);overflow-wrap:anywhere}
+.ds .ops-sig__art-form{margin-top:var(--ds-space-16);padding-top:var(--ds-space-12);border-top:1px solid var(--ds-hairline)}
+.ds .ops-sig__art-form textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--ds-hairline);border-radius:12px;background:var(--ds-surface);color:var(--ds-ink);font:inherit}
+.ds .ops-sig__art-form input[type="range"]{width:100%;min-height:44px}
+.ds .ops-sig__art-form input[type="file"]{width:100%;min-height:44px;font:inherit;color:var(--ds-ink)}
+.ds .ops-sig__art-canvas{display:block;width:100%;max-width:420px;height:auto;margin-top:var(--ds-space-12);border-radius:12px;border:1px solid var(--ds-hairline)}
+.ds .ops-sig__art-list{list-style:none;margin:var(--ds-space-16) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:var(--ds-space-12)}
+.ds .ops-sig__art-item{min-width:0}
+.ds .ops-sig__art-item img{display:block;width:100%;height:auto;border-radius:10px;background:var(--ds-hairline)}
+.ds .ops-sig__art-item .ops-sig__line{display:block;font-size:13px}
+.ds .ops-sig__art-label{display:block;margin-top:4px;font:400 11px/16px var(--ds-font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ds-ink)}
+.ds .ops-sig__art-item .ds-btn{margin-top:6px;min-height:44px;width:100%}
+.ds .ops-sig__art-view{display:block;color:inherit;text-decoration:none;min-height:44px}
+.ds .ops-sig__art-doc{display:flex;align-items:center;justify-content:center;aspect-ratio:4/5;border-radius:10px;background:var(--ds-hairline);font:600 18px/1 var(--ds-font-mono);color:var(--ds-ink)}
+.ds .ops-sig__art-open{display:block;margin-top:4px;font-weight:600;text-decoration:underline}
+/* Backlinks (SIGMUND-BACKLINKS): each draft shows its full text before the 44px Yes and No. */
+.ds .ops-sig__out-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:12px}
+.ds .ops-sig__out-item{padding:12px;border:1px solid var(--ds-line,rgba(255,255,255,.14));border-radius:12px;min-width:0}
+.ds .ops-sig__out-head{margin:0;font-weight:700;overflow-wrap:anywhere}
+.ds .ops-sig__out-subject{margin:8px 0 0;font-weight:700;overflow-wrap:anywhere}
+.ds .ops-sig__out-body{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.ds .ops-sig__out-link{overflow-wrap:anywhere}
+.ds .ops-sig__out-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ds .ops-sig__out-actions .ds-btn{min-height:44px;min-width:44px}
+.ds .ops-sig__art-new{grid-template-columns:minmax(0,1fr);max-width:420px;margin-top:var(--ds-space-12)}

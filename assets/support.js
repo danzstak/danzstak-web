@@ -10,6 +10,7 @@
    const data=await response.json().catch(()=>({}));
    if(response.status===401){location.href="/?return=support.html";return;}
    if(!response.ok)throw Error(data.error||"Your support request could not be sent. Please try again.");
+   window.danzstakConversion?.("contact");
    form.reset();count.textContent="0";status.textContent=`Received. Your DanzStak support ticket is ${data.ticketId}. Save this number.`;
   }catch(error){status.textContent=error.message;}finally{button.disabled=false;}
  });

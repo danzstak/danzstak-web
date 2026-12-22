@@ -28,7 +28,7 @@ h1{font:900 96px/0.95 Arial,Helvetica,sans-serif;text-transform:uppercase;letter
 </style></head><body><div class="grid"></div><p class="stamp">${region.stamp}</p><div class="in">
 <img src="data:image/png;base64,${logo}" alt="">
 <p class="k">${region.cities}</p><h1>Pivot off<br>those platforms.</h1><div class="bar"></div>
-<p class="go">The first 250 members get in now</p></div><p class="u">danzstak.com/${region.page}</p></body></html>`;
+<p class="go">The first members get in now</p></div><p class="u">danzstak.com/${region.page}</p></body></html>`;
 
 (async () => {
   const browser = await chromium.launch();

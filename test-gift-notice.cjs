@@ -7,7 +7,8 @@ const fs = require("node:fs");
 (async () => {
   const { giftNotice, giftNoticeFields, GIFT_NOTICE_PRODUCTS } = await import("./infrastructure/auth-api/gift-notice.mjs");
   const { GIFT_PRODUCTS } = await import("./infrastructure/auth-api/ops.mjs");
-  assert.deepEqual([...GIFT_NOTICE_PRODUCTS].sort(), Object.keys(GIFT_PRODUCTS).sort(), "every product the owner can give has a notice");
+  // "founding" is the one notice that isn't a Give credits product: the founding member gift (founding-gift.mjs).
+  assert.deepEqual(GIFT_NOTICE_PRODUCTS.filter(product => product !== "founding").sort(), Object.keys(GIFT_PRODUCTS).sort(), "every product the owner can give has a notice");
   const at = "2026-12-07T21:00:00.000Z", requestId = "0f1e2d3c-4b5a-4968-8776-655443322110";
   const put = giftNotice({ tableName: "T", email: " Mary@Example.test ", product: "translationMinutes", quantity: 30, requestId, at });
   assert.equal(put.TableName, "T");

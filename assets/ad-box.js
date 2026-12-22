@@ -42,18 +42,21 @@
       "Read The Signal.": "Lies The Signal.", "Music news told by the people making it. No algorithm picks winners.": "Musiknews, erzählt von denen, die die Musik machen. Kein Algorithmus kürt Gewinner.", "Read it": "Lesen",
       "Sell in the Bazaar.": "Verkauf im Bazaar.", "Open your shop free. Buyers see one all-in price; you keep your full price.": "Eröffne deinen Shop kostenlos. Käufer sehen einen Endpreis; du behältst deinen vollen Preis.", "Open my shop": "Meinen Shop öffnen" }
   };
-  // DanzStak's own house ads (Claude's words, spec 59): they fill every space no advertiser has today.
+  // DanzStak's own house ads (Claude's words, spec 59): they fill every space no advertiser has today. Each carries the
+  // logo of the product it names (owner 19 Dec 2026: "Always have the logo when mentioning products"): The Signal's mast
+  // for The Signal, the arch from the owner's own Bazaar logo (sent 19 Dec, shown without the white).
+  const LOGOS = { signal: { src: "/assets/signal/the-signal-mark.png", alt: "The Signal" }, bazaar: { src: "/assets/bazaar/the-bazaar-mark.png", alt: "The Bazaar" } };
   const HOUSE = {
     signal: [
-      { headline: "Your band here.", line: "Advertise in The Signal: one spot per section, seen by the scene, never tracked.", button: "Advertise with us", href: "advertise.html" },
-      { headline: "Record shops, labels, gear.", line: "Put your shop in front of the people who still buy wax. Ads in The Signal and the Bazaar only.", button: "See ad sizes", href: "advertise.html#sizes" },
-      { headline: "The Signal distribution", line: "Opening soon: send your news to the outlets that joined The Signal, matched to your genre and region.", button: "Find out more", href: "signal.html" },
-      { headline: "Dig the Bazaar.", line: "Vinyl, tapes and tees straight from the people who make them. Fixed prices, no bidding.", button: "Open the Bazaar", href: "bazaar.html" }
+      { logo: "signal", headline: "Your band here.", line: "Advertise in The Signal: one spot per section, seen by the scene, never tracked.", button: "Advertise with us", href: "advertise.html" },
+      { logo: "signal", headline: "Record shops, labels, gear.", line: "Put your shop in front of the people who still buy wax. Ads in The Signal and the Bazaar only.", button: "See ad sizes", href: "advertise.html#sizes" },
+      { logo: "signal", headline: "The Signal distribution", line: "Opening soon: send your news to the outlets that joined The Signal, matched to your genre and region.", button: "Find out more", href: "signal.html" },
+      { logo: "bazaar", headline: "Dig the Bazaar.", line: "Vinyl, tapes and tees straight from the people who make them. Fixed prices, no bidding.", button: "Open the Bazaar", href: "bazaar.html" }
     ],
     bazaar: [
-      { headline: "Your shop here.", line: "Advertise in the Bazaar: a flat price a month, the same for every reader, never tracked.", button: "Advertise with us", href: "advertise.html" },
-      { headline: "Read The Signal.", line: "Music news told by the people making it. No algorithm picks winners.", button: "Read it", href: "signal.html" },
-      { headline: "Sell in the Bazaar.", line: "Open your shop free. Buyers see one all-in price; you keep your full price.", button: "Open my shop", href: "store.html?manage=1" }
+      { logo: "bazaar", headline: "Your shop here.", line: "Advertise in the Bazaar: a flat price a month, the same for every reader, never tracked.", button: "Advertise with us", href: "advertise.html" },
+      { logo: "signal", headline: "Read The Signal.", line: "Music news told by the people making it. No algorithm picks winners.", button: "Read it", href: "signal.html" },
+      { logo: "bazaar", headline: "Sell in the Bazaar.", line: "Open your shop free. Buyers see one all-in price; you keep your full price.", button: "Open my shop", href: "store.html?manage=1" }
     ]
   };
   const GO = /^https:\/\/api\.danzstak\.com\/ads\/go\/ad-[a-f0-9]{12}$/;
@@ -120,6 +123,13 @@
       return anchor;
     };
     const picture = () => {
+      const logo = house && LOGOS[ad.logo];
+      if (logo) {
+        // The product's logo, whole (never cropped), on its own colour; its name is the picture's alt.
+        const image = document.createElement("img"); image.src = logo.src; image.alt = logo.alt; image.decoding = "async"; image.width = 84; image.height = 84;
+        image.className = `ad-box__logo ad-box__logo--${ad.logo}`;
+        return image;
+      }
       if (!ad.imageUrl) return null;
       const image = document.createElement("img"); image.src = ad.imageUrl; image.alt = ""; image.decoding = "async"; image.referrerPolicy = "no-referrer";
       return image;
@@ -130,7 +140,7 @@
       const whole = link("ad-tile__link");
       const frame = node("span", "ad-tile__frame bazaar-image-frame");
       const image = picture();
-      if (image) frame.append(image); else frame.append(node("span", "ad-tile__poster", words.headline));
+      if (image) { frame.append(image); if (image.classList.contains("ad-box__logo")) frame.classList.add("ad-box__pic--logo", `ad-box__pic--${ad.logo}`); } else frame.append(node("span", "ad-tile__poster", words.headline));
       const copy = node("span", "ad-tile__copy bazaar-card-copy");
       copy.append(node("strong", "ad-tile__head bazaar-title", words.headline), node("span", "ad-box__label ad-tile__label bazaar-price", t("Sponsored")), node("span", "ad-tile__line bazaar-seller", words.button));
       whole.setAttribute("aria-label", `${t("Sponsored")}: ${words.headline}. ${words.button}`);
@@ -139,7 +149,7 @@
     } else {
       box.append(node("span", "ad-box__label", t("Advertisement")));
       const image = picture();
-      if (image) { const frame = link("ad-box__pic"); frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); frame.append(image); box.append(frame); }
+      if (image) { const frame = link(`ad-box__pic${image.classList.contains("ad-box__logo") ? ` ad-box__pic--logo ad-box__pic--${ad.logo}` : ""}`); frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); frame.append(image); box.append(frame); }
       box.classList.toggle("ad-box--pic", Boolean(image));
       const copy = node("div", "ad-box__words");
       copy.append(node("b", "ad-box__head", words.headline));

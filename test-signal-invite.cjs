@@ -1,3 +1,4 @@
+process.env.DANZSTAK_DACH_HOLD = "on"; // these checks cover the DACH hold, off by default since the lawyer said yes (19 Dec 2026); test-dach-open.cjs covers it off
 // The Signal's outlet invite (spec 53 Part 2, queue SIGNAL-INVITE part 3): one Yes/No email per outlet, ever; links that
 // change nothing on a GET; Yes joins, No suppresses for good; Germany and Austria never get email.
 const assert = require("node:assert/strict");
@@ -173,6 +174,8 @@ const fs = require("node:fs");
   assert.match(index, /TOUR_MANAGER#GLOBAL_SUPPRESSION/);
   assert.match(index, /List-Unsubscribe-Post: List-Unsubscribe=One-Click/);
   assert.match(index, /Reply-To: \$\{INVITE_REPLY_TO\}/);
+  // Owner 17 Dec: "Switch invites to press": outlets reply to the press desk.
+  assert.match(fs.readFileSync("infrastructure/auth-api/signal-invite.mjs", "utf8"), /INVITE_REPLY_TO = "press@danzstak\.com"/);
   const deploy = fs.readFileSync("aws-deploy-auth-api.ps1", "utf8");
   assert.ok(deploy.includes('"GET /signal-invite/{kind}/{token}", "POST /signal-invite/{kind}/{token}"'));
   assert.match(deploy, /identity\/signal\.danzstak\.com"/);

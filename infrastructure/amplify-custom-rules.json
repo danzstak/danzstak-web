@@ -56,8 +56,8 @@
   },
   {
     "source": "/signal/",
-    "target": "/signal.html",
-    "status": "200"
+    "target": "/signal",
+    "status": "301"
   },
   {
     "source": "/signal/issue/<n>",
@@ -150,6 +150,11 @@
     "status": "301"
   },
   {
+    "source": "/how-to-make-an-epk.html/",
+    "target": "/how-to-make-an-epk.html",
+    "status": "301"
+  },
+  {
     "source": "/signal-bot.html/",
     "target": "/signal-bot.html",
     "status": "301"
@@ -230,6 +235,11 @@
     "status": "301"
   },
   {
+    "source": "/connect.html/",
+    "target": "/connect.html",
+    "status": "301"
+  },
+  {
     "source": "/redeem.html/",
     "target": "/redeem.html",
     "status": "301"
@@ -237,6 +247,11 @@
   {
     "source": "/orders.html/",
     "target": "/orders.html",
+    "status": "301"
+  },
+  {
+    "source": "/shows.html/",
+    "target": "/shows.html",
     "status": "301"
   },
   {
@@ -287,6 +302,21 @@
   {
     "source": "/trusted-contacts.html/",
     "target": "/trusted-contacts.html",
+    "status": "301"
+  },
+  {
+    "source": "/sigmund-connector.html/",
+    "target": "/sigmund-connector.html",
+    "status": "301"
+  },
+  {
+    "source": "/sigmund-connector",
+    "target": "/sigmund-connector.html",
+    "status": "301"
+  },
+  {
+    "source": "/sigmund-connector/",
+    "target": "/sigmund-connector.html",
     "status": "301"
   },
   {

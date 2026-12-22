@@ -205,7 +205,7 @@ function memoryStore(seed) {
   assert.deepEqual(all("Sessions").find(row => row.sessionId.S === "restrict#index").paused.SS, [other]);
   // Media under all four folders; sign-in, seat, phone and sessions, each once.
   const prefix = mediaPrefix(meEmail);
-  assert.deepEqual(calls.media.slice(-4), [`users/${prefix}/`, `stories/${prefix}/`, `messages/${prefix}/`, `epk/${prefix}/`]);
+  assert.deepEqual(calls.media.slice(-5), [`users/${prefix}/`, `stories/${prefix}/`, `messages/${prefix}/`, `epk/${prefix}/`, `sigmund/art/${prefix}/`]);
   assert.deepEqual([calls.signIns, calls.seats, calls.phones], [[me], [me], [me]]);
   // The request is gone; a record of the erase stays with only a hash.
   assert.equal(all("Tours").some(row => row.userId.S === DELETION_PARTITION && row.tourId.S === me), false);

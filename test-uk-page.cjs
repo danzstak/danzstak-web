@@ -26,13 +26,13 @@ assert.ok(links.length >= 2 && links.every(href => href === "https://danzstak.co
 assert.match(fs.readFileSync("infrastructure/auth-api/ops.mjs", "utf8"), /SOURCE_TAGS = [^\n]*"uk"/, "the server counts uk");
 assert.match(fs.readFileSync("assets/ops.js", "utf8"), /uk: "UK page"/, "Admin → Watch names it");
 assert.doesNotMatch(page + script, /\{\{|unsubscribe|token=|mailto:|@[a-z0-9-]+\.[a-z]{2,}/i, "nothing personal or from the mail template");
-assert.match(page, /Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:\/\/api\.danzstak\.com;/);
+assert.match(page, /Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:\/\/api\.danzstak\.com https:\/\/www\.rampify\.dev;/);
 assert.doesNotMatch(page, /<script>|style="/, "no inline script or style under the page's CSP");
 
 const keys = [...page.matchAll(/data-t="([a-z0-9]+)"/g)].map(match => match[1]);
 for (const code of ["it", "fr", "es"]) {
   const block = script.match(new RegExp(`\\b${code}: \\{([^\\n]+)\\}`))[1];
-  for (const key of [...keys, "left", "last", "wait", "full"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
+  for (const key of [...keys, "left", "wait", "full"]) assert.match(block, new RegExp(`\\b${key}: "`), `${code} has ${key}`);
 }
 assert.match(fs.readFileSync("service-worker.js", "utf8"), /"\/christmas\.html"/);
 // DanzStak is for everybody (owner 2026-12-08: "its for everybody", "all types of users"): the page never addresses

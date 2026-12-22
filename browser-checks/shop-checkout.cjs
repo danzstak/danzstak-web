@@ -65,9 +65,9 @@ const noSideScroll = async page => assert.ok(await page.evaluate(() => document.
     for (const [width, lang] of runs) {
       const it = lang.startsWith("it"), tag = `${width}-${lang.slice(0, 2)}`;
 
-      // 1. Buy now → Stripe.
+      // 1. Buy now → Stripe. The server says the marketplace is in test mode (STRIPE-LIVE), so the test-card note shows.
       let s = await open(browser, { width, lang, file: `product.html?id=${PRODUCT}`, api: (method, p) => {
-        if (p === `/marketplace/bazaar/${PRODUCT}` && method === "GET") return [200, { product: item() }];
+        if (p === `/marketplace/bazaar/${PRODUCT}` && method === "GET") return [200, { product: item(), testMode: true }];
         if (p === `/marketplace/bazaar/${PRODUCT}/checkout`) return [200, { url: "https://checkout.stripe.com/c/pay/cs_test_1", orderId: ORDER, totalCents: 2720 }];
       } });
       const buy = s.page.locator("#buyProduct");
@@ -86,11 +86,13 @@ const noSideScroll = async page => assert.ok(await page.evaluate(() => document.
       await s.context.close();
 
       // 2. Signed out → sign-in; a refusal → the server's line in the member's language; sold out.
+      // The server doesn't say test mode here (live, STRIPE-LIVE), so no test-card note.
       s = await open(browser, { width, lang, file: `product.html?id=${PRODUCT}`, api: (method, p) => {
         if (p === `/marketplace/bazaar/${PRODUCT}` && method === "GET") return [200, { product: item() }];
         if (p.endsWith("/checkout")) return [409, { error: "This seller hasn't finished payout verification with Stripe yet, so this item can't be bought here yet." }];
       } });
       await s.page.waitForFunction(() => !document.getElementById("buyProduct").disabled);
+      assert.doesNotMatch(await s.page.locator(".checkout-note").textContent(), /4242|Test mode|Modalità test/, "no test-card note on live");
       await centreTap(s.page, s.page.locator("#buyProduct"));
       await s.page.locator(".shop-buy__status.is-error").waitFor();
       assert.match(await s.page.locator(".shop-buy__status").textContent(), it ? /venditore non ha ancora finito/ : /hasn't finished payout verification/);

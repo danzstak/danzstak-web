@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#121418">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com wss://transcribestreaming.us-west-2.amazonaws.com:8443 https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; media-src 'self' blob: https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com wss://transcribestreaming.us-west-2.amazonaws.com:8443 https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net https://www.rampify.dev; script-src 'self' https://www.rampify.dev; style-src 'self'; img-src 'self' data: blob: https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; media-src 'self' blob: https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com https://dk7kawr758jtd.cloudfront.net; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3">
 <script src="assets/session-guard.js?v=3"></script>
-<script src="assets/canonical.js?v=2"></script>
+<script src="assets/canonical.js?v=3"></script>
 <script src="assets/offline.js?v=4"></script>
 <script src="assets/display-preferences.js?v=410"></script>
 <link rel="stylesheet" href="assets/soft-ui.css?v=431">
@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="assets/sync-make-it-yours.css?v=1">
 <link rel="stylesheet" href="assets/call-screen.css?v=3">
 <link rel="stylesheet" href="assets/sync.css?v=14">
+<link rel="stylesheet" href="assets/press-sync.css?v=1">
+<link rel="stylesheet" href="assets/orders-sync.css?v=2">
 <link rel="stylesheet" href="assets/sync-app.css?v=7">
 <link rel="stylesheet" href="assets/sync-list-polish.css?v=3">
 <link rel="stylesheet" href="assets/call-ringer.css?v=7">
@@ -39,14 +41,14 @@
 <link rel="stylesheet" href="assets/responsive-media.css?v=10">
 <link rel="stylesheet" href="assets/incoming-calls.css?v=239">
 <link rel="stylesheet" href="assets/phone-verification.css?v=4">
-<link rel="stylesheet" href="assets/sync-network-number.css?v=1">
+<link rel="stylesheet" href="assets/sync-network-number.css?v=3">
 <title>SYNC | DanzStak</title>
 <link rel="canonical" href="https://danzstak.com/messages.html">
 <script src="assets/languages.js?v=231" defer></script>
 <script src="assets/brand-language-aliases.js?v=7" defer></script>
-<script src="assets/i18n-sync.js?v=47" defer></script>
+<script src="assets/i18n-sync.js?v=48" defer></script>
 <script src="assets/i18n-people.js?v=66" defer></script>
-<script src="assets/i18n.js?v=451" defer></script>
+<script src="assets/i18n.js?v=461" defer></script>
 <script src="assets/sync-app.js?v=9" defer></script>
 <script src="assets/mobile-keyboard.js?v=232" defer></script>
 <script src="assets/user-content-links.js?v=1" defer></script>
@@ -60,16 +62,18 @@
 <script src="assets/ds-looks.js?v=1"></script>
 <link rel="stylesheet" href="assets/account-paused.css?v=1">
 <script src="assets/account-paused.js?v=1" defer></script>
+<script src="assets/rampify-conversions.js?v=1" defer></script>
+<script defer src="https://www.rampify.dev/tracker.js" data-site-id="39463432-b561-4909-918a-8720e4f656aa"></script>
 </head>
 <body class="messages-page">
 <a class="skip-link" href="#messagesMain">Skip to SYNC</a>
 <header class="chat-header"><a href="feed.html" class="chat-brand" aria-label="DanzStak home"><img src="assets/danzstak-d-icon.png" alt=""><span>DANZSTAK</span></a><strong class="sync-wordmark" aria-label="SYNC messaging">SYNC</strong><div><a class="button" href="feed.html?view=feed" data-chat-return data-icon="back" aria-label="Back to previous DanzStak screen" title="Back">Back</a> <button class="button" type="button" data-logout>Logout</button></div></header>
 <main id="messagesMain" class="chat-shell" tabindex="-1">
   <section class="chat-sidebar" aria-labelledby="messagesTitle">
-    <div class="chats-heading"><div><span class="sync-kicker">DanzStak</span><h1 id="messagesTitle">SYNC</h1></div><div class="chat-heading-actions"><button id="inviteFriend" type="button" class="invite-friend-button" data-invite-friend data-icon="share" aria-label="Invite a friend" title="Invite a friend">Invite a friend</button><button id="newVideoCall" type="button" class="chat-heading-button" data-icon="video" aria-label="Start a video call" title="Start a video call">Video call</button><button id="callingDevices" type="button" class="chat-heading-button" data-icon="phone" aria-label="Phone and registered devices" title="Phone and registered devices">☎</button><button id="enableRinging" type="button" class="chat-heading-button" data-icon="bell" aria-label="Enable call alerts" title="Enable call alerts">🔔</button><button id="newChat" type="button" class="new-chat-button" data-icon="edit" aria-label="Start a new chat" title="Start a new chat">✎</button></div></div>
+    <div class="chats-heading"><div><span class="sync-kicker">DanzStak</span><h1 id="messagesTitle">SYNC</h1><p id="syncOwnNumber" class="sync-own-number" hidden></p></div><div class="chat-heading-actions"><button id="inviteFriend" type="button" class="invite-friend-button" data-invite-friend data-icon="share" aria-label="Invite a friend" title="Invite a friend">Invite a friend</button><button id="newVideoCall" type="button" class="chat-heading-button" data-icon="video" aria-label="Start a video call" title="Start a video call">Video call</button><button id="callingDevices" type="button" class="chat-heading-button" data-icon="phone" aria-label="Phone and registered devices" title="Phone and registered devices">☎</button><button id="enableRinging" type="button" class="chat-heading-button" data-icon="bell" aria-label="Enable call alerts" title="Enable call alerts">🔔</button><button id="newChat" type="button" class="new-chat-button" data-icon="edit" aria-label="Start a new chat" title="Start a new chat">✎</button></div></div>
     <label class="chat-search"><span class="chat-search-icon" data-menu-icon="search" aria-hidden="true"></span><input id="chatSearch" type="search" inputmode="search" enterkeyhint="search" placeholder="Search chats" aria-label="Search messages"></label>
     <section id="chatContacts" class="chat-contact-strip" aria-label="Chats" hidden></section>
-    <nav class="chat-filters sync-sections" aria-label="SYNC sections" role="tablist"><button type="button" class="active" data-chat-filter="chats" role="tab" aria-selected="true">Chats</button><button type="button" data-chat-filter="bookings" role="tab" aria-selected="false" tabindex="-1">Bookings</button><button type="button" data-chat-filter="calls" role="tab" aria-selected="false" tabindex="-1">Calls</button><button type="button" data-chat-filter="contacts" role="tab" aria-selected="false" tabindex="-1">Contacts</button></nav>
+    <nav class="chat-filters sync-sections" aria-label="SYNC sections" role="tablist"><button type="button" class="active" data-chat-filter="chats" role="tab" aria-selected="true">Chats</button><button type="button" data-chat-filter="bookings" role="tab" aria-selected="false" tabindex="-1">Bookings</button><button type="button" data-chat-filter="press" role="tab" aria-selected="false" tabindex="-1" hidden>Press</button><button type="button" data-chat-filter="calls" role="tab" aria-selected="false" tabindex="-1">Calls</button><button type="button" data-chat-filter="contacts" role="tab" aria-selected="false" tabindex="-1">Contacts</button></nav>
     <p id="syncSectionNote" class="sync-section-note">Your saved conversations.</p>
     <button id="inviteFriendContacts" type="button" class="secondary invite-friend-contacts" data-invite-friend hidden>Invite a friend to SYNC</button>
     <section class="chat-list-panel" aria-labelledby="chatsTitle"><h2 id="chatsTitle" class="sr-only">Saved chats</h2><div id="conversationUsers" aria-busy="true"><p class="chat-note">Loading saved chats…</p></div></section>
@@ -171,7 +175,6 @@
   <p id="callingDeviceReason" class="calling-device-reason">Calls and voice messages need this phone verified. Texting already works.</p>
   <p class="calling-device-account" hidden><span>Account name</span><strong id="callingAccountName">Loading account…</strong></p>
   <p id="deviceStatus" class="device-status" role="status">Checking this device…</p>
-  <ul id="registeredDevices" class="registered-devices" aria-label="Your registered calling devices"></ul>
   <p class="push-test-row" hidden><button id="pushTestButton" type="button">Send a test notification</button><span id="pushTestStatus" role="status"></span></p>
   <section class="sync-phone-verification" aria-labelledby="syncPhoneTitle">
     <h3 id="syncPhoneTitle" class="sr-only">Verify this device by SMS</h3>
@@ -189,20 +192,24 @@
     </form>
     <div id="syncPhoneVerified" hidden><button id="syncPhoneRemove" type="button" class="secondary" data-music-icon="eject" aria-label="Remove private number"><span class="ds-cue-label">Remove</span></button></div>
   </section>
-  <section class="sync-network-number" aria-labelledby="syncNetworkNumberTitle" hidden><!-- DS numbers stay out of the panel until they launch (owner SYNC call test 2026-11-17) -->
-    <p class="sync-network-number-kicker">Optional · Test Mode</p>
-    <h3 id="syncNetworkNumberTitle">DanzStak Network number</h3>
-    <p>Get one unique <strong>DS-123-1234</strong> alias for account-to-account messages and calls inside SYNC. It is not a cellular number and never replaces this device's private SMS code.</p>
+  <section class="sync-network-number" aria-labelledby="syncNetworkNumberTitle" hidden><!-- Shown by call-devices.js only while this device is not registered (owner 2026-12-22) -->
+    <p class="sync-network-number-kicker sync-network-number-test-tag" hidden>Test Mode</p>
+    <h3 id="syncNetworkNumberTitle">No phone number? Get a DS number</h3>
+    <p>Your own number inside SYNC, like DS-123-1234. It isn't a real phone number.</p>
+    <p id="syncNetworkNumberCalls">It doesn't turn on calls on this device yet: calls still need a text code.</p>
     <p id="syncNetworkNumberStatus" class="sync-network-number-status" role="status">Checking your DS number…</p>
-    <button id="buySyncNetworkNumber" type="button" class="primary" hidden>Get a DS number · $4.18 incl. fees · Test Mode</button>
-    <p class="sync-network-number-test-note">Use Stripe's Test Mode checkout. No real money is charged.</p>
+    <button id="useSyncNetworkNumber" type="button" class="primary" hidden>Turn on calls</button>
+    <button id="buySyncNetworkNumber" type="button" class="primary" hidden>Get a DS number · $4.18 incl. fees<span class="sync-network-number-test-tag" hidden> · Test Mode</span></button>
+    <p class="sync-network-number-test-note" hidden>Use Stripe's Test Mode checkout. No real money is charged.</p>
   </section>
+  <button id="useTextCode" type="button" class="sync-phone-change" hidden>Use a text code instead</button>
+  <ul id="registeredDevices" class="registered-devices" aria-label="Your registered calling devices"></ul>
 </dialog>
-<script src="assets/call-devices.js?v=21" defer></script>
-<script src="assets/phone-verification.js?v=15" defer></script>
+<script src="assets/call-devices.js?v=24" defer></script>
+<script src="assets/phone-verification.js?v=16" defer></script>
 <script src="assets/fees.js?v=2" defer></script>
 <script src="assets/purchase-terms.js?v=3" defer></script>
-<script src="assets/sync-network-number.js?v=3" defer></script>
+<script src="assets/sync-network-number.js?v=7" defer></script>
 <script src="assets/push-notifications.js?v=314" defer></script>
 <nav class="ds-mobile-nav" aria-label="DanzStak mobile navigation"></nav>
 <script src="assets/media-scale.js?v=3" defer></script>
@@ -218,30 +225,32 @@
 <script src="assets/sync-list-polish.js?v=1" defer></script>
 <script src="assets/sync-wallpaper.js?v=1" defer></script>
 <script src="assets/sync-tones.js?v=7" defer></script>
-<script src="assets/call-alerts.js?v=6" defer></script>
+<script src="assets/call-alerts.js?v=7" defer></script>
 <script src="assets/sync-privacy.js?v=1" defer></script>
 <script src="assets/sync-reply.js?v=1" defer></script>
 <script src="assets/sync-make-it-yours.js?v=3" defer></script>
 <script src="assets/phone-setup.js?v=7" defer></script>
 <script src="assets/ds-emoji.js?v=1" defer></script>
-<script src="assets/direct-messages.js?v=526" defer></script>
+<script src="assets/direct-messages.js?v=528" defer></script>
 <script src="assets/call-screen.js?v=1" defer></script>
 <script src="assets/sync-call-ui.js?v=7" defer></script>
 <script src="assets/sync-shell.js?v=2" defer></script>
-<script src="assets/booking-sync.js?v=6" defer></script>
+<script src="assets/booking-sync.js?v=7" defer></script>
+<script src="assets/press-sync.js?v=1" defer></script>
+<script src="assets/orders-sync.js?v=5" defer></script>
 <script src="assets/make-plans.js?v=3" defer></script>
 <script src="assets/session-activity.js?v=298" defer></script>
 <script src="assets/session-cleanup.js?v=296" defer></script>
 <link rel="stylesheet" href="assets/app-feedback.css?v=4">
 <link rel="stylesheet" href="assets/ds-emoji.css?v=1">
-<script src="assets/app-feedback.js?v=4" defer></script>
+<script src="assets/app-feedback.js?v=5" defer></script>
 <script src="assets/logout.js?v=315" defer></script>
 <script src="assets/pwa.js?v=437" defer></script>
 <footer class="site-ownership">&copy; 2026 DanzStak LLC. All rights reserved.<br>User content belongs to its creators.</footer>
 <script src="assets/media-visibility.js?v=406" defer></script>
 <script src="assets/responsive-media.js?v=3" defer></script>
 <script src="assets/text-emojis.js?v=234" defer></script>
-<script src="assets/signup-onboarding.js?v=10" defer></script>
+<script src="assets/signup-onboarding.js?v=11" defer></script>
 <script src="assets/call-invite.js?v=4" defer></script>
 <script src="assets/people-search.js?v=424" defer></script>
 <script src="assets/top-search.js?v=4" defer></script>

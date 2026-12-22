@@ -18,7 +18,8 @@
   const requested = new URLSearchParams(location.search);
   const requestedSection = requested.get("section") || "";
   let requestedOutreachId = /^[a-zA-Z0-9_-]{16,100}$/.test(requested.get("outreach") || "") ? requested.get("outreach") : "";
-  if (requested.has("section") || requested.has("outreach")) {
+  // Orders and press releases read their own section from the address after this file has run.
+  if (!["orders", "press"].includes(requestedSection) && (requested.has("section") || requested.has("outreach"))) {
     const cleanUrl = new URL(location.href);
     cleanUrl.searchParams.delete("section");
     cleanUrl.searchParams.delete("outreach");

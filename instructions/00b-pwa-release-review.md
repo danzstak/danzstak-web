@@ -4,7 +4,7 @@
 DANZSTAK is mobile-first. After each page passes its checks, publish it to a phone-accessible PWA review environment so the owner can inspect the real implementation on a phone. **Do not silently push unapproved changes to production.**
 
 ## Required sequence per page
-1. Read latest instructions from `codex-instructions`, inspect existing app and deployment pipeline.
+1. Read latest instructions from the instructions branch, inspect existing app and deployment pipeline.
 2. Implement in a separate branch and open a PR referencing the page specification and issue.
 3. Run unit/integration tests, build, and browser/mobile checks. Fix failures before presenting.
 4. Deploy the tested commit to an existing **staging/preview PWA** URL where possible, and share its exact URL and commit SHA. If no preview environment exists, propose a safe preview deployment configuration first; do not invent URLs or assume a successful deployment.

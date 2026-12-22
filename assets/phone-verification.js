@@ -184,9 +184,10 @@
     catch(error) { message(error.message,"error"); } finally { remove.disabled=false; }
   });
   document.addEventListener("danzstak:calling-devices-opened", () => { if (!current) load(); });
-  window.addEventListener("danzstak:call-device-registered", () => {
+  window.addEventListener("danzstak:call-device-registered", event => {
     deviceChallenge = null;
     delete section.dataset.deviceEnrollment;
+    if (event.detail?.method === "ds_number") { if (current) render(); return; } // no phone number was given
     render({ state:"verified", verified:true });
   });
   window.addEventListener("danzstak:call-device-ready", () => { if (current) render(); });

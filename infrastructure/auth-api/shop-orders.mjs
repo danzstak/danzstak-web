@@ -1,4 +1,5 @@
-// Bazaar checkout (queue row PAYOUT, part 1). Stripe Test Mode only until the owner approves live keys.
+// Bazaar checkout (queue row PAYOUT, part 1). Stripe Test Mode only until the owner approves live keys
+// (MARKETPLACE_PAYOUTS_LIVE=approved; STRIPE-LIVE). Each order remembers the Stripe mode it was paid in.
 // The buyer pays the item price, the seller's shipping and DanzStak's fee (fees.mjs: 6% of the items + $1 under $30,
 // never on shipping) to DanzStak's own Stripe account (separate charges and transfers). The money is held: the order
 // only records when it may be released (knowledge base, Marketplace: tracking required over $19; released when the
@@ -8,7 +9,7 @@
 // shop orders here), and only when Stripe collected exactly the total recorded at checkout.
 import { randomUUID } from "node:crypto";
 import { orderTotals } from "./fees.mjs";
-import { PAYOUT_COUNTRIES } from "./payouts.mjs";
+import { PAYOUT_COUNTRIES, sellerPayoutKey, sellerReady, stripeKeyEnvironment } from "./payouts.mjs";
 
 export const FEE_LINE_NAME = "DanzStak fee";
 export const MAX_ITEMS_PER_ORDER = 10;
@@ -62,7 +63,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createShopOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, emailForUser, signMedia = () => "", notifySeller = async () => {}, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createShopOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, emailForUser, signMedia = () => "", notifySeller = async () => {}, notifyMember = async () => {}, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const nowIso = () => new Date(clock()).toISOString();
@@ -79,7 +80,11 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
   async function stripe(method, path, data, idempotencyKey) {
     const response = await fetchImpl("https://api.stripe.com" + path, { method, headers: { Authorization: "Bearer " + await stripeKey(), "Content-Type": "application/x-www-form-urlencoded", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) }, body: data ? form(data).toString() : undefined });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error("Stripe request failed."), { status: 502 });
+    if (!response.ok) {
+      // Stripe's code and parameter name only: never the message, which can carry customer details.
+      console.error("Stripe request failed", { path, code: result?.error?.code || "", param: result?.error?.param || "" });
+      throw Object.assign(new Error("Stripe request failed."), { status: 502 });
+    }
     return result;
   }
   async function signedIn(event, mutation = false) {
@@ -103,9 +108,13 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     const product = await get(productKey(sellerId, productId));
     if (!product || text(product, "status") !== "published") return json(404, { error: "This item isn't for sale." }, headers);
     if (num(product, "inventory") < quantity) return json(409, { error: num(product, "inventory") ? "Not that many left." : "Sold out." }, headers);
-    // Risk control: only sellers Stripe has verified can sell, so the money always has somewhere to go.
-    const seller = await get({ pk: S(`SELLER#${sellerId}`), sk: S("PAYOUTS") });
-    if (text(seller, "status") !== "active") return json(409, { error: "This seller hasn't finished payout verification with Stripe yet, so this item can't be bought here yet." }, headers);
+    let environment;
+    try { environment = stripeKeyEnvironment(await stripeKey()); }
+    catch (failure) { return json(failure.status === 503 ? 503 : 502, { error: failure.status === 503 ? failure.message : "Checkout is unavailable right now." }, headers); }
+    // Risk control: only sellers Stripe has verified can sell, so the money always has somewhere to go. A seller verified
+    // only in testing isn't verified for real money (STRIPE-LIVE): they do "Get paid" again on live.
+    const seller = await get(sellerPayoutKey(sellerId, environment));
+    if (!sellerReady(seller, environment)) return json(409, { error: "This seller hasn't finished payout verification with Stripe yet, so this item can't be bought here yet." }, headers);
     const email = await emailForUser(userId);
     if (!email) return json(409, { error: "Your account needs an email address for your receipt." }, headers);
     const price = num(product, "priceCents"), shipping = num(product, "shippingCents");
@@ -118,7 +127,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
         // the ones the buyer saw, and the revision moves so a seller's older edit can't write the old stock back.
         { Update: { TableName: tableName, Key: productKey(sellerId, productId), UpdateExpression: "SET inventory = inventory - :q, revision = if_not_exists(revision, :zero) + :one", ConditionExpression: "inventory >= :q AND #s = :published AND priceCents = :price AND shippingCents = :ship", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":q": N(quantity), ":zero": N(0), ":one": N(1), ":published": S("published"), ":price": N(price), ":ship": N(shipping) } } },
         { Update: { TableName: tableName, Key: bazaarKey(productId), UpdateExpression: "SET inventory = inventory - :q", ConditionExpression: "attribute_exists(pk) AND inventory >= :q", ExpressionAttributeValues: { ":q": N(quantity) } } },
-        { Put: { TableName: tableName, Item: { ...orderKey(orderId), entityType: S("shop_order"), orderId: S(orderId), productId: S(productId), sellerId: S(sellerId), buyerId: S(userId), title: S(title), ...(text(product, "imageKey") ? { imageKey: S(text(product, "imageKey")) } : {}), shopName: S(text(listing, "shopName").slice(0, 60) || "Shop"), quantity: N(quantity), unitCents: N(price), subtotalCents: N(totals.subtotalCents), shippingCents: N(totals.shippingCents), feeCents: N(totals.feeCents), totalCents: N(totals.totalCents), payoutCents: N(totals.payoutCents), currency: S("usd"), status: S("pending"), createdAt: S(at), updatedAt: S(at) }, ConditionExpression: "attribute_not_exists(pk)" } },
+        { Put: { TableName: tableName, Item: { ...orderKey(orderId), entityType: S("shop_order"), environment: S(environment), orderId: S(orderId), productId: S(productId), sellerId: S(sellerId), buyerId: S(userId), title: S(title), ...(text(product, "imageKey") ? { imageKey: S(text(product, "imageKey")) } : {}), shopName: S(text(listing, "shopName").slice(0, 60) || "Shop"), quantity: N(quantity), unitCents: N(price), subtotalCents: N(totals.subtotalCents), shippingCents: N(totals.shippingCents), feeCents: N(totals.feeCents), totalCents: N(totals.totalCents), payoutCents: N(totals.payoutCents), currency: S("usd"), status: S("pending"), createdAt: S(at), updatedAt: S(at) }, ConditionExpression: "attribute_not_exists(pk)" } },
         { Put: { TableName: tableName, Item: { pk: S(`BUYER#${userId}`), sk: S(`SHOP#${at}#${orderId}`), orderId: S(orderId) } } },
         { Put: { TableName: tableName, Item: { pk: S(`SELLER#${sellerId}`), sk: S(`SALE#${at}#${orderId}`), orderId: S(orderId) } } }
       ] }));
@@ -126,6 +135,8 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     try {
       const session = await stripe("POST", "/v1/checkout/sessions", {
         mode: "payment", client_reference_id: orderId, customer_email: email, expires_at: Math.floor(clock() / 1000) + CHECKOUT_MINUTES * 60,
+        // Stripe turns Managed Payments on by default, and it refuses transfer_group: DanzStak pays the seller later itself.
+        managed_payments: { enabled: false },
         line_items: {
           0: { quantity, price_data: { currency: "usd", unit_amount: price, product_data: { name: title, tax_code: "txcd_99999999" } } },
           ...(totals.feeCents ? { 1: { quantity: 1, price_data: { currency: "usd", unit_amount: totals.feeCents, product_data: { name: FEE_LINE_NAME, tax_code: "txcd_10000000" } } } } : {})
@@ -161,11 +172,21 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     try { await db.send(new UpdateItemCommand({ TableName: tableName, Key: bazaarKey(productId), UpdateExpression: "SET inventory = inventory + :q", ConditionExpression: "attribute_exists(pk)", ExpressionAttributeValues: { ":q": N(quantity) } })); } catch {}
   }
 
+  // Owner 2026-12-22: each step reaches the other member by email, in SYNC and in the bell. A message that can't be sent
+  // never undoes the step itself.
+  async function tell(type, order, at) {
+    const orderId = text(order, "orderId");
+    try { await notifyMember({ type, userId: text(order, type === "shop_arrived" ? "sellerId" : "buyerId"), id: orderId, title: text(order, "title"), quantity: num(order, "quantity"), at, test: text(order, "environment") !== "live" }); }
+    catch (failure) { console.error("Order notice failed", type, orderId, failure?.name || "error"); }
+  }
+
   async function paid(session) {
     const orderId = session?.metadata?.danzstak_order || session?.client_reference_id;
     if (!ID.test(String(orderId || ""))) return;
     const order = await get(orderKey(orderId));
     if (!order || text(order, "status") !== "pending") return; // idempotent: already paid or closed
+    // STRIPE-LIVE: a test payment never pays a live order, and a live payment never a test one (no environment = test).
+    if ((session.livemode === true ? "live" : "test") !== (text(order, "environment") || "test")) return;
     const expected = shopOrderTotals({ priceCents: num(order, "unitCents"), quantity: num(order, "quantity"), shippingCents: num(order, "shippingCents") });
     if (session.payment_status !== "paid" || session.currency !== "usd" || Number(session.amount_total) !== expected.totalCents || num(order, "totalCents") !== expected.totalCents) {
       console.error("Shop order total mismatch", orderId);
@@ -180,8 +201,11 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
         ...(paymentIntent ? [{ Put: { TableName: tableName, Item: { ...paymentKey(paymentIntent), orderId: S(orderId) } } }] : [])
       ] }));
     } catch { return; }
-    try { await notifySeller({ sellerId: text(order, "sellerId"), orderId, title: text(order, "title"), quantity: num(order, "quantity"), at }); }
-    catch (failure) { console.error("Sale notice failed", orderId, failure?.name || "error"); }
+    const test = text(order, "environment") !== "live";
+    await Promise.all([
+      Promise.resolve().then(() => notifySeller({ sellerId: text(order, "sellerId"), orderId, title: text(order, "title"), quantity: num(order, "quantity"), at, test })).catch(failure => console.error("Sale notice failed", orderId, failure?.name || "error")),
+      tell("shop_bought", order, at)
+    ]);
   }
 
   // A card dispute freezes the order: it is never paid out while one is open. A won dispute puts it back where it was;
@@ -222,9 +246,34 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     return true;
   }
 
+  // A full refund closes the order: the seller is never paid for it, and an item that wasn't shipped goes back on the shelf.
+  // Part of the money back leaves the order open (the payout job sees the charge and doesn't pay). A write that fails throws,
+  // so Stripe sends the event again.
+  async function refund(payload) {
+    const charge = payload?.data?.object || {}, paymentIntent = String(charge.payment_intent || "");
+    if (!/^pi_[A-Za-z0-9]{8,64}$/.test(paymentIntent)) return false;
+    const orderId = text(await get(paymentKey(paymentIntent)), "orderId");
+    if (!ID.test(orderId)) return false;
+    const order = await get(orderKey(orderId));
+    if (!order || text(order, "entityType") !== "shop_order") return false;
+    const status = text(order, "status"), at = nowIso();
+    if (charge.refunded !== true || (charge.livemode === true ? "live" : "test") !== (text(order, "environment") || "test") || !["paid", "shipped", "received", "released", "disputed"].includes(status)) return true;
+    const shelf = productKey(text(order, "sellerId"), text(order, "productId")), quantity = num(order, "quantity");
+    const restock = status === "paid" && Boolean(await get(shelf));
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :refunded, statusBeforeRefund = :was, refundedAt = :at, updatedAt = :at", ConditionExpression: "#s = :was", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":refunded": S("refunded"), ":was": S(status), ":at": S(at) } } },
+      ...(text(order, "releaseAfter") ? [{ Delete: { TableName: tableName, Key: releaseKey(text(order, "releaseAfter"), orderId) } }] : []),
+      ...(restock ? [{ Update: { TableName: tableName, Key: shelf, UpdateExpression: "SET inventory = inventory + :q, revision = if_not_exists(revision, :zero) + :one", ConditionExpression: "attribute_exists(pk)", ExpressionAttributeValues: { ":q": N(quantity), ":zero": N(0), ":one": N(1) } } }] : [])
+    ] }));
+    if (restock) try { await db.send(new UpdateItemCommand({ TableName: tableName, Key: bazaarKey(text(order, "productId")), UpdateExpression: "SET inventory = inventory + :q", ConditionExpression: "attribute_exists(pk)", ExpressionAttributeValues: { ":q": N(quantity) } })); } catch {}
+    if (text(order, "transferId")) console.error("Shop order refunded after its payout", orderId);
+    return true;
+  }
+
   // Called by the marketplace webhook after it checked Stripe's signature.
   async function stripeEvent(payload) {
     if (/^charge\.dispute\./.test(String(payload?.type || ""))) return dispute(payload);
+    if (payload?.type === "charge.refunded") return refund(payload);
     const object = payload?.data?.object || {};
     if (object?.metadata?.danzstak_kind !== "shop_order") return false;
     if (payload.type === "checkout.session.completed" || payload.type === "checkout.session.async_payment_succeeded") await paid(object);
@@ -238,7 +287,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
       id: text(order, "orderId"), status, productId: text(order, "productId"), title: text(order, "title"), shopName: text(order, "shopName"),
       imageUrl: text(order, "imageKey") ? signMedia(text(order, "imageKey")) || "" : "",
       quantity: num(order, "quantity"), subtotalCents: num(order, "subtotalCents"), shippingCents: num(order, "shippingCents"),
-      carrier: text(order, "carrier"), tracking: text(order, "tracking"), createdAt: text(order, "createdAt"), paidAt: text(order, "paidAt"), shippedAt: text(order, "shippedAt"), receivedAt: text(order, "receivedAt"), releaseAfter: text(order, "releaseAfter"), releasedAt: text(order, "releasedAt"),
+      carrier: text(order, "carrier"), tracking: text(order, "tracking"), createdAt: text(order, "createdAt"), paidAt: text(order, "paidAt"), shippedAt: text(order, "shippedAt"), receivedAt: text(order, "receivedAt"), releaseAfter: text(order, "releaseAfter"), releasedAt: text(order, "releasedAt"), refundedAt: text(order, "refundedAt"),
       trackingRequired: trackingRequired(order)
     };
     if (role === "buyer") Object.assign(result, { sellerId: text(order, "sellerId"), feeCents: num(order, "feeCents"), totalCents: num(order, "totalCents") });
@@ -274,6 +323,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     if (error) return error;
     const order = await get(orderKey(orderId));
     if (!order || text(order, "entityType") !== "shop_order" || text(order, "sellerId") !== userId) return json(404, { error: "Order not found." }, headers);
+    if (text(order, "status") === "refunded") return json(409, { error: "This order was refunded. Don't ship it." }, headers);
     if (text(order, "status") !== "paid") return json(409, { error: "This order is already marked shipped." }, headers);
     const needTracking = trackingRequired(order);
     const shipment = cleanShipment(body(event), needTracking);
@@ -285,6 +335,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
         { Put: { TableName: tableName, Item: { ...releaseKey(releaseAfter, orderId), orderId: S(orderId) } } }
       ] }));
     } catch { return json(409, { error: "This order is already marked shipped." }, headers); }
+    await tell("shop_shipped", order, at);
     return json(200, { order: view({ ...order, status: S("shipped"), carrier: S(shipment.carrier), tracking: S(shipment.tracking), shippedAt: S(at), releaseAfter: S(releaseAfter) }, "seller") }, headers);
   }
 
@@ -293,6 +344,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     if (error) return error;
     const order = await get(orderKey(orderId));
     if (!order || text(order, "entityType") !== "shop_order" || text(order, "buyerId") !== userId) return json(404, { error: "Order not found." }, headers);
+    if (text(order, "status") === "refunded") return json(409, { error: "This order was refunded." }, headers);
     if (text(order, "status") !== "shipped") return json(409, { error: text(order, "status") === "received" ? "You already said it arrived." : "The seller hasn't shipped this yet." }, headers);
     const at = nowIso();
     try {
@@ -303,6 +355,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
         { Put: { TableName: tableName, Item: { ...releaseKey(at, orderId), orderId: S(orderId) } } }
       ] }));
     } catch { return json(409, { error: "You already said it arrived." }, headers); }
+    await tell("shop_arrived", order, at);
     return json(200, { order: view({ ...order, status: S("received"), receivedAt: S(at), releaseAfter: S(at) }, "buyer") }, headers);
   }
 

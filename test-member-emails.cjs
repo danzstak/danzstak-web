@@ -43,14 +43,14 @@ const { pathToFileURL } = require("node:url");
   assert.ok(!index.includes('Data: "New DanzStak sign-in"'), "sign-in alert subject is still hard-coded English");
   assert.ok(!index.includes("Your tickets for ${event.title}"), "ticket email is still hard-coded English");
   assert.match(index, /signInAlertEmail\(memberLanguage\(\{ saved: await savedLanguage\(accountEmail\), acceptLanguage: requestLanguage\(event\) \}\), deviceLabel\)/);
-  for (const call of ['startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event), passed ? passCode : "", event.queryStringParameters?.src)', 'startLogin("login", "", event.queryStringParameters?.next, requestLanguage(event))', 'startLogin("reset", "", "", requestLanguage(event))', 'startLogin("reauth", "", event.queryStringParameters?.next === "ops" ? "/ops.html" : event.queryStringParameters?.next === "signal" ? "/signal.html" : "", requestLanguage(event))']) assert.ok(index.includes(call), `missing: ${call}`);
+  for (const call of ['startLogin("signup", acceptanceId, event.queryStringParameters?.next, requestLanguage(event), passed ? passCode : "", event.queryStringParameters?.src, event.queryStringParameters?.ref)', 'startLogin("login", "", event.queryStringParameters?.next, requestLanguage(event))', 'startLogin("reset", "", "", requestLanguage(event))', 'startLogin("reauth", "", next === "ops" ? "/ops.html" : next === "signal" ? "/signal.html" : /^\\/connect\\.html\\?req=/.test(String(next || "")) ? next : "", requestLanguage(event))']) assert.ok(index.includes(call), `missing: ${call}`);
   assert.match(index, /url\.searchParams\.set\("lang", pageLanguage\)/);
   assert.match(orders, /buyerLanguage: S\(String\(event\?\.headers\?\.\["accept-language"\]/);
   assert.match(orders, /language: order\.buyerLanguage\?\.S \|\| ""/);
 
   // Run the real sendTicketEmail with stand-ins.
   const start = index.indexOf("async function savedLanguage(");
-  const end = index.indexOf("\nconst ticketOrders = createTicketOrders", start);
+  const end = index.indexOf("\nasync function memberProfileName", start);
   assert.ok(start > 0 && end > start, "sendTicketEmail not found");
   const source = index.slice(start, end);
   const sent = [];

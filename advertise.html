@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://www.rampify.dev; style-src 'self'; script-src 'self' https://www.rampify.dev; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <title>Advertise on DanzStak · The Signal and the Bazaar</title>
   <link rel="canonical" href="https://danzstak.com/advertise.html">
-  <script src="assets/canonical.js?v=2"></script>
+  <script src="assets/canonical.js?v=3"></script>
   <meta name="description" content="Ads like a zine, not like Facebook: a flat price per space per month in The Signal and the Bazaar, the same for every reader. No tracking, no targeting.">
   <link rel="icon" href="/assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
   <meta property="og:type" content="website">
@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="/assets/advertise.css?v=1">
   <script src="/assets/ad-prices.js?v=1" defer></script>
   <script src="/assets/advertise.js?v=1" defer></script>
+<script src="assets/rampify-conversions.js?v=1" defer></script>
+<script defer src="https://www.rampify.dev/tracker.js" data-site-id="39463432-b561-4909-918a-8720e4f656aa"></script>
 </head>
 <body>
   <!-- Spec 59 (owner 9 Dec 2026: "build a place for adverising in the zine and the stores", "i dont want it like fb ads").
@@ -31,7 +33,6 @@
     <section class="adv-hero" aria-labelledby="advTitle">
       <h1 id="advTitle" data-t="title">Ads like a zine, not like Facebook.</h1>
       <p class="adv-lede" data-t="lede">Your poster in The Signal and the Bazaar: a flat price per space per month, the same for every reader. Nothing else on DanzStak carries ads.</p>
-      <p id="advReach" class="adv-reach" hidden></p>
       <a class="adv-go" href="mailto:support@danzstak.com?subject=Advertising%20on%20DanzStak" data-t="write">Write to us</a>
     </section>
     <section class="adv-sec" aria-labelledby="advRulesTitle">

@@ -6,20 +6,25 @@
   <meta name="theme-color" content="#121418">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com; style-src 'self'; script-src 'self'; img-src 'self' data: blob: https://dk7kawr758jtd.cloudfront.net https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://www.rampify.dev; style-src 'self'; script-src 'self' https://www.rampify.dev; img-src 'self' data: blob: https://dk7kawr758jtd.cloudfront.net https://danzstak-call-signaling-mediabucket-abx9qfpinhje.s3.us-west-1.amazonaws.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
   <title>Control Panel | DanzStak</title>
   <link rel="canonical" href="https://danzstak.com/dashboard.html">
-  <script src="assets/canonical.js?v=2"></script>
+  <script src="assets/canonical.js?v=3"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/favicon-32.png?v=3" sizes="32x32" type="image/png">
   <link rel="stylesheet" href="assets/mobile-design-system.css?v=25">
   <link rel="stylesheet" href="assets/ds-tokens.css?v=3">
   <link rel="stylesheet" href="assets/ds.css?v=11">
   <link rel="stylesheet" href="assets/dashboard.css?v=3">
+  <link rel="stylesheet" href="assets/referral.css?v=2">
   <script src="assets/ds-icon.js?v=3" defer></script>
   <script src="assets/dashboard.js?v=5" defer></script>
+  <script src="assets/pivot-card.js?v=1" defer></script>
+  <script src="assets/referral.js?v=2" defer></script>
 <link rel="stylesheet" href="assets/ds-looks.css?v=1">
 <script src="assets/ds-looks.js?v=1"></script>
+<script src="assets/rampify-conversions.js?v=1" defer></script>
+<script defer src="https://www.rampify.dev/tracker.js" data-site-id="39463432-b561-4909-918a-8720e4f656aa"></script>
 </head>
 <body class="dash-page">
   <!-- Your Control Panel, CP (spec 60, MEMBER-DASH parts a, b, f): your own presence, your campaigns and every control over how you use DanzStak, in the order you choose. -->
@@ -34,6 +39,8 @@
         <a id="dashSignIn" class="ds-btn ds-btn--go dash__go" href="https://api.danzstak.com/auth/login?next=%2Fdashboard.html">Log In</a>
       </div>
       <div id="dashBody"></div>
+      <!-- REFERRAL: Invite friends, your code and how many have joined with it (referral.js). -->
+      <section id="dashInvite" class="referral" aria-label="Invite friends" hidden></section>
       <p id="dashStatus" class="dash__status" role="status" aria-live="polite"></p>
     </main>
   </div>

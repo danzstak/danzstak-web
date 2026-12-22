@@ -3,6 +3,8 @@ import { DynamoDBClient, GetItemCommand, PutItemCommand, TransactWriteItemsComma
 import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
 import { headerValue, decodePart, cleanReply, receiptIsSafe } from "./mime.mjs";
 import { bookingReplyNotice, bookingNoticeWrites } from "./notice.mjs";
+import { pressTokenKey, senderMatches } from "./press-reply-core.mjs";
+import { acceptPressReply } from "./press.mjs";
 
 const inboundRegion = process.env.AWS_REGION || "us-east-1";
 const appRegion = process.env.APP_REGION || "us-west-1";
@@ -11,6 +13,12 @@ const tableName = process.env.TOURS_TABLE || "DANZSTAK-Tours";
 const noticeTable = process.env.ENGAGEMENT_NOTIFICATIONS_TABLE || "DANZSTAK-EngagementNotifications";
 // 16-F: when set (plus dynamodb:PutItem on that table), booking replies also push to the artist's lock screen.
 const outboxTable = process.env.ACTIVITY_PUSH_OUTBOX_TABLE || "";
+// The raw email SES saved, read only once a route was found (2 MB at most).
+async function rawMail(messageId) {
+  const object = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: `incoming/${messageId}` }));
+  const bytes = await object.Body.transformToByteArray();
+  return bytes.byteLength > MAX_RAW_BYTES ? "" : Buffer.from(bytes).toString("utf8");
+}
 const s3 = new S3Client({ region: inboundRegion, maxAttempts: 3 });
 const db = new DynamoDBClient({ region: appRegion, maxAttempts: 3 });
 const TOKEN_OWNER = "TOUR_MANAGER#OPT_OUT_TOKEN";
@@ -27,13 +35,14 @@ export async function handler(event) {
   const routedAddress = (receipt.recipients || []).map(normalizeEmail).find(address => /^[a-f0-9]{64}@reply\.danzstak\.com$/.test(address));
   if (!routedAddress) return { accepted: false };
   const token = routedAddress.split("@")[0], route = (await db.send(new GetItemCommand({ TableName: tableName, Key: tokenKey(token), ConsistentRead: true }))).Item;
+  // Not a booking route: a reply to one of DanzStak's own press releases (PRESS-REPLIES) goes to the official account's SYNC.
+  if (!route) return await pressReply(record, messageId, token);
   if (!route?.artistId?.S || !route?.outreachId?.S || Number(route.expiresAt?.N || 0) <= Math.floor(Date.now() / 1000)) return { accepted: false };
   const source = (await db.send(new GetItemCommand({ TableName: tableName, Key: sendKey(route.artistId.S, route.outreachId.S), ConsistentRead: true }))).Item;
   if (!source) return { accepted: false };
-  const object = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: `incoming/${messageId}` }));
-  const bytes = await object.Body.transformToByteArray();
-  if (bytes.byteLength > MAX_RAW_BYTES) return { accepted: false };
-  const raw = Buffer.from(bytes).toString("utf8"), sender = normalizeEmail(record.mail?.source || headerValue(raw, "From"));
+  const raw = await rawMail(messageId);
+  if (!raw) return { accepted: false };
+  const sender = normalizeEmail(record.mail?.source || headerValue(raw, "From"));
   if (!sender || sender !== normalizeEmail(source.recipient?.S)) return { accepted: false, review: "sender_mismatch" };
   const content = cleanReply(decodePart(raw));
   if (!content) return { accepted: false };
@@ -59,4 +68,16 @@ export async function handler(event) {
     if (existing.Item) return { accepted: true, duplicate: true };
     throw error;
   }
+}
+
+async function pressReply(record, messageId, token) {
+  const route = (await db.send(new GetItemCommand({ TableName: tableName, Key: pressTokenKey(token), ConsistentRead: true }))).Item;
+  if (!route?.outletKey?.S) return { accepted: false };
+  if (Number(route.expiresAt?.N || 0) <= Math.floor(Date.now() / 1000)) return { accepted: false };
+  const raw = await rawMail(messageId);
+  if (!raw) return { accepted: false };
+  // The From line or the envelope sender, whichever is the outlet's (a newsroom's mail service may use its own envelope).
+  const candidates = [headerValue(raw, "From"), record.mail?.source].map(normalizeEmail).filter(Boolean);
+  const sender = candidates.find(address => senderMatches(address, route.recipient?.S)) || candidates[0] || "", content = cleanReply(decodePart(raw));
+  return acceptPressReply({ db, commands: { TransactWriteItemsCommand, UpdateItemCommand, GetItemCommand }, tableName, route, token, sender, subject: headerValue(raw, "Subject"), content, messageHash: hash(messageId), receivedAt: record.mail?.timestamp });
 }
