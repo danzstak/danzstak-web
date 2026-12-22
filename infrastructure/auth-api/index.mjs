@@ -809,10 +809,11 @@ const ticketOrders = createTicketOrders({
   renderQr: value => QRCode.toBuffer(value, { type: "png", width: 400, margin: 2, errorCorrectionLevel: "M" }),
   signMedia: key => signedMediaUrl(key, 3600),
   otherStripeEvents: payload => shopOrders.stripeEvent(payload),
-  ticketDispute: payload => ticketRelease.dispute(payload)
+  ticketDispute: payload => ticketRelease.dispute(payload),
+  ticketRefund: payload => ticketRelease.refund(payload)
 });
 // Bazaar payouts (PAYOUT part 2a): run by the hourly schedule, never by a web request.
-const shopRelease = createShopRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey });
+const shopRelease = createShopRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey, refund: payload => shopOrders.stripeEvent(payload) });
 // Ticket payouts (task 01; STRIPE-LIVE): promoters are paid from the held ticket money 3 days after the event, by the same
 // hourly schedule, never by a web request.
 const ticketRelease = createTicketRelease({ db, commands: { GetItemCommand, QueryCommand, TransactWriteItemsCommand, DeleteItemCommand }, tableName: marketplaceTable, getStripeKey: payoutStripeKey });

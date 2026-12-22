@@ -70,6 +70,8 @@ export function createTicketRelease({ db, commands, tableName, getStripeKey, fet
     if (paymentIntent?.status !== "succeeded" || !/^(ch|py)_[A-Za-z0-9]{8,64}$/.test(String(charge?.id || ""))) return "waiting";
     // A charge the bank is disputing waits (the dispute event freezes the order); money already given back is never paid out.
     if (charge.disputed === true) return "waiting";
+    // A full refund whose event never arrived closes the order here too.
+    if (charge.refunded === true) await refund({ type: "charge.refunded", data: { object: { ...charge, payment_intent: text(order, "paymentIntent"), livemode: environment === "live" } } });
     if (charge.refunded === true || Number(charge.amount_refunded || 0) > 0) { await drop({ pk: row.pk, sk: row.sk }); return "refunded"; }
     const transfer = await stripe("POST", "/v1/transfers", {
       amount, currency: "usd", destination: text(promoter, "accountId"), transfer_group: `ORDER_${orderId}`, source_transaction: charge.id,
@@ -133,5 +135,30 @@ export function createTicketRelease({ db, commands, tableName, getStripeKey, fet
     return true;
   }
 
-  return { releaseDue, releaseOne, dispute };
+  // A full refund closes the order: its tickets stop opening the door, the ones nobody used go back on sale, and the promoter
+  // is never paid for it. Part of the money back leaves the tickets alone (the payout job sees the charge and doesn't pay).
+  // Returns false when the payment isn't a ticket order. A write that fails throws, so Stripe sends the event again.
+  async function refund(payload) {
+    const charge = payload?.data?.object || {}, paymentIntent = String(charge.payment_intent || "");
+    if (payload?.type !== "charge.refunded" || !validPaymentIntent(paymentIntent)) return false;
+    const orderId = text(await get(ticketPaymentKey(paymentIntent)), "orderId");
+    if (!ID.test(orderId)) return false;
+    const order = await get(ticketOrderKey(orderId));
+    if (!order || text(order, "entityType") !== "ticket_order") return false;
+    const status = text(order, "status"), at = new Date(clock()).toISOString();
+    if (charge.refunded !== true || (charge.livemode === true ? "live" : "test") !== (text(order, "environment") || "test") || !["held", "released", "disputed"].includes(status)) return true;
+    const eventId = text(order, "eventId"), tierKey = { pk: S(`EVENT#${eventId}`), sk: S(`TIER#${text(order, "tierId")}`) };
+    const [tier, ...found] = await Promise.all([get(tierKey), ...(order.ticketCodes?.L || []).map(code => get({ pk: S(`EVENT#${eventId}`), sk: S(`TICKET#${code.S}`) }))]);
+    const tickets = found.filter(ticket => ["valid", "checked_in"].includes(text(ticket, "status"))), unused = tickets.filter(ticket => text(ticket, "status") === "valid").length;
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      { Update: { TableName: tableName, Key: ticketOrderKey(orderId), UpdateExpression: "SET #s = :refunded, statusBeforeRefund = :was, refundedAt = :at, updatedAt = :at", ConditionExpression: "#s = :was", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":refunded": S("refunded"), ":was": S(status), ":at": S(at) } } },
+      ...(text(order, "releaseAfter") ? [{ Delete: { TableName: tableName, Key: ticketReleaseKey(text(order, "releaseAfter"), orderId) } }] : []),
+      ...tickets.map(ticket => ({ Update: { TableName: tableName, Key: { pk: ticket.pk, sk: ticket.sk }, UpdateExpression: "SET #s = :refunded, refundedAt = :at", ConditionExpression: "#s = :was", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":refunded": S("refunded"), ":was": S(text(ticket, "status")), ":at": S(at) } } })),
+      ...(tier && unused ? [{ Update: { TableName: tableName, Key: tierKey, UpdateExpression: "SET sold = sold - :q", ConditionExpression: "sold >= :q", ExpressionAttributeValues: { ":q": N(unused) } } }] : [])
+    ] }));
+    if (text(order, "transferId")) console.error("Ticket order refunded after its payout", orderId);
+    return true;
+  }
+
+  return { releaseDue, releaseOne, dispute, refund };
 }

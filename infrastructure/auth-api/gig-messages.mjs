@@ -30,10 +30,13 @@ export function createGigBuyers({ db, commands, tableName, memberName = async ()
     } while (from);
     const orderIds = [...new Set(tickets.map(ticket => ticket.orderId?.S).filter(Boolean))].sort();
     const orders = new Map(await inBatches(orderIds, 20, async id => [id, (await db.send(new GetItemCommand({ TableName: tableName, Key: { pk: S(`ORDER#${id}`), sk: S("META") }, ConsistentRead: true }))).Item || {}]));
+    // Someone whose every ticket was refunded isn't coming: they stay on the list, but get no message.
+    const going = new Set(tickets.filter(ticket => ticket.status?.S !== "refunded").map(ticket => ticket.orderId?.S));
     const buyers = new Map();
     for (const [orderId, order] of orders) {
       const id = order.buyerId?.S || "", key = MEMBER.test(id) && id !== "erased" ? id : orderId;
-      const buyer = buyers.get(key) || { id: key === id ? id : "", orderId, name: "" };
+      const buyer = buyers.get(key) || { id: key === id ? id : "", orderId, name: "", refunded: true };
+      if (going.has(orderId) && buyer.refunded) Object.assign(buyer, { refunded: false, orderId });
       buyer.name ||= order.buyerName?.S || ""; buyers.set(key, buyer);
       order.buyer = buyer;
     }
@@ -92,7 +95,7 @@ export function createGigMessages({ db, commands, authenticate, corsHeaders, tab
     const senderEmail = await emailForUser(userId);
     if (!senderEmail) return json(401, { error: "Authentication required." }, headers);
     const { buyers } = await gigBuyers(eventId);
-    const people = buyers.filter(buyer => buyer.id && buyer.id !== userId).sort((a, b) => a.id.localeCompare(b.id)), part = people.slice(after, after + BATCH);
+    const people = buyers.filter(buyer => buyer.id && buyer.id !== userId && !buyer.refunded).sort((a, b) => a.id.localeCompare(b.id)), part = people.slice(after, after + BATCH);
     const gigs = (message.gigs?.L || []).map(({ M }) => ({ id: M.id.S, title: M.title.S, startsAt: M.startsAt.S, timezone: M.timezone.S }));
     const results = await inBatches(part, 8, async buyer => {
       try {

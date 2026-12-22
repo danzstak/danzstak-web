@@ -71,16 +71,16 @@
       const order = data.order;
       if (!order?.tickets?.length) continue;
       box.classList.add("is-ready");
-      box.replaceChildren(el("h2", { textContent: order.tickets.length > 1 ? "Your tickets" : "Your ticket" }), el("p", { textContent: "You're ready. Show this at the door." }));
+      box.replaceChildren(el("h2", { textContent: order.tickets.length > 1 ? "Your tickets" : "Your ticket" }), el("p", { textContent: order.tickets.every(t => t.status === "refunded") ? "This order was refunded." : "You're ready. Show this at the door." }));
       // My tickets (task 14-D): keep a copy on this phone so the door code opens offline from Events.
       window.danzstakEvents?.saveTickets({ orderId, eventId: event.id, title: event.title, startsAt: event.startsAt, timezone: event.timezone, venue: [event.venueName, event.venueAddress].filter(Boolean).join(", "), tickets: order.tickets });
       for (const t of order.tickets) {
-        const used = t.status === "checked_in", stub = el("div", { className: "ticket-stub" });
-        if (!used && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(t.qr || "")) stub.append(el("img", { src: t.qr, alt: "QR code", width: 220, height: 220 }));
+        const used = t.status === "checked_in", refunded = t.status === "refunded", stub = el("div", { className: "ticket-stub" });
+        if (!used && !refunded && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(t.qr || "")) stub.append(el("img", { src: t.qr, alt: "QR code", width: 220, height: 220 }));
         stub.append(el("strong", { textContent: t.code }));
         if (t.name) stub.append(el("span", { className: "ticket-stub-name", textContent: t.name }));
         stub.append(el("span", { textContent: t.tier || "" }));
-        if (used) stub.append(el("em", { textContent: "Checked in" }));
+        if (used || refunded) stub.append(el("em", { textContent: refunded ? "Refunded" : "Checked in" }));
         box.append(stub);
       }
       if (order.named) box.append(el("p", { className: "ticket-note", textContent: "Named tickets are non-transferable. Bring photo ID that matches the name." }));
@@ -103,10 +103,11 @@
     const printBtn = el("button", { type: "button", className: "door-print", textContent: "Print door list" }); printBtn.addEventListener("click", () => print());
     const draw = () => {
       const q = search.value.trim().toLowerCase();
-      count.textContent = data.tickets.length ? `${data.tickets.length} tickets · ${data.tickets.filter(t => t.status === "checked_in").length} in` : "No tickets sold yet.";
+      const kept = data.tickets.filter(t => t.status !== "refunded").length;
+      count.textContent = data.tickets.length ? `${kept} tickets · ${data.tickets.filter(t => t.status === "checked_in").length} in` : "No tickets sold yet.";
       search.hidden = printBtn.hidden = !data.tickets.length;
       list.replaceChildren(...data.tickets.filter(t => !q || t.code.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)).map(t => {
-        const btn = el("button", { type: "button", textContent: t.status === "checked_in" ? "In ✓" : "Check in", disabled: t.status !== "valid" });
+        const btn = el("button", { type: "button", textContent: t.status === "checked_in" ? "In ✓" : t.status === "refunded" ? "Refunded" : "Check in", disabled: t.status !== "valid" });
         btn.addEventListener("click", async () => {
           btn.disabled = true;
           const r = await fetch(`${API}/marketplace/events/${event.id}/door/${t.code}`, { method: "POST", credentials: "include" }).catch(() => null);

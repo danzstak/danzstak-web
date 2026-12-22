@@ -42,7 +42,9 @@
     try { list = JSON.parse(localStorage.getItem(TICKETS_KEY) || "[]"); } catch {}
     if (!Array.isArray(list)) list = [];
     const clean = { orderId: order.orderId, eventId: String(order.eventId || ""), title: String(order.title || "").slice(0, 140), startsAt: String(order.startsAt || ""), timezone: String(order.timezone || ""), venue: String(order.venue || "").slice(0, 300), tickets: order.tickets.slice(0, 10).map(t => ({ code: String(t.code || "").slice(0, 9), name: String(t.name || "").slice(0, 100), tier: String(t.tier || "").slice(0, 80) })), savedAt: new Date().toISOString() };
-    list = [clean, ...list.filter(o => o?.orderId !== clean.orderId)].slice(0, MAX_SAVED_ORDERS);
+    // A refunded ticket doesn't open the door any more, so its copy leaves this phone.
+    clean.tickets = clean.tickets.filter((_, index) => order.tickets[index]?.status !== "refunded");
+    list = [...(clean.tickets.length ? [clean] : []), ...list.filter(o => o?.orderId !== clean.orderId)].slice(0, MAX_SAVED_ORDERS);
     try { localStorage.setItem(TICKETS_KEY, JSON.stringify(list)); } catch {}
   }
 

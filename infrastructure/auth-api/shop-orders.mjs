@@ -246,9 +246,34 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     return true;
   }
 
+  // A full refund closes the order: the seller is never paid for it, and an item that wasn't shipped goes back on the shelf.
+  // Part of the money back leaves the order open (the payout job sees the charge and doesn't pay). A write that fails throws,
+  // so Stripe sends the event again.
+  async function refund(payload) {
+    const charge = payload?.data?.object || {}, paymentIntent = String(charge.payment_intent || "");
+    if (!/^pi_[A-Za-z0-9]{8,64}$/.test(paymentIntent)) return false;
+    const orderId = text(await get(paymentKey(paymentIntent)), "orderId");
+    if (!ID.test(orderId)) return false;
+    const order = await get(orderKey(orderId));
+    if (!order || text(order, "entityType") !== "shop_order") return false;
+    const status = text(order, "status"), at = nowIso();
+    if (charge.refunded !== true || (charge.livemode === true ? "live" : "test") !== (text(order, "environment") || "test") || !["paid", "shipped", "received", "released", "disputed"].includes(status)) return true;
+    const shelf = productKey(text(order, "sellerId"), text(order, "productId")), quantity = num(order, "quantity");
+    const restock = status === "paid" && Boolean(await get(shelf));
+    await db.send(new TransactWriteItemsCommand({ TransactItems: [
+      { Update: { TableName: tableName, Key: orderKey(orderId), UpdateExpression: "SET #s = :refunded, statusBeforeRefund = :was, refundedAt = :at, updatedAt = :at", ConditionExpression: "#s = :was", ExpressionAttributeNames: { "#s": "status" }, ExpressionAttributeValues: { ":refunded": S("refunded"), ":was": S(status), ":at": S(at) } } },
+      ...(text(order, "releaseAfter") ? [{ Delete: { TableName: tableName, Key: releaseKey(text(order, "releaseAfter"), orderId) } }] : []),
+      ...(restock ? [{ Update: { TableName: tableName, Key: shelf, UpdateExpression: "SET inventory = inventory + :q, revision = if_not_exists(revision, :zero) + :one", ConditionExpression: "attribute_exists(pk)", ExpressionAttributeValues: { ":q": N(quantity), ":zero": N(0), ":one": N(1) } } }] : [])
+    ] }));
+    if (restock) try { await db.send(new UpdateItemCommand({ TableName: tableName, Key: bazaarKey(text(order, "productId")), UpdateExpression: "SET inventory = inventory + :q", ConditionExpression: "attribute_exists(pk)", ExpressionAttributeValues: { ":q": N(quantity) } })); } catch {}
+    if (text(order, "transferId")) console.error("Shop order refunded after its payout", orderId);
+    return true;
+  }
+
   // Called by the marketplace webhook after it checked Stripe's signature.
   async function stripeEvent(payload) {
     if (/^charge\.dispute\./.test(String(payload?.type || ""))) return dispute(payload);
+    if (payload?.type === "charge.refunded") return refund(payload);
     const object = payload?.data?.object || {};
     if (object?.metadata?.danzstak_kind !== "shop_order") return false;
     if (payload.type === "checkout.session.completed" || payload.type === "checkout.session.async_payment_succeeded") await paid(object);
@@ -262,7 +287,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
       id: text(order, "orderId"), status, productId: text(order, "productId"), title: text(order, "title"), shopName: text(order, "shopName"),
       imageUrl: text(order, "imageKey") ? signMedia(text(order, "imageKey")) || "" : "",
       quantity: num(order, "quantity"), subtotalCents: num(order, "subtotalCents"), shippingCents: num(order, "shippingCents"),
-      carrier: text(order, "carrier"), tracking: text(order, "tracking"), createdAt: text(order, "createdAt"), paidAt: text(order, "paidAt"), shippedAt: text(order, "shippedAt"), receivedAt: text(order, "receivedAt"), releaseAfter: text(order, "releaseAfter"), releasedAt: text(order, "releasedAt"),
+      carrier: text(order, "carrier"), tracking: text(order, "tracking"), createdAt: text(order, "createdAt"), paidAt: text(order, "paidAt"), shippedAt: text(order, "shippedAt"), receivedAt: text(order, "receivedAt"), releaseAfter: text(order, "releaseAfter"), releasedAt: text(order, "releasedAt"), refundedAt: text(order, "refundedAt"),
       trackingRequired: trackingRequired(order)
     };
     if (role === "buyer") Object.assign(result, { sellerId: text(order, "sellerId"), feeCents: num(order, "feeCents"), totalCents: num(order, "totalCents") });
@@ -298,6 +323,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     if (error) return error;
     const order = await get(orderKey(orderId));
     if (!order || text(order, "entityType") !== "shop_order" || text(order, "sellerId") !== userId) return json(404, { error: "Order not found." }, headers);
+    if (text(order, "status") === "refunded") return json(409, { error: "This order was refunded. Don't ship it." }, headers);
     if (text(order, "status") !== "paid") return json(409, { error: "This order is already marked shipped." }, headers);
     const needTracking = trackingRequired(order);
     const shipment = cleanShipment(body(event), needTracking);
@@ -318,6 +344,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     if (error) return error;
     const order = await get(orderKey(orderId));
     if (!order || text(order, "entityType") !== "shop_order" || text(order, "buyerId") !== userId) return json(404, { error: "Order not found." }, headers);
+    if (text(order, "status") === "refunded") return json(409, { error: "This order was refunded." }, headers);
     if (text(order, "status") !== "shipped") return json(409, { error: text(order, "status") === "received" ? "You already said it arrived." : "The seller hasn't shipped this yet." }, headers);
     const at = nowIso();
     try {

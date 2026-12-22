@@ -48,6 +48,14 @@ const fs = require("node:fs");
   assert.equal(seen.people, 4, "everyone who can be messaged, without the promoter and erased accounts");
   assert.doesNotMatch(seen.raw, /buyer-|@|promoter-1234/, "no account id or address reaches the browser");
 
+  // A buyer whose every ticket was refunded stays on the list but isn't messaged; one ticket still good and they are.
+  const beaTickets = [...store.values()].filter(row => row.sk?.S?.startsWith("TICKET#") && seen.tickets.filter(t => t.buyerName === "Bea").some(t => t.code === row.code?.S)), was = beaTickets.map(row => row.status);
+  for (const row of beaTickets) row.status = { S: "refunded" };
+  const kept = await list(promoter);
+  assert.equal(kept.people, 3); assert.equal(kept.tickets.length, 8);
+  beaTickets.forEach((row, index) => { if (was[index]) row.status = was[index]; else delete row.status; });
+  assert.equal((await list(promoter)).people, 4);
+
   // Who may send, and what
   await put(`USER#buyer-muted1`, `GIGMUTE#${promoter}`, {});
   const words = { messageId: uuid(50), text: "See you in February!", gigs: [NEXT] };
