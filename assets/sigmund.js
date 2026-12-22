@@ -5,7 +5,7 @@
 // POST /sigmund/chat; the answer comes with its sources as links. Esc, the ✕, device Back or a swipe down closes it.
 // A visitor who isn't signed in gets "Sign up free to ask Sigmund". The conversation lives only in this tab.
 // SIGMUND-DOCS part 1 (owner 18 and 21 Dec): with the server's `files` in his state (his docs connector on), a 44px
-// paperclip beside the box attaches up to 3 files (PDF, text, CSV, photos; 10 MB and 10 pages each) to one question.
+// paperclip beside the box attaches up to 3 files (PDF, text, CSV, photos; 4.5 MB and 10 pages each) to one question.
 // They go straight to the member's own private folder with a signed upload; the question carries only their keys.
 (() => {
   if (window.danzstakSigmund) return;
@@ -18,7 +18,7 @@
     soon: "Sigmund is coming soon.", down: "Sigmund isn't available right now. Try again later.", offline: "No connection. Try again when you're online.",
     teaser: "Sigmund is an artist through and through: music, art, crafts, books, film and live shows of every sort.", signup: "Sign up free to ask Sigmund",
     memory: "What Sigmund remembers", memoryIntro: "Your chats with Sigmund and these notes are kept for you only, on any device.", memoryEmpty: "Nothing yet. Tell Sigmund about your music and he keeps the main points here.", forgetNote: "Forget this", forgetAll: "Forget my chats and notes", forgetAgain: "Tap again to forget everything", forgotten: "Sigmund has forgotten your chats and notes.", backToChat: "Back to the chat",
-    attach: "Attach a file", remove: "Remove", sending: "Sending your files…", fileType: "Sigmund reads PDF, text, CSV and photos (JPEG, PNG, WebP).", fileAudio: "Sigmund doesn't take music or video files.", fileBig: "That file is too big. Up to 10 MB and 10 pages each.", fileMany: "Up to 3 files a question.", fileFailed: "That file didn't send. Try again."
+    attach: "Attach a file", remove: "Remove", sending: "Sending your files…", fileType: "Sigmund reads PDF, text, CSV and photos (JPEG, PNG, WebP).", fileAudio: "Sigmund doesn't take music or video files.", fileBig: "That file is too big. Up to 4.5 MB and 10 pages each.", fileMany: "Up to 3 files a question.", fileFailed: "That file didn't send. Try again."
   };
   const WORDS = {
     it: {
@@ -29,7 +29,7 @@
       soon: "Sigmund arriva presto.", down: "Sigmund non è disponibile ora. Riprova più tardi.", offline: "Nessuna connessione. Riprova quando sei online.",
       teaser: "Sigmund è un artista fino al midollo: musica, arte, artigianato, libri, film e spettacoli dal vivo di ogni tipo.", signup: "Iscriviti gratis per chiedere a Sigmund",
       memory: "Cosa ricorda Sigmund", memoryIntro: "Le tue chat con Sigmund e queste note sono conservate solo per te, su ogni dispositivo.", memoryEmpty: "Ancora niente. Racconta a Sigmund della tua musica e lui terrà qui i punti principali.", forgetNote: "Dimentica questa", forgetAll: "Dimentica chat e note", forgetAgain: "Tocca di nuovo per dimenticare tutto", forgotten: "Sigmund ha dimenticato le tue chat e le tue note.", backToChat: "Torna alla chat",
-      attach: "Allega un file", remove: "Rimuovi", sending: "Invio dei file…", fileType: "Sigmund legge PDF, testo, CSV e foto (JPEG, PNG, WebP).", fileAudio: "Sigmund non accetta file musicali o video.", fileBig: "Il file è troppo grande. Fino a 10 MB e 10 pagine ciascuno.", fileMany: "Fino a 3 file per domanda.", fileFailed: "Il file non è partito. Riprova."
+      attach: "Allega un file", remove: "Rimuovi", sending: "Invio dei file…", fileType: "Sigmund legge PDF, testo, CSV e foto (JPEG, PNG, WebP).", fileAudio: "Sigmund non accetta file musicali o video.", fileBig: "Il file è troppo grande. Fino a 4,5 MB e 10 pagine ciascuno.", fileMany: "Fino a 3 file per domanda.", fileFailed: "Il file non è partito. Riprova."
     },
     fr: {
       ask: "Demande à Sigmund", title: "Sigmund", role: "Ton guide pour tout faire en indé", close: "Fermer", send: "Envoyer",
@@ -39,7 +39,7 @@
       soon: "Sigmund arrive bientôt.", down: "Sigmund n'est pas disponible pour le moment. Réessaie plus tard.", offline: "Pas de connexion. Réessaie une fois en ligne.",
       teaser: "Sigmund est artiste jusqu'au bout des ongles : musique, art, artisanat, livres, cinéma et spectacles de toutes sortes.", signup: "Inscris-toi gratuitement pour demander à Sigmund",
       memory: "Ce dont Sigmund se souvient", memoryIntro: "Tes conversations avec Sigmund et ces notes sont gardées pour toi seul, sur tous tes appareils.", memoryEmpty: "Rien pour l'instant. Parle de ta musique à Sigmund et il garde ici l'essentiel.", forgetNote: "Oublier", forgetAll: "Oublier mes conversations et notes", forgetAgain: "Touche encore pour tout oublier", forgotten: "Sigmund a oublié tes conversations et tes notes.", backToChat: "Retour à la conversation",
-      attach: "Joindre un fichier", remove: "Retirer", sending: "Envoi de tes fichiers…", fileType: "Sigmund lit les PDF, le texte, les CSV et les photos (JPEG, PNG, WebP).", fileAudio: "Sigmund ne prend pas les fichiers de musique ou de vidéo.", fileBig: "Ce fichier est trop lourd. Jusqu'à 10 Mo et 10 pages chacun.", fileMany: "Jusqu'à 3 fichiers par question.", fileFailed: "Ce fichier n'est pas parti. Réessaie."
+      attach: "Joindre un fichier", remove: "Retirer", sending: "Envoi de tes fichiers…", fileType: "Sigmund lit les PDF, le texte, les CSV et les photos (JPEG, PNG, WebP).", fileAudio: "Sigmund ne prend pas les fichiers de musique ou de vidéo.", fileBig: "Ce fichier est trop lourd. Jusqu'à 4,5 Mo et 10 pages chacun.", fileMany: "Jusqu'à 3 fichiers par question.", fileFailed: "Ce fichier n'est pas parti. Réessaie."
     },
     es: {
       ask: "Pregunta a Sigmund", title: "Sigmund", role: "Tu guía para hacerlo independiente", close: "Cerrar", send: "Enviar",
@@ -49,7 +49,7 @@
       soon: "Sigmund llega pronto.", down: "Sigmund no está disponible ahora. Inténtalo más tarde.", offline: "Sin conexión. Inténtalo cuando tengas conexión.",
       teaser: "Sigmund es artista hasta la médula: música, arte, artesanía, libros, cine y espectáculos en vivo de todo tipo.", signup: "Regístrate gratis para preguntar a Sigmund",
       memory: "Lo que recuerda Sigmund", memoryIntro: "Tus chats con Sigmund y estas notas se guardan solo para ti, en cualquier dispositivo.", memoryEmpty: "Nada todavía. Cuéntale a Sigmund sobre tu música y él guardará aquí lo principal.", forgetNote: "Olvidar esto", forgetAll: "Olvidar mis chats y notas", forgetAgain: "Toca otra vez para olvidarlo todo", forgotten: "Sigmund ha olvidado tus chats y notas.", backToChat: "Volver al chat",
-      attach: "Adjuntar un archivo", remove: "Quitar", sending: "Enviando tus archivos…", fileType: "Sigmund lee PDF, texto, CSV y fotos (JPEG, PNG, WebP).", fileAudio: "Sigmund no acepta archivos de música ni de vídeo.", fileBig: "Ese archivo es demasiado grande. Hasta 10 MB y 10 páginas cada uno.", fileMany: "Hasta 3 archivos por pregunta.", fileFailed: "Ese archivo no se envió. Inténtalo de nuevo."
+      attach: "Adjuntar un archivo", remove: "Quitar", sending: "Enviando tus archivos…", fileType: "Sigmund lee PDF, texto, CSV y fotos (JPEG, PNG, WebP).", fileAudio: "Sigmund no acepta archivos de música ni de vídeo.", fileBig: "Ese archivo es demasiado grande. Hasta 4,5 MB y 10 páginas cada uno.", fileMany: "Hasta 3 archivos por pregunta.", fileFailed: "Ese archivo no se envió. Inténtalo de nuevo."
     }
   };
   const language = () => {
@@ -72,7 +72,7 @@
   // The files Sigmund reads (sigmund-docs.mjs DOC_TYPES). A browser that doesn't know a type goes by the name's ending.
   const FILE_TYPES = { pdf: "application/pdf", txt: "text/plain", md: "text/markdown", markdown: "text/markdown", csv: "text/csv", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
   const MEDIA_ENDINGS = /\.(mp3|wav|aiff?|flac|m4a|aac|ogg|oga|opus|wma|mid|midi|mp4|m4v|mov|avi|mkv|webm|wmv|3gp)$/i;
-  const MAX_BYTES = 10 * 1024 * 1024, PHOTO_BYTES = 4 * 1024 * 1024, PHOTO_SIDE = 2400;
+  const MAX_BYTES = 4.5 * 1024 * 1024, PHOTO_BYTES = 4 * 1024 * 1024, PHOTO_SIDE = 2400;
   function fileType(file) {
     const ending = String(file.name || "").toLowerCase().split(".").pop();
     const type = String(file.type || "").toLowerCase();
@@ -115,7 +115,7 @@
       const kind = fileType(file);
       if (kind.problem) { setStatus(words[kind.problem]); continue; }
       const ready = await smaller(file, kind.type), type = ready === file ? kind.type : "image/jpeg";
-      if (!ready.size || ready.size > MAX_BYTES || (type.startsWith("image/") && ready.size > 5 * 1024 * 1024)) { setStatus(words.fileBig); continue; }
+      if (!ready.size || ready.size > MAX_BYTES) { setStatus(words.fileBig); continue; }
       picked.push({ file: ready, type });
     }
     renderChips();

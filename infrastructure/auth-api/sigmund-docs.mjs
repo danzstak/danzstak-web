@@ -7,7 +7,7 @@
 //   POST /sigmund/chat    { question, files: [key, ...], ... }                       as before, with the files read
 // Part 1 reads PDF, plain text, Markdown, CSV and photos (JPEG, PNG, WebP). Word, Excel and the other kinds in the row
 // come in part 2 (no reader for them is in the Auth API's packages yet). Audio and video are refused: DanzStak never takes
-// music files. Each file up to 10 MB and 10 pages (owner 21 Dec), 3 a question, 10 a day per member (counted here, on the
+// music files. Each file up to 4.5 MB (owner 21 Dec: "limit 4.5 MB", the most Bedrock reads in one document) and 10 pages (owner 21 Dec), 3 a question, 10 a day per member (counted here, on the
 // server, when a file is read). Files sit in the member's own private folder, users/<their media prefix>/sigmund/: never
 // public (the media bucket only serves signed URLs), erased with the rest of users/ when the member deletes the account
 // (account-eraser.mjs MEDIA_FOLDERS), and deleted with "Forget my chats and notes". Logs carry counts only: never a file
@@ -15,14 +15,14 @@
 import { connectorKey } from "./sigmund-connectors.mjs";
 
 export const DOCS_CONNECTOR = "docs";
-export const DOC_MAX_BYTES = 10 * 1024 * 1024;
+export const DOC_MAX_BYTES = 4.5 * 1024 * 1024; // owner 21 Dec: "limit 4.5 MB", every kind of file
 export const DOC_MAX_PAGES = 10; // owner 21 Dec: "10 pages"
 export const DOCS_PER_QUESTION = 3;
 export const DOCS_PER_DAY = 10;
 // A text file has no pages: 10 pages of text are taken as 30,000 characters (about 3,000 a page).
 export const DOC_TEXT_CHARS = DOC_MAX_PAGES * 3000;
-// The model takes a picture up to 5 MB; the panel makes a bigger photo smaller before it uploads it.
-export const DOC_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+// One limit for every kind, photos too, so the one message stays true; the panel makes a big photo smaller first.
+export const DOC_IMAGE_MAX_BYTES = DOC_MAX_BYTES;
 export const UPLOAD_SECONDS = 15 * 60;
 export const DOC_TYPES = Object.freeze({ "application/pdf": "pdf", "text/plain": "txt", "text/markdown": "md", "text/csv": "csv", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" });
 const EXT_TYPE = Object.freeze(Object.fromEntries(Object.entries(DOC_TYPES).map(([type, ext]) => [ext, type])));
@@ -32,10 +32,10 @@ export const docKeyPattern = prefix => new RegExp(`^users/${prefix}/sigmund/[a-f
 
 // What the member sees when a file can't be read, in the four Help languages.
 export const DOC_WORDS = Object.freeze({
-  en: { off: "Reading files isn't on yet.", type: "Sigmund reads PDF, text, CSV and photos (JPEG, PNG, WebP).", audio: "Sigmund doesn't take music or video files.", big: "That file is too big. Up to 10 MB and 10 pages each.", many: "Up to 3 files a question.", day: "That's 10 files for today. Try again tomorrow.", gone: "That file isn't there anymore. Attach it again.", notLegal: "These are suggestions, not legal advice. Have a music lawyer check it before you sign." },
-  it: { off: "La lettura dei file non è ancora attiva.", type: "Sigmund legge PDF, testo, CSV e foto (JPEG, PNG, WebP).", audio: "Sigmund non accetta file musicali o video.", big: "Il file è troppo grande. Fino a 10 MB e 10 pagine ciascuno.", many: "Fino a 3 file per domanda.", day: "Hai già usato 10 file oggi. Riprova domani.", gone: "Quel file non c'è più. Allegalo di nuovo.", notLegal: "Sono suggerimenti, non consulenza legale. Fallo controllare a un avvocato musicale prima di firmare." },
-  fr: { off: "La lecture des fichiers n'est pas encore active.", type: "Sigmund lit les PDF, le texte, les CSV et les photos (JPEG, PNG, WebP).", audio: "Sigmund ne prend pas les fichiers de musique ou de vidéo.", big: "Ce fichier est trop lourd. Jusqu'à 10 Mo et 10 pages chacun.", many: "Jusqu'à 3 fichiers par question.", day: "Tu as utilisé 10 fichiers aujourd'hui. Réessaie demain.", gone: "Ce fichier n'est plus là. Joins-le à nouveau.", notLegal: "Ce sont des suggestions, pas un conseil juridique. Fais-le relire par un avocat spécialisé en musique avant de signer." },
-  es: { off: "La lectura de archivos aún no está activa.", type: "Sigmund lee PDF, texto, CSV y fotos (JPEG, PNG, WebP).", audio: "Sigmund no acepta archivos de música ni de vídeo.", big: "Ese archivo es demasiado grande. Hasta 10 MB y 10 páginas cada uno.", many: "Hasta 3 archivos por pregunta.", day: "Ya usaste 10 archivos hoy. Inténtalo mañana.", gone: "Ese archivo ya no está. Adjúntalo de nuevo.", notLegal: "Son sugerencias, no asesoramiento legal. Haz que un abogado de música lo revise antes de firmar." }
+  en: { off: "Reading files isn't on yet.", type: "Sigmund reads PDF, text, CSV and photos (JPEG, PNG, WebP).", audio: "Sigmund doesn't take music or video files.", big: "That file is too big. Up to 4.5 MB and 10 pages each.", many: "Up to 3 files a question.", day: "That's 10 files for today. Try again tomorrow.", gone: "That file isn't there anymore. Attach it again.", notLegal: "These are suggestions, not legal advice. Have a music lawyer check it before you sign." },
+  it: { off: "La lettura dei file non è ancora attiva.", type: "Sigmund legge PDF, testo, CSV e foto (JPEG, PNG, WebP).", audio: "Sigmund non accetta file musicali o video.", big: "Il file è troppo grande. Fino a 4,5 MB e 10 pagine ciascuno.", many: "Fino a 3 file per domanda.", day: "Hai già usato 10 file oggi. Riprova domani.", gone: "Quel file non c'è più. Allegalo di nuovo.", notLegal: "Sono suggerimenti, non consulenza legale. Fallo controllare a un avvocato musicale prima di firmare." },
+  fr: { off: "La lecture des fichiers n'est pas encore active.", type: "Sigmund lit les PDF, le texte, les CSV et les photos (JPEG, PNG, WebP).", audio: "Sigmund ne prend pas les fichiers de musique ou de vidéo.", big: "Ce fichier est trop lourd. Jusqu'à 4,5 Mo et 10 pages chacun.", many: "Jusqu'à 3 fichiers par question.", day: "Tu as utilisé 10 fichiers aujourd'hui. Réessaie demain.", gone: "Ce fichier n'est plus là. Joins-le à nouveau.", notLegal: "Ce sont des suggestions, pas un conseil juridique. Fais-le relire par un avocat spécialisé en musique avant de signer." },
+  es: { off: "La lectura de archivos aún no está activa.", type: "Sigmund lee PDF, texto, CSV y fotos (JPEG, PNG, WebP).", audio: "Sigmund no acepta archivos de música ni de vídeo.", big: "Ese archivo es demasiado grande. Hasta 4,5 MB y 10 páginas cada uno.", many: "Hasta 3 archivos por pregunta.", day: "Ya usaste 10 archivos hoy. Inténtalo mañana.", gone: "Ese archivo ya no está. Adjúntalo de nuevo.", notLegal: "Son sugerencias, no asesoramiento legal. Haz que un abogado de música lo revise antes de firmar." }
 });
 export const docWords = language => DOC_WORDS[language] || DOC_WORDS.en;
 
@@ -149,7 +149,7 @@ export function createSigmundDocs({ db, commands, memoryTable, tableName, mediaP
     return { status: 200, data: { uploads } };
   }
 
-  // The member's own uploaded files, checked: their own folder only, the type the name says, 10 MB and 10 pages.
+  // The member's own uploaded files, checked: their own folder only, the type the name says, 4.5 MB and 10 pages.
   async function load(userId, keys, language) {
     const say = docWords(language);
     if (!await on()) return { status: 403, error: say.off };
