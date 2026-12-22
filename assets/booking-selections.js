@@ -97,6 +97,7 @@
   let venues = [];
   let outreachShares = [];
   let revision = "";
+  let ownShows = []; // OWN-SHOWS: the band's own dates, added in Music HQ; listed here, never pitched or counted as bookings
   let accountLoaded = false;
   let dirty = false;
   const accountStatus = document.getElementById("bookingAccountStatus");
@@ -286,7 +287,8 @@
     const transportation = fuel + values.tolls + values.parking + values.vehicleRental;
     const base = transportation + accommodation + meals + values.equipment + values.crew + values.miscellaneous;
     const bookingEmailsUsd = Number(window.danzstakTourManagerBilling?.credits?.sentEmails || 0) * 3.65, bookingEmails = String(values.currency || "USD").toUpperCase() === "USD" ? bookingEmailsUsd : 0;
-    const fees = venues.filter(venue => String(venue.booking?.feeCurrency || "USD").toUpperCase() === String(values.currency || "USD").toUpperCase()).map(venue => ({ status: bookingStatus(venue), amount: Math.max(0, Number(venue.booking?.performanceFee) || 0) }));
+    const fees = venues.filter(venue => String(venue.booking?.feeCurrency || "USD").toUpperCase() === String(values.currency || "USD").toUpperCase()).map(venue => ({ status: bookingStatus(venue), amount: Math.max(0, Number(venue.booking?.performanceFee) || 0) }))
+      .concat(ownShows.filter(show => String(show?.currency || "USD").toUpperCase() === String(values.currency || "USD").toUpperCase()).map(show => ({ status: show.state === "Confirmed" ? "Confirmed" : "Negotiating", amount: Math.max(0, Number(show.fee) || 0) })));
     const confirmedRevenue = Math.max(values.confirmedRevenue, fees.filter(item => item.status === "Confirmed").reduce((sum, item) => sum + item.amount, 0));
     const potentialRevenue = Math.max(values.potentialRevenue, fees.filter(item => !["Declined", "No response"].includes(item.status)).reduce((sum, item) => sum + item.amount, 0));
     const total = base + base * Math.min(100, values.contingencyPercent) / 100 + bookingEmails;
@@ -306,17 +308,21 @@
     result.textContent = money.format(projected); result.classList.toggle("financial-loss", projected < 0); result.classList.toggle("financial-profit", projected >= 0);
     document.getElementById("tmBreakEven").textContent = money.format(estimate.breakEvenRevenue || 0);
     document.getElementById("tmBookingSpend").textContent = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(estimate.bookingEmailsUsd || 0);
-    const calendar = document.getElementById("tourManagerCalendar"), dated = venues.filter(venue => venue.booking?.showDate).sort((a, b) => a.booking.showDate.localeCompare(b.booking.showDate));
+    // Owner 21 Dec 2026: the band's own dates (added in Music HQ) sit on this calendar too, marked as booked outside DanzStak.
+    const calendar = document.getElementById("tourManagerCalendar");
+    const dated = [...venues.filter(venue => venue.booking?.showDate).map(venue => ({ date: venue.booking.showDate, name: venue.name, state: bookingStatus(venue), fee: venue.booking.performanceFee, currency: venue.booking.feeCurrency })),
+      ...ownShows.filter(show => show?.date && show.venue).map(show => ({ date: show.date, name: show.venue, state: show.state || "Confirmed", fee: show.fee, currency: show.currency, outside: true }))].sort((a, b) => a.date.localeCompare(b.date));
     calendar.replaceChildren();
     if (!dated.length) calendar.append(Object.assign(document.createElement("li"), { textContent: "Add proposed dates to selected venues." }));
-    dated.forEach((venue, index) => {
+    dated.forEach((show, index) => {
       if (index) {
-        const previous = dated[index - 1], gap = Math.round((Date.parse(`${venue.booking.showDate}T12:00:00Z`) - Date.parse(`${previous.booking.showDate}T12:00:00Z`)) / 86400000);
-        if (gap > 1) { const open = document.createElement("li"); open.className = "calendar-gap"; open.textContent = `${gap - 1} open night${gap === 2 ? "" : "s"} between ${previous.name} and ${venue.name}; search the route for replacement leads.`; calendar.append(open); }
+        const previous = dated[index - 1], gap = Math.round((Date.parse(`${show.date}T12:00:00Z`) - Date.parse(`${previous.date}T12:00:00Z`)) / 86400000);
+        if (gap > 1) { const open = document.createElement("li"); open.className = "calendar-gap"; open.textContent = `${gap - 1} open night${gap === 2 ? "" : "s"} between ${previous.name} and ${show.name}; search the route for replacement leads.`; calendar.append(open); }
+        if (gap === 0) { const clash = document.createElement("li"); clash.className = "calendar-gap calendar-clash"; clash.textContent = `Two shows on ${show.date}: ${previous.name} and ${show.name}.`; calendar.append(clash); }
       }
-      const row = document.createElement("li"), state = bookingStatus(venue);
-      row.textContent = `${venue.booking.showDate} · ${venue.name} · ${state}${venue.booking.performanceFee ? ` · ${venue.booking.feeCurrency || "USD"} ${Number(venue.booking.performanceFee).toFixed(2)}` : ""}`;
-      if (state === "Confirmed") row.className = "calendar-confirmed";
+      const row = document.createElement("li");
+      row.textContent = `${show.date} · ${show.name} · ${show.state}${show.outside ? " · Booked outside DanzStak" : ""}${Number(show.fee) ? ` · ${show.currency || "USD"} ${Number(show.fee).toFixed(2)}` : ""}`;
+      if (show.state === "Confirmed") row.className = "calendar-confirmed";
       calendar.append(row);
     });
   }
@@ -998,6 +1004,7 @@
       const retainedAdditions = additions.slice(0, Math.max(0, 100 - saved.length));
       venues = [...saved, ...retainedAdditions];
       revision = data.revision || "";
+      ownShows = Array.isArray(data.ownShows) ? data.ownShows : [];
       epkGate = data.epk && typeof data.epk === "object" ? data.epk : null;
       epkChoices = Array.isArray(data.epks) ? data.epks.filter(item => item && /^(?:main|[a-f0-9]{10})$/.test(String(item.epkId || ""))) : [];
       pitchStats = data.stats && typeof data.stats === "object" ? data.stats : null;

@@ -137,6 +137,7 @@ import { createAddressMoveOut } from "./address-moveout.mjs";
 import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUpdate, clubRecordFromItem, clubLabel, sortByClubTier } from "./club-directory.mjs";
 import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-keep.mjs";
 import { purgeKeyVersions } from "./media-purge.mjs";
+import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -7928,6 +7929,30 @@ async function roadLegs(points) {
   }
   return legs;
 }
+
+// OWN-SHOWS: add, edit or delete a show booked outside DanzStak (Music HQ calendar). Read-modify-write on the
+// same booking workspace record, guarded by its revision; nothing is sent to anyone.
+async function bookingOwnShow(userId, data, reply) {
+  const Key = { userId: { S: userId }, tourId: { S: bookingWorkspaceId } };
+  const workspace = await db.send(new GetItemCommand({ TableName: toursTable, Key, ConsistentRead: true }));
+  const currentRevision = workspace.Item?.revision?.S || "";
+  if (typeof data.revision === "string" && data.revision && data.revision !== currentRevision) return reply(409, { error: "Your calendar changed on another device. Reload it, then try again." });
+  let saved = {}; try { saved = workspace.Item?.plan?.S ? JSON.parse(workspace.Item.plan.S) : {}; } catch { return reply(409, { error: "Your saved booking workspace needs to be reloaded before editing." }); }
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) saved = {};
+  const result = applyOwnShowOp(saved.ownShows, data, () => `own_${randomUUID().replace(/-/g, "").slice(0, 12)}`);
+  if (result.error) return reply(result.status || 400, { error: result.error });
+  const at = new Date().toISOString(), revision = randomUUID();
+  const plan = JSON.stringify({ venues: [], artist: {}, tour: cleanTourBudget({}), ...saved, ownShows: result.shows });
+  if (Buffer.byteLength(plan, "utf8") > 250000) return reply(400, { error: "Workspace is too large. Export a copy and reduce the list." });
+  try {
+    await db.send(new PutItemCommand({ TableName: toursTable, Item: { ...(workspace.Item || {}), ...Key, name: { S: "Booking workspace" }, plan: { S: plan }, revision: { S: revision }, updatedAt: { S: at } }, ConditionExpression: currentRevision ? "revision = :revision" : "attribute_not_exists(userId)", ...(currentRevision ? { ExpressionAttributeValues: { ":revision": { S: currentRevision } } } : {}) }));
+  } catch (error) {
+    if (error.name === "ConditionalCheckFailedException") return reply(409, { error: "Your calendar changed on another device. Reload it, then try again." });
+    throw error;
+  }
+  return reply(200, { ownShows: result.shows, ...(result.show ? { show: result.show } : {}), revision });
+}
+
 async function bookingRouteDates(userId, data, reply) {
   const workspace = await db.send(new GetItemCommand({ TableName: toursTable, Key: { userId: { S: userId }, tourId: { S: bookingWorkspaceId } }, ConsistentRead: true }));
   let saved = {}; try { saved = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { saved = {}; }
@@ -8033,14 +8058,15 @@ async function bookingWorkspace(event, method) {
     ]);
     const [sends, opened] = await Promise.all([bookingSendItems(userId), openedOutreachIds(userId)]), bookingEmailCount = sentEmailCount(sends);
     if (!result.Item) return reply(200, { venues: [], artist: {}, tour: cleanTourBudget({}), estimate: tourBudgetEstimate(cleanTourBudget({}), bookingEmailCount), revision: "", epk, epks, stats: withOpens(pitchStats(sends, opened || new Set(), []), opened) });
-    const saved = JSON.parse(result.Item.plan.S), tour = cleanTourBudget(saved.tour), venues = await withVenueFreshness(withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends)), { sort: false }), clubs = await clubRecords();
+    const saved = JSON.parse(result.Item.plan.S), tour = cleanTourBudget(saved.tour), ownShows = storedOwnShows(saved.ownShows), venues = await withVenueFreshness(withPipeline(Array.isArray(saved.venues) ? saved.venues : [], venueEvents(sends)), { sort: false }), clubs = await clubRecords();
     for (const venue of venues) { const club = clubs.get(venue.venueKey); if (club) venue.club = { ...club, label: clubLabel(club) }; }
-    return reply(200, { ...saved, venues, tour, estimate: tourBudgetEstimate(tour, bookingEmailCount, venues), revision: result.Item.revision?.S || "", epk, stats: withOpens(pitchStats(sends, opened || new Set(), venues), opened) });
+    return reply(200, { ...saved, venues, ownShows, tour, estimate: tourBudgetEstimate(tour, bookingEmailCount, [...venues, ...ownShowFees(ownShows)]), revision: result.Item.revision?.S || "", epk, stats: withOpens(pitchStats(sends, opened || new Set(), venues), opened) });
   }
   const data = parseJsonBody(event);
   if (data?.action === "venue_report") return await bookingVenueReport(userId, data, reply);
   if (data?.action === "route_dates") return await bookingRouteDates(userId, data, reply);
   if (data?.action === "accept_date") return await bookingAcceptDate(userId, data, reply);
+  if (data?.action === "own_show") return await bookingOwnShow(userId, data, reply);
   if (!data || !Array.isArray(data.venues) || data.venues.length > 100 || typeof data.revision !== "string") return reply(400, { error: "Provide up to 100 venues and the loaded revision." });
   const text = (value, max = 300) => typeof value === "string" ? value.trim().slice(0, max) : "";
   const https = value => /^https:\/\//i.test(text(value, 600)) ? text(value, 600) : "";
@@ -8061,7 +8087,7 @@ async function bookingWorkspace(event, method) {
   if (venues.some(v => !v)) return reply(400, { error: "Each venue needs a name." });
   if (invalidConfirmation) return reply(400, { error: "A confirmed performance requires a show date and written confirmation evidence." });
   const [savedResult, sends] = await Promise.all([db.send(new GetItemCommand({ TableName: toursTable, Key, ConsistentRead: true })), bookingSendItems(userId)]);
-  let savedVenues = []; try { savedVenues = savedResult?.Item?.plan?.S ? JSON.parse(savedResult.Item.plan.S).venues || [] : []; } catch { savedVenues = []; }
+  let savedVenues = [], savedOwnShows = []; try { const savedPlan = savedResult?.Item?.plan?.S ? JSON.parse(savedResult.Item.plan.S) : {}; savedVenues = savedPlan.venues || []; savedOwnShows = storedOwnShows(savedPlan.ownShows); } catch { savedVenues = []; savedOwnShows = []; }
   savedVenues = savedVenues.filter(venue => venue && typeof venue === "object").map(venue => { const b = venue.booking || {}, status = legacyBookingStatuses.get(b.stage) || b.status || b.stage; return { ...venue, booking: { ...b, status: bookingPipelineStatuses.has(status) ? status : "Not contacted" } }; });
   const events = venueEvents(sends), savedStatus = new Map(withPipeline(savedVenues, events).map(venue => [pipelineVenueId(venue), venue.booking.status]));
   withPipeline(venues, events);
@@ -8071,8 +8097,8 @@ async function bookingWorkspace(event, method) {
   const statuses = Object.fromEntries(venues.map(venue => [pipelineVenueId(venue), { status: venue.booking.status, followUp: venue.booking.followUp, pipeline: venue.booking.pipeline }]));
   const a = data.artist || {};
   const tour = cleanTourBudget(data.tour), bookingEmailCount = sentEmailCount(sends);
-  const estimate = tourBudgetEstimate(tour, bookingEmailCount, venues);
-  const plan = JSON.stringify({ venues: storedVenues(venues), artist: { name: text(a.name, 100), genre: text(a.genre, 100), hometown: text(a.hometown, 160), epk: https(a.epk), pitch: text(a.pitch, 1000) }, tour });
+  const estimate = tourBudgetEstimate(tour, bookingEmailCount, [...venues, ...ownShowFees(savedOwnShows)]);
+  const plan = JSON.stringify({ venues: storedVenues(venues), artist: { name: text(a.name, 100), genre: text(a.genre, 100), hometown: text(a.hometown, 160), epk: https(a.epk), pitch: text(a.pitch, 1000) }, tour, ...(savedOwnShows.length ? { ownShows: savedOwnShows } : {}) });
   if (Buffer.byteLength(plan, "utf8") > 250000) return reply(400, { error: "Workspace is too large. Export a copy and reduce the list." });
   const revision = randomUUID();
   try {
@@ -8109,7 +8135,8 @@ async function bookingIdentity(event) {
   const plan = JSON.stringify({
     venues: Array.isArray(saved.venues) ? saved.venues : [],
     artist: { ...(saved.artist && typeof saved.artist === "object" && !Array.isArray(saved.artist) ? saved.artist : {}), name, hometown },
-    tour: saved.tour && typeof saved.tour === "object" && !Array.isArray(saved.tour) ? saved.tour : cleanTourBudget({})
+    tour: saved.tour && typeof saved.tour === "object" && !Array.isArray(saved.tour) ? saved.tour : cleanTourBudget({}),
+    ...(Array.isArray(saved.ownShows) && saved.ownShows.length ? { ownShows: storedOwnShows(saved.ownShows) } : {})
   });
   if (Buffer.byteLength(plan, "utf8") > 250000) return reply(400, { error: "Workspace is too large. Export a copy and reduce the list." });
   const revision = randomUUID(), timestamp = new Date().toISOString();

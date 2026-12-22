@@ -238,7 +238,7 @@
         "Mantiene tu gira en un solo lugar: el estado de cada sala, de Sin contactar a Confirmado y Tocado, un calendario de conciertos con fecha que avisa de las noches libres, y un presupuesto (combustible, hoteles, comidas, equipo) frente a los cachés confirmados.",
         "Cuando llegan las respuestas, Sugerir fechas propone un orden que acorta los trayectos. Nada cambia hasta que tocas Aceptar estas fechas." ] },
       { id: "hq", q: "¿Qué es Music HQ?", a: [
-        "Tu panel: próximos conciertos, respuestas de contratación que esperan contestación, aperturas del EPK, créditos de email y recordatorios pendientes. Su botón principal es siempre tu siguiente paso: Crear EPK, Publicar EPK o Enviar una propuesta." ] }
+        "Tu panel: próximos conciertos, respuestas de contratación que esperan contestación, aperturas del EPK, créditos de email y recordatorios pendientes. Su botón principal es siempre tu siguiente paso: Crear EPK, Publicar EPK o Enviar una propuesta. Su calendario muestra tus conciertos: una contratación de DanzStak aparece sola cuando tiene fecha y está ofrecida o confirmada. Toca Añadir un concierto para poner también tus propias fechas (fecha, local, horarios, caché, enlace de entradas); se marcan como Reservado fuera de DanzStak y no se envía nada al local. Añadir al calendario las guarda en tu teléfono. Desde Eventos (la pestaña del calendario), Mi calendario lo abre." ] }
     ] },
     { id: "events", title: "Eventos y entradas", articles: [
       { id: "createEvent", q: "¿Cómo publico un evento?", a: [

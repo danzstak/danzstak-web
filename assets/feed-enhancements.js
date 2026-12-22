@@ -1951,6 +1951,20 @@ function renderWorkspace(name) {
     workspace.classList.add("events-workspace");
     if (typeof window.danzstakEvents?.render !== "function") { featureText.textContent = "Events could not load. Reload and try again."; return; }
     window.danzstakEvents.render(workspace, { isCurrent: isCurrentWorkspace, postActionFetch });
+    // OWN-SHOWS (owner 21 Dec 2026: "I don't see a calendar"): the calendar tab opens Events, so its first line takes the
+    // member to their gig calendar in Music HQ (one calendar, one store; Events stays where tickets and nights live).
+    const calendarLink = document.createElement("a");
+    calendarLink.className = "events-my-calendar";
+    calendarLink.href = "feed.html?view=hq#hq-calendar";
+    calendarLink.textContent = feedTranslate("My calendar");
+    calendarLink.addEventListener("click", event => {
+      const hqTab = document.querySelector('.topnav [data-feature="HQ"]');
+      if (!hqTab) return;
+      event.preventDefault();
+      window.danzstakOpenGigCalendar = true;
+      hqTab.click();
+    });
+    workspace.prepend(calendarLink);
     return;
   }
 
