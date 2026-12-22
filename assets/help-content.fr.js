@@ -238,7 +238,7 @@
         "Il garde ta tournée au même endroit : le statut de chaque club, de Pas contacté à Confirmé et Joué, un calendrier des concerts datés avec une alerte pour les soirs libres, et un budget (carburant, hôtels, repas, équipe) comparé aux cachets confirmés.",
         "Quand les réponses sont arrivées, Suggérer des dates propose un ordre qui limite la route. Rien ne change tant que tu n'as pas touché Accepter ces dates." ] },
       { id: "hq", q: "C'est quoi, Music HQ ?", a: [
-        "Ton tableau de bord : prochains concerts, réponses de booking en attente, ouvertures de l'EPK, crédits d'e-mail et relances à faire. Son bouton principal est toujours ta prochaine étape : Créer l'EPK, Publier l'EPK ou Envoyer une proposition." ] }
+        "Ton tableau de bord : prochains concerts, réponses de booking en attente, ouvertures de l'EPK, crédits d'e-mail et relances à faire. Son bouton principal est toujours ta prochaine étape : Créer l'EPK, Publier l'EPK ou Envoyer une proposition. Son calendrier montre tes concerts : une réservation DanzStak y apparaît seule dès qu'elle a une date et qu'elle est proposée ou confirmée. Touche Ajouter un concert pour y mettre aussi tes propres dates (date, salle, horaires, cachet, lien billetterie) ; elles sont marquées Réservé hors DanzStak et rien n'est envoyé à la salle. Ajouter au calendrier les enregistre sur ton téléphone. Depuis Événements (l'onglet calendrier), Mon calendrier l'ouvre." ] }
     ] },
     { id: "events", title: "Événements et billets", articles: [
       { id: "createEvent", q: "Comment publier un événement ?", a: [

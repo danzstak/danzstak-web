@@ -80,6 +80,7 @@ const vm = require("node:vm");
   } };
   const context = vm.createContext({ clubRecords: async () => new Map(), clubLabel: () => "", Buffer, console, randomUUID: () => "rev", toursTable: "Tours", corsHeaders: () => ({}), allowedOrigins: new Set(["https://danzstak.com"]), getAuthenticatedUser: async () => authenticated, parseJsonBody: event => event.body, GetItemCommand, PutItemCommand, QueryCommand, BatchGetItemCommand, UpdateItemCommand, TransactWriteItemsCommand, createHash: require("node:crypto").createHash, db });
   Object.assign(context, await import("./infrastructure/auth-api/booking-pipeline.mjs"), server);
+  Object.assign(context, await import("./infrastructure/auth-api/own-shows.mjs"));
   vm.runInContext(helper, context);
   const report = async body => { const result = await context.bookingWorkspace({ headers: { origin: "https://danzstak.com" }, body: { action: "venue_report", ...body } }, "POST"); return { status: result.statusCode, body: JSON.parse(result.body) }; };
   assert.equal((await report({ kind: "closed", venueKey: "osm-node-999" })).status, 409, "Only a venue on the member's own list can be reported");

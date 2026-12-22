@@ -386,6 +386,7 @@ jobs:
             '.\browser-checks\booking-home.cjs'
             '.\browser-checks\booking-sync.cjs http://127.0.0.1:8132'
             '.\browser-checks\artist-hq.cjs http://127.0.0.1:8132'
+            '.\browser-checks\gig-calendar.cjs http://127.0.0.1:8132'
             '.\browser-checks\comment-icon-tap.cjs'
             '.\browser-checks\shop-photos.cjs'
             '.\browser-checks\profile-friends-menu.cjs'
