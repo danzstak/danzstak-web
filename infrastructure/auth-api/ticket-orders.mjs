@@ -45,7 +45,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, renderQr, otherStripeEvents = async () => false, ticketDispute = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createTicketOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, getWebhookSecret, emailForUser, sendTicketEmail, notifyMember = async () => {}, renderQr, otherStripeEvents = async () => false, ticketDispute = async () => false, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const S = v => ({ S: String(v) }), N = v => ({ N: String(v) });
@@ -165,6 +165,8 @@ export function createTicketOrders({ db, commands, authenticate, corsHeaders, ta
       const email = await emailForUser(order.buyerId.S);
       if (email) await sendTicketEmail({ to: email, event: { title: ev?.title?.S || "Event", venue: [ev?.venueName?.S, ev?.venueAddress?.S].filter(Boolean).join(", "), startsAt: ev?.startsAt?.S, timezone: ev?.timezone?.S || "UTC" }, tier: tier?.name?.S || "Ticket", named, orderId, language: order.buyerLanguage?.S || "", tickets: await Promise.all(tickets.map(async t => ({ ...t, qrPng: await renderQr(`DANZSTAK-TICKET:${order.eventId.S}:${t.code}`) }))) });
     } catch (error) { console.error("Ticket email failed", orderId, error?.name || "error"); }
+    try { await notifyMember({ type: "ticket_bought", userId: order.buyerId.S, id: orderId, title: ev?.title?.S || "Event", quantity, ticketEventId: order.eventId.S, at }); }
+    catch (error) { console.error("Ticket notice failed", orderId, error?.name || "error"); }
   }
 
   async function webhook(event) {

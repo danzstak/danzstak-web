@@ -44,12 +44,12 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
     return { ok: true, json: async () => ({ id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" }) };
   };
   let clockMs = Date.parse("2026-12-13T10:00:00Z");
-  const notices = [];
+  const notices = [], told = [];
   const orders = m.createShopOrders({
     db, commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
     authenticate: async event => event.user || "", corsHeaders: origin => origin === "https://danzstak.com" ? { "access-control-allow-origin": origin } : {},
     tableName: "T", getStripeKey: async () => "sk_test_abc", emailForUser: async id => `${id}@example.test`, signMedia: key => `https://cdn.example/${key}`,
-    notifySeller: async notice => notices.push(notice), fetchImpl, clock: () => clockMs, env: {}
+    notifySeller: async notice => notices.push(notice), notifyMember: async notice => { told.push(notice); if (notice.type === "shop_shipped") throw new Error("mail is down"); }, fetchImpl, clock: () => clockMs, env: {}
   });
   const call = (method, rawPath, { user = buyer, origin = "https://danzstak.com", body } = {}) => orders({ requestContext: { http: { method } }, rawPath, headers: { origin }, user, body: body === undefined ? undefined : JSON.stringify(body) });
   const checkoutPath = `/marketplace/bazaar/${product}/checkout`;
@@ -112,6 +112,7 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
   assert.equal(db.get(m.orderKey(first.orderId)).shipTo.M.city.S, "Bologna");
   await hooks(signed(session(first.orderId)));
   assert.equal(notices.length, 1, "Stripe's retry doesn't tell the seller twice");
+  assert.deepEqual(told.map(n => [n.type, n.userId, n.id, n.test]), [["shop_bought", buyer, first.orderId, true]], "the buyer is told once too, and a test says so");
   assert.deepEqual([notices[0].sellerId, notices[0].quantity, notices[0].title], [seller, 1, "Latch-On 12-inch"]);
 
   // An abandoned checkout: its stock goes back once.
@@ -165,6 +166,7 @@ const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, Transac
   order = db.get(m.orderKey(first.orderId));
   assert.equal(order.status.S, "received");
   assert.equal(order.releaseAfter.S, "2026-12-17T10:00:00.000Z", "the buyer's word makes it releasable now");
+  assert.deepEqual(told.map(n => [n.type, n.userId]), [["shop_bought", buyer], ["shop_shipped", buyer], ["shop_arrived", seller]], "each step tells the other member once, and a message that can't be sent never undoes the step");
   r = await call("GET", "/marketplace/sales", { user: seller });
   assert.equal(JSON.parse(r.body).orders[0].shipTo, undefined, "the address leaves the seller's view once it arrived");
 

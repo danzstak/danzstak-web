@@ -63,7 +63,7 @@ function form(data, prefix = "", out = new URLSearchParams()) {
   return out;
 }
 
-export function createShopOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, emailForUser, signMedia = () => "", notifySeller = async () => {}, fetchImpl = fetch, clock = Date.now, env = process.env }) {
+export function createShopOrders({ db, commands, authenticate, corsHeaders, tableName, getStripeKey, emailForUser, signMedia = () => "", notifySeller = async () => {}, notifyMember = async () => {}, fetchImpl = fetch, clock = Date.now, env = process.env }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand } = commands;
   const json = (statusCode, data, headers = {}) => ({ statusCode, headers: { ...headers, "content-type": "application/json", "cache-control": "no-store" }, body: JSON.stringify(data) });
   const nowIso = () => new Date(clock()).toISOString();
@@ -172,6 +172,14 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
     try { await db.send(new UpdateItemCommand({ TableName: tableName, Key: bazaarKey(productId), UpdateExpression: "SET inventory = inventory + :q", ConditionExpression: "attribute_exists(pk)", ExpressionAttributeValues: { ":q": N(quantity) } })); } catch {}
   }
 
+  // Owner 2026-12-22: each step reaches the other member by email, in SYNC and in the bell. A message that can't be sent
+  // never undoes the step itself.
+  async function tell(type, order, at) {
+    const orderId = text(order, "orderId");
+    try { await notifyMember({ type, userId: text(order, type === "shop_arrived" ? "sellerId" : "buyerId"), id: orderId, title: text(order, "title"), quantity: num(order, "quantity"), at, test: text(order, "environment") !== "live" }); }
+    catch (failure) { console.error("Order notice failed", type, orderId, failure?.name || "error"); }
+  }
+
   async function paid(session) {
     const orderId = session?.metadata?.danzstak_order || session?.client_reference_id;
     if (!ID.test(String(orderId || ""))) return;
@@ -193,8 +201,11 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
         ...(paymentIntent ? [{ Put: { TableName: tableName, Item: { ...paymentKey(paymentIntent), orderId: S(orderId) } } }] : [])
       ] }));
     } catch { return; }
-    try { await notifySeller({ sellerId: text(order, "sellerId"), orderId, title: text(order, "title"), quantity: num(order, "quantity"), at }); }
-    catch (failure) { console.error("Sale notice failed", orderId, failure?.name || "error"); }
+    const test = text(order, "environment") !== "live";
+    await Promise.all([
+      Promise.resolve().then(() => notifySeller({ sellerId: text(order, "sellerId"), orderId, title: text(order, "title"), quantity: num(order, "quantity"), at, test })).catch(failure => console.error("Sale notice failed", orderId, failure?.name || "error")),
+      tell("shop_bought", order, at)
+    ]);
   }
 
   // A card dispute freezes the order: it is never paid out while one is open. A won dispute puts it back where it was;
@@ -298,6 +309,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
         { Put: { TableName: tableName, Item: { ...releaseKey(releaseAfter, orderId), orderId: S(orderId) } } }
       ] }));
     } catch { return json(409, { error: "This order is already marked shipped." }, headers); }
+    await tell("shop_shipped", order, at);
     return json(200, { order: view({ ...order, status: S("shipped"), carrier: S(shipment.carrier), tracking: S(shipment.tracking), shippedAt: S(at), releaseAfter: S(releaseAfter) }, "seller") }, headers);
   }
 
@@ -316,6 +328,7 @@ export function createShopOrders({ db, commands, authenticate, corsHeaders, tabl
         { Put: { TableName: tableName, Item: { ...releaseKey(at, orderId), orderId: S(orderId) } } }
       ] }));
     } catch { return json(409, { error: "You already said it arrived." }, headers); }
+    await tell("shop_arrived", order, at);
     return json(200, { order: view({ ...order, status: S("received"), receivedAt: S(at), releaseAfter: S(at) }, "buyer") }, headers);
   }
 

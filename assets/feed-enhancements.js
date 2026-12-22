@@ -142,6 +142,23 @@ const GIFT_NOTICE_TEMPLATES = Object.freeze({
   founding: "Founding member gift: a free AI EPK and AI profile"
 });
 const GIFT_NOTICE_PAGES = Object.freeze({ translationMinutes: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html", bookingEmails: "booking.html", signalSends: "signal.html#distribution", founding: "epk.html" });
+// Owner 2026-12-22: each step of a purchase shows in the bell (order-notices.mjs), and SYNC's Orders chat has the same.
+const ORDER_NOTICE_TEMPLATES = Object.freeze({
+  shop_bought: "You bought {item}. We'll tell you when it ships.",
+  shop_shipped: "{item} is on its way. Tap when it arrives.",
+  shop_arrived: "{item} arrived. Your money is on its way.",
+  ticket_bought: "Your tickets for {item} are ready.",
+  purchase: "Payment received: {item}"
+});
+const PURCHASE_NOTICE_NAMES = Object.freeze({ bookingEmails: "Booking emails", bookingContact: "Booking contact", dsNumber: "DS number", aiEpk: "AI EPK", aiRedesign: "AI redesign", aiProfile: "AI profile", aiShop: "AI shop", aiNews: "AI newsletter", phone: "Phone activation" });
+const PURCHASE_NOTICE_PAGES = Object.freeze({ bookingEmails: "booking.html", bookingContact: "booking.html", dsNumber: "messages.html", aiEpk: "epk.html", aiRedesign: "epk.html", aiProfile: "profile.html", aiShop: "store.html?manage=1", aiNews: "newsletters.html", phone: "messages.html" });
+function orderNoticeHref(notice) {
+  const id = value => /^[a-f0-9-]{36}$/i.test(String(value || "")) ? encodeURIComponent(value) : "";
+  if (notice.type === "purchase") return PURCHASE_NOTICE_PAGES[notice.product] || "feed.html";
+  if (notice.type === "shop_arrived") return "store.html?manage=1#sales";
+  if (notice.type === "ticket_bought") return id(notice.ticketEventId) && id(notice.orderId) ? `event.html?id=${id(notice.ticketEventId)}&order=${id(notice.orderId)}` : "events.html";
+  return "orders.html";
+}
 function socialBadgeCount(notices) {
   return (Array.isArray(notices) ? notices : []).filter(notice => notice && notice.type !== "friend_accepted").length;
 }
@@ -1585,17 +1602,18 @@ function renderWorkspace(name) {
           return;
         }
         for (const notice of data.notifications) {
-          const person = notice.type === "gift" || notice.type === "shop_sale" ? { memberId: "", name: "DanzStak", picture: "assets/danzstak-logo.png" }
+          const person = notice.type === "gift" || notice.type === "shop_sale" || ORDER_NOTICE_TEMPLATES[notice.type] ? { memberId: "", name: "DanzStak", picture: "assets/danzstak-logo.png" }
             : notice.memberId
             ? { memberId: notice.memberId, name: notice.name, picture: notice.picture }
             : people.get(String(notice.email || "").toLowerCase());
           const displayName = person?.name || feedTranslate("DanzStak member");
           const memberId = String(person?.memberId || "").trim();
           const profileHref = memberId ? `profile.html?member=${encodeURIComponent(memberId)}` : "";
-          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment", "gift", "shop_sale", "referral", "booked-news"].includes(notice.type) ? notice.type : "friend_request";
+          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment", "gift", "shop_sale", ...Object.keys(ORDER_NOTICE_TEMPLATES), "referral", "booked-news"].includes(notice.type) ? notice.type : "friend_request";
           // One running sentence, the name in bold (F8). Every template goes through the translation layer.
           const say = (template, values = {}, bold = ["name"]) => kit.sentence(feedTranslate(template), { name: displayName, ...values }, bold);
           const text = kind === "shop_sale" ? say(Number(notice.quantity) > 1 ? "You sold {item} × {count}. Ship it from My shop." : "You sold {item}. Ship it from My shop.", { item: String(notice.title || feedTranslate("an item")), count: Math.max(1, Number(notice.quantity) || 1) }, ["item"])
+            : ORDER_NOTICE_TEMPLATES[kind] ? say(ORDER_NOTICE_TEMPLATES[kind], { item: kind === "purchase" ? feedTranslate(PURCHASE_NOTICE_NAMES[notice.product] || "an item") + (Number(notice.quantity) > 1 ? ` × ${Number(notice.quantity)}` : "") : String(notice.title || feedTranslate("an item")) }, ["item"])
             : kind === "gift" ? say(GIFT_NOTICE_TEMPLATES[notice.product] || "Gift from {name}", { name: "DanzStak", count: Math.max(1, Number(notice.quantity) || 1) }, ["name"])
             // REFERRAL: a friend who joined with your invite code reached 75% (the server counted them and added credits).
             : kind === "referral" ? say(Number(notice.quantity) > 1 ? "{name} joined with your code: {count} booking email credits" : "{name} joined with your code: 1 booking email credit", { count: Math.max(1, Number(notice.quantity) || 1) })
@@ -1614,6 +1632,7 @@ function renderWorkspace(name) {
             : say("{name} sent you a friend request.");
           // Where a tap on the row goes: the post, the booking thread, the Tribe, the chat or the person.
           const open = kind === "shop_sale" ? { href: "store.html?manage=1#sales" }
+            : ORDER_NOTICE_TEMPLATES[kind] ? { href: orderNoticeHref(notice) }
             : kind === "gift" ? { href: GIFT_NOTICE_PAGES[notice.product] || "feed.html" }
             : kind === "referral" ? { href: "dashboard.html#dashInvite" }
             : kind === "booked-news" ? { href: /^[a-f0-9]{24}$/.test(String(notice.draftId || "")) ? `signal.html?draft=${notice.draftId}` : "signal.html" }

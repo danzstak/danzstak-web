@@ -161,7 +161,7 @@ export function verifyStripeSignature(payload, header, secret, currentTime = Dat
   return signatures.some(signature => { if (!/^[a-f0-9]{64}$/i.test(signature)) return false; const candidate = Buffer.from(signature, "hex"); return candidate.length === expected.length && timingSafeEqual(candidate, expected); });
 }
 
-export function createTourManagerBilling({ db, commands, authenticate, corsHeaders, tableName, sendBookingEmail, sendBookingReply, validateOutreachEpkLink, verifyArtist = null, accountEmail = async () => "", notifyBookingReply = async () => {}, env = process.env, fetcher = fetch, clock = Date.now, aliasGenerator = generateSyncNetworkAlias, mailDomainProblem = createMailDomainCheck({ clock }), aiEpkReady = async () => ({ ok: false, error: "AI builder coming soon" }), cardCredit = null }) {
+export function createTourManagerBilling({ db, commands, authenticate, corsHeaders, tableName, sendBookingEmail, sendBookingReply, validateOutreachEpkLink, verifyArtist = null, accountEmail = async () => "", notifyBookingReply = async () => {}, notifyPurchase = async () => {}, env = process.env, fetcher = fetch, clock = Date.now, aliasGenerator = generateSyncNetworkAlias, mailDomainProblem = createMailDomainCheck({ clock }), aiEpkReady = async () => ({ ok: false, error: "AI builder coming soon" }), cardCredit = null }) {
   const { GetItemCommand, PutItemCommand, QueryCommand, TransactWriteItemsCommand, UpdateItemCommand } = commands;
   // Spec 47 part 2: the EPK a pitch carries is the one its venue link names (EPK#OUTREACH#<outreachId>, written by the
   // Auth API when the link is made); gates, verification and holds are checked on that EPK, never only the first one.
@@ -1029,6 +1029,13 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     return true;
   }
 
+  // Owner 2026-12-22: a purchase reaches the buyer by email, in SYNC and in the bell. The grant is already saved, so a
+  // message that can't be sent never fails Stripe's event.
+  async function tellBuyer(verified, product, quantity = 1) {
+    try { await notifyPurchase({ userId: verified.userId, id: verified.session.id, product, quantity, at: new Date(clock()).toISOString(), test: verified.session.livemode !== true }); }
+    catch (error) { console.error("Purchase notice failed", product, error?.name || "error"); }
+  }
+
   async function webhook(event) {
     if (!paymentsAllowed()) return response(503, { error: "Tour Manager payment webhook is not configured." });
     const payload = rawBody(event), signature = event.headers?.["stripe-signature"] || event.headers?.["Stripe-Signature"];
@@ -1091,21 +1098,26 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (cardCredit && verified.session.creditCents) await cardCredit.spend(verified.userId, checkoutKey(verified.userId, verified.session.id), verified.session.creditCents);
     if (verified.product === CONTACT_PRODUCT) {
       const granted = await grantContactUnlock(notification, verified);
+      if (granted) await tellBuyer(verified, "bookingContact");
       return response(200, { received: true, contactUnlocked: granted, venueKey: verified.venueKey, duplicate: !granted });
     }
     if (verified.product === AI_EPK_PRODUCT) {
       const granted = await grantAiEpk(notification, verified);
+      if (granted) await tellBuyer(verified, { redesign: "aiRedesign", profile: "aiProfile", shop: "aiShop", news: "aiNews" }[verified.kind] || "aiEpk");
       return response(200, { received: true, aiEpkBuildGranted: granted, kind: verified.kind, duplicate: !granted });
     }
     if (verified.product === PHONE_PRODUCT) {
       const granted = await grantPhoneEntitlement(notification, verified);
+      if (granted) await tellBuyer(verified, "phone");
       return response(200, { received: true, phoneActivationEntitled: granted, provisioningStatus: "pending_provisioning", duplicate: !granted });
     }
     if (verified.product === SYNC_NETWORK_PRODUCT) {
       const assigned = await grantSyncNetworkEntitlement(notification, verified);
+      if (assigned.granted) await tellBuyer(verified, "dsNumber");
       return response(200, { received: true, syncNetworkNumberAssigned: assigned.granted, alias: assigned.alias, duplicate: !assigned.granted, duplicatePurchase: assigned.duplicatePurchase });
     }
     const granted = await grantCredits(notification, verified);
+    if (granted) await tellBuyer(verified, "bookingEmails", verified.quantity);
     return response(200, { received: true, creditsIssued: granted ? verified.quantity : 0, duplicate: !granted });
   }
 

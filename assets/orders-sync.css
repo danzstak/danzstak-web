@@ -1,0 +1,13 @@
+/* SYNC → Orders (orders-sync.js): built on the booking thread's messages; only what is new here. */
+.order-message p{overflow-wrap:anywhere}
+.order-message__hint{color:var(--sync-muted,#5b6472);font-size:.8rem}
+.order-message__go{min-height:48px;margin:6px 0;padding:0 20px;border:0;border-radius:24px;background:#15803d;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.order-message__go:disabled{opacity:.6;cursor:default}
+.order-message__status:empty{display:none}
+.order-message__status{color:#b42318;font-weight:700}
+.order-message__link,.order-message__all{display:inline-flex;align-items:center;min-height:44px;color:#0c57bd;font-weight:800;text-decoration:underline}
+.order-message__all{display:flex;justify-content:center}
+.dark-mode .order-message__link,.dark-mode .order-message__all{color:#9cc9ff}
+.order-message__go:focus-visible,.order-message__link:focus-visible,.order-message__all:focus-visible{outline:3px solid #f3a449;outline-offset:2px}
+/* No "Online" line under this name, so it takes the header's full height. */
+body.messages-page.is-orders-thread .conversation-header .conversation-name{grid-row:1 / span 2!important;align-self:center!important}
