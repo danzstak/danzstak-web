@@ -150,6 +150,9 @@
   async function usePublishedEpk({ save = false, clearHandoff = false, auto = false } = {}) {
     const button = document.getElementById("usePublishedEpk");
     if (button) button.disabled = true;
+    // Owner 21 Dec ("you can do better with this page"): the check on page load ran quietly before, but left
+    // "Finding your published EPK…" or "Publish your EPK…" on screen while the header already showed View EPK.
+    const statusBefore = accountStatus.textContent;
     accountStatus.textContent = "Finding your published EPK…";
     try {
       // Spec 47: an act can publish several EPKs. Use the one picked with "Use this EPK for booking", else the original when
@@ -157,8 +160,13 @@
       // was not, and this said "Publish your EPK").
       const pick = bookingEpk();
       const query = pick && pick.epkId !== "main" ? `?epk=${encodeURIComponent(pick.epkId)}` : "";
-      const response = await fetchWithTimeout(`https://api.danzstak.com/epk${query}`, { credentials: "include", cache: "no-store" });
-      const data = await response.json().catch(() => ({}));
+      let response = await fetchWithTimeout(`https://api.danzstak.com/epk${query}`, { credentials: "include", cache: "no-store" });
+      let data = await response.json().catch(() => ({}));
+      // A pick that has since been unpublished falls back to the act's published EPK instead of failing.
+      if (response.ok && query && (!data.published || !data.publicId)) {
+        response = await fetchWithTimeout("https://api.danzstak.com/epk", { credentials: "include", cache: "no-store" });
+        data = await response.json().catch(() => ({}));
+      }
       if (!response.ok) throw new Error(data.error || "Your EPK could not be loaded.");
       if (!data.published || !data.publicId) throw new Error("Publish your EPK before adding it to a booking inquiry.");
       const kit = data.kit && typeof data.kit === "object" ? data.kit : {};
@@ -184,7 +192,7 @@
       }
       const changed = Object.entries(next).some(([key, value]) => value && current[key] !== value);
       paintPitchingAs();
-      if (auto && !changed && !clearHandoff) return true;
+      if (auto && !changed && !clearHandoff) { accountStatus.textContent = statusBefore; return true; }
       dirty = true;
       persist();
       render();
@@ -198,6 +206,8 @@
       if (clearHandoff) clearEpkHandoffQuery();
       return true;
     } catch (error) {
+      // On page load, a workspace that already pitches with a saved EPK link keeps it and says nothing.
+      if (auto && !clearHandoff && artist().epk) { accountStatus.textContent = statusBefore; return false; }
       accountStatus.textContent = error.name === "AbortError" ? "Your EPK took too long to load. Try again." : error.message;
       return false;
     } finally {

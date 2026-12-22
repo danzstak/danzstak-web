@@ -41,10 +41,10 @@ assert.doesNotMatch(hq, /messages\.html#bookings/, "the retired hash handoff doe
 assert.doesNotMatch(hq, /innerHTML|insertAdjacentHTML|outerHTML/);
 assert.match(css, /min-height:44px/);
 assert.match(css, /@media\(max-width:760px\)/);
-assert.match(booking, /assets\/booking-selections\.js\?v=47/);
+assert.match(booking, /assets\/booking-selections\.js\?v=48/);
 assert.match(bookingJs, /searchParams\.get\("focusVenue"\)/);
 assert.match(bookingJs, /focusFollowUpVenue\(followUpFocusVenue\)/);
-assert.match(worker, /danzstak-shell-v1392/);
+assert.match(worker, /danzstak-shell-v1393/);
 assert.match(worker, /\/assets\/artist-hq\.js/);
 assert.match(worker, /\/assets\/artist-hq\.css/);
 

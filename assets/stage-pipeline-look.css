@@ -1,0 +1,42 @@
+/* The Stage → Pipeline on the site's shared look (owner 21 Dec 2026: "you can do better with this page. It looks
+   different than the rest of the site"). Kit tokens from ds-tokens.css, the same canvas, type scale and cards as Music
+   HQ, the EPK Builder and the venue map. Layout and words are unchanged; only the look moves. */
+body:has(main .credit-panel){
+  --stage-canvas:#F4F4F2;--stage-surface:#fff;--stage-ink:#0B0B0C;--stage-muted:#62656C;--stage-line:rgb(201 204 209 / .6);
+  font-family:Archivo,"DanzStak Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:22px;color:var(--stage-ink);
+  background-color:var(--stage-canvas)
+}
+html:has(body main .credit-panel){background:#F4F4F2}
+/* The hometown keeps its accent (stripe, eyebrows); the repeating motif behind the whole page (it read as lined paper) goes. */
+body[data-tour-hometown]:has(main .credit-panel){background-color:var(--stage-canvas);background-image:linear-gradient(var(--tour-accent),var(--tour-accent));background-size:100% 4px;background-repeat:no-repeat}
+body:has(main .credit-panel) main{width:min(1080px,calc(100% - 24px));margin:16px auto 24px}
+body:has(main .credit-panel) main h1{margin:2px 0 6px;font:900 28px/32px Archivo,system-ui,sans-serif;letter-spacing:-.01em}
+body:has(main .credit-panel) main h2{font:800 22px/28px Archivo,system-ui,sans-serif;margin:2px 0 8px}
+body:has(main .credit-panel) main h3{font:800 17px/22px Archivo,system-ui,sans-serif}
+body:has(main .credit-panel) main .eyebrow{font:700 12px/16px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.08em}
+body:has(main .credit-panel) main .intro{margin:0 0 12px;font-size:15px;line-height:22px;color:var(--stage-muted)}
+/* One card per section, like Music HQ's tiles and the EPK Builder: white on the canvas, hairline, 16px corners. Panels
+   inside a section stay flat (owner 15-D: no boxes inside boxes). */
+body:has(main .credit-panel) main>:is(.artist-workspace,.credit-panel,.tour-manager-dashboard,.pitch-stats,.route-dates,.selection-toolbar,.selected-venue-grid>.venue-card){
+  margin:12px 0;padding:16px;border:1px solid var(--stage-line);border-radius:16px;background:var(--stage-surface);box-shadow:none
+}
+body:has(main .credit-panel) main>.selected-venue-grid{gap:12px}
+body:has(main .credit-panel) main>.selected-venue-grid>.venue-card{border:1px solid var(--stage-line);border-radius:16px;background:var(--stage-surface);padding:0}
+body:has(main .credit-panel) .tour-stat strong{font-size:22px;line-height:28px}
+body:has(main .credit-panel) .tour-stat span{font-size:13px}
+body:has(main .credit-panel) #bookingAccountStatus{margin:8px 0 0;font-size:13px;line-height:18px;color:var(--stage-muted)}
+body:has(main .credit-panel) #bookingAccountStatus:empty{display:none}
+/* Refresh is a labelled text button beside Add venues, not a bare icon on its own line. */
+body:has(main .credit-panel) .booking-workspace-actions{align-items:center}
+body:has(main .credit-panel) .booking-workspace-actions .quiet-reload{min-height:44px;padding:0 12px;font-size:15px}
+/* Booking emails: one count. The heading carries "N ready to send"; the bar beside it keeps only Buy credits. */
+body:has(main .credit-panel) .credit-panel{display:grid;grid-template-columns:minmax(0,1fr)}
+body:has(main .credit-panel) .credit-panel>.buy-credits{grid-row:2;justify-self:start;margin:4px 0 8px;padding:0;border:0;background:transparent}
+body:has(main .credit-panel) .credit-panel>.buy-credits .buy-credits__balance{display:none}
+body:has(main .credit-panel) .credit-panel h2{margin-bottom:2px}
+body:has(main .credit-panel) .credit-panel details summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+/* "8 ready to send" reads as one heading: the count button takes the heading's type, not the button's. */
+body:has(main .credit-panel) .credit-panel h2 .tour-stat-inline,body:has(main .credit-panel) .credit-panel h2 .tour-stat-inline :is(strong,span){font:inherit;color:inherit}
+body:has(main .credit-panel) .credit-panel details{margin:0}
+body:has(main .credit-panel) .credit-panel details+details{border-top:1px solid var(--stage-line)}
+body:has(main .credit-panel) #bookingCreditStatus:empty{display:none}
