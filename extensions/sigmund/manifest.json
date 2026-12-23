@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Sigmund by DanzStak",
+  "version": "0.1.0",
+  "description": "Keeps your DanzStak track list beside your royalty society's own page, ready to copy in. You sign in, check and submit.",
+  "minimum_chrome_version": "110",
+  "icons": { "32": "icons/32.png", "192": "icons/192.png" },
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Sigmund", "default_popup": "popup.html" },
+  "content_scripts": [{ "matches": ["https://danzstak.com/setlists.html*"], "js": ["handoff.js"], "run_at": "document_start" }],
+  "content_security_policy": { "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'" }
+}

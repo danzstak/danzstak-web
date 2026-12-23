@@ -73,6 +73,8 @@
       },
       tours: sources.tours?.tours || [],
       bookingWorkspace: sources.bookingWorkspace || { venues: [], artist: {} },
+      // Your track lists for royalties, as you saved them.
+      trackLists: Array.isArray(sources.trackLists?.lists) ? sources.trackLists.lists : [],
       // Queue 5a2: your albums, with which of your uploads are in each (the files themselves are listed, not included).
       albums: Array.isArray(sources.albums?.albums) ? sources.albums.albums : [],
       // Sigmund's memory of you: your chats with him and the notes he keeps about you (you can clear both in his panel).

@@ -37,6 +37,14 @@
         { list: ["Starter Pack: an AI EPK and 11 booking emails, $22.20.", "Club Pack: an AI EPK and 21 booking emails, $34.98.", "Tour Pack: an AI EPK, 31 booking emails and the Tour Itinerary, $45.05."] },
         "The emails stay on your account until you send them.",
         { soon: "The packs aren't on sale yet. Single booking emails are." } ] },
+      { id: "trackLists", q: "How do track lists for royalties work?", a: [
+        { price: "Free" },
+        "Menu → Track lists. Write down the show and what you played: title, artist, and the writers if you know them. A list only, never audio.",
+        "You can paste a list, choose a text or CSV file, or copy a past list.",
+        "For a show in the Netherlands, DanzStak suggests BumaStemra. You sign in to your own MijnBumaStemra account and submit the list there. DanzStak doesn't submit it for you.",
+        "You don't have to be a BumaStemra member. You need a free MijnBumaStemra account, and it does not make you a member. Royalties go to the writers of the works played, and DanzStak can't promise a payment.",
+        "The day after a gig on your calendar, DanzStak reminds you once, and once more on day 3 if there is no list. You can turn this off at the bottom of Track lists."
+      ] },
       { id: "newsletter", q: "How do newsletters work?", a: [
         { price: "Free" },
         "Anyone on DanzStak can have a list and send newsletters, with or without an EPK: a New Year's update, a show, any news. Fans join your email list from the mail button on your profile, or say yes right after they follow you. In Music HQ → Newsletters you write to them: start from a template (new release, show, tour dates, merch, thank you) or a blank page, add a preview line, up to 4 pictures, up to 4 track links, a video and one button, send yourself a test, then send. It goes out as a designed email from \"<your act> via DanzStak\" with an issue number and each fan's own unsubscribe link. Writing and sending are free, one newsletter a day.",

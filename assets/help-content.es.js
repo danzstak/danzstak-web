@@ -31,6 +31,14 @@
         { list: ["Starter Pack: un EPK con IA y 11 correos de contratación, $22.20.", "Club Pack: un EPK con IA y 21 correos de contratación, $34.98.", "Tour Pack: un EPK con IA, 31 correos de contratación y el Tour Itinerary, $45.05."] },
         "Los correos se quedan en tu cuenta hasta que los envíes.",
         { soon: "Los paquetes todavía no están a la venta. Los correos de contratación sueltos, sí." } ] },
+      { id: "trackLists", q: "¿Cómo funcionan las listas de temas para los derechos?", a: [
+        { price: "Gratis" },
+        "Menú → Listas de temas. Anota la fecha y lo que tocaste: título, artista y los autores si los conoces. Solo una lista, nunca audio.",
+        "Puedes pegar una lista, elegir un archivo de texto o CSV, o copiar una lista anterior.",
+        "Para una fecha en los Países Bajos, DanzStak sugiere BumaStemra. Entras en tu propia cuenta de MijnBumaStemra y envías allí la lista. DanzStak no la envía por ti.",
+        "No tienes que ser miembro de BumaStemra. Necesitas una cuenta gratuita de MijnBumaStemra, que no te convierte en miembro. Los derechos van a los autores de las obras tocadas, y DanzStak no puede prometer un pago.",
+        "El día después de una fecha de tu calendario, DanzStak te lo recuerda una vez, y otra el tercer día si no hay lista. Puedes desactivarlo al final de Listas de temas."
+      ] },
       { id: "newsletter", q: "¿Cómo funcionan las newsletters?", a: [
         { price: "Gratis" },
         "Cualquiera en DanzStak puede tener una lista y mandar newsletters, con o sin EPK: el saludo de Año Nuevo, un concierto, cualquier noticia. Los fans se apuntan a tu lista de correo con el botón del sobre de tu perfil, o dicen que sí justo después de seguirte. En Music HQ → Boletines les escribes: empieza con una plantilla (nuevo lanzamiento, concierto, fechas de gira, merch, gracias) o una página en blanco, añade una línea de vista previa, hasta 4 fotos, hasta 4 enlaces a temas, un vídeo y un botón, envíate una prueba y luego envía. Sale como un correo diseñado de \"<tu proyecto> via DanzStak\", con un número de edición y el enlace de cada fan para darse de baja. Escribir y enviar es gratis, una newsletter al día.",

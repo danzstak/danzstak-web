@@ -33,6 +33,7 @@ const context = vm.createContext({
   gigMessageFields: () => ({}),
   referralNoticeFields: () => ({}),
   bookedNoticeFields: () => ({}),
+  setListNoticeFields: () => ({}),
   userPoolId: 'pool',
   console: { warn() {} },
   JSON, Set, Map

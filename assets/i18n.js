@@ -686,6 +686,16 @@
   pt:["Você vendeu {item}. Envie pela Minha loja.","Você vendeu {item} × {count}. Envie pela Minha loja.","um item"]
  };
  for(const [language,values] of Object.entries(saleNotices))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(saleNoticeKeys.map((key,index)=>[key,values[index]])));
+ // Track lists for royalties (set-lists.mjs): the bell the day after a gig, and the Music HQ shortcut.
+ const setListKeys=["You played {item}. Add your track list for royalties.","Track lists"];
+ const setLists={
+  it:["Hai suonato a {item}. Aggiungi la lista dei brani per i diritti.","Liste brani"],
+  fr:["Tu as joué à {item}. Ajoute ta liste de titres pour les droits.","Listes de titres"],
+  es:["Tocaste en {item}. Añade tu lista de temas para los derechos.","Listas de temas"],
+  de:["Du hast im {item} gespielt. Füge deine Trackliste für die Tantiemen hinzu.","Tracklisten"],
+  pt:["Você tocou em {item}. Adicione sua lista de faixas para os direitos.","Listas de faixas"]
+ };
+ for(const [language,values] of Object.entries(setLists))Object.assign(dictionaries[language]||(dictionaries[language]={}),Object.fromEntries(setListKeys.map((key,index)=>[key,values[index]])));
  // Each step of a purchase in the bell (owner 2026-12-22, order-notices.mjs).
  const orderNoticeKeys=["You bought {item}. We'll tell you when it ships.","{item} is on its way. Tap when it arrives.","{item} arrived. Your money is on its way.","Your tickets for {item} are ready.","Tickets sold for {item}: {count}","Payment received: {item}","Booking emails","Booking contact","DS number","AI EPK","AI redesign","AI profile","AI shop","AI newsletter","Phone activation"];
  const orderNotices={

@@ -83,6 +83,7 @@
         engagementNotifications: "/engagement-notifications",
         tours: "/tours",
         bookingWorkspace: "/booking-pipeline",
+        trackLists: "/set-lists",
         albums: "/albums?full=1",
         sigmund: "/sigmund"
       };

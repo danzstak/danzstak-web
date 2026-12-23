@@ -1,11 +1,21 @@
 # 65 · Set lists for royalties: one portal for DJs and bands
 
 Queue rows: SETLIST-UPLOAD, DJ-PLAYED-ROYALTIES, SETLIST-REMINDER, SIGMUND-EXTENSION.
-Status: PLAN. Build only after the 24 December work, and in the order below.
+Status: the first society, **BumaStemra (Netherlands), was built on 22 Dec 2026** at the owner's order; see "Built" below. The rest is PLAN.
 Schema: `docs/tasks/65-setlist-royalties.sql` (run and tested on PostgreSQL on 22 Dec 2026; needs version 15 or later).
 
 A DJ or band uploads the track list from a gig once. DanzStak matches each song to its writers and prepares it for
 every royalty society that accepts it. The societies pay the writers. DanzStak never handles royalties.
+
+## Built: track lists and BumaStemra (22 Dec 2026)
+
+- Page `setlists.html` (Menu → Track lists, and under the gig calendar in Music HQ); server `infrastructure/auth-api/set-lists.mjs`, `GET`/`POST /set-lists`. Lists live in the member's own tours partition (DynamoDB), so the PostgreSQL schema beside this file is **not** used and no second database is paid for. Delete my account erases them; Download my data includes them.
+- Statuses: Draft → Ready → Exported → Submitted. Submitted needs the member's own yes to a second question. Any change goes back to Draft.
+- Reminder: a bell notice at noon at the venue the day after a Confirmed or Played show, once more on day 3, never when a list exists, the gig was marked "Not needed" or reminders are off. An address whose time zone isn't known gets 20:00 UTC. It is a bell notice, not a SYNC message.
+- Society facts (`assets/set-list-core.js`), read 22 Dec 2026: members and non-members, manual or Excel, portal section "Live" (https://bumastemra.nl/set-en-speellijsten/). The deadline is shown only inside the member's account, under Kalender (https://bumastemra.nl/faq/waar-vind-ik-de-deadline-informatie/), so DanzStak shows no date. Suggested for shows in the Netherlands only: no official page was found that says whether shows abroad may be filed there.
+- **Off until the owner brings it:** BumaStemra's own Excel file. Its columns are not on the public page. Put the mapping in `SOCIETIES.bumastemra.excel` (same shape as `PLAIN`; several sheets work). Until then the download is DanzStak's own layout, and the page says not to upload it.
+- **Off until the terms are read:** filling the portal's form. `extensions/sigmund/` shows the list to copy from; `adapters.js` has BumaStemra switched off and the manifest asks for no access to its site. Not listed in any store.
+- Checks: `test-set-lists.cjs`, `browser-checks/set-lists.cjs` (CI), `browser-checks/sigmund-extension.cjs` (by hand; needs Playwright's own Chromium).
 
 ## What the owner said (22 Dec 2026)
 

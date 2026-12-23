@@ -31,6 +31,14 @@
         { list: ["Starter Pack: un EPK con l'AI e 11 email di booking, $22.20.", "Club Pack: un EPK con l'AI e 21 email di booking, $34.98.", "Tour Pack: un EPK con l'AI, 31 email di booking e il Tour Itinerary, $45.05."] },
         "Le email restano sul tuo account finché non le invii.",
         { soon: "I pacchetti non sono ancora in vendita. Le singole email di booking sì." } ] },
+      { id: "trackLists", q: "Come funzionano le liste brani per i diritti?", a: [
+        { price: "Gratis" },
+        "Menu → Liste brani. Scrivi la serata e cosa hai suonato: titolo, artista e gli autori se li conosci. Solo una lista, mai audio.",
+        "Puoi incollare una lista, scegliere un file di testo o CSV, o copiare una lista passata.",
+        "Per una serata nei Paesi Bassi, DanzStak suggerisce BumaStemra. Accedi al tuo account MijnBumaStemra e invii lì la lista. DanzStak non la invia per te.",
+        "Non devi essere membro di BumaStemra. Serve un account MijnBumaStemra gratuito, che non ti rende membro. I diritti vanno agli autori dei brani suonati, e DanzStak non può promettere un pagamento.",
+        "Il giorno dopo una serata nel tuo calendario, DanzStak te lo ricorda una volta, e un'altra il terzo giorno se la lista manca. Puoi disattivarlo in fondo a Liste brani."
+      ] },
       { id: "newsletter", q: "Come funzionano le newsletter?", a: [
         { price: "Gratis" },
         "Chiunque su DanzStak può avere una lista e mandare newsletter, con o senza EPK: gli auguri di Capodanno, un concerto, qualsiasi notizia. I fan si iscrivono alla tua lista email dal pulsante della posta sul tuo profilo, o dicono sì subito dopo averti seguito. In Music HQ → Newsletter scrivi a loro: parti da un modello (nuova uscita, concerto, date del tour, merch, grazie) o da una pagina vuota, aggiungi una riga di anteprima, fino a 4 foto, fino a 4 link ai brani, un video e un pulsante, mandati una prova e poi invia. Parte come email impaginata da \"<il tuo progetto> via DanzStak\", con il numero dell'uscita e il link di ogni fan per annullare l'iscrizione. Scrivere e inviare è gratis, una newsletter al giorno.",

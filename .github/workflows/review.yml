@@ -516,6 +516,7 @@ jobs:
             '.\browser-checks\sync-orders.cjs'
             '.\browser-checks\ticket-ready.cjs'
             '.\browser-checks\my-shows.cjs'
+            '.\browser-checks\set-lists.cjs'
             '.\browser-checks\founding-card.cjs'
             '.\browser-checks\profile-name-once.cjs'
             '.\browser-checks\profile-save-status.cjs'
