@@ -250,6 +250,11 @@
     "status": "301"
   },
   {
+    "source": "/setlists.html/",
+    "target": "/setlists.html",
+    "status": "301"
+  },
+  {
     "source": "/shows.html/",
     "target": "/shows.html",
     "status": "301"

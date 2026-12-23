@@ -143,6 +143,7 @@ import { BOOKING_WORKSPACE_ID, clubFromPlace, clubUpsert, clubStats, clubStatsUp
 import { GOOGLE_PLACES_ON, mergeVenue, savable, withProvenance } from "./google-keep.mjs";
 import { purgeKeyVersions } from "./media-purge.mjs";
 import { applyOwnShowOp, ownShowFees, storedOwnShows } from "./own-shows.mjs";
+import { createSetLists, setListNoticeFields } from "./set-lists.mjs";
 
 const db = new DynamoDBClient({ region: "us-west-1" });
 const s3 = new S3Client({ region: "us-west-1" });
@@ -792,6 +793,8 @@ async function memberProfileName(userId) {
 // The people who bought tickets for a gig, and the promoter's message to them (gig-messages.mjs).
 const gigBuyers = createGigBuyers({ db, commands: { GetItemCommand, QueryCommand }, tableName: marketplaceTable, memberName: memberProfileName });
 const gigMessages = createGigMessages({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: marketplaceTable, noticesTable: engagementNotificationsTable, gigBuyers, emailForUser: userId => accountForSub(userId), isBlocked: (viewer, member) => isBlockedPair(viewer, member), newsletter: (artistId, memberId, options) => fanList.forMember(artistId, memberId, options) });
+// Track lists for royalties (set-lists.mjs): the member's own lists and the reminder the day after a gig.
+const setLists = createSetLists({ db, commands: { GetItemCommand, PutItemCommand, DeleteItemCommand, QueryCommand, ScanCommand }, authenticate: getAuthenticatedUser, corsHeaders, toursTable, noticesTable: engagementNotificationsTable, emailForUser: userId => accountForSub(userId), newId: length => randomUUID().replace(/-/g, "").slice(0, length) });
 const ticketOrders = createTicketOrders({
   db,
   commands: { GetItemCommand, PutItemCommand, QueryCommand, UpdateItemCommand, TransactWriteItemsCommand },
@@ -1222,6 +1225,8 @@ function safeReturnPath(value) {
   if (path === "/ops.html" || path === "/redeem.html") return path;
   // Sigmund sign-in: back to the connect screen after DanzStak sign-in (sigmund-oauth.mjs); only this exact shape.
   if (/^\/connect\.html\?req=[A-Za-z0-9_-]{43}$/.test(path)) return path;
+  // The track list reminder: back to that gig's list (set-lists.js). Percent-encoded words only, so no other address fits.
+  if (/^\/setlists\.html(\?gig=[A-Za-z0-9%._~*()'!-]{1,1500})?$/.test(path)) return path;
   return /^\/messages\.html\?invite=[A-Za-z0-9_-]{43}$/.test(path) ? path : "";
 }
 
@@ -4189,7 +4194,7 @@ async function getEngagementNotifications(event) {
   const actorMembers = new Map(actorMemberEntries);
   const notifications = items.map(item => {
     const profile = actorProfiles.get(item.actorEmail?.S || "") || {};
-    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
+    return { type: item.type.S, memberId: actorMembers.get(item.actorEmail?.S || "") || "", name: profile.name || "DanzStak member", picture: profile.picture || "", ...(item.postId?.S ? { postId: item.postId.S } : {}), ...(item.groupId?.S ? { groupId: item.groupId.S, groupName: item.groupName?.S || "Tribe" } : {}), ...(item.type.S === "booking_reply" ? { name: item.venueName?.S || "A venue", outreachId: item.outreachId?.S || "", venueName: item.venueName?.S || "A venue", verb: item.verb?.S || "answered your pitch", proposedDate: item.proposedDate?.S || "" } : {}), preview: item.preview?.S || "", ...giftNoticeFields(item), ...saleNoticeFields(item), ...orderNoticeFields(item), ...gigMessageFields(item), ...referralNoticeFields(item), ...bookedNoticeFields(item), ...setListNoticeFields(item), createdAt: item.createdAt.S, unread: item.read?.BOOL !== true };
   })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 100);
@@ -8580,10 +8585,16 @@ async function hourly() {
     try { tight = await tightStore().daily({ deadline: start + 25000 }); }
     catch (error) { console.error("Tight database count failed", { errorName: error?.name || "Error" }); }
   }
+  // Track list reminders the day after a gig (set-lists.mjs).
+  let trackLists = null;
+  if (Date.now() < start + 25000) {
+    try { trackLists = await setLists.remind({ deadline: start + 26000 }); }
+    catch (error) { console.error("Track list reminders failed", { errorName: error?.name || "Error" }); }
+  }
   let pickup = null;
   try { pickup = await pressPickup().run({ deadline: start + 27000 }); }
   catch (error) { console.error("Press pickup failed", { errorName: error?.name || "Error" }); }
-  return { erase, payouts, ticketPayouts, signups, tight, pickup };
+  return { erase, payouts, ticketPayouts, signups, tight, trackLists, pickup };
 }
 // The managing session makes press reply tokens by invoking the function directly (IAM only, never the web).
 // Code runs the founding gift pass once after its deploy by invoking the function directly (founding-gift.mjs).
@@ -8838,6 +8849,10 @@ async function routeRequest(event) {
 
     if (method === "POST" && path === "/tour/manual-venue") return await addManualBookingVenue(event);
 
+    if (path === "/set-lists") {
+      if (!allowedOrigins.has(event.headers?.origin)) return { statusCode: 403, headers: corsHeaders(event.headers?.origin), body: JSON.stringify({ error: "Forbidden origin" }) };
+      return await setLists.handle(event, method);
+    }
     if ((method === "GET" || method === "POST") && path === "/booking-pipeline") return await bookingWorkspace(event, method);
     if (method === "PATCH" && path === "/booking-pipeline/identity") return await bookingIdentity(event);
     if ((method === "GET" || method === "POST" || method === "DELETE") && path === "/epk") return await epkWorkspace(event, method);

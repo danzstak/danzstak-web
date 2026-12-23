@@ -1605,18 +1605,19 @@ function renderWorkspace(name) {
           return;
         }
         for (const notice of data.notifications) {
-          const person = notice.type === "gift" || notice.type === "shop_sale" || ORDER_NOTICE_TEMPLATES[notice.type] ? { memberId: "", name: "DanzStak", picture: "assets/danzstak-logo.png" }
+          const person = notice.type === "gift" || notice.type === "set_list" || notice.type === "shop_sale" || ORDER_NOTICE_TEMPLATES[notice.type] ? { memberId: "", name: "DanzStak", picture: "assets/danzstak-logo.png" }
             : notice.memberId
             ? { memberId: notice.memberId, name: notice.name, picture: notice.picture }
             : people.get(String(notice.email || "").toLowerCase());
           const displayName = person?.name || feedTranslate("DanzStak member");
           const memberId = String(person?.memberId || "").trim();
           const profileHref = memberId ? `profile.html?member=${encodeURIComponent(memberId)}` : "";
-          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment", "gift", "shop_sale", ...Object.keys(ORDER_NOTICE_TEMPLATES), "gig_message", "referral", "booked-news"].includes(notice.type) ? notice.type : "friend_request";
+          const kind = notice.type === "friend_accepted" || ["booking_reply", "plan", "message", "group_everyone", "reaction", "tag", "reply", "comment", "gift", "shop_sale", ...Object.keys(ORDER_NOTICE_TEMPLATES), "gig_message", "referral", "booked-news", "set_list"].includes(notice.type) ? notice.type : "friend_request";
           // One running sentence, the name in bold (F8). Every template goes through the translation layer.
           const say = (template, values = {}, bold = ["name"]) => kit.sentence(feedTranslate(template), { name: displayName, ...values }, bold);
           const text = kind === "shop_sale" ? say(Number(notice.quantity) > 1 ? "You sold {item} × {count}. Ship it from My shop." : "You sold {item}. Ship it from My shop.", { item: String(notice.title || feedTranslate("an item")), count: Math.max(1, Number(notice.quantity) || 1) }, ["item"])
             : ORDER_NOTICE_TEMPLATES[kind] ? say(ORDER_NOTICE_TEMPLATES[kind], { item: kind === "purchase" ? feedTranslate(PURCHASE_NOTICE_NAMES[notice.product] || "an item") + (Number(notice.quantity) > 1 ? ` × ${Number(notice.quantity)}` : "") : String(notice.title || feedTranslate("an item")), count: Math.max(1, Number(notice.quantity) || 1) }, ["item"])
+            : kind === "set_list" ? say("You played {item}. Add your track list for royalties.", { item: String(notice.title || "") }, ["item"])
             : kind === "gift" ? say(GIFT_NOTICE_TEMPLATES[notice.product] || "Gift from {name}", { name: "DanzStak", count: Math.max(1, Number(notice.quantity) || 1) }, ["name"])
             // REFERRAL: a friend who joined with your invite code reached 75% (the server counted them and added credits).
             : kind === "referral" ? say(Number(notice.quantity) > 1 ? "{name} joined with your code: {count} booking email credits" : "{name} joined with your code: 1 booking email credit", { count: Math.max(1, Number(notice.quantity) || 1) })
@@ -1638,6 +1639,7 @@ function renderWorkspace(name) {
           const open = kind === "shop_sale" ? { href: "store.html?manage=1#sales" }
             : ORDER_NOTICE_TEMPLATES[kind] ? { href: orderNoticeHref(notice) }
             : kind === "gig_message" ? { href: "messages.html?section=orders" }
+            : kind === "set_list" ? { href: notice.gig ? `setlists.html?gig=${encodeURIComponent(notice.gig)}` : "setlists.html" }
             : kind === "gift" ? { href: GIFT_NOTICE_PAGES[notice.product] || "feed.html" }
             : kind === "referral" ? { href: "dashboard.html#dashInvite" }
             : kind === "booked-news" ? { href: /^[a-f0-9]{24}$/.test(String(notice.draftId || "")) ? `signal.html?draft=${notice.draftId}` : "signal.html" }
