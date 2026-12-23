@@ -418,7 +418,8 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (entitlement.Item?.status?.S === "active" && validSyncNetworkAlias(entitlement.Item?.alias?.S)) {
       return response(200, { entitled: true, status: "active", alias: entitlement.Item.alias.S, testMode: testMode() }, headers);
     }
-    const returnBaseUrl = /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(String(env.SYNC_NETWORK_NUMBER_RETURN_BASE_URL || ""))
+    // The review-site return address is for test payments only: a live buyer always comes back to danzstak.com.
+    const returnBaseUrl = testMode() && /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(String(env.SYNC_NETWORK_NUMBER_RETURN_BASE_URL || ""))
       ? String(env.SYNC_NETWORK_NUMBER_RETURN_BASE_URL).replace(/\/$/, "")
       : "https://danzstak.com";
     const syncCatalog = syncNetworkCatalog(!testMode());
@@ -504,10 +505,10 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       receivesSms: false,
       emergencyCalling: false,
       deviceOtpRequired: true,
-      checkoutAvailable: liveKey() ? Boolean(syncNetworkPaymentsAllowed()) : env.SYNC_NETWORK_NUMBER_TEST_CHECKOUT_ENABLED === "true",
+      checkoutAvailable: Boolean(syncNetworkPaymentsAllowed()),
       unitAmountCents: SYNC_NETWORK_NUMBER_UNIT_CENTS,
       currency: "usd",
-      testMode: !liveKey(),
+      testMode: testMode(), // only when a test key is really loaded: the card then says no real money is charged
       priceId: syncNetworkCatalog(liveKey()).priceId
     }, headers);
   }
@@ -1336,6 +1337,8 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
   // A checkout that Stripe refuses (or that never reaches Stripe) answers one translated line, never the
   // generic "Authentication service error". Nothing is stored before Stripe returns a session, so nothing was charged.
   async function guardedCheckout(event, start) {
+    // The old review site still shows test prices and "No real money is charged", so it can't start a live payment.
+    if (liveKey() && String(event?.headers?.origin || event?.headers?.Origin || "") === "https://review.danzstak.com") return response(403, { error: "This is an old test site. Open danzstak.com to buy." }, browserHeaders(event));
     try { return await start(event); }
     catch (error) {
       if (!error?.stripeFailure && !/^Stripe /.test(String(error?.message || "")) && error?.name !== "AbortError") throw error;
