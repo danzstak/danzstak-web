@@ -72,6 +72,7 @@ import { createSigmundMemory } from "./sigmund-memory.mjs";
 import { createAiLimit } from "./ai-limits.mjs";
 import { cleanTownLook, createHometownLook } from "./hometown-look.mjs";
 import { createSigmund } from "./sigmund.mjs";
+import { createSigmundGuest } from "./sigmund-guest.mjs";
 import { createSigmundDocs } from "./sigmund-docs.mjs";
 import { createSigmundData } from "./sigmund-data.mjs";
 import { giftNotice, giftNoticeFields } from "./gift-notice.mjs";
@@ -495,6 +496,13 @@ const directoryRows = () => sigmundCached(mcpDirectoryCache, async () => (await 
   ProjectionExpression: "venueKey, #kind, #name, locality, address, website, categories, genres, regions, languages, country, tier, #status, outletStatus, outletKind, rejectedWhy, contactVerdict, checkedAt, lastSeenAt, bookings, replies, payToPlayTickets, payToPlayFee",
   ExpressionAttributeNames: { "#kind": "kind", "#name": "name", "#status": "status" }
 }, 20000)).map(item => Object.fromEntries(Object.entries(item).map(([field, value]) => [field, sv(value)]))));
+// Sigmund's open page (sigmund-guest.mjs): a few questions or a press kit roast for anyone, before joining.
+let sigmundGuestInstance = null;
+const sigmundGuest = () => sigmundGuestInstance ||= createSigmundGuest({
+  db, commands: { UpdateItemCommand }, tableName: toursTable, corsHeaders,
+  answer: request => sigmundHandler().answer(request), draft: request => sigmundHandler().draft(request),
+  salt: process.env.AWS_LAMBDA_FUNCTION_NAME || "danzstak", log: (message, details) => console.log(message, details)
+});
 const sigmundMcp = () => sigmundMcpInstance ||= createSigmundMcp({
   db, commands: { UpdateItemCommand }, tableName: toursTable,
   loadDirectory: () => directoryRows(),
@@ -611,7 +619,7 @@ function aiEpkHandler() {
     sigmundSearch = braveSearch({ apiKey: braveKey });
     // Write it with AI (task 19) shares the provider and the key.
     aiShop = createAiShop({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm, fetchImage: safeFetchImage() });
-    aiProfile = createAiProfile({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm });
+    aiProfile = createAiProfile({ db, commands: { GetItemCommand, UpdateItemCommand }, authenticate: getAuthenticatedUser, corsHeaders, tableName: toursTable, llm, fetchPage: safeFetchPage({ timeoutMs: 4000, maxBytes: 300000 }) });
     return createAiEpk({
       db,
       commands: { GetItemCommand, PutItemCommand, UpdateItemCommand, TransactWriteItemsCommand },
@@ -8669,6 +8677,7 @@ async function routeRequest(event) {
     // Saved media and Pictures (SIGMUND-ART) before Ask Sigmund's /sigmund/*, which answers 405 to any other path
     // (owner 18 Dec: Saved media "Couldn't load": a signed-in GET /sigmund/art never reached its handler).
     if (path === EVENT_ART_PATH) { const eventArtResponse = await eventArt.handle(event, method, path); if (eventArtResponse) return eventArtResponse; }
+    if (path === "/sigmund/chat") { const guestResponse = await sigmundGuest().handle(event, method, path); if (guestResponse) return guestResponse; }
     if (path === "/sigmund/chat") { const buildsResponse = await sigmundBuilds.handle(event, method, path); if (buildsResponse) return buildsResponse; }
     if (path === "/sigmund/art") { const artResponse = await sigmundArt.handle(event, method, path); if (artResponse) return artResponse; }
     // Before the Ask Sigmund handler too (it answers 405 for any other /sigmund/* path).

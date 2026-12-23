@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.danzstak.com https://www.rampify.dev; style-src 'self'; script-src 'self' https://www.rampify.dev; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="no-referrer">
+  <title>Sigmund: he knows the biz | DanzStak</title>
+  <link rel="canonical" href="https://danzstak.com/sigmund.html">
+  <script src="/assets/canonical.js?v=3"></script>
+  <meta name="description" content="Ask Sigmund about booking, contracts, royalties and press, or let him roast your press kit. No sign-up.">
+  <link rel="icon" href="/assets/sigmund-connector/icon-192.png" sizes="192x192" type="image/png">
+  <!-- Sigmund's open page (owner 2026-12-23: "sooner or later they need to be fans of sigmund", "he knows the biz",
+       "guys who are in the biz need to have guys that know then biz"). Server: infrastructure/auth-api/sigmund-guest.mjs. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DanzStak">
+  <meta property="og:title" content="Sigmund knows the biz. Let him roast your press kit.">
+  <meta property="og:description" content="Ask him about booking, contracts, royalties and press, or paste your press kit and brace yourself. No sign-up.">
+  <meta property="og:url" content="https://danzstak.com/sigmund.html">
+  <meta property="og:image" content="https://danzstak.com/assets/danzstak-sigmund-card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Sigmund, with his blue face and orange mustache: he knows the biz">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/assets/epk-howto.css?v=1">
+  <link rel="stylesheet" href="/assets/sigmund-open.css?v=1">
+  <script src="/assets/sigmund-open.js?v=1" defer></script>
+<script src="/assets/rampify-conversions.js?v=1" defer></script>
+<script defer src="https://www.rampify.dev/tracker.js" data-site-id="39463432-b561-4909-918a-8720e4f656aa"></script>
+</head>
+<body>
+  <main class="howto so">
+    <header class="howto-top">
+      <a href="/"><img class="howto-logo" src="/assets/danzstak-logo.png" width="64" height="64" alt="DanzStak"></a>
+    </header>
+    <section class="so-hero">
+      <img class="so-face" src="/assets/sigmund-face.jpg" width="160" height="160" alt="Sigmund">
+      <div>
+        <h1 data-so="title">He knows the biz.</h1>
+        <p class="howto-lede" data-so="lede">If you're in the biz, you need a guy who knows the biz. Meet Sigmund. Ask him anything, or let him roast your press kit.</p>
+      </div>
+    </section>
+
+    <div class="so-tabs" role="tablist">
+      <button type="button" role="tab" id="soTabRoast" aria-controls="soForm" aria-selected="true" data-so="tabRoast">Roast my press kit</button>
+      <button type="button" role="tab" id="soTabAsk" aria-controls="soForm" aria-selected="false" data-so="tabAsk">Ask him</button>
+    </div>
+    <form id="soForm" class="so-form" novalidate>
+      <label for="soBox" id="soLabel" data-so="labelRoast">Your press kit's link</label>
+      <textarea id="soBox" rows="2" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://"></textarea>
+      <div class="so-row"><button type="submit" class="howto-go" id="soGo" data-so="goRoast">Roast it</button><span id="soLeft" class="so-left"></span></div>
+      <div id="soTry" class="so-try" hidden></div>
+    </form>
+    <section id="soOut" class="so-out" aria-live="polite" hidden></section>
+
+    <section class="so-join" id="soJoin" hidden>
+      <h2 data-so="joinTitle">Like him? He works here.</h2>
+      <p data-so="joinText">On DanzStak he builds your press kit with you, finds the clubs that fit and helps you write to them. You press send.</p>
+      <h3 data-so="paperTitle">Another set of eyes on the paperwork</h3>
+      <p data-so="paperText">Members can hand him a contract. He says what it means in plain words and points out what to watch for. It's not legal advice: he'll tell you to see a music lawyer before you sign.</p>
+      <a class="howto-go" href="/?src=sigmund" data-so="join">Join DanzStak free</a>
+    </section>
+
+    <p class="howto-note" data-so="note">Sigmund is DanzStak's AI. He reads only the page you give him, and DanzStak doesn't keep what you ask here. He can be wrong, so check prices, dates and deals, and have a music lawyer read a contract before you sign.</p>
+    <p class="howto-foot"><a href="/" data-so="home">DanzStak, the digital clubhouse for booking and press</a> · <a href="/privacy.html" data-so="privacy">Privacy</a></p>
+  </main>
+</body>
+</html>

@@ -13,7 +13,7 @@ const output = path.resolve("docs/screenshots/profile-ai");
 const widths = (process.env.WIDTHS || "320,360,390,430,1366").split(",").map(Number);
 const json = body => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
 const DISCLAIMER = "AI drafts can be wrong or out of date. DanzStak doesn't verify them. You must review every word, and you're responsible for what you publish or send. No guarantee of bookings or press. We never train AI on your content.";
-const DRAFT = { bio: "Guitar and vocals in Night Shift. Oakland punk, fast and loud, still booking basement shows.", location: "Oakland", work: "Guitar and vocals in Night Shift", website: "https://nightshift.bandcamp.com", handles: ["nightshift", "night.shift.oak", "nightshiftband"] };
+const DRAFT = { story: "We started in an Oakland basement in 2019.\n\nSignal Lost came out on Hazard Records in 2024.", bio: "Guitar and vocals in Night Shift. Oakland punk, fast and loud, still booking basement shows.", location: "Oakland", work: "Guitar and vocals in Night Shift", website: "https://nightshift.bandcamp.com", handles: ["nightshift", "night.shift.oak", "nightshiftband"] };
 
 async function shot(page, name) {
   for (let attempt = 1; ; attempt++) {
@@ -116,6 +116,7 @@ const geometry = (page, root) => page.evaluate(root => ({
         const form = page.locator(".edit-profile-panel");
         assert.equal(await form.locator("[name=bio]").inputValue(), DRAFT.bio);
         assert.equal(await form.locator("[name=location]").inputValue(), "Oakland");
+        assert.equal(await form.locator("[name=story]").inputValue(), DRAFT.story, `${label}: the About page is written too`);
         assert.equal(await form.locator("[name=work]").inputValue(), DRAFT.work);
         assert.equal(await form.locator("[name=website]").inputValue(), DRAFT.website);
         assert.equal(await form.locator("[name=handle]").inputValue(), "night.shift.oak");

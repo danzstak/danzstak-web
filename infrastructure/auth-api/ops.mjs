@@ -128,7 +128,7 @@ export function activeOf(days, records) {
 // as "other"; no tag at all as "direct". Tags: letters, digits and dashes, at most 24.
 // "ref": a sign-up that came with a member's invite code (REFERRAL), whatever link it came from.
 // "producthunt", "facebook", "youtube": the launch plan's links (LAUNCH-KIT, owner 17 Dec); Product Hunt goes up 24 Dec.
-export const SOURCE_TAGS = Object.freeze(["card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu", "prlog", "producthunt", "facebook", "youtube", "ref", "mcp-claude", "mcp-chatgpt", "mcp-other"]);
+export const SOURCE_TAGS = Object.freeze(["sigmund", "card", "shop", "press", "bsky", "masto", "flyer", "epk", "pitch", "invite", "share", "tiktok", "instagram", "xmas-card", "uk", "eu", "prlog", "producthunt", "facebook", "youtube", "ref", "mcp-claude", "mcp-chatgpt", "mcp-other"]);
 export const SOURCE_KINDS = Object.freeze(["signup", "waitlist"]);
 export const SOURCE_DAYS = 30;
 // Page visits (owner 2026-12-09: "how many landing page hits", "put that in the admin panel"): the landing, UK and EU

@@ -227,7 +227,7 @@
   }
   function screenResult() {
     const d = lastDraft, list = el("dl", "profile-ai-draft");
-    for (const [label, value] of [["Bio", d.bio], ["Location", d.location], ["Work", d.work], ["Website", d.website]]) if (value) list.append(el("dt", "", label), Object.assign(el("dd"), { textContent: value }));
+    for (const [label, value] of [["Bio", d.bio], ["Your story", d.story], ["Location", d.location], ["Work", d.work], ["Website", d.website]]) if (value) list.append(el("dt", "", label), Object.assign(el("dd"), { textContent: value }));
     const handles = el("div", "epk-ai-chips"); let picked = "";
     if (d.handles.length) {
       list.append(el("dt", "", "@username ideas"), Object.assign(el("dd"), {}));
@@ -273,6 +273,7 @@
     const form = panel(); if (!form) return;
     filled = true;
     const set = (name, value) => { if (value && form.elements[name]) { form.elements[name].value = value; form.elements[name].dispatchEvent(new Event("input", { bubbles: true })); } };
+    if (!form.elements.story?.value.trim()) set("story", d.story); // never over the member's own story
     set("bio", d.bio); set("location", d.location); set("work", d.work); set("website", d.website);
     if (handle) putHandle(handle);
     form.elements.bio?.closest("details")?.setAttribute("open", "");

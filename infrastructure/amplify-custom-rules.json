@@ -310,6 +310,21 @@
     "status": "301"
   },
   {
+    "source": "/sigmund.html/",
+    "target": "/sigmund.html",
+    "status": "301"
+  },
+  {
+    "source": "/sigmund",
+    "target": "/sigmund.html",
+    "status": "301"
+  },
+  {
+    "source": "/sigmund/",
+    "target": "/sigmund.html",
+    "status": "301"
+  },
+  {
     "source": "/sigmund-connector.html/",
     "target": "/sigmund-connector.html",
     "status": "301"

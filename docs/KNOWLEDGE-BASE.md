@@ -144,6 +144,7 @@ The member-facing Menu page "How DanzStak works" is written from this section (q
 
 | Fact | Value | Since |
 | --- | --- | --- |
+| Sigmund's open page | Anyone can ask him or have a press kit roasted with no account: 3 free a day a visitor, 80 a day for all visitors; members keep 30 a day each; his daily spending cap stays $15, members and visitors together, until DanzStak gets users. His line: **"He knows the biz."** | Owner 23 Dec 2026: "sooner or later they need to be fans of sigmund", "he knows the biz", "keep it $15", "until danzstak get users" |
 | Doors open | Thursday 24 December 2026 (Christmas Eve) | 2026-12-11 (owner: "launch date coming christmas eve"; was Wed 23 Dec) |
 | Sign-up limit | 250 accounts, anyone with the link, then a waitlist; started 29 Nov (was 25, invite-only) | 2026-11-29 |
 | Grade needed | A in every category; doors never open below A | 2026-11-19 |
