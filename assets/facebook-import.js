@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const API='https://api.danzstak.com',MAX_MEDIA=100*1024*1024,MAX_FILE=2*1024*1024*1024;
-  let dialog=null,activeWorker=null,loaded=null,running=false,stopping=false,changed=false,trigger=null;
+  let dialog=null,activeWorker=null,loaded=null,running=false,stopping=false,changed=false,trigger=null,onDone=null;
   const selected=new Set(),profileFields=new Set(),sharedApprovals=new Set(),missingMediaApprovals=new Set(),itemAudiences=new Map();
   function node(tag,text,className){const el=document.createElement(tag);if(text)el.textContent=text;if(className)el.className=className;return el;}
   async function importFetch(url,options={},timeoutMs=15000){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);try{return await fetch(url,{...options,signal:controller.signal});}catch(error){if(error?.name==='AbortError')throw Error('The import took too long. Completed items are kept; check your connection and retry.');throw Error('DanzStak cannot continue the import right now. Completed items are kept; check your connection and retry.');}finally{clearTimeout(timer);}}
@@ -15,7 +15,7 @@
     const file=dialog.querySelector('input[type=file]');file.addEventListener('change',()=>readAll([...(file.files||[])]));
     dialog.querySelector('[data-close]').addEventListener('click',close);
     dialog.addEventListener('cancel',event=>{if(running){event.preventDefault();stop();}});
-    dialog.addEventListener('close',()=>{activeWorker?.terminate();activeWorker=null;loaded=null;selected.clear();profileFields.clear();sharedApprovals.clear();missingMediaApprovals.clear();itemAudiences.clear();if(changed)location.reload();else trigger?.focus();});
+    dialog.addEventListener('close',()=>{activeWorker?.terminate();activeWorker=null;loaded=null;selected.clear();profileFields.clear();sharedApprovals.clear();missingMediaApprovals.clear();itemAudiences.clear();const after=onDone;onDone=null;if(changed&&after){trigger?.focus();after();}else if(changed)location.reload();else trigger?.focus();});
     dialog.querySelector('[data-cert]').addEventListener('change',update);
     dialog.querySelector('[data-all]').addEventListener('click',()=>{loaded?.items.forEach((_,i)=>selected.add(i));renderItems();update();});
     dialog.querySelector('[data-none]').addEventListener('click',()=>{selected.clear();renderItems();update();});
@@ -152,5 +152,7 @@
     }catch(error){status(error.message+' '+imported+' posts were imported; retrying will skip completed items.');}
     finally{running=false;controls.forEach(el=>el.disabled=false);stopButton.hidden=true;dialog.querySelectorAll("[data-profile-field]").forEach(field=>{field.checked=profileFields.has(field.dataset.profileField);});renderItems();update();}
   }
-  window.openDanzStakFacebookImport=button=>{if(!dialog)build();trigger=button||document.activeElement;changed=false;dialog.querySelector('input[type=file]').value='';dialog.querySelector('.facebook-import-preview').hidden=true;status('Your export stays on this device until you choose items and press Import selected.');dialog.showModal();};
+  // Opened from Write it with AI: the download already picked there is read at once, and onDone keeps that screen's words
+  // (nothing is reloaded under an unsaved draft).
+  window.openDanzStakFacebookImport=(button,{files=[],done=null}={})=>{if(!dialog)build();onDone=done;trigger=button||document.activeElement;changed=false;dialog.querySelector('input[type=file]').value='';dialog.querySelector('.facebook-import-preview').hidden=true;status('Your export stays on this device until you choose items and press Import selected.');dialog.showModal();if(files.length)void readAll([...files]);};
 })();

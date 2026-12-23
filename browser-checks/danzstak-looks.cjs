@@ -84,6 +84,16 @@ async function centreTap(page, locator) {
         assert.equal(await section.locator("h3").textContent(), italian ? "Il tuo look" : "Your look", `${label}: Edit profile names the section`);
         assert.equal(await section.locator('.ds-look-tile[aria-checked="true"]').getAttribute("data-look"), "zine", `${label}: Edit profile shows the chosen look`);
         await centreTap(page, section.locator('.ds-look-tile[data-look="afterhours"]'));
+        // Owner 2026-12-23: Afterhours made Edit profile's labels white on white. Every label there reads at 4.5:1.
+        const faint = await page.evaluate(() => {
+          const lum = c => { const f = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+          const rgb = v => (v.match(/[\d.]+/g) || []).map(Number);
+          return [...document.querySelectorAll(".edit-profile-panel :is(label,summary,input,select)")].filter(n => n.checkVisibility() && n.type !== "checkbox" && n.type !== "file").map(n => {
+            let bg = [255, 255, 255]; for (let p = n; p; p = p.parentElement) { const c = rgb(getComputedStyle(p).backgroundColor); if (c.length === 3 || c[3] === 1) { bg = c.slice(0, 3); break; } }
+            const a = lum(rgb(getComputedStyle(n).color).slice(0, 3)), b = lum(bg); return [(Math.max(a, b) + .05) / (Math.min(a, b) + .05), n.textContent.trim().slice(0, 30) || n.name];
+          }).filter(([ratio]) => ratio < 4.5);
+        });
+        assert.deepEqual(faint, [], `${label}: every label on Edit profile can be read in Afterhours`);
         await page.goto(`${base}/profile.html`, { waitUntil: "domcontentloaded" });
         await page.locator(".profile-post-card, .profile-post, .post").first().waitFor({ state: "visible", timeout: 20000 }).catch(() => {});
         const night = await page.evaluate(() => {

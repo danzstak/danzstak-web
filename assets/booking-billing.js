@@ -52,10 +52,12 @@
   window.danzstakStartBookingCreditCheckout = ({ quantity:count = 1, venueKey = "", button = null } = {}) => startCreditCheckout(Number(count), String(venueKey || ""), button);
   window.danzstakSendBookingEmail = async payload => { const id = payload.idempotencyKey || crypto.randomUUID().replaceAll("-", ""); const data = await request("/tour-manager/emails/send", { method: "POST", body: JSON.stringify({ ...payload, idempotencyKey: id }) }); window.danzstakConversion?.("booking_request"); await Promise.all([refresh(), refreshOutreach()]); return data; };
   window.danzstakBookingContactUnlocked = venueKey => unlockedContacts.has(String(venueKey || ""));
+  // One venue key, or a list of them in one order: $0.75 each and the fee once (booking-unlock-contacts.js).
   window.danzstakUnlockBookingContact = async venueKey => {
-    if (!unlockedContacts.has(String(venueKey)) && window.danzstakConfirmPurchase && !(await window.danzstakConfirmPurchase({ kind: "contact", priceCents: 75 }))) return { cancelled: true };
-    const data = await request("/tour-manager/contact-unlock/checkout", { method: "POST", body: JSON.stringify({ venueKey }) });
-    if (data.unlocked) { unlockedContacts.add(String(venueKey)); document.dispatchEvent(new CustomEvent("danzstak-contact-unlocks")); return data; }
+    const keys = (Array.isArray(venueKey) ? venueKey : [venueKey]).map(String), locked = keys.filter(key => !unlockedContacts.has(key));
+    if (locked.length && window.danzstakConfirmPurchase && !(await window.danzstakConfirmPurchase({ kind: "contact", priceCents: locked.length * 75 }))) return { cancelled: true };
+    const data = await request("/tour-manager/contact-unlock/checkout", { method: "POST", body: JSON.stringify(keys.length > 1 ? { venueKeys: keys } : { venueKey: keys[0] }) });
+    if (data.unlocked) { for (const key of keys) unlockedContacts.add(key); document.dispatchEvent(new CustomEvent("danzstak-contact-unlocks")); return data; }
     if (!data.checkoutUrl?.startsWith("https://checkout.stripe.com/")) throw new Error("Stripe Checkout did not return a secure payment page.");
     location.assign(data.checkoutUrl);
     return data;

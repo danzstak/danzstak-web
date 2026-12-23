@@ -5,6 +5,7 @@
  "seconds": {
   "ad-places.cjs": 99,
   "booking-buy-credits.cjs": 14,
+  "booking-unlock-group.cjs": 20,
   "bug-report.cjs": 12,
   "call-audio-output.cjs": 9,
   "call-note.cjs": 25,

@@ -239,7 +239,7 @@
       { id: "opened", q: "Come so se un locale ha guardato il mio EPK?", a: [
         "La scheda di ogni locale mostra quante volte è stato aperto il suo link privato all'EPK. DanzStak conta solo le aperture del link; non traccia se un'email è stata aperta." ] },
       { id: "unlock", q: "Che cos'è lo sblocco di un contatto?", a: [
-        "L'email diretta e il telefono di alcuni locali sono nascosti. Sblocca il contatto di booking li mostra per $1.80 tutto incluso. Una volta mostrati, non è rimborsabile." ] },
+        "L'email diretta e il telefono di alcuni locali sono nascosti. Sblocca il contatto di booking li mostra per $1.80 tutto incluso. Una volta mostrati, non è rimborsabile. Puoi sbloccare fino a 20 club in un solo ordine: la commissione si paga una volta per ordine, quindi 10 club costano $8.95." ] },
       { id: "stores", q: "Posso contattare i negozi di dischi?", a: [
         "Menu → Negozi di dischi trova i negozi indipendenti vicino a casa o lungo il tuo percorso e ti aiuta a scrivere loro. Quelle email partono dalla tua app di posta, quindi non c'è nessuna commissione DanzStak." ] }
     ] },

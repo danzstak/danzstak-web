@@ -645,6 +645,14 @@
     if (!card || !cards.contains(card)) return null;
     return { venueKey:card.dataset.venueKey, index:[...card.querySelectorAll(CARD_CONTROLS)].indexOf(active) };
   }
+  // Venues whose booking contact can still be unlocked, for one order of several (owner 2026-12-23).
+  const lockedVenues = () => venues.filter(venue => /^[a-f0-9]{20}$/.test(identity(venue)) && window.danzstakBookingContactUnlocked?.(identity(venue)) !== true && ((venue.emails || []).some(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || (venue.phones || []).length > 0))
+    .map(venue => ({ venueKey: identity(venue), name: String(venue.name || "Live music venue"), address: String(venue.address || "") }));
+  function openUnlockSheet(opener, first = "") {
+    return window.danzstakUnlockContacts?.open({ venues: lockedVenues(), first, opener, beforePay: async () => { if (dirty && !(await saveWorkspaceSnapshot())) throw new Error("DanzStak could not save this venue. Check the account status and try again before checkout."); } }) || null;
+  }
+  const unlockSeveral = document.getElementById("unlockVenueContacts");
+  unlockSeveral?.addEventListener("click", () => openUnlockSheet(unlockSeveral));
   function render() {
     const held = heldCardFocus();
     drawCards();
@@ -658,6 +666,7 @@
     renderEpkGate();
     renderStageFilters();
     renderRouteDatesPanel();
+    if (unlockSeveral) unlockSeveral.hidden = lockedVenues().length < 2;
     if (!venues.length) { showEmpty(); return; }
     cards.replaceChildren();
     metricBanner(metricFilter ? venues.filter(METRICS[metricFilter].test).length : 0);
@@ -713,6 +722,8 @@
       unlock.className = "unlock-contact";
       unlock.textContent = unlockLabel();
       unlock.addEventListener("click", async () => {
+        // More clubs still locked: choose any of them in the same order, one fee.
+        if (lockedVenues().length > 1 && lockedVenues().some(item => item.venueKey === venueKey) && openUnlockSheet(unlock, venueKey)) return;
         unlock.disabled = true;
         try {
           if (dirty) {
@@ -852,7 +863,14 @@
         buyCredit.disabled = false;
       }
     });
-    creditPrompt.append(creditMessage, buyCredit);
+    // One fee per order, so several at once cost less each (owner 2026-12-23).
+    const buyMore = document.createElement("button");
+    buyMore.type = "button"; buyMore.className = "secondary buy-more-credits"; buyMore.dataset.iconLayout = "label"; buyMore.textContent = "Buy more, pay less each";
+    buyMore.addEventListener("click", async () => {
+      if (dirty && !(await saveWorkspaceSnapshot())) { window.danzstakShowFeedback?.("DanzStak could not save this pitch. Check the account status and try again before checkout.", { urgent:true }); return; }
+      window.danzstakBuyCredits?.openSheet(buyMore, { count:10, venueKey:identity(venue) });
+    });
+    creditPrompt.append(creditMessage, buyCredit, ...(window.danzstakBuyCredits ? [buyMore] : []));
     // Task 25 (owner 2026-11-18): no standing paywall on the venue card. The buy prompt appears only when an
     // approved send needs a credit the artist doesn't have (the 402 below); previewing and selecting never ask to pay.
     creditPrompt.hidden = true;

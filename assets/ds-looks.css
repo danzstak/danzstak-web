@@ -86,3 +86,13 @@
 :root[data-look]:not([data-look="backstage"]) :is(.profile-wall-composer,.profile-create-shortcut,.profile-post-like,.profile-post-comment,.profile-post-share,.story-create):is(#ds-look,*){background:var(--ds-surface)!important;color:var(--ds-ink)!important;border-color:var(--ds-hairline)!important}
 :root[data-look]:not([data-look="backstage"]) :is(.profile-create-opener,.chat-search,.profile-showcase-add):is(#ds-look,*){background:var(--ds-surface-subtle)!important;color:var(--ds-ink-soft)!important;border-color:var(--ds-hairline)!important}
 :root[data-look]:not([data-look="backstage"]) .ds-pill:not(.active):not([aria-selected="true"]):not([aria-pressed="true"]):not([aria-current]):is(#ds-look,*){background:var(--ds-surface-subtle)!important;color:var(--ds-ink)!important}
+
+/* Afterhours turns the page's ink white, but forms and pop-ups are white paper in every look: white words on them could
+   not be read (owner's Edit profile, 2026-12-23). Inside them the ink, lines and fields stay Backstage's. */
+:root[data-look="afterhours"] :is(.edit-profile-panel,dialog):not(.ds):not(#ds-look){
+  color-scheme:light;--ds-canvas:#F4F4F2;--ds-surface:#FFFFFF;--ds-surface-subtle:#F6F8FB;--ds-ink:#172033;--ds-ink-soft:#344054;--ds-muted:#5B6472;
+  --ds-hairline:#D9E1EB;--ds-border:#D9E1EB;--ds-accent-soft:#FFF0E7;color:var(--ds-ink);
+}
+:root[data-look]:not([data-look="backstage"]) .profile-showcase-add .profile-shop-preview-label strong,:root[data-look]:not([data-look="backstage"]) .profile-empty-wall{color:var(--ds-ink-soft)}
+:root[data-look="afterhours"] .profile-showcase-shop{color:#FFB08A}
+:root[data-look="studio"] .profile-app-header .profile-header-name{color:var(--look-bar-ink)}

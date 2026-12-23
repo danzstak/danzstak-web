@@ -239,7 +239,7 @@
       { id: "opened", q: "¿Cómo sé que una sala miró mi EPK?", a: [
         "La tarjeta de cada sala muestra cuántas veces se abrió su enlace privado del EPK. DanzStak solo cuenta las veces que se abre el enlace; no rastrea si se abrió un correo." ] },
       { id: "unlock", q: "¿Qué es desbloquear un contacto?", a: [
-        "El correo y el teléfono directos de algunas salas están ocultos. Desbloquear contacto de contratación los muestra por $1.80 con todo incluido. No se puede reembolsar una vez mostrado." ] },
+        "El correo y el teléfono directos de algunas salas están ocultos. Desbloquear contacto de contratación los muestra por $1.80 con todo incluido. No se puede reembolsar una vez mostrado. Puedes desbloquear hasta 20 clubes en un pedido: la comisión se cobra una vez por pedido, así que 10 clubes cuestan $8.95." ] },
       { id: "stores", q: "¿Puedo llegar a las tiendas de discos?", a: [
         "Menú → Tiendas de discos encuentra tiendas independientes cerca de casa o en tu ruta y te ayuda a escribirles. Esos correos salen de tu propia app de correo, así que no hay comisión de DanzStak." ] }
     ] },

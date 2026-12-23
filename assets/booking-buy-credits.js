@@ -35,9 +35,10 @@
     paint();
   }
 
-  function openSheet(opener) {
+  const totalCents = count => window.DanzStakFees ? window.DanzStakFees.withFees(count * UNIT_CENTS).totalCents : count * UNIT_CENTS;
+  function openSheet(opener, { count: startAt = 1, venueKey = "" } = {}) {
     if (!window.danzstakSheet) return null;
-    let chosen = 1;
+    let chosen = CHOICES.includes(startAt) ? startAt : 1;
     const box = el("div", "buy-credits-sheet"), pills = el("div", "buy-credits-sheet__choices"), status = el("p", "buy-credits-sheet__status");
     pills.setAttribute("role", "group"); pills.setAttribute("aria-label", t("How many credits?"));
     status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
@@ -45,7 +46,8 @@
     const sum = el("p", "buy-credits-sheet__sum");
     const draw = () => {
       for (const pill of pills.children) pill.setAttribute("aria-pressed", String(Number(pill.dataset.count) === chosen));
-      sum.textContent = t(chosen === 1 ? "1 booking email" : "{count} booking emails", { count: chosen });
+      // The fee is per order, so the price of each email drops as the order grows (owner 2026-12-23).
+      sum.textContent = chosen === 1 ? t("1 booking email") : t("{count} booking emails · {each} each with the fee", { count: chosen, each: `$${(totalCents(chosen) / chosen / 100).toFixed(2)}` });
       pay.textContent = t("Pay {price}", { price: total(chosen) });
     };
     for (const count of CHOICES) {
@@ -66,7 +68,7 @@
         status.textContent = t("Opening secure Stripe Checkout…");
         const data = await request("/tour-manager/checkout", { method: "POST", body: JSON.stringify({ quantity: chosen }) });
         if (!String(data.checkoutUrl || "").startsWith("https://checkout.stripe.com/")) throw new Error("");
-        try { sessionStorage.setItem("danzstakBookingCreditCheckout", JSON.stringify({ quantity: chosen, startedAt: Date.now() })); } catch { /* private window */ }
+        try { sessionStorage.setItem("danzstakBookingCreditCheckout", JSON.stringify({ quantity: chosen, startedAt: Date.now(), ...(venueKey ? { venueKey } : {}) })); } catch { /* private window */ }
         location.assign(data.checkoutUrl);
       } catch (error) {
         const fallback = t("Payments aren't working right now. Nothing was charged. Try again later.");

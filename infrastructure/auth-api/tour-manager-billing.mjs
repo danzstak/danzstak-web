@@ -164,6 +164,8 @@ function outreachWindow(items, at) {
   return { previousHourCount, currentHourCount, total: previousHourCount + currentHourCount };
 }
 function contactUnlockKey(userId, venueKey) { return { userId: { S: userId }, tourId: { S: `TOUR_MANAGER#CONTACT_UNLOCK#${venueKey}` } }; }
+// Owner 2026-12-23: several venue contacts in one order ("The fee is per order"): each $0.75, the DanzStak fee once.
+export const MAX_CONTACTS_PER_CHECKOUT = 20;
 function validVenueKey(value) { return typeof value === "string" && /^[a-f0-9]{20}$/.test(value); }
 function validSyncNetworkAlias(value) { return typeof value === "string" && /^DS-[1-9][0-9]{2}-[0-9]{4}$/.test(value); }
 
@@ -355,26 +357,35 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     return response(200, { checkoutUrl: session.url, quantity, unitAmountCents: TOUR_MANAGER_EMAIL_UNIT_CENTS, ...priced(quantity * TOUR_MANAGER_EMAIL_UNIT_CENTS), ...creditReply(credit, total), currency: "usd", testMode: testMode() }, headers);
   }
 
+  async function activeUnlocks(userId, venueKeys) {
+    const items = await Promise.all(venueKeys.map(key => db.send(new GetItemCommand({ TableName: tableName, Key: contactUnlockKey(userId, key), ConsistentRead: true }))));
+    return new Set(venueKeys.filter((key, index) => items[index].Item?.status?.S === "active"));
+  }
+
   async function contactCheckout(event) {
     const headers = browserHeaders(event);
     if (!headers?.["access-control-allow-origin"]) return response(403, { error: "Forbidden origin" }, headers);
     if (!paymentsAllowed()) return response(503, { error: "Booking contact payments are not configured for testing." }, headers);
     const userId = await authenticate(event);
     if (!validUserId(userId)) return response(401, { error: "Authentication required." }, headers);
-    const venueKey = String(parseBody(event)?.venueKey || "").trim();
-    if (!validVenueKey(venueKey)) return response(400, { error: "Choose a saved venue contact." }, headers);
-    const entitlement = await db.send(new GetItemCommand({ TableName: tableName, Key: contactUnlockKey(userId, venueKey), ConsistentRead: true }));
-    if (entitlement.Item?.status?.S === "active") return response(200, { unlocked: true, venueKey }, headers);
+    // One venue ({ venueKey }) or a group ({ venueKeys }): a contact the artist already has is never charged again.
+    const body = parseBody(event), group = Array.isArray(body?.venueKeys);
+    const asked = [...new Set((group ? body.venueKeys : [body?.venueKey]).map(key => String(key || "").trim()))];
+    if (!asked.length || !asked.every(validVenueKey)) return response(400, { error: "Choose a saved venue contact." }, headers);
+    if (asked.length > MAX_CONTACTS_PER_CHECKOUT) return response(400, { error: `Choose up to ${MAX_CONTACTS_PER_CHECKOUT} venue contacts in one order.` }, headers);
+    const owned = await activeUnlocks(userId, asked), venueKeys = asked.filter(key => !owned.has(key)), venueKey = venueKeys[0] || asked[0];
+    if (!venueKeys.length) return response(200, { unlocked: true, venueKey, ...(group ? { venueKeys: asked } : {}) }, headers);
     const workspace = await db.send(new GetItemCommand({ TableName: tableName, Key: { userId: { S: userId }, tourId: { S: BOOKING_WORKSPACE_KEY } }, ConsistentRead: true }));
     let plan = {}; try { plan = JSON.parse(workspace.Item?.plan?.S || "{}"); } catch { plan = {}; }
-    const venue = (plan.venues || []).find(item => item?.venueKey === venueKey);
-    if (!venue || !(venue.emails || []).length && !(venue.phones || []).length) return response(409, { error: "Save this venue and its public booking contact before unlocking it." }, headers);
-    const catalog = stripeCatalog(!testMode()), requestId = randomUUID(), form = new URLSearchParams({ mode: "payment", ...REFUND_NOTICE, "line_items[0][price]": catalog.contact.priceId, "line_items[0][quantity]": "1", ...feeLineForm(1, BOOKING_CONTACT_UNIT_CENTS), client_reference_id: userId, "metadata[product]": CONTACT_PRODUCT, "metadata[userId]": userId, "metadata[priceId]": catalog.contact.priceId, "metadata[venueKey]": venueKey, success_url: `https://danzstak.com/booking-selections.html?contact=success&venueKey=${encodeURIComponent(venueKey)}`, cancel_url: `https://danzstak.com/booking-selections.html?contact=cancelled&venueKey=${encodeURIComponent(venueKey)}` });
-    const total = priced(BOOKING_CONTACT_UNIT_CENTS).totalCents, credit = await applyCardCredit(userId, total, form);
+    const venues = venueKeys.map(key => (plan.venues || []).find(item => item?.venueKey === key));
+    if (venues.some(venue => !venue || !(venue.emails || []).length && !(venue.phones || []).length)) return response(409, { error: venueKeys.length === 1 ? "Save this venue and its public booking contact before unlocking it." : "Save these venues and their public booking contacts before unlocking them." }, headers);
+    const quantity = venueKeys.length, subtotal = quantity * BOOKING_CONTACT_UNIT_CENTS;
+    const catalog = stripeCatalog(!testMode()), requestId = randomUUID(), form = new URLSearchParams({ mode: "payment", ...REFUND_NOTICE, "line_items[0][price]": catalog.contact.priceId, "line_items[0][quantity]": String(quantity), ...feeLineForm(1, subtotal), client_reference_id: userId, "metadata[product]": CONTACT_PRODUCT, "metadata[userId]": userId, "metadata[priceId]": catalog.contact.priceId, "metadata[venueKey]": venueKey, ...(quantity > 1 ? { "metadata[venueKeys]": venueKeys.join(",") } : {}), success_url: `https://danzstak.com/booking-selections.html?contact=success&venueKey=${encodeURIComponent(venueKey)}`, cancel_url: `https://danzstak.com/booking-selections.html?contact=cancelled&venueKey=${encodeURIComponent(venueKey)}` });
+    const total = priced(subtotal).totalCents, credit = await applyCardCredit(userId, total, form);
     const session = await createSession(userId, credit, `contact-unlock-${userId}-${venueKey}-${requestId}`, form);
     if (!/^cs_(?:test|live)_[a-zA-Z0-9]+$/.test(session.id || "") || !session.url?.startsWith("https://checkout.stripe.com/")) throw new Error("Stripe returned an invalid Checkout session");
-    await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, product: { S: CONTACT_PRODUCT }, venueKey: { S: venueKey }, venueName: { S: String(venue.name || "Venue").slice(0, 160) }, priceId: { S: catalog.contact.priceId }, environment: { S: testMode() ? "test" : "live" }, createdAt: { S: nowIso() }, ...creditFields(credit) }, ConditionExpression: "attribute_not_exists(userId)" }));
-    return response(200, { checkoutUrl: session.url, venueKey, unitAmountCents: BOOKING_CONTACT_UNIT_CENTS, ...priced(BOOKING_CONTACT_UNIT_CENTS), ...creditReply(credit, total), currency: "usd", testMode: testMode() }, headers);
+    await db.send(new PutItemCommand({ TableName: tableName, Item: { ...checkoutKey(userId, session.id), sessionId: { S: session.id }, status: { S: "pending" }, product: { S: CONTACT_PRODUCT }, venueKey: { S: venueKey }, ...(quantity > 1 ? { venueKeys: { S: venueKeys.join(",") }, quantity: { N: String(quantity) } } : {}), venueName: { S: String(venues[0].name || "Venue").slice(0, 160) }, priceId: { S: catalog.contact.priceId }, environment: { S: testMode() ? "test" : "live" }, createdAt: { S: nowIso() }, ...creditFields(credit) }, ConditionExpression: "attribute_not_exists(userId)" }));
+    return response(200, { checkoutUrl: session.url, venueKey, ...(group ? { venueKeys } : {}), quantity, unitAmountCents: BOOKING_CONTACT_UNIT_CENTS, ...priced(subtotal), ...creditReply(credit, total), currency: "usd", testMode: testMode() }, headers);
   }
 
   async function phoneCheckout(event) {
@@ -793,11 +804,11 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
   }
 
   async function loadVerifiedContactSession(session, expectedLive) {
-    const catalog = stripeCatalog(expectedLive), userId = session.client_reference_id, metadata = session.metadata || {}, venueKey = String(metadata.venueKey || ""), paid = paidLines(session, catalog.contact.priceId, BOOKING_CONTACT_UNIT_CENTS), line = paid?.line;
-    const valid = session.mode === "payment" && session.livemode === expectedLive && validUserId(userId) && validVenueKey(venueKey) && metadata.product === CONTACT_PRODUCT && metadata.userId === userId && metadata.priceId === catalog.contact.priceId && Number(line?.quantity) === 1 && line?.price?.id === catalog.contact.priceId && line?.price?.product === catalog.contact.productId && line?.price?.currency === "usd" && Number(line?.price?.unit_amount) === BOOKING_CONTACT_UNIT_CENTS && session.currency === "usd" && paid !== null;
+    const catalog = stripeCatalog(expectedLive), userId = session.client_reference_id, metadata = session.metadata || {}, venueKey = String(metadata.venueKey || ""), venueKeys = metadata.venueKeys ? String(metadata.venueKeys).split(",") : [venueKey], paid = paidLines(session, catalog.contact.priceId, BOOKING_CONTACT_UNIT_CENTS), line = paid?.line;
+    const valid = session.mode === "payment" && session.livemode === expectedLive && validUserId(userId) && venueKeys[0] === venueKey && venueKeys.every(validVenueKey) && new Set(venueKeys).size === venueKeys.length && venueKeys.length <= MAX_CONTACTS_PER_CHECKOUT && metadata.product === CONTACT_PRODUCT && metadata.userId === userId && metadata.priceId === catalog.contact.priceId && Number(line?.quantity) === venueKeys.length && line?.price?.id === catalog.contact.priceId && line?.price?.product === catalog.contact.productId && line?.price?.currency === "usd" && Number(line?.price?.unit_amount) === BOOKING_CONTACT_UNIT_CENTS && session.currency === "usd" && paid !== null;
     if (!valid) return null;
     const pending = await db.send(new GetItemCommand({ TableName: tableName, Key: checkoutKey(userId, session.id), ConsistentRead: true })), item = pending.Item;
-    return item?.sessionId?.S === session.id && item.product?.S === CONTACT_PRODUCT && item.venueKey?.S === venueKey && item.priceId?.S === catalog.contact.priceId && item.environment?.S === (expectedLive ? "live" : "test") ? { session, userId, venueKey, product: CONTACT_PRODUCT } : null;
+    return item?.sessionId?.S === session.id && item.product?.S === CONTACT_PRODUCT && item.venueKey?.S === venueKey && (item.venueKeys?.S || venueKey) === venueKeys.join(",") && item.priceId?.S === catalog.contact.priceId && item.environment?.S === (expectedLive ? "live" : "test") ? { session, userId, venueKey, venueKeys, product: CONTACT_PRODUCT } : null;
   }
 
   async function loadVerifiedPhoneSession(session, expectedLive) {
@@ -893,12 +904,14 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
 
   async function grantContactUnlock(notification, verified) {
     const processedAt = nowIso(), priceId = stripeCatalog(verified.session.livemode).contact.priceId;
+    // A contact unlocked by another order while this one was being paid stays as it is; one that was refunded opens again.
+    const owned = await activeUnlocks(verified.userId, verified.venueKeys);
     try {
       await db.send(new TransactWriteItemsCommand({ TransactItems: [
         { Put: { TableName: tableName, Item: { ...eventKey(notification.id), sessionId: { S: verified.session.id }, eventType: { S: notification.type }, processedAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId)" } },
         { Update: { TableName: tableName, Key: checkoutKey(verified.userId, verified.session.id), UpdateExpression: "SET #status = :paid, paidAt = :paidAt", ConditionExpression: "#status <> :paid AND sessionId = :sessionId", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":paid": { S: "paid" }, ":paidAt": { S: processedAt }, ":sessionId": { S: verified.session.id } } } },
-        { Put: { TableName: tableName, Item: { ...contactUnlockKey(verified.userId, verified.venueKey), venueKey: { S: verified.venueKey }, status: { S: "active" }, paymentMethod: { S: "stripe" }, paymentReference: { S: verified.session.id }, priceId: { S: priceId }, createdAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId)" } },
-        { Put: { TableName: tableName, Item: { ...ledgerKey(verified.userId, processedAt, notification.id), entryType: { S: "contact_unlock" }, paymentMethod: { S: "stripe" }, paymentReference: { S: verified.session.id }, delta: { N: "0" }, status: { S: "settled" }, description: { S: "Booking contact unlocked" }, venueKey: { S: verified.venueKey }, createdAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId)" } }
+        ...verified.venueKeys.filter(key => !owned.has(key)).map(key => ({ Put: { TableName: tableName, Item: { ...contactUnlockKey(verified.userId, key), venueKey: { S: key }, status: { S: "active" }, paymentMethod: { S: "stripe" }, paymentReference: { S: verified.session.id }, priceId: { S: priceId }, createdAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId) OR #status <> :active", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":active": { S: "active" } } } })),
+        { Put: { TableName: tableName, Item: { ...ledgerKey(verified.userId, processedAt, notification.id), entryType: { S: "contact_unlock" }, paymentMethod: { S: "stripe" }, paymentReference: { S: verified.session.id }, delta: { N: "0" }, status: { S: "settled" }, description: { S: verified.venueKeys.length > 1 ? `${verified.venueKeys.length} booking contacts unlocked` : "Booking contact unlocked" }, venueKey: { S: verified.venueKey }, createdAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId)" } }
       ] }));
     } catch (error) { const duplicate = await db.send(new GetItemCommand({ TableName: tableName, Key: eventKey(notification.id), ConsistentRead: true })); if (duplicate.Item) return false; throw error; }
     return true;
@@ -978,8 +991,11 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
       { Update: { TableName: tableName, Key: checkoutKey(verified.userId, verified.session.id), UpdateExpression: "SET #status = :refunded, refundedAt = :refundedAt", ConditionExpression: "#status = :paid", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":refunded": { S: "refunded" }, ":refundedAt": { S: processedAt }, ":paid": { S: "paid" } } } }
     ];
     if (verified.product === CONTACT_PRODUCT) {
+      // Only the contacts this order opened; one that another order paid for stays open.
+      const held = await Promise.all(verified.venueKeys.map(key => db.send(new GetItemCommand({ TableName: tableName, Key: contactUnlockKey(verified.userId, key), ConsistentRead: true }))));
+      const unlocks = verified.venueKeys.filter((key, index) => held[index].Item?.paymentReference?.S === verified.session.id);
       items.push(
-        { Update: { TableName: tableName, Key: contactUnlockKey(verified.userId, verified.venueKey), UpdateExpression: "SET #status = :refunded, refundedAt = :refundedAt", ConditionExpression: "paymentReference = :sessionId", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":refunded": { S: "refunded" }, ":refundedAt": { S: processedAt }, ":sessionId": { S: verified.session.id } } } },
+        ...unlocks.map(key => ({ Update: { TableName: tableName, Key: contactUnlockKey(verified.userId, key), UpdateExpression: "SET #status = :refunded, refundedAt = :refundedAt", ConditionExpression: "paymentReference = :sessionId", ExpressionAttributeNames: { "#status": "status" }, ExpressionAttributeValues: { ":refunded": { S: "refunded" }, ":refundedAt": { S: processedAt }, ":sessionId": { S: verified.session.id } } } })),
         { Put: { TableName: tableName, Item: { ...ledgerKey(verified.userId, processedAt, notification.id), entryType: { S: "contact_unlock_refund" }, paymentMethod: { S: "stripe" }, paymentReference: { S: verified.session.id }, delta: { N: "0" }, status: { S: "refunded" }, description: { S: "Booking contact unlock refunded and access removed" }, venueKey: { S: verified.venueKey }, createdAt: { S: processedAt } }, ConditionExpression: "attribute_not_exists(userId)" } }
       );
     } else if (verified.product === PHONE_PRODUCT) {
@@ -1128,7 +1144,7 @@ export function createTourManagerBilling({ db, commands, authenticate, corsHeade
     if (cardCredit && verified.session.creditCents) await cardCredit.spend(verified.userId, checkoutKey(verified.userId, verified.session.id), verified.session.creditCents);
     if (verified.product === CONTACT_PRODUCT) {
       const granted = await grantContactUnlock(notification, verified);
-      if (granted) await tellBuyer(verified, "bookingContact");
+      if (granted) await tellBuyer(verified, "bookingContact", verified.venueKeys.length);
       return response(200, { received: true, contactUnlocked: granted, venueKey: verified.venueKey, duplicate: !granted });
     }
     if (verified.product === AI_EPK_PRODUCT) {
