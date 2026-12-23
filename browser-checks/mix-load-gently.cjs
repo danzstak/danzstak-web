@@ -1,7 +1,8 @@
 "use strict";
 // Owner 2026-12-23, his phone: opening his profile (122 posts) sent over a hundred requests in one second and the server turned
 // others away, so Sigmund said "isn't available right now". Mix, and a profile with 60 posts: likes, comments and link pictures
-// are asked for only near the screen, at most four at once; scrolling brings the rest. And a busy answer (429) for Sigmund is asked again instead of shutting him.
+// are asked for only near the screen, at most four at once; scrolling brings the ones you stop at, not the ones
+// flicked past. And a busy answer (429) for Sigmund is asked again instead of shutting him.
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const base = String(process.env.DANZSTAK_BASE_URL || process.env.DANZSTAK_LOCAL_URL || "http://127.0.0.1:8132").replace(/\/$/, "");
@@ -36,6 +37,7 @@ async function one(browser, file) {
   for (let i = 0; i < 12; i++) { await page.evaluate(() => scrollBy(0, 1500)); await page.waitForTimeout(150); }
   await page.waitForTimeout(800);
   assert.ok(asked > first, "scrolling asks for the next posts");
+  if (file === "profile.html") assert.ok(asked < drawn, `posts flicked past did not ask (${asked} of ${drawn})`);
   assert.ok(most <= 4, `at most four at once (${most})`);
   console.log(`${file} loads gently: ${first} asks for ${drawn} posts on opening, ${asked} after scrolling, ${most} at once; Sigmund opens after a busy answer.`);
   await context.close();
