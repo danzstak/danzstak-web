@@ -113,11 +113,14 @@
     // "Your videos" (videos_v2): the act's own uploaded videos, each with its caption.
     if (Array.isArray(data.videos_v2) && data.videos_v2.some(video => video?.uri)) return { kind: "videos", source: "videos" };
     if (Array.isArray(data.photos) && (data.name || data.description) && data.photos.some(photo => photo?.uri)) return { kind: "album", source: clip(data.name, 120) || "album" };
+    // Facebook Marketplace: what the member was selling (owner 2026-12-23: "or the shops"). Things they bought are never read.
+    if (marketList(data).length) return { kind: "market", source: "marketplace" };
     const list = postList(data);
     if (!list.length) return null;
     const source = /group/.test(path) || "group_posts_v2" in data ? "group" : /(^|\/)pages?\//.test(path) || /page/.test(path.split("/").pop()) ? "page" : "timeline";
     return { kind: "posts", source };
   }
+  const marketList = data => ["items_selling_v2", "items_selling", "items_sold_v2", "items_sold"].flatMap(key => Array.isArray(data?.[key]) ? data[key] : []).filter(item => item && typeof item === "object" && typeof (item.title || item.name) === "string");
   // The array of posts inside a file, whatever the key: items with a time and words, links or pictures.
   function postList(data) {
     const looksLikePosts = list => Array.isArray(list) && list.length > 0 && list.slice(0, 5).some(item => item && typeof item === "object" && (item.timestamp || item.creation_timestamp) && (Array.isArray(item.data) || Array.isArray(item.attachments) || typeof item.post === "string" || typeof item.title === "string"));
@@ -133,7 +136,7 @@
 
   // files: [{ name, kind, data }] (data = parsed JSON). Returns what the review sheet shows and the AI reads.
   function scan(files, { today = new Date().toISOString().slice(0, 10), actName = "" } = {}) {
-    const profile = { name: "", bio: "", city: "", hometown: "", websites: [] }, posts = [], events = [], seenEvents = new Set(), seenPosts = new Set();
+    const market = [], profile = { name: "", bio: "", city: "", hometown: "", websites: [] }, posts = [], events = [], seenEvents = new Set(), seenPosts = new Set();
     for (const file of files) {
       const { data } = file, { kind, source } = file.kind ? { kind: file.kind, source: file.source || file.kind } : classify(file.name, data) || {};
       if (kind === "profile") {
@@ -143,6 +146,11 @@
         profile.city ||= clip(info.current_city?.name, 120);
         profile.hometown ||= clip(info.hometown?.name, 120);
         for (const site of Array.isArray(info.websites) ? info.websites : []) { const url = realLink(site?.address || site); if (url) profile.websites.push(url); }
+      } else if (kind === "market") {
+        for (const item of marketList(data)) {
+          const title = clip(item.title || item.name, 120), price = (String(item.price?.amount ?? item.price ?? "").replace(/,(?=\d{3}\b)/g, "").match(/\d+(?:[.,]\d{1,2})?/) || [""])[0].replace(",", ".");
+          if (title && !market.some(had => had.title === title && had.price === price) && market.length < 100) market.push({ title, price, description: clip(item.description, 2000), date: day(item.created_timestamp || item.updated_timestamp), photos: (Array.isArray(item.photos) ? item.photos : Array.isArray(item.images) ? item.images : []).map(photo => String(photo?.uri || photo || "")).filter(uri => uri && !/^https?:/i.test(uri) && isPhoto(uri)).slice(0, 4) });
+        }
       } else if (kind === "posts") {
         for (const post of postList(data)) {
           if (!post || typeof post !== "object") continue;
@@ -159,7 +167,7 @@
           for (const url of linksIn(words)) if (!links.some(link => link.url === url)) links.push({ url, title: "" });
           if (!words && !links.length && !photos.length && !videos.length) continue;
           const key = `${date}|${words.slice(0, 120)}`; if (seenPosts.has(key)) continue; seenPosts.add(key); // the same post in two files counts once
-          posts.push({ date, text: words, links, photos, videos: videos.map(video => ({ ...video, title: video.title || clip(words, 200) })), source, where });
+          posts.push({ date, text: words, links, photos, videos: videos.map(video => ({ ...video, title: video.title || clip(words, 200) })), source, where, others: /\b(shared (?!a (?:photo|video|link|memory)\b).*?(?:'s|’s) |wrote on .*? timeline|ha condiviso (?:il|un) post di|a partagé (?:la publication|une publication) de|compartió (?:la|una) publicación de)/i.test(clip(post.title, 200)) });
         }
       } else if (kind === "videos") {
         for (const video of data.videos_v2) {
@@ -279,7 +287,7 @@
       if (digest.length + line.length > DIGEST_MAX) break;
       digest += line; used++;
     }
-    return { profile, posts: posts.length, postsRead: used, actPosts, events, music, video, other, social, website, photos, videos, digest };
+    return { profile, posts: posts.length, postsRead: used, actPosts, events, music, video, other, social, website, photos, videos, digest, market, timeline: posts.filter(post => post.source === "timeline" || post.source === "page").map(({ date, text, others }) => ({ date, text, others: others === true })) };
   }
   return { scan, wanted, classify, postList, isPhoto, isVideo, realLink, kindOf, socialProfile, fix, fromHtml, DIGEST_MAX, PHOTOS_MAX, VIDEOS_MAX };
 });

@@ -47,6 +47,8 @@
     if (!upload.ok) throw new Error("The photo did not upload. Check your connection and try again.");
     return ticket.mediaKey;
   }
+  window.danzstakShopPhoto = uploadPhoto; // Sigmund's shop drafts (assets/sigmund-sort.js) bring their photo the same way
+  if (managing) window.addEventListener("danzstak:shop-changed", () => { void load(); });
   const friendly = (error, fallback) => window.danzstakFriendlyError?.(error, fallback) ?? fallback;
   const say = text => { status.textContent = t(text); };
   const fit = () => window.danzstakImagePosition;

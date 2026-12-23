@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const API='https://api.danzstak.com',MAX_MEDIA=100*1024*1024,MAX_FILE=2*1024*1024*1024;
-  let dialog=null,activeWorker=null,loaded=null,running=false,stopping=false,changed=false,trigger=null,onDone=null;
+  let dialog=null,activeWorker=null,loaded=null,running=false,stopping=false,changed=false,trigger=null,onDone=null,pick=null;
   const selected=new Set(),profileFields=new Set(),sharedApprovals=new Set(),missingMediaApprovals=new Set(),itemAudiences=new Map();
   function node(tag,text,className){const el=document.createElement(tag);if(text)el.textContent=text;if(className)el.className=className;return el;}
   async function importFetch(url,options={},timeoutMs=15000){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);try{return await fetch(url,{...options,signal:controller.signal});}catch(error){if(error?.name==='AbortError')throw Error('The import took too long. Completed items are kept; check your connection and retry.');throw Error('DanzStak cannot continue the import right now. Completed items are kept; check your connection and retry.');}finally{clearTimeout(timer);}}
@@ -15,7 +15,7 @@
     const file=dialog.querySelector('input[type=file]');file.addEventListener('change',()=>readAll([...(file.files||[])]));
     dialog.querySelector('[data-close]').addEventListener('click',close);
     dialog.addEventListener('cancel',event=>{if(running){event.preventDefault();stop();}});
-    dialog.addEventListener('close',()=>{activeWorker?.terminate();activeWorker=null;loaded=null;selected.clear();profileFields.clear();sharedApprovals.clear();missingMediaApprovals.clear();itemAudiences.clear();const after=onDone;onDone=null;if(changed&&after){trigger?.focus();after();}else if(changed)location.reload();else trigger?.focus();});
+    dialog.addEventListener('close',()=>{activeWorker?.terminate();activeWorker=null;loaded=null;selected.clear();profileFields.clear();sharedApprovals.clear();missingMediaApprovals.clear();itemAudiences.clear();const after=onDone,sorted=pick;onDone=null;pick=null;if((changed||sorted)&&after){trigger?.focus();after();}else if(changed)location.reload();else trigger?.focus();});
     dialog.querySelector('[data-cert]').addEventListener('change',update);
     dialog.querySelector('[data-all]').addEventListener('click',()=>{loaded?.items.forEach((_,i)=>selected.add(i));renderItems();update();});
     dialog.querySelector('[data-none]').addEventListener('click',()=>{selected.clear();renderItems();update();});
@@ -88,7 +88,8 @@
       }
       const result=api.normalize(entries);
       if(!result.documents){allowFileRetry();status((photos?'These files hold '+photos+' photos and videos but no posts. Pick all the .zip files Facebook sent; the posts are usually in the smallest one.':'No supported posts or profile JSON was found. Request a Facebook export in JSON format.'));return;}
-      loaded=result;render();
+      loaded=result;if(pick)result.items.forEach((item,index)=>{if(pick(item))selected.add(index);}); // Sigmund's sort chose these
+      render();
     }catch(error){allowFileRetry();status((error?.message||'The selected files could not be read.')+' Choose the export again after fixing it.');}
   }
   async function read(file){
@@ -100,7 +101,7 @@
     const worker=activeWorker=new Worker('assets/facebook-import-worker.js');
     const timeout=setTimeout(()=>{if(activeWorker===worker){worker.terminate();activeWorker=null;allowFileRetry();status('Reading took too long. Try a smaller export, then choose it again.');}},30000+Math.ceil(file.size/(4*1024*1024))*1000);
     worker.onerror=()=>{clearTimeout(timeout);if(activeWorker!==worker)return;worker.terminate();activeWorker=null;allowFileRetry();status('The export reader could not start. Update DanzStak, then choose the export again.');};
-    worker.onmessage=event=>{clearTimeout(timeout);if(activeWorker!==worker)return;worker.terminate();activeWorker=null;if(!event.data.ok){allowFileRetry();status(event.data.error+' Choose the export again after fixing it.');return;}loaded=event.data.result;render();};
+    worker.onmessage=event=>{clearTimeout(timeout);if(activeWorker!==worker)return;worker.terminate();activeWorker=null;if(!event.data.ok){allowFileRetry();status(event.data.error+' Choose the export again after fixing it.');return;}loaded=event.data.result;if(pick)loaded.items.forEach((item,index)=>{if(pick(item))selected.add(index);});render();};
     try{const buffer=await file.arrayBuffer();if(activeWorker===worker)worker.postMessage({name:file.name,buffer},[buffer]);}catch{clearTimeout(timeout);worker.terminate();activeWorker=null;allowFileRetry();status('The selected file could not be read. Choose the export again.');}
   }
   function render(){
@@ -154,5 +155,5 @@
   }
   // Opened from Write it with AI: the download already picked there is read at once, and onDone keeps that screen's words
   // (nothing is reloaded under an unsaved draft).
-  window.openDanzStakFacebookImport=(button,{files=[],done=null}={})=>{if(!dialog)build();onDone=done;trigger=button||document.activeElement;changed=false;dialog.querySelector('input[type=file]').value='';dialog.querySelector('.facebook-import-preview').hidden=true;status('Your export stays on this device until you choose items and press Import selected.');dialog.showModal();if(files.length)void readAll([...files]);};
+  window.openDanzStakFacebookImport=(button,{files=[],done=null,pick:chosen=null}={})=>{if(!dialog)build();onDone=done;pick=chosen;trigger=button||document.activeElement;changed=false;dialog.querySelector('input[type=file]').value='';dialog.querySelector('.facebook-import-preview').hidden=true;status('Your export stays on this device until you choose items and press Import selected.');dialog.showModal();if(files.length)void readAll([...files]);};
 })();

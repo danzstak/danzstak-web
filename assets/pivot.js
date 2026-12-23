@@ -90,7 +90,9 @@
     } else if (data.ready) {
       const choose = document.createElement("button"); choose.type = "button"; choose.className = "primary"; choose.textContent = "Choose Facebook export";
       choose.addEventListener("click", () => { dialog.close(); window.openDanzStakFacebookImport?.(activeTrigger); });
-      actions.prepend(choose);
+      // Sigmund can sort the whole download: profile, EPK, shop drafts, old posts (assets/sigmund-sort.js, on your own profile).
+      const sort = document.createElement("a"); sort.className = "pivot-sort"; sort.href = "profile.html?sigmund=sort"; sort.textContent = "Let Sigmund sort it";
+      actions.prepend(choose, sort);
     } else {
       const note = document.createElement("p"); note.className = "pivot-availability"; note.textContent = `${data.label} preview and selective import are not ready yet. Download your export, keep it private, and do not upload it to DanzStak yet.`; guide.append(heading, list, note, actions);
       const checked = document.createElement("p"); checked.className = "pivot-checked"; checked.textContent = data.checked; guide.append(checked); return;

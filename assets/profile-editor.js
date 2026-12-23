@@ -151,6 +151,19 @@ async function placeProfilePicture(source, extra = {}) {
   return await uploadCloudProfileMedia(new File([jpeg], "profile-picture.jpg", { type: "image/jpeg" }), "avatarKey", extra);
 }
 
+async function newProfileCover(file, target) {
+  const fit = fitPictures(), box = target.getBoundingClientRect();
+  const position = fit ? await fit.open({ src: file, aspect: box.width && box.height ? box.width / box.height : 3, position: null, title: "Move your cover" }) : { x: 50, y: 50, zoom: 1 };
+  return position ? await saveProfilePlace("cover", position, { coverKey: await uploadCloudMedia(file) }) : null;
+}
+// Sigmund's sort (assets/sigmund-sort.js) offers a picture from the member's download; their tap places and saves it here.
+window.danzstakPlaceProfileMedia = async (blob, field) => {
+  const file = new File([blob], "picture.jpg", { type: blob.type || "image/jpeg" });
+  const profile = field === "cover" ? await newProfileCover(file, document.querySelector(".cover")) : await placeProfilePicture(file);
+  if (profile) applyProfile(profile);
+  return Boolean(profile);
+};
+
 const bioElement = document.createElement("p");
 bioElement.className = "profile-bio ds ds--day ds-profile-bio";
 // Fix-it 18 (owner 2026-11-17): no instructional placeholder. Visitors see nothing until there is a bio; the owner
@@ -328,11 +341,7 @@ function addProfileImageButton(label, target, field) {
       try {
         let profile;
         if (field === "avatar") profile = await placeProfilePicture(file);
-        else {
-          const fit = fitPictures(), box = target.getBoundingClientRect();
-          const position = fit ? await fit.open({ src: file, aspect: box.width && box.height ? box.width / box.height : 3, position: null, title: "Move your cover" }) : { x: 50, y: 50, zoom: 1 };
-          if (position) profile = await saveProfilePlace("cover", position, { coverKey: await uploadCloudMedia(file) });
-        }
+        else profile = await newProfileCover(file, target);
         if (profile) applyProfile(profile);
       } catch (error) { showProfileFeedback(error.message, { urgent: true }); }
       finally { button.disabled = false; input.value = ""; }

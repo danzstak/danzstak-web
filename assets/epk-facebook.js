@@ -417,11 +417,36 @@
     return filled;
   }
 
+  // A link with no title gets its own name from its address ("beatport.com/release/latch-on/123" → "Latch On"),
+  // else its site's name; never a bare host or a share code.
+  const fromPath = url => {
+    try {
+      const skip = new Set(["release", "releases", "track", "tracks", "album", "albums", "artist", "artists", "sets", "music", "r", "p", "s", "watch", "embed", "player", "intl-it", "intl-en", "us", "gb", "it"]);
+      const words = new URL(url).pathname.split("/").map(part => decodeURIComponent(part)).filter(part => /[a-z]{2}/i.test(part) && !skip.has(part.toLowerCase()) && !/^\d+$/.test(part) && !(part.length >= 8 && /\d/.test(part) && /[A-Z]/.test(part) && !/[-_ ]/.test(part)));
+      const last = words.at(-1); if (!last) return "";
+      return last.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").replace(/\b\w/g, letter => letter.toUpperCase()).slice(0, 80);
+    } catch { return ""; }
+  };
+  const site = url => { const host = new URL(url).hostname.replace(/^(www|on|m)\./, ""); return { "beatport.com": "Beatport", "embed.beatport.com": "Beatport", "music.apple.com": "Apple Music", "youtube.com": "YouTube", "youtu.be": "YouTube", "vimeo.com": "Vimeo", "open.spotify.com": "Spotify", "music.apple.com": "Apple Music", "soundcloud.com": "SoundCloud", "mixcloud.com": "Mixcloud" }[host] || (host.endsWith("bandcamp.com") ? "Bandcamp" : host); };
+  // The links found by their own site go in as they are; the AI adds what the posts say.
+  function linkKit(scanned) {
+    const kit = {};
+    if (scanned.music.length) kit.musicLinks = scanned.music.map(link => ({ label: link.title || fromPath(link.url) || site(link.url), url: link.url }));
+    if (scanned.video.length) kit.videoLinks = scanned.video.map(link => ({ label: link.title || fromPath(link.url) || site(link.url), url: link.url }));
+    // The act's own social profiles (owner 2026-12-03: "ai should know the social links from the fb download"): Instagram,
+    // TikTok, X, YouTube channel, Linktree… straight into Social links; its own website into Official website when empty.
+    if (scanned.social?.length) kit.socialLinks = scanned.social.map(link => ({ label: link.title, url: link.url }));
+    return kit;
+  }
+  const askBody = scanned => JSON.stringify({ digest: scanned.digest, music: scanned.music.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), video: scanned.video.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), files: (scanned.videos || []).map(video => ({ title: video.title, date: video.date })) });
   async function run(files) {
     if (busy || !files.length) return;
     busy = true; button.disabled = true;
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=14");
+      // Sigmund sorts it, when he can work here; otherwise the list below, as before.
+      const sorter = window.danzstakSigmundSorter;
+      if (sorter && await sorter.ready() && await sorter.open(files, { actName: byId("artistName")?.value.trim() || "" })) return;
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=15");
       status.textContent = say("Reading your download on this device… {percent}%").replace("{percent}", 0);
       const all = [...carried, ...files.filter(file => !carried.some(kept => sameFile(kept, file)))];
       const { found, zips, seen, media } = await read(all);
@@ -437,30 +462,13 @@
       }
       carried = [];
       const scanned = core().scan(found, { actName: byId("artistName")?.value.trim() || "" });
-      // The links found by their own site go in as they are; the AI adds what the posts say.
-      const kit = {};
-      // A link with no title gets its own name from its address ("beatport.com/release/latch-on/123" → "Latch On"),
-      // else its site's name; never a bare host or a share code.
-      const fromPath = url => {
-        try {
-          const skip = new Set(["release", "releases", "track", "tracks", "album", "albums", "artist", "artists", "sets", "music", "r", "p", "s", "watch", "embed", "player", "intl-it", "intl-en", "us", "gb", "it"]);
-          const words = new URL(url).pathname.split("/").map(part => decodeURIComponent(part)).filter(part => /[a-z]{2}/i.test(part) && !skip.has(part.toLowerCase()) && !/^\d+$/.test(part) && !(part.length >= 8 && /\d/.test(part) && /[A-Z]/.test(part) && !/[-_ ]/.test(part)));
-          const last = words.at(-1); if (!last) return "";
-          return last.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").replace(/\b\w/g, letter => letter.toUpperCase()).slice(0, 80);
-        } catch { return ""; }
-      };
-      const site = url => { const host = new URL(url).hostname.replace(/^(www|on|m)\./, ""); return { "beatport.com": "Beatport", "embed.beatport.com": "Beatport", "music.apple.com": "Apple Music", "youtube.com": "YouTube", "youtu.be": "YouTube", "vimeo.com": "Vimeo", "open.spotify.com": "Spotify", "music.apple.com": "Apple Music", "soundcloud.com": "SoundCloud", "mixcloud.com": "Mixcloud" }[host] || (host.endsWith("bandcamp.com") ? "Bandcamp" : host); };
-      if (scanned.music.length) kit.musicLinks = scanned.music.map(link => ({ label: link.title || fromPath(link.url) || site(link.url), url: link.url }));
-      if (scanned.video.length) kit.videoLinks = scanned.video.map(link => ({ label: link.title || fromPath(link.url) || site(link.url), url: link.url }));
-      // The act's own social profiles (owner 2026-12-03: "ai should know the social links from the fb download"): Instagram,
-      // TikTok, X, YouTube channel, Linktree… straight into Social links; its own website into Official website when empty.
-      if (scanned.social?.length) kit.socialLinks = scanned.social.map(link => ({ label: link.title, url: link.url }));
+      const kit = linkKit(scanned);
       if (scanned.website && !byId("website")?.value.trim()) kit.website = scanned.website;
       status.textContent = say("Picking out your shows, releases and line-up…");
       let serverError = "", aiRead = false; aiProblem = "";
       const picks = {};
       try {
-        const response = await fetch(`${api}/epk/facebook`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ digest: scanned.digest, music: scanned.music.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), video: scanned.video.map(link => ({ url: link.url, title: link.title || fromPath(link.url), date: link.date })), files: (scanned.videos || []).map(video => ({ title: video.title, date: video.date })) }) });
+        const response = await fetch(`${api}/epk/facebook`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: askBody(scanned) });
         const data = await response.json().catch(() => ({}));
         // The AI's picks (owner: "so its not so cluttered"): only those links start ticked; links the AI itself adds are its picks too.
         if (response.ok && data.picks) {
@@ -512,12 +520,39 @@
     const saved = status;
     status = { set textContent(value) { onStatus(value); }, get textContent() { return ""; } };
     try {
-      if (!core()) await loadScript("assets/epk-facebook-core.js?v=14");
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=15");
       const { found, seen } = await read(files);
       if (!found.length) { onStatus(nothingFound(seen)); return null; }
       return core().scan(found, { actName });
     } finally { status = saved; }
   }
-  window.danzstakEpkFacebook = { apply, run, scanDownload };
+  // For Sigmund's sort (assets/sigmund-sort.js): the same read, the same AI answer and limit, and the pictures themselves.
+  async function readForSort(files, onStatus = () => {}, { actName = "" } = {}) {
+    const saved = status;
+    status = { set textContent(value) { onStatus(value); }, get textContent() { return ""; } };
+    try {
+      if (!core()) await loadScript("assets/epk-facebook-core.js?v=15");
+      const { found, seen, zips } = await read(files);
+      if (!found.length) { onStatus(nothingFound(seen)); return null; }
+      const scanned = core().scan(found, { actName }), kit = linkKit(scanned), picks = {};
+      onStatus(say("Picking out your shows, releases and line-up…"));
+      let ai = null, problem = "";
+      try {
+        const response = await fetch(`${api}/epk/facebook`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: askBody(scanned) });
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) { ai = data.kit || {}; if (data.picks) Object.assign(picks, { musicLinks: data.picks.music || [], videoLinks: data.picks.video || [], files: data.picks.files || [] }); }
+        else problem = say(data.error || "We couldn't read your Facebook download. Try again, or fill the builder by hand.");
+      } catch { /* offline: what this device found is still sorted */ }
+      const named = (list, field) => list.map((link, index) => ({ ...link, title: kit[field]?.[index]?.label || link.title }));
+      const market = scanned.market.map(item => ({ ...item, photos: item.photos.slice(0, 1) })), shots = market.flatMap(item => item.photos.map(path => ({ path })));
+      const photos = zips.length ? await photosFrom(zips, [...scanned.photos, ...shots]) : [];
+      return { scanned: { ...scanned, market, music: named(scanned.music, "musicLinks"), video: named(scanned.video, "videoLinks") }, kit: ai, picks, problem, blobs: new Map(photos.map(photo => [photo.path, photo.blob])), takeVideos: async videos => {
+        const out = new Map(), wanted = videos.map(video => video.path.replace(/^\.?\//, ""));
+        for (const file of zips) await unzip(file, name => core().isVideo(name) && wanted.some(path => name === path || name.endsWith("/" + path)), (name, bytes) => { const at = wanted.findIndex(path => name === path || name.endsWith("/" + path)); out.set(videos[at].path, new Blob([bytes], { type: /\.webm$/i.test(name) ? "video/webm" : "video/mp4" })); }, () => {}, () => VIDEO_MAX);
+        return out;
+      } };
+    } finally { status = saved; }
+  }
+  window.danzstakEpkFacebook = { apply, run, scanDownload, readForSort };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
 })();

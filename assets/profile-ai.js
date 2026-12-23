@@ -170,12 +170,15 @@
       try {
         // The reader and its progress lines' translations load only when a download is picked.
         const load = src => new Promise((done, fail) => { const s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = fail; document.head.append(s); });
-        if (!window.danzstakEpkFacebook?.scanDownload) await Promise.all([load("assets/epk-facebook.js?v=27"), document.querySelector('script[src*="i18n-music.js"]') ? null : load("assets/i18n-music.js?v=92").catch(() => {})]);
+        if (!window.danzstakEpkFacebook?.scanDownload) await Promise.all([load("assets/epk-facebook.js?v=28"), document.querySelector('script[src*="i18n-music.js"]') ? null : load("assets/i18n-music.js?v=92").catch(() => {})]);
         social = await window.danzstakEpkFacebook.scanDownload(files, line => { fbNote.textContent = line; });
         if (social) {
           download = files; bring.hidden = false;
           fbNote.textContent = t("Facebook download read: {posts} posts, {events} events.").replace("{posts}", social.posts).replace("{events}", social.events.length);
           fbPick.textContent = t("Facebook download added ✓");
+          // Or Sigmund puts everything in it where it goes: profile, EPK, shop drafts, old posts (assets/sigmund-sort.js).
+          const sorter = window.danzstakSigmundSorter;
+          if (sorter && !fb.querySelector(".profile-ai-sort") && await sorter.ready()) { const sort = button("", "tonal"); sort.textContent = sorter.word("offer"); sort.classList.add("profile-ai-sort"); sort.addEventListener("click", () => { if (sheet?.open) sheet.close(); void sorter.open(download); }); fbPick.after(sort); }
           if (!city.value.trim()) city.value = social.profile?.city || social.profile?.hometown || "";
         }
       } catch { fbNote.textContent = t("That download couldn't be read. Pick the .zip files Facebook sent."); }
@@ -323,6 +326,6 @@
     renderRow(); if (state.available) await rowTapped();
   }
   window.danzstakSigmundBuilds?.offer("profile", () => { void drive(); });
-  window.danzstakProfileAi = { fill };
+  window.danzstakProfileAi = { fill, edit: openEditor };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true }); else start();
 })();
