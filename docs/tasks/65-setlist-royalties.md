@@ -101,7 +101,16 @@ Owner 22 Dec, with BMI Live's Add Setlist screen: "when you add a set list to bm
 - "Baby Don't Stop" and "BABY DON T STOP" match (`songKey`: marks, accents, spaces and case ignored). A remix is another title.
 - One row per member (`SETLISTSONGS`), 2,000 songs at most; in Download my data, and erased with the account.
 - Form filling (owner 22 Dec: "Need to have a browser extension to make sure all this stuff gets filled out", "I have like 20 or more tracks to add"): BMI's Online Services terms bar "robots, scrapers, framing mechanisms or similar devices", with no exception named. The extension's BMI filling stays off until BMI agrees in writing. BMI's royalty manual says a registration from a publisher is enough for the writer too, so a member with a publishing administrator may not need to register each song with BMI.
-- Not seen yet: the Covers tab's own fields, and the page for the date and venue.
+- Not seen yet: the Covers tab's own fields.
+
+## Built: upload and the new look (22 Dec 2026)
+
+Owner 22 Dec: "that looks hokie", "it should upload a exel file", "or txt from recordbox", "m3u8 too", then the list of DJ formats; "Dj who book on danzstak will have the club and date and then DJ or band uploads the file and submits the info to bmi".
+
+- `assets/set-list-import.js` reads XLSX, CSV, TXT, M3U, M3U8, NML, XML, JSON, HTML and PLS on the device: title (with its mix), artist, writers, label, BPM, key, length and time played when the file has them. Folder names are never kept; audio is refused. A library with several playlists asks which one was played. Traktor tracks that were only cued are left out. Tested on made-up files in each format, not yet on real exports.
+- The page: upload first, a show as a ticket, one line a track that opens to be fixed.
+- BMI Live, from the owner's own screens: **Add Performance** (Details, Setlist, Summary) asks for band, event name, event type, start and end time, promoter, a size range, admission charge, then state, city and venue. DanzStak lists what it knows, each to copy. BMI's payment schedule is in `rounds`: shows between two dates, entered by a day, paid in a month.
+- In the owner's BMI account "Register New Works" and "Update Works" are greyed out; his publisher there is TuneCore. The likely reason, not confirmed: the publisher registers for him.
 
 ## Step 2: SETLIST-REMINDER
 

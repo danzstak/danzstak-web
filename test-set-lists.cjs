@@ -2,7 +2,7 @@
 // Track lists for royalties (owner 2026-12-22): saving, the four statuses, gigs that need a list, the reminder the day after,
 // the Excel file, and what the page and the extension may never do.
 const assert = require("node:assert/strict"), fs = require("node:fs");
-const core = require("./assets/set-list-core.js"), fflate = require("./assets/vendor/fflate-0.8.3.js");
+const importer = require("./assets/set-list-import.js"), core = require("./assets/set-list-core.js"), fflate = require("./assets/vendor/fflate-0.8.3.js");
 const S = value => ({ S: String(value) }), read = file => fs.readFileSync(file, "utf8");
 (async () => {
   const m = await import("./infrastructure/auth-api/set-lists.mjs");
@@ -105,10 +105,10 @@ const S = value => ({ S: String(value) }), read = file => fs.readFileSync(file, 
   assert.equal(core.layOut(night, { ...night18, event: "ADE" }).C18, "ADE"); for (const mine of ["D5", "D6", "D7", "D8", "D9", "D10"]) assert.equal(show[mine], undefined);
   assert.deepEqual([songs.C3, songs.C4, songs.B5, songs.C5, songs.B6, songs.C6, songs.B7, songs.C7], ["A", "DJ Vera", "Titel", "Rechthebbenden", "One", "A. Writer", "Two", undefined], "an artist is never written as a rights holder");
   // BMI: US shows, songwriters only, BMI's own published dates, nothing to upload.
-  const bmi = core.SOCIETIES.bmi, us = core.layOut(bmi.excel.sheets[0], { ...night18, time: "21:30", address: "1 Test St" });
+  const bmi = core.SOCIETIES.bmi, us = core.layOut(bmi.excel.sheets[0], { ...night18, time: "21:30", endTime: "23:00", address: "1 Test St" });
   assert.equal(core.societyFor("US"), bmi); assert.equal(bmi.accepts.nonMembers, false); assert.deepEqual(bmi.methods, ["manual"]);
-  assert.deepEqual(["2026-04-01", "2026-09-30", "2026-10-01", "2027-03-31", "2025-01-01", ""].map(date => core.lastDay(bmi, date)), ["2026-12-21", "2027-03-31", "2027-06-30", "2027-09-30", "", ""]); assert.equal(core.lastDay(buma, "2026-12-19"), "");
-  assert.deepEqual([us.B1, us.B2, us.B3, us.B5, us.A9, us.B9, us.C9, us.A10, us.B10, us.C10, us.D11, us.B11], ["DJ Vera", 46375, "21:30", "1 Test St", "Composition performed", "Composer/Author", "BMI Work #", "One", "A. Writer", undefined, "Y", undefined]);
+  assert.deepEqual(["2026-04-01", "2026-09-30", "2026-10-01", "2027-03-31", "2027-04-01", "2025-01-01", ""].map(date => core.roundsFor(bmi, date).map(round => round.by)), [["2026-12-21"], ["2026-12-21", "2027-03-31"], ["2027-03-31", "2027-06-30"], ["2027-06-30"], [], [], []], "BMI's own schedule, and no date it hasn't published"); assert.deepEqual(core.roundsFor(buma, "2026-12-19"), []);
+  assert.deepEqual([us.B1, us.B2, us.B3, us.B4, us.B6, us.A10, us.B10, us.C10, us.A11, us.B11, us.C11, us.D12, us.B12], ["DJ Vera", 46375, "21:30", "23:00", "1 Test St", "Composition performed", "Composer/Author", "BMI Work #", "One", "A. Writer", undefined, "Y", undefined]);
   assert.deepEqual(["21:30", "24:00", "9pm", undefined].map(time => m.cleanList({ ...list, time }).list.time), ["21:30", "", "", ""]); assert.equal(m.cleanList({ ...list, society: "bmi" }).list.society, "bmi"); assert.deepEqual(m.SOCIETY_IDS, Object.keys(core.SOCIETIES)); assert.equal(require("./extensions/sigmund/adapters.js").bmi.enabled, false);
   // The exporter: any mapping, several sheets; a title that looks like a formula stays text.
   const mapping = { file: "x", sheets: [{ name: "Speellijst", cells: { B2: "event", C2: { text: "fixed" } }, columns: { B: ["Titel", "title"], AA: ["Show", "event"] }, headerRow: 4 }, { name: "Two", columns: { A: ["", "position"] }, firstRow: 3 }] };
@@ -116,9 +116,9 @@ const S = value => ({ S: String(value) }), read = file => fs.readFileSync(file, 
   assert.match(sheet, /<c r="B5"(?: s="\d")? t="inlineStr"><is><t xml:space="preserve">=HYPERLINK\(1\)</); assert.doesNotMatch(sheet, /<f>/); assert.match(sheet, /<c r="AA6"/); assert.match(fflate.strFromU8(files["xl/worksheets/sheet2.xml"]), /<c r="A4"><v>2<\/v>/);
   assert.match(fflate.strFromU8(fflate.unzipSync(core.toXlsx(list, core.PLAIN, fflate))["xl/worksheets/sheet1.xml"]), /Another Act/);
   // Reading a list: plain lines, timestamps, tables, UTF-16.
-  assert.deepEqual(core.readTracks("1. A - B\n[00:05:10] C – D\nonly a title").map(track => [track.artist, track.title]), [["A", "B"], ["C", "D"], ["", "only a title"]]);
-  assert.deepEqual(core.readTracks('Title,Artist,Composer\n"One, two",X,Y')[0], { title: "One, two", artist: "X", writers: "Y", spotify: "" });
-  assert.equal(core.readTracks("7 Seconds")[0].title, "7 Seconds"); assert.equal(core.decode(Buffer.from("\ufeffA - B", "utf16le")), "A - B");
+  assert.deepEqual(importer.readText("1. A - B\n[00:05:10] C – D\nonly a title").map(track => [track.artist, track.title]), [["A", "B"], ["C", "D"], ["", "only a title"]]);
+  assert.deepEqual(importer.readText('Title,Artist,Composer\n"One, two",X,Y')[0], { title: "One, two", artist: "X", writers: "Y", spotify: "" });
+  assert.equal(importer.readText("7 Seconds")[0].title, "7 Seconds"); assert.equal(importer.decode(Buffer.from("\ufeffA - B", "utf16le")), "A - B");
 
   // My songs. A made-up catalog in the columns of BMI's own export: one row per writer and publisher.
   const csv = 'TitleNumber,Title,WtrPubIndicator,PubType,Participant,Share,IPNameNumber,CurrentAffliation,RegistrationDate,RegistrationOrigin,ISWCNumber\r\n111,DON T WAIT,P,O,SOME PUBLISHER,100.00,00999,"BMI     ",01/01/2025,WORKS REGISTRATION,T1\r\n111,DON T WAIT,W," ",ROSSI ANA MS,50.00,00998,"BMI     ",01/01/2025,WORKS REGISTRATION,T1\r\n111,DON T WAIT,W," ",DOE JO,50.00,00997,"BMI     ",01/01/2025,WORKS REGISTRATION,T1\r\n222,ANTHEM,W," ",DOE JO,100.00,00997,"BMI     ",01/01/2025,WORKS REGISTRATION,T2\r\n';
@@ -133,6 +133,23 @@ const S = value => ({ S: String(value) }), read = file => fs.readFileSync(file, 
   assert.equal((await ask({ op: "songs", add: mine })).added, 0, "the same file twice adds nothing"); assert.equal((await ask()).songs.length, 2); assert.ok(!(await ask()).lists.some(entry => entry.songs), "songs never show as a list");
   who = dj; assert.deepEqual((await ask()).songs, [], "each member's own"); who = band;
   assert.equal((await ask({ op: "songs", remove: { title: "ANTHEM", work: "222" } })).songs.length, 1); assert.equal((await ask({ op: "songs" })).code, 400); assert.equal((await ask({ op: "songs", add: Array(2001).fill({ title: "a" }) })).code, 400); assert.deepEqual((await ask({ op: "songs", clear: true })).songs, []); who = dj;
+
+  // The list off the decks, in every format, from bytes; made-up songs.
+  const give = (name, data) => { const bytes = Buffer.from(data); return importer.read(name, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), async () => fflate); }, names = found => found.lists.map(entry => entry.tracks.map(track => `${track.artist} / ${track.title}`)), same = [["A & B / One", "C / Two"]];
+  assert.deepEqual(names(await give("rekordbox.txt", Buffer.from("\ufeff#\tTrack Title\tArtist\tBPM\r\n1\tOne\tA & B\t128.00\r\n2\tTwo\tC\t130\r\n", "utf16le"))), same);
+  const m3u = await give("x.m3u8", "#EXTM3U\n#EXTINF:361,A & B - One\n/Users/me/Secret/1.mp3\n/Users/me/Secret/02 - C - Two.wav\n"); assert.deepEqual(names(m3u), same); assert.doesNotMatch(JSON.stringify(m3u), /Secret|Users/);
+  assert.deepEqual(names(await give("x.m3u", "#EXTM3U\n#EXTVDJ:<time>22:05</time><artist>A &amp; B</artist><title>One</title>\nD:\\1.mp3\nD:\\C - Two.mp3")), same);
+  assert.deepEqual(names(await give("serato.csv", 'name,artist,start time\n"12/19/2026","","10:00 PM"\n"One","A & B","10:01 PM"\n"Two","C",""\n')), same, "Serato's session row isn't a track");
+  assert.deepEqual(names(await give("x.pls", "[playlist]\nFile2=/x/C - Two.mp3\nTitle1=A & B - One\nFile1=/x/1.mp3")), same);
+  assert.deepEqual(names(await give("x.html", "<html><table><tr><th>Title</th><th>Artist</th></tr><tr><td>One</td><td>A &amp; B</td></tr><tr><td>Two</td><td>C</td></tr></table></html>")), same);
+  assert.deepEqual(names(await give("x.json", '{"tracks":[{"title":"One","artist":"A & B"},{"title":"Two","artist":"C"}]}')), same);
+  assert.deepEqual(names(await give("x.txt", "VirtualDJ History 2026/12/19\n-----\n22:05 : A & B - One\n22:10 : C - Two")), same);
+  assert.deepEqual(names(await give("x.xlsx", core.toXlsx({ event: "E", tracks: [{ title: "One", artist: "A & B" }, { title: "Two", artist: "C" }] }, core.PLAIN, fflate))), same, "Excel");
+  const nml = await give("x.nml", '<NML><COLLECTION><ENTRY TITLE="One" ARTIST="A &amp; B"><LOCATION DIR="/:m/:" FILE="1.mp3" VOLUME="HD"/><INFO LABEL="L"/></ENTRY><ENTRY TITLE="Cued" ARTIST="D"><LOCATION DIR="/:m/:" FILE="2.mp3" VOLUME="HD"/></ENTRY></COLLECTION><PLAYLISTS><NODE TYPE="PLAYLIST" NAME="Night"><PLAYLIST><ENTRY><PRIMARYKEY KEY="HD/:m/:1.mp3"/><EXTENDEDDATA STARTTIME="81203" PLAYEDPUBLIC="1"/></ENTRY><ENTRY><PRIMARYKEY KEY="HD/:m/:2.mp3"/><EXTENDEDDATA PLAYEDPUBLIC="0"/></ENTRY></PLAYLIST></NODE></PLAYLISTS></NML>'); assert.deepEqual(names(nml), [["A & B / One"]], "only what the room heard"); assert.equal(nml.lists[0].tracks[0].played, "22:33");
+  const rekordbox = list => `<DJ_PLAYLISTS><COLLECTION>${Array.from({ length: 201 }, (_, n) => `<TRACK TrackID="${n}" Name="S${n}" Artist="X"/>`).join("")}</COLLECTION>${list}</DJ_PLAYLISTS>`;
+  assert.equal((await give("x.xml", rekordbox(""))).problem, "library"); assert.deepEqual(names(await give("x.xml", rekordbox('<PLAYLISTS><NODE Type="0" Name="ROOT"><NODE Type="1" Name="Fri"><TRACK Key="7"/></NODE></NODE></PLAYLISTS>'))), [["X / S7"]]);
+  for (const [name, data] of [["a.mp3", "x"], ["a.txt", "ID3\u0004"], ["a", "RIFF0000WAVE"]]) assert.equal((await give(name, data)).problem, "audio"); assert.equal((await give("a.xls", [0xd0, 0xcf, 0x11, 0xe0])).problem, "old-excel"); assert.deepEqual((await give("a.zip", "PK broken")).lists, []);
+  assert.deepEqual(m.cleanList({ ...list, tracks: [{ title: "a", artist: "b", label: "L", bpm: "128", place: "/Users/me" }] }).list.tracks[0], { title: "a", artist: "b", writers: "", spotify: "", label: "L", bpm: "128" });
 
   // The page: every word in it/fr/es; the plain words the owner asked for; no logo, no promise.
   const page = read("assets/set-lists.js"), words = JSON.parse(page.match(/WORDS = (\{.*\});/)[1]);
@@ -149,7 +166,7 @@ const S = value => ({ S: String(value) }), read = file => fs.readFileSync(file, 
   const index = read("infrastructure/auth-api/index.mjs");
   assert.match(index, /setLists\.remind\(/); assert.match(index, /\.\.\.setListNoticeFields\(item\)/); assert.match(index, /setlists\\\.html/);
   for (const route of ["GET /set-lists", "POST /set-lists"]) assert.ok(read("aws-deploy-auth-api.ps1").includes(`"${route}"`)); assert.match(read("scripts/deploy-smoke.cjs"), /"\/set-lists"/);
-  for (const file of ["/setlists.html", "/assets/set-lists.js", "/assets/set-lists.css", "/assets/set-list-core.js"]) assert.ok(read("service-worker.js").includes(`"${file}"`), file);
+  for (const file of ["/setlists.html", "/assets/set-lists.js", "/assets/set-lists.css", "/assets/set-list-core.js", "/assets/set-list-import.js"]) assert.ok(read("service-worker.js").includes(`"${file}"`), file);
   assert.match(read("assets/account-export.js"), /trackLists: "\/set-lists"/); assert.match(read("assets/feed-enhancements.js"), /setlists\.html\?gig=/);
   console.log("PASS Track lists: statuses, gigs, next-day reminder, export, society facts, extension off");
 })().catch(error => { console.error(error); process.exitCode = 1; });

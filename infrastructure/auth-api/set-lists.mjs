@@ -20,11 +20,13 @@ export const WORKSPACE_KEY = "booking-workspace-v1";
 export const STATUSES = ["draft", "ready", "exported", "submitted"];
 export const SOCIETY_IDS = ["bumastemra", "bmi"];
 export const LIMITS = { tracks: 200, lists: 500, bytes: 200000, gigDays: 90, songs: 2000, songBytes: 380000 };
+export const TRACK_NOTES = { mix: 120, label: 120, bpm: 8, key: 12, length: 10, played: 20 };
 export const NOTICE_TYPE = "set_list";
 export const ACTS = ["dj", "band", "live"];
 
 const text = (value, max) => typeof value === "string" ? value.normalize("NFC").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "";
 const day = value => typeof value === "string" && DAY.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value ? value : "";
+const clockTime = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : "";
 const gigKeyOf = value => typeof value === "string" && /^(venue|own):.{1,400}\|\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
 export const gigHash = key => createHash("sha256").update(String(key)).digest("hex").slice(0, 24);
 
@@ -47,11 +49,13 @@ export function cleanList(input) {
     const link = text(track.spotify, 300), spotify = spotifyLink(link);
     if (link && !spotify) return { error: "The Spotify link must be a track link from open.spotify.com." };
     const row = { title: text(track.title, 200), artist: text(track.artist, 200), writers: text(track.writers, 300), spotify };
+    // What the DJ's software said about it, when it said so. Shown to the member; no society gets it.
+    for (const [field, most] of Object.entries(TRACK_NOTES)) { const value = text(track[field], most); if (value) row[field] = value; }
     if (row.title || row.artist || row.writers || row.spotify) tracks.push(row);
   }
   const country = text(input.country, 2).toUpperCase();
   return { list: {
-    event: text(input.event, 160), date: day(input.date), time: /^([01]\d|2[0-3]):[0-5]\d$/.test(input.time) ? input.time : "", venue: text(input.venue, 160), address: text(input.address, 300), city: text(input.city, 120),
+    event: text(input.event, 160), date: day(input.date), time: clockTime(input.time), endTime: clockTime(input.endTime), venue: text(input.venue, 160), address: text(input.address, 300), city: text(input.city, 120),
     country: /^[A-Z]{2}$/.test(country) ? country : "", performer: text(input.performer, 160), act: ACTS.includes(input.act) ? input.act : "dj",
     gig: gigKeyOf(input.gig), society: SOCIETY_IDS.includes(input.society) ? input.society : "", tracks
   } };

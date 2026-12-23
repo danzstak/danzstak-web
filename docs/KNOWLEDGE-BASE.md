@@ -54,7 +54,7 @@ All-in = price + 6% + $1 (under $30). Rounded to the cent.
 | SYNC Translation, 90 min | Same | $10.00 | **$11.60** | No | 2026-12-01 |
 | SYNC Translation, 240 min | Same | $20.00 | **$22.20** | No | 2026-12-01 |
 | SYNC calls | Free | Free | Free | Yes | 2026-11-17 |
-| Track lists for royalties | Write down what was played; Excel with the tables of BumaStemra's published sheet for Dutch shows; BumaStemra (Netherlands) and BMI (United States, BMI songwriters only) suggested; My songs keeps a member's own titles (paste, or BMI's catalog CSV) and sorts a US list the way BMI Live asks; the member submits | Free | Free | Yes | 2026-12-22 |
+| Track lists for royalties | Write down what was played; Excel with the tables of BumaStemra's published sheet for Dutch shows; BumaStemra (Netherlands) and BMI (United States, BMI songwriters only) suggested; upload from DJ software or Excel (TXT, CSV, M3U, M3U8, NML, XML, JSON, HTML, PLS, XLSX), read on the device, never audio; My songs keeps a member's own titles (paste, or BMI's catalog CSV) and sorts a US list the way BMI Live asks; the member submits | Free | Free | Yes | 2026-12-22 |
 | Newsletters | Fan email list, write and send (templates, pictures, tracks, video, one button), one a day | Free | Free | Yes | 2026-12-08 |
 | AI newsletter | Sigmund writes one newsletter, as many new versions as wanted (3 every 24 hours) until it is sent; **free for an account that owns an AI EPK** (owner 9 Dec 2026) | $5.00 | **$6.30** | Yes | 2026-12-09 |
 

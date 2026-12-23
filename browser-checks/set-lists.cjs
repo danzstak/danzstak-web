@@ -25,27 +25,32 @@ const WORDS = JSON.parse(fs.readFileSync(`${__dirname}/../assets/set-lists.js`, 
         if (data.op === "songs") { const before = songs.length; songs = data.clear ? [] : data.remove ? songs.filter(song => song.title !== data.remove.title) : [...songs, ...data.add.filter(song => !songs.some(have => have.title === song.title))].sort((a, b) => a.title.localeCompare(b.title)); return reply({ songs, added: Math.max(0, songs.length - before) }); }
         return reply({ reminders: data.on });
       });
-      const button = name => page.getByRole("button", { name, exact: true });
+      const button = name => page.getByRole("button", { name, exact: true }), lines = page.locator("button.set-line");
       const looks = async where => {
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where}: nothing is cut at ${width}px`);
         const small = await page.locator(".set-lists button, .set-lists a, .set-lists input:not([type=file]):not([type=checkbox]), .set-lists select, .ds-appbar a").evaluateAll(nodes => nodes.filter(node => node.offsetParent && node.getBoundingClientRect().height < 44).map(node => node.textContent || node.type)); assert.deepEqual(small, [], `${where}: 44px targets at ${width}px`);
         const tiny = await page.locator(".set-lists input:not([type=checkbox]):not([type=file]), .set-lists select, .set-lists textarea").evaluateAll(nodes => nodes.filter(node => parseFloat(getComputedStyle(node).fontSize) < 16).length); assert.equal(tiny, 0, `${where}: a phone doesn't zoom into a field`);
-        if (width === 390 || width === 360) await page.screenshot({ path: `docs/screenshots/set-lists-${where}-${width}.png`, fullPage: true });
+        if (width === 390 || width === 360) await page.screenshot({ path: `docs/screenshots/set-lists-${where}-${width}.png`, fullPage: true, style: ".ds-appbar,.set-foot{position:static!important}.set-say{display:none}" });
       };
       // The reminder's link opens that gig's list with the show filled in.
       await page.goto(`${base}/setlists.html?gig=${encodeURIComponent(gig.gig)}`, { waitUntil: "domcontentloaded" });
-      await page.getByLabel(t("City"), { exact: true }).waitFor();
+      await button(t("Edit the show")).click(); await page.getByLabel(t("City"), { exact: true }).waitFor();
       assert.deepEqual(await Promise.all(["Event name", "Date", "Venue", "City"].map(name => page.getByLabel(t(name), { exact: true }).inputValue())), ["Paradiso", "2026-12-19", "Paradiso", "Amsterdam"]);
       assert.equal(await page.locator(".set-field select").inputValue(), "NL"); assert.equal(await page.getByLabel(t("Performer (DJ, band or act name)"), { exact: true }).inputValue(), "DJ Test");
       // Back returns to the lists.
-      await page.locator("#setBack").click(); await button(t("New track list")).waitFor(); await looks("home");
+      await page.locator("#setBack").click(); await page.getByRole("heading", { name: t("What did you play?") }).waitFor(); await looks("home");
       await button(t("Add track list")).click();
       // Copy a past list, then paste one more line.
-      await button(t("Copy a past track list")).click(); await page.locator(".set-slot .set-row").first().click(); assert.equal(await page.locator(".set-track").count(), 2, "the empty first row goes when tracks are copied in");
-      await button(t("Paste a track list")).click(); await page.locator(".set-slot textarea").fill("Third Act - Song Three"); await button(t("Add these tracks")).click(); assert.equal(await page.locator(".set-track").count(), 3);
-      await looks("edit");
+      await button(t("Past list")).click(); await page.locator(".set-slot .set-row--open").first().click(); assert.equal(await lines.count(), 2);
+      await button(t("Type or paste")).click(); await page.locator(".set-slot textarea").fill("Third Act - Song Three"); await button(t("Add these tracks")).click(); assert.equal(await lines.count(), 3);
+      // The file off the decks: a playlist, a library with several nights, and an audio file that is refused.
+      const give = (name, text, mimeType = "application/octet-stream") => page.locator(".set-drop input").setInputFiles({ name, mimeType, buffer: Buffer.from(text) });
+      await give("night.m3u8", "#EXTM3U\n#EXTINF:361,Fourth Act - Song Four\n/Users/me/Private folder/04.mp3\n"); await lines.nth(3).getByText("Song Four").waitFor(); await give("song.mp3", "ID3"); await page.getByText(t("That's an audio file. DanzStak takes the list, never the music.")).waitFor();
+      await give("rekordbox.xml", '<?xml version="1.0"?><DJ_PLAYLISTS Version="1.0.0"><COLLECTION><TRACK TrackID="1" Name="Song Five" Artist="Fifth Act" Label="Test Label" AverageBpm="128.00" Tonality="8A"/></COLLECTION><PLAYLISTS><NODE Type="0" Name="ROOT"><NODE Name="Friday" Type="1"><TRACK Key="1"/></NODE><NODE Name="Saturday" Type="1"><TRACK Key="1"/></NODE></NODE></PLAYLISTS></DJ_PLAYLISTS>');
+      await page.getByRole("heading", { name: t("Which one did you play?") }).waitFor(); await looks("nights"); await page.locator(".set-nights .set-row--open", { hasText: "Saturday" }).click(); assert.equal(await lines.count(), 5); assert.equal(await page.locator(".set-nights").count(), 0);
+      await lines.nth(4).click(); await page.getByText("Test Label · 128 BPM · 8A").waitFor(); await looks("edit"); await button(t("Remove track")).click(); await lines.nth(3).click(); await button(t("Remove track")).click(); assert.equal(await lines.count(), 3);
       await button(t("It's ready")).click(); await page.getByRole("heading", { name: t("Submit to {society}", soc) }).waitFor();
-      const saved = sent.find(entry => entry.op === "save").list; assert.equal(saved.gig, gig.gig); assert.equal(saved.society, "bumastemra"); assert.ok(!("member" in saved), "whether you are a member stays on this device");
+      const saved = sent.find(entry => entry.op === "save").list; assert.doesNotMatch(JSON.stringify(sent), /Private folder/, "folder names stay on the device"); assert.equal(saved.gig, gig.gig); assert.equal(saved.society, "bumastemra"); assert.ok(!("member" in saved), "whether you are a member stays on this device");
       // Non-member, then member.
       const plain = page.getByText(t("You can still submit. You need a free {portal} account. It does not make you a {society} member.", soc));
       assert.equal(await plain.count(), 0); await button(t("No")).click(); await plain.waitFor(); await looks("review"); await button(t("Yes")).click(); assert.equal(await plain.count(), 0);
@@ -60,11 +65,11 @@ const WORDS = JSON.parse(fs.readFileSync(`${__dirname}/../assets/set-lists.js`, 
       await button(t("I submitted it")).click(); assert.ok(!sent.some(entry => entry.status === "submitted")); await button(t("Not yet")).click(); await button(t("I submitted it")).click(); await button(t("Yes, I submitted it")).click();
       await page.locator(".set-pill--submitted").waitFor(); assert.equal(sent.at(-1).confirmed, true); assert.equal(await page.locator(".set-society .ds-btn").count(), 0);
       // A show in Germany: no society suggested, the list can still be downloaded.
-      await page.locator("#setBack").click(); await page.locator(".set-row--open", { hasText: "Tresor" }).click(); await button(t("Reopen")).click(); await button(t("It's ready")).click(); await page.getByRole("heading", { name: t("Society"), exact: true }).waitFor();
+      await page.locator("#setBack").click(); await page.locator(".set-open", { hasText: "Tresor" }).click(); await button(t("Reopen")).click(); await button(t("It's ready")).click(); await page.getByRole("heading", { name: t("Society"), exact: true }).waitFor();
       assert.doesNotMatch(await page.locator("main").innerText(), /Buma/); assert.equal(await button(t("Download Excel")).count(), 1);
       // A show in the United States: BMI, with the start time and address it asks for, and no promise to non-members.
       const us = { society: "BMI", portal: "BMI Live" }, time = page.getByLabel(t("Start time"), { exact: true });
-      await button(t("Edit")).click(); await page.getByLabel(t("City"), { exact: true }).waitFor(); assert.equal(await time.isVisible(), false); await page.locator(".set-field select").selectOption("US"); await time.fill("21:30"); await page.getByLabel(t("Venue address"), { exact: true }).fill("1 Test St, San Francisco, CA"); await looks("edit-us");
+      await button(t("Edit")).click(); await button(t("Edit the show")).click(); await page.getByLabel(t("City"), { exact: true }).waitFor(); assert.equal(await time.isVisible(), false); await page.locator(".set-field select").selectOption("US"); await time.fill("21:30"); await page.getByLabel(t("End time"), { exact: true }).fill("23:00"); await page.getByLabel(t("Venue address"), { exact: true }).fill("1 Test St, San Francisco, CA"); await looks("edit-us");
       await button(t("It's ready")).click(); await page.getByRole("heading", { name: t("Submit to {society}", us) }).waitFor(); const bmiList = sent.findLast(entry => entry.op === "save").list; assert.deepEqual([bmiList.society, bmiList.time], ["bmi", "21:30"]);
       await button(t("No")).click(); await page.getByText(t("You can't submit in {portal} without being a {society} songwriter. Report the show to your own society instead.", us)).waitFor(); await page.getByText(t("BMI doesn't say whether DJ sets count. BMI Live is for songwriters performing. Ask BMI before you submit.")).waitFor(); await looks("review-us");
       assert.equal(await page.getByRole("link", { name: t("Open {portal}", us) }).getAttribute("href"), core.SOCIETIES.bmi.portal); assert.doesNotMatch(await page.locator("main").innerText(), /Buma/);
@@ -76,11 +81,11 @@ const WORDS = JSON.parse(fs.readFileSync(`${__dirname}/../assets/set-lists.js`, 
       const rowsOf = Array.from({ length: 74 }, (_, n) => `${1000 + n},${n ? `SONG NUMBER ${String(n).padStart(2, "0")}` : "DON T WAIT FOR THE LAST TRAIN HOME"},W," ",ROSSI ANA MS,100.00,009,"BMI     ",01/01/2025,WORKS REGISTRATION,T${n}`), catalog = `TitleNumber,Title,WtrPubIndicator,PubType,Participant,Share,IPNameNumber,CurrentAffliation,RegistrationDate,RegistrationOrigin,ISWCNumber\r\n${rowsOf.join("\r\n")}\r\n`;
       await page.locator(".set-file input").setInputFiles({ name: "CatalogExport.csv", mimeType: "text/csv", buffer: Buffer.from(catalog) }); await page.getByRole("heading", { name: t("{count} songs", { count: 74 }) }).waitFor(); assert.deepEqual(Object.keys(sent.at(-1).add[0]).sort(), ["title", "work", "writers"]);
       await page.getByText(t("Showing {shown} of {count}. Type to find the rest.", { shown: 60, count: 74 })).waitFor(); await page.getByLabel(t("Find a song"), { exact: true }).fill("don't wait"); assert.equal(await page.locator(".set-songs li").count(), 1); await page.getByLabel(t("Find a song"), { exact: true }).fill(""); await looks("songs");
-      await page.locator("#setBack").click(); await page.locator(".set-row--open", { hasText: "Tresor" }).click(); await button(t("Edit")).click(); await page.getByLabel(t("City"), { exact: true }).waitFor();
+      await page.locator("#setBack").click(); await page.locator(".set-open", { hasText: "Tresor" }).click(); await button(t("Edit")).click(); await lines.first().waitFor();
       await button(t("My songs")).click(); assert.equal(await page.locator(".set-picker + .set-actions .ds-btn--go").isDisabled(), true);
       await button("SONG NUMBER 07").click(); await page.getByLabel(t("Find a song"), { exact: true }).fill("dont wait"); const pick = button("DON T WAIT FOR THE LAST TRAIN HOME"); await pick.click(); assert.equal(await pick.getAttribute("aria-pressed"), "true"); await looks("pick");
-      await button(t("Add {count} songs", { count: 2 })).click(); assert.equal(await page.locator(".set-track").count(), 4); await button(t("It's ready")).click(); await page.getByRole("heading", { name: t("Catalog: tick these") }).waitFor();
-      assert.deepEqual(await page.locator(".set-ticks").first().locator("strong").allInnerTexts(), ["DON T WAIT FOR THE LAST TRAIN HOME", "SONG NUMBER 07"]); assert.deepEqual(await page.locator(".set-ticks").last().locator("strong").allInnerTexts(), ["Song One", "Song Two"]); assert.equal(await page.locator(".set-works").count(), 0); await button(t("Copy")).waitFor(); await looks("order");
+      await button(t("Add {count} songs", { count: 2 })).click(); assert.equal(await lines.count(), 4); await button(t("It's ready")).click(); await page.getByRole("heading", { name: t("Tick these in Catalog") }).waitFor();
+      assert.deepEqual(await page.locator(".set-ticks").first().locator("strong").allInnerTexts(), ["DON T WAIT FOR THE LAST TRAIN HOME", "SONG NUMBER 07"]); assert.deepEqual(await page.locator(".set-ticks").last().locator("strong").allInnerTexts(), ["Song One", "Song Two"]); assert.equal(await page.locator(".set-sleeve").count(), 0); await button(t("Copy")).waitFor(); assert.equal(await page.locator(".set-order h3").count(), 4); await page.locator(".set-order .set-song", { hasText: "Band/Performer" }).getByText("DJ Test").waitFor(); await looks("order");
       assert.deepEqual(errors, []); await context.close();
     }
 
